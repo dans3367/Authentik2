@@ -1,0 +1,497 @@
+.ap-workspace {
+  container-type: inline-size;
+}
+.ap-workspace .ap-content {
+  margin-top: 26px;
+}
+.ap-tabs[role="tablist"], .ap-views, .ap-quick {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: auto;
+  padding: 5px;
+  background: var(--nl-surface);
+  border-radius: 30px;
+}
+.ap-tabs [role="tab"], .ap-views button, .ap-quick button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 14px;
+  color: var(--nl-muted);
+  border-radius: 24px;
+  font-size: 13px;
+  font-weight: 700;
+  transition: background-color .15s, color .15s;
+}
+.ap-tabs [role="tab"] {
+  flex: 1;
+  padding-block: 12px;
+}
+.ap-tabs svg {
+  width: 17px;
+  height: 17px;
+}
+:is(.ap-tabs, .ap-views, .ap-quick) button:enabled:hover {
+  background: var(--nl-panel);
+  color: var(--nl-ink);
+}
+.ap-workspace :is(.ap-tabs, .ap-views, .ap-quick) button:is([data-state="active"], [aria-pressed="true"]) {
+  background: var(--nl-ink);
+  color: var(--nl-panel);
+  box-shadow: none;
+}
+.ap-workspace .ct-overview {
+  margin-bottom: 32px;
+}
+.ap-board .ct-controls {
+  flex-wrap: wrap;
+}
+.ap-board .ct-search > svg {
+  right: auto;
+  left: 14px;
+  pointer-events: none;
+}
+.ap-board .ct-search input {
+  padding-inline: 38px 12px;
+}
+.ap-board .ct-search {
+  width: clamp(220px, 22vw, 320px);
+}
+.ap-schedule, .ap-panel.bg-card {
+  min-width: 0;
+  border: 1px solid var(--nl-line);
+  border-radius: 26px;
+  background: var(--nl-panel);
+  color: var(--nl-ink);
+  box-shadow: none;
+}
+.ap-schedule {
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+.ap-filters, .ap-period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 16px var(--nl-pad);
+  border-bottom: 1px solid var(--nl-line);
+}
+.ap-quick {
+  padding: 0;
+  margin-right: auto;
+  background: transparent;
+  flex-wrap: wrap;
+}
+.ap-quick button {
+  background: var(--nl-surface);
+}
+.ap-quick button:disabled {
+  opacity: .55;
+}
+.ap-quick span {
+  border-radius: 20px;
+  padding: 2px 7px;
+  font-size: 11px;
+  background: var(--soft);
+}
+.ap-quick [aria-pressed="true"] span {
+  background: color-mix(in srgb, var(--nl-panel) 18%, transparent);
+}
+.ap-board button[role="combobox"], .ap-period button, .ap-schedule aside button.border-input:not(.p-0) {
+  width: auto;
+  border-radius: 24px;
+  border-color: var(--nl-line);
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.ap-board .ap-status[role="combobox"] {
+  min-width: 190px;
+}
+.ap-status > span {
+  flex: 1;
+}
+.ap-period {
+  justify-content: space-between;
+}
+.ap-period p:first-child {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -.035em;
+}
+.ap-period button {
+  height: 38px;
+  min-width: 38px;
+}
+.ap-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.ap-week-column {
+  min-height: 420px;
+  border-right: 1px solid var(--nl-line);
+}
+.ap-week-column:last-child {
+  border-right: 0;
+}
+.ap-date {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+.ap-weekday, .ap-weekdays {
+  background: var(--nl-surface);
+  border-bottom: 1px solid var(--nl-line);
+}
+.ap-weekday {
+  position: relative;
+  padding: 12px;
+  text-align: center;
+}
+.ap-weekday[data-today="true"] {
+  background: var(--yellow);
+}
+.ap-day {
+  min-height: 126px;
+  padding: 9px;
+  border: solid var(--nl-line);
+  border-width: 0 1px 1px 0;
+  transition: background-color .15s;
+}
+.ap-day:nth-child(7n) {
+  border-right: 0;
+}
+.ap-day[data-outside="true"], .ap-day:hover {
+  color: var(--nl-muted);
+  background: var(--nl-surface);
+}
+.ap-day[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--lilac) 48%, var(--nl-panel));
+  box-shadow: inset 0 0 0 2px var(--nl-ink);
+}
+.ap-day:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: -3px;
+}
+.ap-week-column, .ap-day, .ap-day button {
+  min-width: 0;
+}
+.ap-day-event {
+  width: 100%;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--nl-surface);
+  text-align: left;
+}
+.ap-day-event:hover {
+  background: var(--blue);
+}
+@media (hover: none) {
+  :is(.ap-weekday, .ap-day) button.opacity-0 {
+    opacity: 1;
+  }
+}
+
+.ap-list {
+  padding: var(--nl-pad);
+}
+.ap-entry {
+  display: flex;
+  gap: 14px;
+}
+.ap-line {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 75px;
+  border-left: 1px dashed var(--nl-line);
+}
+.ap-event {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: 20px;
+  text-align: left;
+  background: var(--nl-surface);
+  transition: background-color .15s;
+}
+.ap-event:hover {
+  background: color-mix(in srgb, var(--blue) 55%, var(--nl-panel));
+}
+.ap-schedule .ct-empty {
+  margin: 20px;
+}
+
+/* Availability and the provider's booking link */
+.ap-section-header, .ap-save {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 14px;
+  grid-column: 1 / -1;
+}
+.ap-section-header h2 {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -.045em;
+}
+.ap-section-header p {
+  margin-top: 4px;
+  color: var(--nl-muted);
+}
+.ap-availability {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.ap-hours {
+  grid-row: 2 / span 2;
+  container-type: inline-size;
+}
+.ap-panel {
+  --ap-tint: var(--blue);
+  overflow-wrap: anywhere;
+}
+.ap-panel > div:first-child > div {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -.04em;
+  gap: 12px;
+}
+.ap-panel > div:first-child svg {
+  width: 40px;
+  height: 40px;
+  padding: 10px;
+  border-radius: 50%;
+  background: var(--ap-tint);
+}
+.ap-overrides { --ap-tint: var(--peach); }
+.ap-rules { --ap-tint: var(--lilac); }
+.ap-link {
+  --ap-tint: var(--green);
+  margin-top: 20px;
+}
+.ap-rule {
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--nl-surface);
+}
+.ap-rule label {
+  line-height: 1.4;
+}
+.ap-hours-row {
+  display: grid;
+  grid-template-columns: 154px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  padding-block: 16px;
+  border-top: 1px solid var(--nl-line);
+}
+.ap-hours-row > div:first-child span {
+  font-weight: 700;
+}
+.ap-hours-edit {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: auto 1fr;
+}
+.ap-hours-edit .ap-ranges {
+  display: contents;
+}
+.ap-hours-edit .ap-ranges > div {
+  grid-column: 1 / -1;
+}
+.ap-availability .ap-save {
+  justify-content: flex-end;
+}
+@container (max-width: 1020px) {
+  .ap-board .ct-controls {
+    width: 100%;
+  }
+  .ap-board .ct-search {
+    flex: 1;
+  }
+  .ap-availability {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ap-hours {
+    grid-row: auto;
+  }
+}
+@container (max-width: 620px) {
+  .ap-hours-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ap-hours-edit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ap-tabs [role="tab"] {
+    padding: 10px 4px;
+    font-size: 12px;
+  }
+  .ap-tabs svg {
+    display: none;
+  }
+  .ap-views {
+    width: 100%;
+  }
+  .ap-views button {
+    flex: 1;
+    padding-inline: 4px;
+  }
+  .ap-schedule {
+    --nl-pad: 14px;
+  }
+  .ap-board .ct-controls {
+    flex-direction: row;
+    align-items: center;
+  }
+  .ap-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 8px;
+    padding-block: 12px;
+  }
+  .ap-quick, [data-view="week"] .ap-status {
+    grid-column: 1 / -1;
+  }
+  .ap-filters .ap-status[role="combobox"], .ap-filters .ap-month[role="combobox"] {
+    min-width: 0;
+    gap: 2px;
+    padding-inline: 10px;
+    font-size: 12px;
+  }
+  .ap-month .ap-current, .ap-status .tabular-nums,
+  .ap-month:disabled {
+    display: none;
+  }
+  .ap-status span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .ap-filters [role="combobox"] {
+    width: 100%;
+  }
+  .ap-quick {
+    gap: 6px;
+  }
+  .ap-quick button {
+    padding-inline: 10px;
+  }
+  .ap-entry {
+    gap: 6px;
+  }
+  .ap-line {
+    left: 67px;
+  }
+  .ap-event {
+    flex-wrap: wrap;
+    padding: 12px;
+    gap: 8px;
+    border-radius: 16px;
+  }
+  .ap-event > div:first-child {
+    width: 32px;
+    height: 32px;
+  }
+  .ap-event > div:nth-child(2) {
+    flex-basis: calc(100% - 40px);
+  }
+  .ap-event .ap-description {
+    flex-direction: column;
+    gap: 0;
+    align-items: stretch;
+    font-size: 12px;
+  }
+  .ap-description > span:nth-child(2) {
+    display: none;
+  }
+  .ap-event .ap-badge {
+    margin-left: 40px;
+  }
+  .ap-panel > div {
+    padding: 16px;
+  }
+  .ap-panel > div + div {
+    padding-top: 0;
+  }
+  .ap-section-header > div {
+    width: 100%;
+  }
+}
+@media (max-width: 560px) {
+  .ap-page .nl-actions, .ap-page .nl-actions button {
+    width: 100%;
+  }
+  .ap-page .ct-hero {
+    margin-bottom: 18px;
+  }
+  .ap-workspace .ap-content {
+    margin-top: 18px;
+  }
+  .ap-workspace .ct-overview {
+    margin-bottom: 22px;
+  }
+}
+
+/* On phones the selected day's agenda below the grid provides the full details. */
+@container (max-width: 860px) {
+  .ap-week {
+    grid-template-columns: 100%;
+  }
+  .ap-week-column {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    min-height: 0;
+    border: 0;
+    border-bottom: 1px solid var(--nl-line);
+  }
+  .ap-weekday {
+    border: 0;
+    padding: 8px;
+  }
+  .ap-weekday button {
+    position: static;
+    display: flex;
+    margin: 6px auto 0;
+    opacity: 1;
+  }
+  .ap-week-column > div:last-child {
+    align-self: center;
+    min-width: 0;
+  }
+  .ap-week-column button.border-dashed {
+    color: var(--nl-muted);
+    font-size: 12px;
+  }
+  .ap-day {
+    min-height: 60px;
+    padding: 4px 0;
+  }
+  .ap-weekdays > div {
+    padding-inline: 0;
+    text-align: center;
+    font-size: 10px;
+  }
+  .ap-date {
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .ap-calendar .ap-date > div > span {
+    background: var(--green);
+    color: var(--nl-ink);
+  }
+  .ap-day-chips, .ap-date button {
+    display: none;
+  }
+}

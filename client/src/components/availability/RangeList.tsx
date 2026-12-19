@@ -40,22 +40,22 @@ export function RangeList({ ranges, onChange }: RangeListProps) {
   const addRange = () => onChange([...ranges, { start: "09:00", end: "17:00" }]);
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="ap-ranges">
       {ranges.map((range, index) => (
         <div key={index} className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
+          <div className="ap-range">
             <Input
               type="time"
               value={range.start}
               onChange={(e) => updateRange(index, { start: e.target.value })}
-              className="w-32"
+              className="min-w-0"
             />
             <span className="text-muted-foreground">–</span>
             <Input
               type="time"
               value={range.end}
               onChange={(e) => updateRange(index, { end: e.target.value })}
-              className="w-32"
+              className="min-w-0"
             />
             <Button type="button" variant="ghost" size="sm" onClick={() => removeRange(index)} aria-label="Remove time range">
               <Trash2 className="h-4 w-4" />

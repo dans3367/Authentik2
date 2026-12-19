@@ -40,6 +40,7 @@ interface SummaryItem {
   label: string;
   value?: number;
   share?: number;
+  caption?: string;
   hint?: string;
   testId?: string;
 }
@@ -47,7 +48,7 @@ export function AudienceSummary({ items }: { items: SummaryItem[] }) {
   const { t, i18n } = useTranslation();
   return (
     <div className="nl-summary ct-overview">
-      {items.map(({ icon: Icon, label, value, share, hint, testId }) => (
+      {items.map(({ icon: Icon, label, value, share, caption, hint, testId }) => (
         <section key={label} title={hint} data-testid={testId}>
           <span className="ct-icon">
             <Icon size={21} />
@@ -55,6 +56,7 @@ export function AudienceSummary({ items }: { items: SummaryItem[] }) {
           <div>
             <h3>{label}</h3>
             <strong>{value?.toLocaleString(i18n.language) ?? "—"}</strong>
+            {caption && <span>{caption}</span>}
             {share !== undefined && (
               <b>
                 {share}%<span className="sr-only"> {t("emailContacts.stats.ofTotal")}</span>

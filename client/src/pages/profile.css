@@ -1,0 +1,153 @@
+/* /profile on the Tasky (nl-*) theme. The page keeps its shadcn markup; these
+   rules restyle it in place, scoped to the content under the hero. */
+
+/* Section tabs: a soft pill track with the active tab in ink. */
+.pf-page > div > [role="tablist"] {
+  height: auto;
+  padding: 4px;
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  border: 0;
+  border-radius: 26px;
+  background: var(--nl-surface);
+}
+.pf-page [role="tab"] {
+  padding: 8px 16px;
+  border-radius: 22px;
+  font-weight: 700;
+  color: var(--nl-muted);
+}
+.pf-page [role="tab"]:hover {
+  color: var(--nl-ink);
+}
+.pf-page [role="tab"][data-state="active"] {
+  color: var(--nl-panel);
+  background: var(--nl-ink);
+  box-shadow: none;
+}
+.pf-page [role="tab"][data-state="active"].text-red-600 {
+  background: #dc2626;
+  color: #fff;
+}
+
+/* Cards */
+.pf-page .rounded-lg.border {
+  border: 1px solid var(--nl-line);
+  border-radius: 24px;
+  background: var(--nl-panel);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.pf-page .rounded-lg.border .font-semibold.tracking-tight {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  color: var(--nl-ink);
+}
+.pf-page :is(h3, h4).font-semibold,
+.pf-page :is(h3, h4).font-bold {
+  letter-spacing: -0.03em;
+  font-weight: 800;
+}
+
+/* Tinted boxes: gradients and grey panels become the Tasky pastels. */
+/* [class] lifts these above the generic card rule so tinted cards keep their pastel. */
+.pf-page [class*="bg-gradient-to-"][class]:not(.rounded-full, button),
+.pf-page [class*="bg-gray-50"][class]:not(.rounded-full, button),
+.pf-page [class*="bg-blue-50"][class]:not(.rounded-full, button) {
+  background: var(--nl-surface);
+  border-color: transparent;
+  border-radius: 20px;
+}
+.pf-page [class*="from-blue-50"][class]:not(.rounded-full, button) {
+  background: var(--blue);
+}
+.pf-page [class*="from-green-50"][class]:not(.rounded-full, button) {
+  background: var(--green);
+}
+.pf-page [class*="from-purple-50"][class]:not(.rounded-full, button),
+.pf-page [class*="from-indigo-50"][class]:not(.rounded-full, button) {
+  background: var(--lilac);
+}
+.pf-page [class*="from-orange-50"][class]:not(.rounded-full, button),
+.pf-page [class*="from-amber-50"][class]:not(.rounded-full, button),
+.pf-page [class*="from-yellow-50"][class]:not(.rounded-full, button) {
+  background: var(--peach);
+}
+.pf-page [class*="from-red-50"][class]:not(.rounded-full, button) {
+  background: var(--pink);
+}
+/* Round icon badges (.rounded-full) and buttons keep their own gradient. */
+
+/* Fields */
+.pf-page :is(input:not([type="checkbox"], [type="radio"], [type="file"]), textarea),
+.pf-page button[role="combobox"] {
+  border-radius: 14px;
+  border-color: var(--nl-line);
+  background: var(--nl-panel);
+  box-shadow: none;
+  color: var(--nl-ink);
+}
+.pf-page :is(input, textarea):focus-visible,
+.pf-page button[role="combobox"]:focus-visible {
+  outline: 2px solid #8861e5;
+  outline-offset: 0;
+  box-shadow: none;
+}
+.pf-page label {
+  color: var(--nl-ink);
+  font-weight: 700;
+}
+.pf-page label > svg {
+  color: var(--nl-muted);
+}
+
+/* Buttons: pills, with the primary actions in ink. */
+.pf-page button.rounded-md:not([role]) {
+  border-radius: 24px;
+  font-weight: 700;
+  box-shadow: none;
+}
+.pf-page button:is(.bg-indigo-600, .bg-blue-600, .bg-primary):not([role]) {
+  background: var(--nl-ink);
+  color: var(--nl-panel);
+}
+.pf-page button:is(.bg-indigo-600, .bg-blue-600, .bg-primary):not([role]):hover:not(:disabled) {
+  opacity: 0.84;
+}
+
+/* Subscription: plan cards and the billing-cycle switch. */
+.pf-page .grid > .rounded-lg.border.relative {
+  border-radius: 26px;
+}
+.pf-page .grid > .rounded-lg.border.border-primary {
+  border: 2px solid var(--nl-ink);
+}
+.pf-page .grid > .rounded-lg.border[class*="bg-blue-50"] {
+  background: var(--blue);
+  border: 1px solid transparent;
+  border-radius: 26px;
+}
+.pf-page [role="tablist"].grid {
+  width: auto;
+}
+.pf-page [role="tablist"]:not(.pf-page > div > [role="tablist"]) {
+  height: auto;
+  padding: 4px;
+  border-radius: 24px;
+  background: var(--nl-surface);
+}
+
+@media (max-width: 640px) {
+  .pf-page > div > [role="tablist"] {
+    width: 100%;
+  }
+  .pf-page [role="tab"] {
+    padding: 7px 12px;
+    font-size: 13px;
+  }
+  .pf-page .rounded-lg.border {
+    border-radius: 20px;
+  }
+}

@@ -41,7 +41,7 @@ export const SINGLE_PURPOSE_PRESETS: SinglePurposePreset[] = [
     label: "Birthday Greeting",
     description: "Wish your customers a happy birthday",
     category: "seasonal",
-    subjectLine: "Happy Birthday, {{first_name}}! 🎂",
+    subjectLine: "Happy Birthday, {{first_name}}!",
     body: `<p>Happy Birthday, {{first_name}}! 🎉</p><p>Wishing you a wonderful day filled with joy and celebration. We're grateful to have you as part of the {{company_name}} family.</p><p>As a special birthday treat, we have something just for you — stop by or reach out to learn more!</p><p>Cheers,<br/>{{company_name}}</p>`,
     tags: ["birthday", "greeting"],
   },

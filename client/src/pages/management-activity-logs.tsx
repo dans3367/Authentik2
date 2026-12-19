@@ -1,386 +1,431 @@
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { useSearch } from "wouter";
+import type { TFunction } from "i18next";
 import { apiRequest } from "@/lib/queryClient";
 import { usePermissions } from "@/hooks/usePermissions";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Search,
   Activity,
-  ShieldAlert,
+  Archive,
+  Boxes,
+  Calendar,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronDown,
-  ChevronUp,
-  Plus,
+  Clock,
+  MousePointerClick,
   Pencil,
-  Trash2,
+  Plus,
+  Search,
   Send,
-  Calendar,
-  Archive,
-  XCircle,
-  RefreshCw,
-  Filter,
+  ShieldAlert,
+  Trash2,
   X,
+  XCircle,
+  type LucideIcon,
 } from "lucide-react";
-import { format } from "date-fns";
-import { cn } from "@/lib/utils";
+import "./management-activity.css";
 
-const ENTITY_TYPES = [
-  "shop",
-  "user",
-  "contact",
-  "newsletter",
-  "appointment",
-  "email",
-  "tag",
-  "template",
-];
+const ENTITY_TYPES = ["shop", "user", "contact", "newsletter", "appointment", "email", "tag", "template"];
+const ACTIVITY_TYPES = ["created", "updated", "deleted", "sent", "scheduled", "cancelled", "archived"];
+const TIME_RANGES = ["1h", "24h", "7d", "30d", "90d"] as const;
+type TimeRange = (typeof TIME_RANGES)[number];
 
-const ACTIVITY_TYPES = [
-  "created",
-  "updated",
-  "deleted",
-  "sent",
-  "scheduled",
-  "cancelled",
-  "archived",
-];
+const HOUR = 60 * 60 * 1000;
+const RANGE_MS: Record<TimeRange, number> = {
+  "1h": HOUR,
+  "24h": 24 * HOUR,
+  "7d": 7 * 24 * HOUR,
+  "30d": 30 * 24 * HOUR,
+  "90d": 90 * 24 * HOUR,
+};
+const PAGE_SIZE = 25;
 
-const TIME_RANGES = [
-  { value: "1h", label: "Last hour" },
-  { value: "24h", label: "Last 24 hours" },
-  { value: "7d", label: "Last 7 days" },
-  { value: "30d", label: "Last 30 days" },
-  { value: "90d", label: "Last 90 days" },
-];
-
-const activityIcons: Record<string, React.ReactNode> = {
-  created: <Plus className="h-3.5 w-3.5" />,
-  updated: <Pencil className="h-3.5 w-3.5" />,
-  deleted: <Trash2 className="h-3.5 w-3.5" />,
-  sent: <Send className="h-3.5 w-3.5" />,
-  scheduled: <Calendar className="h-3.5 w-3.5" />,
-  archived: <Archive className="h-3.5 w-3.5" />,
-  cancelled: <XCircle className="h-3.5 w-3.5" />,
+const activityIcons: Record<string, LucideIcon> = {
+  created: Plus,
+  updated: Pencil,
+  deleted: Trash2,
+  sent: Send,
+  scheduled: Calendar,
+  archived: Archive,
+  cancelled: XCircle,
 };
 
-const activityColors: Record<string, string> = {
-  created: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
-  updated: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
-  deleted: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
-  sent: "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400",
-  scheduled: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400",
-  archived: "bg-muted text-muted-foreground",
-  cancelled: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
-};
+type Change = { old: unknown; new: unknown };
+type CountRow = { count?: number | string };
+type EntityCount = CountRow & { entityType: string };
+type ActionCount = CountRow & { activityType: string };
+type HourCount = CountRow & { startTime: string };
+type LogUser = { firstName?: string | null; lastName?: string | null; email?: string | null; avatarUrl?: string | null };
+interface ActivityLog {
+  id: string;
+  createdAt: string;
+  activityType: string;
+  entityType: string;
+  entityName?: string | null;
+  description?: string | null;
+  changes?: unknown;
+  user?: LogUser | null;
+}
+interface LogsResponse {
+  logs: ActivityLog[];
+  pagination?: { total: number; hasMore: boolean };
+}
+interface StatsResponse {
+  byEntityType?: EntityCount[];
+  byActivityType?: ActionCount[];
+  timeline?: HourCount[];
+}
 
-const entityColors: Record<string, string> = {
-  shop: "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400",
-  user: "bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400",
-  contact: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400",
-  newsletter: "bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400",
-  campaign: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
-  appointment: "bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400",
-  email: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400",
-  tag: "bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400",
-  template: "bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-900/30 dark:text-fuchsia-400",
-};
+const count = (row: CountRow) => Number(row.count) || 0;
+const byCount = <T extends CountRow>(rows: T[] = []) => [...rows].sort((a, b) => count(b) - count(a));
 
-function formatValue(value: any): string {
-  if (value === null || value === undefined) return "(empty)";
-  if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (Array.isArray(value)) return value.length ? value.join(", ") : "(none)";
+function useLabels() {
+  const { t } = useTranslation();
+  return {
+    action: (type: string) => t(`activityFeed.types.${type}`, { defaultValue: type }),
+    entity: (type: string) => t(`management.activityLogs.entities.${type}`, { defaultValue: type }),
+    field: (name: string) => t(`activityFeed.fields.${name}`, { defaultValue: name }),
+  };
+}
+
+function formatValue(value: unknown, t: TFunction): string {
+  if (value === null || value === undefined || value === "") return t("management.activityLogs.values.empty");
+  if (typeof value === "boolean") return t(value ? "management.activityLogs.values.yes" : "management.activityLogs.values.no");
+  if (Array.isArray(value)) return value.length ? value.join(", ") : t("management.activityLogs.values.none");
   if (typeof value === "object") return JSON.stringify(value);
   return String(value);
 }
 
-function getTimeRange(range: string): { startTime: string; endTime: string } {
-  const now = Date.now();
-  const ms: Record<string, number> = {
-    "1h": 60 * 60 * 1000,
-    "24h": 24 * 60 * 60 * 1000,
-    "7d": 7 * 24 * 60 * 60 * 1000,
-    "30d": 30 * 24 * 60 * 60 * 1000,
-    "90d": 90 * 24 * 60 * 60 * 1000,
-  };
-  return {
-    startTime: new Date(now - (ms[range] || ms["30d"])).toISOString(),
-    endTime: new Date(now).toISOString(),
-  };
-}
-
-function useChanges(changes: any) {
-  return useMemo(() => {
-    let parsed: Record<string, any> = {};
-    if (!changes) return parsed;
+// Logs store changes as { field: { old, new } }, sometimes as a JSON string; keep the fields that really changed.
+function realChanges(changes: unknown): [string, Change][] {
+  let parsed: unknown = changes;
+  if (typeof changes === "string") {
     try {
-      if (typeof changes === "string") parsed = JSON.parse(changes);
-      else if (typeof changes === "object") parsed = changes;
+      parsed = JSON.parse(changes);
     } catch {
-      return parsed;
+      return [];
     }
-    const filtered: Record<string, any> = {};
-    for (const [key, value] of Object.entries(parsed)) {
-      if (value && typeof value === "object" && "old" in value && "new" in value) {
-        if (JSON.stringify(value.old) !== JSON.stringify(value.new)) {
-          filtered[key] = value;
-        }
-      }
-    }
-    return filtered;
-  }, [changes]);
-}
-
-function ChangesButton({ changeCount, isOpen, onToggle }: { changeCount: number; isOpen: boolean; onToggle: () => void }) {
-  if (changeCount === 0) return null;
-  return (
-    <button
-      onClick={onToggle}
-      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-    >
-      {isOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-      {changeCount}
-    </button>
+  }
+  if (!parsed || typeof parsed !== "object") return [];
+  return Object.entries(parsed as Record<string, unknown>).filter(
+    (entry): entry is [string, Change] => {
+      const value = entry[1];
+      return (
+        !!value &&
+        typeof value === "object" &&
+        "old" in value &&
+        "new" in value &&
+        JSON.stringify((value as Change).old) !== JSON.stringify((value as Change).new)
+      );
+    },
   );
 }
 
-function ChangesPanel({ changes }: { changes: Record<string, { old: any; new: any }> }) {
-  const keys = Object.keys(changes);
+function userName(user: LogUser | null | undefined) {
+  if (user?.firstName && user.lastName) return `${user.firstName} ${user.lastName}`;
+  return user?.firstName || user?.email || null;
+}
+
+function initials(name: string) {
+  const parts = name.split(/[\s@.]+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "?";
+}
+
+function ActionChip({ type }: { type: string }) {
+  const labels = useLabels();
+  const Icon = activityIcons[type] ?? Activity;
   return (
-    <td colSpan={5} className="px-4 py-1.5 bg-muted/30 border-b border-border">
-      <div className="flex flex-wrap gap-x-6 gap-y-0.5 text-xs">
-        {keys.map((field) => {
-          const v = changes[field];
-          return (
-            <span key={field} className="inline-flex items-center gap-1">
-              <span className="font-medium text-muted-foreground">{field}:</span>
-              <span className="line-through text-muted-foreground/70">{formatValue(v.old)}</span>
-              <span className="text-muted-foreground/60">&rarr;</span>
-              <span className="text-foreground">{formatValue(v.new)}</span>
-            </span>
-          );
-        })}
-      </div>
-    </td>
+    <span className="ma-action" data-type={type}>
+      <Icon aria-hidden />
+      {labels.action(type)}
+    </span>
   );
 }
 
-function ActivityLogRow({ log, isExpanded, onToggle }: { log: any; isExpanded: boolean; onToggle: () => void }) {
-  const actualChanges = useChanges(log.changes);
-  const changeCount = Object.keys(actualChanges).length;
+function Summary({ stats, range }: { stats?: StatsResponse; range: TimeRange }) {
+  const { t, i18n } = useTranslation();
+  const labels = useLabels();
+  const number = (value: number) => value.toLocaleString(i18n.language);
+  const entities = byCount(stats?.byEntityType);
+  const actions = byCount(stats?.byActivityType);
+  const busiest = byCount(stats?.timeline)[0];
+  const total = entities.reduce((sum, row) => sum + count(row), 0);
+  const breakdown = (rows: { label: string; value: number }[]) =>
+    rows.length ? rows.map(({ label, value }) => `${label} ${number(value)}`).join(" · ") : t("management.activityLogs.stats.noData");
+  const hour = busiest
+    ? new Intl.DateTimeFormat(i18n.language, { month: "short", day: "numeric", hour: "numeric" }).format(new Date(busiest.startTime))
+    : t("management.activityLogs.stats.noData");
+
+  const metrics: { icon: LucideIcon; title: string; value?: string; detail: string }[] = [
+    {
+      icon: Activity,
+      title: t("management.activityLogs.stats.totalEvents"),
+      value: stats && number(total),
+      detail: t(`management.activityLogs.timeRanges.${range}`),
+    },
+    {
+      icon: Boxes,
+      title: t("management.activityLogs.stats.topEntities"),
+      value: stats && (entities[0] ? labels.entity(entities[0].entityType) : "—"),
+      detail: breakdown(entities.slice(0, 3).map((row) => ({ label: labels.entity(row.entityType), value: count(row) }))),
+    },
+    {
+      icon: MousePointerClick,
+      title: t("management.activityLogs.stats.topActions"),
+      value: stats && (actions[0] ? labels.action(actions[0].activityType) : "—"),
+      detail: breakdown(actions.slice(0, 3).map((row) => ({ label: labels.action(row.activityType), value: count(row) }))),
+    },
+    {
+      icon: Clock,
+      title: t("management.activityLogs.stats.busiestHour"),
+      value: stats && (busiest ? t("management.activityLogs.stats.events", { count: count(busiest), amount: number(count(busiest)) }) : "—"),
+      detail: hour,
+    },
+  ];
+
+  return (
+    <div className="nl-summary ct-overview ma-summary">
+      {metrics.map(({ icon: Icon, title, value, detail }) => (
+        <section key={title}>
+          <span className="ct-icon">
+            <Icon size={21} />
+          </span>
+          <div>
+            <h3>{title}</h3>
+            <strong>{value ?? "—"}</strong>
+            <p>{stats ? detail : " "}</p>
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function ChangeList({ changes }: { changes: [string, Change][] }) {
+  const { t } = useTranslation();
+  const labels = useLabels();
+  return (
+    <dl className="ma-change-list">
+      {changes.map(([field, value]) => (
+        <div key={field}>
+          <dt>{labels.field(field)}</dt>
+          <dd>
+            <s>{formatValue(value.old, t)}</s>
+            <ChevronRight aria-hidden />
+            <span>{formatValue(value.new, t)}</span>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function LogRow({ log, open, onToggle }: { log: ActivityLog; open: boolean; onToggle: () => void }) {
+  const { t, i18n } = useTranslation();
+  const labels = useLabels();
+  const changes = useMemo(() => realChanges(log.changes), [log.changes]);
+  const name = userName(log.user);
+  const when = new Date(log.createdAt);
+  const panelId = `ma-changes-${log.id}`;
+  const title = log.entityName || log.description || "—";
 
   return (
     <>
-      <tr className="group border-b border-border hover:bg-muted/30">
-        <td className="px-4 py-2 font-mono text-[11px] text-muted-foreground whitespace-nowrap">
-          {format(new Date(log.createdAt), "MMM d, HH:mm")}
+      <tr className="ma-row" data-open={open || undefined}>
+        <td className="ma-time">
+          <time dateTime={log.createdAt} title={when.toLocaleString(i18n.language)}>
+            <span>{new Intl.DateTimeFormat(i18n.language, { month: "short", day: "numeric" }).format(when)}</span>
+            {new Intl.DateTimeFormat(i18n.language, { hour: "numeric", minute: "2-digit" }).format(when)}
+          </time>
         </td>
-        <td className="px-4 py-2">
-          <Badge
-            variant="secondary"
-            className={cn(
-              "text-[11px] gap-1 py-0 h-5",
-              activityColors[log.activityType] || "bg-muted text-muted-foreground"
+        <td className="ma-act">
+          <ActionChip type={log.activityType} />
+        </td>
+        <td className="ma-ent">
+          <span className="ma-entity">{labels.entity(log.entityType)}</span>
+        </td>
+        <td className="ma-desc">
+          <div>
+            <strong>{title}</strong>
+            {changes.length > 0 && (
+              <button
+                type="button"
+                className="ma-toggle"
+                aria-expanded={open}
+                aria-controls={panelId}
+                onClick={onToggle}
+              >
+                {t("management.activityLogs.changes", { count: changes.length })}
+                <ChevronDown aria-hidden />
+              </button>
             )}
-          >
-            {activityIcons[log.activityType] || <Activity className="h-3 w-3" />}
-            {log.activityType}
-          </Badge>
-        </td>
-        <td className="px-4 py-2">
-          <Badge
-            variant="outline"
-            className={cn(
-              "text-[11px] py-0 h-5",
-              entityColors[log.entityType] || ""
-            )}
-          >
-            {log.entityType}
-          </Badge>
-        </td>
-        <td className="px-4 py-2 min-w-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="text-sm text-foreground truncate">
-              {log.entityName || log.description || "—"}
-            </span>
-            <ChangesButton changeCount={changeCount} isOpen={isExpanded} onToggle={onToggle} />
           </div>
-          {log.entityName && log.description && (
-            <p className="text-[11px] text-muted-foreground truncate mt-0.5">
-              {log.description}
-            </p>
-          )}
+          {log.entityName && log.description && <p>{log.description}</p>}
         </td>
-        <td className="px-4 py-2 text-sm text-muted-foreground truncate">
-          {log.user?.firstName && log.user?.lastName
-            ? `${log.user.firstName} ${log.user.lastName}`
-            : log.user?.email || (
-              <span className="text-muted-foreground/70 italic text-xs">System</span>
-            )}
+        <td className="ma-who">
+          <span className="ma-user" data-system={!name || undefined}>
+            <span className="ma-avatar" aria-hidden>
+              {name ? initials(name) : <Activity size={13} />}
+            </span>
+            <span>{name ?? t("management.activityLogs.system")}</span>
+          </span>
         </td>
       </tr>
-      {isExpanded && changeCount > 0 && (
-        <tr>
-          <ChangesPanel changes={actualChanges} />
+      {open && changes.length > 0 && (
+        <tr className="ma-changes" id={panelId}>
+          <td colSpan={5}>
+            <ChangeList changes={changes} />
+          </td>
         </tr>
       )}
     </>
   );
 }
 
-function ActivityLogsTable({ logs, t }: { logs: any[]; t: any }) {
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-
+function LogTable({ logs }: { logs: ActivityLog[] }) {
+  const { t } = useTranslation();
+  const [openId, setOpenId] = useState<string | null>(null);
   return (
-    <table className="w-full table-fixed">
+    <table className="ma-table">
       <thead>
-        <tr className="border-b border-border bg-muted/50 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-          <th className="px-4 py-2 w-[11%]">{t("management.activityLogs.table.timestamp", "Timestamp")}</th>
-          <th className="px-4 py-2 w-[11%]">{t("management.activityLogs.table.action", "Action")}</th>
-          <th className="px-4 py-2 w-[10%]">{t("management.activityLogs.table.entity", "Entity")}</th>
-          <th className="px-4 py-2 w-[53%]">{t("management.activityLogs.table.description", "Description")}</th>
-          <th className="px-4 py-2 w-[15%]">{t("management.activityLogs.table.user", "User")}</th>
+        <tr>
+          <th>{t("management.activityLogs.table.timestamp")}</th>
+          <th>{t("management.activityLogs.table.action")}</th>
+          <th>{t("management.activityLogs.table.entity")}</th>
+          <th>{t("management.activityLogs.table.description")}</th>
+          <th>{t("management.activityLogs.table.user")}</th>
         </tr>
       </thead>
       <tbody>
-        {logs.map((log: any) => (
-          <ActivityLogRow
-            key={log.id}
-            log={log}
-            isExpanded={expandedId === log.id}
-            onToggle={() => setExpandedId(expandedId === log.id ? null : log.id)}
-          />
+        {logs.map((log) => (
+          <LogRow key={log.id} log={log} open={openId === log.id} onToggle={() => setOpenId(openId === log.id ? null : log.id)} />
         ))}
       </tbody>
     </table>
   );
 }
 
+function State({ icon: Icon, tone, title, children }: { icon: LucideIcon; tone?: "alert"; title: string; children?: ReactNode }) {
+  return (
+    <div className="ma-state" data-tone={tone}>
+      <span className="ma-state-icon">
+        <Icon size={26} />
+      </span>
+      <h3>{title}</h3>
+      {children && <p>{children}</p>}
+    </div>
+  );
+}
+
+function LoadingRows() {
+  return (
+    <div className="ma-loading" aria-busy="true">
+      {Array.from({ length: 6 }, (_, i) => (
+        <div key={i}>
+          <Skeleton className="h-4 w-20" />
+          <Skeleton className="h-7 w-24 rounded-full" />
+          <Skeleton className="h-4 flex-1" />
+          <Skeleton className="h-8 w-8 rounded-full" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function ManagementActivityLogs() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const labels = useLabels();
   const { hasPermission } = usePermissions();
+  const search = useSearch();
 
-  // Read initial filters from URL params (e.g., ?entityType=shop)
-  const urlParams = new URLSearchParams(window.location.search);
-  const initialEntityType = urlParams.get("entityType") || "all";
-
-  // Filters
+  // The shop activity feed links here with ?entityType=shop.
+  const [entityType, setEntityType] = useState(() => new URLSearchParams(search).get("entityType") || "all");
+  const [activityType, setActivityType] = useState("all");
+  const [timeRange, setTimeRange] = useState<TimeRange>("30d");
   const [searchQuery, setSearchQuery] = useState("");
   const [activeSearch, setActiveSearch] = useState("");
-  const [entityType, setEntityType] = useState<string>(initialEntityType);
-  const [activityType, setActivityType] = useState<string>("all");
-  const [timeRange, setTimeRange] = useState("30d");
   const [page, setPage] = useState(0);
-  const limit = 25;
 
-  const timeParams = useMemo(() => getTimeRange(timeRange), [timeRange]);
+  useEffect(() => {
+    const query = searchQuery.trim();
+    if (query === activeSearch) return;
+    const timer = setTimeout(() => {
+      setActiveSearch(query);
+      setPage(0);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchQuery, activeSearch]);
 
-  const hasActiveFilters = entityType !== "all" || activityType !== "all" || activeSearch !== "";
+  const span = useMemo(() => {
+    const end = Date.now();
+    return { startTime: new Date(end - RANGE_MS[timeRange]).toISOString(), endTime: new Date(end).toISOString() };
+  }, [timeRange]);
 
-  // Determine which endpoint to use: search vs. filter
-  const isSearchMode = activeSearch.length > 0;
-
-  // Build query params for filter mode
-  const filterQueryParams = useMemo(() => {
+  const queryString = useMemo(() => {
     const params = new URLSearchParams();
+    if (activeSearch) params.set("q", activeSearch);
     if (entityType !== "all") params.set("entityType", entityType);
     if (activityType !== "all") params.set("activityType", activityType);
-    params.set("limit", String(limit));
-    params.set("offset", String(page * limit));
-    params.set("startTime", timeParams.startTime);
-    params.set("endTime", timeParams.endTime);
+    params.set("limit", String(PAGE_SIZE));
+    params.set("offset", String(page * PAGE_SIZE));
+    params.set("startTime", span.startTime);
+    params.set("endTime", span.endTime);
     return params.toString();
-  }, [entityType, activityType, page, timeParams]);
+  }, [activeSearch, entityType, activityType, page, span]);
 
-  // Build query params for search mode
-  const searchQueryParams = useMemo(() => {
-    const params = new URLSearchParams();
-    params.set("q", activeSearch);
-    if (entityType !== "all") params.set("entityType", entityType);
-    if (activityType !== "all") params.set("activityType", activityType);
-    params.set("limit", String(limit));
-    params.set("offset", String(page * limit));
-    params.set("startTime", timeParams.startTime);
-    params.set("endTime", timeParams.endTime);
-    return params.toString();
-  }, [activeSearch, entityType, activityType, page, timeParams]);
-
-  // Fetch logs
-  const {
-    data: logsData,
-    isLoading,
-    isFetching,
-    error,
-    refetch,
-  } = useQuery({
-    queryKey: [
-      "axiom-activity-logs",
-      isSearchMode ? "search" : "filter",
-      isSearchMode ? searchQueryParams : filterQueryParams,
-    ],
+  const mode = activeSearch ? "search" : "filter";
+  const logsQuery = useQuery<LogsResponse>({
+    queryKey: ["activity-logs", "page", mode, queryString],
     queryFn: async () => {
-      const endpoint = isSearchMode
-        ? `/api/axiom-activity-logs/search?${searchQueryParams}`
-        : `/api/axiom-activity-logs?${filterQueryParams}`;
-      const res = await apiRequest("GET", endpoint);
+      const path = mode === "search" ? "/api/activity-logs/search" : "/api/activity-logs";
+      const res = await apiRequest("GET", `${path}?${queryString}`);
       return res.json();
     },
     staleTime: 30 * 1000,
   });
 
-  // Fetch stats
-  const { data: statsData } = useQuery({
-    queryKey: ["axiom-activity-logs", "stats", timeParams.startTime, timeParams.endTime],
+  const { data: stats } = useQuery<StatsResponse>({
+    queryKey: ["activity-logs", "stats", span.startTime, span.endTime],
     queryFn: async () => {
       const res = await apiRequest(
         "GET",
-        `/api/axiom-activity-logs/stats?startTime=${timeParams.startTime}&endTime=${timeParams.endTime}`
+        `/api/activity-logs/stats?startTime=${encodeURIComponent(span.startTime)}&endTime=${encodeURIComponent(span.endTime)}`,
       );
       return res.json();
     },
     staleTime: 60 * 1000,
   });
 
-  const logs = logsData?.logs || [];
-  const pagination = logsData?.pagination;
-  const totalPages = pagination ? Math.ceil(pagination.total / limit) : 0;
+  const { data, isLoading, error } = logsQuery;
+  const logs = data?.logs ?? [];
+  const total = data?.pagination?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const filtered = entityType !== "all" || activityType !== "all" || activeSearch !== "" || timeRange !== "30d";
+  const number = (value: number) => value.toLocaleString(i18n.language);
 
-  // Permission check
-  const is403 = error instanceof Error && error.message?.startsWith("403:");
-  if (is403 || !hasPermission("activity.view")) {
+  const forbidden = error instanceof Error && error.message?.startsWith("403:");
+  if (forbidden || !hasPermission("activity.view")) {
     return (
-      <Card className="border-destructive/50">
-        <CardContent className="flex flex-col items-center justify-center py-12">
-          <ShieldAlert className="h-12 w-12 text-destructive mb-4" />
-          <h3 className="text-lg font-semibold text-foreground mb-2">
-            {t("management.activityLogs.accessDenied", "Access Denied")}
-          </h3>
-          <p className="text-muted-foreground text-center max-w-md">
-            {t("management.activityLogs.accessDeniedDesc", "You don't have permission to view activity logs.")}
-          </p>
-        </CardContent>
-      </Card>
+      <div className="mg-activity">
+        <div className="ma-panel">
+          <State icon={ShieldAlert} tone="alert" title={t("management.activityLogs.accessDenied")}>
+            {t("management.activityLogs.accessDeniedDesc")}
+          </State>
+        </div>
+      </div>
     );
   }
 
-  const handleSearch = () => {
-    setActiveSearch(searchQuery.trim());
+  const pick = (set: (value: string) => void) => (value: string) => {
+    set(value);
     setPage(0);
   };
-
-  const handleClearFilters = () => {
+  const clearFilters = () => {
     setSearchQuery("");
     setActiveSearch("");
     setEntityType("all");
@@ -389,244 +434,130 @@ export default function ManagementActivityLogs() {
     setPage(0);
   };
 
-  // Stats summary
-  const totalLogs = statsData?.byEntityType?.reduce((sum: number, item: any) => sum + (item.count || 0), 0) || 0;
-  const topEntityTypes = (statsData?.byEntityType || [])
-    .sort((a: any, b: any) => (b.count || 0) - (a.count || 0))
-    .slice(0, 4);
-  const topActivityTypes = (statsData?.byActivityType || [])
-    .sort((a: any, b: any) => (b.count || 0) - (a.count || 0))
-    .slice(0, 4);
-
   return (
-    <div className="space-y-6">
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t("management.activityLogs.stats.totalEvents", "Total Events")}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-foreground">
-              {totalLogs.toLocaleString()}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {TIME_RANGES.find((r) => r.value === timeRange)?.label || "Last 30 days"}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t("management.activityLogs.stats.topEntities", "Top Entity Types")}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap gap-1.5">
-              {topEntityTypes.map((item: any) => (
-                <Badge
-                  key={item.entityType}
-                  variant="secondary"
-                  className={cn("text-xs", entityColors[item.entityType] || "")}
-                >
-                  {item.entityType} ({item.count})
-                </Badge>
-              ))}
-              {topEntityTypes.length === 0 && (
-                <span className="text-sm text-muted-foreground">No data</span>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t("management.activityLogs.stats.topActions", "Top Actions")}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap gap-1.5">
-              {topActivityTypes.map((item: any) => (
-                <Badge
-                  key={item.activityType}
-                  variant="secondary"
-                  className={cn("text-xs", activityColors[item.activityType] || "")}
-                >
-                  {item.activityType} ({item.count})
-                </Badge>
-              ))}
-              {topActivityTypes.length === 0 && (
-                <span className="text-sm text-muted-foreground">No data</span>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+    <div className="mg-activity">
+      <Summary stats={stats} range={timeRange} />
+
+      <div className="ma-toolbar">
+        <h2 className="ma-heading">
+          <Activity className="h-4 w-4" />
+          {t("management.activityLogs.title")}
+          {data?.pagination && <span className="ma-count">{number(total)}</span>}
+        </h2>
+        {filtered && (
+          <button type="button" className="ma-clear" onClick={clearFilters}>
+            <X size={15} />
+            {t("management.activityLogs.clearFilters")}
+          </button>
+        )}
       </div>
 
-      {/* Filters */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-col gap-4">
-            {/* Search bar */}
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder={t("management.activityLogs.searchPlaceholder", "Search activity logs...")}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                  className="pl-10"
-                />
-              </div>
-              <Button onClick={handleSearch} variant="default">
-                <Search className="h-4 w-4 mr-2" />
-                {t("management.activityLogs.search", "Search")}
-              </Button>
-              <Button onClick={() => refetch()} variant="outline" size="icon" title="Refresh" disabled={isFetching}>
-                <RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} />
-              </Button>
-            </div>
-
-            {/* Filter row */}
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-2">
-                <Filter className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm font-medium text-muted-foreground">
-                  {t("management.activityLogs.filters", "Filters")}:
-                </span>
-              </div>
-
-              <Select value={entityType} onValueChange={(v) => { setEntityType(v); setPage(0); }}>
-                <SelectTrigger className="w-[160px] h-9">
-                  <SelectValue placeholder="Entity Type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Entities</SelectItem>
-                  {ENTITY_TYPES.map((type) => (
-                    <SelectItem key={type} value={type}>
-                      {type.charAt(0).toUpperCase() + type.slice(1)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <Select value={activityType} onValueChange={(v) => { setActivityType(v); setPage(0); }}>
-                <SelectTrigger className="w-[160px] h-9">
-                  <SelectValue placeholder="Action Type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Actions</SelectItem>
-                  {ACTIVITY_TYPES.map((type) => (
-                    <SelectItem key={type} value={type}>
-                      {type.charAt(0).toUpperCase() + type.slice(1)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <Select value={timeRange} onValueChange={(v) => { setTimeRange(v); setPage(0); }}>
-                <SelectTrigger className="w-[160px] h-9">
-                  <SelectValue placeholder="Time Range" />
-                </SelectTrigger>
-                <SelectContent>
-                  {TIME_RANGES.map((range) => (
-                    <SelectItem key={range.value} value={range.value}>
-                      {range.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              {hasActiveFilters && (
-                <Button variant="ghost" size="sm" onClick={handleClearFilters} className="h-9 text-muted-foreground hover:text-foreground">
-                  <X className="h-3.5 w-3.5 mr-1" />
-                  {t("management.activityLogs.clearFilters", "Clear")}
-                </Button>
-              )}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Results */}
-      <Card>
-        <CardContent className="p-0">
-          {isLoading ? (
-            <div className="p-6 space-y-4">
-              {[1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className="flex items-center gap-4">
-                  <Skeleton className="h-8 w-8 rounded-full" />
-                  <div className="flex-1 space-y-2">
-                    <Skeleton className="h-4 w-3/4" />
-                    <Skeleton className="h-3 w-1/2" />
-                  </div>
-                </div>
+      <div className="ma-filters">
+        <div className="relative">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            type="search"
+            aria-label={t("management.activityLogs.searchPlaceholder")}
+            placeholder={t("management.activityLogs.searchPlaceholder")}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              setActiveSearch(searchQuery.trim());
+              setPage(0);
+            }}
+            className="pl-10"
+          />
+        </div>
+        <div className="flex gap-2">
+          <Select value={entityType} onValueChange={pick(setEntityType)}>
+            <SelectTrigger aria-label={t("management.activityLogs.table.entity")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="ct-pop">
+              <SelectItem value="all">{t("management.activityLogs.allEntities")}</SelectItem>
+              {ENTITY_TYPES.map((type) => (
+                <SelectItem key={type} value={type}>
+                  {labels.entity(type)}
+                </SelectItem>
               ))}
-            </div>
-          ) : error ? (
-            <div className="flex flex-col items-center justify-center py-12">
-              <Activity className="h-8 w-8 text-muted-foreground mb-2" />
-              <p className="text-muted-foreground">
-                {t("management.activityLogs.errorLoading", "Failed to load activity logs.")}
-              </p>
-            </div>
-          ) : logs.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16">
-              <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
-                <Activity className="h-8 w-8 text-muted-foreground" />
-              </div>
-              <h3 className="text-lg font-medium text-foreground mb-2">
-                {t("management.activityLogs.noResults", "No activity logs found")}
-              </h3>
-              <p className="text-muted-foreground text-sm">
-                {hasActiveFilters
-                  ? t("management.activityLogs.noResultsFiltered", "Try adjusting your filters or search query.")
-                  : t("management.activityLogs.noResultsEmpty", "Activity will appear here as actions are performed.")}
-              </p>
-            </div>
-          ) : (
-            <>
-              <ActivityLogsTable logs={logs} t={t} />
+            </SelectContent>
+          </Select>
+          <Select value={activityType} onValueChange={pick(setActivityType)}>
+            <SelectTrigger aria-label={t("management.activityLogs.table.action")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="ct-pop">
+              <SelectItem value="all">{t("management.activityLogs.allActions")}</SelectItem>
+              {ACTIVITY_TYPES.map((type) => (
+                <SelectItem key={type} value={type}>
+                  {labels.action(type)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={timeRange} onValueChange={pick((value) => setTimeRange(value as TimeRange))}>
+            <SelectTrigger aria-label={t("management.activityLogs.timeRange")}>
+              <Calendar className="h-4 w-4 shrink-0 opacity-60" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="ct-pop">
+              {TIME_RANGES.map((range) => (
+                <SelectItem key={range} value={range}>
+                  {t(`management.activityLogs.timeRanges.${range}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
 
-              {/* Pagination */}
-              {pagination && (
-                <div className="flex items-center justify-between px-6 py-4 border-t border-border">
-                  <div className="text-sm text-muted-foreground">
-                    {t("management.activityLogs.pagination.showing", "Showing")} {page * limit + 1}–
-                    {Math.min((page + 1) * limit, pagination.total)}{" "}
-                    {t("management.activityLogs.pagination.of", "of")} {pagination.total.toLocaleString()}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setPage((p) => Math.max(0, p - 1))}
-                      disabled={page === 0}
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </Button>
-                    <span className="text-sm text-muted-foreground min-w-[80px] text-center">
-                      {t("management.activityLogs.pagination.page", "Page")} {page + 1}{" "}
-                      {t("management.activityLogs.pagination.of", "of")} {totalPages || 1}
-                    </span>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setPage((p) => p + 1)}
-                      disabled={!pagination.hasMore}
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-        </CardContent>
-      </Card>
+      <div className="ma-panel">
+        {isLoading ? (
+          <LoadingRows />
+        ) : error ? (
+          <State icon={Activity} tone="alert" title={t("management.activityLogs.errorLoading")} />
+        ) : logs.length === 0 ? (
+          <State icon={Activity} title={t("management.activityLogs.noResults")}>
+            {filtered ? t("management.activityLogs.noResultsFiltered") : t("management.activityLogs.noResultsEmpty")}
+          </State>
+        ) : (
+          <LogTable logs={logs} />
+        )}
+      </div>
+
+      {!isLoading && !error && total > 0 && (
+        <nav className="ma-pager" aria-label={t("management.activityLogs.pagination.label")}>
+          <p>
+            {t("management.activityLogs.pagination.range", {
+              from: number(page * PAGE_SIZE + 1),
+              to: number(Math.min((page + 1) * PAGE_SIZE, total)),
+              total: number(total),
+            })}
+          </p>
+          <div>
+            <button
+              type="button"
+              aria-label={t("management.activityLogs.pagination.previous")}
+              onClick={() => setPage((p) => Math.max(0, p - 1))}
+              disabled={page === 0}
+            >
+              <ChevronLeft size={17} />
+            </button>
+            <span>
+              {t("management.activityLogs.pagination.pageOf", { page: number(page + 1), total: number(totalPages) })}
+            </span>
+            <button
+              type="button"
+              aria-label={t("management.activityLogs.pagination.next")}
+              onClick={() => setPage((p) => p + 1)}
+              disabled={!data?.pagination?.hasMore}
+            >
+              <ChevronRight size={17} />
+            </button>
+          </div>
+        </nav>
+      )}
     </div>
   );
 }

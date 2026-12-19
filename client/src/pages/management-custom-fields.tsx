@@ -2,38 +2,37 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { apiRequest } from "@/lib/queryClient";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
+  AlertTriangle,
+  Asterisk,
+  BookOpen,
+  Calendar,
+  Hash,
+  Layers,
+  Link as LinkIcon,
+  List,
   Pencil,
-  Trash2,
   Plus,
   Search,
-  GripVertical,
-  Type,
-  Hash,
-  Calendar,
-  List,
-  Link,
-  ToggleLeft,
-  AlertTriangle,
   Settings2,
+  SlidersHorizontal,
+  ToggleLeft,
+  Trash2,
+  Type,
   X,
 } from "lucide-react";
+import {
+  DialogHead,
+  HelpAside,
+  HelpSection,
+  PanelSkeleton,
+  PanelState,
+  PanelSummary,
+} from "./management-panel-parts";
 
 interface CustomField {
   id: string;
@@ -54,7 +53,7 @@ const FIELD_TYPE_KEYS = [
   { value: "number", key: "number", icon: Hash },
   { value: "date", key: "date", icon: Calendar },
   { value: "select", key: "select", icon: List },
-  { value: "url", key: "url", icon: Link },
+  { value: "url", key: "url", icon: LinkIcon },
   { value: "boolean", key: "boolean", icon: ToggleLeft },
 ];
 
@@ -71,8 +70,16 @@ function getDefaultMask(fieldType: string): string | null {
 }
 
 function getFieldTypeIcon(fieldType: string) {
-  const match = FIELD_TYPE_KEYS.find(f => f.value === fieldType);
-  return match?.icon || Type;
+  return FIELD_TYPE_KEYS.find((f) => f.value === fieldType)?.icon || Type;
+}
+
+function TypeIcon({ type, size = 18 }: { type: string; size?: number }) {
+  const Icon = getFieldTypeIcon(type);
+  return (
+    <span className="mf-type" data-type={type} aria-hidden>
+      <Icon size={size} />
+    </span>
+  );
 }
 
 export default function ManagementCustomFields() {
@@ -86,7 +93,6 @@ export default function ManagementCustomFields() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [selectedField, setSelectedField] = useState<CustomField | null>(null);
 
-  // Form state
   const [formName, setFormName] = useState("");
   const [formLabel, setFormLabel] = useState("");
   const [formType, setFormType] = useState("text");
@@ -96,8 +102,7 @@ export default function ManagementCustomFields() {
   const [formOptions, setFormOptions] = useState<string[]>([]);
   const [newOption, setNewOption] = useState("");
 
-  // Fetch custom fields
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ["/api/contact-custom-fields"],
     queryFn: async () => {
       const res = await apiRequest("GET", "/api/contact-custom-fields");
@@ -106,73 +111,66 @@ export default function ManagementCustomFields() {
   });
 
   const fields: CustomField[] = data?.fields || [];
-
-  const filteredFields = fields.filter(f =>
-    f.label.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    f.name.toLowerCase().includes(searchTerm.toLowerCase())
+  const query = searchTerm.trim().toLowerCase();
+  const filteredFields = fields.filter(
+    (f) => f.label.toLowerCase().includes(query) || f.name.toLowerCase().includes(query),
   );
 
-  // Create mutation
+  const onError = (err: unknown) =>
+    toast({
+      title: t("management.customFields.toasts.error"),
+      description: err instanceof Error ? err.message : undefined,
+      variant: "destructive",
+    });
+
+  const send = async (method: string, url: string, body: unknown, fallback: string) => {
+    const res = await apiRequest(method, url, body);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || fallback);
+    }
+    return res.json();
+  };
+
   const createMutation = useMutation({
-    mutationFn: async (payload: any) => {
-      const res = await apiRequest("POST", "/api/contact-custom-fields", payload);
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message || "Failed to create field");
-      }
-      return res.json();
-    },
+    mutationFn: (payload: Record<string, unknown>) =>
+      send("POST", "/api/contact-custom-fields", payload, "Failed to create field"),
     onSuccess: () => {
-      toast({ title: t('management.customFields.toasts.created'), description: t('management.customFields.toasts.createdDesc') });
+      toast({
+        title: t("management.customFields.toasts.created"),
+        description: t("management.customFields.toasts.createdDesc"),
+      });
       qc.invalidateQueries({ queryKey: ["/api/contact-custom-fields"] });
       resetForm();
       setCreateOpen(false);
     },
-    onError: (err: any) => {
-      toast({ title: t('management.customFields.toasts.error'), description: err.message, variant: "destructive" });
-    },
+    onError,
   });
 
-  // Update mutation
   const updateMutation = useMutation({
-    mutationFn: async ({ id, payload }: { id: string; payload: any }) => {
-      const res = await apiRequest("PUT", `/api/contact-custom-fields/${id}`, payload);
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message || "Failed to update field");
-      }
-      return res.json();
-    },
+    mutationFn: ({ id, payload }: { id: string; payload: Record<string, unknown> }) =>
+      send("PUT", `/api/contact-custom-fields/${id}`, payload, "Failed to update field"),
     onSuccess: () => {
-      toast({ title: t('management.customFields.toasts.updated') });
+      toast({ title: t("management.customFields.toasts.updated") });
       qc.invalidateQueries({ queryKey: ["/api/contact-custom-fields"] });
       resetForm();
       setEditOpen(false);
     },
-    onError: (err: any) => {
-      toast({ title: t('management.customFields.toasts.error'), description: err.message, variant: "destructive" });
-    },
+    onError,
   });
 
-  // Delete mutation
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const res = await apiRequest("DELETE", `/api/contact-custom-fields/${id}`);
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message || "Failed to delete field");
-      }
-      return res.json();
-    },
+    mutationFn: (id: string) => send("DELETE", `/api/contact-custom-fields/${id}`, undefined, "Failed to delete field"),
     onSuccess: () => {
-      toast({ title: t('management.customFields.toasts.deleted'), description: t('management.customFields.toasts.deletedDesc') });
+      toast({
+        title: t("management.customFields.toasts.deleted"),
+        description: t("management.customFields.toasts.deletedDesc"),
+      });
       qc.invalidateQueries({ queryKey: ["/api/contact-custom-fields"] });
       setDeleteOpen(false);
       setSelectedField(null);
     },
-    onError: (err: any) => {
-      toast({ title: t('management.customFields.toasts.error'), description: err.message, variant: "destructive" });
-    },
+    onError,
   });
 
   const resetForm = () => {
@@ -209,34 +207,24 @@ export default function ManagementCustomFields() {
     setDeleteOpen(true);
   };
 
+  const payload = () => ({
+    name: formName.trim(),
+    label: formLabel.trim(),
+    fieldType: formType,
+    mask: MASK_KEYS[formType] ? formMask || getDefaultMask(formType) : null,
+    options: formType === "select" ? formOptions : undefined,
+    placeholder: formPlaceholder.trim() || undefined,
+    isRequired: formRequired,
+  });
+
   const handleCreate = () => {
     if (!formName.trim() || !formLabel.trim()) return;
-    createMutation.mutate({
-      name: formName.trim(),
-      label: formLabel.trim(),
-      fieldType: formType,
-      mask: MASK_KEYS[formType] ? (formMask || getDefaultMask(formType)) : null,
-      options: formType === "select" ? formOptions : undefined,
-      placeholder: formPlaceholder.trim() || undefined,
-      isRequired: formRequired,
-      sortOrder: fields.length,
-    });
+    createMutation.mutate({ ...payload(), sortOrder: fields.length });
   };
 
   const handleUpdate = () => {
     if (!selectedField || !formName.trim() || !formLabel.trim()) return;
-    updateMutation.mutate({
-      id: selectedField.id,
-      payload: {
-        name: formName.trim(),
-        label: formLabel.trim(),
-        fieldType: formType,
-        mask: MASK_KEYS[formType] ? (formMask || getDefaultMask(formType)) : null,
-        options: formType === "select" ? formOptions : undefined,
-        placeholder: formPlaceholder.trim() || undefined,
-        isRequired: formRequired,
-      },
-    });
+    updateMutation.mutate({ id: selectedField.id, payload: payload() });
   };
 
   const addOption = () => {
@@ -247,77 +235,86 @@ export default function ManagementCustomFields() {
     }
   };
 
-  const removeOption = (opt: string) => {
-    setFormOptions(formOptions.filter(o => o !== opt));
-  };
+  const removeOption = (opt: string) => setFormOptions(formOptions.filter((o) => o !== opt));
 
-  // Auto-generate name from label
+  // Auto-generate the internal name from the label while creating.
   const handleLabelChange = (value: string, isCreate: boolean) => {
     setFormLabel(value);
     if (isCreate) {
-      setFormName(value.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''));
+      setFormName(value.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""));
     }
   };
 
-  const fieldForm = (isCreate: boolean) => (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <Label>{t('management.customFields.form.displayLabel')} *</Label>
-        <Input
-          placeholder={t('management.customFields.form.displayLabelPlaceholder')}
+  const formIncomplete = !formName.trim() || !formLabel.trim() || (formType === "select" && formOptions.length === 0);
+
+  const fieldForm = (isCreate: boolean, pending: boolean, onCancel: () => void, onSubmit: () => void) => (
+    <form
+      className="mp-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!formIncomplete && !pending) onSubmit();
+      }}
+    >
+      <div className="mp-field">
+        <label htmlFor="cf-label">{t("management.customFields.form.displayLabel")} *</label>
+        <input
+          id="cf-label"
+          className="mp-input"
+          placeholder={t("management.customFields.form.displayLabelPlaceholder")}
           value={formLabel}
           onChange={(e) => handleLabelChange(e.target.value, isCreate)}
+          autoFocus
         />
       </div>
 
-      <div className="space-y-2">
-        <Label>{t('management.customFields.form.fieldName')} *</Label>
-        <Input
-          placeholder={t('management.customFields.form.fieldNamePlaceholder')}
+      <div className="mp-field">
+        <label htmlFor="cf-name">{t("management.customFields.form.fieldName")} *</label>
+        <input
+          id="cf-name"
+          className="mp-input mp-mono"
+          placeholder={t("management.customFields.form.fieldNamePlaceholder")}
           value={formName}
           onChange={(e) => setFormName(e.target.value)}
-          className="font-mono text-sm"
+          aria-describedby="cf-name-hint"
         />
-        <p className="text-xs text-muted-foreground">{t('management.customFields.form.fieldNameHint')}</p>
+        <small id="cf-name-hint">{t("management.customFields.form.fieldNameHint")}</small>
       </div>
 
-      <div className="space-y-2">
-        <Label>{t('management.customFields.form.fieldType')}</Label>
-        <Select value={formType} onValueChange={(val) => { setFormType(val); setFormMask(getDefaultMask(val)); }}>
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {FIELD_TYPE_KEYS.map(opt => {
-              const Icon = opt.icon;
-              return (
-                <SelectItem key={opt.value} value={opt.value}>
-                  <div className="flex items-center gap-2">
-                    <Icon className="h-4 w-4 text-muted-foreground" />
-                    <span>{t(`management.customFields.fieldTypes.${opt.key}`)}</span>
-                    <span className="text-xs text-muted-foreground">— {t(`management.customFields.fieldTypes.${opt.key}Desc`)}</span>
-                  </div>
-                </SelectItem>
-              );
-            })}
-          </SelectContent>
-        </Select>
+      <div className="mp-field">
+        <span id="cf-type">{t("management.customFields.form.fieldType")}</span>
+        <div className="mp-choices" role="group" aria-labelledby="cf-type">
+          {FIELD_TYPE_KEYS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              aria-pressed={formType === opt.value}
+              onClick={() => {
+                setFormType(opt.value);
+                setFormMask(getDefaultMask(opt.value));
+              }}
+            >
+              <TypeIcon type={opt.value} size={15} />
+              {t(`management.customFields.fieldTypes.${opt.key}`)}
+              <small>{t(`management.customFields.fieldTypes.${opt.key}Desc`)}</small>
+            </button>
+          ))}
+        </div>
       </div>
 
       {MASK_KEYS[formType] && (
-        <div className="space-y-2">
-          <Label>{t('management.customFields.form.format')}</Label>
-          <Select value={formMask || getDefaultMask(formType) || ''} onValueChange={setFormMask}>
-            <SelectTrigger>
+        <div className="mp-field">
+          <label htmlFor="cf-format">{t("management.customFields.form.format")}</label>
+          <Select value={formMask || getDefaultMask(formType) || ""} onValueChange={setFormMask}>
+            <SelectTrigger id="cf-format">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
-              {MASK_KEYS[formType].map(maskKey => (
+            <SelectContent className="ct-pop">
+              {MASK_KEYS[formType].map((maskKey) => (
                 <SelectItem key={maskKey} value={maskKey}>
-                  <div className="flex items-center gap-2">
-                    <span>{t(`management.customFields.masks.${maskKey}`)}</span>
-                    <span className="text-xs text-muted-foreground">— {t(`management.customFields.masks.${maskKey}Desc`)}</span>
-                  </div>
+                  {t(`management.customFields.masks.${maskKey}`)}
+                  <span className="text-xs text-muted-foreground ml-2">
+                    {t(`management.customFields.masks.${maskKey}Desc`)}
+                  </span>
                 </SelectItem>
               ))}
             </SelectContent>
@@ -326,264 +323,341 @@ export default function ManagementCustomFields() {
       )}
 
       {formType === "select" && (
-        <div className="space-y-2">
-          <Label>{t('management.customFields.form.dropdownOptions')}</Label>
-          <div className="flex gap-2">
-            <Input
-              placeholder={t('management.customFields.form.addOptionPlaceholder')}
+        <div className="mp-field">
+          <label htmlFor="cf-option">{t("management.customFields.form.dropdownOptions")}</label>
+          <div className="mp-option-row">
+            <input
+              id="cf-option"
+              className="mp-input"
+              placeholder={t("management.customFields.form.addOptionPlaceholder")}
               value={newOption}
               onChange={(e) => setNewOption(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addOption(); } }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addOption();
+                }
+              }}
             />
-            <Button type="button" variant="outline" size="sm" onClick={addOption}>
-              <Plus className="h-4 w-4" />
-            </Button>
+            <button
+              type="button"
+              className="mp-btn mp-square"
+              onClick={addOption}
+              aria-label={t("management.customFields.form.addOption", "Add option")}
+            >
+              <Plus size={16} />
+            </button>
           </div>
-          {formOptions.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mt-2">
+          {formOptions.length > 0 ? (
+            <ul className="mp-options">
               {formOptions.map((opt) => (
-                <Badge key={opt} variant="secondary" className="flex items-center gap-1 px-2 py-1">
+                <li key={opt}>
                   {opt}
-                  <X className="h-3 w-3 cursor-pointer hover:text-red-500" onClick={() => removeOption(opt)} />
-                </Badge>
+                  <button type="button" onClick={() => removeOption(opt)} aria-label={`Remove ${opt}`}>
+                    <X size={13} />
+                  </button>
+                </li>
               ))}
-            </div>
-          )}
-          {formOptions.length === 0 && (
-            <p className="text-xs text-muted-foreground">{t('management.customFields.form.addOptionHint')}</p>
+            </ul>
+          ) : (
+            <small>{t("management.customFields.form.addOptionHint")}</small>
           )}
         </div>
       )}
 
-      <div className="space-y-2">
-        <Label>{t('management.customFields.form.placeholderText')}</Label>
-        <Input
-          placeholder={t('management.customFields.form.placeholderTextPlaceholder')}
+      <div className="mp-field">
+        <label htmlFor="cf-placeholder">{t("management.customFields.form.placeholderText")}</label>
+        <input
+          id="cf-placeholder"
+          className="mp-input"
+          placeholder={t("management.customFields.form.placeholderTextPlaceholder")}
           value={formPlaceholder}
           onChange={(e) => setFormPlaceholder(e.target.value)}
         />
       </div>
 
-      <div className="flex items-center space-x-2">
-        <Checkbox
-          id="field-required"
-          checked={formRequired}
-          onCheckedChange={(checked) => setFormRequired(checked === true)}
-        />
-        <Label htmlFor="field-required" className="text-sm cursor-pointer">
-          {t('management.customFields.form.requiredField')}
-        </Label>
+      <label className="mp-switch-row" htmlFor="field-required">
+        <div>
+          <strong>{t("management.customFields.form.requiredField")}</strong>
+          <small>{t("management.customFields.form.requiredHint", "Contacts can't be saved without a value")}</small>
+        </div>
+        <Switch id="field-required" checked={formRequired} onCheckedChange={setFormRequired} />
+      </label>
+
+      <div className="mp-dialog-foot">
+        <button type="button" className="mp-btn" onClick={onCancel}>
+          {t("management.customFields.cancel")}
+        </button>
+        <button type="submit" className="mp-btn mp-primary" disabled={formIncomplete || pending}>
+          {isCreate
+            ? pending
+              ? t("management.customFields.createDialog.creating")
+              : t("management.customFields.createDialog.create")
+            : pending
+              ? t("management.customFields.editDialog.saving")
+              : t("management.customFields.editDialog.save")}
+        </button>
       </div>
-    </div>
+    </form>
   );
 
-  return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <Settings2 className="h-6 w-6 text-indigo-600 dark:text-indigo-400" />
-            {t('management.customFields.title')}
-          </h2>
-          <p className="text-muted-foreground mt-1">
-            {t('management.customFields.subtitle')}
-          </p>
-        </div>
-        <Button onClick={openCreate} className="bg-indigo-600 hover:bg-indigo-700 text-white">
-          <Plus className="h-4 w-4 mr-2" />
-          {t('management.customFields.addField')}
-        </Button>
-      </div>
-
-      {/* Search */}
-      <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input
-          placeholder={t('management.customFields.searchPlaceholder')}
-          className="pl-9"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
+  if (error instanceof Error && error.message?.startsWith("403:")) {
+    return (
+      <div className="mp-tab">
+        <PanelState
+          icon={AlertTriangle}
+          tone="warn"
+          title={t("common.permissionDenied", "Permission Denied")}
+          description={t(
+            "common.permissionDeniedDescription",
+            "You do not have permission to view this section. Contact your administrator to request access.",
+          )}
         />
       </div>
+    );
+  }
 
-      {/* Fields List */}
-      {isLoading ? (
-        <div className="flex items-center justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
-        </div>
-      ) : filteredFields.length === 0 ? (
-        <Card>
-          <CardContent className="py-12">
-            <div className="flex flex-col items-center gap-3 text-center">
-              <Settings2 className="h-12 w-12 text-muted-foreground/50" />
-              <h3 className="text-lg font-semibold text-foreground">
-                {searchTerm ? t('management.customFields.noSearchResults') : t('management.customFields.noFieldsTitle')}
-              </h3>
-              <p className="text-muted-foreground text-sm max-w-md">
-                {searchTerm
-                  ? t('management.customFields.noSearchResultsHint')
-                  : t('management.customFields.noFieldsDescription')}
-              </p>
-              {!searchTerm && (
-                <Button onClick={openCreate} variant="outline" className="mt-2">
-                  <Plus className="h-4 w-4 mr-2" />
-                  {t('management.customFields.createFirstField')}
-                </Button>
-              )}
+  if (isLoading) return <PanelSkeleton />;
+
+  const required = fields.filter((f) => f.isRequired).length;
+  const dropdowns = fields.filter((f) => f.fieldType === "select").length;
+  const typesUsed = new Set(fields.map((f) => f.fieldType)).size;
+  const summary = [
+    {
+      icon: Settings2,
+      title: t("management.customFields.stats.total", "Custom fields"),
+      value: fields.length.toLocaleString(),
+      detail: t("management.customFields.stats.totalDetail", "On every contact profile"),
+    },
+    {
+      icon: Asterisk,
+      title: t("management.customFields.stats.required", "Required"),
+      value: required.toLocaleString(),
+      detail: t("management.customFields.stats.requiredDetail", "Must be filled in"),
+    },
+    {
+      icon: List,
+      title: t("management.customFields.stats.dropdowns", "Dropdowns"),
+      value: dropdowns.toLocaleString(),
+      detail: t("management.customFields.stats.dropdownsDetail", "Fields with fixed options"),
+    },
+    {
+      icon: Layers,
+      title: t("management.customFields.stats.types", "Field types"),
+      value: `${typesUsed}/${FIELD_TYPE_KEYS.length}`,
+      detail: t("management.customFields.stats.typesDetail", "Types in use"),
+    },
+  ];
+
+  return (
+    <div className="mp-tab">
+      <PanelSummary items={summary} />
+
+      <div className="mp-layout">
+        <section className="mp-main" aria-labelledby="mf-title">
+          <header className="mp-toolbar">
+            <div>
+              <h2 id="mf-title" className="mp-title">
+                <SlidersHorizontal size={19} />
+                {t("management.customFields.title")}
+                <span className="mp-count">{fields.length.toLocaleString()}</span>
+              </h2>
+              <p className="mp-sub">{t("management.customFields.subtitle")}</p>
             </div>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid gap-3">
-          {filteredFields.map((field) => {
-            const Icon = getFieldTypeIcon(field.fieldType);
-            const maskLabel = field.mask ? t(`management.customFields.masks.${field.mask}`, { defaultValue: '' }) : null;
-            return (
-              <Card key={field.id} className="group border border-border/60 bg-card hover:shadow-md transition-shadow">
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <div className="flex items-center justify-center h-10 w-10 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 flex-shrink-0">
-                        <Icon className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h4 className="font-semibold text-foreground truncate">
-                            {field.label}
-                          </h4>
-                          <Badge variant="outline" className="text-xs font-mono">
-                            {field.name}
-                          </Badge>
-                          <Badge variant="secondary" className="text-xs">
-                            {t(`management.customFields.fieldTypes.${field.fieldType}`, { defaultValue: field.fieldType })}
-                          </Badge>
-                          {field.isRequired && (
-                            <Badge className="bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 text-xs">
-                              {t('management.customFields.required')}
-                            </Badge>
-                          )}
-                          {maskLabel && (
-                            <Badge variant="outline" className="text-xs">
-                              {maskLabel}
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-3 mt-1">
-                          {field.placeholder && (
-                            <span className="text-xs text-muted-foreground">
-                              {t('management.customFields.placeholder')}: "{field.placeholder}"
-                            </span>
-                          )}
-                          {field.fieldType === "select" && field.options.length > 0 && (
-                            <span className="text-xs text-muted-foreground">
-                              {field.options.length} {field.options.length !== 1 ? t('management.customFields.options') : t('management.customFields.option')}
-                            </span>
-                          )}
-                        </div>
+            {fields.length > 0 && (
+              <label className="mp-search">
+                <Search size={16} />
+                <input
+                  type="search"
+                  placeholder={t("management.customFields.searchPlaceholder")}
+                  aria-label={t("management.customFields.searchPlaceholder")}
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </label>
+            )}
+            <button type="button" className="nl-btn nl-primary" onClick={openCreate}>
+              <Plus size={16} />
+              {t("management.customFields.addField")}
+            </button>
+          </header>
+
+          {filteredFields.length === 0 ? (
+            <PanelState
+              icon={query ? Search : Settings2}
+              tone={query ? "plain" : undefined}
+              title={query ? t("management.customFields.noSearchResults") : t("management.customFields.noFieldsTitle")}
+              description={
+                query
+                  ? t("management.customFields.noSearchResultsHint")
+                  : t("management.customFields.noFieldsDescription")
+              }
+            >
+              {!query && (
+                <button type="button" className="nl-btn nl-primary" onClick={openCreate}>
+                  <Plus size={16} />
+                  {t("management.customFields.createFirstField")}
+                </button>
+              )}
+            </PanelState>
+          ) : (
+            <ul className="mf-list">
+              {filteredFields.map((field) => {
+                const maskLabel = field.mask
+                  ? t(`management.customFields.masks.${field.mask}`, { defaultValue: "" })
+                  : null;
+                return (
+                  <li key={field.id} className="mf-row">
+                    <TypeIcon type={field.fieldType} />
+                    <div className="mf-body">
+                      <h4>
+                        {field.label}
+                        <code>{field.name}</code>
+                      </h4>
+                      <div className="mf-tags">
+                        <span data-tone="type">
+                          {t(`management.customFields.fieldTypes.${field.fieldType}`, { defaultValue: field.fieldType })}
+                        </span>
+                        {field.isRequired && (
+                          <span data-tone="required">{t("management.customFields.required")}</span>
+                        )}
+                        {maskLabel && <span>{maskLabel}</span>}
+                        {field.fieldType === "select" && field.options.length > 0 && (
+                          <span>
+                            {field.options.length}{" "}
+                            {field.options.length !== 1
+                              ? t("management.customFields.options")
+                              : t("management.customFields.option")}
+                          </span>
+                        )}
+                        {field.placeholder && (
+                          <span>
+                            {t("management.customFields.placeholder")}: “{field.placeholder}”
+                          </span>
+                        )}
                       </div>
                     </div>
-
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Button
-                        size="sm"
-                        variant="ghost"
+                    <div className="mt-actions">
+                      <button
+                        type="button"
+                        className="mp-icon-btn"
                         onClick={() => openEdit(field)}
-                        className="h-8 w-8 p-0"
+                        aria-label={`${t("management.customFields.editDialog.title")}: ${field.label}`}
                       >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
+                        <Pencil size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="mp-icon-btn"
+                        data-tone="danger"
                         onClick={() => openDelete(field)}
-                        className="h-8 w-8 p-0 text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
+                        aria-label={`${t("management.customFields.deleteDialog.title")}: ${field.label}`}
                       >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                        <Trash2 size={14} />
+                      </button>
                     </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          {fields.length > 0 && (
+            <p className="mf-footnote">{t("management.customFields.summary", { count: fields.length })}</p>
+          )}
+        </section>
+
+        <HelpAside id="mf-help" icon={BookOpen} title={t("management.customFields.help.title", "About custom fields")}>
+          <p>
+            {t(
+              "management.customFields.help.intro",
+              "Custom fields add your own details to every contact, next to name, email and birthday.",
+            )}
+          </p>
+          <HelpSection title={t("management.customFields.help.typesTitle", "Field types")}>
+            <ul className="mf-types">
+              {FIELD_TYPE_KEYS.map((opt) => (
+                <li key={opt.value}>
+                  <TypeIcon type={opt.value} size={15} />
+                  <div>
+                    <strong>{t(`management.customFields.fieldTypes.${opt.key}`)}</strong>
+                    <small>{t(`management.customFields.fieldTypes.${opt.key}Desc`)}</small>
                   </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      )}
+                </li>
+              ))}
+            </ul>
+          </HelpSection>
+          <HelpSection title={t("management.customFields.help.tipsTitle", "Good to know")}>
+            <p>
+              {t(
+                "management.customFields.help.tips",
+                "Changing a field updates it for all contacts. Deleting a field also deletes every value stored in it.",
+              )}
+            </p>
+          </HelpSection>
+        </HelpAside>
+      </div>
 
-      {/* Summary */}
-      {fields.length > 0 && (
-        <p className="text-sm text-muted-foreground">
-          {t('management.customFields.summary', { count: fields.length })}
-        </p>
-      )}
-
-      {/* Create Dialog */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader>
-            <DialogTitle>{t('management.customFields.createDialog.title')}</DialogTitle>
-            <DialogDescription>
-              {t('management.customFields.createDialog.description')}
-            </DialogDescription>
-          </DialogHeader>
-          {fieldForm(true)}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setCreateOpen(false)}>{t('management.customFields.cancel')}</Button>
-            <Button
-              onClick={handleCreate}
-              disabled={!formName.trim() || !formLabel.trim() || createMutation.isPending || (formType === "select" && formOptions.length === 0)}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white"
-            >
-              {createMutation.isPending ? t('management.customFields.createDialog.creating') : t('management.customFields.createDialog.create')}
-            </Button>
-          </DialogFooter>
+        <DialogContent className="mp-dialog">
+          <DialogHead
+            icon={Plus}
+            title={t("management.customFields.createDialog.title")}
+            description={t("management.customFields.createDialog.description")}
+          />
+          {fieldForm(true, createMutation.isPending, () => setCreateOpen(false), handleCreate)}
         </DialogContent>
       </Dialog>
 
-      {/* Edit Dialog */}
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader>
-            <DialogTitle>{t('management.customFields.editDialog.title')}</DialogTitle>
-            <DialogDescription>
-              {t('management.customFields.editDialog.description')}
-            </DialogDescription>
-          </DialogHeader>
-          {fieldForm(false)}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditOpen(false)}>{t('management.customFields.cancel')}</Button>
-            <Button
-              onClick={handleUpdate}
-              disabled={!formName.trim() || !formLabel.trim() || updateMutation.isPending || (formType === "select" && formOptions.length === 0)}
-            >
-              {updateMutation.isPending ? t('management.customFields.editDialog.saving') : t('management.customFields.editDialog.save')}
-            </Button>
-          </DialogFooter>
+        <DialogContent className="mp-dialog">
+          <DialogHead
+            icon={Pencil}
+            tone="edit"
+            title={t("management.customFields.editDialog.title")}
+            description={t("management.customFields.editDialog.description")}
+          />
+          {fieldForm(false, updateMutation.isPending, () => setEditOpen(false), handleUpdate)}
         </DialogContent>
       </Dialog>
 
-      {/* Delete Confirmation Dialog */}
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <DialogContent className="sm:max-w-[420px]">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-red-600">
-              <AlertTriangle className="h-5 w-5" />
-              {t('management.customFields.deleteDialog.title')}
-            </DialogTitle>
-            <DialogDescription>
-              <span dangerouslySetInnerHTML={{ __html: t('management.customFields.deleteDialog.description', { fieldLabel: selectedField?.label || '' }) }} />
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteOpen(false)}>{t('management.customFields.cancel')}</Button>
-            <Button
-              variant="destructive"
+        <DialogContent className="mp-dialog">
+          <DialogHead
+            icon={AlertTriangle}
+            tone="danger"
+            title={t("management.customFields.deleteDialog.title")}
+            description={t(
+              "management.customFields.deleteDialog.confirm",
+              'Are you sure you want to delete the field "{{fieldLabel}}"? This will permanently remove all values stored for this field across all contacts. This action cannot be undone.',
+              { fieldLabel: selectedField?.label || "" },
+            )}
+          />
+          {selectedField && (
+            <div className="mp-preview">
+              <TypeIcon type={selectedField.fieldType} size={15} />
+              <strong>{selectedField.label}</strong>
+              <small>
+                <code>{selectedField.name}</code>
+              </small>
+            </div>
+          )}
+          <div className="mp-dialog-foot">
+            <button type="button" className="mp-btn" onClick={() => setDeleteOpen(false)}>
+              {t("management.customFields.cancel")}
+            </button>
+            <button
+              type="button"
+              className="mp-btn mp-danger"
               onClick={() => selectedField && deleteMutation.mutate(selectedField.id)}
               disabled={deleteMutation.isPending}
             >
-              {deleteMutation.isPending ? t('management.customFields.deleteDialog.deleting') : t('management.customFields.deleteDialog.delete')}
-            </Button>
-          </DialogFooter>
+              <Trash2 size={16} />
+              {deleteMutation.isPending
+                ? t("management.customFields.deleteDialog.deleting")
+                : t("management.customFields.deleteDialog.delete")}
+            </button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

@@ -21,10 +21,11 @@ function EmailViewport({ html, mobile }: { html: string; mobile: boolean }) {
   const scale = width ? Math.min(1, width / viewport) : 1;
   return (
     <div className="cd-email-viewport" ref={container}>
+      {/* Local covers require a same-origin frame. Keep scripts and forms disabled. */}
       <iframe
         title={t("ecards.designer.emailPreview")}
         srcDoc={html}
-        sandbox=""
+        sandbox="allow-same-origin"
         style={{
           width: viewport,
           height: `${100 / scale}%`,

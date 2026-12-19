@@ -29,9 +29,10 @@ import {
     Activity,
     ChevronDown,
     ChevronRight,
-    ExternalLink,
+    ArrowRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import "./activity-feed.css";
 import type { ActivityLogWithUser } from "@shared/schema";
 
 interface ActivityFeedProps {
@@ -106,39 +107,39 @@ function ActivityItem({ activity }: ActivityItemProps) {
         : '';
 
     return (
-        <div className="flex gap-3 py-3 group">
+        <div className="af-item flex gap-3 py-3 group" data-type={activity.activityType}>
             {/* Timeline line and dot */}
             <div className="flex flex-col items-center">
-                <div className={cn("w-8 h-8 rounded-full flex items-center justify-center", colorClass)}>
+                <div className={cn("af-dot w-8 h-8 rounded-full flex items-center justify-center", colorClass)}>
                     {icon}
                 </div>
-                <div className="w-px flex-1 bg-gray-200 dark:bg-gray-700 mt-2 group-last:hidden" />
+                <div className="af-line w-px flex-1 bg-border mt-2 group-last:hidden" />
             </div>
 
             {/* Content */}
             <div className="flex-1 min-w-0 pb-3">
                 <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                        <Avatar className="h-6 w-6">
+                        <Avatar className="af-avatar h-6 w-6">
                             <AvatarImage src={activity.user?.avatarUrl || undefined} />
-                            <AvatarFallback className="text-xs bg-gray-100 dark:bg-gray-800">
+                            <AvatarFallback className="text-xs bg-muted">
                                 {userInitials}
                             </AvatarFallback>
                         </Avatar>
-                        <span className="font-medium text-sm text-gray-900 dark:text-gray-100 truncate">
+                        <span className="font-medium text-sm text-foreground truncate">
                             {userName}
                         </span>
-                        <Badge variant="outline" className={cn("text-xs shrink-0", colorClass)}>
+                        <Badge variant="outline" className={cn("af-chip text-xs shrink-0", colorClass)}>
                             {t(`activityFeed.types.${activity.activityType}`, { defaultValue: activity.activityType })}
                         </Badge>
                     </div>
-                    <span className="text-xs text-gray-500 dark:text-gray-400 shrink-0">
+                    <time dateTime={String(activity.createdAt)} className="af-time text-xs text-muted-foreground shrink-0">
                         {formattedTime}
-                    </span>
+                    </time>
                 </div>
 
                 {activity.description && (
-                    <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                    <p className="af-desc text-sm text-muted-foreground mt-1">
                         {activity.description}
                     </p>
                 )}
@@ -150,7 +151,7 @@ function ActivityItem({ activity }: ActivityItemProps) {
                             <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-6 px-2 text-xs text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                                className="af-toggle h-6 px-2 text-xs text-muted-foreground hover:text-foreground"
                             >
                                 {isOpen ? (
                                     <ChevronDown className="h-3 w-3 mr-1" />
@@ -161,20 +162,20 @@ function ActivityItem({ activity }: ActivityItemProps) {
                             </Button>
                         </CollapsibleTrigger>
                         <CollapsibleContent className="mt-2">
-                            <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-3 space-y-2">
+                            <div className="af-changes bg-muted rounded-lg p-3 space-y-2">
                                 {Object.entries(parsedChanges).map(([field, values]) => {
                                     const changeValues = values as unknown as { old: any; new: any };
                                     return (
                                         <div key={field} className="flex items-start gap-2 text-sm">
-                                            <span className="font-medium text-gray-700 dark:text-gray-300 min-w-[100px]">
+                                            <span className="font-medium text-muted-foreground min-w-[100px]">
                                                 {t(`activityFeed.fields.${field}`, { defaultValue: field })}:
                                             </span>
                                             <div className="flex-1">
-                                                <span className="line-through text-gray-400 dark:text-gray-500">
+                                                <span className="line-through text-muted-foreground/70">
                                                     {formatValue(changeValues.old)}
                                                 </span>
-                                                <span className="mx-2 text-gray-400">→</span>
-                                                <span className="text-gray-900 dark:text-gray-100">
+                                                <span className="mx-2 text-muted-foreground/70">→</span>
+                                                <span className="text-foreground">
                                                     {formatValue(changeValues.new)}
                                                 </span>
                                             </div>
@@ -270,7 +271,7 @@ export default function ActivityFeed({ entityType, entityId, limit = 20, classNa
 
     if (error) {
         return (
-            <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+            <div className="af-state text-center py-8 text-muted-foreground">
                 <Activity className="h-8 w-8 mx-auto mb-2 opacity-50" />
                 <p>{t('activityFeed.errorLoading')}</p>
             </div>
@@ -279,14 +280,14 @@ export default function ActivityFeed({ entityType, entityId, limit = 20, classNa
 
     if (!combinedLogs.length) {
         return (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-                <div className="w-16 h-16 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center mb-4">
-                    <Activity className="h-8 w-8 text-gray-400" />
+            <div className="af-state flex flex-col items-center justify-center py-12 text-center">
+                <div className="af-state-icon w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
+                    <Activity className="h-8 w-8 text-muted-foreground" />
                 </div>
-                <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                <h3 className="text-lg font-medium text-foreground mb-2">
                     {t('activityFeed.noActivity')}
                 </h3>
-                <p className="text-gray-500 dark:text-gray-400 max-w-sm">
+                <p className="text-muted-foreground max-w-sm">
                     {t('activityFeed.noActivityDescription')}
                 </p>
             </div>
@@ -294,7 +295,7 @@ export default function ActivityFeed({ entityType, entityId, limit = 20, classNa
     }
 
     return (
-        <div className={cn("space-y-0", className)}>
+        <div className={cn("af-feed space-y-0", className)}>
             {combinedLogs.map((activity) => (
                 <ActivityItem key={activity.id} activity={activity} />
             ))}
@@ -304,7 +305,7 @@ export default function ActivityFeed({ entityType, entityId, limit = 20, classNa
                     <Button
                         variant="ghost"
                         size="sm"
-                        className="text-gray-500"
+                        className="af-more text-muted-foreground"
                         onClick={handleLoadMore}
                         disabled={isLoadingMore}
                     >
@@ -313,15 +314,15 @@ export default function ActivityFeed({ entityType, entityId, limit = 20, classNa
                 </div>
             )}
 
-            <div className="pt-3 text-center border-t border-gray-100 dark:border-gray-800 mt-3">
+            <div className="af-footer pt-3 text-center border-t border-border mt-3">
                 <Button
                     variant="link"
                     size="sm"
-                    className="text-xs text-gray-500 hover:text-primary"
+                    className="af-all text-xs text-muted-foreground hover:text-primary"
                     onClick={() => setLocation(`/management?tab=activity-logs&entityType=${entityType}`)}
                 >
                     {t('activityFeed.viewAllLogs', 'View all activity logs')}
-                    <ExternalLink className="h-3 w-3 ml-1" />
+                    <ArrowRight className="h-3.5 w-3.5 ml-1" />
                 </Button>
             </div>
         </div>

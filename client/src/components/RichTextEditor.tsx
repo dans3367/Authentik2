@@ -10,7 +10,7 @@ import { Placeholder } from "@tiptap/extension-placeholder";
 import { Image } from "@tiptap/extension-image";
 import { HandlebarVariable } from "@/extensions/HandlebarVariable";
 import { Button } from "@/components/ui/button";
-import { Bold, Italic, Underline, Strikethrough, AlignLeft, AlignCenter, AlignRight, Droplet, User, Sparkles, Wand2, PartyPopper, ArrowRightFromLine, ArrowLeftToLine, Tag, Undo, Redo, Languages, List, ListOrdered, Heading1, Heading2, Link as LinkIcon, Minus, Mail, Phone, MapPin, Clock, CreditCard } from "lucide-react";
+import { Bold, Italic, Underline, Strikethrough, AlignLeft, AlignCenter, AlignRight, Droplet, User, Sparkles, Wand2, PartyPopper, ArrowRightFromLine, ArrowLeftToLine, Tag, Undo, Redo, Languages, List, ListOrdered, Heading1, Heading2, Link as LinkIcon, Minus, Mail, Phone, MapPin, Clock, CreditCard, Smile } from "lucide-react";
 import { generateBirthdayMessage, improveText, emojifyText, expandText, shortenText, makeMoreCasualText, makeMoreFormalText, translateText } from "@/lib/aiApi";
 import { useTranslation } from "react-i18next";
 import {
@@ -22,6 +22,8 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { EmojiPicker } from "@/components/EmojiPicker";
 
 interface RichTextEditorProps {
   value: string;
@@ -56,6 +58,7 @@ export default function RichTextEditor({ value, onChange, ariaLabel, placeholder
   const [isCasualizing, setIsCasualizing] = useState(false);
   const [isFormalizing, setIsFormalizing] = useState(false);
   const [isTranslating, setIsTranslating] = useState(false);
+  const [isEmojiPickerOpen, setIsEmojiPickerOpen] = useState(false);
   
   // Context menu state
   const [contextMenu, setContextMenu] = useState<{
@@ -88,6 +91,14 @@ export default function RichTextEditor({ value, onChange, ariaLabel, placeholder
     if (editor) {
       editor.chain().focus().insertContent({ type: 'handlebarVariable', attrs: { variable } }).run();
     }
+  };
+
+  // Insert an emoji at the cursor (replacing any selected text). focus()
+  // restores the selection the editor had before the picker took focus.
+  const insertEmoji = (emoji: string) => {
+    if (!editor || editor.isDestroyed) return;
+    editor.chain().focus().insertContent(emoji).run();
+    setIsEmojiPickerOpen(false);
   };
 
   // Handle AI message generation
@@ -647,6 +658,35 @@ export default function RichTextEditor({ value, onChange, ariaLabel, placeholder
             <Droplet className="w-4 h-4" />
           </div>
         </div>
+        <Popover open={isEmojiPickerOpen} onOpenChange={setIsEmojiPickerOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              data-action="emoji"
+              className={`h-8 w-8 text-white hover:bg-gray-700 ${isEmojiPickerOpen ? 'bg-gray-700' : ''}`}
+              disabled={!editor}
+              title={t('ecards.editor.insertEmoji')}
+              aria-label={t('ecards.editor.insertEmoji')}
+            >
+              <Smile className="w-4 h-4" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent
+            align="start"
+            // Sit above the card designer dialog (z-[20000]), like the toolbar's dropdown menu.
+            className="z-[20001] w-[312px] p-2 bg-gray-800 border-gray-700 text-white"
+            // Return focus (and the saved cursor position) to the editor rather
+            // than the trigger, whether the picker closed by picking or by Escape.
+            onCloseAutoFocus={(e) => {
+              e.preventDefault();
+              if (editor && !editor.isDestroyed) editor.commands.focus();
+            }}
+          >
+            <EmojiPicker onSelect={insertEmoji} />
+          </PopoverContent>
+        </Popover>
 
         {/* Generate Message button */}
         <div data-divider="generate" className="w-px h-6 bg-gray-600 mx-1" />

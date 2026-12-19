@@ -473,7 +473,7 @@ export function CreateAppointmentDialog({
       />
 
       <Dialog open={pastDateConfirmOpen} onOpenChange={setPastDateConfirmOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="ap-dialog max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
               <AlertTriangle className="h-5 w-5" />
@@ -529,7 +529,7 @@ export function CreateAppointmentDialog({
           }
         }}
       >
-        <DialogContent className="max-w-md">
+        <DialogContent className="ap-dialog max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
               <AlertTriangle className="h-5 w-5" />

@@ -64,14 +64,11 @@ accountUsageRoutes.get('/', authenticateToken, requireTenant, requirePermission(
     }
 
     res.json({
-      subscription: subscription ? {
-        planName: subscription.plan.displayName || subscription.plan.name,
-        status: subscription.status,
-        currentPeriodStart: periodStart,
-        currentPeriodEnd: periodEnd
-      } : {
-        planName: 'Free Plan',
-        status: 'active',
+      subscription: {
+        planId: subscription?.planId ?? null,
+        planName: subscription?.plan.displayName || subscription?.plan.name || 'Free Plan',
+        isYearly: subscription?.isYearly ?? false,
+        status: subscription?.status ?? 'active',
         currentPeriodStart: periodStart,
         currentPeriodEnd: periodEnd
       },

@@ -3,7 +3,11 @@ import { nanoid } from 'nanoid'
 import { optimizeImage } from '../lib/imageOptimizer'
 import { authenticateToken, requireTenant, requirePermission } from '../middleware/auth-middleware'
 import { avatarUpload } from '../middleware/upload'
-import { uploadToR2, deleteImageFromR2, extractR2KeyFromUrl } from '../config/r2'
+import { uploadToR2, deleteImageFromR2, extractR2KeyFromUrl, cardEmailImageKey, R2_CONFIG } from '../config/r2'
+import { resizeCardCover } from '../lib/cardEmailImage'
+import { searchUnsplashPhotos } from './unsplashSearch'
+import { downloadUnsplashPhoto, unsplashProvider } from '../services/imageProviders/unsplashProvider'
+import { CARD_COVER_PIXELS } from '@shared/cardEmail'
 
 // Map MIME types to safe file extensions
 const MIME_TO_EXT: Record<string, string> = {
@@ -23,6 +27,41 @@ function isOwnedByTenant(imageUrl: string, tenantId: string): boolean {
 }
 
 export const cardImageRoutes = Router()
+
+const manageImages = [authenticateToken, requireTenant, requirePermission('cards.manage_images')]
+
+cardImageRoutes.get('/unsplash/search', ...manageImages, searchUnsplashPhotos)
+
+// Copy a chosen Unsplash photo into the tenant's storage, sized and
+// compressed for email: birthday emails do not hotlink stock photo URLs.
+cardImageRoutes.post('/unsplash', ...manageImages, async (req: any, res) => {
+  const { photoId } = req.body ?? {}
+  if (typeof photoId !== 'string' || !/^[\w-]{1,64}$/.test(photoId)) {
+    return res.status(400).json({ success: false, message: 'A valid photo is required' })
+  }
+  if (!unsplashProvider.isConfigured()) {
+    return res.status(503).json({ success: false, message: 'Unsplash is not configured' })
+  }
+  if (!R2_CONFIG.isConfigured) {
+    return res.status(503).json({ success: false, message: 'Image storage is not configured' })
+  }
+  try {
+    const { buffer, photo } = await downloadUnsplashPhoto(photoId, CARD_COVER_PIXELS)
+    const cover = await resizeCardCover(buffer, false)
+    const key = `card-images/${req.user.tenantId}/${nanoid()}.jpg`
+    const imageUrl = await uploadToR2(key, cover, 'image/jpeg')
+    // The stored file is already the email version: save it as the email
+    // copy too so sends reuse it instead of downloading and resizing again.
+    const emailKey = cardEmailImageKey(key)
+    if (emailKey) await uploadToR2(emailKey, cover, 'image/jpeg')
+
+    // The previous cover is left in place: the design may be closed without saving.
+    res.json({ success: true, url: imageUrl, attribution: photo.attribution })
+  } catch (error) {
+    console.error('📸 [Card Image Unsplash] Import failed:', error)
+    res.status(502).json({ success: false, message: 'Could not add this photo. Please try another.' })
+  }
+})
 
 // Upload card image to R2 with tenant-based organization
 cardImageRoutes.post('/upload', authenticateToken, requireTenant, requirePermission('cards.manage_images'), avatarUpload, async (req: any, res) => {

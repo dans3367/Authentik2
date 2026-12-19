@@ -1,4 +1,5 @@
-import { formStyles, isFormStyle } from '@shared/form-themes';
+import type { HeaderChoice } from './form-header-picker';
+import { formStyles, isFormStyle, savedFormHeader } from '@shared/form-themes';
 import { FormsIllustration } from './forms-illustration';
 import { ColorCustomizer } from './color-customizer';
 import {
@@ -65,6 +66,9 @@ export function FormWizard({ editMode = false, formData: existingFormData }: For
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const { t } = useTranslation();
+  // Keep pending photos out of localStorage and the serialized theme.
+  const [headerChoice, setHeaderChoice] = useState<HeaderChoice>();
+  const headerPhoto = headerChoice === undefined ? savedFormHeader(existingFormData?.theme) : headerChoice ?? undefined;
   const [isSaving, setIsSaving] = useState(false);
   const [createdFormData, setCreatedFormData] = useState<{ id: string; title: string } | null>(null);
   const scrollPositions = useRef<Record<string, number>>({});
@@ -167,6 +171,7 @@ export function FormWizard({ editMode = false, formData: existingFormData }: For
         }),
         theme: JSON.stringify({
           id: wizardState.selectedTheme.id,
+          headerFrame: selectedTheme?.id === 'modern' ? headerChoice?.frame : undefined,
           name: wizardState.selectedTheme.name,
           customColors: wizardState.selectedTheme.customColors || null,
         }),
@@ -174,12 +179,13 @@ export function FormWizard({ editMode = false, formData: existingFormData }: For
         shopId: chosenShopId || selectedShopId || undefined,
       };
 
-      console.log(`${editMode ? 'Updating' : 'Creating'} form:`, formDataToSave);
+      const headerImage = selectedTheme?.id !== 'modern' ? undefined
+        : headerChoice === null ? null : headerChoice?.source;
 
       // Make authenticated API call to create or update the form
       const url = editMode && existingFormData ? `/api/forms/${existingFormData.id}` : '/api/forms';
       const method = editMode && existingFormData ? 'PUT' : 'POST';
-      const response = await apiRequest(method, url, formDataToSave);
+      const response = await apiRequest(method, url, { ...formDataToSave, headerImage });
       const result = await response.json();
 
       console.log(`Form ${editMode ? 'updated' : 'created'} successfully:`, result);
@@ -388,6 +394,8 @@ export function FormWizard({ editMode = false, formData: existingFormData }: For
         {wizardState.currentStep === 'style' && (
           <StyleStep
             themes={themes}
+            headerPhoto={headerPhoto}
+            onHeaderChange={setHeaderChoice}
             selectedTheme={wizardState.selectedTheme}
             onSelectTheme={selectTheme}
             onCustomizeColors={customizeThemeColors}
@@ -398,6 +406,7 @@ export function FormWizard({ editMode = false, formData: existingFormData }: For
         {wizardState.currentStep === 'preview' && (
           <PreviewStep
             formTitle={wizardState.formData.title}
+            headerPhoto={selectedTheme?.id === 'modern' ? headerPhoto : undefined}
             elements={wizardState.formData.elements}
             selectedTheme={wizardState.selectedTheme}
             formSettings={wizardState.formData.settings}

@@ -1,4 +1,6 @@
-import { useParams, useLocation, Link } from "wouter";
+import { useLocation, Link } from "wouter";
+import { useShopId, useShopRoutes } from "@/lib/shopRoutes";
+import { ShopsShell } from "@/components/ShopsShell";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -32,8 +34,11 @@ import type { ShopWithManager } from "@shared/schema";
 import ActivityFeed from "@/components/activity/ActivityFeed";
 import { formatPhoneForDisplay } from "@/lib/phone";
 
-export default function ShopDetailsPage() {
-  const { id } = useParams();
+function ShopDetails() {
+  const id = useShopId();
+  const routes = useShopRoutes();
+  const pageClass = "mg-shops ms-page";
+  const innerClass = "space-y-6";
   const { t, i18n } = useTranslation();
   const [, navigate] = useLocation();
   const { hasPermission } = usePermissions();
@@ -125,8 +130,8 @@ export default function ShopDetailsPage() {
 
   if (isLoading) {
     return (
-      <div className="p-6 bg-gradient-to-br from-gray-50 via-white to-gray-50 dark:from-gray-950 dark:via-gray-900 dark:to-gray-950 min-h-screen">
-        <div className="max-w-7xl mx-auto space-y-6">
+      <div className={pageClass}>
+        <div className={innerClass}>
           {/* Header Skeleton */}
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
@@ -177,8 +182,8 @@ export default function ShopDetailsPage() {
 
   if (!shop) {
     return (
-      <div className="p-6 bg-gradient-to-br from-gray-50 via-white to-gray-50 dark:from-gray-950 dark:via-gray-900 dark:to-gray-950 min-h-screen">
-        <div className="max-w-7xl mx-auto">
+      <div className={pageClass}>
+        <div>
           <Card className="bg-white/70 dark:bg-gray-800/50 backdrop-blur-sm border border-gray-200/50 dark:border-gray-700/30">
             <CardContent className="flex flex-col items-center justify-center py-16">
               <div className="w-16 h-16 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center mb-4">
@@ -187,7 +192,7 @@ export default function ShopDetailsPage() {
               <h2 className="text-2xl font-semibold text-gray-900 dark:text-gray-100 mb-2">{t('shops.shopNotFound')}</h2>
               <p className="text-gray-500 dark:text-gray-400 mb-6">{t('shops.shopNotFoundDescription')}</p>
               <Button
-                onClick={() => navigate('/shops')}
+                onClick={() => navigate(routes.list)}
                 className="bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600"
               >
                 <ArrowLeft className="mr-2 h-4 w-4" />
@@ -204,15 +209,15 @@ export default function ShopDetailsPage() {
   const location = [shop.city, shop.state, shop.country].filter(Boolean).join(', ');
 
   return (
-    <div className="p-6 bg-gradient-to-br from-gray-50 via-white to-gray-50 dark:from-gray-950 dark:via-gray-900 dark:to-gray-950 min-h-screen">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className={pageClass}>
+      <div className={innerClass}>
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center space-x-4">
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => navigate('/shops')}
+              onClick={() => navigate(routes.list)}
               className="h-10 w-10 rounded-lg bg-white/70 dark:bg-gray-800/50 border border-gray-200/50 dark:border-gray-700/30 hover:bg-gray-100 dark:hover:bg-gray-700"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -238,7 +243,7 @@ export default function ShopDetailsPage() {
               {statusConfig.label}
             </Badge>
             {canEditShops && (
-              <Link href={`/shops/${shop.id}/edit`}>
+              <Link href={routes.edit(shop.id)}>
                 <Button className="bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600">
                   <Edit className="mr-2 h-4 w-4" />
                   {t('shops.editShop')}
@@ -488,5 +493,12 @@ export default function ShopDetailsPage() {
         </Tabs>
       </div>
     </div>
+  );
+}
+export default function ShopDetailsPage() {
+  return (
+    <ShopsShell>
+      <ShopDetails />
+    </ShopsShell>
   );
 }

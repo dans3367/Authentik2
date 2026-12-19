@@ -1,4 +1,13 @@
-import { defaultThemeImages, renderCardEmail, type CardEmail } from "@shared/cardEmail";
+import { birthdayArtwork, birthdaySignature, defaultBirthdayMessage, renderCardEmail, type CardEmail } from "@shared/cardEmail";
+import type { EmailContactInfo } from "./emailPlaceholders";
+
+export function birthdayRecipient(contact: EmailContactInfo, fallback?: EmailContactInfo) {
+  const clean = (value?: string | null) =>
+    typeof value === "string" && !value.includes("@") ? value.trim().replace(/\s+/g, " ") : "";
+  const firstName = clean(contact.firstName) || clean(fallback?.firstName);
+  const lastName = clean(contact.lastName) || clean(fallback?.lastName);
+  return { firstName, lastName, recipientName: [firstName, lastName].filter(Boolean).join(" ") };
+}
 
 type BirthdayOptions = Omit<CardEmail, "title" | "message" | "unsubscribeUrl"> & {
   message?: string;
@@ -24,24 +33,33 @@ function readTheme(value: unknown, template: string): SavedTheme {
   }
 }
 
+// Resolve the selected artwork once per send, even for a batch of contacts.
+export async function prepareBirthdayTheme(tenantId: string, template: string, value: unknown): Promise<SavedTheme> {
+  const theme = readTheme(value, template);
+  if (theme.hideCover) return theme;
+  theme.imageUrl = birthdayArtwork(template, theme.imageUrl);
+  if (theme.imageUrl) {
+    const { emailCoverUrl } = await import("../lib/cardEmailImage");
+    theme.imageUrl = await emailCoverUrl(theme.imageUrl, tenantId);
+    if (!theme.imageUrl) theme.hideCover = true;
+  }
+  return theme;
+}
+
 export function renderBirthdayTemplate(template: string, params: BirthdayOptions): string {
   const theme = readTheme(params.customThemeData, template);
-  const defaultImage =
-    template === "custom"
-      ? undefined
-      : template === "balloons" || template === "confetti"
-        ? defaultThemeImages[template]
-        : defaultThemeImages.default;
+  const cover = birthdayArtwork(template, theme.imageUrl);
   const base = (process.env.APP_URL || "http://localhost:5002").replace(/\/$/, "");
   const unsubscribeUrl = params.unsubscribeToken
     ? `${base}/api/email/unsubscribe?token=${encodeURIComponent(params.unsubscribeToken)}&type=customer_engagement`
     : undefined;
   return renderCardEmail({
     ...params,
-    title: theme.title || `Happy Birthday${params.recipientName ? ", " + params.recipientName : ""}!`,
-    message: theme.message || params.message || "Wishing you a wonderful day!",
-    signature: theme.signature,
-    imageUrl: theme.hideCover ? null : theme.imageUrl || defaultImage,
+    birthday: true,
+    title: theme.title || "Happy Birthday, {{first_name}}!",
+    message: theme.message || params.message || defaultBirthdayMessage,
+    signature: birthdaySignature(theme.signature, params.brandName || params.senderName),
+    imageUrl: theme.hideCover ? null : cover,
     backgroundGradient: theme.backgroundGradient || "purple-haze",
     unsubscribeUrl,
   });

@@ -1,3 +1,4 @@
+import "./appointment-dialogs.css";
 import { useState, useEffect } from "react";
 import { isPast } from "date-fns";
 import { useTranslation } from 'react-i18next';
@@ -141,10 +142,10 @@ export function AppointmentDetailsSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full sm:max-w-lg flex flex-col overflow-hidden p-0">
-        <div className="flex-1 overflow-y-auto p-6 pb-24">
+      <SheetContent className="ap-sheet flex flex-col overflow-hidden p-0">
+        <div className="ap-sheet-body flex-1 overflow-y-auto">
           <div>
-            <SheetHeader>
+            <SheetHeader className="ap-sheet-heading">
               <SheetTitle className="flex items-center gap-2">
                 <Calendar className="h-5 w-5" />
                 {t('reminders.details.title')}
@@ -170,7 +171,7 @@ export function AppointmentDetailsSheet({
               <TabsContent value="details" className="space-y-6 mt-6 focus-visible:outline-none focus-visible:ring-0">
                 {/* Customer Information */}
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap gap-2 items-center justify-between">
                     <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wide flex items-center gap-2">
                       <Users className="h-3.5 w-3.5" />
                       {t('reminders.details.customerInfo')}
@@ -248,7 +249,7 @@ export function AppointmentDetailsSheet({
                           <SelectTrigger className="h-8 w-full text-xs bg-transparent border-muted hover:bg-muted/30 transition-colors">
                             <SelectValue />
                           </SelectTrigger>
-                          <SelectContent>
+                          <SelectContent className="ct-pop">
                             {!isPastAppointment && (
                               <>
                                 <SelectItem value="scheduled">{t('reminders.appointments.scheduled')}</SelectItem>
@@ -621,8 +622,8 @@ export function AppointmentDetailsSheet({
         </div>
 
         {/* Actions */}
-        <div className="absolute bottom-0 left-0 right-0 px-6 py-4 border-t bg-background/80 backdrop-blur-md shadow-[0_-4px_12px_-4px_rgba(0,0,0,0.1)]">
-          <div className="flex flex-col sm:flex-row gap-3">
+        <div className="ap-sheet-actions">
+          <div>
             {isPastAppointment ? (
               <Button
                 className="flex-1 shadow-sm hover:shadow-md transition-all active:scale-[0.98]"

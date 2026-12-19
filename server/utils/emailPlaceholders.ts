@@ -31,6 +31,11 @@ export interface EmailContactInfo {
     email?: string | null;
 }
 
+export function birthdayCardSubject(firstName?: string | null): string {
+    const name = typeof firstName === 'string' ? firstName.trim().replace(/\s+/g, ' ') : '';
+    return name && !name.includes('@') ? `Happy Birthday, ${name}!` : 'Happy Birthday!';
+}
+
 /**
  * Replace template placeholders with actual contact/company data.
  *
@@ -47,6 +52,11 @@ export function replaceEmailPlaceholders(
     contact: EmailContactInfo,
     companyName?: string,
 ): string {
+    // Omit the comma as well as the placeholder when the preset has no name.
+    if (!contact.firstName?.trim() && /^Happy Birthday, \{\{\s*first_?name\s*\}\}!$/i.test(text)) {
+        return birthdayCardSubject();
+    }
+
     // HTML-escape all values before substitution to prevent injection
     const escapedFirstName = escapeHtml(contact.firstName || '');
     const escapedLastName = escapeHtml(contact.lastName || '');

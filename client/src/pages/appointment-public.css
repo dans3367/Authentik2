@@ -1,0 +1,70 @@
+main.ap-public {
+  min-height: 100dvh;
+  background: var(--nl-surface);
+  overflow-wrap: anywhere;
+}
+.ap-public.ap-centered {
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+.ap-public h1, .ap-public h2 {
+  font-weight: 800;
+  letter-spacing: -.05em;
+  line-height: 1.2;
+}
+.ap-public h1 {
+  font-size: clamp(28px, 4vw, 40px);
+  margin-bottom: 12px;
+}
+.ap-public h1 svg {
+  display: inline-block;
+  width: 1.6em;
+  vertical-align: middle;
+}
+.ap-public .bg-card {
+  border-radius: 26px;
+  border-color: var(--nl-line);
+  background: var(--nl-panel);
+  box-shadow: none;
+  color: var(--nl-ink);
+}
+.ap-public .ap-confirmed {
+  background: var(--green);
+}
+.ap-public button.inline-flex {
+  min-height: 44px;
+}
+.ap-public .ap-dates > div + div {
+  margin-top: 24px;
+  border-top: 1px solid var(--nl-line);
+  padding-top: 24px;
+}
+.ap-dates h3 {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -.035em;
+}
+.ap-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
+  gap: 10px;
+}
+.ap-public button.ap-slot {
+  border-color: color-mix(in srgb, var(--brand) 28%, var(--nl-line));
+  background: color-mix(in srgb, var(--brand) 9%, var(--nl-panel));
+  color: color-mix(in srgb, var(--brand) 30%, var(--nl-ink));
+}
+.ap-public button.ap-slot:hover {
+  background: var(--nl-ink);
+  color: var(--nl-panel);
+}
+.ap-public .ap-confirm-status {
+  color: var(--nl-ink);
+  background: var(--nl-surface);
+  border: 0;
+  padding: 5px 12px;
+}
+.ap-public [data-status="confirmed"] { background: var(--green); }
+.ap-public [data-status="scheduled"] { background: var(--blue); }
+.ap-public [data-status="cancelled"] { background: var(--pink); }

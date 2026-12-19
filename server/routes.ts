@@ -45,7 +45,6 @@ import { signupRoutes } from "./routes/signupRoutes";
 import { tenantFixRoutes } from "./routes/tenantFixRoutes";
 import { segmentListRoutes } from "./routes/segmentListRoutes";
 import { activityRoutes } from "./routes/activityRoutes";
-import { clickhouseActivityRoutes } from "./routes/clickhouseActivityRoutes";
 import { accountUsageRoutes } from "./routes/accountUsageRoutes";
 import { accountRoutes } from "./routes/accountRoutes";
 import { roleRoutes } from "./routes/roleRoutes";
@@ -198,7 +197,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use("/api/templates", authenticateToken, requireTenant, templateRoutes);
   app.use("/api", segmentListRoutes);
   app.use("/api/activity-logs", authenticateToken, requireTenant, activityLogRateLimiter, activityRoutes);
-  app.use("/api/axiom-activity-logs", authenticateToken, requireTenant, activityLogRateLimiter, clickhouseActivityRoutes);
   app.use("/api/account-usage", accountUsageRoutes);
   app.use("/api/account", accountRoutes); // Self-service account deletion & data export
   app.use("/api/stats", statsRoutes);
@@ -274,6 +272,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         success: false,
         error: error instanceof Error ? error.message : 'Unknown error',
       });
+    }
+  });
+
+  app.get("/api/birthday-test/:runId", authenticateToken, requireTenant, async (req: any, res) => {
+    try {
+      const { getBirthdayTestStatus } = await import('./services/birthdayTestStatus');
+      const status = await getBirthdayTestStatus(req.params.runId, req.user.tenantId, req.user.id);
+      if (!status) return res.sendStatus(404);
+      res.set("Cache-Control", "no-store").json({ status });
+    } catch {
+      res.status(503).json({ error: "Could not check birthday test status" });
     }
   });
 

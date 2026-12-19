@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 // Note: authManager removed - Better Auth handles authentication
@@ -16,7 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Users as UsersIcon, Plus, Search, Filter, Edit, Trash2, Shield, UserCheck, UserX, Calendar, Mail, MapPin, Eye, EyeOff, X, User as UserIcon, KeyRound, AlertTriangle, CheckCircle2, XCircle, Clock, Hash } from "lucide-react";
+import { Users as UsersIcon, Gauge, Loader2, Plus, Search, Filter, Edit, Trash2, Shield, UserCheck, UserX, Calendar, Mail, MapPin, Eye, EyeOff, X, User as UserIcon, KeyRound, AlertTriangle, CheckCircle2, XCircle, Clock, Hash } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -25,8 +26,9 @@ import { useReduxAuth } from "@/hooks/useReduxAuth";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useTenantPlan } from "@/hooks/useTenantPlan";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useLocation } from "wouter";
+import { useLocation, useRoute } from "wouter";
 import ManagementRolesPermissions from "@/pages/management-roles-permissions";
+import "./management-users.css";
 
 // Extended user type to include custom fields from Better Auth
 interface ExtendedUser {
@@ -113,7 +115,65 @@ function canActOnUser(callerRole: string, targetRole: string): boolean {
   return (ROLE_HIERARCHY[callerRole] || 0) > (ROLE_HIERARCHY[targetRole] || 0);
 }
 
+function UserSummary({ stats, limits }: { stats?: UserStats; limits?: UserLimits }) {
+  const { t, i18n } = useTranslation();
+  const count = (value: number) => value.toLocaleString(i18n.language);
+  const remaining = limits?.maxUsers == null ? null : Math.max(0, limits.maxUsers - limits.currentUsers);
+  const planDetail =
+    remaining === null
+      ? t("users.stats.unlimited")
+      : t("management.accountUsage.remaining", { count: remaining, amount: count(remaining) });
+  const percent = stats?.totalUsers ? Math.round((stats.activeUsers / stats.totalUsers) * 100) : 0;
+  const metrics = [
+    {
+      icon: UsersIcon,
+      title: t("users.stats.totalUsers"),
+      value: stats && count(stats.totalUsers),
+      detail: t("users.stats.acrossAllRoles"),
+    },
+    {
+      icon: UserCheck,
+      title: t("users.stats.activeUsers"),
+      value: stats && count(stats.activeUsers),
+      detail: stats && `${percent}% ${t("users.stats.ofTotalUsers")}`,
+    },
+    {
+      icon: Shield,
+      title: t("users.stats.roles"),
+      value: stats && count(Object.keys(stats.usersByRole).length),
+      detail: t("users.stats.differentRoles"),
+    },
+    {
+      icon: Gauge,
+      title: t("users.stats.planLimits"),
+      value:
+        limits &&
+        (limits.maxUsers == null
+          ? count(limits.currentUsers)
+          : `${count(limits.currentUsers)} / ${count(limits.maxUsers)}`),
+      detail: limits && `${limits.planName} · ${planDetail}`,
+    },
+  ];
+  return (
+    <div className="nl-summary ct-overview mu-summary">
+      {metrics.map(({ icon: Icon, title, value, detail }) => (
+        <section key={title}>
+          <span className="ct-icon">
+            <Icon size={21} />
+          </span>
+          <div>
+            <h3>{title}</h3>
+            <strong>{value ?? "—"}</strong>
+            <p>{detail}</p>
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 export default function UsersPage() {
+  const [management] = useRoute("/management");
   const { user, isLoading: authLoading } = useReduxAuth();
   const currentUser = user as ExtendedUser | null;
   const { toast } = useToast();
@@ -128,6 +188,7 @@ export default function UsersPage() {
   const queryClient = useQueryClient();
   const { canManageUsers, planName } = useTenantPlan();
   const [, setLocation] = useLocation();
+  const [userTab, setUserTab] = useState("users");
   const [searchTerm, setSearchTerm] = useState("");
   const [roleFilter, setRoleFilter] = useState<UserRole | "">("");
   const [statusFilter, setStatusFilter] = useState<"active" | "inactive" | "">("");
@@ -467,11 +528,31 @@ export default function UsersPage() {
     /[0-9]/.test(newPassword);
   const doPasswordsMatch = newPassword === confirmNewPassword && confirmNewPassword.length > 0;
 
+  // Filter users based on search and filters
+  const filteredUsers = useMemo(() => {
+    return users.filter((user: User) => {
+      const matchesSearch = searchTerm === "" ||
+        user.firstName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        user.lastName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        user.email.toLowerCase().includes(searchTerm.toLowerCase());
+
+      const matchesRole = roleFilter === "" || user.role === roleFilter;
+      const matchesStatus = statusFilter === "" ||
+        (statusFilter === "active" ? user.isActive : !user.isActive);
+      const matchesInactive = showInactive || user.isActive;
+
+      return matchesSearch && matchesRole && matchesStatus && matchesInactive;
+    });
+  }, [users, searchTerm, roleFilter, statusFilter, showInactive]);
+
+  const pageClass = management ? "mg-users" : "p-6 bg-background min-h-screen";
+  const dialogClass = management ? "mu-dialog sm:max-w-[425px]" : "sm:max-w-[425px]";
+
   // Check authentication first
   if (authLoading) {
     return (
-      <div className="p-6 bg-background min-h-screen">
-        <div className="max-w-7xl mx-auto">
+      <div className={pageClass}>
+        <div className={management ? undefined : "max-w-7xl mx-auto"}>
           <div className="space-y-6">
             <div>
               <h2 className="text-lg font-medium">
@@ -500,7 +581,7 @@ export default function UsersPage() {
   // Check if current user has permission to access this page
   if (!currentUser || !canViewUsers) {
     return (
-      <div className="p-6 bg-background min-h-screen">
+      <div className={pageClass}>
         <div className="max-w-4xl mx-auto">
           <Card className="border border-border/60 bg-card">
             <CardContent className="p-8">
@@ -521,7 +602,7 @@ export default function UsersPage() {
   // Check if plan allows user management
   if (!canManageUsers) {
     return (
-      <div className="p-6 bg-background min-h-screen">
+      <div className={pageClass}>
         <div className="max-w-4xl mx-auto">
           <Card className="border border-border/60 bg-card">
             <CardContent className="p-8">
@@ -646,15 +727,15 @@ export default function UsersPage() {
         const name = user.firstName || user.lastName ? `${user.firstName || ''} ${user.lastName || ''}`.trim() : t('users.table.noName');
         const isOwnerSelf = user.role === 'Owner' && user.id === currentUser?.id;
         return (
-          <div className="flex items-center space-x-3">
+          <div className="mu-person flex items-center space-x-3">
             <div className="relative">
               <Avatar className="h-10 w-10">
                 <AvatarImage src="" />
-                <AvatarFallback className="bg-muted text-muted-foreground text-sm">
+                <AvatarFallback className="mu-avatar bg-muted text-muted-foreground text-sm">
                   {getUserInitials(user.firstName || undefined, user.lastName || undefined)}
                 </AvatarFallback>
               </Avatar>
-              <div className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-green-500 border-2 border-card"></div>
+              {(!management || user.isActive) && <div className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-green-500 border-2 border-card" />}
             </div>
             {isOwnerSelf ? (
               <Link href="/profile" className="group" onClick={(e) => e.stopPropagation()}>
@@ -689,7 +770,7 @@ export default function UsersPage() {
           'Employee': 'bg-muted text-muted-foreground'
         };
         return (
-          <Badge variant="secondary" className={`${roleStyles[role as keyof typeof roleStyles] || 'bg-muted text-muted-foreground'} hover:bg-opacity-80 font-normal border-0`}>
+          <Badge data-role={role} variant="secondary" className={`${roleStyles[role as keyof typeof roleStyles] || 'bg-muted text-muted-foreground'} hover:bg-opacity-80 font-normal border-0`}>
             {t(getRoleTranslationKey(role))}
           </Badge>
         );
@@ -784,7 +865,7 @@ export default function UsersPage() {
         // Current Owner: show profile link + set own password
         if (user.id === currentUser.id && user.role === 'Owner') {
           return (
-            <div className="flex items-center space-x-2" onClick={(e) => e.stopPropagation()}>
+            <div className="mu-actions flex items-center space-x-2" onClick={(e) => e.stopPropagation()}>
               <Link href="/profile">
                 <Button
                   variant="ghost"
@@ -816,7 +897,7 @@ export default function UsersPage() {
         // Users at or above your role level are view-only
         if (!canActOnUser(currentUser.role || '', user.role || '')) {
           return (
-            <div className="flex items-center space-x-2" onClick={(e) => e.stopPropagation()}>
+            <div className="mu-actions flex items-center space-x-2" onClick={(e) => e.stopPropagation()}>
               <Button
                 variant="ghost"
                 size="icon"
@@ -833,12 +914,13 @@ export default function UsersPage() {
         const canSetPassword = canEditUsers && canSetPasswordFor(user.role || '');
 
         return (
-          <div className="flex items-center space-x-2" onClick={(e) => e.stopPropagation()}>
+          <div className="mu-actions flex items-center space-x-2" onClick={(e) => e.stopPropagation()}>
             {canEditUsers && (
               <Button
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-900/20"
+                title={t("users.actions.editUser")}
                 onClick={() => handleEditUser(user)}
               >
                 <Edit className="h-4 w-4" />
@@ -860,6 +942,7 @@ export default function UsersPage() {
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/20"
+                title={t("users.actions.deleteUser")}
                 onClick={() => {
                   if (confirm(`Are you sure you want to delete ${user.firstName} ${user.lastName}?`)) {
                     handleDeleteUser(user.id);
@@ -876,27 +959,19 @@ export default function UsersPage() {
   ];
 
 
-  // Filter users based on search and filters
-  const filteredUsers = useMemo(() => {
-    return users.filter((user: User) => {
-      const matchesSearch = searchTerm === "" ||
-        user.firstName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        user.lastName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        user.email.toLowerCase().includes(searchTerm.toLowerCase());
-
-      const matchesRole = roleFilter === "" || user.role === roleFilter;
-      const matchesStatus = statusFilter === "" ||
-        (statusFilter === "active" ? user.isActive : !user.isActive);
-      const matchesInactive = showInactive || user.isActive;
-
-      return matchesSearch && matchesRole && matchesStatus && matchesInactive;
-    });
-  }, [users, searchTerm, roleFilter, statusFilter, showInactive]);
+  if (usersLoading && management) {
+    return (
+      <div className="mg-users" aria-busy="true">
+        <UserSummary stats={statsData} limits={limitsData} />
+        <div className="h-56 animate-pulse rounded-3xl bg-muted" />
+      </div>
+    );
+  }
 
   if (usersLoading) {
     return (
-      <div className="p-6 bg-background min-h-screen">
-        <div className="max-w-7xl mx-auto">
+      <div className={pageClass}>
+        <div className={management ? undefined : "max-w-7xl mx-auto"}>
           <div className="space-y-6">
             <div className="mb-8">
               <div className="flex items-center space-x-4">
@@ -927,204 +1002,205 @@ export default function UsersPage() {
     );
   }
 
+  const addUser = canCreateUsers && (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span>
+            <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+              <DialogTrigger asChild>
+                <Button
+                  disabled={!limits.canAddUser}
+                  className="bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600"
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  {t('users.addUser')}
+                </Button>
+              </DialogTrigger>
+              <DialogContent className={dialogClass}>
+                <DialogHeader>
+                  <DialogTitle>{t('users.createDialog.title')}</DialogTitle>
+                  <DialogDescription>{t('users.createDialog.description')}</DialogDescription>
+                </DialogHeader>
+                <Form {...createForm}>
+                  <form onSubmit={createForm.handleSubmit(handleCreateUser)} className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={createForm.control}
+                        name="firstName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>{t('users.createDialog.firstName')}</FormLabel>
+                            <FormControl>
+                              <Input {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={createForm.control}
+                        name="lastName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>{t('users.createDialog.lastName')}</FormLabel>
+                            <FormControl>
+                              <Input {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <FormField
+                      control={createForm.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('users.createDialog.email')}</FormLabel>
+                          <FormControl>
+                            <Input type="email" autoComplete="off" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={createForm.control}
+                      name="role"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('users.createDialog.role')}</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder={t('users.createDialog.selectRole')} />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent className={management ? 'ct-pop' : undefined}>
+                              {assignableRoles.map((role) => (
+                                <SelectItem key={role} value={role}>
+                                  {t(getRoleTranslationKey(role))}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={createForm.control}
+                      name="password"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('users.createDialog.password')}</FormLabel>
+                          <FormControl>
+                            <Input type="password" autoComplete="new-password" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={createForm.control}
+                      name="confirmPassword"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('users.createDialog.confirmPassword')}</FormLabel>
+                          <FormControl>
+                            <Input type="password" autoComplete="new-password" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={createForm.control}
+                      name="emailVerified"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                          <div className="space-y-0.5">
+                            <FormLabel className="text-base">{t('users.createDialog.emailVerified')}</FormLabel>
+                            <div className="text-sm text-muted-foreground">
+                              {t('users.createDialog.emailVerifiedDescription')}
+                            </div>
+                          </div>
+                          <FormControl>
+                            <Switch checked={field.value ?? true} onCheckedChange={field.onChange} />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <DialogFooter>
+                      <Button
+                        type="submit"
+                        disabled={createUserMutation.isPending}
+                        className="bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600"
+                      >
+                        {createUserMutation.isPending
+                          ? t('users.createDialog.creating')
+                          : t('users.createDialog.createUser')}
+                      </Button>
+                    </DialogFooter>
+                  </form>
+                </Form>
+              </DialogContent>
+            </Dialog>
+          </span>
+        </TooltipTrigger>
+        {!limits.canAddUser && (
+          <TooltipContent>
+            <p>
+              {t('users.userLimitReached', {
+                current: limits.currentUsers,
+                max: limits.maxUsers,
+                plan: limits.planName,
+              })}
+            </p>
+          </TooltipContent>
+        )}
+      </Tooltip>
+    </TooltipProvider>
+  );
+
+  const userNavigation = (
+    <TabsList aria-label={t("users.title")}>
+      <TabsTrigger value="users">
+        <UsersIcon className="h-4 w-4 mr-2" />
+        {t("users.title")}
+        {management && <span className="mu-count">{filteredUsers.length}</span>}
+      </TabsTrigger>
+      {canManageRoles && (
+        <TabsTrigger value="roles-permissions">
+          <Shield className="h-4 w-4 mr-2" />
+          {t("management.tabs.rolesPermissions", "Roles & Permissions")}
+        </TabsTrigger>
+      )}
+    </TabsList>
+  );
+
   return (
-    <div className="p-6 bg-background min-h-screen">
-      <div className="max-w-7xl mx-auto">
-        <Tabs defaultValue="users" className="w-full">
-          <div className="flex items-center justify-between mb-6">
-            <TabsList>
-              <TabsTrigger value="users">
-                <UsersIcon className="h-4 w-4 mr-2" />
-                {t('users.title')}
-              </TabsTrigger>
-              {canManageRoles && (
-                <TabsTrigger value="roles-permissions">
-                  <Shield className="h-4 w-4 mr-2" />
-                  {t('management.tabs.rolesPermissions', 'Roles & Permissions')}
-                </TabsTrigger>
-              )}
-            </TabsList>
+    <div className={pageClass}>
+      <div className={management ? undefined : "max-w-7xl mx-auto"}>
+        {management && <UserSummary stats={statsData} limits={limitsData} />}
+        <Tabs value={userTab} onValueChange={setUserTab} className="w-full">
+          <div className="mu-toolbar flex items-center justify-between mb-6">
+            {userNavigation}
+            {management && userTab === "users" && addUser}
           </div>
 
           <TabsContent value="users">
         <div className="space-y-6">
-          {/* Header */}
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-medium">
-                {t('users.title')}
-              </h2>
-              <p className="text-sm text-muted-foreground mt-1">
-                {t('users.subtitle')}
-              </p>
-            </div>
-            {canCreateUsers && (
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span>
-                      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-                        <DialogTrigger asChild>
-                          <Button
-                            disabled={!limits.canAddUser}
-                            className="bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600"
-                          >
-                            <Plus className="h-4 w-4 mr-2" />
-                            {t('users.addUser')}
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent className="sm:max-w-[425px]">
-                          <DialogHeader>
-                            <DialogTitle>{t('users.createDialog.title')}</DialogTitle>
-                            <DialogDescription>
-                              {t('users.createDialog.description')}
-                            </DialogDescription>
-                          </DialogHeader>
-                          <Form {...createForm}>
-                            <form onSubmit={createForm.handleSubmit(handleCreateUser)} className="space-y-4">
-                              <div className="grid grid-cols-2 gap-4">
-                                <FormField
-                                  control={createForm.control}
-                                  name="firstName"
-                                  render={({ field }) => (
-                                    <FormItem>
-                                      <FormLabel>{t('users.createDialog.firstName')}</FormLabel>
-                                      <FormControl>
-                                        <Input {...field} />
-                                      </FormControl>
-                                      <FormMessage />
-                                    </FormItem>
-                                  )}
-                                />
-                                <FormField
-                                  control={createForm.control}
-                                  name="lastName"
-                                  render={({ field }) => (
-                                    <FormItem>
-                                      <FormLabel>{t('users.createDialog.lastName')}</FormLabel>
-                                      <FormControl>
-                                        <Input {...field} />
-                                      </FormControl>
-                                      <FormMessage />
-                                    </FormItem>
-                                  )}
-                                />
-                              </div>
-                              <FormField
-                                control={createForm.control}
-                                name="email"
-                                render={({ field }) => (
-                                  <FormItem>
-                                    <FormLabel>{t('users.createDialog.email')}</FormLabel>
-                                    <FormControl>
-                                      <Input type="email" {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                  </FormItem>
-                                )}
-                              />
-                              <FormField
-                                control={createForm.control}
-                                name="role"
-                                render={({ field }) => (
-                                  <FormItem>
-                                    <FormLabel>{t('users.createDialog.role')}</FormLabel>
-                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                      <FormControl>
-                                        <SelectTrigger>
-                                          <SelectValue placeholder={t('users.createDialog.selectRole')} />
-                                        </SelectTrigger>
-                                      </FormControl>
-                                      <SelectContent>
-                                        {assignableRoles.map((role) => (
-                                          <SelectItem key={role} value={role}>
-                                            {t(getRoleTranslationKey(role))}
-                                          </SelectItem>
-                                        ))}
-                                      </SelectContent>
-                                    </Select>
-                                    <FormMessage />
-                                  </FormItem>
-                                )}
-                              />
-                              <FormField
-                                control={createForm.control}
-                                name="password"
-                                render={({ field }) => (
-                                  <FormItem>
-                                    <FormLabel>{t('users.createDialog.password')}</FormLabel>
-                                    <FormControl>
-                                      <Input type="password" {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                  </FormItem>
-                                )}
-                              />
-                              <FormField
-                                control={createForm.control}
-                                name="confirmPassword"
-                                render={({ field }) => (
-                                  <FormItem>
-                                    <FormLabel>{t('users.createDialog.confirmPassword')}</FormLabel>
-                                    <FormControl>
-                                      <Input type="password" {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                  </FormItem>
-                                )}
-                              />
-                              <FormField
-                                control={createForm.control}
-                                name="emailVerified"
-                                render={({ field }) => (
-                                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                                    <div className="space-y-0.5">
-                                      <FormLabel className="text-base">{t('users.createDialog.emailVerified')}</FormLabel>
-                                      <div className="text-sm text-muted-foreground">
-                                        {t('users.createDialog.emailVerifiedDescription')}
-                                      </div>
-                                    </div>
-                                    <FormControl>
-                                      <Switch
-                                        checked={field.value ?? true}
-                                        onCheckedChange={field.onChange}
-                                      />
-                                    </FormControl>
-                                  </FormItem>
-                                )}
-                              />
-                              <DialogFooter>
-                                <Button
-                                  type="submit"
-                                  disabled={createUserMutation.isPending}
-                                  className="bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600"
-                                >
-                                  {createUserMutation.isPending ? t('users.createDialog.creating') : t('users.createDialog.createUser')}
-                                </Button>
-                              </DialogFooter>
-                            </form>
-                          </Form>
-                        </DialogContent>
-                      </Dialog>
-                    </span>
-                  </TooltipTrigger>
-                  {!limits.canAddUser && (
-                    <TooltipContent>
-                      <p>
-                        {t('users.userLimitReached', {
-                          current: limits.currentUsers,
-                          max: limits.maxUsers,
-                          plan: limits.planName
-                        })}
-                      </p>
-                    </TooltipContent>
-                  )}
-                </Tooltip>
-              </TooltipProvider>
-            )}
-          </div>
-
-          {/* Statistics Cards */}
+          {!management && (
+            <>
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg font-medium">{t('users.title')}</h2>
+                  <p className="text-sm text-muted-foreground mt-1">{t('users.subtitle')}</p>
+                </div>
+                {addUser}
+              </div>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
             <Card className="border border-border/60 bg-card transition-all duration-300">
               <CardContent className="p-6">
@@ -1184,20 +1260,25 @@ export default function UsersPage() {
               </CardContent>
             </Card>
           </div>
+            </>
+          )}
 
           {/* Filters */}
-          <div className="flex flex-col sm:flex-row gap-4 mb-6">
+          <div className="mu-filters flex flex-col sm:flex-row gap-4 mb-6">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
               <Input
+                aria-label={t('users.filters.searchPlaceholder')}
                 placeholder={t('users.filters.searchPlaceholder')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10 pr-10"
               />
+              {management && isSearching && !searchTerm && <Loader2 className="absolute right-4 top-3 h-4 w-4 animate-spin text-muted-foreground" />}
               {searchTerm && (
                 <button
                   type="button"
+                  aria-label={t("emailContacts.filters.clear")}
                   onClick={() => setSearchTerm("")}
                   className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground h-4 w-4"
                 >
@@ -1205,11 +1286,11 @@ export default function UsersPage() {
                 </button>
               )}
             </div>
-            <Select value={roleFilter} onValueChange={(value) => setRoleFilter(value === "all" ? "" : value as UserRole)}>
-              <SelectTrigger className="w-full sm:w-[180px]">
+            <Select value={management ? roleFilter || "all" : roleFilter} onValueChange={(value) => setRoleFilter(value === "all" ? "" : value as UserRole)}>
+              <SelectTrigger className="w-full sm:w-[180px]" aria-label={t('users.filters.filterByRole')}>
                 <SelectValue placeholder={t('users.filters.filterByRole')} />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className={management ? "ct-pop" : undefined}>
                 <SelectItem value="all">{t('users.filters.allRoles')}</SelectItem>
                 {userRoles.map((role) => (
                   <SelectItem key={role} value={role}>
@@ -1218,11 +1299,14 @@ export default function UsersPage() {
                 ))}
               </SelectContent>
             </Select>
-            <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value === "all" ? "" : value as "active" | "inactive")}>
-              <SelectTrigger className="w-full sm:w-[180px]">
+            <Select value={management ? statusFilter || "all" : statusFilter} onValueChange={(value) => {
+              setStatusFilter(value === "all" ? "" : value as "active" | "inactive");
+              if (management && value === "inactive") setShowInactive(true);
+            }}>
+              <SelectTrigger className="w-full sm:w-[180px]" aria-label={t('users.filters.filterByStatus')}>
                 <SelectValue placeholder={t('users.filters.filterByStatus')} />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className={management ? "ct-pop" : undefined}>
                 <SelectItem value="all">{t('users.filters.allStatus')}</SelectItem>
                 <SelectItem value="active">{t('users.filters.active')}</SelectItem>
                 <SelectItem value="inactive">{t('users.filters.inactive')}</SelectItem>
@@ -1232,7 +1316,10 @@ export default function UsersPage() {
               <Switch
                 id="show-inactive"
                 checked={showInactive}
-                onCheckedChange={setShowInactive}
+                onCheckedChange={(checked) => {
+                  setShowInactive(checked);
+                  if (management && !checked && statusFilter === "inactive") setStatusFilter("");
+                }}
               />
               <label htmlFor="show-inactive" className="text-sm font-medium">
                 {t('users.filters.showInactive')}
@@ -1243,11 +1330,11 @@ export default function UsersPage() {
           {/* Responsive Users Layout */}
           <div className="rounded-lg">
             {/* Table View for Large Screens */}
-            <div className="hidden lg:block">
+            <div className="mu-table hidden lg:block">
               <DataTable
-                columns={columns}
+                columns={management ? columns.filter(column => !("accessorKey" in column) || column.accessorKey !== "location") : columns}
                 data={filteredUsers}
-                showPagination={true}
+                showPagination={!management || filteredUsers.length > 10}
                 pageSize={10}
                 showColumnVisibility={false}
                 onRowClick={(user) => setPanelUser(user)}
@@ -1265,7 +1352,7 @@ export default function UsersPage() {
                   )}
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
+                <div className="mu-cards grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
                   {filteredUsers.map((user: User) => (
                     <Card
                       key={user.id}
@@ -1274,7 +1361,7 @@ export default function UsersPage() {
                     >
                       <CardContent className="p-4">
                         {/* User Header */}
-                        <div className="flex items-start justify-between mb-4">
+                        <div className="mu-card-head flex items-start justify-between mb-4">
                           <div
                             className="flex items-center gap-3 flex-1 cursor-pointer"
                             onClick={() => setPanelUser(user)}
@@ -1282,7 +1369,7 @@ export default function UsersPage() {
                             <div className="relative">
                               <Avatar className="h-12 w-12">
                                 <AvatarImage src="" />
-                                <AvatarFallback className="bg-primary/10 text-primary text-sm font-medium">
+                                <AvatarFallback className="mu-avatar bg-primary/10 text-primary text-sm font-medium">
                                   {getUserInitials(user.firstName || undefined, user.lastName || undefined)}
                                 </AvatarFallback>
                               </Avatar>
@@ -1312,7 +1399,7 @@ export default function UsersPage() {
 
                           {/* Actions */}
                           {(canEditUsers || canDeleteUsers || canToggleStatus) && (
-                            <div className="flex items-center gap-1">
+                            <div className="mu-actions flex items-center gap-1">
                               {user.id === currentUser.id && user.role === 'Owner' ? (
                                 <>
                                   <Link href="/profile">
@@ -1344,6 +1431,7 @@ export default function UsersPage() {
                                   size="icon"
                                   className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-muted/50"
                                   onClick={() => handleViewUser(user)}
+                                  title={t("users.actions.viewUser")}
                                   data-testid={`button-view-user-card-${user.id}`}
                                 >
                                   <Eye className="h-4 w-4" />
@@ -1356,6 +1444,7 @@ export default function UsersPage() {
                                       size="icon"
                                       className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-900/20"
                                       onClick={() => handleEditUser(user)}
+                                      title={t("users.actions.editUser")}
                                       data-testid={`button-edit-user-card-${user.id}`}
                                     >
                                       <Edit className="h-4 w-4" />
@@ -1379,12 +1468,13 @@ export default function UsersPage() {
                                           variant="ghost"
                                           size="icon"
                                           className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/20"
+                                          title={t("users.actions.deleteUser")}
                                           data-testid={`button-delete-user-card-${user.id}`}
                                         >
                                           <Trash2 className="h-4 w-4" />
                                         </Button>
                                       </AlertDialogTrigger>
-                                      <AlertDialogContent>
+                                      <AlertDialogContent className={management ? "mu-dialog" : undefined}>
                                         <AlertDialogHeader>
                                           <AlertDialogTitle>Delete User</AlertDialogTitle>
                                           <AlertDialogDescription>
@@ -1410,13 +1500,14 @@ export default function UsersPage() {
                         </div>
 
                         {/* User Details */}
-                        <div className="space-y-3">
+                        <div className="mu-card-details space-y-3">
                           {/* Role and Status Row */}
                           <div className="flex items-center justify-between">
                             <div>
                               <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide block mb-1">{t('users.cardView.role')}</span>
                               <Badge
                                 variant="secondary"
+                                data-role={user.role}
                                 className={`${user.role === 'Owner' ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/20 dark:text-purple-400' :
                                     user.role === 'Administrator' ? 'bg-red-100 text-red-700 dark:bg-red-900/20 dark:text-red-400' :
                                       user.role === 'Manager' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400' :
@@ -1483,6 +1574,7 @@ export default function UsersPage() {
                               <div className="flex items-center justify-between">
                                 <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Account Status</span>
                                 <Switch
+                                  aria-label={t("users.table.status")}
                                   checked={user.isActive ?? true}
                                   onCheckedChange={(checked) => handleToggleStatus(user.id, checked)}
                                   disabled={toggleStatusMutation.isPending}
@@ -1501,7 +1593,7 @@ export default function UsersPage() {
           </div>
 
           <Sheet open={!!panelUser} onOpenChange={(open) => !open && setPanelUser(null)}>
-            <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto p-0 border-l border-border/40 shadow-2xl">
+            <SheetContent side="right" className={`${management ? "mu-sheet " : ""}w-full sm:max-w-md overflow-y-auto p-0 border-l border-border/40 shadow-2xl`}>
               {panelUser && (
                 <div className="flex flex-col h-full">
                   {/* Header Area with Subtle Gradient/Background */}
@@ -1509,7 +1601,7 @@ export default function UsersPage() {
                     <SheetHeader className="text-left">
                       <div className="flex flex-col items-center gap-4 text-center">
                         <div className="relative">
-                          <Avatar className="h-24 w-24 ring-4 ring-background shadow-xl">
+                          <Avatar className="mu-profile-avatar h-24 w-24 ring-4 ring-background shadow-xl">
                             <AvatarImage src={panelUser.image || ""} />
                             <AvatarFallback className="bg-primary/10 text-primary text-3xl font-bold">
                               {getUserInitials(panelUser.firstName || undefined, panelUser.lastName || undefined)}
@@ -1739,7 +1831,7 @@ export default function UsersPage() {
                       <div className="flex gap-3">
                         {canEditUsers && (
                           <Button
-                            className="flex-1 shadow-sm transition-all bg-primary hover:bg-primary/90 text-primary-foreground h-11"
+                            className="mu-edit-profile flex-1 shadow-sm transition-all bg-primary hover:bg-primary/90 text-primary-foreground h-11"
                             onClick={() => {
                               const u = panelUser;
                               setPanelUser(null);
@@ -1789,7 +1881,7 @@ export default function UsersPage() {
 
           {/* Edit User Dialog */}
           <Dialog open={isEditDialogOpen} onOpenChange={handleEditDialogClose}>
-            <DialogContent className="sm:max-w-[425px]">
+            <DialogContent className={dialogClass}>
               <DialogHeader>
                 <DialogTitle>{isViewMode ? 'View User' : 'Edit User'}</DialogTitle>
                 <DialogDescription>
@@ -1856,7 +1948,7 @@ export default function UsersPage() {
                                 <SelectValue placeholder="Select a role" />
                               </SelectTrigger>
                             </FormControl>
-                            <SelectContent>
+                            <SelectContent className={management ? "ct-pop" : undefined}>
                               {assignableRoles.map((role) => (
                                 <SelectItem key={role} value={role}>
                                   {t(getRoleTranslationKey(role))}
@@ -1918,7 +2010,7 @@ export default function UsersPage() {
               setPasswordConfirmed(false);
             }
           }}>
-            <DialogContent className="sm:max-w-[425px]">
+            <DialogContent className={dialogClass}>
               <DialogHeader>
                 <DialogTitle>Set Password</DialogTitle>
                 <DialogDescription>
@@ -2020,7 +2112,7 @@ export default function UsersPage() {
 
           {/* Confirmation Dialog for Unsaved Changes */}
           <AlertDialog open={showEditConfirmDialog} onOpenChange={setShowEditConfirmDialog}>
-            <AlertDialogContent>
+            <AlertDialogContent className={management ? "mu-dialog" : undefined}>
               <AlertDialogHeader>
                 <AlertDialogTitle>Unsaved Changes</AlertDialogTitle>
                 <AlertDialogDescription>
@@ -2040,7 +2132,7 @@ export default function UsersPage() {
 
           {canManageRoles && (
             <TabsContent value="roles-permissions">
-              <ManagementRolesPermissions />
+              <ManagementRolesPermissions management={management} />
             </TabsContent>
           )}
         </Tabs>

@@ -36,6 +36,11 @@
     "at": "at",
     "continue": "Continue"
   },
+  "appError": {
+    "title": "Something went wrong",
+    "message": "Please try again later.",
+    "reload": "Reload page"
+  },
   "navigation": {
     "dashboard": "Dashboard",
     "newsletter": "Newsletter",
@@ -180,6 +185,19 @@
       "audienceAll": "All subscribers",
       "audienceSelected": "Selected contacts",
       "audienceTags": "Tagged contacts"
+    },
+    "activity": {
+      "pause": "Pause updates",
+      "resume": "Resume updates",
+      "event": "Event",
+      "message": "Message",
+      "time": "Time",
+      "direct": "Direct email",
+      "reacted": "Reacted",
+      "empty": "No activity yet",
+      "emptyDetails": "Email and newsletter events will appear here as they happen.",
+      "noMatches": "No matching activity in these recent events.",
+      "more": "Load more activity"
     },
     "quickActionsTitle": "Quick Actions",
     "quickActions": {
@@ -933,7 +951,7 @@
       "confetti": "Confetti",
       "balloons": "Balloons",
       "selectTemplate": "Select a template for birthday emails",
-      "previewSubject": "🎉 Happy Birthday!"
+      "previewSubject": "Happy Birthday!"
     },
     "table": {
       "name": "NAME",
@@ -1300,6 +1318,18 @@
       "uploadImage": "Upload Image",
       "uploading": "Uploading...",
       "browseUnsplash": "Browse Unsplash",
+      "unsplash": {
+        "title": "Choose a photo from Unsplash",
+        "description": "Pick a cover photo. It is resized and stored with your cards so it loads quickly in email.",
+        "placeholder": "Search photos, e.g. birthday cake",
+        "search": "Search",
+        "empty": "Search for a photo to use as your cover.",
+        "noResults": "No photos found for “{{query}}”. Try another search.",
+        "loadMore": "Load more",
+        "adding": "Adding…",
+        "searchFailed": "Could not search Unsplash",
+        "addFailed": "Could not add this photo"
+      },
       "removeImage": "Remove Image",
       "resetCard": "Reset Card",
       "resetText": "Reset Text",
@@ -1331,23 +1361,7 @@
       "promotionsInstruction4": "Click the <strong>eye icon</strong> to preview promotion content",
       "promotionNotAvailable": "Promotion management is not available for this card.",
       "currentlyActive": "Currently Active",
-      "makeActive": "Make Active",
-      "unsplashTitle": "Browse Images from Unsplash",
-      "unsplashDescription": "Search for high-quality stock photos for your card header.",
-      "searchForImages": "Search for images...",
-      "search": "Search",
-      "showingResults": "Showing {{count}} of {{total}} results for \"{{query}}\"",
-      "pageOf": "Page {{current}} of {{total}}",
-      "loadingMoreImages": "Loading more images...",
-      "loadMore": "Load More ({{count}} more)",
-      "noMore": "No more",
-      "loadedImages": "Loaded {{count}} of {{total}} images",
-      "noImagesFound": "No images found for \"{{query}}\". Try a different search term.",
-      "unsplashNotConfigured": "Unsplash API not configured",
-      "addAccessKey": "Add VITE_ACCESS_KEY to your .env file to enable image search.",
-      "showingDemoImages": "Showing demo images instead.",
-      "searchToStart": "Search for images to get started",
-      "trySearching": "Try searching for themes like \"birthday\", \"celebration\", or \"party\""
+      "makeActive": "Make Active"
     },
     "editor": {
       "undo": "Undo",
@@ -1395,7 +1409,22 @@
       "hindi": "Hindi",
       "bengali": "Bengali",
       "generateMessage": "Generate {{occasion}} message with AI",
-      "contactCard": "Contact Card"
+      "contactCard": "Contact Card",
+      "insertEmoji": "Insert emoji",
+      "emojiSearch": "Search emoji",
+      "emojiNoResults": "No emojis found",
+      "emojiCategories": {
+        "recent": "Recently used",
+        "smileys": "Smileys",
+        "celebration": "Celebration",
+        "love": "Love",
+        "people": "People & gestures",
+        "nature": "Nature & animals",
+        "food": "Food & drink",
+        "activities": "Activities",
+        "travel": "Travel & places",
+        "symbols": "Objects & symbols"
+      }
     },
     "settings": {
       "title": "E-Card Email Settings",
@@ -1698,7 +1727,13 @@
       "totalShops": "Total Shops",
       "activeShops": "Active Shops",
       "inactiveShops": "Inactive Shops",
-      "shopsByCategory": "Shops by Category"
+      "shopsByCategory": "Shops by Category",
+      "acrossAllLocations": "Across all locations",
+      "ofTotalShops": "of total shops",
+      "categories": "Categories",
+      "differentTypes": "Different shop types",
+      "shopSlots": "Shop Slots",
+      "unlimited": "Unlimited"
     },
     "filters": {
       "searchPlaceholder": "Search shops...",
@@ -1720,7 +1755,9 @@
       "phone": "PHONE",
       "email": "EMAIL",
       "actions": "ACTIONS",
-      "noManager": "No manager assigned"
+      "noManager": "No manager assigned",
+      "contact": "CONTACT",
+      "created": "CREATED"
     },
     "status": {
       "active": "Active",
@@ -1795,7 +1832,8 @@
       "updateShop": "Update Shop",
       "saving": "Saving...",
       "saveChanges": "Save Changes",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "requiredFields": "Fields marked * are required"
     },
     "deleteDialog": {
       "title": "Delete Shop",
@@ -1937,6 +1975,23 @@
     "error": "Could not load forms."
   },
   "formBuilder": {
+    "headerImage": {
+      "change": "Change header",
+      "hint": "Choose a wide photo, then adjust the framing.",
+      "position": "Drag the photo or use the arrow keys to reposition it. Zoom in for more room to move.",
+      "zoom": "Zoom",
+      "height": "Header height",
+      "resetFrame": "Reset framing",
+      "apply": "Apply",
+      "upload": "Upload photo",
+      "unsplash": "Browse Unsplash",
+      "reset": "Restore default header",
+      "formats": "JPEG, PNG or WebP up to 5 MB",
+      "error": "Choose a valid photo",
+      "description": "Choose a header photo for your form. It will be uploaded when you save.",
+      "placeholder": "Search photos, e.g. mountain lake",
+      "empty": "Search for a photo to use as your header."
+    },
     "wizard": {
       "build": "Build",
       "style": "Style",
@@ -2246,7 +2301,7 @@
           "body": "<p>Hi {{first_name}},</p><p>We wanted to follow up and see how everything went. Your feedback means a lot to us and helps us improve.</p><p>Is there anything we can do better? We'd love to hear from you.</p><p>Thank you for choosing {{company_name}}!</p><p>Best regards,<br/>{{company_name}}</p>"
         },
         "birthday-greeting": {
-          "subjectLine": "Happy Birthday, {{first_name}}! 🎂",
+          "subjectLine": "Happy Birthday, {{first_name}}!",
           "body": "<p>Happy Birthday, {{first_name}}! 🎉</p><p>Wishing you a wonderful day filled with joy and celebration. We're grateful to have you as part of the {{company_name}} family.</p><p>As a special birthday treat, we have something just for you — stop by or reach out to learn more!</p><p>Cheers,<br/>{{company_name}}</p>"
         },
         "review-request": {
@@ -2607,7 +2662,57 @@
       "tags": "Tags",
       "rolesPermissions": "Roles & Permissions",
       "emailDesign": "Email Design",
-      "activityLogs": "Activity Logs"
+      "activityLogs": "Activity Logs",
+      "accountUsage": "Account Usage",
+      "blogDesign": "Blog Design",
+      "design": "Email & Blog Design",
+      "reviewAndSend": "Review & Send",
+      "customFields": "Custom Fields",
+      "bulkImport": "Bulk Import"
+    },
+    "design": {
+      "email": "Email",
+      "blog": "Blog"
+    },
+    "bulkImport": {
+      "template": "CSV template",
+      "viewContacts": "View contacts"
+    },
+    "accountUsage": {
+      "title": "Account Usage",
+      "billingPeriod": "Billing period",
+      "emailsSent": "Emails Sent",
+      "shops": "Shops",
+      "teamMembers": "Team Members",
+      "contacts": "Contacts",
+      "lists": "Lists",
+      "forms": "Forms",
+      "newsletters": "Newsletters",
+      "campaigns": "Campaigns",
+      "appointments": "Appointments",
+      "tags": "Tags",
+      "error": "Failed to load usage data",
+      "refresh": "Refresh",
+      "managePlan": "Manage Plan",
+      "upgrade": "Upgrade",
+      "unlimited": "Unlimited",
+      "remaining": "{{amount}} remaining",
+      "near": "Approaching limit",
+      "full": "Limit reached"
+    },
+    "plans": {
+      "title": "Plans",
+      "showAll": "Show all plans",
+      "showFewer": "Show fewer plans",
+      "emails": "Emails per month",
+      "downgrade": "Downgrade",
+      "view": "View plan",
+      "error": "Couldn’t load other plans.",
+      "retry": "Try again"
+    },
+    "resourceUsage": {
+      "title": "Resource Usage",
+      "subtitle": "Your current resource counts and limits"
     },
     "activityLogs": {
       "accessDenied": "Access Denied",
@@ -2615,18 +2720,22 @@
       "searchPlaceholder": "Search activity logs...",
       "search": "Search",
       "filters": "Filters",
-      "clearFilters": "Clear",
+      "clearFilters": "Clear filters",
       "errorLoading": "Failed to load activity logs.",
       "noResults": "No activity logs found",
       "noResultsFiltered": "Try adjusting your filters or search query.",
       "noResultsEmpty": "Activity will appear here as actions are performed.",
       "stats": {
         "totalEvents": "Total Events",
-        "topEntities": "Top Entity Types",
-        "topActions": "Top Actions"
+        "topEntities": "Top Entity",
+        "topActions": "Top Action",
+        "busiestHour": "Busiest Hour",
+        "noData": "No data yet",
+        "events_one": "{{amount}} event",
+        "events_other": "{{amount}} events"
       },
       "table": {
-        "timestamp": "Timestamp",
+        "timestamp": "Time",
         "action": "Action",
         "entity": "Entity",
         "description": "Description",
@@ -2635,7 +2744,43 @@
       "pagination": {
         "showing": "Showing",
         "of": "of",
-        "page": "Page"
+        "page": "Page",
+        "label": "Activity log pages",
+        "range": "Showing {{from}}–{{to}} of {{total}}",
+        "pageOf": "Page {{page}} of {{total}}",
+        "previous": "Previous page",
+        "next": "Next page"
+      },
+      "title": "Activity log",
+      "timeRange": "Time range",
+      "allEntities": "All entities",
+      "allActions": "All actions",
+      "system": "System",
+      "changes_one": "{{count}} change",
+      "changes_other": "{{count}} changes",
+      "timeRanges": {
+        "1h": "Last hour",
+        "24h": "Last 24 hours",
+        "7d": "Last 7 days",
+        "30d": "Last 30 days",
+        "90d": "Last 90 days"
+      },
+      "entities": {
+        "shop": "Shop",
+        "user": "User",
+        "contact": "Contact",
+        "newsletter": "Newsletter",
+        "campaign": "Campaign",
+        "appointment": "Appointment",
+        "email": "Email",
+        "tag": "Tag",
+        "template": "Template"
+      },
+      "values": {
+        "empty": "(empty)",
+        "none": "(none)",
+        "yes": "Yes",
+        "no": "No"
       }
     },
     "rolesPermissions": {
@@ -3137,7 +3282,12 @@
       "stats": {
         "totalTags": "Total Tags",
         "totalContacts": "Tagged Contacts",
-        "colors": "Colors Used"
+        "colors": "Colors Used",
+        "totalTagsDetail": "For {{shop}}",
+        "assignments": "Tag assignments",
+        "assignmentsDetail": "Contacts tagged, counted per tag",
+        "unused": "Unused tags",
+        "unusedDetail": "Not on any contact yet"
       },
       "listTitle": "Your Tags",
       "listDescription": "Assign tags to contacts for better organization and segmentation",
@@ -3168,6 +3318,23 @@
         "createError": "Failed to create tag",
         "updateError": "Failed to update tag",
         "deleteError": "Failed to delete tag"
+      },
+      "allShops": "All Shops",
+      "showingFor": "Showing tags for",
+      "shopPicker": {
+        "title": "Select a Shop",
+        "description": "Choose which shop this tag belongs to before continuing."
+      },
+      "help": {
+        "title": "How tags work",
+        "step1Title": "Create a tag",
+        "step1Desc": "Give it a short name and a color, like VIP or Wholesale. Tags belong to one shop.",
+        "step2Title": "Tag your contacts",
+        "step2Desc": "Add tags from a contact's profile, or select several contacts and tag them together.",
+        "step3Title": "Target by tag",
+        "step3Desc": "Build tag-based segments and send newsletters to just the people who match.",
+        "tipsTitle": "Good to know",
+        "tips": "Deleting a tag removes it from every contact but keeps the contacts. Renaming or recoloring updates it everywhere."
       }
     },
     "customFields": {
@@ -3201,7 +3368,8 @@
         "title": "Delete Custom Field",
         "description": "Are you sure you want to delete the field <strong>\"{{fieldLabel}}\"</strong>? This will permanently remove all values stored for this field across all contacts. This action cannot be undone.",
         "deleting": "Deleting...",
-        "delete": "Delete Field"
+        "delete": "Delete Field",
+        "confirm": "Are you sure you want to delete the field \"{{fieldLabel}}\"? This will permanently remove all values stored for this field across all contacts. This action cannot be undone."
       },
       "form": {
         "displayLabel": "Display Label",
@@ -3216,7 +3384,9 @@
         "addOptionHint": "Add at least one option for the dropdown.",
         "placeholderText": "Placeholder Text",
         "placeholderTextPlaceholder": "e.g. Enter their income...",
-        "requiredField": "Required field"
+        "requiredField": "Required field",
+        "addOption": "Add option",
+        "requiredHint": "Contacts can't be saved without a value"
       },
       "fieldTypes": {
         "text": "Text",
@@ -3262,11 +3432,53 @@
         "deletedDesc": "The field and all its values have been removed.",
         "error": "Error"
       },
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "stats": {
+        "total": "Custom fields",
+        "totalDetail": "On every contact profile",
+        "required": "Required",
+        "requiredDetail": "Must be filled in",
+        "dropdowns": "Dropdowns",
+        "dropdownsDetail": "Fields with fixed options",
+        "types": "Field types",
+        "typesDetail": "Types in use"
+      },
+      "help": {
+        "title": "About custom fields",
+        "intro": "Custom fields add your own details to every contact, next to name, email and birthday.",
+        "typesTitle": "Field types",
+        "tipsTitle": "Good to know",
+        "tips": "Changing a field updates it for all contacts. Deleting a field also deletes every value stored in it."
+      }
+    },
+    "blogDesign": {
+      "description": "Customize your newsletter archive and article pages.",
+      "brand": "Brand identity",
+      "bannerHint": "Use a 1200 × 300 px image for a full-width banner.",
+      "logoHint": "We recommend a logo 128 px high.",
+      "background": "Page background",
+      "typography": "Typography",
+      "content": "Blog content",
+      "tagline": "Header tagline",
+      "taglineHint": "Insights and updates",
+      "social": "Social links",
+      "editor": "Newsletter editor",
+      "editorHint": "Choose the default editor for new newsletters.",
+      "classic": "Classic editor",
+      "classicHint": "Drag and drop images, columns and other blocks with Puck.",
+      "notion": "Notion-like editor",
+      "notionHint": "Write in TipTap and type / to insert content.",
+      "page": "Preview page",
+      "hub": "Hub",
+      "article": "Article",
+      "saved": "Blog design saved",
+      "discarded": "Changes discarded",
+      "saveError": "Couldn’t save the blog design",
+      "loadError": "Couldn’t load the blog design"
     },
     "emailDesign": {
       "title": "Master Email Design",
-      "subtitle": "Configure your universal email look and feel that will be applied to all emails",
+      "subtitle": "Set the branding, colors and content for your emails.",
       "editDesign": "Edit Design",
       "cancel": "Cancel",
       "saveChanges": "Save Changes",
@@ -3277,7 +3489,27 @@
         "companyNamePlaceholder": "Your Company Name",
         "logoUrl": "Logo URL",
         "logoUrlPlaceholder": "https://example.com/logo.png",
-        "fontFamily": "Font Family"
+        "fontFamily": "Font Family",
+        "description": "Company name, logo and banner",
+        "showName": "Show company name in header",
+        "headerStyle": "Header style",
+        "logo": "Logo",
+        "banner": "Banner",
+        "bannerUrl": "Banner image URL",
+        "bannerHint": "Use a 600 × 200 px image for a full-width banner.",
+        "uploadLogo": "Upload logo",
+        "replaceLogo": "Replace logo",
+        "removeLogo": "Remove logo",
+        "logoHint": "JPEG, PNG or WebP. We’ll resize it for email.",
+        "logoSize": "Logo size",
+        "small": "Small",
+        "medium": "Medium",
+        "large": "Large",
+        "xlarge": "X-Large",
+        "logoAlignment": "Logo alignment",
+        "left": "Left",
+        "center": "Center",
+        "right": "Right"
       },
       "colorScheme": {
         "title": "Color Scheme",
@@ -3290,10 +3522,11 @@
         "headerText": "Header Text (Optional)",
         "headerTextPlaceholder": "e.g., Welcome to our newsletter",
         "footerText": "Footer Text",
-        "footerTextPlaceholder": "© 2025 Your Company. All rights reserved."
+        "footerTextPlaceholder": "© 2025 Your Company. All rights reserved.",
+        "description": "Header and footer text"
       },
       "socialMedia": {
-        "title": "Social Media Links (Optional)",
+        "title": "Social links",
         "facebookUrl": "Facebook URL",
         "facebookPlaceholder": "https://facebook.com/yourpage",
         "twitterUrl": "Twitter URL",
@@ -3301,13 +3534,29 @@
         "instagramUrl": "Instagram URL",
         "instagramPlaceholder": "https://instagram.com/yourhandle",
         "linkedinUrl": "LinkedIn URL",
-        "linkedinPlaceholder": "https://linkedin.com/company/yourcompany"
+        "linkedinPlaceholder": "https://linkedin.com/company/yourcompany",
+        "description": "Profiles in the email footer"
       },
       "preview": {
         "title": "Live Preview",
         "sampleContent": "Sample Email Content",
         "sampleDescription": "This is how your email content will appear with your chosen design.",
-        "ctaButton": "Call to Action Button"
+        "ctaButton": "Call to Action Button",
+        "view": "Preview",
+        "device": "Preview device",
+        "desktop": "Desktop",
+        "mobile": "Mobile",
+        "to": "To",
+        "subject": "Subject",
+        "welcome": "Welcome to {{company}}!",
+        "greeting": "Hello there,",
+        "update": "Appointment confirmed",
+        "appointment": "Your appointment is tomorrow at 3:00 PM. We look forward to seeing you!",
+        "questions": "Reply to this email with any questions or use the button below to manage your booking.",
+        "action": "View appointment details",
+        "rights": "© {{year}} All rights reserved.",
+        "subscribed": "You’re receiving this email because you signed up on our website.",
+        "unsubscribe": "Unsubscribe"
       },
       "designInfo": {
         "title": "Design Information",
@@ -3318,13 +3567,16 @@
       "toasts": {
         "updated": "Master email design updated successfully",
         "error": "Error",
-        "updateError": "Failed to update email design"
-      }
+        "updateError": "Failed to update email design",
+        "uploaded": "Logo uploaded and resized",
+        "uploadFailed": "Couldn’t upload the logo",
+        "discarded": "Changes discarded"
+      },
+      "loadError": "Couldn’t load the email design"
     }
   },
   "activityFeed": {
     "unknownUser": "Unknown User",
-    "viewChanges": "View {{count}} change(s)",
     "noActivity": "No Activity Yet",
     "noActivityDescription": "Actions taken on this item will appear here as a timeline.",
     "errorLoading": "Failed to load activity logs",
@@ -3356,7 +3608,10 @@
       "managerId": "Manager",
       "tags": "Tags",
       "isActive": "Active"
-    }
+    },
+    "viewChanges_one": "View {{count}} change",
+    "viewChanges_other": "View {{count}} changes",
+    "loading": "Loading..."
   },
   "emailCampaigns": {
     "title": "Email Campaigns",
@@ -4698,5 +4953,51 @@
   },
   "sidebar": {
     "dashboard": "Dashboard"
+  },
+  "reviewAndSend": {
+    "title": "Review & Send",
+    "description": "Configure reviewer approval workflow and identity verification for sending newsletters.",
+    "loading": "Loading settings...",
+    "savedDesc": "Review & send settings have been updated.",
+    "permissionDeniedDesc": "You need Owner or Administrator access to manage review and send settings.",
+    "upgradeRequired": "Upgrade Required",
+    "upgradeDescription": "Your current plan ({{planName}}) does not include the reviewer approval workflow. Upgrade to Plus or Pro to add a quality control step before newsletters are sent.",
+    "upgradePlan": "Upgrade Plan",
+    "on": "On",
+    "off": "Off",
+    "locked": "Locked",
+    "upgradeToUnlock": "Upgrade to unlock",
+    "noApproval": "Newsletters send without review",
+    "verifyOnDetail": "Password or 2FA before sending",
+    "verifyOffDetail": "No extra check before sending",
+    "eligible": "Eligible reviewers",
+    "eligibleDetail": "Owners, Administrators and Managers",
+    "plan": "Your plan",
+    "planFree": "Verification only",
+    "planPaid": "Approval and verification",
+    "unsaved": "Unsaved changes",
+    "noReviewers": "No one else can review yet. Invite a teammate or give someone the Manager role.",
+    "helpTitle": "How review & send works"
+  },
+  "sendConfirmation": {
+    "verificationTitle": "Identity Verification",
+    "verificationDesc": "When enabled, users must verify their identity with their account password or 2FA code before sending or scheduling any newsletter.",
+    "requireVerification": "Require identity verification",
+    "requireVerificationDesc": "Users must confirm password or 2FA before sending",
+    "methodNote": "The verification method is determined automatically per user: if a user has 2FA enabled, they will be asked for their TOTP code. Otherwise, they will be asked for their account password.",
+    "currentlyEnabled": "Currently enabled",
+    "currentlyDisabled": "Currently disabled",
+    "howItWorksTitle": "How It Works",
+    "howItWorksDesc": "An extra layer of security that prevents unauthorized or accidental newsletter sends.",
+    "step1Title": "Click Send or Schedule",
+    "step1Desc": "The user goes through the normal send wizard: selecting recipients, reviewing details, then clicks Send Now or Schedule.",
+    "step2Title": "Verify Identity",
+    "step2Desc": "A confirmation dialog appears asking the user to enter their account password, or their 2FA TOTP code if they have two-factor authentication enabled.",
+    "step3Title": "Newsletter Dispatched",
+    "step3Desc": "Once verified, the newsletter is sent or scheduled as normal. The verification token is valid for 5 minutes and single-use.",
+    "passwordMethod": "Password",
+    "passwordMethodDesc": "Used when the user does not have 2FA enabled. Verifies the account password.",
+    "totpMethod": "2FA (TOTP)",
+    "totpMethodDesc": "Used when the user has two-factor authentication enabled. Verifies a time-based one-time password."
   }
 }

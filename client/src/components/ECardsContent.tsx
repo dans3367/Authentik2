@@ -21,6 +21,18 @@ const ECardDesignerDialog = lazy(() =>
   import("@/components/ECardDesignerDialog").then((mod) => ({ default: mod.ECardDesignerDialog }))
 );
 
+// Older drafts and saved themes can still point to these deleted stock photos.
+const retiredHolidayCovers = new Set([
+  'https://images.unsplash.com/photo-1478479474071-8a3014c1c15a',
+  'https://images.unsplash.com/photo-1493090922049-99b5dc69f3f1',
+  'https://images.unsplash.com/photo-1468852779134-1e7d5f3a3b09',
+]);
+
+function savedHolidayCover(imageUrl?: string | null) {
+  if (typeof imageUrl !== 'string' || retiredHolidayCovers.has(imageUrl.split('?')[0])) return undefined;
+  return imageUrl;
+}
+
 interface ECardSettings {
   id: string;
   enabled: boolean;
@@ -183,7 +195,7 @@ export function ECardsContent() {
       id: 'default',
       legacyId: 'classic',
       name: t('ecards.themes.christmas.classic'),
-      image: 'https://images.unsplash.com/photo-1478479474071-8a3014c1c15a?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+      image: 'https://images.unsplash.com/photo-1766349614211-08cb454880da?q=80&w=600&auto=format&fit=crop',
     },
   ]), [t]);
 
@@ -199,7 +211,7 @@ export function ECardsContent() {
     {
       id: 'floral-delight',
       name: t('ecards.themes.mothersDay.floralDelight'),
-      image: 'https://images.unsplash.com/photo-1493090922049-99b5dc69f3f1?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.1.0',
+      image: 'https://images.unsplash.com/photo-1740078941060-1d1f601277fb?q=80&w=600&auto=format&fit=crop',
     },
   ]), [t]);
 
@@ -207,7 +219,7 @@ export function ECardsContent() {
     {
       id: 'classic-tools',
       name: t('ecards.themes.fathersDay.classicTools'),
-      image: 'https://images.unsplash.com/photo-1468852779134-1e7d5f3a3b09?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.1.0',
+      image: 'https://images.unsplash.com/photo-1709614584462-8cf8d4384733?q=80&w=600&auto=format&fit=crop',
     },
   ]), [t]);
 
@@ -759,7 +771,8 @@ export function ECardsContent() {
       if (raw) {
         console.log('📥 [Card Designer Initial Data] Using localStorage draft for theme:', currentThemeId);
         const draftData = JSON.parse(raw);
-        return draftData;
+        if (!draftData.imageUrl) return draftData;
+        return { ...draftData, imageUrl: savedHolidayCover(draftData.imageUrl) || themeMetadata?.image };
       }
     } catch (error) {
       console.warn('⚠️ [Card Designer Initial Data] Failed to parse localStorage draft:', error);
@@ -788,7 +801,7 @@ export function ECardsContent() {
           description: themeSpecificData.description || '',
           message: themeSpecificData.message || eCardSettings?.customMessage || '',
           signature: themeSpecificData.signature || '',
-          imageUrl: themeSpecificData.imageUrl || themeMetadata?.image || null,
+          imageUrl: savedHolidayCover(themeSpecificData.imageUrl) || themeMetadata?.image || null,
           customImage: Boolean(themeSpecificData.customImage && themeSpecificData.imageUrl),
           imagePosition: themeSpecificData.imagePosition || { x: 0, y: 0 },
           imageScale: themeSpecificData.imageScale || 1,
@@ -1411,7 +1424,7 @@ export function ECardsContent() {
                       design={theme.id}
                       name={theme.name}
                       title={preview?.title || saved?.title || title}
-                      image={preview?.imageUrl || saved?.imageUrl || theme.image}
+                      image={savedHolidayCover(preview?.imageUrl || saved?.imageUrl) || theme.image}
                       onClick={() => handleOpenDesigner(theme.id)}
                       disabled={updateSettingsMutation.isPending}
                     />

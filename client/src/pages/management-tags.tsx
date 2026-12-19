@@ -1,31 +1,35 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { apiRequest } from "@/lib/queryClient";
 import { useAppSelector } from "@/store";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Lightbulb,
+  Palette,
   Pencil,
-  Trash2,
   Plus,
+  Search,
   ShieldAlert,
+  Store,
   Tag,
   Tags,
+  Trash2,
+  UserRound,
   Users,
-  Search,
-  Palette,
-  AlertTriangle,
-  Store,
-  ArrowRight,
 } from "lucide-react";
+import {
+  DialogHead,
+  HelpAside,
+  HelpSection,
+  PanelSkeleton,
+  PanelState,
+  PanelSummary,
+} from "./management-panel-parts";
 
 interface TagItem {
   id: string;
@@ -43,34 +47,153 @@ const PRESET_COLORS = [
   "#FACC15", "#F59E0B", "#F97316", "#EA580C", "#8B5E3C",
   "#64748B", "#111827", "#10B981", "#9333EA", "#2563EB",
 ];
+const DEFAULT_COLOR = "#3B82F6";
 
-/** Reusable color picker grid */
-function ColorPickerGrid({
-  selected,
-  onSelect,
-  size = "md",
-}: {
-  selected: string;
-  onSelect: (color: string) => void;
-  size?: "sm" | "md";
-}) {
-  const dotSize = size === "sm" ? "h-5 w-5" : "h-6 w-6";
+const tagStyle = (color: string) => ({ "--tag": color }) as CSSProperties;
+
+function ColorPicker({ selected, onSelect }: { selected: string; onSelect: (color: string) => void }) {
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="mp-colors">
       {PRESET_COLORS.map((c) => (
         <button
           key={c}
           type="button"
           onClick={() => onSelect(c)}
-          className={`${dotSize} rounded-full border border-transparent hover:scale-110 transition-transform ${selected.toLowerCase() === c.toLowerCase()
-            ? "ring-2 ring-primary ring-offset-2"
-            : ""
-            }`}
+          aria-pressed={selected.toLowerCase() === c.toLowerCase()}
           style={{ backgroundColor: c }}
           aria-label={`Choose color ${c}`}
         />
       ))}
     </div>
+  );
+}
+
+interface TagDraft {
+  name: string;
+  color: string;
+  description: string;
+}
+
+/** Create and edit share one form; `tag` set means editing. */
+function TagFormDialog({
+  open,
+  tag,
+  pending,
+  onClose,
+  onSubmit,
+}: {
+  open: boolean;
+  tag: TagItem | null;
+  pending: boolean;
+  onClose: () => void;
+  onSubmit: (draft: TagDraft) => void;
+}) {
+  const { t } = useTranslation();
+  const editing = tag !== null;
+  const [draft, setDraft] = useState<TagDraft>({ name: "", color: DEFAULT_COLOR, description: "" });
+  const [seed, setSeed] = useState<{ open: boolean; tag: TagItem | null }>({ open: false, tag: null });
+
+  // Reset the form whenever the dialog opens, from the tag being edited if any.
+  if (seed.open !== open || seed.tag !== tag) {
+    setSeed({ open, tag });
+    if (open) {
+      setDraft({
+        name: tag?.name ?? "",
+        color: tag?.color ?? DEFAULT_COLOR,
+        description: tag?.description ?? "",
+      });
+    }
+  }
+
+  const ready = draft.name.trim().length > 0 && !pending;
+  const set = (patch: Partial<TagDraft>) => setDraft((d) => ({ ...d, ...patch }));
+
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className="mp-dialog">
+        <DialogHead
+          icon={editing ? Pencil : Plus}
+          tone={editing ? "edit" : undefined}
+          title={
+            editing
+              ? t("management.tags.editDialog.title", "Edit Tag")
+              : t("management.tags.createDialog.title", "Create New Tag")
+          }
+          description={
+            editing
+              ? t("management.tags.editDialog.description", "Update this tag's name, color, or description.")
+              : t("management.tags.createDialog.description", "Add a new tag to organize and segment your contacts.")
+          }
+        />
+        <form
+          className="mp-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (ready) onSubmit(draft);
+          }}
+        >
+          <div className="mp-field">
+            <label htmlFor="tag-name">{t("management.tags.name")}</label>
+            <input
+              id="tag-name"
+              className="mp-input"
+              value={draft.name}
+              onChange={(e) => set({ name: e.target.value })}
+              placeholder={t("management.tags.namePlaceholder")}
+              maxLength={60}
+              autoFocus
+            />
+          </div>
+          <div className="mp-field">
+            <span id="tag-color">{t("management.tags.color")}</span>
+            <div role="group" aria-labelledby="tag-color">
+              <ColorPicker selected={draft.color} onSelect={(color) => set({ color })} />
+            </div>
+          </div>
+          <div className="mp-field">
+            <span>{t("management.tags.preview")}</span>
+            <div className="mp-preview">
+              <span className="mt-pill" style={tagStyle(draft.color)}>
+                {draft.name.trim() || t("management.tags.example")}
+              </span>
+              {editing && (
+                <small>
+                  {(tag?.contactCount ?? 0).toLocaleString()}{" "}
+                  {tag?.contactCount === 1
+                    ? t("management.tags.contact", "contact")
+                    : t("management.tags.contacts", "contacts")}
+                </small>
+              )}
+            </div>
+          </div>
+          <div className="mp-field">
+            <label htmlFor="tag-desc">{t("management.tags.description")}</label>
+            <textarea
+              id="tag-desc"
+              className="mp-input"
+              value={draft.description}
+              onChange={(e) => set({ description: e.target.value })}
+              placeholder={t("management.tags.descriptionPlaceholder")}
+              rows={2}
+            />
+          </div>
+          <div className="mp-dialog-foot">
+            <button type="button" className="mp-btn" onClick={onClose}>
+              {t("management.tags.cancel")}
+            </button>
+            <button type="submit" className="mp-btn mp-primary" disabled={!ready}>
+              {editing
+                ? pending
+                  ? t("management.tags.saving")
+                  : t("management.tags.save")
+                : pending
+                  ? t("management.tags.creating")
+                  : t("management.tags.create")}
+            </button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -96,29 +219,12 @@ export default function ManagementTags() {
     return allShops.find((s) => s.id === selectedShopId)?.name ?? t("management.tags.allShops", "All Shops");
   }, [selectedShopId, allShops, t]);
 
-  // Shop picker (shown when user clicks New Tag while on "All Shops")
   const [shopPickerOpen, setShopPickerOpen] = useState(false);
   const [shopPickerSelection, setShopPickerSelection] = useState<string | null>(null);
-
-  // Search
   const [searchTerm, setSearchTerm] = useState("");
-
-  // Create dialog
   const [createOpen, setCreateOpen] = useState(false);
   const [createShopId, setCreateShopId] = useState<string | null>(null);
-  const [newName, setNewName] = useState("");
-  const [newColor, setNewColor] = useState("#3B82F6");
-  const [newDesc, setNewDesc] = useState("");
-
-  // Edit dialog
-  const [editOpen, setEditOpen] = useState(false);
   const [editingTag, setEditingTag] = useState<TagItem | null>(null);
-  const [editName, setEditName] = useState("");
-  const [editColor, setEditColor] = useState("#3B82F6");
-  const [editDesc, setEditDesc] = useState("");
-
-  // Delete dialog
-  const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletingTag, setDeletingTag] = useState<TagItem | null>(null);
 
   const { data, isLoading, error } = useQuery({
@@ -130,139 +236,92 @@ export default function ManagementTags() {
   });
 
   const tags: TagItem[] = useMemo(() => {
-    if (!data) return [];
     if (Array.isArray(data?.tags)) return data.tags;
     if (Array.isArray(data)) return data as TagItem[];
     return [];
   }, [data]);
 
-  // Filtered tags
   const filteredTags = useMemo(() => {
-    if (!searchTerm.trim()) return tags;
-    const lower = searchTerm.toLowerCase();
+    const lower = searchTerm.trim().toLowerCase();
+    if (!lower) return tags;
     return tags.filter(
-      (tag) =>
-        tag.name.toLowerCase().includes(lower) ||
-        (tag.description && tag.description.toLowerCase().includes(lower))
+      (tag) => tag.name.toLowerCase().includes(lower) || tag.description?.toLowerCase().includes(lower),
     );
   }, [tags, searchTerm]);
 
-  // Stats
-  const totalContacts = useMemo(
-    () => tags.reduce((sum, tag) => sum + (tag.contactCount ?? 0), 0),
-    [tags]
-  );
+  const stats = useMemo(() => {
+    const counts = tags.map((tag) => tag.contactCount ?? 0);
+    return {
+      assignments: counts.reduce((sum, n) => sum + n, 0),
+      unused: counts.filter((n) => n === 0).length,
+      busiest: Math.max(0, ...counts),
+      colors: Array.from(new Set(tags.map((tag) => tag.color.toLowerCase()))),
+    };
+  }, [tags]);
 
-  // — Mutations —
+  const failure = (fallback: string) => (e: unknown) =>
+    toast({
+      title: t("management.tags.toasts.error"),
+      description: (e instanceof Error && e.message) || fallback,
+      variant: "destructive",
+    });
+
+  const send = async (method: string, url: string, body: unknown, fallback: string) => {
+    const res = await apiRequest(method, url, body);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: fallback }));
+      throw new Error(err.message || fallback);
+    }
+    return method === "DELETE" ? null : res.json();
+  };
 
   const createMutation = useMutation({
-    mutationFn: async (shopId?: string) => {
-      const payload: Record<string, unknown> = {
-        name: newName.trim(),
-        color: newColor,
-        description: newDesc.trim() || undefined,
-      };
-      if (shopId) {
-        payload.shopId = shopId;
-      }
-      const res = await apiRequest("POST", "/api/contact-tags", payload);
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ message: 'Failed to create tag' }));
-        throw new Error(err.message || 'Failed to create tag');
-      }
-      return res.json();
-    },
+    mutationFn: (draft: TagDraft) =>
+      send(
+        "POST",
+        "/api/contact-tags",
+        {
+          name: draft.name.trim(),
+          color: draft.color,
+          description: draft.description.trim() || undefined,
+          ...(createShopId ? { shopId: createShopId } : {}),
+        },
+        "Failed to create tag",
+      ),
     onSuccess: async () => {
-      setNewName("");
-      setNewColor("#3B82F6");
-      setNewDesc("");
       setCreateOpen(false);
       setCreateShopId(null);
       await qc.invalidateQueries({ queryKey: ["/api/contact-tags"] });
       toast({ title: t("management.tags.toasts.created") });
     },
-    onError: (e: any) =>
-      toast({
-        title: t("management.tags.toasts.error"),
-        description: e?.message || t("management.tags.toasts.createError"),
-        variant: "destructive",
-      }),
+    onError: failure(t("management.tags.toasts.createError")),
   });
 
   const updateMutation = useMutation({
-    mutationFn: async () => {
-      if (!editingTag) {
-        throw new Error("No tag selected for editing");
-      }
-      const payload = {
-        name: editName.trim(),
-        color: editColor,
-        description: editDesc.trim() || null,
-      };
-      const res = await apiRequest("PUT", `/api/contact-tags/${editingTag.id}`, payload);
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ message: 'Failed to update tag' }));
-        throw new Error(err.message || 'Failed to update tag');
-      }
-      return res.json();
-    },
+    mutationFn: ({ id, draft }: { id: string; draft: TagDraft }) =>
+      send(
+        "PUT",
+        `/api/contact-tags/${id}`,
+        { name: draft.name.trim(), color: draft.color, description: draft.description.trim() || null },
+        "Failed to update tag",
+      ),
     onSuccess: async () => {
-      setEditOpen(false);
       setEditingTag(null);
       await qc.invalidateQueries({ queryKey: ["/api/contact-tags"] });
       toast({ title: t("management.tags.toasts.updated") });
     },
-    onError: (e: any) =>
-      toast({
-        title: t("management.tags.toasts.error"),
-        description: e?.message || t("management.tags.toasts.updateError"),
-        variant: "destructive",
-      }),
+    onError: failure(t("management.tags.toasts.updateError")),
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const res = await apiRequest("DELETE", `/api/contact-tags/${id}`);
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ message: 'Failed to delete tag' }));
-        throw new Error(err.message || 'Failed to delete tag');
-      }
-    },
+    mutationFn: (id: string) => send("DELETE", `/api/contact-tags/${id}`, undefined, "Failed to delete tag"),
     onSuccess: async () => {
-      setDeleteOpen(false);
       setDeletingTag(null);
       await qc.invalidateQueries({ queryKey: ["/api/contact-tags"] });
       toast({ title: t("management.tags.toasts.deleted") });
     },
-    onError: (e: any) =>
-      toast({
-        title: t("management.tags.toasts.error"),
-        description: e?.message || t("management.tags.toasts.deleteError"),
-        variant: "destructive",
-      }),
+    onError: failure(t("management.tags.toasts.deleteError")),
   });
-
-  // Helpers
-  const openEdit = (tag: TagItem) => {
-    setEditingTag(tag);
-    setEditName(tag.name);
-    setEditColor(tag.color);
-    setEditDesc(tag.description || "");
-    setEditOpen(true);
-  };
-
-  const openDelete = (tag: TagItem) => {
-    setDeletingTag(tag);
-    setDeleteOpen(true);
-  };
-
-  const resetCreate = () => {
-    setNewName("");
-    setNewColor("#3B82F6");
-    setNewDesc("");
-    setCreateOpen(false);
-    setCreateShopId(null);
-  };
 
   const handleNewTagClick = () => {
     if (needsShopSelection) {
@@ -274,597 +333,320 @@ export default function ManagementTags() {
   };
 
   const handleShopPickerConfirm = () => {
-    if (shopPickerSelection) {
-      setCreateShopId(shopPickerSelection);
-      setShopPickerOpen(false);
-      setCreateOpen(true);
-    }
+    if (!shopPickerSelection) return;
+    setCreateShopId(shopPickerSelection);
+    setShopPickerOpen(false);
+    setCreateOpen(true);
   };
 
-  // — Permission denied —
-  const is403 = error instanceof Error && error.message?.startsWith("403:");
+  const contactsLabel = (count: number) =>
+    `${count.toLocaleString()} ${count === 1 ? t("management.tags.contact", "contact") : t("management.tags.contacts", "contacts")}`;
 
+  const is403 = error instanceof Error && error.message?.startsWith("403:");
   if (is403) {
     return (
-      <div className="p-6 bg-background min-h-screen">
-      <div className="max-w-7xl mx-auto">
-      <Card className="border border-border/60 bg-card">
-        <CardContent className="p-8">
-          <div className="flex flex-col items-center gap-3 py-4 text-center">
-            <div className="p-3 bg-orange-100 dark:bg-orange-900/20 rounded-full">
-              <ShieldAlert className="h-8 w-8 text-orange-500" />
-            </div>
-            <h3 className="font-semibold text-base">
-              {t("common.permissionDenied", "Permission Denied")}
-            </h3>
-            <p className="text-sm text-muted-foreground max-w-sm">
-              {t(
-                "common.permissionDeniedDescription",
-                "You do not have permission to view this section. Contact your administrator to request access."
-              )}
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-      </div>
+      <div className="mp-tab">
+        <PanelState
+          icon={ShieldAlert}
+          tone="warn"
+          title={t("common.permissionDenied", "Permission Denied")}
+          description={t(
+            "common.permissionDeniedDescription",
+            "You do not have permission to view this section. Contact your administrator to request access.",
+          )}
+        />
       </div>
     );
   }
 
-  // — Loading skeleton —
-  if (isLoading) {
-    return (
-      <div className="p-6 bg-background min-h-screen">
-      <div className="max-w-7xl mx-auto">
-      <div className="space-y-6">
-        {/* Header skeleton */}
-        <div className="flex items-center justify-between">
-          <div className="space-y-2">
-            <div className="h-6 w-20 bg-muted rounded" />
-            <div className="h-4 w-48 bg-muted rounded" />
-          </div>
-          <div className="h-9 w-28 bg-muted rounded" />
-        </div>
+  if (isLoading) return <PanelSkeleton rows={3} />;
 
-        {/* Stat cards skeleton */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[1, 2, 3].map((i) => (
-            <Card key={i} className="animate-pulse">
-              <CardContent className="p-5">
-                <div className="h-4 bg-muted rounded w-1/3 mb-3" />
-                <div className="h-7 bg-muted rounded w-1/2" />
-              </CardContent>
-            </Card>
+  const summary = [
+    {
+      icon: Tag,
+      title: t("management.tags.stats.totalTags", "Total Tags"),
+      value: tags.length.toLocaleString(),
+      detail: t("management.tags.stats.totalTagsDetail", "For {{shop}}", { shop: shopLabel }),
+    },
+    {
+      icon: Users,
+      title: t("management.tags.stats.assignments", "Tag assignments"),
+      value: stats.assignments.toLocaleString(),
+      detail: t("management.tags.stats.assignmentsDetail", "Contacts tagged, counted per tag"),
+    },
+    {
+      icon: Lightbulb,
+      title: t("management.tags.stats.unused", "Unused tags"),
+      value: stats.unused.toLocaleString(),
+      detail: t("management.tags.stats.unusedDetail", "Not on any contact yet"),
+    },
+    {
+      icon: Palette,
+      title: t("management.tags.stats.colors", "Colors Used"),
+      value: stats.colors.length.toLocaleString(),
+      detail: stats.colors.length ? (
+        <span className="mt-swatches" aria-hidden>
+          {stats.colors.slice(0, 8).map((c) => (
+            <i key={c} style={{ backgroundColor: c }} />
           ))}
-        </div>
-
-        {/* Table skeleton */}
-        <Card className="animate-pulse">
-          <CardContent className="p-6">
-            <div className="h-9 bg-muted rounded w-full max-w-sm mb-5" />
-            <div className="space-y-3">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="h-14 bg-muted rounded" />
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-      </div>
-      </div>
-    );
-  }
+          {stats.colors.length > 8 && <small>+{stats.colors.length - 8}</small>}
+        </span>
+      ) : (
+        "—"
+      ),
+    },
+  ];
 
   return (
-    <div className="p-6 bg-background min-h-screen">
-    <div className="max-w-7xl mx-auto">
-    <div className="space-y-6">
-      {/* ── Header ── */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-medium">
-            {t("management.tags.title")}
-          </h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            {t(
-              "management.tags.subtitle",
-              "Create, organize, and manage tags for your contacts"
-            )}
-          </p>
-          <div className="flex items-center gap-1.5 mt-1.5">
-            <Store className="h-3.5 w-3.5 text-muted-foreground" />
-            <span className="text-xs font-medium text-muted-foreground">
-              {t("management.tags.showingFor", "Showing tags for")} <span className="text-foreground">{shopLabel}</span>
-            </span>
-          </div>
-        </div>
+    <div className="mp-tab">
+      <PanelSummary items={summary} />
 
-        <Button onClick={handleNewTagClick} className="shrink-0">
-          <Plus className="h-4 w-4 mr-1.5" />
-          {t("management.tags.newTag")}
-        </Button>
-      </div>
-
-      {/* ── Stat Cards ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <Card className="border border-border/60 bg-card transition-all duration-300 hover:shadow-md">
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t("management.tags.stats.totalTags", "Total Tags")}
-                </p>
-                <p className="text-2xl font-bold mt-1 text-foreground">{tags.length}</p>
-              </div>
-              <div className="p-2.5 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-                <Tag className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border border-border/60 bg-card transition-all duration-300 hover:shadow-md">
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t("management.tags.stats.totalContacts", "Tagged Contacts")}
-                </p>
-                <p className="text-2xl font-bold mt-1 text-foreground">{totalContacts}</p>
-              </div>
-              <div className="p-2.5 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg">
-                <Users className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border border-border/60 bg-card transition-all duration-300 hover:shadow-md">
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  {t("management.tags.stats.colors", "Colors Used")}
-                </p>
-                <div className="flex items-center gap-1.5 mt-2">
-                  {Array.from(new Set(tags.map((t) => t.color)))
-                    .slice(0, 8)
-                    .map((c, i) => (
-                      <span
-                        key={i}
-                        className="h-5 w-5 rounded-full border border-card shadow-sm"
-                        style={{ backgroundColor: c }}
-                      />
-                    ))}
-                  {Array.from(new Set(tags.map((t) => t.color))).length > 8 && (
-                    <span className="text-xs text-muted-foreground ml-1">
-                      +{Array.from(new Set(tags.map((t) => t.color))).length - 8}
-                    </span>
-                  )}
-                  {tags.length === 0 && (
-                    <span className="text-sm text-muted-foreground">—</span>
-                  )}
-                </div>
-              </div>
-              <div className="p-2.5 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
-                <Palette className="h-5 w-5 text-purple-600 dark:text-purple-400" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* ── Tag List ── */}
-      <Card>
-        <CardHeader className="pb-4">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div className="mp-layout">
+        <section className="mp-main" aria-labelledby="mt-title">
+          <header className="mp-toolbar">
             <div>
-              <CardTitle className="text-base">
+              <h2 id="mt-title" className="mp-title">
+                <Tags size={19} />
                 {t("management.tags.listTitle", "Your Tags")}
-              </CardTitle>
-              <CardDescription className="mt-0.5">
-                {t(
-                  "management.tags.listDescription",
-                  "Assign tags to contacts for better organization and segmentation"
-                )}
-              </CardDescription>
+                <span className="mp-count">{tags.length.toLocaleString()}</span>
+              </h2>
+              <p className="mp-sub">
+                <Store size={14} />
+                {t("management.tags.showingFor", "Showing tags for")} <strong>{shopLabel}</strong>
+              </p>
             </div>
-            <div className="relative w-full sm:max-w-xs">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder={t("management.tags.searchPlaceholder", "Search tags...")}
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-9 h-9 text-sm"
-              />
-            </div>
-          </div>
-        </CardHeader>
+            {tags.length > 0 && (
+              <label className="mp-search">
+                <Search size={16} />
+                <input
+                  type="search"
+                  placeholder={t("management.tags.searchPlaceholder", "Search tags...")}
+                  aria-label={t("management.tags.searchPlaceholder", "Search tags...")}
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </label>
+            )}
+            <button type="button" className="nl-btn nl-primary" onClick={handleNewTagClick}>
+              <Plus size={16} />
+              {t("management.tags.newTag")}
+            </button>
+          </header>
 
-        <CardContent className="pt-0">
           {tags.length === 0 ? (
-            /* Empty state */
-            <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-              <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-full mb-4">
-                <Tags className="h-10 w-10 text-blue-500 dark:text-blue-400" />
-              </div>
-              <h3 className="text-lg font-semibold text-foreground mb-1">
-                {t("management.tags.empty.title", "No tags yet")}
-              </h3>
-              <p className="text-sm text-muted-foreground max-w-sm mb-6">
-                {t(
-                  "management.tags.empty.description",
-                  "Tags help you organize contacts into groups for better management and targeted campaigns."
-                )}
-              </p>
-              <Button onClick={handleNewTagClick}>
-                <Plus className="h-4 w-4 mr-1.5" />
+            <PanelState
+              icon={Tags}
+              title={t("management.tags.empty.title", "No tags yet")}
+              description={t(
+                "management.tags.empty.description",
+                "Tags help you organize contacts into groups for better management and targeted campaigns.",
+              )}
+            >
+              <button type="button" className="nl-btn nl-primary" onClick={handleNewTagClick}>
+                <Plus size={16} />
                 {t("management.tags.empty.createFirst", "Create Your First Tag")}
-              </Button>
-            </div>
+              </button>
+            </PanelState>
           ) : filteredTags.length === 0 ? (
-            /* No search results */
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <Search className="h-8 w-8 text-muted-foreground mb-3" />
-              <p className="text-sm text-muted-foreground">
-                {t("management.tags.noResults", 'No tags found matching "{{query}}"', {
-                  query: searchTerm,
-                })}
-              </p>
-            </div>
+            <PanelState
+              icon={Search}
+              tone="plain"
+              title={t("management.tags.noResults", 'No tags found matching "{{query}}"', { query: searchTerm })}
+            />
           ) : (
-            /* Tag grid */
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {filteredTags.map((tag) => (
-                <div
-                  key={tag.id}
-                  className="group relative flex items-start gap-3 p-4 rounded-lg border border-border/60 bg-card hover:shadow-md hover:border-primary/40 transition-all duration-200"
-                >
-                  {/* Color dot */}
-                  <span
-                    className="mt-0.5 h-5 w-5 rounded-full shrink-0 shadow-sm ring-2 ring-card"
-                    style={{ backgroundColor: tag.color }}
-                  />
-
-                  {/* Info */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <Badge
-                        style={{ backgroundColor: tag.color }}
-                        className="text-white text-xs font-medium shadow-sm"
-                      >
-                        {tag.name}
-                      </Badge>
-                    </div>
-
-                    {tag.description && (
-                      <p className="text-xs text-muted-foreground mt-1.5 line-clamp-2">
-                        {tag.description}
-                      </p>
-                    )}
-
-                    <div className="flex items-center gap-3 mt-2">
-                      <div className="flex items-center gap-1.5">
-                        <Users className="h-3 w-3 text-muted-foreground" />
-                        <span className="text-[11px] text-muted-foreground font-medium">
-                          {tag.contactCount ?? 0}{" "}
-                          {(tag.contactCount ?? 0) === 1
-                            ? t("management.tags.contact", "contact")
-                            : t("management.tags.contacts", "contacts")}
-                        </span>
+            <ul className="mt-grid">
+              {filteredTags.map((tag) => {
+                const count = tag.contactCount ?? 0;
+                return (
+                  <li key={tag.id} className="mt-card" style={tagStyle(tag.color)}>
+                    <div className="mt-card-head">
+                      <span className="mt-pill">{tag.name}</span>
+                      <div className="mt-actions">
+                        <button
+                          type="button"
+                          className="mp-icon-btn"
+                          onClick={() => setEditingTag(tag)}
+                          aria-label={`${t("management.tags.editTag", "Edit tag")}: ${tag.name}`}
+                        >
+                          <Pencil size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className="mp-icon-btn"
+                          data-tone="danger"
+                          onClick={() => setDeletingTag(tag)}
+                          aria-label={`${t("management.tags.deleteTag", "Delete tag")}: ${tag.name}`}
+                        >
+                          <Trash2 size={14} />
+                        </button>
                       </div>
+                    </div>
+                    {tag.description && <p>{tag.description}</p>}
+                    <div className="mt-meta">
+                      <span>
+                        <UserRound size={13} />
+                        <strong>{contactsLabel(count)}</strong>
+                      </span>
                       {!selectedShopId && tag.shopName && (
-                        <span className="text-[11px] text-muted-foreground">
+                        <span>
+                          <Store size={13} />
                           {tag.shopName}
                         </span>
                       )}
                     </div>
-                  </div>
-
-                  {/* Actions — visible on hover */}
-                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200 shrink-0">
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      onClick={() => openEdit(tag)}
-                      className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                      aria-label={t("management.tags.editTag", "Edit tag")}
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      onClick={() => openDelete(tag)}
-                      className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                      aria-label={t("management.tags.deleteTag", "Delete tag")}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
+                    <div className="mt-share" aria-hidden>
+                      <span style={{ width: `${stats.busiest ? Math.max(count ? 4 : 0, (count / stats.busiest) * 100) : 0}%` }} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           )}
-        </CardContent>
-      </Card>
+        </section>
 
-      {/* ──────── SHOP PICKER DIALOG ──────── */}
-      <Dialog open={shopPickerOpen} onOpenChange={setShopPickerOpen}>
-        <DialogContent className="sm:max-w-[520px] p-0 gap-0 overflow-hidden">
-          <DialogHeader className="px-6 pt-6 pb-2">
-            <DialogTitle className="text-xl font-bold">
-              {t("management.tags.shopPicker.title", "Select a Shop")}
-            </DialogTitle>
-            <DialogDescription className="text-sm text-muted-foreground">
-              {t("management.tags.shopPicker.description", "Choose which shop this tag belongs to before continuing.")}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="px-6 py-4 space-y-2 max-h-[360px] overflow-y-auto">
-            {allShops.filter((s) => s.status === 'active').map((shop) => (
-              <button
-                key={shop.id}
-                type="button"
-                onClick={() => setShopPickerSelection(shop.id)}
-                className={`relative w-full flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all text-left ${
-                  shopPickerSelection === shop.id
-                    ? 'border-blue-500 bg-blue-50/50 dark:bg-blue-950/20 shadow-md ring-1 ring-blue-500/20'
-                    : 'border-border bg-background hover:border-muted-foreground/30 hover:bg-muted/50'
-                }`}
-              >
-                <div className={`flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center ${
-                  shopPickerSelection === shop.id
-                    ? 'bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400'
-                    : 'bg-muted text-muted-foreground'
-                }`}>
-                  <Store className="w-5 h-5" />
-                </div>
-                <span className="font-medium text-sm flex-1">{shop.name}</span>
-                {shopPickerSelection === shop.id && (
-                  <div className="w-5 h-5 rounded-full bg-blue-500 flex items-center justify-center flex-shrink-0">
-                    <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                  </div>
+        <HelpAside id="mt-help" icon={Lightbulb} title={t("management.tags.help.title", "How tags work")}>
+          <ol className="mp-steps">
+            <li>
+              <strong>{t("management.tags.help.step1Title", "Create a tag")}</strong>
+              <p>
+                {t(
+                  "management.tags.help.step1Desc",
+                  "Give it a short name and a color, like VIP or Wholesale. Tags belong to one shop.",
                 )}
-              </button>
-            ))}
-          </div>
+              </p>
+            </li>
+            <li>
+              <strong>{t("management.tags.help.step2Title", "Tag your contacts")}</strong>
+              <p>
+                {t(
+                  "management.tags.help.step2Desc",
+                  "Add tags from a contact's profile, or select several contacts and tag them together.",
+                )}
+              </p>
+            </li>
+            <li>
+              <strong>{t("management.tags.help.step3Title", "Target by tag")}</strong>
+              <p>
+                {t(
+                  "management.tags.help.step3Desc",
+                  "Build tag-based segments and send newsletters to just the people who match.",
+                )}
+              </p>
+            </li>
+          </ol>
+          <HelpSection title={t("management.tags.help.tipsTitle", "Good to know")}>
+            <p>
+              {t(
+                "management.tags.help.tips",
+                "Deleting a tag removes it from every contact but keeps the contacts. Renaming or recoloring updates it everywhere.",
+              )}
+            </p>
+          </HelpSection>
+        </HelpAside>
+      </div>
 
-          <div className="px-6 pb-6 pt-2 flex justify-end gap-3">
-            <Button variant="outline" onClick={() => setShopPickerOpen(false)}>
+      {/* Shop picker, shown when creating a tag while viewing all shops */}
+      <Dialog open={shopPickerOpen} onOpenChange={setShopPickerOpen}>
+        <DialogContent className="mp-dialog">
+          <DialogHead
+            icon={Store}
+            tone="shop"
+            title={t("management.tags.shopPicker.title", "Select a Shop")}
+            description={t(
+              "management.tags.shopPicker.description",
+              "Choose which shop this tag belongs to before continuing.",
+            )}
+          />
+          <div className="mp-shops" role="group">
+            {allShops
+              .filter((s) => s.status === "active")
+              .map((shop) => {
+                const picked = shopPickerSelection === shop.id;
+                return (
+                  <button
+                    key={shop.id}
+                    type="button"
+                    aria-pressed={picked}
+                    onClick={() => setShopPickerSelection(shop.id)}
+                  >
+                    <span>
+                      <Store size={17} />
+                    </span>
+                    <span>{shop.name}</span>
+                    {picked && <CheckCircle2 size={20} />}
+                  </button>
+                );
+              })}
+          </div>
+          <div className="mp-dialog-foot">
+            <button type="button" className="mp-btn" onClick={() => setShopPickerOpen(false)}>
               {t("common.cancel", "Cancel")}
-            </Button>
-            <Button onClick={handleShopPickerConfirm} disabled={!shopPickerSelection} className="gap-2">
+            </button>
+            <button
+              type="button"
+              className="mp-btn mp-primary"
+              onClick={handleShopPickerConfirm}
+              disabled={!shopPickerSelection}
+            >
               {t("common.next", "Next")}
-              <ArrowRight className="w-4 h-4" />
-            </Button>
+              <ArrowRight size={16} />
+            </button>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* ──────── CREATE DIALOG ──────── */}
-      <Dialog open={createOpen} onOpenChange={(open) => !open && resetCreate()}>
-        <DialogContent className="sm:max-w-[480px]">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <div className="p-1.5 bg-blue-50 dark:bg-blue-900/20 rounded-md">
-                <Plus className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-              </div>
-              {t("management.tags.createDialog.title", "Create New Tag")}
-            </DialogTitle>
-            <DialogDescription>
-              {t(
-                "management.tags.createDialog.description",
-                "Add a new tag to organize and segment your contacts."
-              )}
-            </DialogDescription>
-          </DialogHeader>
+      <TagFormDialog
+        open={createOpen || editingTag !== null}
+        tag={editingTag}
+        pending={createMutation.isPending || updateMutation.isPending}
+        onClose={() => {
+          setCreateOpen(false);
+          setCreateShopId(null);
+          setEditingTag(null);
+        }}
+        onSubmit={(draft) =>
+          editingTag ? updateMutation.mutate({ id: editingTag.id, draft }) : createMutation.mutate(draft)
+        }
+      />
 
-          <div className="space-y-5 py-2">
-            {/* Name */}
-            <div className="space-y-2">
-              <Label htmlFor="new-tag-name">{t("management.tags.name")}</Label>
-              <Input
-                id="new-tag-name"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                placeholder={t("management.tags.namePlaceholder")}
-                autoFocus
-              />
-            </div>
-
-            {/* Color */}
-            <div className="space-y-2">
-              <Label>{t("management.tags.color")}</Label>
-              <ColorPickerGrid selected={newColor} onSelect={setNewColor} />
-            </div>
-
-            {/* Preview */}
-            <div className="space-y-2">
-              <Label>{t("management.tags.preview")}</Label>
-              <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 border">
-                <span
-                  className="h-5 w-5 rounded-full shadow-sm"
-                  style={{ backgroundColor: newColor }}
-                />
-                <Badge style={{ backgroundColor: newColor }} className="text-white">
-                  {newName || t("management.tags.example")}
-                </Badge>
-              </div>
-            </div>
-
-            <Separator />
-
-            {/* Description */}
-            <div className="space-y-2">
-              <Label htmlFor="new-tag-desc">{t("management.tags.description")}</Label>
-              <Textarea
-                id="new-tag-desc"
-                value={newDesc}
-                onChange={(e) => setNewDesc(e.target.value)}
-                placeholder={t("management.tags.descriptionPlaceholder")}
-                rows={2}
-              />
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={resetCreate}>
-              {t("management.tags.cancel")}
-            </Button>
-            <Button
-              onClick={() => createMutation.mutate(createShopId ?? undefined)}
-              disabled={!newName.trim() || createMutation.isPending}
-            >
-              {createMutation.isPending
-                ? t("management.tags.creating")
-                : t("management.tags.create")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* ──────── EDIT DIALOG ──────── */}
-      <Dialog open={editOpen} onOpenChange={(open) => !open && setEditOpen(false)}>
-        <DialogContent className="sm:max-w-[480px]">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <div className="p-1.5 bg-amber-50 dark:bg-amber-900/20 rounded-md">
-                <Pencil className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-              </div>
-              {t("management.tags.editDialog.title", "Edit Tag")}
-            </DialogTitle>
-            <DialogDescription>
-              {t(
-                "management.tags.editDialog.description",
-                "Update this tag's name, color, or description."
-              )}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-5 py-2">
-            {/* Name */}
-            <div className="space-y-2">
-              <Label htmlFor="edit-tag-name">{t("management.tags.name")}</Label>
-              <Input
-                id="edit-tag-name"
-                value={editName}
-                onChange={(e) => setEditName(e.target.value)}
-                placeholder={t("management.tags.namePlaceholder")}
-                autoFocus
-              />
-            </div>
-
-            {/* Color */}
-            <div className="space-y-2">
-              <Label>{t("management.tags.color")}</Label>
-              <ColorPickerGrid selected={editColor} onSelect={setEditColor} />
-            </div>
-
-            {/* Preview */}
-            <div className="space-y-2">
-              <Label>{t("management.tags.preview")}</Label>
-              <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 border">
-                <span
-                  className="h-5 w-5 rounded-full shadow-sm"
-                  style={{ backgroundColor: editColor }}
-                />
-                <Badge style={{ backgroundColor: editColor }} className="text-white">
-                  {editName || t("management.tags.example")}
-                </Badge>
-              </div>
-            </div>
-
-            <Separator />
-
-            {/* Description */}
-            <div className="space-y-2">
-              <Label htmlFor="edit-tag-desc">{t("management.tags.description")}</Label>
-              <Textarea
-                id="edit-tag-desc"
-                value={editDesc}
-                onChange={(e) => setEditDesc(e.target.value)}
-                placeholder={t("management.tags.descriptionPlaceholder")}
-                rows={2}
-              />
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditOpen(false)}>
-              {t("management.tags.cancel")}
-            </Button>
-            <Button
-              onClick={() => updateMutation.mutate()}
-              disabled={!editName.trim() || updateMutation.isPending}
-            >
-              {updateMutation.isPending
-                ? t("management.tags.saving")
-                : t("management.tags.save")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* ──────── DELETE CONFIRMATION DIALOG ──────── */}
-      <Dialog open={deleteOpen} onOpenChange={(open) => !open && setDeleteOpen(false)}>
-        <DialogContent className="sm:max-w-[420px]">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <div className="p-1.5 bg-red-50 dark:bg-red-900/20 rounded-md">
-                <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" />
-              </div>
-              {t("management.tags.deleteDialog.title", "Delete Tag")}
-            </DialogTitle>
-            <DialogDescription>
-              {t(
-                "management.tags.deleteDialog.description",
-                'Are you sure you want to delete "{{name}}"? This will remove the tag from all contacts. This action cannot be undone.',
-                { name: deletingTag?.name }
-              )}
-            </DialogDescription>
-          </DialogHeader>
-
+      <Dialog open={deletingTag !== null} onOpenChange={(open) => !open && setDeletingTag(null)}>
+        <DialogContent className="mp-dialog">
+          <DialogHead
+            icon={AlertTriangle}
+            tone="danger"
+            title={t("management.tags.deleteDialog.title", "Delete Tag")}
+            description={t(
+              "management.tags.deleteDialog.description",
+              'Are you sure you want to delete "{{name}}"? This will remove the tag from all contacts. This action cannot be undone.',
+              { name: deletingTag?.name },
+            )}
+          />
           {deletingTag && (
-            <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 border my-2">
-              <span
-                className="h-5 w-5 rounded-full shadow-sm"
-                style={{ backgroundColor: deletingTag.color }}
-              />
-              <Badge style={{ backgroundColor: deletingTag.color }} className="text-white">
+            <div className="mp-preview">
+              <span className="mt-pill" style={tagStyle(deletingTag.color)}>
                 {deletingTag.name}
-              </Badge>
-              {(deletingTag.contactCount ?? 0) > 0 && (
-                <span className="text-xs text-muted-foreground ml-auto">
-                  {deletingTag.contactCount}{" "}
-                  {(deletingTag.contactCount ?? 0) === 1
-                    ? t("management.tags.contact", "contact")
-                    : t("management.tags.contacts", "contacts")}
-                </span>
-              )}
+              </span>
+              {(deletingTag.contactCount ?? 0) > 0 && <small>{contactsLabel(deletingTag.contactCount ?? 0)}</small>}
             </div>
           )}
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteOpen(false)}>
+          <div className="mp-dialog-foot">
+            <button type="button" className="mp-btn" onClick={() => setDeletingTag(null)}>
               {t("management.tags.cancel")}
-            </Button>
-            <Button
-              variant="destructive"
+            </button>
+            <button
+              type="button"
+              className="mp-btn mp-danger"
               onClick={() => deletingTag && deleteMutation.mutate(deletingTag.id)}
               disabled={deleteMutation.isPending}
             >
+              <Trash2 size={16} />
               {deleteMutation.isPending
                 ? t("management.tags.deleteDialog.deleting", "Deleting...")
                 : t("management.tags.deleteDialog.delete", "Delete")}
-            </Button>
-          </DialogFooter>
+            </button>
+          </div>
         </DialogContent>
       </Dialog>
-    </div>
-    </div>
     </div>
   );
 }

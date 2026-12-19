@@ -116,6 +116,24 @@
   border-radius: inherit;
   background: url("./modern.svg") center / cover;
 }
+.tf-modern .tf-header:has(> .tf-header-photo)::before { content: none; }
+.tf-header > .tf-header-photo {
+  margin: 0 calc(-1 * var(--tf-pad)) 26px;
+  border-radius: inherit;
+}
+.tf-header-photo {
+  position: relative;
+  overflow: hidden;
+}
+.tf-header-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}
 .tf-playful .tf-header::before {
   background-image: url("./playful.svg");
   width: calc(100% + 2 * var(--tf-pad));

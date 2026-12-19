@@ -118,6 +118,12 @@ const sectionLinks = {
   contacts: "/contacts",
   segmentation: "/segmentation",
   forms: "/forms",
+  management: "/management",
+  shops: "/shops",
+  shopTags: "/shops/tags",
+  appointments: "/appointments",
+  profile: "/profile",
+  analytics: "/analytics",
 };
 export type TaskySection = keyof typeof sectionLinks;
 
@@ -278,11 +284,19 @@ export function NewsletterHeader({
           </Link>
           {menu(t("newsletter.ui.audience"), audience)}
           {menu(t("newsletter.ui.campaigns"), campaigns)}
-          <Link href="/appointments">
+          <Link
+            href="/appointments"
+            className={section === "appointments" ? "is-current" : undefined}
+            aria-current={section === "appointments" ? "page" : undefined}
+          >
             <CalendarDays size={17} />
             {t("navigation.reminders")}
           </Link>
-          <Link href="/analytics">
+          <Link
+            href="/analytics"
+            className={section === "analytics" ? "is-current" : undefined}
+            aria-current={section === "analytics" ? "page" : undefined}
+          >
             <ChartNoAxesColumn size={17} />
             {t("navigation.analytics")}
           </Link>

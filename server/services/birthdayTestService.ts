@@ -6,8 +6,13 @@
  */
 
 import { cardEmailText } from '@shared/cardEmail';
+import { birthdayTestAddress } from '@shared/birthdayTest';
+import { birthdayCardSender, customerEmailSender } from '@shared/customerEmailSender';
+import { getCustomerEmailBusiness } from '../utils/emailBranding';
+import { birthdayRecipient, prepareBirthdayTheme } from '../utils/birthdayCardEmail';
+import { birthdayCardSubject } from '../utils/emailPlaceholders';
 import { db } from '../db';
-import { type Promotion, birthdaySettings, companies, emailActivity, emailContacts, tenants, unsubscribeTokens } from '@shared/schema';
+import { type Promotion, birthdaySettings, emailActivity, emailContacts, tenants, unsubscribeTokens } from '@shared/schema';
 import { eq, and, sql } from 'drizzle-orm';
 import crypto from 'crypto';
 import { tasks } from '@trigger.dev/sdk/v3';
@@ -52,11 +57,11 @@ export interface BirthdayTestResult {
 async function getOrCreateUnsubscribeToken(
     tenantId: string,
     contactEmail: string
-): Promise<{ token?: string; isOptedOut: boolean; contactId?: string }> {
+): Promise<{ token?: string; isOptedOut: boolean; contactId?: string; firstName?: string | null; lastName?: string | null }> {
     try {
         const contact = await db.query.emailContacts.findFirst({
-            where: and(eq(emailContacts.email, contactEmail), eq(emailContacts.tenantId, tenantId)),
-            columns: { id: true, prefCustomerEngagement: true },
+            where: and(sql`lower(${emailContacts.email}) = ${contactEmail.toLowerCase()}`, eq(emailContacts.tenantId, tenantId)),
+            columns: { id: true, firstName: true, lastName: true, prefCustomerEngagement: true },
         });
 
         if (contact && contact.prefCustomerEngagement === false) {
@@ -88,7 +93,7 @@ async function getOrCreateUnsubscribeToken(
         }
 
         console.log(`🔗 [Birthday Test] Generated unsubscribe token for ${contactEmail}`);
-        return { token: existingToken?.token, isOptedOut: false, contactId: contact.id };
+        return { token: existingToken?.token, isOptedOut: false, contactId: contact.id, firstName: contact.firstName, lastName: contact.lastName };
     } catch (error) {
         console.warn(`⚠️ [Birthday Test] Error generating unsubscribe token:`, error);
         return { isOptedOut: false };
@@ -103,13 +108,14 @@ export async function sendBirthdayTestEmail(
     userId: string,
     request: BirthdayTestRequest
 ): Promise<BirthdayTestResult> {
-    const { userEmail, userFirstName, userLastName, emailTemplate, customMessage, customThemeData, senderName, splitPromotionalEmail } = request;
+    const { userFirstName, userLastName, emailTemplate, customMessage, customThemeData, splitPromotionalEmail } = request;
+    const address = birthdayTestAddress.safeParse(request.userEmail);
+    if (!address.success) {
+        return { success: false, error: 'Enter a valid email address', errorCode: 'validation_error' };
+    }
+    const userEmail = address.data;
 
     console.log('🎂 [Birthday Test] Sending test birthday card to:', userEmail, 'for tenant:', tenantId);
-
-    if (!userEmail) {
-        return { success: false, error: 'userEmail is required', errorCode: 'validation_error' };
-    }
 
     // Fetch birthday settings for this tenant
     const settings = await db.query.birthdaySettings.findFirst({
@@ -118,23 +124,15 @@ export async function sendBirthdayTestEmail(
     });
 
     // Fetch company info for branding
-    const company = await db.query.companies.findFirst({
-        where: and(eq(companies.tenantId, tenantId), eq(companies.isActive, true)),
-    });
+    const company = await getCustomerEmailBusiness(tenantId);
 
     const resolvedTemplate = emailTemplate || settings?.emailTemplate || 'default';
-    const resolvedMessage = customMessage || settings?.customMessage || 'Wishing you a wonderful birthday!';
-    const resolvedCustomThemeData = customThemeData || settings?.customThemeData || null;
-    const resolvedSenderName = senderName || settings?.senderName || company?.name || 'Your Team';
-    const companyName = company?.name || resolvedSenderName;
+    const resolvedMessage = customMessage || settings?.customMessage || undefined;
+    const companyName = company.name;
 
-    // Build recipient name
-    const recipientName = userFirstName
-        ? `${userFirstName}${userLastName ? ` ${userLastName}` : ''}`
-        : userEmail.split('@')[0];
-
-    // Get or create unsubscribe token
-    const { token: unsubscribeToken, isOptedOut, contactId } = await getOrCreateUnsubscribeToken(tenantId, userEmail);
+    const { token: unsubscribeToken, isOptedOut, contactId, firstName, lastName } = await getOrCreateUnsubscribeToken(tenantId, userEmail);
+    const recipient = birthdayRecipient({ firstName: userFirstName, lastName: userLastName }, { firstName, lastName });
+    const subject = birthdayCardSubject(recipient.firstName);
 
     if (isOptedOut) {
         console.log(`🚫 [Birthday Test] Contact ${userEmail} has opted out of Customer Engagement emails`);
@@ -151,6 +149,10 @@ export async function sendBirthdayTestEmail(
         ? `${baseUrl}/api/email/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}&type=customer_engagement`
         : undefined;
 
+    const resolvedCustomThemeData = await prepareBirthdayTheme(
+        tenantId, resolvedTemplate, customThemeData || settings?.customThemeData,
+    );
+
     // Determine if we should split the email
     const shouldSplit = (splitPromotionalEmail ?? settings?.splitPromotionalEmail) && settings?.promotion;
 
@@ -159,11 +161,11 @@ export async function sendBirthdayTestEmail(
     if (shouldSplit && settings?.promotion) {
         return await sendSplitBirthdayEmails(tenantId, userId, {
             userEmail,
-            recipientName,
+            subject,
+            recipient,
             resolvedTemplate,
             resolvedMessage,
             resolvedCustomThemeData,
-            resolvedSenderName,
             companyName,
             companyPhone: company?.phone ?? undefined,
             companyAddress: company?.address ?? undefined,
@@ -175,11 +177,11 @@ export async function sendBirthdayTestEmail(
     } else {
         return await sendCombinedBirthdayEmail(tenantId, userId, {
             userEmail,
-            recipientName,
+            subject,
+            recipient,
             resolvedTemplate,
             resolvedMessage,
             resolvedCustomThemeData,
-            resolvedSenderName,
             companyName,
             companyPhone: company?.phone ?? undefined,
             companyAddress: company?.address ?? undefined,
@@ -193,11 +195,11 @@ export async function sendBirthdayTestEmail(
 
 interface EmailSendParams {
     userEmail: string;
-    recipientName: string;
+    subject: string;
+    recipient: ReturnType<typeof birthdayRecipient>;
     resolvedTemplate: string;
-    resolvedMessage: string;
+    resolvedMessage?: string;
     resolvedCustomThemeData: any;
-    resolvedSenderName: string;
     companyName: string;
     companyPhone?: string;
     companyAddress?: string;
@@ -215,31 +217,32 @@ async function sendSplitBirthdayEmails(
     userId: string,
     params: EmailSendParams
 ): Promise<BirthdayTestResult> {
-    const { userEmail, recipientName, resolvedTemplate, resolvedMessage, resolvedCustomThemeData, resolvedSenderName, companyName, unsubscribeToken, unsubscribeUrl, contactId, promotion } = params;
+    const { userEmail, recipient, resolvedTemplate, resolvedMessage, resolvedCustomThemeData, companyName, unsubscribeToken, unsubscribeUrl, contactId, promotion } = params;
 
     console.log(`✅ [Birthday Test SPLIT FLOW] Sending birthday and promo as SEPARATE emails to ${userEmail}`);
 
     // Email 1: Birthday card WITHOUT promotion
     const htmlBirthday = renderBirthdayTemplate(resolvedTemplate, {
-        recipientName,
+        ...recipient,
         message: resolvedMessage,
         brandName: companyName,
         email: userEmail,
         phone: params.companyPhone,
         address: params.companyAddress,
         customThemeData: resolvedCustomThemeData,
-        senderName: resolvedSenderName,
+        senderName: companyName,
         // NO promotion fields - intentionally omitted for split flow
         unsubscribeToken,
     });
 
-    const birthdaySubject = `🎉 Happy Birthday ${recipientName}! (Test)`;
+    const birthdaySubject = params.subject;
+    const greeting = birthdayCardSender(companyName);
     const birthdayHandle = await tasks.trigger('send-email', {
         to: userEmail,
         subject: birthdaySubject,
         html: htmlBirthday,
         text: cardEmailText(htmlBirthday),
-        from: process.env.EMAIL_FROM || 'admin@zendwise.com',
+        from: greeting.from,
         headers: unsubscribeUrl ? {
             'List-Unsubscribe': `<${unsubscribeUrl}>`,
             'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
@@ -272,7 +275,7 @@ async function sendSplitBirthdayEmails(
         to: userEmail,
         subject: `${promoSubject}`,
         html: wrappedPromoHtml,
-        from: process.env.EMAIL_FROM || 'admin@zendwise.com',
+        from: customerEmailSender('offer', companyName).from,
         headers: unsubscribeUrl ? {
             'List-Unsubscribe': `<${unsubscribeUrl}>`,
             'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
@@ -297,7 +300,7 @@ async function sendSplitBirthdayEmails(
                 tenantId,
                 contactId,
                 activityType: 'queued',
-                activityData: JSON.stringify({ type: 'birthday-card', test: true, split: true, runId: birthdayHandle.id, promoRunId: promoHandle.id, subject: birthdaySubject, recipient: userEmail, from: process.env.EMAIL_FROM || 'admin@zendwise.com' }),
+                activityData: JSON.stringify({ type: 'birthday-card', test: true, split: true, runId: birthdayHandle.id, promoRunId: promoHandle.id, subject: birthdaySubject, recipient: userEmail, from: greeting.from }),
                 occurredAt: new Date(),
             });
             console.log(`📝 [Birthday Test SPLIT FLOW] Logged birthday card activity for ${userEmail}`);
@@ -324,7 +327,7 @@ async function sendCombinedBirthdayEmail(
     userId: string,
     params: EmailSendParams
 ): Promise<BirthdayTestResult> {
-    const { userEmail, recipientName, resolvedTemplate, resolvedMessage, resolvedCustomThemeData, resolvedSenderName, companyName, unsubscribeToken, unsubscribeUrl, contactId, promotion } = params;
+    const { userEmail, recipient, resolvedTemplate, resolvedMessage, resolvedCustomThemeData, companyName, unsubscribeToken, unsubscribeUrl, contactId, promotion } = params;
 
     const tenantSlug = await resolveTenantSlug(tenantId);
     const combinedPromoContent = promotion?.content
@@ -332,28 +335,29 @@ async function sendCombinedBirthdayEmail(
         : promotion?.content;
 
     const htmlContent = renderBirthdayTemplate(resolvedTemplate, {
-        recipientName,
+        ...recipient,
         message: resolvedMessage,
         brandName: companyName,
         email: userEmail,
         phone: params.companyPhone,
         address: params.companyAddress,
         customThemeData: resolvedCustomThemeData,
-        senderName: resolvedSenderName,
+        senderName: companyName,
         promotionContent: combinedPromoContent,
         promotionTitle: promotion?.title,
         promotionDescription: promotion?.description ?? undefined,
         unsubscribeToken,
     });
 
-    const subject = `🎉 Happy Birthday ${recipientName}! (Test)`;
+    const subject = params.subject;
 
+    const sender = birthdayCardSender(companyName, combinedPromoContent);
     const handle = await tasks.trigger('send-email', {
         to: userEmail,
         subject,
         html: htmlContent,
         text: cardEmailText(htmlContent),
-        from: process.env.EMAIL_FROM || 'admin@zendwise.com',
+        from: sender.from,
         headers: unsubscribeUrl ? {
             'List-Unsubscribe': `<${unsubscribeUrl}>`,
             'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
@@ -375,7 +379,7 @@ async function sendCombinedBirthdayEmail(
                 tenantId,
                 contactId,
                 activityType: 'queued',
-                activityData: JSON.stringify({ type: 'birthday-card', test: true, runId: handle.id, subject, recipient: userEmail, from: process.env.EMAIL_FROM || 'admin@zendwise.com' }),
+                activityData: JSON.stringify({ type: 'birthday-card', test: true, runId: handle.id, subject, recipient: userEmail, from: sender.from }),
                 occurredAt: new Date(),
             });
             console.log(`📝 [Birthday Test] Logged birthday card activity for ${userEmail}`);

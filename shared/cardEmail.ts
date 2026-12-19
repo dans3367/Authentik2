@@ -10,13 +10,41 @@ export const BACKGROUND_PRESETS = [
 ] as const;
 
 export const defaultThemeImages = {
-  default:
-    "https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?q=80&w=2550&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-  confetti:
-    "https://images.unsplash.com/photo-1530103862676-de8c9debad1d?q=80&w=2550&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-  balloons:
-    "https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?q=80&w=2550&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+  default: "/images/birthday/cake.jpg",
+  confetti: "/images/birthday/confetti.jpg",
+  balloons: "/images/birthday/balloons.jpg",
 };
+
+export const defaultBirthdayMessage = "We hope you have a wonderful day and a year full of happy moments. We're glad to celebrate with you!";
+
+// Older designs may contain a stock photo URL. Keep the stored design intact
+// and use a bundled cover for both the preview and the delivered birthday card.
+export function birthdayArtwork(template: string, imageUrl?: string | null) {
+  const preset = Object.hasOwn(defaultThemeImages, template)
+    ? defaultThemeImages[template as keyof typeof defaultThemeImages]
+    : undefined;
+  if (!imageUrl) return template === "custom" ? undefined : preset || defaultThemeImages.default;
+  if (/^https?:\/\/(?:images(?:-plus)?\.unsplash\.com|picsum\.photos)\//i.test(imageUrl)) {
+    return preset || defaultThemeImages.default;
+  }
+  return imageUrl;
+}
+
+export function birthdaySignature(signature?: string, business?: string) {
+  const saved = signature?.trim();
+  return saved && !/^awesome corporation$/i.test(saved) ? saved : business;
+}
+
+// Some saved cards use a generic heading and repeat it with the first-name
+// token in the first paragraph. Move that greeting to the heading once.
+export function birthdayCopy(title: string, message: string) {
+  if (!/^Happy Birthday(?:, \{\{first_name\}\})?!?$/i.test(title.trim())) return { title, message };
+  const intro = /^(\s*(?:<p\b[^>]*>)?\s*)Happy Birthday,\s*(?:<span\b[^>]*>\s*)?\{\{\s*first_?name\s*\}\}(?:\s*<\/span>)?[.!]\s*/i;
+  if (!intro.test(message)) return { title, message };
+  const rest = message.replace(intro, "$1").replace(/^\s*<p\b[^>]*>\s*<\/p>/i, "");
+  if (!rest.replace(/<[^>]*>/g, "").trim()) return { title, message };
+  return { title: "Happy Birthday, {{first_name}}!", message: rest };
+}
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
@@ -34,6 +62,9 @@ export function resolveCardBackground(
 }
 
 export interface CardEmail {
+  birthday?: boolean;
+  firstName?: string;
+  lastName?: string;
   title: string;
   message: string;
   imageUrl?: string | null;
@@ -64,8 +95,8 @@ function escape(value: string) {
 export function processPlaceholders(content: string, data: Partial<CardEmail>) {
   const [firstName, ...rest] = (data.recipientName || "").trim().split(/\s+/);
   const values: Record<string, string | undefined> = {
-    firstname: firstName,
-    lastname: rest.join(" "),
+    firstname: data.firstName ?? firstName,
+    lastname: data.lastName ?? rest.join(" "),
     fullname: data.recipientName,
     companyname: data.brandName,
     businessname: data.brandName,
@@ -74,6 +105,10 @@ export function processPlaceholders(content: string, data: Partial<CardEmail>) {
     address: data.address,
     officehours: data.officeHours,
   };
+  if (data.birthday && !(data.firstName ?? firstName)) {
+    // The rich-text editor may wrap a name token in a span.
+    content = content.replace(/Happy Birthday,\s*(?:<span[^>]*>\s*)?\{\{\s*(?:first|full)_?name\s*\}\}(?:\s*<\/span>)?[.!]?/gi, "Happy Birthday!");
+  }
   return content.replace(/\{\{\s*([a-z_]+)\s*\}\}/gi, (token, name: string) => {
     const key = name.replace(/_/g, "").toLowerCase();
     return Object.hasOwn(values, key) ? escape(values[key] || "") : token;
@@ -91,6 +126,12 @@ function webUrl(value?: string | null) {
   return "";
 }
 
+export const CARD_COVER_WIDTH = 360;
+export const CARD_COVER_PIXELS = CARD_COVER_WIDTH * 2;
+export const CARD_COVER_QUALITY = 72;
+const CARD_FRAME_PADDING = 16;
+const CARD_FRAME_WIDTH = CARD_COVER_WIDTH + 2 * CARD_FRAME_PADDING;
+
 // Request the crop from the image host. Desktop mail clients need a real
 // image with an intrinsic aspect ratio, without CSS background-size or object-fit.
 export function cardCoverUrl(value?: string | null) {
@@ -100,8 +141,10 @@ export function cardCoverUrl(value?: string | null) {
   if (url.hostname === "images.unsplash.com") {
     url.searchParams.delete("auto");
     url.searchParams.set("fm", "jpg");
-    url.searchParams.set("w", "1200");
-    url.searchParams.set("h", "600");
+    url.searchParams.delete("dpr");
+    url.searchParams.set("w", String(CARD_COVER_PIXELS));
+    url.searchParams.set("h", String(CARD_COVER_PIXELS / 2));
+    url.searchParams.set("q", String(CARD_COVER_QUALITY));
     url.searchParams.set("fit", "crop");
   }
   return url.href;
@@ -183,19 +226,25 @@ function background(value?: string) {
 }
 
 // Shared by the preview iframe and the actual mailers. Keep essential sizing
-// inline, and use an Outlook-only table to cap the fluid layout at 600px.
+// inline. Outlook uses the fixed wrapper instead of the fluid table's max-width.
 export function renderCardEmail(data: CardEmail): string {
   const { fallback, style } = background(data.backgroundGradient);
   const cover = cardCoverUrl(data.imageUrl);
-  const title = processPlaceholders(escape(data.title), data);
+  const artwork = cover
+    ? `<tr><td align="center" style="padding:0;font-size:0;line-height:0;">
+      <img src="${escape(cover)}" width="${CARD_COVER_WIDTH}" alt="" style="display:block;width:100%;max-width:${CARD_COVER_WIDTH}px;height:auto;border:0;border-radius:${data.birthday ? "0 0 14px 14px" : "14px 14px 0 0"};">
+    </td></tr>`
+    : "";
+  const copy = data.birthday ? birthdayCopy(data.title, data.message) : data;
+  const title = processPlaceholders(escape(copy.title), data);
   const signature = processPlaceholders(escape(data.signature || data.senderName || "The Team"), data);
   const unsubscribe = webUrl(data.unsubscribeUrl);
   const promotion = data.promotionContent
     ? `
-    <tr><td class="pad" style="padding:0 28px 24px;">
+    <tr><td class="pad" style="padding:0 24px 22px;">
       <table ${table} style="table-layout:fixed;">
-        <tr><td bgcolor="#f3f5fa" style="${text}background-color:#f3f5fa;border-left:4px solid ${fallback};padding:18px;">
-          ${data.promotionTitle ? `<h2 style="font-size:20px;line-height:26px;margin:0 0 10px;">${richText(data.promotionTitle, data)}</h2>` : ""}
+        <tr><td bgcolor="#f3f5fa" style="${text}background-color:#f3f5fa;border-left:4px solid ${fallback};padding:14px;">
+          ${data.promotionTitle ? `<h2 style="font-size:18px;line-height:24px;margin:0 0 8px;">${richText(data.promotionTitle, data)}</h2>` : ""}
           ${data.promotionDescription ? `<div style="margin-bottom:10px;">${richText(data.promotionDescription, data)}</div>` : ""}
           ${richText(data.promotionContent, data)}
         </td></tr>
@@ -211,45 +260,48 @@ export function renderCardEmail(data: CardEmail): string {
   <title>${title}</title>
   <!--[if mso]><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml><![endif]-->
   <style>
-    html {height:100%}
     table {mso-table-lspace:0pt;mso-table-rspace:0pt;border-spacing:0}
     p {margin:0 0 12px}
+    p:last-child {margin-bottom:0}
     img {max-width:100%;height:auto}
-    @media only screen and (max-width:480px) {
+    @media only screen and (max-width:${CARD_FRAME_WIDTH}px) {
       .gutter {padding:12px 10px!important}
-      .pad {padding-left:16px!important;padding-right:16px!important}
-      .greeting {font-size:25px!important;line-height:31px!important}
+      .frame {padding:10px!important}
+      .pad {padding-left:18px!important;padding-right:18px!important}
+      .greeting {font-size:24px!important;line-height:30px!important}
     }
   </style>
 </head>
-<body style="margin:0;padding:0;height:100%;background-color:${fallback};-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
-<table ${table} height="100%" bgcolor="${fallback}" style="width:100%;height:100%;table-layout:fixed;${style}">
-<tr><td class="gutter" align="center" valign="top" style="padding:24px 16px;">
-  <!--[if mso]><table role="presentation" align="center" width="600" border="0" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
-  <table ${table} align="center" bgcolor="#ffffff" style="width:100%;max-width:600px;table-layout:fixed;background-color:#ffffff;border-radius:14px;">
-    ${
-      cover
-        ? `<tr><td align="center" style="padding:0;font-size:0;line-height:0;">
-      <img src="${escape(cover)}" width="600" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:14px 14px 0 0;">
-    </td></tr>`
-        : ""
-    }
-    <tr><td class="pad" align="center" style="padding:26px 28px 14px;${wrap}">
-      <h1 class="greeting" style="font-family:${font};font-size:32px;line-height:39px;color:#1b1c29;font-weight:700;margin:0;${wrap}">${title}</h1>
+<body style="margin:0;padding:0;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
+<table ${table} style="width:100%;table-layout:fixed;">
+<tr><td class="gutter" align="center" valign="top" style="padding:24px 12px;">
+  <!--[if mso]><table role="presentation" align="center" width="${CARD_FRAME_WIDTH}" border="0" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+  <table ${table} align="center" style="width:100%;max-width:${CARD_FRAME_WIDTH}px;table-layout:fixed;">
+  <tr><td class="frame" align="center" bgcolor="${fallback}" style="padding:${CARD_FRAME_PADDING}px;border-radius:26px;${style}">
+  <table ${table} align="center" bgcolor="#ffffff" style="width:100%;max-width:${CARD_COVER_WIDTH}px;table-layout:fixed;background-color:#ffffff;border-radius:14px;box-shadow:0 0 0 1px rgba(27,28,41,0.08);">
+    ${data.birthday ? "" : artwork}
+    <tr><td class="pad" align="center" style="padding:24px 24px 12px;${wrap}">
+      <h1 class="greeting" style="font-family:${font};font-size:26px;line-height:32px;letter-spacing:-0.6px;color:#1b1c29;font-weight:700;margin:0;text-wrap:balance;${wrap}">${title}</h1>
     </td></tr>
-    <tr><td class="pad" align="center" style="${text}padding:0 28px 22px;">
-      ${richText(data.message, data)}
+    <tr><td class="pad" align="center" style="${text}padding:0 24px 20px;">
+      ${richText(copy.message, data)}
     </td></tr>
     ${promotion}
-    <tr><td class="pad" align="center" style="${text}border-top:1px solid #e5e8ef;font-size:15px;font-weight:bold;padding:18px 28px;">${signature}</td></tr>
+    <tr><td class="pad" style="padding:0 24px 22px;">
+      <table ${table} style="table-layout:fixed;"><tr>
+        <td align="center" style="${text}border-top:1px solid #e5e8ef;font-size:14px;line-height:21px;font-weight:bold;padding:16px 0 0;">${signature}</td>
+      </tr></table>
+    </td></tr>
     ${
       promotion && unsubscribe
-        ? `<tr><td class="pad" align="center" style="${text}padding:0 28px 20px;font-size:14px;">
+        ? `<tr><td class="pad" align="center" style="${text}padding:0 24px 20px;font-size:13px;line-height:19px;">
       Don't want to receive these emails? <a href="${escape(unsubscribe)}" style="color:#4749aa;text-decoration:underline;">Manage preferences</a>
     </td></tr>`
         : ""
     }
+    ${data.birthday ? artwork : ""}
   </table>
+  </td></tr></table>
   <!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table>
 </body></html>`;

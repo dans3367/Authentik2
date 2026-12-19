@@ -1,0 +1,701 @@
+/* The Users and Shops tabs of /management opt in, and so do the standalone /shops pages (wrapped in .mg-shops). The standalone /users route keeps its layout. */
+
+/* The Tasky (nl-*) palette mapped onto the shadcn variables, for /management, the standalone /shops pages and /profile. */
+:is(.management-page, .shops-page, .profile-page) {
+  --background: var(--nl-panel);
+  --foreground: var(--nl-ink);
+  --card: var(--nl-panel);
+  --card-foreground: var(--nl-ink);
+  --primary: var(--nl-ink);
+  --primary-foreground: var(--nl-panel);
+  --muted: var(--nl-surface);
+  --muted-foreground: var(--nl-muted);
+  --accent: var(--nl-surface);
+  --accent-foreground: var(--nl-ink);
+  --secondary: var(--nl-surface);
+  --secondary-foreground: var(--nl-ink);
+  --border: var(--nl-line);
+  --input: var(--nl-line);
+  --ring: #8861e5;
+}
+
+@media (max-width: 680px) {
+  :is(.management-page, .shops-page, .profile-page) .ct-hero h1 {
+    font-size: clamp(28px, 8vw, 34px);
+  }
+}
+
+:is(.mg-users, .mg-shops, .mg-import, .mp-tab) .mu-summary {
+  margin-bottom: 26px;
+}
+/* Same look as the role cards: white card, 2px border and icon in the card's colour. */
+:is(.mg-users, .mg-shops, .mg-import, .mp-tab) .mu-summary section {
+  --mu-edge: #bfdbfe;
+  --mu-accent: #3b82f6;
+  background: var(--card);
+  border: 2px solid var(--mu-edge);
+  border-radius: 10px;
+}
+:is(.mg-users, .mg-shops, .mg-import, .mp-tab) .mu-summary section:nth-child(2) {
+  --mu-edge: #bbf7d0;
+  --mu-accent: #22c55e;
+}
+:is(.mg-users, .mg-shops, .mg-import, .mp-tab) .mu-summary section:nth-child(3) {
+  --mu-edge: #e9d5ff;
+  --mu-accent: #a855f7;
+}
+:is(.mg-users, .mg-shops, .mg-import, .mp-tab) .mu-summary section:nth-child(4) {
+  --mu-edge: #fed7aa;
+  --mu-accent: #f97316;
+}
+:is(.mg-users, .mg-shops, .mg-import, .mp-tab) .mu-summary .ct-icon {
+  color: var(--mu-accent);
+  background: color-mix(in srgb, var(--mu-accent) 12%, transparent);
+}
+.dark :is(.mg-users, .mg-shops, .mg-import, .mp-tab) .mu-summary section {
+  --mu-edge: rgb(30 64 175 / 0.5);
+}
+.dark :is(.mg-users, .mg-shops, .mg-import, .mp-tab) .mu-summary section:nth-child(2) {
+  --mu-edge: rgb(22 101 52 / 0.5);
+}
+.dark :is(.mg-users, .mg-shops, .mg-import, .mp-tab) .mu-summary section:nth-child(3) {
+  --mu-edge: rgb(107 33 168 / 0.5);
+}
+.dark :is(.mg-users, .mg-shops, .mg-import, .mp-tab) .mu-summary section:nth-child(4) {
+  --mu-edge: rgb(154 52 18 / 0.5);
+}
+.mu-summary section > div {
+  min-width: 0;
+}
+.mu-summary p {
+  width: 100%;
+  font-size: 12px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--nl-ink) 76%, transparent);
+}
+:is(.mg-users, .mg-shops, .mg-import) .mu-toolbar {
+  gap: 12px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.mg-users .mu-toolbar [role="tablist"] {
+  height: auto;
+  padding: 0;
+  background: transparent;
+  gap: 22px;
+}
+.mg-users .mu-toolbar [role="tab"] {
+  padding: 8px 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  box-shadow: none;
+  background: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+.mg-users .mu-toolbar [role="tab"][data-state="active"] {
+  color: var(--nl-ink);
+  border-color: currentColor;
+}
+.mg-users .mu-toolbar [role="tab"]:hover {
+  color: var(--nl-ink);
+}
+:is(.mg-users, .mg-shops, .mg-import) .mu-count {
+  font-size: 12px;
+  background: var(--nl-surface);
+  border-radius: 20px;
+  padding: 2px 9px;
+  margin-left: 8px;
+}
+:is(.mg-users, .mg-shops) .mu-toolbar button:not([role]) {
+  min-height: 44px;
+  padding-inline: 18px;
+}
+:is(.mg-users, .mg-shops) .mu-toolbar button:not([role]) svg {
+  margin: 0;
+}
+:is(.mg-users, .mg-shops) button.rounded-md,
+:is(.mu-dialog, .mu-sheet) button.rounded-md {
+  border-radius: 24px;
+  font-weight: 700;
+}
+:is(.mg-users, .mg-shops, .mu-dialog, .mu-sheet) button.bg-indigo-600 {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+:is(.mg-users, .mg-shops, .mu-dialog, .mu-sheet) button.bg-indigo-600:hover {
+  opacity: 0.84;
+}
+:is(.mg-users, .mg-shops) .mu-filters {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+:is(.mg-users, .mg-shops) .mu-filters > div:first-child {
+  flex: 1 1 255px;
+}
+:is(.mg-users, .mg-shops) .mu-filters > div:last-child {
+  gap: 2px;
+  margin-left: 6px;
+}
+:is(.mg-users, .mg-shops) .mu-filters label {
+  font-size: 13px;
+  font-weight: 600;
+}
+:is(.mg-users, .mg-shops) .mu-filters input,
+:is(.mg-users, .mg-shops) .mu-filters [role="combobox"],
+.mu-roles input {
+  height: 44px;
+  border-radius: 24px;
+  font-size: 13px;
+  box-shadow: none;
+}
+:is(.mg-users, .mg-shops) .mu-filters input,
+.mu-roles input {
+  background: var(--nl-surface);
+  border-color: transparent;
+}
+:is(.mg-users, .mg-shops) input:focus-visible,
+.mu-dialog input:focus-visible {
+  outline: 2px solid #8861e5;
+}
+:is(.mg-users, .mg-shops) .mu-filters [role="combobox"] {
+  padding-inline: 16px;
+  gap: 14px;
+  width: auto;
+  min-width: 138px;
+}
+:is(.mg-users, .mg-shops) .mu-filters [role="combobox"]:hover {
+  background: var(--nl-surface);
+}
+:is(.mg-users, .mg-shops) .mu-filters + div {
+  margin-top: 0;
+}
+:is(.mg-users, .mg-shops) .mu-table .overflow-hidden.bg-card,
+:is(.mg-users, .mg-shops) .mu-cards > div,
+.mu-roles .bg-card.rounded-lg:not(.mu-role-cards > *) {
+  border: 1px solid var(--nl-line);
+  box-shadow: none;
+  border-radius: 22px;
+}
+:is(.mg-users, .mg-shops) .mu-table :is(th, td) {
+  padding-inline: clamp(10px, 1.2vw, 20px);
+}
+:is(.mg-users, .mg-shops) .mu-table th {
+  height: 43px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--nl-surface);
+}
+:is(.mg-users, .mg-shops) .mu-table td {
+  font-size: 13px;
+  padding-block: 15px;
+}
+.mg-users .mu-table td:nth-last-child(2),
+.mg-users .mu-table td:nth-last-child(3) {
+  white-space: nowrap;
+}
+.mg-users .mu-table td:nth-last-child(2) svg {
+  display: none;
+}
+:is(.mg-users, .mg-shops) .mu-table tbody tr:hover {
+  background: var(--nl-surface);
+}
+:is(.mg-users, .mg-shops) .mu-table th:last-child {
+  text-align: right;
+}
+:is(.mg-users, .mg-shops) .mu-person > :last-child {
+  overflow-wrap: anywhere;
+}
+:is(.mg-users, .mg-shops) .mu-person .font-medium,
+:is(.mg-users, .mg-shops) .mu-cards h3 {
+  color: var(--nl-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+:is(.mg-users, .mg-shops) .mu-person div.text-sm,
+:is(.mg-users, .mg-shops) .mu-cards h3 + p {
+  color: var(--nl-muted);
+  font-size: 12.5px;
+  margin-top: 2px;
+}
+:is(.mg-users, .mg-shops) .mu-avatar {
+  color: var(--nl-ink);
+  background: var(--blue);
+  font-weight: 800;
+}
+:is(.mg-users, .mg-shops) :is(tr, .mu-cards > div):nth-child(4n + 2) .mu-avatar {
+  background: var(--peach);
+}
+:is(.mg-users, .mg-shops) :is(tr, .mu-cards > div):nth-child(4n + 3) .mu-avatar {
+  background: var(--lilac);
+}
+:is(.mg-users, .mg-shops) :is(tr, .mu-cards > div):nth-child(4n + 4) .mu-avatar {
+  background: var(--green);
+}
+.mg-users [data-role] {
+  background: var(--nl-surface);
+  color: var(--nl-ink);
+  font-size: 12px;
+  padding: 5px 11px;
+  font-weight: 700;
+}
+.mg-users [data-role="Owner"] {
+  background: var(--lilac);
+}
+.mg-users [data-role="Administrator"] {
+  background: var(--peach);
+}
+.mg-users [data-role="Manager"] {
+  background: var(--blue);
+}
+.mg-users .mu-table td:nth-child(3) span,
+.mg-users .mu-card-details [data-testid^="status-"] span {
+  color: var(--nl-ink);
+  font-weight: 600;
+  font-size: 13px;
+}
+.mg-users .mu-actions {
+  justify-content: flex-end;
+  gap: 6px;
+}
+.mg-users .mu-actions > * {
+  margin: 0;
+}
+.mg-users .mu-actions button {
+  height: 34px;
+  width: 34px;
+  border: 1px solid var(--nl-line);
+  border-radius: 50%;
+  color: var(--nl-ink);
+  background: var(--nl-panel);
+}
+.mg-users .mu-actions button:hover {
+  background: var(--lilac);
+}
+.mg-users .mu-actions button:has(.lucide-trash-2):hover {
+  background: var(--pink);
+}
+.mg-users .mu-actions button:has(.lucide-key-round):hover {
+  background: var(--yellow);
+}
+:is(.mg-users, .mg-shops) .mu-cards {
+  padding: 0;
+}
+.mg-users .mu-card-head {
+  gap: 8px;
+}
+.mg-users .mu-card-head > div:first-child {
+  min-width: 0;
+}
+.mg-users .mu-card-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.mg-users .mu-card-details > div {
+  margin: 0;
+}
+.mg-users .mu-card-details > div:first-child,
+.mg-users .mu-card-details > div:nth-child(4) {
+  grid-column: 1 / -1;
+}
+.mg-users .mu-card-details > div:first-child {
+  justify-content: start;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.mg-users .mu-card-details > div:first-child > div > span {
+  display: none;
+}
+.mg-users .mu-card-details .text-sm {
+  font-size: 13px;
+}
+.mg-users .mu-card-details svg {
+  flex: none;
+}
+
+.mu-roles h2 {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.mu-roles [role="tablist"] {
+  border-radius: 24px;
+  height: auto;
+  max-width: 100%;
+}
+.mu-roles [role="tab"] {
+  border-radius: 20px;
+  font-weight: 700;
+}
+.mu-roles .mu-role-cards .flex.justify-between,
+.mu-roles .mu-permission-filters,
+.mu-roles .space-y-6 > .flex,
+.mu-roles .space-y-6 > .flex > div,
+.mu-roles .p-6 > .flex.justify-between,
+.mu-roles .p-6 > .flex.justify-between > div {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mu-roles .mu-permission-filters > div {
+  flex-basis: 220px;
+}
+
+/* Dialogs and the detail sheet render in portals outside the management page. */
+.mu-dialog[role],
+.mu-sheet[role] {
+  --background: #fff;
+  --foreground: #14151c;
+  --muted: #f6f7fa;
+  --muted-foreground: #5b6075;
+  --input: #e1e3ea;
+  --border: var(--input);
+  --primary: var(--foreground);
+  --primary-foreground: var(--background);
+  --card: var(--background);
+  --ring: #8861e5;
+  font-family: Jakarta, sans-serif;
+  color: var(--foreground);
+  background: var(--background);
+  overflow-wrap: anywhere;
+}
+.dark :is(.mu-dialog, .mu-sheet)[role] {
+  --background: #111218;
+  --foreground: #f2f3f7;
+  --muted: #1a1c24;
+  --muted-foreground: #b4b8c8;
+  --input: #323644;
+}
+.mu-dialog[role] {
+  width: min(94vw, 460px);
+  border-radius: 26px;
+  max-height: 92dvh;
+  overflow-y: auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+.mu-dialog h2,
+.mu-sheet h2 {
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+.mu-dialog input {
+  border-radius: 12px;
+  min-width: 0;
+}
+.mu-dialog button[role="combobox"] {
+  border-radius: 12px;
+}
+.mu-sheet[role] {
+  border-radius: 26px 0 0 26px;
+}
+.mu-sheet .bg-gradient-to-b {
+  background: #f1eeff;
+}
+.dark .mu-sheet .bg-gradient-to-b {
+  background: #29243e;
+}
+.mu-sheet .shadow-xl {
+  box-shadow: none;
+}
+
+@container (max-width: 850px) {
+  :is(.mg-users, .mg-shops) .mu-filters > div:first-child {
+    flex-basis: 100%;
+  }
+  :is(.mg-users, .mg-shops) .mu-filters [role="combobox"] {
+    flex: 1;
+    min-width: 0;
+  }
+  :is(.mg-users, .mg-shops, .mg-import, .mp-tab) .mu-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 570px) {
+  :is(.mg-users, .mg-shops, .mg-import, .mp-tab) .mu-summary section {
+    flex-direction: column;
+    align-items: start;
+    gap: 6px;
+  }
+  :is(.mg-users, .mg-shops, .mg-import, .mp-tab) .mu-summary :is(h3, p) {
+    font-size: 12px;
+  }
+  :is(.mg-users, .mg-shops, .mg-import, .mp-tab) .mu-summary section > div {
+    gap: 3px;
+  }
+  :is(.mg-users, .mg-shops, .mg-import) .mu-toolbar {
+    margin-bottom: 12px;
+  }
+  .mg-users .mu-toolbar [role="tablist"] {
+    gap: 13px;
+  }
+  .mg-users .mu-toolbar [role="tab"] {
+    font-size: 13px;
+  }
+  :is(.mg-users, .mg-shops) .mu-toolbar button:not([role]) {
+    min-height: 40px;
+    font-size: 13px;
+  }
+  :is(.mg-users, .mg-shops) .mu-filters > div:last-child {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+  :is(.mg-users, .mg-shops) .mu-filters [role="combobox"] {
+    padding-inline: 12px;
+    gap: 4px;
+  }
+  .mu-roles [role="tab"] {
+    white-space: normal;
+    font-size: 12px;
+    padding: 6px;
+  }
+  .mu-roles [role="tab"] svg {
+    display: none;
+  }
+  .mu-roles .bg-card:not(.mu-role-cards > *) > .p-6 {
+    padding-inline: 14px;
+  }
+}
+@container (max-width: 330px) {
+  .mg-users .mu-toolbar [role="tab"] svg {
+    display: none;
+  }
+  .mg-users .mu-toolbar [role="tab"] {
+    white-space: normal;
+  }
+  .mg-users .mu-card-head {
+    flex-wrap: wrap;
+  }
+  .mg-users .mu-card-head > div:first-child {
+    flex-basis: 100%;
+  }
+}
+
+.mu-sheet .mu-profile-avatar {
+  background: var(--background);
+}
+.mu-sheet .mu-edit-profile {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.mu-sheet .mu-edit-profile:hover {
+  opacity: 0.85;
+}
+.mu-roles .mu-matrix :is(td, th):first-child {
+  min-width: 205px;
+  background: var(--nl-panel);
+  padding-inline: 14px;
+}
+.mu-roles .mu-matrix th {
+  padding-block: 10px;
+}
+.mu-roles .mu-assignments td {
+  overflow-wrap: anywhere;
+}
+@container (max-width: 830px) {
+  .mu-roles .mu-assignments {
+    margin-left: 0;
+  }
+  .mu-roles .mu-assignments thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .mu-roles .mu-assignments tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding: 14px;
+    gap: 9px;
+  }
+  .mu-roles .mu-assignments td {
+    min-width: 0;
+    padding: 0;
+  }
+  .mu-roles .mu-assignments td:first-child,
+  .mu-roles .mu-assignments td:nth-child(2) {
+    grid-column: 1 / -1;
+  }
+  .mu-roles .mu-assignments td:last-child {
+    justify-self: end;
+  }
+  .mu-roles .mu-assignments td:nth-child(2) {
+    font-size: 13px;
+  }
+  .mu-roles .mu-matrix :is(td, th):first-child {
+    position: static;
+  }
+}
+@container (max-width: 370px) {
+  .mu-roles .mu-assignments tbody tr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mu-roles .mu-assignments td:last-child {
+    justify-self: start;
+  }
+}
+
+/* Shops tab */
+:is(.mg-shops, .mg-import) .ms-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--nl-ink);
+}
+:is(.mg-shops, .mg-import) .mu-count {
+  margin-left: 0;
+}
+/* Lets the status and category selects share the filter row with the search box. */
+:is(.mg-shops) .mu-filters > div:last-child {
+  display: contents;
+}
+.mg-shops .bg-card.rounded-lg {
+  border: 1px solid var(--nl-line);
+  box-shadow: none;
+  border-radius: 22px;
+}
+.mg-shops .mu-table td:last-child {
+  text-align: right;
+}
+.mg-shops .mu-table td:last-child button {
+  height: 34px;
+  width: 34px;
+  border: 1px solid var(--nl-line);
+  border-radius: 50%;
+  color: var(--nl-ink);
+  background: var(--nl-panel);
+}
+.mg-shops .mu-table td:last-child button:hover {
+  background: var(--lilac);
+}
+.mg-shops .ms-status {
+  display: inline-flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--nl-ink);
+  background: var(--green);
+}
+.mg-shops .ms-status::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+}
+.mg-shops .ms-status[data-status="inactive"] {
+  background: var(--pink);
+}
+.mg-shops .ms-status[data-status="inactive"]::before {
+  background: #ef4444;
+}
+.mg-shops .ms-status[data-status="maintenance"] {
+  background: var(--peach);
+}
+.mg-shops .ms-status[data-status="maintenance"]::before {
+  background: #f97316;
+}
+.mg-shops .mu-table td {
+  overflow-wrap: anywhere;
+}
+
+/* Shop new, details and edit pages, shown inside the Shops tab. */
+.ms-page h1 {
+  font-size: clamp(24px, 2.4vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  color: var(--nl-ink);
+  background: none;
+}
+.ms-page .rounded-lg.border {
+  border: 1px solid var(--nl-line);
+  border-radius: 22px;
+  background: var(--nl-panel);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.ms-page .rounded-lg.border .font-semibold.tracking-tight {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--nl-ink);
+}
+/* The edit page boxes its header and form actions; inside the tab they sit on the page. */
+.ms-page .space-y-6 > .rounded-lg.border.p-6:first-child,
+.ms-page form > .rounded-lg.border.p-6:last-child {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.ms-page button:has(> .lucide-arrow-left) {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--nl-line);
+  border-radius: 50%;
+  background: var(--nl-panel);
+  color: var(--nl-ink);
+}
+.ms-page .rounded-lg[class*="bg-gray-50"] {
+  background: var(--nl-surface);
+  border-radius: 14px;
+}
+.ms-page :is(.w-8.h-8, .h-8.w-8).rounded-lg {
+  border-radius: 50%;
+}
+.ms-page :is(input:not([type="checkbox"], [type="radio"]), textarea),
+.ms-page button[role="combobox"] {
+  border-radius: 12px;
+  border-color: var(--nl-line);
+  background: var(--nl-panel);
+  box-shadow: none;
+}
+.ms-page input.rounded-l-none {
+  border-radius: 0 12px 12px 0;
+}
+.ms-page button.rounded-l-md {
+  border-radius: 12px 0 0 12px;
+  border-color: var(--nl-line);
+}
+.ms-page :is(input, textarea):focus-visible {
+  outline: 2px solid #8861e5;
+  outline-offset: 0;
+  box-shadow: none;
+}
+.ms-page button.rounded-md:not([role]),
+.ms-page button.rounded-lg:not([role]) {
+  border-radius: 24px;
+  font-weight: 700;
+}
+.ms-page [role="tablist"] {
+  height: auto;
+  padding: 4px;
+  gap: 2px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--nl-surface);
+  backdrop-filter: none;
+}
+.ms-page [role="tab"] {
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-weight: 700;
+}
+.ms-page [role="tab"][data-state="active"] {
+  color: var(--nl-panel);
+  background: var(--nl-ink);
+  box-shadow: none;
+}

@@ -6,7 +6,7 @@
 
 import { Router } from 'express';
 import { db } from '../db';
-import { sql } from 'drizzle-orm';
+import { gte, lte, sql, type SQL } from 'drizzle-orm';
 import { activityLogs, betterAuthUser } from '@shared/schema';
 import { authenticateToken, requireTenant } from '../middleware/auth-middleware';
 import { activityLogQuerySchema } from '@shared/schema';
@@ -34,6 +34,65 @@ function validatePaginationParams(limit?: string | string[], offset?: string | s
         limit: parsedLimit,
         offset: parsedOffset
     };
+}
+
+/**
+ * Parses an optional ISO timestamp query param. Returns undefined when absent;
+ * throws on a value that is not a valid date.
+ */
+function parseTime(value: unknown, name: string): Date | undefined {
+    if (value === undefined || value === '') return undefined;
+    const date = new Date(String(value));
+    if (Number.isNaN(date.getTime())) {
+        throw new Error(`Invalid ${name}: must be an ISO 8601 timestamp`);
+    }
+    return date;
+}
+
+/**
+ * The shared WHERE clause: always scoped to the caller's tenant, plus any of the
+ * optional entity, action and time-range filters. The (tenant_id, created_at)
+ * index serves the tenant + range part.
+ */
+function buildFilter(req: any, filters: {
+    entityType?: unknown;
+    entityId?: unknown;
+    activityType?: unknown;
+    startTime?: unknown;
+    endTime?: unknown;
+}): SQL {
+    const start = parseTime(filters.startTime, 'startTime');
+    const end = parseTime(filters.endTime, 'endTime');
+    const conditions: SQL[] = [sql`${activityLogs.tenantId} = ${req.user.tenantId}`];
+    if (filters.entityType) conditions.push(sql`${activityLogs.entityType} = ${String(filters.entityType)}`);
+    if (filters.entityId) conditions.push(sql`${activityLogs.entityId} = ${String(filters.entityId)}`);
+    if (filters.activityType) conditions.push(sql`${activityLogs.activityType} = ${String(filters.activityType)}`);
+    // gte/lte serialize the Date through the column type; a raw Date in sql`` does not.
+    if (start) conditions.push(gte(activityLogs.createdAt, start));
+    if (end) conditions.push(lte(activityLogs.createdAt, end));
+    return sql.join(conditions, sql` AND `);
+}
+
+/** Escapes LIKE wildcards so a search for "50%" matches the text literally. */
+function likePattern(term: string) {
+    return `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+}
+
+/** Runs the paginated logs query and its count for a WHERE clause. */
+async function fetchPage(req: any, whereClause: SQL, pagination: { limit: number; offset: number }) {
+    const [logs, [countResult]] = await Promise.all([
+        db.select(getActivityLogSelectFields(req))
+            .from(activityLogs)
+            .leftJoin(betterAuthUser, sql`${activityLogs.userId} = ${betterAuthUser.id} AND ${betterAuthUser.tenantId} = ${req.user.tenantId}`)
+            .where(whereClause)
+            .orderBy(sql`${activityLogs.createdAt} DESC`)
+            .limit(pagination.limit)
+            .offset(pagination.offset),
+        db.select({ count: sql<number>`count(*)::int` })
+            .from(activityLogs)
+            .where(whereClause),
+    ]);
+    return buildPaginationResponse(logs, pagination, countResult.count, req);
 }
 
 function safeJsonParse(value: unknown) {
@@ -139,51 +198,103 @@ function buildPaginationResponse(logs: any[], pagination: { limit: number; offse
  */
 activityRoutes.get("/", authenticateToken, requireTenant, async (req: any, res) => {
     try {
-        const { entityType, entityId, activityType, limit, offset } = req.query;
-        
-        // Validate pagination parameters
+        const { entityType, entityId, activityType, limit, offset, startTime, endTime } = req.query;
+
         let paginationParams;
+        let whereClause;
         try {
             paginationParams = validatePaginationParams(limit, offset);
+            whereClause = buildFilter(req, { entityType, entityId, activityType, startTime, endTime });
         } catch (validationError: unknown) {
-            return res.status(400).json({ message: validationError instanceof Error ? validationError.message : 'Invalid pagination parameters' });
+            return res.status(400).json({ message: validationError instanceof Error ? validationError.message : 'Invalid query parameters' });
         }
 
-        // Build where clause
-        let whereClause = sql`${activityLogs.tenantId} = ${req.user.tenantId}`;
-
-        if (entityType) {
-            whereClause = sql`${whereClause} AND ${activityLogs.entityType} = ${entityType}`;
-        }
-
-        if (entityId) {
-            whereClause = sql`${whereClause} AND ${activityLogs.entityId} = ${entityId}`;
-        }
-
-        if (activityType) {
-            whereClause = sql`${whereClause} AND ${activityLogs.activityType} = ${activityType}`;
-        }
-
-        // Fetch logs with user details
-        const logs = await db.select(getActivityLogSelectFields(req))
-            .from(activityLogs)
-            .leftJoin(betterAuthUser, sql`${activityLogs.userId} = ${betterAuthUser.id} AND ${betterAuthUser.tenantId} = ${req.user.tenantId}`)
-            .where(whereClause)
-            .orderBy(sql`${activityLogs.createdAt} DESC`)
-            .limit(paginationParams.limit)
-            .offset(paginationParams.offset);
-
-        // Get total count for pagination
-        const [countResult] = await db.select({
-            count: sql<number>`count(*)::int`,
-        })
-            .from(activityLogs)
-            .where(whereClause);
-
-        res.json(buildPaginationResponse(logs, paginationParams, countResult.count, req));
+        res.json(await fetchPage(req, whereClause, paginationParams));
     } catch (error) {
         console.error('Get activity logs error:', error);
         res.status(500).json({ message: 'Failed to get activity logs' });
+    }
+});
+
+/**
+ * GET /api/activity-logs/search?q=
+ * Case-insensitive text search over the description, entity name and type,
+ * action and the changes/metadata JSON, with the same filters as GET /.
+ */
+activityRoutes.get("/search", authenticateToken, requireTenant, async (req: any, res) => {
+    try {
+        const { q, entityType, activityType, limit, offset, startTime, endTime } = req.query;
+        const term = typeof q === 'string' ? q.trim() : '';
+        if (!term) {
+            return res.status(400).json({ message: 'Search query parameter "q" is required' });
+        }
+
+        let paginationParams;
+        let filter;
+        try {
+            paginationParams = validatePaginationParams(limit, offset);
+            filter = buildFilter(req, { entityType, activityType, startTime, endTime });
+        } catch (validationError: unknown) {
+            return res.status(400).json({ message: validationError instanceof Error ? validationError.message : 'Invalid query parameters' });
+        }
+
+        const pattern = likePattern(term);
+        const matches = sql`(
+            ${activityLogs.description} ILIKE ${pattern}
+            OR ${activityLogs.entityName} ILIKE ${pattern}
+            OR ${activityLogs.entityType} ILIKE ${pattern}
+            OR ${activityLogs.activityType} ILIKE ${pattern}
+            OR ${activityLogs.changes} ILIKE ${pattern}
+            OR ${activityLogs.metadata} ILIKE ${pattern}
+        )`;
+
+        res.json(await fetchPage(req, sql`${filter} AND ${matches}`, paginationParams));
+    } catch (error) {
+        console.error('Search activity logs error:', error);
+        res.status(500).json({ message: 'Failed to search activity logs' });
+    }
+});
+
+/**
+ * GET /api/activity-logs/stats
+ * Counts by entity type, by action and by hour for a time range (default: last 30 days).
+ */
+activityRoutes.get("/stats", authenticateToken, requireTenant, async (req: any, res) => {
+    try {
+        const { startTime, endTime } = req.query;
+        let filter;
+        try {
+            filter = buildFilter(req, {
+                startTime: startTime || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
+                endTime: endTime || new Date().toISOString(),
+            });
+        } catch (validationError: unknown) {
+            return res.status(400).json({ message: validationError instanceof Error ? validationError.message : 'Invalid query parameters' });
+        }
+
+        const count = sql<number>`count(*)::int`;
+        // created_at holds UTC wall-clock time (timestamp without time zone), as Drizzle reads it.
+        const hour = sql`date_trunc('hour', ${activityLogs.createdAt})`;
+        const [byEntityType, byActivityType, timeline] = await Promise.all([
+            db.select({ entityType: activityLogs.entityType, count })
+                .from(activityLogs).where(filter)
+                .groupBy(activityLogs.entityType).orderBy(sql`count(*) DESC`),
+            db.select({ activityType: activityLogs.activityType, count })
+                .from(activityLogs).where(filter)
+                .groupBy(activityLogs.activityType).orderBy(sql`count(*) DESC`),
+            db.select({
+                startTime: sql<string>`to_char(${hour}, 'YYYY-MM-DD"T"HH24:00:00"Z"')`,
+                endTime: sql<string>`to_char(${hour} + interval '1 hour', 'YYYY-MM-DD"T"HH24:00:00"Z"')`,
+                count,
+            })
+                .from(activityLogs).where(filter)
+                .groupBy(hour).orderBy(hour),
+        ]);
+
+        res.json({ byEntityType, byActivityType, timeline });
+    } catch (error) {
+        console.error('Get activity stats error:', error);
+        res.status(500).json({ message: 'Failed to get activity stats' });
     }
 });
 

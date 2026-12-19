@@ -36,6 +36,11 @@
     "at": "a las",
     "continue": "Continuar"
   },
+  "appError": {
+    "title": "Algo salió mal",
+    "message": "Inténtalo de nuevo más tarde.",
+    "reload": "Recargar página"
+  },
   "navigation": {
     "dashboard": "Panel de Control",
     "newsletter": "Boletín",
@@ -180,6 +185,19 @@
       "audienceAll": "Todos los suscriptores",
       "audienceSelected": "Contactos seleccionados",
       "audienceTags": "Contactos etiquetados"
+    },
+    "activity": {
+      "pause": "Pausar actualizaciones",
+      "resume": "Reanudar actualizaciones",
+      "event": "Evento",
+      "message": "Mensaje",
+      "time": "Hora",
+      "direct": "Correo directo",
+      "reacted": "Reaccionó",
+      "empty": "Todavía no hay actividad",
+      "emptyDetails": "Los eventos de correos y boletines aparecerán aquí en tiempo real.",
+      "noMatches": "No hay coincidencias entre estos eventos recientes.",
+      "more": "Cargar más actividad"
     },
     "quickActionsTitle": "Acciones Rápidas",
     "quickActions": {
@@ -739,7 +757,7 @@
       "confetti": "Confeti",
       "balloons": "Globos",
       "selectTemplate": "Selecciona una plantilla para emails de cumpleaños",
-      "previewSubject": "🎉 ¡Feliz Cumpleaños!"
+      "previewSubject": "¡Feliz Cumpleaños!"
     },
     "table": {
       "name": "NOMBRE",
@@ -1094,6 +1112,18 @@
       "uploadImage": "Subir imagen",
       "uploading": "Subiendo...",
       "browseUnsplash": "Explorar Unsplash",
+      "unsplash": {
+        "title": "Elige una foto de Unsplash",
+        "description": "Elige una foto de portada. Se redimensiona y se guarda con tus tarjetas para que cargue rápido en el correo.",
+        "placeholder": "Busca fotos, p. ej. pastel de cumpleaños",
+        "search": "Buscar",
+        "empty": "Busca una foto para usarla como portada.",
+        "noResults": "No se encontraron fotos para “{{query}}”. Prueba otra búsqueda.",
+        "loadMore": "Cargar más",
+        "adding": "Añadiendo…",
+        "searchFailed": "No se pudo buscar en Unsplash",
+        "addFailed": "No se pudo añadir esta foto"
+      },
       "removeImage": "Quitar imagen",
       "resetCard": "Restablecer tarjeta",
       "resetText": "Restablecer texto",
@@ -1125,23 +1155,7 @@
       "promotionsInstruction4": "Haz clic en el <strong>icono del ojo</strong> para previsualizar el contenido de la promoción",
       "promotionNotAvailable": "La gestión de promociones no está disponible para esta tarjeta.",
       "currentlyActive": "Actualmente activa",
-      "makeActive": "Activar",
-      "unsplashTitle": "Explorar imágenes de Unsplash",
-      "unsplashDescription": "Busca fotos de alta calidad para el encabezado de tu tarjeta.",
-      "searchForImages": "Buscar imágenes...",
-      "search": "Buscar",
-      "showingResults": "Mostrando {{count}} de {{total}} resultados para \"{{query}}\"",
-      "pageOf": "Página {{current}} de {{total}}",
-      "loadingMoreImages": "Cargando más imágenes...",
-      "loadMore": "Cargar más ({{count}} más)",
-      "noMore": "No hay más",
-      "loadedImages": "Cargadas {{count}} de {{total}} imágenes",
-      "noImagesFound": "No se encontraron imágenes para \"{{query}}\". Intenta con otro término de búsqueda.",
-      "unsplashNotConfigured": "API de Unsplash no configurada",
-      "addAccessKey": "Agrega VITE_ACCESS_KEY a tu archivo .env para habilitar la búsqueda de imágenes.",
-      "showingDemoImages": "Mostrando imágenes de demostración en su lugar.",
-      "searchToStart": "Busca imágenes para comenzar",
-      "trySearching": "Intenta buscar temas como \"cumpleaños\", \"celebración\" o \"fiesta\""
+      "makeActive": "Activar"
     },
     "editor": {
       "undo": "Deshacer",
@@ -1185,7 +1199,22 @@
       "bengali": "Bengalí",
       "insertPlaceholders": "Insertar marcadores de posición",
       "generateMessage": "Generar mensaje de {{occasion}} con IA",
-      "contactCard": "Tarjeta de Contacto"
+      "contactCard": "Tarjeta de Contacto",
+      "insertEmoji": "Insertar emoji",
+      "emojiSearch": "Buscar emoji (en inglés)",
+      "emojiNoResults": "No se encontraron emojis",
+      "emojiCategories": {
+        "recent": "Usados recientemente",
+        "smileys": "Caritas",
+        "celebration": "Celebración",
+        "love": "Amor",
+        "people": "Personas y gestos",
+        "nature": "Naturaleza y animales",
+        "food": "Comida y bebida",
+        "activities": "Actividades",
+        "travel": "Viajes y lugares",
+        "symbols": "Objetos y símbolos"
+      }
     },
     "settings": {
       "title": "Configuración de Correos de Tarjetas Electrónicas",
@@ -1488,7 +1517,13 @@
       "totalShops": "Total de Tiendas",
       "activeShops": "Tiendas Activas",
       "inactiveShops": "Tiendas Inactivas",
-      "shopsByCategory": "Tiendas por Categoría"
+      "shopsByCategory": "Tiendas por Categoría",
+      "acrossAllLocations": "En todas las ubicaciones",
+      "ofTotalShops": "del total de tiendas",
+      "categories": "Categorías",
+      "differentTypes": "Tipos de tienda distintos",
+      "shopSlots": "Espacios de tienda",
+      "unlimited": "Ilimitado"
     },
     "filters": {
       "searchPlaceholder": "Buscar tiendas...",
@@ -1510,7 +1545,9 @@
       "phone": "TELÉFONO",
       "email": "EMAIL",
       "actions": "ACCIONES",
-      "noManager": "Sin gerente asignado"
+      "noManager": "Sin gerente asignado",
+      "contact": "CONTACTO",
+      "created": "CREADO"
     },
     "status": {
       "active": "Activo",
@@ -1585,7 +1622,8 @@
       "updateShop": "Actualizar Tienda",
       "saving": "Guardando...",
       "saveChanges": "Guardar Cambios",
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "requiredFields": "Los campos marcados con * son obligatorios"
     },
     "deleteDialog": {
       "title": "Eliminar Tienda",
@@ -1883,6 +1921,23 @@
     "error": "No se pudieron cargar los formularios."
   },
   "formBuilder": {
+    "headerImage": {
+      "change": "Cambiar encabezado",
+      "hint": "Elige una foto panorámica y ajusta el encuadre.",
+      "position": "Arrastra la foto o usa las flechas para moverla. Acércala para tener más espacio para moverla.",
+      "zoom": "Zoom",
+      "height": "Altura del encabezado",
+      "resetFrame": "Restablecer encuadre",
+      "apply": "Aplicar",
+      "upload": "Subir foto",
+      "unsplash": "Explorar Unsplash",
+      "reset": "Restaurar encabezado original",
+      "formats": "JPEG, PNG o WebP de hasta 5 MB",
+      "error": "Elige una foto válida",
+      "description": "Elige una foto de encabezado para tu formulario. Se subirá cuando guardes.",
+      "placeholder": "Buscar fotos, por ejemplo, lago de montaña",
+      "empty": "Busca una foto para el encabezado."
+    },
     "wizard": {
       "build": "Construir",
       "style": "Estilo",
@@ -2192,7 +2247,7 @@
           "body": "<p>Hola {{first_name}},</p><p>Queríamos hacer un seguimiento para saber cómo te fue. Tu opinión es muy importante para nosotros y nos ayuda a mejorar.</p><p>¿Hay algo que podamos hacer mejor? Nos encantaría escucharte.</p><p>¡Gracias por elegir {{company_name}}!</p><p>Saludos cordiales,<br/>{{company_name}}</p>"
         },
         "birthday-greeting": {
-          "subjectLine": "¡Feliz Cumpleaños, {{first_name}}! 🎂",
+          "subjectLine": "¡Feliz Cumpleaños, {{first_name}}!",
           "body": "<p>¡Feliz Cumpleaños, {{first_name}}! 🎉</p><p>Te deseamos un día maravilloso lleno de alegría y celebración. Estamos muy contentos de tenerte como parte de la familia {{company_name}}.</p><p>Como regalo especial de cumpleaños, tenemos algo solo para ti — ¡visítanos o contáctanos para saber más!</p><p>¡Salud!<br/>{{company_name}}</p>"
         },
         "review-request": {
@@ -2555,8 +2610,20 @@
       "rolesPermissions": "Roles y Permisos",
       "emailDesign": "Diseño de Correo",
       "blogDesign": "Diseño de Blog",
+      "design": "Diseño de correo y blog",
       "newsletterReviewer": "Revisor",
-      "customFields": "Campos Personalizados"
+      "customFields": "Campos Personalizados",
+      "reviewAndSend": "Revisar y enviar",
+      "bulkImport": "Importación masiva",
+      "activityLogs": "Registro de actividad"
+    },
+    "design": {
+      "email": "Correo",
+      "blog": "Blog"
+    },
+    "bulkImport": {
+      "template": "Plantilla CSV",
+      "viewContacts": "Ver contactos"
     },
     "accountUsage": {
       "title": "Uso de Cuenta",
@@ -2575,7 +2642,25 @@
       "tags": "Etiquetas",
       "needMore": "¿Necesitas más recursos?",
       "checkPlans": "Conoce nuestros planes con límites mayores",
-      "error": "Error al cargar los datos de uso"
+      "error": "Error al cargar los datos de uso",
+      "refresh": "Actualizar",
+      "managePlan": "Gestionar plan",
+      "upgrade": "Mejorar plan",
+      "unlimited": "Ilimitado",
+      "remaining_one": "{{amount}} disponible",
+      "remaining_other": "{{amount}} disponibles",
+      "near": "Cerca del límite",
+      "full": "Límite alcanzado"
+    },
+    "plans": {
+      "title": "Planes",
+      "showAll": "Mostrar todos los planes",
+      "showFewer": "Mostrar menos planes",
+      "emails": "Correos al mes",
+      "downgrade": "Reducir plan",
+      "view": "Ver plan",
+      "error": "No se pudieron cargar los demás planes.",
+      "retry": "Reintentar"
     },
     "resourceUsage": {
       "title": "Uso de Recursos",
@@ -3081,7 +3166,12 @@
       "stats": {
         "totalTags": "Total de Etiquetas",
         "totalContacts": "Contactos Etiquetados",
-        "colors": "Colores Usados"
+        "colors": "Colores Usados",
+        "totalTagsDetail": "De {{shop}}",
+        "assignments": "Asignaciones de etiquetas",
+        "assignmentsDetail": "Contactos etiquetados, contados por etiqueta",
+        "unused": "Etiquetas sin usar",
+        "unusedDetail": "Aún sin contactos"
       },
       "listTitle": "Tus Etiquetas",
       "listDescription": "Asigna etiquetas a los contactos para una mejor organización y segmentación",
@@ -3112,6 +3202,23 @@
         "createError": "Error al crear etiqueta",
         "updateError": "Error al actualizar etiqueta",
         "deleteError": "Error al eliminar etiqueta"
+      },
+      "allShops": "Todas las tiendas",
+      "showingFor": "Mostrando etiquetas de",
+      "shopPicker": {
+        "title": "Selecciona una tienda",
+        "description": "Elige a qué tienda pertenece esta etiqueta antes de continuar."
+      },
+      "help": {
+        "title": "Cómo funcionan las etiquetas",
+        "step1Title": "Crea una etiqueta",
+        "step1Desc": "Ponle un nombre corto y un color, como VIP o Mayorista. Cada etiqueta pertenece a una tienda.",
+        "step2Title": "Etiqueta a tus contactos",
+        "step2Desc": "Añade etiquetas desde el perfil de un contacto o selecciona varios contactos y etiquétalos a la vez.",
+        "step3Title": "Segmenta por etiqueta",
+        "step3Desc": "Crea segmentos por etiqueta y envía boletines solo a las personas que coincidan.",
+        "tipsTitle": "Conviene saber",
+        "tips": "Al eliminar una etiqueta se quita de todos los contactos, pero los contactos se conservan. Renombrarla o cambiar su color la actualiza en todas partes."
       }
     },
     "customFields": {
@@ -3145,7 +3252,8 @@
         "title": "Eliminar Campo Personalizado",
         "description": "¿Estás seguro de que deseas eliminar el campo <strong>\"{{fieldLabel}}\"</strong>? Esto eliminará permanentemente todos los valores almacenados para este campo en todos los contactos. Esta acción no se puede deshacer.",
         "deleting": "Eliminando...",
-        "delete": "Eliminar Campo"
+        "delete": "Eliminar Campo",
+        "confirm": "¿Seguro que quieres eliminar el campo \"{{fieldLabel}}\"? Se eliminarán de forma permanente todos los valores guardados en este campo en todos los contactos. Esta acción no se puede deshacer."
       },
       "form": {
         "displayLabel": "Etiqueta Visible",
@@ -3160,7 +3268,9 @@
         "addOptionHint": "Agrega al menos una opción para el menú desplegable.",
         "placeholderText": "Texto de Marcador",
         "placeholderTextPlaceholder": "ej. Ingresa su ingreso...",
-        "requiredField": "Campo obligatorio"
+        "requiredField": "Campo obligatorio",
+        "addOption": "Añadir opción",
+        "requiredHint": "No se puede guardar un contacto sin un valor"
       },
       "fieldTypes": {
         "text": "Texto",
@@ -3206,11 +3316,53 @@
         "deletedDesc": "El campo y todos sus valores han sido eliminados.",
         "error": "Error"
       },
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "stats": {
+        "total": "Campos personalizados",
+        "totalDetail": "En cada perfil de contacto",
+        "required": "Obligatorios",
+        "requiredDetail": "Deben completarse",
+        "dropdowns": "Listas desplegables",
+        "dropdownsDetail": "Campos con opciones fijas",
+        "types": "Tipos de campo",
+        "typesDetail": "Tipos en uso"
+      },
+      "help": {
+        "title": "Sobre los campos personalizados",
+        "intro": "Los campos personalizados añaden tus propios datos a cada contacto, junto al nombre, el correo y el cumpleaños.",
+        "typesTitle": "Tipos de campo",
+        "tipsTitle": "Conviene saber",
+        "tips": "Los cambios en un campo se aplican a todos los contactos. Al eliminar un campo también se eliminan todos los valores guardados en él."
+      }
+    },
+    "blogDesign": {
+      "description": "Personaliza el archivo de boletines y las páginas de artículos.",
+      "brand": "Identidad de marca",
+      "bannerHint": "Usa una imagen de 1200 × 300 px para cubrir todo el ancho.",
+      "logoHint": "Recomendamos un logo de 128 px de alto.",
+      "background": "Fondo de página",
+      "typography": "Tipografía",
+      "content": "Contenido del blog",
+      "tagline": "Eslogan del encabezado",
+      "taglineHint": "Ideas y novedades",
+      "social": "Redes sociales",
+      "editor": "Editor de boletines",
+      "editorHint": "Elige el editor predeterminado para los nuevos boletines.",
+      "classic": "Editor clásico",
+      "classicHint": "Arrastra y suelta imágenes, columnas y otros bloques con Puck.",
+      "notion": "Editor estilo Notion",
+      "notionHint": "Escribe en TipTap y usa / para insertar contenido.",
+      "page": "Página de vista previa",
+      "hub": "Archivo",
+      "article": "Artículo",
+      "saved": "Diseño del blog guardado",
+      "discarded": "Cambios descartados",
+      "saveError": "No se pudo guardar el diseño del blog",
+      "loadError": "No se pudo cargar el diseño del blog"
     },
     "emailDesign": {
       "title": "Diseño Maestro de Correo",
-      "subtitle": "Configura la apariencia universal de tus correos que se aplicará a todos los emails",
+      "subtitle": "Personaliza la marca, los colores y el contenido de tus correos.",
       "editDesign": "Editar Diseño",
       "cancel": "Cancelar",
       "saveChanges": "Guardar Cambios",
@@ -3221,7 +3373,27 @@
         "companyNamePlaceholder": "Nombre de Tu Empresa",
         "logoUrl": "URL del Logo",
         "logoUrlPlaceholder": "https://ejemplo.com/logo.png",
-        "fontFamily": "Familia de Fuente"
+        "fontFamily": "Familia de Fuente",
+        "description": "Nombre de empresa, logo y banner",
+        "showName": "Mostrar el nombre en el encabezado",
+        "headerStyle": "Estilo del encabezado",
+        "logo": "Logo",
+        "banner": "Banner",
+        "bannerUrl": "URL de la imagen del banner",
+        "bannerHint": "Usa una imagen de 600 × 200 px para cubrir todo el ancho.",
+        "uploadLogo": "Subir logo",
+        "replaceLogo": "Reemplazar logo",
+        "removeLogo": "Quitar logo",
+        "logoHint": "JPEG, PNG o WebP. Ajustaremos el tamaño para el correo.",
+        "logoSize": "Tamaño del logo",
+        "small": "Pequeño",
+        "medium": "Mediano",
+        "large": "Grande",
+        "xlarge": "XL",
+        "logoAlignment": "Alineación del logo",
+        "left": "Izquierda",
+        "center": "Centro",
+        "right": "Derecha"
       },
       "colorScheme": {
         "title": "Esquema de Colores",
@@ -3234,10 +3406,11 @@
         "headerText": "Texto del Encabezado (Opcional)",
         "headerTextPlaceholder": "ej., Bienvenido a nuestro boletín",
         "footerText": "Texto del Pie de Página",
-        "footerTextPlaceholder": "© 2025 Tu Empresa. Todos los derechos reservados."
+        "footerTextPlaceholder": "© 2025 Tu Empresa. Todos los derechos reservados.",
+        "description": "Texto del encabezado y del pie"
       },
       "socialMedia": {
-        "title": "Enlaces de Redes Sociales (Opcional)",
+        "title": "Redes sociales",
         "facebookUrl": "URL de Facebook",
         "facebookPlaceholder": "https://facebook.com/tupagina",
         "twitterUrl": "URL de Twitter",
@@ -3245,13 +3418,29 @@
         "instagramUrl": "URL de Instagram",
         "instagramPlaceholder": "https://instagram.com/tuusuario",
         "linkedinUrl": "URL de LinkedIn",
-        "linkedinPlaceholder": "https://linkedin.com/company/tuempresa"
+        "linkedinPlaceholder": "https://linkedin.com/company/tuempresa",
+        "description": "Perfiles en el pie del correo"
       },
       "preview": {
         "title": "Vista Previa en Vivo",
         "sampleContent": "Contenido de Correo de Ejemplo",
         "sampleDescription": "Así es como aparecerá el contenido de tu correo con el diseño elegido.",
-        "ctaButton": "Botón de Llamada a la Acción"
+        "ctaButton": "Botón de Llamada a la Acción",
+        "view": "Vista previa",
+        "device": "Dispositivo de vista previa",
+        "desktop": "Escritorio",
+        "mobile": "Móvil",
+        "to": "Para",
+        "subject": "Asunto",
+        "welcome": "¡Te damos la bienvenida a {{company}}!",
+        "greeting": "¡Hola!",
+        "update": "Cita confirmada",
+        "appointment": "Tu cita es mañana a las 15:00. ¡Te esperamos!",
+        "questions": "Si tienes preguntas, responde a este correo o usa el botón para gestionar tu reserva.",
+        "action": "Ver detalles de la cita",
+        "rights": "© {{year}} Todos los derechos reservados.",
+        "subscribed": "Recibes este correo porque te registraste en nuestro sitio web.",
+        "unsubscribe": "Cancelar suscripción"
       },
       "designInfo": {
         "title": "Información del Diseño",
@@ -3262,7 +3451,80 @@
       "toasts": {
         "updated": "Diseño maestro de correo actualizado exitosamente",
         "error": "Error",
-        "updateError": "Error al actualizar el diseño de correo"
+        "updateError": "Error al actualizar el diseño de correo",
+        "uploaded": "Logo cargado y ajustado",
+        "uploadFailed": "No se pudo subir el logo",
+        "discarded": "Cambios descartados"
+      },
+      "loadError": "No se pudo cargar el diseño del correo"
+    },
+    "activityLogs": {
+      "title": "Registro de actividad",
+      "accessDenied": "Acceso denegado",
+      "accessDeniedDesc": "No tienes permiso para ver los registros de actividad.",
+      "searchPlaceholder": "Buscar en los registros de actividad...",
+      "search": "Buscar",
+      "filters": "Filtros",
+      "clearFilters": "Borrar filtros",
+      "timeRange": "Periodo",
+      "allEntities": "Todas las entidades",
+      "allActions": "Todas las acciones",
+      "system": "Sistema",
+      "changes_one": "{{count}} cambio",
+      "changes_other": "{{count}} cambios",
+      "errorLoading": "No se pudieron cargar los registros de actividad.",
+      "noResults": "No se encontraron registros de actividad",
+      "noResultsFiltered": "Prueba a ajustar los filtros o la búsqueda.",
+      "noResultsEmpty": "La actividad aparecerá aquí a medida que se realicen acciones.",
+      "timeRanges": {
+        "1h": "Última hora",
+        "24h": "Últimas 24 horas",
+        "7d": "Últimos 7 días",
+        "30d": "Últimos 30 días",
+        "90d": "Últimos 90 días"
+      },
+      "entities": {
+        "shop": "Tienda",
+        "user": "Usuario",
+        "contact": "Contacto",
+        "newsletter": "Boletín",
+        "campaign": "Campaña",
+        "appointment": "Cita",
+        "email": "Correo",
+        "tag": "Etiqueta",
+        "template": "Plantilla"
+      },
+      "values": {
+        "empty": "(vacío)",
+        "none": "(ninguno)",
+        "yes": "Sí",
+        "no": "No"
+      },
+      "stats": {
+        "totalEvents": "Eventos totales",
+        "topEntities": "Entidad principal",
+        "topActions": "Acción principal",
+        "busiestHour": "Hora de más actividad",
+        "noData": "Aún no hay datos",
+        "events_one": "{{amount}} evento",
+        "events_other": "{{amount}} eventos"
+      },
+      "table": {
+        "timestamp": "Hora",
+        "action": "Acción",
+        "entity": "Entidad",
+        "description": "Descripción",
+        "user": "Usuario"
+      },
+      "pagination": {
+        "label": "Páginas del registro de actividad",
+        "showing": "Mostrando",
+        "of": "de",
+        "page": "Página",
+        "range": "Mostrando {{from}}–{{to}} de {{total}}",
+        "pageOf": "Página {{page}} de {{total}}",
+        "previous": "Página anterior",
+        "next": "Página siguiente"
       }
     }
   },
@@ -4647,5 +4909,89 @@
   },
   "sidebar": {
     "dashboard": "Panel de Control"
+  },
+  "activityFeed": {
+    "unknownUser": "Usuario desconocido",
+    "viewChanges_one": "Ver {{count}} cambio",
+    "viewChanges_other": "Ver {{count}} cambios",
+    "noActivity": "Aún no hay actividad",
+    "noActivityDescription": "Las acciones realizadas en este elemento aparecerán aquí como una línea de tiempo.",
+    "errorLoading": "No se pudieron cargar los registros de actividad",
+    "loadMore": "Cargar más actividad",
+    "loading": "Cargando...",
+    "viewAllLogs": "Ver todos los registros de actividad",
+    "types": {
+      "created": "Creado",
+      "updated": "Actualizado",
+      "deleted": "Eliminado",
+      "sent": "Enviado",
+      "scheduled": "Programado",
+      "archived": "Archivado",
+      "cancelled": "Cancelado"
+    },
+    "fields": {
+      "name": "Nombre",
+      "description": "Descripción",
+      "address": "Dirección",
+      "city": "Ciudad",
+      "state": "Estado",
+      "zipCode": "Código postal",
+      "country": "País",
+      "phone": "Teléfono",
+      "email": "Correo",
+      "website": "Sitio web",
+      "operatingHours": "Horario",
+      "status": "Estado",
+      "category": "Categoría",
+      "managerId": "Responsable",
+      "tags": "Etiquetas",
+      "isActive": "Activo"
+    }
+  },
+  "reviewAndSend": {
+    "title": "Revisar y enviar",
+    "description": "Configura el flujo de aprobación y la verificación de identidad para enviar boletines.",
+    "loading": "Cargando configuración...",
+    "savedDesc": "Se actualizó la configuración de revisión y envío.",
+    "permissionDeniedDesc": "Necesitas acceso de Propietario o Administrador para gestionar la configuración de revisión y envío.",
+    "upgradeRequired": "Mejora tu plan",
+    "upgradeDescription": "Tu plan actual ({{planName}}) no incluye el flujo de aprobación. Mejora a Plus o Pro para añadir un control de calidad antes de enviar boletines.",
+    "upgradePlan": "Mejorar plan",
+    "on": "Activado",
+    "off": "Desactivado",
+    "locked": "Bloqueado",
+    "upgradeToUnlock": "Mejora tu plan para activarlo",
+    "noApproval": "Los boletines se envían sin revisión",
+    "verifyOnDetail": "Contraseña o 2FA antes de enviar",
+    "verifyOffDetail": "Sin comprobación adicional antes de enviar",
+    "eligible": "Revisores disponibles",
+    "eligibleDetail": "Propietarios, Administradores y Gerentes",
+    "plan": "Tu plan",
+    "planFree": "Solo verificación",
+    "planPaid": "Aprobación y verificación",
+    "unsaved": "Cambios sin guardar",
+    "noReviewers": "Aún no hay nadie más que pueda revisar. Invita a un compañero o asigna a alguien el rol de Gerente.",
+    "helpTitle": "Cómo funciona revisar y enviar"
+  },
+  "sendConfirmation": {
+    "verificationTitle": "Verificación de identidad",
+    "verificationDesc": "Si está activada, los usuarios deben verificar su identidad con la contraseña de su cuenta o un código 2FA antes de enviar o programar cualquier boletín.",
+    "requireVerification": "Exigir verificación de identidad",
+    "requireVerificationDesc": "Los usuarios deben confirmar con contraseña o 2FA antes de enviar",
+    "methodNote": "El método de verificación se elige automáticamente para cada usuario: si tiene 2FA activado, se le pedirá su código TOTP. Si no, se le pedirá la contraseña de su cuenta.",
+    "currentlyEnabled": "Activada actualmente",
+    "currentlyDisabled": "Desactivada actualmente",
+    "howItWorksTitle": "Cómo funciona",
+    "howItWorksDesc": "Una capa extra de seguridad que evita envíos de boletines no autorizados o accidentales.",
+    "step1Title": "Pulsa Enviar o Programar",
+    "step1Desc": "El usuario sigue el asistente de envío habitual: elige destinatarios, revisa los detalles y pulsa Enviar ahora o Programar.",
+    "step2Title": "Verifica tu identidad",
+    "step2Desc": "Aparece un cuadro de confirmación que pide la contraseña de la cuenta, o el código TOTP si el usuario tiene activada la autenticación de dos factores.",
+    "step3Title": "Boletín enviado",
+    "step3Desc": "Una vez verificado, el boletín se envía o se programa como siempre. El token de verificación es válido 5 minutos y solo se puede usar una vez.",
+    "passwordMethod": "Contraseña",
+    "passwordMethodDesc": "Se usa cuando el usuario no tiene 2FA activado. Verifica la contraseña de la cuenta.",
+    "totpMethod": "2FA (TOTP)",
+    "totpMethodDesc": "Se usa cuando el usuario tiene activada la autenticación de dos factores. Verifica un código temporal de un solo uso."
   }
 }

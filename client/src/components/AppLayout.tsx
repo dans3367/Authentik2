@@ -361,13 +361,21 @@ export function AppLayout({ children }: AppLayoutProps) {
   const routes: Record<string, TaskySection | undefined> = {
     "": "dashboard",
     "/dashboard": "dashboard",
+    "/live-activity": "dashboard",
     "/email-compose": "compose",
     "/cards": "cards",
     "/contacts": "contacts",
     "/segmentation": "segmentation",
     "/forms": "forms",
+    "/appointments": "appointments",
+    "/profile": "profile",
+    "/analytics": "analytics",
+    "/management": "management",
   };
-  const section = newsletter ? "newsletter" : routes[location.replace(/\/$/, "")];
+  // Every /shops page (list, new, details, edit and tags) uses the Tasky frame.
+  const path = location.replace(/\/$/, "");
+  const shops = path === "/shops/tags" ? "shopTags" : /^\/shops(\/|$)/.test(path) ? "shops" : undefined;
+  const section = newsletter ? "newsletter" : shops ?? routes[path];
   const pageClass = {
     dashboard: "dashboard-home",
     compose: "compose-home",
@@ -375,6 +383,12 @@ export function AppLayout({ children }: AppLayoutProps) {
     contacts: "contacts-home",
     segmentation: "segmentation-home",
     forms: "forms-home",
+    management: "management-home",
+    shops: "management-home",
+    shopTags: "management-home",
+    appointments: "appointments-home",
+    profile: "management-home",
+    analytics: "analytics-home",
     newsletter: newsletterDetail ? "nd-shell" : "nl-home",
   };
   const formEditor = location.startsWith('/forms/') && location !== '/forms/';

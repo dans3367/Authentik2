@@ -639,7 +639,9 @@ export function useFormWizard(existingForm?: ExistingFormData) {
     if (existingForm) {
       try {
         const parsedFormData = JSON.parse(existingForm.formData);
-        const parsedTheme = JSON.parse(existingForm.theme);
+        const parsedTheme = existingForm.theme?.trim().startsWith('{')
+          ? JSON.parse(existingForm.theme)
+          : { id: existingForm.theme || 'modern' };
         
         // Find the theme by ID
         const selectedTheme = defaultThemes.find(t => t.id === parsedTheme.id);

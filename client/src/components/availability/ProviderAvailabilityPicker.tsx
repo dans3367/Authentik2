@@ -20,7 +20,7 @@ export function ProviderAvailabilityPicker({ providers, value, onChange }: Provi
         <SelectTrigger className="w-full sm:w-64">
           <SelectValue placeholder={t("reminders.availability.selectProvider")} />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent className="ct-pop">
           {providers.map((p) => (
             <SelectItem key={p.id} value={p.id}>{p.name || p.email}</SelectItem>
           ))}

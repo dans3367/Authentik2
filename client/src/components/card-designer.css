@@ -263,6 +263,12 @@
   border-radius: 24px;
   box-shadow: 0 18px 35px -15px #211a4e45, 0 3px 9px #211a4e0b;
 }
+.cd-stage[data-birthday="true"] { max-width: 392px; }
+.cd-stage[data-birthday="true"] .cd-frame { padding: 16px; }
+.cd-stage[data-birthday="true"] .cd-paper { display: flex; flex-direction: column; }
+.cd-stage[data-birthday="true"] .cd-cover { order: 1; }
+.cd-stage[data-birthday="true"] .cd-copy { padding: 24px 24px 22px; }
+.cd-stage[data-birthday="true"] .cd-copy h3 { text-wrap: balance; }
 .cd-frame[data-framed="false"] { padding: 0; }
 .cd-paper {
   border-radius: 14px;

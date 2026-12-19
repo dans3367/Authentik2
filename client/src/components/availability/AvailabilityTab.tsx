@@ -60,12 +60,10 @@ export function AvailabilityTab() {
 
   const pickerValue = effectiveTarget ?? user?.id ?? "";
 
-  // Header matches the other appointment tabs; the provider picker sits where the
-  // Appointments tab puts its "New appointment" action (right side of the header).
   const header = (
     <TabHeaderCard
       title={t("reminders.availability.tabLabel")}
-      subtitle={t("reminders.availability.pageSubtitle")}
+      subtitle={t("reminders.availability.subtitle")}
       action={
         canManageOthers && providers.length > 0 ? (
           <ProviderAvailabilityPicker
@@ -80,7 +78,7 @@ export function AvailabilityTab() {
 
   if (isLoading || !draft) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="ap-availability">
         {header}
         <Skeleton className="h-64 w-full" />
       </div>
@@ -88,10 +86,10 @@ export function AvailabilityTab() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="ap-availability">
       {header}
 
-      <Card>
+      <Card className="ap-panel ap-hours">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Clock className="h-4 w-4" />
@@ -103,7 +101,7 @@ export function AvailabilityTab() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="ap-panel ap-overrides">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <CalendarClock className="h-4 w-4" />
@@ -121,7 +119,7 @@ export function AvailabilityTab() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="ap-panel ap-rules">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <SlidersHorizontal className="h-4 w-4" />
@@ -133,8 +131,8 @@ export function AvailabilityTab() {
         </CardContent>
       </Card>
 
-      <div className="flex justify-end">
-        <Button onClick={handleSave} disabled={saveAvailability.isPending}>
+      <div className="ap-save">
+        <Button className="nl-btn nl-primary" onClick={handleSave} disabled={saveAvailability.isPending}>
           <Save className="h-4 w-4 mr-2" />
           {saveAvailability.isPending ? t("reminders.availability.saving") : t("reminders.availability.save")}
         </Button>

@@ -493,7 +493,7 @@ export function AppointmentDetailsContainer({
         open={rescheduleEmailDialogOpen}
         onOpenChange={setRescheduleEmailDialogOpen}
       >
-        <AlertDialogContent>
+        <AlertDialogContent className="ap-dialog">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
               <Mail className="h-5 w-5 text-amber-500" />
@@ -536,7 +536,7 @@ export function AppointmentDetailsContainer({
         open={thankYouEmailDialogOpen}
         onOpenChange={setThankYouEmailDialogOpen}
       >
-        <AlertDialogContent>
+        <AlertDialogContent className="ap-dialog">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
               <Mail className="h-5 w-5 text-emerald-500" />

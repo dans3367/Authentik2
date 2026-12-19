@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,11 @@ import { useSetBreadcrumbs } from "@/contexts/PageTitleContext";
 import { updateProfileSchema, changePasswordSchema } from "@shared/schema";
 import type { UpdateProfileData, ChangePasswordData, SubscriptionPlan, UserSubscriptionResponse } from "@shared/schema";
 import { calculatePasswordStrength, getPasswordStrengthText, getPasswordStrengthColor } from "@/lib/authUtils";
+import { cn } from "@/lib/utils";
 import { AvatarUpload } from "@/components/AvatarUpload";
+import { AudienceHeader } from "@/components/Audience";
+import "./management-users.css";
+import "./profile.css";
 import {
   User,
   Lock,
@@ -41,7 +45,7 @@ import {
   Languages,
   LayoutDashboard
 } from "lucide-react";
-import { useLocation, Link } from "wouter";
+import { useLocation, useSearchParams, Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -80,6 +84,14 @@ const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, i
   const { t } = useLanguage();
   const { hasPermission } = usePermissions();
   const canManage = hasPermission('billing.manage_subscription');
+  const [params] = useSearchParams();
+  const selectedPlan = params.get('plan');
+  const selectedCard = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    selectedCard.current?.focus({ preventScroll: true });
+    selectedCard.current?.scrollIntoView({ block: 'center' });
+  }, [selectedPlan]);
+
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>(
     subscription?.isYearly ? 'yearly' : 'monthly'
   );
@@ -161,11 +173,22 @@ const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, i
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {plans?.map((plan) => {
             const isCurrent = plan.id === currentPlan.id;
+            const isSelected = plan.id === selectedPlan;
             const isUpgrade = parseFloat(plan.price) > parseFloat(currentPlan.price);
             const isDowngrade = parseFloat(plan.price) < parseFloat(currentPlan.price);
 
             return (
-              <Card key={plan.id} className={`relative ${plan.isPopular ? 'border-primary shadow-lg' : ''} ${isCurrent ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-300 dark:border-blue-600' : ''}`}>
+              <Card
+                key={plan.id}
+                ref={isSelected ? selectedCard : undefined}
+                tabIndex={isSelected ? -1 : undefined}
+                className={cn(
+                  'relative',
+                  isSelected && 'outline outline-2 outline-offset-4 outline-primary',
+                  plan.isPopular && 'border-primary shadow-lg',
+                  isCurrent && 'bg-blue-50 dark:bg-blue-900/20 border-blue-300 dark:border-blue-600'
+                )}
+              >
                 {plan.isPopular && (
                   <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
                     <Badge className="bg-primary text-primary-foreground px-3 py-1">
@@ -252,6 +275,29 @@ const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, i
   );
 };
 
+function ProfileCard() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 96 72"
+      strokeWidth="2.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    >
+      <g stroke="#17171d" transform="rotate(-8 46 38)">
+        <rect x="16" y="16" width="62" height="44" rx="8" fill="#b9d8ff" />
+        <rect x="16" y="16" width="62" height="11" rx="5" fill="#c7b2ff" />
+        <circle cx="34" cy="41" r="8" fill="#ffdf72" />
+        <path d="M23 56q0-7 11-7t11 7" fill="#ff98b2" />
+        <path d="M51 38h18m-18 8h12" />
+      </g>
+      <path stroke="currentColor" d="M9 10v11M3.5 15.5h11M82 7l2-6m4 13 6-3M6 58l6-3" />
+      <path stroke="#17171d" d="m84 44 3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#a8edbf" />
+    </svg>
+  );
+}
+
 export default function ProfilePage() {
   const [location, setLocation] = useLocation();
 
@@ -269,6 +315,7 @@ export default function ProfilePage() {
   const handleTabChange = (value: string) => {
     setActiveTab(value);
     const params = new URLSearchParams(window.location.search);
+    params.delete('plan');
     if (value === 'profile') {
       params.delete('tab');
     } else {
@@ -626,20 +673,11 @@ export default function ProfilePage() {
 
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-slate-900">
-      <div className="max-w-7xl mx-auto p-6 space-y-8">
-        {/* Page Header */}
-        {/* Page Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-50">
-              {t('profile.title')}
-            </h1>
-            <p className="text-gray-600 dark:text-gray-300">
-              {t('profile.subtitle')}
-            </p>
-          </div>
-        </div>
+    <div className="nl-width nl-page profile-page" lang={currentLanguage}>
+      <AudienceHeader title={t('profile.title')} illustration={<ProfileCard />}>
+        {null}
+      </AudienceHeader>
+      <div className="pf-page space-y-8">
 
         {/* Security Tips Modal */}
         <Dialog open={isSecurityTipsOpen} onOpenChange={setIsSecurityTipsOpen}>

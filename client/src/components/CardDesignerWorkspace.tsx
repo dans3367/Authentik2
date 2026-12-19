@@ -11,6 +11,7 @@ import {
   Gift,
   ImageOff,
   ImagePlus,
+  Images,
   Loader2,
   Palette,
   Pencil,
@@ -38,7 +39,7 @@ import { Switch } from "@/components/ui/switch";
 import { PromotionSelector } from "@/components/PromotionSelector";
 import RichTextEditor from "@/components/LazyRichTextEditor";
 import { CardEmailPreview } from "./CardEmailPreview";
-import { isCustomBackground, resolveCardBackground } from "@shared/cardEmail";
+import { birthdayCopy, birthdaySignature, defaultBirthdayMessage, isCustomBackground, resolveCardBackground } from "@shared/cardEmail";
 import { sanitizeHtmlForPreview } from "@/utils/sanitize-html";
 import "../pages/cards.css";
 import "./card-designer.css";
@@ -74,6 +75,9 @@ interface WorkspaceProps {
     onError: (error: boolean) => void;
     onUpload: () => void;
     onBrowse: () => void;
+    /** Optional built-in artwork, offered next to the Unsplash search. */
+    onGallery?: () => void;
+    galleryLabel?: string;
     onRemove: () => void;
     onZoomIn?: () => void;
     onZoomOut?: () => void;
@@ -235,6 +239,18 @@ function ImageControls({ image }: Pick<WorkspaceProps, "image">) {
       <Button variant="outline" disabled={image.uploading} onClick={image.onBrowse} title={t("browseUnsplash")}>
         <Search /> Unsplash
       </Button>
+      {image.onGallery && (
+        <Button
+          variant="outline"
+          size="icon"
+          disabled={image.uploading}
+          onClick={image.onGallery}
+          title={image.galleryLabel}
+          aria-label={image.galleryLabel}
+        >
+          <Images />
+        </Button>
+      )}
       {image.url && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -284,11 +300,15 @@ function CardPreview({
   birthday,
 }: WorkspaceProps) {
   const { t } = useTranslation();
-  const html = useMemo(() => sanitizeHtmlForPreview(editor.value), [editor.value]);
+  const copy = birthday
+    ? birthdayCopy(title || "Happy Birthday, {{first_name}}!", editor.value || defaultBirthdayMessage)
+    : { title, message: editor.value };
+  const html = useMemo(() => sanitizeHtmlForPreview(copy.message), [copy.message]);
   const recipientName = [editor.customerInfo?.firstName, editor.customerInfo?.lastName].filter(Boolean).join(" ") || "Alex Morgan";
+  const signOff = birthday ? birthdaySignature(signature, editor.businessName || senderName) : signature;
   const frame = background && resolveCardBackground(background.presets, background.selected);
   const greeting =
-    title ||
+    (birthday ? copy.title.replace(/\{\{first_name\}\}/gi, () => editor.customerInfo?.firstName || "Alex") : title) ||
     editor.defaultTitle ||
     (birthday ? t("cards.ui.greeting") : t("ecards.designer.greetingPrompt"));
   return (
@@ -299,18 +319,23 @@ function CardPreview({
           {t("ecards.designer.livePreview")}
         </span>
         <CardEmailPreview card={{
-          title: title || (birthday ? `Happy Birthday, ${recipientName}!` : greeting),
-          message: editor.value || (birthday ? "Wishing you a wonderful birthday!" : t("ecards.designer.messagePrompt")),
-          imageUrl: image.url,
+          birthday,
+          title: copy.title || greeting,
+          firstName: editor.customerInfo?.firstName,
+          lastName: editor.customerInfo?.lastName,
+          message: copy.message || t("ecards.designer.messagePrompt"),
+          imageUrl: image.url?.startsWith("/") && !image.url.startsWith("//")
+            ? window.location.origin + image.url
+            : image.url,
           backgroundGradient: background?.selected,
-          signature,
+          signature: signOff,
           recipientName,
           senderName,
           brandName: editor.businessName || senderName,
           email: "alex@example.com",
         }} />
       </div>
-      <div className="cd-stage">
+      <div className="cd-stage" data-birthday={birthday}>
         <div className="cd-frame" data-framed={!!frame} style={{ background: frame }}>
           <div className="cd-paper">
             <div className="cd-cover">
@@ -349,7 +374,7 @@ function CardPreview({
               ) : (
                 <p className="cd-placeholder">{t("ecards.designer.messagePrompt")}</p>
               )}
-              {(signature || senderName) && <div className="cd-signature">{signature || senderName}</div>}
+              {(signOff || senderName) && <div className="cd-signature">{signOff || senderName}</div>}
             </div>
           </div>
         </div>

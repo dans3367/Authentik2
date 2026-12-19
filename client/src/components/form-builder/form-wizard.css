@@ -343,6 +343,8 @@
 }
 .fw-styles .fw-sample :is(.tf-professional, .tf-elegant) { --tf-radius: 8px; --tf-corner: 4px; }
 .fw-styles .fw-sample .tf-header { margin-bottom: 14px; }
+.fw-styles .fw-sample:has(.tf-header-photo) { height: auto; min-height: 338px; }
+.fw-styles .fw-sample .tf-header-photo { margin-bottom: 12px; }
 .fw-styles .fw-sample .tf-modern .tf-header::before { height: 52px; margin-bottom: 12px; }
 .fw-styles .fw-sample .tf-playful .tf-header::before { min-height: 52px; margin-bottom: 10px; }
 .fw-styles .fw-sample .tf-professional .tf-header { padding-block: 32px; }

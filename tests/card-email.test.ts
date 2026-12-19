@@ -1,18 +1,56 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { R2_CONFIG, r2Client } from "../server/config/r2";
 import { cardEmailText, renderCardEmail, BACKGROUND_PRESETS } from "../shared/cardEmail";
-import { renderBirthdayTemplate } from "../server/utils/birthdayCardEmail";
+import { birthdayRecipient, prepareBirthdayTheme, renderBirthdayTemplate } from "../server/utils/birthdayCardEmail";
+import { birthdayCardSubject, replaceEmailPlaceholders } from "../server/utils/emailPlaceholders";
 
-test("birthday themes render a fluid document with a fixed Outlook wrapper and real JPG cover", () => {
+test("birthday subjects use the first name alone or a clean greeting without a name", () => {
+  assert.equal(birthdayCardSubject("  Jules  "), "Happy Birthday, Jules!");
+  assert.equal(birthdayCardSubject("María José"), "Happy Birthday, María José!");
+  for (const missing of [null, undefined, "", "  ", "jules@example.org"]) {
+    assert.equal(birthdayCardSubject(missing), "Happy Birthday!");
+  }
+  const contact = { lastName: "Jones", email: "jules@example.org" };
+  assert.equal(replaceEmailPlaceholders("Happy Birthday, {{first_name}}!", contact), "Happy Birthday!");
+});
+
+test("birthday themes render a fluid document with a fixed Outlook wrapper and real JPG cover", async (t) => {
+  const original = { ...R2_CONFIG };
+  t.after(() => { Object.assign(R2_CONFIG, original); });
+  Object.assign(R2_CONFIG, { publicUrl: "https://images.example.org", isConfigured: true });
+  t.mock.method(r2Client, "send", async () => ({}));
   for (const theme of ["default", "confetti", "balloons"]) {
-    const html = renderBirthdayTemplate(theme, { recipientName: "Jules" });
+    const customThemeData = await prepareBirthdayTheme("acme", theme, {});
+    const html = renderBirthdayTemplate(theme, { recipientName: "Jules", brandName: "Acme", customThemeData });
     assert.match(html, /name="viewport" content="width=device-width/);
-    assert.match(html, /\[if mso\]><table[^>]*width="600"/);
-    assert.match(html, /width:100%;max-width:600px;table-layout:fixed/);
-    assert.match(html, /<img src="https:\/\/images.unsplash.com\/[^"]+fm=jpg[^"]*" width="600"/);
+    assert.match(html, /\[if mso\]><table[^>]*width="392"/);
+    assert.match(html, /width:100%;max-width:392px;table-layout:fixed/);
+    assert.match(html, /class="frame"[^>]*padding:16px/);
+    assert.match(html, /width:100%;max-width:360px;table-layout:fixed/);
+    assert.match(html, /<td[^>]*padding:0;[^>]*>\s*<img/);
+    assert.ok(html.includes(`src="https://images.example.org/birthday-covers/v1/${theme === "default" ? "cake" : theme}.jpg" width="360"`));
+    assert.doesNotMatch(html, /unsplash|picsum/);
+    assert.match(html, /<h1[^>]*>Happy Birthday, Jules![\s\S]*We hope[\s\S]*Acme[\s\S]*<img/);
+    assert.match(html, /<img[^>]*width:100%;max-width:360px;height:auto/);
     assert.doesNotMatch(html, /background-image:\s*url|display:\s*(grid|flex)|<script|<iframe/);
     assert.match(html, /Happy Birthday, Jules!/);
   }
+});
+
+test("narrow birthday cards keep long greetings and offers inside the frame without a cover", () => {
+  const html = renderBirthdayTemplate("custom", {
+    recipientName: "Alexandra",
+    promotionTitle: "A birthday treat",
+    promotionContent: "Enjoy 20% off your next visit.",
+    senderName: "Oak & Bloom",
+    unsubscribeToken: "test",
+  });
+  assert.doesNotMatch(html, /<img|height="100%"/);
+  assert.match(html, /@media only screen and \(max-width:392px\)[\s\S]*?\.frame \{padding:10px!important/);
+  assert.match(html, /<h1[^>]*overflow-wrap:anywhere;[^>]*>Happy Birthday, Alexandra!<\/h1>/);
+  assert.match(html, /A birthday treat[\s\S]*Enjoy 20%[\s\S]*Oak &amp; Bloom[\s\S]*Manage preferences/);
+  assert.equal(html.match(/<table\b/g)?.length, html.match(/<\/table>/g)?.length);
 });
 
 test("theme data and the designer use the same email markup, including edited text and cover", () => {
@@ -29,7 +67,7 @@ test("theme data and the designer use the same email markup, including edited te
     ["confetti", JSON.stringify({ themes: { confetti: card } })],
   ] as const) {
     const html = renderBirthdayTemplate(id, { ...context, customThemeData: value, message: "Old draft" });
-    assert.equal(html, renderCardEmail({ ...context, ...card }));
+    assert.equal(html, renderCardEmail({ ...context, ...card, birthday: true }));
     assert.match(html, /bgcolor="#ff9cB7"/);
     assert.match(html, /cover.jpg\?a=1&amp;b=2/);
     assert.match(html, /text-align: right/);
@@ -91,4 +129,40 @@ test("removing the cover on a preset does not bring the stock image back at send
   });
   assert.doesNotMatch(html, /<img|images.unsplash.com/);
   assert.match(html, /Enjoy your day!/);
+});
+
+
+test("custom-address tests resolve one contact name for both subject and rich text", () => {
+  const recipient = birthdayRecipient({ email: "username@example.org" }, { firstName: " María José ", lastName: "Rios" });
+  const html = renderBirthdayTemplate("custom", {
+    ...recipient,
+    email: "username@example.org",
+    brandName: "Helados Del Sur",
+    senderName: "Old sender",
+    customThemeData: {
+      title: "Happy Birthday!",
+      signature: "Awesome Corporation",
+      message: "<p>Happy Birthday, <span>{{first_name}}</span>. Enjoy your day!</p>",
+    },
+  });
+  assert.ok(html.includes(birthdayCardSubject(recipient.firstName)));
+  assert.match(html, /<h1[^>]*>Happy Birthday, María José!<\/h1>/);
+  assert.match(html, /<p>Enjoy your day!<\/p>/);
+  assert.equal(cardEmailText(html).match(/Happy Birthday/g)?.length, 1);
+  assert.match(html, /Helados Del Sur/);
+  assert.doesNotMatch(html, /username|Awesome Corporation|Old sender/);
+  assert.equal(birthdayRecipient({ firstName: "Alex" }, { firstName: "Jules" }).firstName, "Alex");
+});
+
+test("missing first names never substitute a username or a surname", () => {
+  for (const firstName of [null, "  ", "username@example.org"]) {
+    const recipient = birthdayRecipient({ firstName, lastName: "Jones" });
+    const html = renderBirthdayTemplate("custom", {
+      ...recipient, email: "username@example.org",
+      message: "<p>Happy Birthday, <span>{{first_name}}</span>. Enjoy your day!</p>",
+    });
+    assert.match(html, /<h1[^>]*>Happy Birthday!<\/h1>/);
+    assert.match(html, /<p>Enjoy your day!<\/p>/);
+    assert.doesNotMatch(html, /username|Jones|Birthday,/);
+  }
 });

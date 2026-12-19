@@ -8,7 +8,6 @@
 import { db } from '../db';
 import { activityLogs } from '@shared/schema';
 import type { Request } from 'express';
-import { logActivityToClickHouse } from './clickhouseActivityLogger';
 
 export interface LogActivityParams {
     tenantId: string;
@@ -57,9 +56,6 @@ export async function logActivity(params: LogActivityParams): Promise<void> {
             ipAddress,
             userAgent,
         });
-
-        // Dual-write to ClickHouse (fire-and-forget, never blocks)
-        logActivityToClickHouse(params).catch(() => { });
     } catch (error) {
         // Log error but don't throw - activity logging should never break main flows
         console.error('[ActivityLogger] Failed to log activity:', error);

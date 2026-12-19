@@ -1,3 +1,7 @@
+import { birthdayCardSender } from '@shared/customerEmailSender';
+import { getCustomerEmailBusiness } from '../../utils/emailBranding';
+import { birthdayRecipient, prepareBirthdayTheme } from '../../utils/birthdayCardEmail';
+import { birthdayCardSubject } from '../../utils/emailPlaceholders';
 import { cardEmailText } from '@shared/cardEmail';
 import { Router } from 'express';
 import { db } from '../../db';
@@ -682,15 +686,17 @@ birthdayRoutes.post("/birthday-invitation/:contactId", authenticateToken, requir
 
     const emailTrackingId = crypto.randomUUID ? crypto.randomUUID() : require("crypto").randomUUID();
     const recipientName = `${contact.firstName || ''} ${contact.lastName || ''}`.trim() || contact.email;
-    const subject = `🎂 Help us celebrate your special day!`;
+    const subject = 'Help us celebrate your special day!';
+    const business = await getCustomerEmailBusiness(tenant.id);
+    const sender = birthdayCardSender(business.name);
 
     await db.insert(emailSends).values({
       id: emailTrackingId,
       tenantId: req.user.tenantId,
       recipientEmail: contact.email,
       recipientName,
-      senderEmail: 'admin@zendwise.com',
-      senderName: tenant.name,
+      senderEmail: sender.email,
+      senderName: sender.name,
       subject,
       emailType: 'invitation',
       provider: 'resend',
@@ -710,9 +716,9 @@ birthdayRoutes.post("/birthday-invitation/:contactId", authenticateToken, requir
       contactEmail: contact.email,
       contactFirstName: contact.firstName,
       contactLastName: contact.lastName,
-      tenantName: tenant.name,
+      tenantName: business.name,
       profileUpdateUrl,
-      fromEmail: 'admin@zendwise.com',
+      fromEmail: sender.from,
     });
 
     if (result.success) {
@@ -724,7 +730,8 @@ birthdayRoutes.post("/birthday-invitation/:contactId", authenticateToken, requir
           activityData: JSON.stringify({
             runId: result.runId,
             recipientName: `${contact.firstName || ''} ${contact.lastName || ''}`.trim() || null,
-            senderEmail: 'admin@zendwise.com',
+            senderEmail: sender.email,
+            senderName: sender.name,
             source: 'manual_birthday_invitation',
           }),
           occurredAt: new Date(),
@@ -886,29 +893,28 @@ birthdayRoutes.get("/profile-form", async (req: any, res) => {
 // Internal birthday invitation endpoint for server-node (no auth required)
 birthdayRoutes.post("/internal/birthday-invitation", async (req: any, res) => {
   try {
-    const {
-      contactId,
-      contactEmail,
-      contactFirstName,
-      contactLastName,
-      tenantName,
-      htmlContent,
-      fromEmail
-    } = req.body;
+    const { contactId, contactEmail, htmlContent } = req.body;
 
     if (!contactId || !contactEmail || !htmlContent) {
       return res.status(400).json({ message: 'contactId, contactEmail, and htmlContent are required' });
     }
+
+    const contact = await db.query.emailContacts.findFirst({
+      where: and(eq(emailContacts.id, contactId), eq(emailContacts.email, contactEmail)),
+      columns: { tenantId: true },
+    });
+    if (!contact) return res.status(404).json({ message: 'Contact not found' });
+    const business = await getCustomerEmailBusiness(contact.tenantId);
 
     // Send the email using the email service
     const { enhancedEmailService } = await import('../../emailService');
 
     const result = await enhancedEmailService.sendCustomEmail(
       contactEmail,
-      '🎂 Help us celebrate your special day!',
+      'Help us celebrate your special day!',
       htmlContent,
       {
-        from: fromEmail || 'admin@zendwise.com',
+        from: birthdayCardSender(business.name).from,
         metadata: {
           type: 'birthday_invitation',
           contactId: contactId,
@@ -1074,15 +1080,9 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
     }
 
     // Fetch company information for branding
-    const company = await db.query.companies.findFirst({
-      where: and(
-        eq(companies.tenantId, tenantId),
-        eq(companies.isActive, true)
-      ),
-    });
-
-    const companyName = company?.name || settings.senderName || 'Your Company';
-    const resolvedSenderName = settings.senderName || companyName || 'Your Team';
+    const company = await getCustomerEmailBusiness(tenantId);
+    const companyName = company.name;
+    const cardSender = birthdayCardSender(companyName, settings.splitPromotionalEmail ? null : settings.promotion?.content);
 
     // Fetch the selected contacts
     const contacts = await db.query.emailContacts.findMany({
@@ -1104,6 +1104,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
     // Import email service
     const { enhancedEmailService } = await import('../../emailService');
 
+    const emailTheme = await prepareBirthdayTheme(tenantId, settings.emailTemplate || 'default', settings.customThemeData);
     const skippedOptOut: string[] = [];
     const skippedSuppressed: string[] = [];
     for (const contact of contacts) {
@@ -1131,9 +1132,9 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
         }
 
         // Prepare recipient name (needed for both split and combined flows)
-        const recipientName = contact.firstName || contact.lastName
-          ? `${contact.firstName || ''} ${contact.lastName || ''}`.trim()
-          : contact.email.split('@')[0];
+        const recipient = birthdayRecipient(contact);
+        const { recipientName } = recipient;
+        const birthdaySubject = birthdayCardSubject(recipient.firstName);
 
         // Generate or reuse unsubscribe token (needed for both split and combined flows)
         let unsubscribeToken: string | undefined;
@@ -1173,14 +1174,14 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
 
           // Send birthday card WITHOUT promotion
           const htmlBirthday = renderBirthdayTemplate(settings.emailTemplate || "default", {
-            recipientName,
-            message: settings.customMessage || 'Wishing you a wonderful birthday!',
+            ...recipient,
+            message: settings.customMessage || undefined,
             brandName: companyName,
             email: contact.email,
-            phone: company?.phone ?? undefined,
-            address: company?.address ?? undefined,
-            customThemeData: settings.customThemeData,
-            senderName: resolvedSenderName,
+            phone: company.phone ?? undefined,
+            address: company.address ?? undefined,
+            customThemeData: emailTheme,
+            senderName: companyName,
             // NO promotion fields - these are intentionally omitted
             unsubscribeToken,
           });
@@ -1192,11 +1193,11 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
 
           const birthdayResult = await enhancedEmailService.sendCustomEmail(
             contact.email,
-            `🎉 Happy Birthday ${recipientName}!`,
+            birthdaySubject,
             htmlBirthday,
             {
               text: cardEmailText(htmlBirthday),
-              from: 'admin@zendwise.com',
+              from: cardSender.from,
               headers: bdayUnsubUrl ? {
                 'List-Unsubscribe': `<${bdayUnsubUrl}>`,
                 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
@@ -1220,7 +1221,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
               tenantId: tenantId,
               contactId: contact.id,
               activityType: 'sent',
-              activityData: JSON.stringify({ type: 'birthday-card', manual: true, split: true, subject: `🎉 Happy Birthday ${recipientName}!`, recipient: contact.email, from: 'admin@zendwise.com' }),
+              activityData: JSON.stringify({ type: 'birthday-card', manual: true, split: true, subject: birthdaySubject, recipient: contact.email, from: cardSender.from }),
               occurredAt: new Date(),
             });
             console.log(`📝 [SPLIT FLOW] Logged birthday card activity for ${contact.email}`);
@@ -1236,9 +1237,9 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
               tenantId: tenantId,
               recipientEmail: contact.email,
               recipientName: recipientName,
-              senderEmail: 'admin@zendwise.com',
-              senderName: resolvedSenderName,
-              subject: `🎉 Happy Birthday ${recipientName}!`,
+              senderEmail: cardSender.email,
+              senderName: cardSender.name,
+              subject: birthdaySubject,
               emailType: 'birthday_card',
               provider: 'resend',
               providerMessageId: typeof birthdayResult === 'string' ? birthdayResult : birthdayResult?.messageId,
@@ -1296,7 +1297,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
               contactId: contact.id,
               recipientEmail: contact.email,
               recipientName,
-              senderName: resolvedSenderName,
+              senderName: cardSender.name,
               promoSubject,
               htmlPromo,
               unsubscribeToken,
@@ -1336,14 +1337,14 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
 
         // Render birthday template
         const htmlContent = renderBirthdayTemplate(settings.emailTemplate || "default", {
-          recipientName,
-          message: settings.customMessage || 'Wishing you a wonderful birthday!',
+          ...recipient,
+          message: settings.customMessage || undefined,
           brandName: companyName,
           email: contact.email,
-          phone: company?.phone ?? undefined,
-          address: company?.address ?? undefined,
-          customThemeData: settings.customThemeData,
-          senderName: resolvedSenderName,
+          phone: company.phone ?? undefined,
+          address: company.address ?? undefined,
+          customThemeData: emailTheme,
+          senderName: companyName,
           promotionContent: settings.promotion?.content,
           promotionTitle: settings.promotion?.title,
           promotionDescription: settings.promotion?.description || undefined,
@@ -1358,11 +1359,11 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
         // Send the birthday email
         const result = await enhancedEmailService.sendCustomEmail(
           contact.email,
-          `🎉 Happy Birthday ${recipientName}!`,
+          birthdaySubject,
           htmlContent,
           {
             text: cardEmailText(htmlContent),
-            from: 'admin@zendwise.com',
+            from: cardSender.from,
             headers: combinedUnsubUrl ? {
               'List-Unsubscribe': `<${combinedUnsubUrl}>`,
               'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
@@ -1387,7 +1388,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
               tenantId: tenantId,
               contactId: contact.id,
               activityType: 'sent',
-              activityData: JSON.stringify({ type: 'birthday-card', manual: true, queued: true, subject: `🎉 Happy Birthday ${recipientName}!`, recipient: contact.email, from: 'admin@zendwise.com' }),
+              activityData: JSON.stringify({ type: 'birthday-card', manual: true, queued: true, subject: birthdaySubject, recipient: contact.email, from: cardSender.from }),
               occurredAt: new Date(),
             });
             console.log(`📝 [ManualBirthdayCard] Logged queued birthday card activity for ${contact.email}`);
@@ -1403,9 +1404,9 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
               tenantId: tenantId,
               recipientEmail: contact.email,
               recipientName: recipientName,
-              senderEmail: 'admin@zendwise.com',
-              senderName: resolvedSenderName,
-              subject: `🎉 Happy Birthday ${recipientName}!`,
+              senderEmail: cardSender.email,
+              senderName: cardSender.name,
+              subject: birthdaySubject,
               emailType: 'birthday_card',
               provider: 'resend',
               providerMessageId: typeof result === 'string' ? result : (result as any).messageId,
@@ -1448,7 +1449,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
               tenantId: tenantId,
               contactId: contact.id,
               activityType: 'sent',
-              activityData: JSON.stringify({ type: 'birthday-card', manual: true, subject: `🎉 Happy Birthday ${recipientName}!`, recipient: contact.email, from: 'admin@zendwise.com' }),
+              activityData: JSON.stringify({ type: 'birthday-card', manual: true, subject: birthdaySubject, recipient: contact.email, from: cardSender.from }),
               occurredAt: new Date(),
             });
             console.log(`📝 [ManualBirthdayCard] Logged birthday card activity for ${contact.email}`);
@@ -1464,9 +1465,9 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
               tenantId: tenantId,
               recipientEmail: contact.email,
               recipientName: recipientName,
-              senderEmail: 'admin@zendwise.com',
-              senderName: resolvedSenderName,
-              subject: `🎉 Happy Birthday ${recipientName}!`,
+              senderEmail: cardSender.email,
+              senderName: cardSender.name,
+              subject: birthdaySubject,
               emailType: 'birthday_card',
               provider: 'resend',
               providerMessageId: result.messageId,

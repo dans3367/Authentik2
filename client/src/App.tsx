@@ -9,8 +9,9 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
 import { AppLayout } from "@/components/AppLayout";
+import { AppErrorPage } from "@/components/AppErrorPage";
 import { setGlobalNavigate } from "@/lib/authErrorHandler";
-import { lazy, Suspense, useEffect, useState, Component, ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, Component, ReactNode, type ErrorInfo } from "react";
 import { useAuthErrorHandler, setGlobalAuthErrorHandler } from "@/hooks/useAuthErrorHandler";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import {
@@ -28,6 +29,7 @@ import { FullPageSkeleton, ContentSkeleton } from "@/components/PageSkeletons";
 // Lazy load components for code splitting
 const AuthPage = lazy(() => import("@/pages/auth"));
 const Dashboard = lazy(() => import("@/pages/dashboard"));
+const LiveActivity = lazy(() => import("@/pages/live-activity"));
 const NewsletterPage = lazy(() => import("@/pages/newsletter"));
 const NewsletterCreatePage = lazy(() => import("@/pages/newsletter/create"));
 const NewsletterViewPage = lazy(() => import("@/pages/newsletter/view"));
@@ -42,7 +44,7 @@ const ShopsPage = lazy(() => import("@/pages/shops"));
 const NewShopPage = lazy(() => import("@/pages/shops/new"));
 const ShopDetailsPage = lazy(() => import("@/pages/shops/$id"));
 const EditShopPage = lazy(() => import("@/pages/shops/$id.edit"));
-const ShopTagsPage = lazy(() => import("@/pages/management-tags"));
+const ShopTagsPage = lazy(() => import("@/pages/shop-tags"));
 const FormsPage = lazy(() => import("@/pages/forms"));
 const FormsAddPage = lazy(() => import("@/pages/forms/add"));
 const FormsEditPage = lazy(() => import("@/pages/forms/edit"));
@@ -120,47 +122,19 @@ const PageLoader = FullPageSkeleton;
 const ContentLoader = ContentSkeleton;
 
 // Error Boundary to catch React errors
-class ErrorBoundary extends Component<
-  { children: ReactNode },
-  { hasError: boolean; error?: Error; errorInfo?: any }
-> {
-  constructor(props: { children: ReactNode }) {
-    super(props);
-    this.state = { hasError: false };
+class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
   }
 
-  static getDerivedStateFromError(error: Error) {
-    return { hasError: true, error };
-  }
-
-  componentDidCatch(error: Error, errorInfo: any) {
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('React Error Boundary caught an error:', error, errorInfo);
-    this.setState({ error, errorInfo });
   }
 
   render() {
-    if (this.state.hasError) {
-      return (
-        <div className="min-h-screen flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-red-50 border border-red-200 rounded-lg p-6">
-            <h2 className="text-lg font-semibold text-red-800 mb-4">
-              Something went wrong
-            </h2>
-            <p className="text-red-700 mb-4">
-              A React error occurred. Please check the console for details.
-            </p>
-            <button
-              onClick={() => window.location.reload()}
-              className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
-            >
-              Reload Page
-            </button>
-          </div>
-        </div>
-      );
-    }
-
-    return this.props.children;
+    return this.state.hasError ? <AppErrorPage /> : this.props.children;
   }
 }
 
@@ -433,6 +407,7 @@ function Router() {
                 <Switch>
                   <Route path="/" component={Dashboard} />
                   <Route path="/dashboard" component={Dashboard} />
+                  <Route path="/live-activity" component={LiveActivity} />
                   <Route path="/newsletter" component={NewsletterPage} />
                   <Route path="/newsletters" component={NewsletterPage} />
                   <Route path="/newsletters/:id" component={NewsletterViewPage} />

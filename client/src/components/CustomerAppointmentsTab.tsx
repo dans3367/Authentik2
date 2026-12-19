@@ -1,3 +1,4 @@
+import "./appointments/appointment-dialogs.css";
 import { useState, useEffect } from "react";
 import { isPast } from "date-fns";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -594,7 +595,7 @@ export default function CustomerAppointmentsTab({
             setCreateDialogOpen(open);
             if (!open) resetForm();
         }}>
-            <DialogContent className="max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+            <DialogContent className="ap-dialog max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
                 {dialogStep === "form" ? (
                     <>
                         <DialogHeader>
@@ -633,7 +634,7 @@ export default function CustomerAppointmentsTab({
                                     <SelectTrigger className="focus-visible:ring-0 focus:ring-0">
                                         <SelectValue placeholder="Select a provider (optional)" />
                                     </SelectTrigger>
-                                    <SelectContent>
+                                    <SelectContent className="ct-pop">
                                         <SelectItem value={PROVIDER_UNASSIGNED}>Unassigned</SelectItem>
                                         {providers.map((p) => {
                                             const label = p.name || p.email || p.id;
@@ -662,7 +663,7 @@ export default function CustomerAppointmentsTab({
                                 <Label className={formErrors.date ? "text-red-500" : ""}>
                                     Date & Time <span className="text-red-500">*</span>
                                 </Label>
-                                <div className="grid grid-cols-2 gap-2">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <Input
                                         type="date"
                                         value={newAppointment.appointmentDate}
@@ -775,7 +776,7 @@ export default function CustomerAppointmentsTab({
                                     <SelectTrigger>
                                         <SelectValue />
                                     </SelectTrigger>
-                                    <SelectContent>
+                                    <SelectContent className="ct-pop">
                                         <SelectItem value="email">Email</SelectItem>
                                         <SelectItem value="sms" disabled>SMS (coming soon)</SelectItem>
                                         <SelectItem value="push" disabled>Push (coming soon)</SelectItem>
@@ -794,7 +795,7 @@ export default function CustomerAppointmentsTab({
                                     <SelectTrigger>
                                         <SelectValue />
                                     </SelectTrigger>
-                                    <SelectContent>
+                                    <SelectContent className="ct-pop">
                                         <SelectItem value="now">Send Now</SelectItem>
                                         <SelectItem value="5m">5 minutes before</SelectItem>
                                         <SelectItem value="30m">30 minutes before</SelectItem>
@@ -837,7 +838,7 @@ export default function CustomerAppointmentsTab({
                                     <SelectTrigger>
                                         <SelectValue placeholder="Select timezone" />
                                     </SelectTrigger>
-                                    <SelectContent className="max-h-[300px]">
+                                    <SelectContent className="ct-pop max-h-[300px]">
                                         {TIMEZONE_OPTIONS.map(tz => (
                                             <SelectItem key={tz.value} value={tz.value}>{tz.label}</SelectItem>
                                         ))}
@@ -934,11 +935,11 @@ export default function CustomerAppointmentsTab({
 
     return (
         <>
-            <div className="space-y-4">
+            <div className="ap-contact space-y-4">
                 {/* Upcoming Appointments */}
                 <Card>
                     <CardHeader className="pb-3">
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap gap-2 items-center justify-between">
                             <CardTitle className="flex items-center gap-2 text-base">
                                 <CalendarClock className="w-4 h-4 text-blue-500" />
                                 Upcoming Appointments
@@ -1043,11 +1044,11 @@ export default function CustomerAppointmentsTab({
 
             {/* Appointment Details Panel */}
             <Sheet open={detailsPanelOpen} onOpenChange={setDetailsPanelOpen}>
-                <SheetContent className="w-full sm:max-w-md flex flex-col overflow-hidden p-0">
+                <SheetContent className="ap-sheet flex flex-col overflow-hidden p-0">
                     {selectedAppointment && (
                         <>
                             <div className="flex-1 overflow-y-auto p-6">
-                                <SheetHeader>
+                                <SheetHeader className="ap-sheet-heading">
                                     <SheetTitle className="flex items-center gap-2">
                                         <Calendar className="h-5 w-5" />
                                         Appointment Details
@@ -1203,7 +1204,7 @@ export default function CustomerAppointmentsTab({
                                             <SelectTrigger className="w-full">
                                                 <SelectValue />
                                             </SelectTrigger>
-                                            <SelectContent>
+                                            <SelectContent className="ct-pop">
                                                 {!isPast(new Date(selectedAppointment.appointmentDate)) && (
                                                     <>
                                                         <SelectItem value="scheduled">Scheduled</SelectItem>
@@ -1236,7 +1237,7 @@ export default function CustomerAppointmentsTab({
 
             {/* Reschedule Email Confirmation Dialog */}
             <AlertDialog open={rescheduleEmailDialogOpen} onOpenChange={setRescheduleEmailDialogOpen}>
-                <AlertDialogContent>
+                <AlertDialogContent className="ap-dialog">
                     <AlertDialogHeader>
                         <AlertDialogTitle className="flex items-center gap-2">
                             <Mail className="h-5 w-5 text-amber-500" />

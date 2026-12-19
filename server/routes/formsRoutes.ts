@@ -13,6 +13,10 @@ import { z } from 'zod';
 import rateLimit from 'express-rate-limit';
 import { verifyTurnstileToken } from '../utils/turnstile';
 import { getDefaultShopId, resolveShopId } from '../utils/defaultShop';
+import { parseHeaderFrame } from '@shared/form-themes';
+import { FormHeaderError, formHeaderKey, planFormHeader, prepareFormHeader } from '../lib/formHeader';
+import { deleteFromR2 } from '../config/r2';
+import { searchUnsplashPhotos } from './unsplashSearch';
 
 export const formsRoutes = Router();
 
@@ -326,6 +330,7 @@ function sanitizeFormData(formData: unknown): string | null {
 
 function sanitizeTheme(theme: unknown): string | null {
   if (!theme) return null;
+  if (theme === 'modern') return JSON.stringify({ id: theme });
   try {
     const parsed = typeof theme === 'string' ? JSON.parse(theme) : theme;
     if (typeof parsed !== 'object' || parsed === null) return null;
@@ -334,6 +339,7 @@ function sanitizeTheme(theme: unknown): string | null {
     if (typeof parsed.id === 'string') safe.id = sanitizeString(parsed.id) ?? '';
     if (typeof parsed.name === 'string') safe.name = sanitizeString(parsed.name) ?? '';
     if (parsed.customColors !== undefined) safe.customColors = parsed.customColors;
+    if (safe.id === 'modern') safe.headerFrame = parseHeaderFrame(parsed.headerFrame);
     return JSON.stringify(safe);
   } catch {
     return null;
@@ -398,6 +404,9 @@ formsRoutes.get("/", authenticateToken, requireTenant, requirePermission('forms.
   }
 });
 
+formsRoutes.get('/unsplash/search', authenticateToken, requireTenant,
+  requirePermission(['forms.create', 'forms.edit']), searchUnsplashPhotos);
+
 // Get specific form
 formsRoutes.get("/:id", authenticateToken, requireTenant, requirePermission('forms.view'), validateUuidParam, async (req: any, res) => {
   try {
@@ -433,7 +442,7 @@ formsRoutes.post("/", authenticateToken, requireTenant, requirePermission('forms
     const sanitizedTitle = sanitizeString(title) ?? title.trim();
     const sanitizedDescription = description ? sanitizeString(description) : null;
     const sanitizedFormData = sanitizeFormData(formData);
-    const sanitizedTheme = sanitizeTheme(theme);
+    const sanitizedTheme = sanitizeTheme(theme) ?? JSON.stringify({ id: 'modern' });
 
     if (!sanitizedFormData) {
       return res.status(400).json({ message: 'Invalid formData: must be valid JSON' });
@@ -442,20 +451,40 @@ formsRoutes.post("/", authenticateToken, requireTenant, requirePermission('forms
     // Resolve shopId from body, header or tenant default
     const formShopId = await resolveShopId(bodyShopId || req.shopId, req.user.tenantId);
 
-    const newForm = await db.insert(forms).values({
+    const image = await prepareFormHeader(req.body.headerImage, sanitizedTheme);
+    const id = crypto.randomUUID();
+    const header = planFormHeader(req.user.tenantId, id, null, sanitizedTheme, image);
+    const values = {
+      id,
       title: sanitizedTitle,
       description: sanitizedDescription,
       category: safeCategory,
       formData: sanitizedFormData,
-      theme: sanitizedTheme || 'modern',
+      theme: header.theme,
       tenantId: req.user.tenantId,
       shopId: formShopId,
       userId: req.user.id,
       isActive: true,
-    }).returning();
+    };
 
-    res.status(201).json(newForm[0]);
+    let uploaded = false;
+    const newForm = await db.transaction(async tx => {
+      const [created] = await tx.insert(forms).values(values).returning();
+      await header.apply();
+      uploaded = !!image;
+      return created;
+    }).catch(async error => {
+      // A failed commit after the upload must not leave an abandoned header.
+      if (uploaded) {
+        await deleteFromR2(formHeaderKey(req.user.tenantId, id))
+          .catch(err => console.error('Form header cleanup failed:', err));
+      }
+      throw error;
+    });
+
+    res.status(201).json(newForm);
   } catch (error) {
+    if (error instanceof FormHeaderError) return res.status(error.status).json({ message: error.message });
     console.error('Create form error:', error);
     res.status(500).json({ message: 'Failed to create form' });
   }
@@ -497,6 +526,9 @@ formsRoutes.put("/:id", authenticateToken, requireTenant, requirePermission('for
 
     if (theme !== undefined) {
       updateData.theme = sanitizeTheme(theme);
+      if (theme != null && !updateData.theme) {
+        return res.status(400).json({ message: 'Invalid form style.' });
+      }
     }
 
     if (published !== undefined) {
@@ -507,18 +539,32 @@ formsRoutes.put("/:id", authenticateToken, requireTenant, requirePermission('for
       updateData.category = ALLOWED_CATEGORIES.includes(category) ? category : undefined;
     }
 
-    // Include tenantId in WHERE to prevent TOCTOU cross-tenant update
-    const updatedForm = await db.update(forms)
-      .set(updateData)
-      .where(sql`${forms.id} = ${id} AND ${forms.tenantId} = ${req.user.tenantId}`)
-      .returning();
-
-    if (updatedForm.length === 0) {
-      return res.status(404).json({ message: 'Form not found' });
+    const where = sql`${forms.id} = ${id} AND ${forms.tenantId} = ${req.user.tenantId}`;
+    if (req.body.headerImage !== undefined && theme === undefined) {
+      return res.status(400).json({ message: 'A form style is required to change the header.' });
     }
+    if (req.body.headerImage != null) {
+      // Check ownership before downloading from Unsplash or decoding a photo.
+      const [owned] = await db.select({ id: forms.id }).from(forms).where(where);
+      if (!owned) return res.status(404).json({ message: 'Form not found' });
+    }
+    const image = await prepareFormHeader(req.body.headerImage, updateData.theme);
+    const updatedForm = await db.transaction(async tx => {
+      // Serialize competing saves and deletes for the same R2 key.
+      const [current] = await tx.select({ theme: forms.theme }).from(forms).where(where).for('update');
+      if (!current) return;
+      const header = theme === undefined ? undefined
+        : planFormHeader(req.user.tenantId, id, current.theme, updateData.theme, image);
+      if (header) updateData.theme = header.theme;
+      const [updated] = await tx.update(forms).set(updateData).where(where).returning();
+      await header?.apply();
+      return updated;
+    });
 
-    res.json(updatedForm[0]);
+    if (!updatedForm) return res.status(404).json({ message: 'Form not found' });
+    res.json(updatedForm);
   } catch (error) {
+    if (error instanceof FormHeaderError) return res.status(error.status).json({ message: error.message });
     console.error('Update form error:', error);
     res.status(500).json({ message: 'Failed to update form' });
   }
@@ -529,12 +575,15 @@ formsRoutes.delete("/:id", authenticateToken, requireTenant, requirePermission('
   try {
     const { id } = req.params;
 
-    // Include tenantId in WHERE to prevent TOCTOU cross-tenant delete
-    const deleted = await db.delete(forms)
-      .where(sql`${forms.id} = ${id} AND ${forms.tenantId} = ${req.user.tenantId}`)
-      .returning({ id: forms.id });
+    const deleted = await db.transaction(async tx => {
+      const [form] = await tx.delete(forms)
+        .where(sql`${forms.id} = ${id} AND ${forms.tenantId} = ${req.user.tenantId}`)
+        .returning({ id: forms.id, theme: forms.theme });
+      if (form) await planFormHeader(req.user.tenantId, form.id, form.theme, null, null).apply();
+      return form;
+    });
 
-    if (deleted.length === 0) {
+    if (!deleted) {
       return res.status(404).json({ message: 'Form not found' });
     }
 

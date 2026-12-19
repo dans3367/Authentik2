@@ -1,3 +1,6 @@
+import { birthdayCardSender } from '@shared/customerEmailSender';
+import { getCustomerEmailBusiness } from '../../utils/emailBranding';
+import { birthdayRecipient, prepareBirthdayTheme } from '../../utils/birthdayCardEmail';
 import { cardEmailText } from '@shared/cardEmail';
 import { Router } from 'express';
 import { db } from '../../db';
@@ -13,7 +16,7 @@ import { logActivity, computeChanges } from '../../utils/activityLogger';
 import { emailAttachmentUpload, validateAttachmentSize, validateAttachmentContent, filesToBase64Attachments, handleEmailAttachmentError } from '../../middleware/emailAttachmentUpload';
 import { fromZonedTime } from 'date-fns-tz';
 import { wrapNewsletterContent } from '../../utils/newsletterEmailWrapper';
-import { replaceEmailPlaceholders } from '../../utils/emailPlaceholders';
+import { birthdayCardSubject, replaceEmailPlaceholders } from '../../utils/emailPlaceholders';
 import { appendPromotionTermsLink } from '../../utils/promotionTerms';
 import { sanitizeEmailHtml, sanitizeFontFamily, escapeHtml, isValidHttpUrl, maskEmail, renderBirthdayTemplate, enqueuePromotionalEmailJob } from './emailUtils';
 import { resolveShopId } from '../../utils/defaultShop';
@@ -1167,12 +1170,9 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
     }
 
     // Fetch company info for branding
-    const company = await db.query.companies.findFirst({
-      where: and(eq(companies.tenantId, tenantId), eq(companies.isActive, true)),
-    });
-
-    const companyName = company?.name || settings.senderName || 'Your Company';
-    const resolvedSenderName = settings.senderName || companyName || 'Your Team';
+    const company = await getCustomerEmailBusiness(tenantId);
+    const companyName = company.name;
+    const cardSender = birthdayCardSender(companyName, settings.splitPromotionalEmail ? null : settings.promotion?.content);
 
     // Skip if contact is suppressed/bounced/unsubscribed or opted out
     if (['suppressed', 'bounced', 'unsubscribed'].includes(contact.status)) {
@@ -1184,9 +1184,9 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
       return;
     }
 
-    const recipientName = contact.firstName || contact.lastName
-      ? `${contact.firstName || ''} ${contact.lastName || ''}`.trim()
-      : contact.email.split('@')[0];
+    const recipient = birthdayRecipient(contact);
+    const { recipientName } = recipient;
+    const birthdaySubject = birthdayCardSubject(recipient.firstName);
 
     // Generate unsubscribe token
     let unsubscribeToken: string | undefined;
@@ -1204,6 +1204,7 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
 
     const { enhancedEmailService } = await import('../../emailService');
     const shouldSplitEmail = settings.splitPromotionalEmail && settings.promotion;
+    const emailTheme = await prepareBirthdayTheme(tenantId, settings.emailTemplate || 'default', settings.customThemeData);
 
     // Resolve tenant slug once for the Terms & Conditions link on promotional content
     const tenantRow = await db.query.tenants.findFirst({
@@ -1233,22 +1234,22 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
     if (shouldSplitEmail) {
       // SPLIT FLOW: birthday card without promo, then promo email after 20s delay
       const htmlBirthday = renderBirthdayTemplate(settings.emailTemplate || "default", {
-        recipientName,
-        message: settings.customMessage || 'Wishing you a wonderful birthday!',
+        ...recipient,
+        message: settings.customMessage || undefined,
         brandName: companyName,
         email: contact.email,
-        phone: company?.phone ?? undefined,
-        address: company?.address ?? undefined,
-        customThemeData: settings.customThemeData,
-        senderName: resolvedSenderName,
+        phone: company.phone ?? undefined,
+        address: company.address ?? undefined,
+        customThemeData: emailTheme,
+        senderName: companyName,
         unsubscribeToken,
       });
 
       const birthdayResult = await enhancedEmailService.sendCustomEmail(
         contact.email,
-        `🎉 Happy Birthday ${recipientName}!`,
+        birthdaySubject,
         htmlBirthday,
-        { text: cardEmailText(htmlBirthday), from: 'admin@zendwise.com', headers: emailHeaders, metadata: emailMetadata }
+        { text: cardEmailText(htmlBirthday), from: cardSender.from, headers: emailHeaders, metadata: emailMetadata }
       );
 
       // Log birthday card
@@ -1256,12 +1257,12 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
         const emailSendId = crypto.randomUUID();
         await db.insert(emailActivity).values({
           tenantId, contactId: contact.id, activityType: 'sent',
-          activityData: JSON.stringify({ type: 'birthday-card', auto: true, split: true, subject: `🎉 Happy Birthday ${recipientName}!`, recipient: contact.email, from: 'admin@zendwise.com' }),
+          activityData: JSON.stringify({ type: 'birthday-card', auto: true, split: true, subject: birthdaySubject, recipient: contact.email, from: cardSender.from }),
           occurredAt: new Date(),
         });
         await db.insert(emailSends).values({
-          id: emailSendId, tenantId, recipientEmail: contact.email, recipientName, senderEmail: 'admin@zendwise.com', senderName: resolvedSenderName,
-          subject: `🎉 Happy Birthday ${recipientName}!`, emailType: 'birthday_card', provider: 'resend',
+          id: emailSendId, tenantId, recipientEmail: contact.email, recipientName, senderEmail: cardSender.email, senderName: cardSender.name,
+          subject: birthdaySubject, emailType: 'birthday_card', provider: 'resend',
           providerMessageId: typeof birthdayResult === 'string' ? birthdayResult : birthdayResult?.messageId,
           status: 'sent', contactId: contact.id, sentAt: new Date(),
         });
@@ -1292,7 +1293,7 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
 
       await enqueuePromotionalEmailJob({
         tenantId, contactId: contact.id, recipientEmail: contact.email, recipientName,
-        senderName: resolvedSenderName, promoSubject: safePromoTitle, htmlPromo,
+        senderName: cardSender.name, promoSubject: safePromoTitle, htmlPromo,
         unsubscribeToken, promotionId: settings.promotion?.id || null, manual: false,
       }, 20000);
 
@@ -1303,14 +1304,14 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
         ? appendPromotionTermsLink(settings.promotion.content, settings.promotion, tenantSlug)
         : settings.promotion?.content;
       const htmlContent = renderBirthdayTemplate(settings.emailTemplate || "default", {
-        recipientName,
-        message: settings.customMessage || 'Wishing you a wonderful birthday!',
+        ...recipient,
+        message: settings.customMessage || undefined,
         brandName: companyName,
         email: contact.email,
-        phone: company?.phone ?? undefined,
-        address: company?.address ?? undefined,
-        customThemeData: settings.customThemeData,
-        senderName: resolvedSenderName,
+        phone: company.phone ?? undefined,
+        address: company.address ?? undefined,
+        customThemeData: emailTheme,
+        senderName: companyName,
         promotionContent: combinedPromoContent,
         promotionTitle: settings.promotion?.title,
         promotionDescription: settings.promotion?.description || undefined,
@@ -1319,9 +1320,9 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
 
       const result = await enhancedEmailService.sendCustomEmail(
         contact.email,
-        `🎉 Happy Birthday ${recipientName}!`,
+        birthdaySubject,
         htmlContent,
-        { text: cardEmailText(htmlContent), from: 'admin@zendwise.com', headers: emailHeaders, metadata: emailMetadata }
+        { text: cardEmailText(htmlContent), from: cardSender.from, headers: emailHeaders, metadata: emailMetadata }
       );
 
       // Log combined card
@@ -1329,12 +1330,12 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
         const emailSendId = crypto.randomUUID();
         await db.insert(emailActivity).values({
           tenantId, contactId: contact.id, activityType: 'sent',
-          activityData: JSON.stringify({ type: 'birthday-card', auto: true, subject: `🎉 Happy Birthday ${recipientName}!`, recipient: contact.email, from: 'admin@zendwise.com' }),
+          activityData: JSON.stringify({ type: 'birthday-card', auto: true, subject: birthdaySubject, recipient: contact.email, from: cardSender.from }),
           occurredAt: new Date(),
         });
         await db.insert(emailSends).values({
-          id: emailSendId, tenantId, recipientEmail: contact.email, recipientName, senderEmail: 'admin@zendwise.com', senderName: resolvedSenderName,
-          subject: `🎉 Happy Birthday ${recipientName}!`, emailType: 'birthday_card', provider: 'resend',
+          id: emailSendId, tenantId, recipientEmail: contact.email, recipientName, senderEmail: cardSender.email, senderName: cardSender.name,
+          subject: birthdaySubject, emailType: 'birthday_card', provider: 'resend',
           providerMessageId: typeof result === 'string' ? result : result?.messageId,
           status: 'sent', contactId: contact.id, promotionId: settings.promotion?.id || null, sentAt: new Date(),
         });

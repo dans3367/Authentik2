@@ -1,0 +1,213 @@
+/* Dialogs and sheets are portaled outside the Tasky page. */
+.ap-dialog[role], .ap-sheet[role] {
+  background: var(--background);
+  color: var(--foreground);
+  font: 500 14px/1.5 Jakarta, system-ui, sans-serif;
+  letter-spacing: -.018em;
+  border-color: var(--border);
+  overflow-wrap: anywhere;
+}
+.ap-dialog[role] {
+  width: calc(100% - 24px);
+  max-height: 92dvh;
+  overflow-y: auto;
+  padding: clamp(18px, 4vw, 28px);
+  border-radius: 26px;
+}
+.ap-dialog.flex {
+  overflow: hidden;
+}
+.ap-dialog > div:first-child {
+  padding-right: 22px;
+  text-align: left;
+}
+.ap-dialog > button:last-child, .ap-sheet > button:last-child {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 1;
+}
+:is(.ap-dialog, .ap-sheet) h2 {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.24;
+  letter-spacing: -.045em;
+}
+.ap-dialog > .overflow-y-auto {
+  padding: 4px;
+  margin-inline: -4px;
+  scrollbar-width: thin;
+}
+.ap-dialog label, .ap-panel label, .ap-public label {
+  display: inline-block;
+  margin-bottom: 5px;
+  font-size: 13px;
+  font-weight: 700;
+}
+:is(.ap-dialog, .ap-sheet, .ap-availability, .ap-link, .ap-public) :is(input:not([cmdk-input]), textarea, button[role="combobox"]) {
+  min-width: 0;
+  border-radius: 14px;
+  box-shadow: none;
+  font-size: 14px;
+}
+:is(.ap-dialog, .ap-sheet, .ap-availability, .ap-link, .ap-public) :is(input:not([cmdk-input]), button[role="combobox"]) {
+  height: 44px;
+}
+:is(.ap-dialog, .ap-sheet, .ap-availability, .ap-link, .ap-public) :is(button, input, textarea):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+  box-shadow: none;
+}
+:is(.ap-dialog, .ap-sheet, .ap-availability, .ap-link, .ap-public) :is(button,a).inline-flex:not([role]) {
+  border-radius: 24px;
+  font-weight: 700;
+  font-size: 13px;
+  white-space: normal;
+  line-height: 1.25;
+}
+:is(.ap-dialog, .ap-sheet, .ap-public) button.bg-indigo-600 {
+  background: var(--foreground);
+  color: var(--background);
+}
+:is(.ap-dialog, .ap-sheet, .ap-public) button.bg-indigo-600:hover {
+  opacity: .85;
+}
+:is(.ap-dialog, .ap-availability) [role="switch"][data-state="checked"] {
+  background: var(--foreground);
+}
+:is(.ap-dialog, .ap-availability) [role="switch"][data-state="checked"] span {
+  background: var(--background);
+}
+.ap-form-footer, .ap-form-footer > div, .ap-dialog .justify-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ap-form-footer {
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.ap-form-footer label {
+  margin: 0;
+}
+.ap-ranges {
+  display: grid;
+  gap: 8px;
+}
+.ap-range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+}
+.ap-range button {
+  padding-inline: 8px;
+}
+.ap-sheet[role] {
+  width: min(100%, 560px);
+  max-width: none;
+  border-radius: 26px 0 0 26px;
+  gap: 0;
+}
+.ap-sheet-body {
+  padding: 26px;
+}
+.ap-sheet .ap-sheet-heading {
+  padding: 20px;
+  margin-top: 26px;
+  border-radius: 20px;
+  text-align: left;
+  background: #b092ff26;
+}
+.ap-sheet [role="tablist"] {
+  height: auto;
+  border-radius: 24px;
+}
+.ap-sheet [role="tab"] {
+  border-radius: 22px;
+  padding: 10px;
+  font-weight: 700;
+}
+.ap-sheet [role="tab"][data-state="active"] {
+  background: var(--foreground);
+  color: var(--background);
+  box-shadow: none;
+}
+.ap-sheet [role="tabpanel"] h3 {
+  font-weight: 800;
+  letter-spacing: -.015em;
+  text-transform: none;
+  font-size: 16px;
+  color: var(--foreground);
+}
+.ap-sheet .bg-gray-50 {
+  background: var(--muted);
+  border-radius: 18px;
+}
+.ap-sheet-actions {
+  padding: 16px;
+  border-top: 1px solid var(--border);
+}
+.ap-sheet-actions > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.ap-sheet-actions button {
+  height: auto;
+  min-height: 42px;
+  padding-inline: 10px;
+  box-shadow: none;
+}
+.ap-sheet-actions button:first-child:nth-last-child(odd) {
+  grid-column: 1 / -1;
+}
+@media (max-width: 639px) {
+  .ap-sheet[role] {
+    border-radius: 0;
+  }
+  .ap-sheet-body {
+    padding: 16px;
+  }
+  .ap-form-footer > div:last-child {
+    width: 100%;
+  }
+  .ap-dialog .justify-end button {
+    flex: 1 1 auto;
+  }
+  .ap-range input[type="time"] {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+}
+
+.ap-contact .bg-card {
+  border-radius: 20px;
+  box-shadow: none;
+}
+.ap-contact button.bg-card {
+  background: var(--muted);
+  border-radius: 16px;
+}
+.ap-contact button.bg-indigo-600 {
+  background: var(--foreground);
+  color: var(--background);
+}
+.ap-dialog [role="combobox"] {
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.ap-dialog button[aria-haspopup="dialog"] {
+  height: auto;
+  min-height: 44px;
+}
+.ap-dialog[role="alertdialog"] button {
+  min-height: 44px;
+  height: auto;
+}

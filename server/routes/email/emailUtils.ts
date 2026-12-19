@@ -1,3 +1,5 @@
+import { customerEmailSender } from '@shared/customerEmailSender';
+import { getCustomerEmailBusiness } from '../../utils/emailBranding';
 import xss from 'xss';
 import crypto from 'crypto';
 import { db } from '../../db';
@@ -218,15 +220,17 @@ export async function enqueuePromotionalEmailJob(
 export async function sendPromotionalEmailJob(payload: PromotionalEmailJobPayload): Promise<void> {
   const { enhancedEmailService } = await import('../../emailService');
 
+  const business = await getCustomerEmailBusiness(payload.tenantId);
+  const sender = customerEmailSender('offer', business.name);
   const wrappedHtmlPromo = await wrapNewsletterContent(payload.tenantId, payload.htmlPromo);
 
   const promoResult = await enhancedEmailService.sendCustomEmail(
     payload.recipientEmail,
-    `🎁 ${payload.promoSubject}`,
+    payload.promoSubject,
     wrappedHtmlPromo,
     {
       text: wrappedHtmlPromo.replace(/<[^>]*>/g, ''),
-      from: 'admin@zendwise.com',
+      from: sender.from,
       metadata: {
         type: 'birthday-promotion',
         contactId: payload.contactId,
@@ -256,9 +260,9 @@ export async function sendPromotionalEmailJob(payload: PromotionalEmailJobPayloa
           type: 'birthday-promotion',
           manual: !!payload.manual,
           split: true,
-          subject: `🎁 ${payload.promoSubject}`,
+          subject: payload.promoSubject,
           recipient: payload.recipientEmail,
-          from: 'admin@zendwise.com',
+          from: sender.from,
           error: promoResult.error,
           providerId: promoResult.providerId,
         }),
@@ -275,9 +279,9 @@ export async function sendPromotionalEmailJob(payload: PromotionalEmailJobPayloa
         tenantId: payload.tenantId,
         recipientEmail: payload.recipientEmail,
         recipientName: payload.recipientName,
-        senderEmail: 'admin@zendwise.com',
-        senderName: payload.senderName,
-        subject: `🎁 ${payload.promoSubject}`,
+        senderEmail: sender.email,
+        senderName: sender.name,
+        subject: payload.promoSubject,
         emailType: 'promotional',
         provider: promoResult.providerId || 'resend',
         providerMessageId: promoResult.messageId || null,
@@ -311,9 +315,9 @@ export async function sendPromotionalEmailJob(payload: PromotionalEmailJobPayloa
         type: 'birthday-promotion',
         manual: !!payload.manual,
         split: true,
-        subject: `🎁 ${payload.promoSubject}`,
+        subject: payload.promoSubject,
         recipient: payload.recipientEmail,
-        from: 'admin@zendwise.com',
+        from: sender.from,
         messageId: providerMessageId,
         providerId: promoResult.providerId,
       }),
@@ -330,9 +334,9 @@ export async function sendPromotionalEmailJob(payload: PromotionalEmailJobPayloa
       tenantId: payload.tenantId,
       recipientEmail: payload.recipientEmail,
       recipientName: payload.recipientName,
-      senderEmail: 'admin@zendwise.com',
-      senderName: payload.senderName,
-      subject: `🎁 ${payload.promoSubject}`,
+      senderEmail: sender.email,
+      senderName: sender.name,
+      subject: payload.promoSubject,
       emailType: 'promotional',
       provider: promoResult.providerId || 'resend',
       providerMessageId: providerMessageId,

@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useTranslation } from 'react-i18next';
-import { useSetBreadcrumbs } from "@/contexts/PageTitleContext";
+import { AudienceHeader } from "@/components/Audience";
+import { CalendarIllustration } from "@/components/appointments/CalendarIllustration";
+import "./appointments.css";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
 import { useAssignableUsers } from "@/hooks/useAssignableUsers";
 import { useAppSelector } from "@/store";
@@ -9,12 +11,13 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import {
-  Bell,
+  CalendarDays,
+  Clock,
   Mail,
   AlertTriangle,
   Send,
   CalendarPlus,
-  LayoutDashboard,
+  Settings,
 } from "lucide-react";
 import {
   AlertDialog,
@@ -53,20 +56,15 @@ import {
   type AppointmentReminder,
 } from "@/utils/appointment-utils";
 
-export default function RemindersPage() {
+export default function AppointmentsPage() {
   const { toast } = useToast();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user } = useReduxAuth();
   const userTimezone = user?.timezone || 'America/Chicago';
   const selectedShopId = useAppSelector((state) => state.shop.selectedShopId);
   const { providers } = useAssignableUsers();
 
   const [activeTab, setActiveTab] = useState<"appointments" | "availability" | "settings">("appointments");
-
-  useSetBreadcrumbs([
-    { label: t('navigation.dashboard'), href: "/", icon: LayoutDashboard },
-    { label: t('reminders.pageTitle'), icon: Bell }
-  ]);
 
   // Modal state
   const [newAppointmentModalOpen, setNewAppointmentModalOpen] = useState(false);
@@ -495,35 +493,34 @@ export default function RemindersPage() {
   // ─── JSX ──────────────────────────────────────────────────────────────────
 
   return (
-    <div className="min-h-screen">
-      <div className="mx-auto max-w-7xl p-6">
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "appointments" | "availability" | "settings")} className="flex flex-col gap-6">
-          <TabsList className="self-end">
-            <TabsTrigger value="appointments">{t('reminders.tabs.appointments')}</TabsTrigger>
-            <TabsTrigger value="availability">{t('reminders.availability.tabLabel')}</TabsTrigger>
-            <TabsTrigger value="settings">{t('reminders.tabs.settings')}</TabsTrigger>
+    <div className="nl-width nl-page ap-page" lang={i18n.language}>
+      <AudienceHeader title={t("reminders.pageTitle")} illustration={<CalendarIllustration />}>
+        {activeTab === "appointments" && (
+          <div className="nl-actions">
+            <button
+              type="button"
+              className="nl-btn nl-primary"
+              onClick={() => {
+                setNewAppointmentDefaults(undefined);
+                setNewAppointmentSeedCustomer(undefined);
+                setNewAppointmentModalOpen(true);
+              }}
+            >
+              <CalendarPlus size={18} />
+              {t("reminders.appointments.newAppointment")}
+            </button>
+          </div>
+        )}
+      </AudienceHeader>
+      <div className="ap-workspace">
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
+          <TabsList className="ap-tabs" aria-label={t("reminders.pageTitle")}>
+            <TabsTrigger value="appointments"><CalendarDays />{t("reminders.tabs.appointments")}</TabsTrigger>
+            <TabsTrigger value="availability"><Clock />{t("reminders.availability.tabLabel")}</TabsTrigger>
+            <TabsTrigger value="settings"><Settings />{t("reminders.tabs.settings")}</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="appointments" className="flex flex-col gap-6 mt-0">
-            {/* Page header — list/scheduling functions live in the board below */}
-            <TabHeaderCard
-              title={t('reminders.pageTitle')}
-              subtitle={t('reminders.pageSubtitle')}
-              action={
-                <Button
-                  onClick={() => {
-                    setNewAppointmentDefaults(undefined);
-                    setNewAppointmentSeedCustomer(undefined);
-                    setNewAppointmentModalOpen(true);
-                  }}
-                >
-                  <CalendarPlus className="h-4 w-4 mr-2" />
-                  {t('reminders.appointments.newAppointment')}
-                </Button>
-              }
-            />
-
-            {/* Week board: stats sidebar + upcoming-this-week table */}
+          <TabsContent value="appointments" className="ap-content">
             <AppointmentsWeekBoard
               appointments={allAppointments}
               onViewAppointment={handleViewAppointment}
@@ -531,14 +528,14 @@ export default function RemindersPage() {
             />
           </TabsContent>
 
-          <TabsContent value="availability" className="flex flex-col gap-6 mt-0">
+          <TabsContent value="availability" className="ap-content">
             <AvailabilityTab />
           </TabsContent>
 
-          <TabsContent value="settings" className="flex flex-col gap-6 mt-0">
+          <TabsContent value="settings" className="ap-content">
             <TabHeaderCard
-              title={t('reminders.tabs.settings')}
-              subtitle={t('reminders.settings.pageSubtitle')}
+              title={t('reminders.availability.settings.title')}
+              subtitle={t('reminders.availability.settings.subtitle')}
             />
             <AppointmentSettingsTab />
           </TabsContent>
@@ -597,14 +594,14 @@ export default function RemindersPage() {
 
         {/* Thank-You Email Confirmation (edit-flow) */}
         <AlertDialog open={thankYouEmailDialogOpen} onOpenChange={setThankYouEmailDialogOpen}>
-          <AlertDialogContent>
+          <AlertDialogContent className="ap-dialog">
             <AlertDialogHeader>
               <AlertDialogTitle className="flex items-center gap-2">
                 <Mail className="h-5 w-5 text-emerald-500" />Send Thank-You Email?
               </AlertDialogTitle>
               <AlertDialogDescription className="space-y-2">
-                <p>Would you like to send a thank-you email to the customer for completing their appointment?</p>
-                <p className="text-sm text-muted-foreground">The email will include the appointment summary and a warm thank-you message from your business.</p>
+                <span className="block">Would you like to send a thank-you email to the customer for completing their appointment?</span>
+                <span className="block text-sm text-muted-foreground">The email will include the appointment summary and a warm thank-you message from your business.</span>
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter className="flex-col sm:flex-row gap-2">
@@ -627,32 +624,32 @@ export default function RemindersPage() {
             }
           }}
         >
-          <AlertDialogContent>
+          <AlertDialogContent className="ap-dialog">
             <AlertDialogHeader>
               <AlertDialogTitle className="flex items-center gap-2">
                 <AlertTriangle className="h-5 w-5 text-amber-500" />
                 Overbook appointment?
               </AlertDialogTitle>
               <AlertDialogDescription className="space-y-2">
-                <p>{overbookProviderName} already has an appointment during this time.</p>
+                <span className="block">{overbookProviderName} already has an appointment during this time.</span>
                 {primaryOverbookConflict && (
                   <>
-                    <p className="text-sm text-muted-foreground">
+                    <span className="block text-sm text-muted-foreground">
                       Existing appointment: <span className="font-medium text-foreground">{primaryOverbookConflict.conflictingTitle}</span>
-                    </p>
-                    <p className="text-sm text-muted-foreground">
+                    </span>
+                    <span className="block text-sm text-muted-foreground">
                       {primaryOverbookConflict.conflictingCustomerName} · {formatDateTime(primaryOverbookConflict.conflictingStart)}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
+                    </span>
+                    <span className="block text-sm text-muted-foreground">
                       New appointment: <span className="font-medium text-foreground">{pendingOverbookUpdate?.appointment.title}</span> · {formatDateTime(primaryOverbookConflict.requestedStart)}
-                    </p>
+                    </span>
                   </>
                 )}
                 {pendingOverbookUpdate && pendingOverbookUpdate.conflicts.length > 1 && (
-                  <p className="text-sm text-muted-foreground">
+                  <span className="block text-sm text-muted-foreground">
                     {pendingOverbookUpdate.conflicts.length - 1} more overlap
                     {pendingOverbookUpdate.conflicts.length > 2 ? 's' : ''} detected.
-                  </p>
+                  </span>
                 )}
               </AlertDialogDescription>
             </AlertDialogHeader>

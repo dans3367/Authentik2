@@ -1,3 +1,5 @@
+import { customerEmailSender } from '@shared/customerEmailSender';
+import { getCustomerEmailBusiness } from '../utils/emailBranding';
 import { Router } from 'express';
 import { db } from '../db';
 import { emailActivity, emailSends, emailContent, emailContacts, masterEmailDesign, companies, bouncedEmails } from '@shared/schema';
@@ -28,7 +30,6 @@ router.post(
         contactId,
         recipientEmail,
         recipientName,
-        senderName,
         promoSubject,
         htmlPromo,
         unsubscribeToken,
@@ -94,6 +95,8 @@ router.post(
         }
       }
 
+      const business = await getCustomerEmailBusiness(tenantId);
+      const sender = customerEmailSender('offer', business.name);
       const wrappedHtmlPromo = await wrapNewsletterContent(tenantId, htmlPromo);
 
       // Import email service
@@ -102,11 +105,11 @@ router.post(
       // Send the promotional email
       const promoResult = await enhancedEmailService.sendCustomEmail(
         recipientEmail,
-        `🎁 ${promoSubject}`,
+        promoSubject,
         wrappedHtmlPromo,
         {
           text: wrappedHtmlPromo.replace(/<[^>]*>/g, ''),
-          from: 'admin@zendwise.com',
+          from: sender.from,
           metadata: {
             type: 'birthday-promotion',
             contactId,
@@ -138,9 +141,9 @@ router.post(
               type: 'birthday-promotion',
               manual: !!manual,
               split: true,
-              subject: `🎁 ${promoSubject}`,
+              subject: promoSubject,
               recipient: recipientEmail,
-              from: 'admin@zendwise.com',
+              from: sender.from,
               error: promoResult.error,
               providerId: promoResult.providerId,
             }),
@@ -158,9 +161,9 @@ router.post(
             tenantId,
             recipientEmail,
             recipientName: recipientName || recipientEmail,
-            senderEmail: 'admin@zendwise.com',
-            senderName: senderName || 'Your Team',
-            subject: `🎁 ${promoSubject}`,
+            senderEmail: sender.email,
+            senderName: sender.name,
+            subject: promoSubject,
             emailType: 'promotional',
             provider: promoResult.providerId || 'resend',
             providerMessageId: promoResult.messageId || null,
@@ -202,9 +205,9 @@ router.post(
             type: 'birthday-promotion',
             manual: !!manual,
             split: true,
-            subject: `🎁 ${promoSubject}`,
+            subject: promoSubject,
             recipient: recipientEmail,
-            from: 'admin@zendwise.com',
+            from: sender.from,
             messageId: promoResult.messageId,
             providerId: promoResult.providerId,
           }),
@@ -222,9 +225,9 @@ router.post(
           tenantId,
           recipientEmail,
           recipientName: recipientName || recipientEmail,
-          senderEmail: 'admin@zendwise.com',
-          senderName: senderName || 'Your Team',
-          subject: `🎁 ${promoSubject}`,
+          senderEmail: sender.email,
+          senderName: sender.name,
+          subject: promoSubject,
           emailType: 'promotional',
           provider: promoResult.providerId || 'resend',
           providerMessageId: promoResult.messageId || null,

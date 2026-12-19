@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useQuery as useConvexQuery } from "convex/react";
+import { useConvex, useQuery as useConvexQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/queryClient";
@@ -99,14 +99,11 @@ interface ContactViewDrawerProps {
   onOpenChange: (open: boolean) => void;
 }
 
-export default function ContactViewDrawer({ contactId, open, onOpenChange }: ContactViewDrawerProps) {
-  const { t } = useTranslation();
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const [, setLocation] = useLocation();
-  const { hasPermission, isLoading: permissionsLoading } = usePermissions();
-  const canEditContacts = !permissionsLoading && hasPermission('contacts.edit');
-
+// Appointments also mounts the profile drawer when the optional live client
+// is unavailable. Keep the REST-backed profile usable in that case.
+export default function ContactViewDrawer(props: ContactViewDrawerProps) {
+  const convex = useConvex();
+  const { contactId, open } = props;
   const { data: response, isLoading, error } = useQuery({
     queryKey: ['/api/email-contacts', contactId],
     queryFn: async () => {
@@ -122,6 +119,39 @@ export default function ContactViewDrawer({ contactId, open, onOpenChange }: Con
     },
     enabled: !!contactId && open,
   });
+
+  const drawer = { ...props, contact: response?.contact, isLoading, error };
+  return convex ? <LiveContactDrawer {...drawer} /> : <ContactDrawer {...drawer} />;
+}
+
+interface DrawerProps extends ContactViewDrawerProps {
+  contact?: Contact;
+  isLoading: boolean;
+  error: Error | null;
+}
+
+function LiveContactDrawer(props: DrawerProps) {
+  const { user } = useAuth();
+  const tenantId = user?.tenantId;
+  const email = props.contact?.email;
+  const liveEngagement = useConvexQuery(
+    api.emailTracking.getRecipientEngagement,
+    props.open && tenantId && email ? { tenantId, recipientEmail: email } : "skip",
+  );
+  return <ContactDrawer {...props} liveEngagement={liveEngagement} />;
+}
+
+function ContactDrawer({
+  contactId, open, onOpenChange, contact, isLoading, error, liveEngagement,
+}: DrawerProps & {
+  liveEngagement?: { sent: number; opened: number; clicked: number; bounced: number } | null;
+}) {
+  const { t } = useTranslation();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
+  const { hasPermission, isLoading: permissionsLoading } = usePermissions();
+  const canEditContacts = !permissionsLoading && hasPermission('contacts.edit');
 
   // Fetch real-time engagement statistics
   const { data: statsResponse, isLoading: statsLoading } = useQuery({
@@ -150,7 +180,7 @@ export default function ContactViewDrawer({ contactId, open, onOpenChange }: Con
   const customFields = customFieldsResponse?.customFields;
 
   // Global suppression check (bounced/spam complaints) for this email
-  const emailForCheck = response?.contact?.email as string | undefined;
+  const emailForCheck = contact?.email;
   const { data: bouncedCheck } = useQuery({
     queryKey: ['/api/bounced-emails/check', emailForCheck],
     enabled: !!emailForCheck && open,
@@ -160,20 +190,7 @@ export default function ContactViewDrawer({ contactId, open, onOpenChange }: Con
     },
   });
 
-  // Extract contact from response
-  const contact: Contact | undefined = response?.contact;
   const baseStats = statsResponse?.stats;
-
-  // Live engagement overlay from Convex — opens/clicks update the moment
-  // webhooks fire, without round-tripping through Postgres or polling.
-  const { user } = useAuth();
-  const tenantId = (user as any)?.tenantId as string | undefined;
-  const liveEngagement = useConvexQuery(
-    api.emailTracking.getRecipientEngagement,
-    tenantId && contact?.email
-      ? { tenantId, recipientEmail: contact.email }
-      : "skip",
-  );
 
   const engagementStats = baseStats
     ? {

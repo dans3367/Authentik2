@@ -2,13 +2,12 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Store,
   Plus,
@@ -24,13 +23,12 @@ import {
   Eye,
   Trash,
   Power,
-  Filter,
-  Download,
   Building,
   Calendar,
   CheckCircle,
-  XCircle,
-  AlertCircle
+  AlertCircle,
+  Gauge,
+  RefreshCw
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -64,17 +62,14 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { cn } from "@/lib/utils";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { DataTable } from "@/components/ui/data-table";
 import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
 import type { ShopWithManager, ShopFilters } from "@shared/schema";
 import { formatPhoneForDisplay } from "@/lib/phone";
+import { useShopRoutes } from "@/lib/shopRoutes";
+import { ShopsShell } from "@/components/ShopsShell";
+import "./management-users.css";
 
 interface ShopStats {
   totalShops: number;
@@ -108,47 +103,60 @@ function getShopCategoryIcon(category?: string) {
   }
 }
 
-function getStatusBadge(status: string) {
-  const getStatusConfig = (status: string) => {
-    switch (status) {
-      case 'active':
-        return {
-          icon: <CheckCircle className="h-4 w-4 text-green-600" />,
-          label: 'Active',
-        };
-      case 'inactive':
-        return {
-          icon: <XCircle className="h-4 w-4 text-red-600" />,
-          label: 'Inactive',
-        };
-      case 'maintenance':
-        return {
-          icon: <AlertCircle className="h-4 w-4 text-orange-600" />,
-          label: 'Maintenance',
-        };
-      default:
-        return {
-          icon: <CheckCircle className="h-4 w-4 text-green-600" />,
-          label: 'Active',
-        };
-    }
-  };
-
-  const config = getStatusConfig(status);
-
+function ShopSummary({ stats, limits }: { stats?: ShopStats; limits?: ShopLimits }) {
+  const { t, i18n } = useTranslation();
+  const count = (value: number) => value.toLocaleString(i18n.language);
+  const remaining = limits?.maxShops == null ? null : Math.max(0, limits.maxShops - limits.currentShops);
+  const slotDetail =
+    remaining === null
+      ? t("shops.stats.unlimited")
+      : t("management.accountUsage.remaining", { count: remaining, amount: count(remaining) });
+  const percent = stats?.totalShops ? Math.round((stats.activeShops / stats.totalShops) * 100) : 0;
+  const metrics = [
+    {
+      icon: Store,
+      title: t("shops.stats.totalShops"),
+      value: stats && count(stats.totalShops),
+      detail: t("shops.stats.acrossAllLocations"),
+    },
+    {
+      icon: CheckCircle,
+      title: t("shops.stats.activeShops"),
+      value: stats && count(stats.activeShops),
+      detail: stats && `${percent}% ${t("shops.stats.ofTotalShops")}`,
+    },
+    {
+      icon: Building,
+      title: t("shops.stats.categories"),
+      value: stats && count(Object.keys(stats.shopsByCategory).length),
+      detail: t("shops.stats.differentTypes"),
+    },
+    {
+      icon: Gauge,
+      title: t("shops.stats.shopSlots"),
+      value:
+        limits &&
+        (limits.maxShops == null
+          ? count(limits.currentShops)
+          : `${count(limits.currentShops)} / ${count(limits.maxShops)}`),
+      detail: limits && `${limits.planName} · ${slotDetail}`,
+    },
+  ];
   return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <div className="flex items-center justify-center">
-            {config.icon}
+    <div className="nl-summary ct-overview mu-summary">
+      {metrics.map(({ icon: Icon, title, value, detail }) => (
+        <section key={title}>
+          <span className="ct-icon">
+            <Icon size={21} />
+          </span>
+          <div>
+            <h3>{title}</h3>
+            <strong>{value ?? "—"}</strong>
+            <p>{detail}</p>
           </div>
-        </TooltipTrigger>
-        <TooltipContent>
-          <p>{config.label}</p>
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+        </section>
+      ))}
+    </div>
   );
 }
 
@@ -163,22 +171,18 @@ interface ShopCardProps {
   canToggle: boolean;
 }
 
+function ShopStatus({ status, t }: { status?: string | null; t: (key: string) => string }) {
+  const known = status === 'inactive' || status === 'maintenance' ? status : 'active';
+  return <span className="ms-status" data-status={known}>{t(`shops.status.${known}`)}</span>;
+}
+
 function ShopCard({ shop, onToggleStatus, onDelete, t, canEdit, canDelete, canToggle }: ShopCardProps) {
+  const routes = useShopRoutes();
   const location = [shop.city, shop.state, shop.country].filter(Boolean).join(', ');
 
   return (
     <Card className="border border-border/60 bg-card hover:shadow-lg transition-all duration-300 overflow-hidden">
       <CardContent className="p-0">
-        {/* Header with status indicator */}
-        <div className="relative">
-          <div className={cn(
-            "absolute top-0 left-0 right-0 h-1",
-            shop.status === 'active' ? "bg-green-500" :
-              shop.status === 'inactive' ? "bg-red-500" :
-                shop.status === 'maintenance' ? "bg-orange-500" : "bg-green-500"
-          )} />
-        </div>
-
         <div className="p-4 pt-5">
           {/* Shop Info Header */}
           <div className="flex items-start justify-between mb-4">
@@ -186,7 +190,7 @@ function ShopCard({ shop, onToggleStatus, onDelete, t, canEdit, canDelete, canTo
               <div className="relative">
                 <Avatar className="h-12 w-12 ring-2 ring-border/70">
                   <AvatarImage src={shop.logoUrl ?? undefined} />
-                  <AvatarFallback className="bg-gradient-to-br from-blue-100 to-blue-200 dark:from-blue-900 dark:to-blue-800 text-blue-600 dark:text-blue-300">
+                  <AvatarFallback className="mu-avatar">
                     {getShopCategoryIcon(shop.category || undefined)}
                   </AvatarFallback>
                 </Avatar>
@@ -194,7 +198,7 @@ function ShopCard({ shop, onToggleStatus, onDelete, t, canEdit, canDelete, canTo
               <div className="flex-1 min-w-0">
                 <h3 className="font-semibold text-foreground truncate">{shop.name}</h3>
                 <Badge variant="secondary" className="mt-1 text-xs">
-                  {shop.category || 'Uncategorized'}
+                  {shop.category || t('shops.uncategorized')}
                 </Badge>
               </div>
             </div>
@@ -209,14 +213,14 @@ function ShopCard({ shop, onToggleStatus, onDelete, t, canEdit, canDelete, canTo
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel>{t('shops.table.actions')}</DropdownMenuLabel>
                 <DropdownMenuItem asChild>
-                  <Link href={`/shops/${shop.id}`}>
+                  <Link href={routes.detail(shop.id)}>
                     <Eye className="mr-2 h-4 w-4" />
                     {t('shops.actions.viewShop')}
                   </Link>
                 </DropdownMenuItem>
                 {canEdit && (
                   <DropdownMenuItem asChild>
-                    <Link href={`/shops/${shop.id}/edit`}>
+                    <Link href={routes.edit(shop.id)}>
                       <Edit className="mr-2 h-4 w-4" />
                       {t('shops.actions.editShop')}
                     </Link>
@@ -251,7 +255,7 @@ function ShopCard({ shop, onToggleStatus, onDelete, t, canEdit, canDelete, canTo
 
           {/* Status */}
           <div className="mb-4">
-            {getStatusBadge(shop.status || 'active')}
+            <ShopStatus status={shop.status} t={t} />
           </div>
 
           {/* Details Grid */}
@@ -304,14 +308,14 @@ function ShopCard({ shop, onToggleStatus, onDelete, t, canEdit, canDelete, canTo
 
         {/* Footer Actions */}
         <div className="px-4 py-3 bg-muted/30 border-t border-border flex gap-2">
-          <Link href={`/shops/${shop.id}`} className="flex-1">
+          <Link href={routes.detail(shop.id)} className="flex-1">
             <Button variant="outline" size="sm" className="w-full">
               <Eye className="mr-2 h-4 w-4" />
               {t('shops.actions.viewShop')}
             </Button>
           </Link>
           {canEdit && (
-            <Link href={`/shops/${shop.id}/edit`} className="flex-1">
+            <Link href={routes.edit(shop.id)} className="flex-1">
               <Button variant="outline" size="sm" className="w-full">
                 <Edit className="mr-2 h-4 w-4" />
                 {t('shops.actions.editShop')}
@@ -326,6 +330,7 @@ function ShopCard({ shop, onToggleStatus, onDelete, t, canEdit, canDelete, canTo
 
 export default function ShopsPage() {
   const { t } = useTranslation();
+  const routes = useShopRoutes();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive' | 'maintenance'>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
@@ -551,18 +556,18 @@ export default function ShopsPage() {
       cell: ({ row }) => {
         const shop = row.original;
         return (
-          <div className="flex items-center space-x-3">
+          <div className="mu-person flex items-center space-x-3">
             <div className="relative">
               <Avatar className="h-10 w-10">
                 <AvatarImage src={shop.logoUrl ?? undefined} />
-                <AvatarFallback className="bg-muted text-muted-foreground text-sm">
+                <AvatarFallback className="mu-avatar bg-muted text-muted-foreground text-sm">
                   {getShopCategoryIcon(shop.category || undefined)}
                 </AvatarFallback>
               </Avatar>
             </div>
             <div>
               <div className="font-medium text-foreground">{shop.name}</div>
-              <div className="text-sm text-muted-foreground">{shop.category || 'Uncategorized'}</div>
+              <div className="text-sm text-muted-foreground">{shop.category || t('shops.uncategorized')}</div>
             </div>
           </div>
         );
@@ -573,7 +578,7 @@ export default function ShopsPage() {
       header: t('shops.table.status').toUpperCase(),
       cell: ({ row }) => {
         const status = row.getValue("status") as string || 'active';
-        return getStatusBadge(status);
+        return <ShopStatus status={status} t={t} />;
       },
     },
     {
@@ -612,7 +617,7 @@ export default function ShopsPage() {
     },
     {
       accessorKey: "contact",
-      header: "CONTACT",
+      header: t('shops.table.contact'),
       cell: ({ row }) => {
         const shop = row.original;
         return (
@@ -635,24 +640,11 @@ export default function ShopsPage() {
     },
     {
       accessorKey: "createdAt",
-      header: "CREATED",
+      header: t('shops.table.created'),
       cell: ({ row }) => {
         const createdAt = row.getValue("createdAt");
         if (!createdAt) return null;
-        return (
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div className="flex items-center justify-center text-muted-foreground">
-                  <Calendar className="h-4 w-4" />
-                </div>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>{format(new Date(createdAt as string), "MMM d, yyyy")}</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        );
+        return <span className="whitespace-nowrap">{format(new Date(createdAt as string), "MMM d, yyyy")}</span>;
       },
     },
     {
@@ -672,14 +664,14 @@ export default function ShopsPage() {
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>{t('shops.table.actions')}</DropdownMenuLabel>
               <DropdownMenuItem asChild>
-                <Link href={`/shops/${shop.id}`}>
+                <Link href={routes.detail(shop.id)}>
                   <Eye className="mr-2 h-4 w-4" />
                   {t('shops.actions.viewShop')}
                 </Link>
               </DropdownMenuItem>
               {canEditShops && (
                 <DropdownMenuItem asChild>
-                  <Link href={`/shops/${shop.id}/edit`}>
+                  <Link href={routes.edit(shop.id)}>
                     <Edit className="mr-2 h-4 w-4" />
                     {t('shops.actions.editShop')}
                   </Link>
@@ -740,10 +732,13 @@ export default function ShopsPage() {
     return Array.from(cats);
   }, [data?.shops]);
 
+  const pageClass = "mg-shops";
+
   // Show permission denied if user doesn't have shops.view
   if (!canViewShops) {
     return (
-      <div className="p-6 bg-background min-h-screen">
+      <ShopsShell>
+      <div className={pageClass}>
         <div className="max-w-4xl mx-auto">
           <Card className="border border-border/60 bg-card">
             <CardContent className="p-8">
@@ -758,6 +753,7 @@ export default function ShopsPage() {
           </Card>
         </div>
       </div>
+      </ShopsShell>
     );
   }
 
@@ -765,7 +761,8 @@ export default function ShopsPage() {
   // maxShops is null while loading — only show upgrade when confirmed to be 0
   if (maxShops !== null && maxShops === 0) {
     return (
-      <div className="p-6 bg-background min-h-screen">
+      <ShopsShell>
+      <div className={pageClass}>
         <div className="max-w-4xl mx-auto">
           <Card className="border border-border/60 bg-card">
             <CardContent className="p-8">
@@ -786,164 +783,85 @@ export default function ShopsPage() {
           </Card>
         </div>
       </div>
+      </ShopsShell>
     );
   }
 
+  const addShop = canCreateShops && (
+    data?.limits && !data.limits.canAddShop ? (
+      <Button
+        onClick={() => setShowLimitModal(true)}
+        className="bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600"
+      >
+        <Plus className="mr-2 h-4 w-4" />
+        {t('shops.addShop')}
+      </Button>
+    ) : (
+      <Link href={routes.create}>
+        <Button className="bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600">
+          <Plus className="mr-2 h-4 w-4" />
+          {t('shops.addShop')}
+        </Button>
+      </Link>
+    )
+  );
+
+  // The standalone page puts Add Shop in the hero, styled like the other Tasky page actions.
+  const heroAddShop = canCreateShops && (
+    data?.limits && !data.limits.canAddShop ? (
+      <button className="nl-btn nl-primary" onClick={() => setShowLimitModal(true)}>
+        <Plus size={18} />
+        {t('shops.addShop')}
+      </button>
+    ) : (
+      <Link href={routes.create} className="nl-btn nl-primary">
+        <Plus size={18} />
+        {t('shops.addShop')}
+      </Link>
+    )
+  );
+
+  const refresh = (
+    <button className="nl-btn" disabled={isFetching} onClick={() => refetch()}>
+      <RefreshCw size={16} className={isFetching ? "animate-spin" : ""} />
+      {t('management.accountUsage.refresh')}
+    </button>
+  );
+
   return (
-    <div className="p-6 bg-background min-h-screen">
-      <div className="max-w-7xl mx-auto">
+    <ShopsShell actions={<>{refresh}{heroAddShop}</>}>
+    <div className={pageClass}>
+      <div>
         <div className="space-y-6">
-          {/* Header */}
-          {isLoading ? (
-            <div className="flex items-center justify-between">
-              <div className="space-y-2">
-                <Skeleton className="h-6 w-20" />
-                <Skeleton className="h-4 w-48" />
-              </div>
-              <Skeleton className="h-10 w-24" />
-            </div>
-          ) : (
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-medium">
-                  {t('shops.title')}
-                </h2>
-                <p className="text-sm text-muted-foreground mt-1">
-                  {t('shops.subtitle')}
-                </p>
-              </div>
-              {canCreateShops && (
-                data?.limits && !data.limits.canAddShop ? (
-                  <Button
-                    onClick={() => setShowLimitModal(true)}
-                    className="bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600"
-                  >
-                    <Plus className="mr-2 h-4 w-4" />
-                    {t('shops.addShop')}
-                  </Button>
-                ) : (
-                  <Link href="/shops/new">
-                    <Button
-                      className="bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600"
-                    >
-                      <Plus className="mr-2 h-4 w-4" />
-                      {t('shops.addShop')}
-                    </Button>
-                  </Link>
-                )
-              )}
-            </div>
-          )}
-
-          {/* Stats Cards */}
-          {!isLoading && data?.stats && (
-            <div className="grid gap-4 md:grid-cols-4">
-              <Card className="border border-border/60 bg-card hover:shadow-lg transition-all duration-300">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-blue-600">{t('shops.stats.totalShops')}</p>
-                      <p className="text-2xl font-bold text-blue-900 dark:text-blue-100">{data.stats.totalShops}</p>
-                    </div>
-                    <Store className="text-blue-500 w-8 h-8" />
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-2">Across all locations</p>
-                </CardContent>
-              </Card>
-              <Card className="border border-border/60 bg-card hover:shadow-lg transition-all duration-300">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-green-600">{t('shops.stats.activeShops')}</p>
-                      <p className="text-2xl font-bold text-green-900 dark:text-green-100">{data.stats.activeShops}</p>
-                    </div>
-                    <CheckCircle className="text-green-500 w-8 h-8" />
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-2">
-                    {data.stats.totalShops > 0
-                      ? `${Math.round((data.stats.activeShops / data.stats.totalShops) * 100)}% of total shops`
-                      : '0% of total shops'}
-                  </p>
-                </CardContent>
-              </Card>
-              <Card className="border border-border/60 bg-card hover:shadow-lg transition-all duration-300">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-purple-600">{t('shops.filters.allCategories')}</p>
-                      <p className="text-2xl font-bold text-purple-900 dark:text-purple-100">
-                        {Object.keys(data.stats.shopsByCategory).length || 0}
-                      </p>
-                    </div>
-                    <Building className="text-purple-500 w-8 h-8" />
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-2">Different shop types</p>
-                </CardContent>
-              </Card>
-              <Card className="border border-border/60 bg-card hover:shadow-lg transition-all duration-300">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-orange-600">Shop Slots</p>
-                      <p className="text-2xl font-bold text-orange-900 dark:text-orange-100">
-                        {data.limits?.currentShops || 0}{data.limits?.maxShops ? `/${data.limits.maxShops}` : ''}
-                      </p>
-                    </div>
-                    <Store className="text-orange-500 w-8 h-8" />
-                  </div>
-                  <div className="mt-2 space-y-2">
-                    <p className="text-xs text-muted-foreground">
-                      {data.limits?.planName} {data.limits?.maxShops ? `(${data.limits.maxShops - data.limits.currentShops} remaining)` : '(Unlimited)'}
-                    </p>
-                    {data.limits?.maxShops && (
-                      <div className="mt-3">
-                        <div className="grid grid-cols-10 gap-1">
-                          {Array.from({ length: Math.min(data.limits.maxShops, 50) }).map((_, index) => (
-                            <div
-                              key={index}
-                              className={cn(
-                                "w-2 h-2 rounded-sm",
-                                index < data.limits.currentShops
-                                  ? "bg-orange-600 dark:bg-orange-500"
-                                  : "bg-muted"
-                              )}
-                              title={index < data.limits.currentShops ? "Used" : "Available"}
-                            />
-                          ))}
-                        </div>
-                        {data.limits.maxShops > 50 && (
-                          <p className="text-xs text-muted-foreground mt-1">
-                            Showing first 50 of {data.limits.maxShops} slots
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          )}
-
-
+          <ShopSummary stats={data?.stats} limits={data?.limits} />
+          <div className="mu-toolbar flex items-center justify-between">
+            <h2 className="ms-heading">
+              <Store className="h-4 w-4" />
+              {t('shops.title')}
+              {!isLoading && <span className="mu-count">{filteredShops.length}</span>}
+            </h2>
+            {routes.embedded && addShop}
+          </div>
 
           {/* Filters */}
           {!isLoading && (
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-              <div className="relative flex-1 max-w-sm">
-                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+            <div className="mu-filters">
+              <div className="relative">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
+                  aria-label={t('shops.filters.searchPlaceholder')}
                   placeholder={t('shops.filters.searchPlaceholder')}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-8"
+                  className="pl-10"
                 />
               </div>
               <div className="flex gap-2">
                 <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as any)}>
-                  <SelectTrigger className="w-[180px]">
+                  <SelectTrigger className="w-[180px]" aria-label={t('shops.filters.filterByStatus')}>
                     <SelectValue placeholder={t('shops.filters.filterByStatus')} />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="ct-pop">
                     <SelectItem value="all">{t('shops.filters.allStatuses')}</SelectItem>
                     <SelectItem value="active">{t('shops.status.active')}</SelectItem>
                     <SelectItem value="inactive">{t('shops.status.inactive')}</SelectItem>
@@ -952,14 +870,14 @@ export default function ShopsPage() {
                 </Select>
                 {categories.length > 0 && (
                   <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                    <SelectTrigger className="w-[180px]">
+                    <SelectTrigger className="w-[180px]" aria-label={t('shops.filters.allCategories')}>
                       <SelectValue placeholder={t('shops.filters.allCategories')} />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="ct-pop">
                       <SelectItem value="all">{t('shops.filters.allCategories')}</SelectItem>
                       {categories.map((category) => (
                         <SelectItem key={category} value={category || 'uncategorized'}>
-                          {category || 'Uncategorized'}
+                          {category || t('shops.uncategorized')}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -971,88 +889,7 @@ export default function ShopsPage() {
 
           {/* Shops Table */}
           {isLoading ? (
-            <div className="space-y-6">
-              {/* Stats Cards Skeleton */}
-              <div className="grid gap-4 md:grid-cols-4">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <Card key={i} className="border border-border/60 bg-card">
-                    <CardContent className="p-6">
-                      <div className="flex items-center justify-between">
-                        <div className="space-y-2">
-                          <Skeleton className="h-4 w-20" />
-                          <Skeleton className="h-8 w-12" />
-                        </div>
-                        <Skeleton className="h-8 w-8 rounded" />
-                      </div>
-                      <Skeleton className="h-3 w-24 mt-2" />
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-
-              {/* Filters Skeleton */}
-              <div className="flex items-center justify-between">
-                <div className="relative flex-1 max-w-sm">
-                  <Skeleton className="h-10 w-full" />
-                </div>
-                <div className="flex gap-2">
-                  <Skeleton className="h-10 w-[180px]" />
-                  <Skeleton className="h-10 w-[180px]" />
-                </div>
-              </div>
-
-              {/* Mobile/Tablet Card Skeleton - shown below lg breakpoint */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:hidden">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <Card key={i} className="border border-border/60 bg-card">
-                    <CardContent className="p-0">
-                      <div className="h-1 bg-muted rounded-t" />
-                      <div className="p-4 pt-5 space-y-4">
-                        <div className="flex items-center space-x-3">
-                          <Skeleton className="h-12 w-12 rounded-full" />
-                          <div className="space-y-2 flex-1">
-                            <Skeleton className="h-4 w-32" />
-                            <Skeleton className="h-5 w-20" />
-                          </div>
-                          <Skeleton className="h-8 w-8" />
-                        </div>
-                        <Skeleton className="h-5 w-16" />
-                        <div className="space-y-3">
-                          <Skeleton className="h-4 w-full" />
-                          <Skeleton className="h-4 w-3/4" />
-                          <Skeleton className="h-4 w-1/2" />
-                        </div>
-                      </div>
-                      <div className="px-4 py-3 bg-muted/30 border-t border-border flex gap-2">
-                        <Skeleton className="h-8 flex-1" />
-                        <Skeleton className="h-8 flex-1" />
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-
-              {/* Desktop Table Skeleton - shown only at lg breakpoint and above */}
-              <Card className="hidden lg:block border border-border/60 bg-card">
-                <CardContent className="p-0">
-                  <div className="space-y-4 p-6">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <div key={i} className="flex items-center space-x-4">
-                        <Skeleton className="h-10 w-10 rounded-full" />
-                        <div className="space-y-2 flex-1">
-                          <Skeleton className="h-4 w-32" />
-                          <Skeleton className="h-3 w-20" />
-                        </div>
-                        <Skeleton className="h-6 w-16" />
-                        <Skeleton className="h-4 w-24" />
-                        <Skeleton className="h-4 w-20" />
-                        <Skeleton className="h-8 w-8" />
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+            <div className="h-56 animate-pulse rounded-3xl bg-muted" aria-busy="true" />
           ) : error ? (
             <Card className="border border-border/60 bg-card">
               <CardContent className="py-8">
@@ -1088,7 +925,7 @@ export default function ShopsPage() {
                           : t('shops.empty.noShopsDescription')}
                       </p>
                       {canCreateShops && !searchTerm && statusFilter === 'all' && categoryFilter === 'all' && (
-                        <Link href="/shops/new">
+                        <Link href={routes.create}>
                           <Button className="bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600">
                             <Plus className="mr-2 h-4 w-4" />
                             {t('shops.empty.createFirstShop')}
@@ -1101,7 +938,7 @@ export default function ShopsPage() {
               ) : (
                 <>
                   {/* Mobile/Tablet Card Grid - shown below lg breakpoint */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:hidden">
+                  <div className="mu-cards grid grid-cols-1 sm:grid-cols-2 gap-4 lg:hidden">
                     {filteredShops.map((shop) => (
                       <ShopCard
                         key={shop.id}
@@ -1119,11 +956,14 @@ export default function ShopsPage() {
                   </div>
 
                   {/* Desktop Table - shown only at lg breakpoint and above */}
-                  <Card className="hidden lg:block border border-border/60 bg-card">
-                    <CardContent className="p-0">
-                      <DataTable columns={columns} data={filteredShops} showColumnVisibility={false} />
-                    </CardContent>
-                  </Card>
+                  <div className="mu-table hidden lg:block">
+                    <DataTable
+                      columns={columns}
+                      data={filteredShops}
+                      showColumnVisibility={false}
+                      showPagination={filteredShops.length > 10}
+                    />
+                  </div>
                 </>
               )}
             </div>
@@ -1131,7 +971,7 @@ export default function ShopsPage() {
 
           {/* Delete Confirmation Dialog */}
           <AlertDialog open={!!deleteShopId} onOpenChange={() => setDeleteShopId(null)}>
-            <AlertDialogContent>
+            <AlertDialogContent className="mu-dialog">
               <AlertDialogHeader>
                 <AlertDialogTitle>{t('shops.deleteDialog.title')}</AlertDialogTitle>
                 <AlertDialogDescription>
@@ -1152,7 +992,7 @@ export default function ShopsPage() {
 
           {/* Shop Limit Modal */}
           <Dialog open={showLimitModal} onOpenChange={setShowLimitModal}>
-            <DialogContent className="sm:max-w-md">
+            <DialogContent className="mu-dialog sm:max-w-md">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                   <AlertCircle className="h-5 w-5 text-orange-600" />
@@ -1186,5 +1026,6 @@ export default function ShopsPage() {
         </div>
       </div>
     </div>
+    </ShopsShell>
   );
 }

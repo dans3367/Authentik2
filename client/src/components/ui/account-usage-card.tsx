@@ -1,378 +1,398 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
-import { 
-  Store, 
-  Users, 
-  Mail, 
-  Contact, 
-  ListChecks, 
-  FileText, 
-  Newspaper, 
-  Megaphone,
-  Calendar,
-  Tag,
+import type { SubscriptionPlan } from "@shared/schema";
+import {
   AlertCircle,
-  CheckCircle2,
-  Infinity,
   ArrowUpRight,
-  ShieldAlert
+  CalendarDays,
+  ChevronDown,
+  Contact,
+  Crown,
+  FileText,
+  Infinity,
+  ListChecks,
+  Mail,
+  Megaphone,
+  Newspaper,
+  ShieldAlert,
+  Store,
+  Tag,
+  Users,
 } from "lucide-react";
-import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
-import { usePermissions } from "@/hooks/usePermissions";
+import { Link } from "wouter";
+import { Skeleton } from "@/components/ui/skeleton";
+
+const planMetrics = [
+  { key: "emails", icon: Mail, label: "emailsSent", color: "blue" },
+  { key: "shops", icon: Store, label: "shops", color: "green" },
+  { key: "users", icon: Users, label: "teamMembers", color: "lilac" },
+] as const;
+
+const resources = [
+  { key: "contacts", icon: Contact, color: "blue" },
+  { key: "lists", icon: ListChecks, color: "green" },
+  { key: "forms", icon: FileText, color: "lilac" },
+  { key: "newsletters", icon: Newspaper, color: "peach" },
+  { key: "campaigns", icon: Megaphone, color: "pink" },
+  { key: "appointments", icon: CalendarDays, color: "yellow" },
+  { key: "tags", icon: Tag, color: "blue" },
+] as const;
 
 interface UsageItem {
   current: number;
   limit: number | null;
-  canAdd?: boolean;
-  canSend?: boolean;
-  remaining?: number | null;
-  isCustomLimit?: boolean;
-  periodLabel?: string;
 }
 
 interface AccountUsageData {
   subscription: {
+    planId: string | null;
     planName: string;
+    isYearly: boolean;
     status: string;
     currentPeriodStart: string;
     currentPeriodEnd: string;
   };
-  usage: {
-    shops: UsageItem;
-    users: UsageItem;
-    emails: UsageItem;
-    contacts: UsageItem;
-    lists: UsageItem;
-    forms: UsageItem;
-    newsletters: UsageItem;
-    campaigns: UsageItem;
-    appointments: UsageItem;
-    tags: UsageItem;
-  };
+  usage: Record<(typeof planMetrics | typeof resources)[number]["key"], UsageItem>;
 }
 
-interface UsageMetricProps {
-  icon: React.ReactNode;
-  label: string;
-  current: number;
-  limit: number | null;
-  warning?: boolean;
-  periodLabel?: string;
+export function useAccountUsage(enabled: boolean) {
+  return useQuery<AccountUsageData>({
+    queryKey: ["/api/account-usage"],
+    refetchInterval: 60000,
+    enabled,
+  });
 }
 
-function UsageMetric({ icon, label, current, limit, warning, periodLabel }: UsageMetricProps) {
-  const percentage = limit ? Math.min((current / limit) * 100, 100) : 0;
-  const isUnlimited = limit === null;
-  const isNearLimit = limit && current >= limit * 0.8;
-  const isAtLimit = limit && current >= limit;
-
+function UsageRing({ current, limit }: { current: number; limit: number }) {
+  const { i18n } = useTranslation();
+  const ratio = Math.min(current / limit, 1);
+  const percent = ratio.toLocaleString(i18n.language, {
+    style: "percent",
+    maximumFractionDigits: 1,
+  });
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="text-muted-foreground">{icon}</div>
-          <span className="text-sm font-medium">{label}</span>
-          {periodLabel && (
-            <span className="text-xs text-muted-foreground">({periodLabel})</span>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold">
-            {current.toLocaleString()}
-            {!isUnlimited && (
-              <span className="text-muted-foreground font-normal">
-                {" / "}{limit?.toLocaleString()}
-              </span>
-            )}
-          </span>
-          {isUnlimited ? (
-            <Infinity className="h-4 w-4 text-muted-foreground" />
-          ) : isAtLimit ? (
-            <AlertCircle className="h-4 w-4 text-destructive" />
-          ) : isNearLimit ? (
-            <AlertCircle className="h-4 w-4 text-yellow-500" />
-          ) : (
-            <CheckCircle2 className="h-4 w-4 text-green-500" />
-          )}
-        </div>
-      </div>
-      {!isUnlimited && (
-        <Progress 
-          value={percentage} 
-          className={`h-2 ${isAtLimit ? '[&>div]:bg-destructive' : isNearLimit ? '[&>div]:bg-yellow-500' : ''}`}
-        />
-      )}
-    </div>
+    <span className="mg-ring">
+      <svg aria-hidden viewBox="0 0 100 100" fill="none" strokeWidth="9">
+        <circle cx="50" cy="50" r="44" stroke="var(--soft)" />
+        {ratio > 0 && (
+          <circle
+            cx="50"
+            cy="50"
+            r="44"
+            pathLength="100"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeDasharray="100"
+            strokeDashoffset={100 * (1 - ratio)}
+            transform="rotate(-90 50 50)"
+          />
+        )}
+      </svg>
+      {percent}
+    </span>
   );
 }
 
-export function AccountUsageCard() {
-  const { t } = useTranslation();
-  const { hasPermission } = usePermissions();
-  const canManageSubscription = hasPermission('billing.manage_subscription');
+function UsageMetric({
+  metric,
+  item,
+  canManagePlan,
+}: {
+  metric: (typeof planMetrics)[number];
+  item: UsageItem;
+  canManagePlan: boolean;
+}) {
+  const { t, i18n } = useTranslation();
+  const { key, label, icon: Icon, color } = metric;
+  const { current, limit } = item;
+  const upgrade =
+    canManagePlan && ((key === "shops" && limit === 0) || (key === "users" && limit !== null && limit <= 1));
+  const remaining = limit === null ? null : Math.max(0, limit - current);
+  const level =
+    limit === null ? undefined : current >= limit ? "full" : current >= limit * 0.8 ? "near" : undefined;
 
-  const { data, isLoading, error } = useQuery<AccountUsageData>({
-    queryKey: ["/api/account-usage"],
-    refetchInterval: 60000, // Refresh every minute
+  return (
+    <li className="mg-metric" style={{ background: `var(--${color})` }} data-level={level}>
+      <div className="mg-measure">
+        <h3>
+          <span className="mg-icon">
+            <Icon size={19} />
+          </span>
+          {t(`management.accountUsage.${label}`)}
+        </h3>
+        <div className="mg-value">
+          <strong>{current.toLocaleString(i18n.language)}</strong>
+          {limit !== null && <span>/ {limit.toLocaleString(i18n.language)}</span>}
+        </div>
+        {upgrade ? (
+          <Link href="/profile?tab=subscription">
+            {t("management.accountUsage.upgrade")} <ArrowUpRight size={15} />
+          </Link>
+        ) : (
+          <p>
+            {level && <AlertCircle size={15} aria-label={t(`management.accountUsage.${level}`)} />}
+            {remaining === null
+              ? t("management.accountUsage.unlimited")
+              : remaining === 0
+                ? t("management.accountUsage.full")
+                : t("management.accountUsage.remaining", {
+                    count: remaining,
+                    amount: remaining.toLocaleString(i18n.language),
+                  })}
+          </p>
+        )}
+      </div>
+      {limit === null ? (
+        <Infinity className="mg-unlimited" />
+      ) : (
+        limit > 0 && <UsageRing current={current} limit={limit} />
+      )}
+    </li>
+  );
+}
+
+function AccountPlans({ data, canManagePlan }: { data: AccountUsageData; canManagePlan: boolean }) {
+  const { t, i18n } = useTranslation();
+  const [showAll, setShowAll] = useState(false);
+  const {
+    data: plans = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<SubscriptionPlan[]>({
+    queryKey: ["/api/subscription/plans"],
+    staleTime: 5 * 60 * 1000,
   });
+  const { subscription, usage } = data;
+  const current = plans.find((plan) =>
+    subscription.planId === null ? plan.name === "Free" : plan.id === subscription.planId,
+  );
+  // Compare monthly list prices like the billing page, even when showing yearly rates.
+  // Retired plans may have no catalog price, so avoid guessing their tier.
+  const currentPrice = current?.price ?? (subscription.planId === null ? "0" : null);
+  const priceDifference = (price: string | null) =>
+    currentPrice === null ? 0 : Number(price) - Number(currentPrice);
+  const alternatives = plans.filter((plan) => plan.id !== current?.id);
+  const upgrades = alternatives.filter((plan) => priceDifference(plan.price) > 0);
+  const prices = new Intl.NumberFormat(i18n.language, {
+    style: "currency",
+    currency: "USD",
+    trailingZeroDisplay: "stripIfInteger",
+  });
+  const rows = [
+    {
+      id: subscription.planId,
+      displayName: subscription.planName,
+      price: currentPrice,
+      yearlyPrice: current?.yearlyPrice,
+      monthlyEmailLimit: usage.emails.limit,
+      maxShops: usage.shops.limit,
+      maxUsers: usage.users.limit,
+    },
+    ...(showAll ? alternatives : upgrades),
+  ];
+
+  return (
+    <section aria-labelledby="mg-plans-heading">
+      <div className="mg-heading">
+        <h2 id="mg-plans-heading">{t("management.plans.title")}</h2>
+        {alternatives.length > upgrades.length && (
+          <button
+            type="button"
+            className="mg-plans-toggle"
+            aria-expanded={showAll}
+            aria-controls="mg-plans"
+            onClick={() => setShowAll(!showAll)}
+          >
+            {t(showAll ? "management.plans.showFewer" : "management.plans.showAll")}
+            <ChevronDown size={16} aria-hidden />
+          </button>
+        )}
+      </div>
+      <ul className="mg-plans" id="mg-plans" aria-busy={isLoading}>
+        {rows.map((plan) => {
+          const isCurrent = plan.id === subscription.planId;
+          const yearly = subscription.isYearly && plan.yearlyPrice != null;
+          const price = yearly ? plan.yearlyPrice : plan.price;
+          const difference = priceDifference(plan.price);
+          const action =
+            difference > 0
+              ? t("management.accountUsage.upgrade")
+              : difference < 0
+                ? t("management.plans.downgrade")
+                : t("management.plans.view");
+          return (
+            <li key={plan.id ?? "free"} className="mg-plan">
+              <div>
+                <h3>{plan.displayName}</h3>
+                {price != null && (
+                  <p>
+                    {prices.format(Number(price))}{" "}
+                    {t(yearly ? "profile.subscription.perYear" : "profile.subscription.perMonth")}
+                  </p>
+                )}
+              </div>
+              <dl>
+                {[
+                  { label: "management.plans.emails", value: plan.monthlyEmailLimit },
+                  { label: "management.accountUsage.shops", value: plan.maxShops },
+                  { label: "management.accountUsage.teamMembers", value: plan.maxUsers },
+                ].map(({ label, value }) => (
+                  <div key={label}>
+                    <dt>{t(label)}</dt>
+                    <dd>
+                      {value === null
+                        ? t("management.accountUsage.unlimited")
+                        : value.toLocaleString(i18n.language)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {isCurrent ? (
+                <span className="mg-badge" data-active="true">
+                  <Crown size={16} aria-hidden /> {t("profile.subscription.currentPlanButton")}
+                </span>
+              ) : canManagePlan && plan.id ? (
+                <Link
+                  href={
+                    subscription.planId
+                      ? `/profile?tab=subscription&plan=${encodeURIComponent(plan.id)}`
+                      : "/select-plan"
+                  }
+                  className={difference > 0 ? "nl-btn nl-primary" : "nl-btn"}
+                  aria-label={`${action} · ${plan.displayName}`}
+                >
+                  {action} <ArrowUpRight size={16} aria-hidden />
+                </Link>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+      {isLoading && <Skeleton className="mt-3 h-20 rounded-3xl" />}
+      {isError && (
+        <p className="mt-3" role="alert">
+          {t("management.plans.error")}{" "}
+          <button type="button" className="underline" onClick={() => refetch()}>
+            {t("management.plans.retry")}
+          </button>
+        </p>
+      )}
+    </section>
+  );
+}
+
+export function AccountUsage({
+  query,
+  canManagePlan,
+}: {
+  query: ReturnType<typeof useAccountUsage>;
+  canManagePlan: boolean;
+}) {
+  const { t, i18n } = useTranslation();
+  const { data, isLoading, error } = query;
 
   if (isLoading) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('management.accountUsage.title', 'Account Usage')}</CardTitle>
-          <CardDescription>{t('management.accountUsage.subtitle', 'Your current resource usage and limits')}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {[...Array(6)].map((_, i) => (
-            <div key={i} className="space-y-2">
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-2 w-full" />
-            </div>
+      <div className="mg-usage" aria-busy="true">
+        <div className="mg-limits">
+          {planMetrics.map(({ key }) => (
+            <Skeleton key={key} className="h-44 rounded-3xl" />
           ))}
-        </CardContent>
-      </Card>
+        </div>
+        <Skeleton className="h-40 rounded-3xl" />
+      </div>
     );
   }
 
-  if (error || !data) {
-    const is403 = error instanceof Error && error.message?.startsWith('403:');
+  if (!data) {
+    const denied = error?.message.startsWith("403:");
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('management.accountUsage.title', 'Account Usage')}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {is403 ? (
-            <div className="flex flex-col items-center gap-2 py-4 text-center">
-              <ShieldAlert className="h-8 w-8 text-orange-500" />
-              <p className="font-medium text-sm">{t('common.permissionDenied', 'Permission Denied')}</p>
-              <p className="text-xs text-muted-foreground max-w-xs">{t('common.permissionDeniedDescription', 'You do not have permission to view this section. Contact your administrator to request access.')}</p>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2 text-destructive">
-              <AlertCircle className="h-4 w-4" />
-              <span>{t('management.accountUsage.error', 'Failed to load usage data')}</span>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <div className="ct-empty" role="alert">
+        {denied ? (
+          <>
+            <ShieldAlert size={32} />
+            <h2>{t("common.permissionDenied", "Permission Denied")}</h2>
+            <p>{t("common.permissionDeniedDescription", "Contact your administrator to request access.")}</p>
+          </>
+        ) : (
+          <>
+            <AlertCircle size={32} />
+            <h2>{t("management.accountUsage.error")}</h2>
+          </>
+        )}
+      </div>
     );
   }
 
   const { subscription, usage } = data;
-
-  const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric'
-    });
-  };
+  const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" });
+  const unlimited = resources.every(({ key }) => usage[key].limit === null);
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle>{t('management.accountUsage.title', 'Account Usage')}</CardTitle>
-            <CardDescription>
-              {t('management.accountUsage.subtitle', 'Your current resource usage and limits')}
-            </CardDescription>
-          </div>
-          <Badge variant={subscription.status === 'active' ? 'default' : 'secondary'}>
-            {subscription.planName}
-          </Badge>
-        </div>
-        <p className="text-xs text-muted-foreground mt-2">
-          {t('management.accountUsage.billingPeriod', 'Billing period')}: {formatDate(subscription.currentPeriodStart)} - {formatDate(subscription.currentPeriodEnd)}
-        </p>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-4">
-          <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-            {t('management.accountUsage.limitedResources', 'Limited Resources')}
-          </h4>
-          <UsageMetric
-            icon={<Mail className="h-4 w-4" />}
-            label={t('management.accountUsage.emailsSent', 'Emails Sent')}
-            current={usage.emails.current}
-            limit={usage.emails.limit}
-            periodLabel={usage.emails.periodLabel}
-          />
-          {usage.shops.limit === 0 ? (
-            <div className="flex items-center justify-between py-1">
-              <div className="flex items-center gap-2">
-                <div className="text-muted-foreground"><Store className="h-4 w-4" /></div>
-                <span className="text-sm font-medium">{t('management.accountUsage.shops', 'Shops')}</span>
-              </div>
-              {canManageSubscription && (
-                <Link href="/profile?tab=subscription" className="inline-flex items-center gap-1 text-xs text-primary font-medium hover:underline">
-                  {t('common.upgrade', 'Upgrade')}
-                  <ArrowUpRight className="h-3 w-3" />
-                </Link>
+    <div className="mg-usage">
+      <section aria-labelledby="mg-account-heading">
+        <div className="mg-heading">
+          <h2 id="mg-account-heading">{t("management.accountUsage.title")}</h2>
+          <span className="mg-badge" data-active={subscription.status === "active"}>
+            <Crown size={16} /> {subscription.planName}
+          </span>
+          <p className="mg-period">
+            <CalendarDays size={16} />
+            {t("management.accountUsage.billingPeriod")}
+            <span>
+              {date.formatRange(
+                new Date(subscription.currentPeriodStart),
+                new Date(subscription.currentPeriodEnd),
               )}
-            </div>
-          ) : (
-            <UsageMetric
-              icon={<Store className="h-4 w-4" />}
-              label={t('management.accountUsage.shops', 'Shops')}
-              current={usage.shops.current}
-              limit={usage.shops.limit}
-            />
-          )}
-          {usage.users.limit !== null && usage.users.limit <= 1 ? (
-            <div className="flex items-center justify-between py-1">
-              <div className="flex items-center gap-2">
-                <div className="text-muted-foreground"><Users className="h-4 w-4" /></div>
-                <span className="text-sm font-medium">{t('management.accountUsage.teamMembers', 'Team Members')}</span>
-              </div>
-              {canManageSubscription && (
-                <Link href="/profile?tab=subscription" className="inline-flex items-center gap-1 text-xs text-primary font-medium hover:underline">
-                  {t('common.upgrade', 'Upgrade')}
-                  <ArrowUpRight className="h-3 w-3" />
-                </Link>
-              )}
-            </div>
-          ) : (
-            <UsageMetric
-              icon={<Users className="h-4 w-4" />}
-              label={t('management.accountUsage.teamMembers', 'Team Members')}
-              current={usage.users.current}
-              limit={usage.users.limit}
-            />
-          )}
+            </span>
+          </p>
         </div>
-
-        {/* Upgrade CTA - only show if user can manage subscription */}
-        {canManageSubscription && (
-          <div className="mt-8 pt-6 border-t">
-            <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-              <span>{t('management.accountUsage.needMore', 'Need even more resources?')}</span>
-              <Link href="/profile?tab=subscription" className="inline-flex items-center gap-1 text-primary font-medium hover:underline">
-                {t('management.accountUsage.checkPlans', 'Check out our higher limit plans')}
-                <ArrowUpRight className="h-4 w-4" />
-              </Link>
-            </div>
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-export function ResourceUsageCard() {
-  const { t } = useTranslation();
-
-  const { data, isLoading, error } = useQuery<AccountUsageData>({
-    queryKey: ["/api/account-usage"],
-    refetchInterval: 60000,
-  });
-
-  if (isLoading) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('management.resourceUsage.title', 'Resource Usage')}</CardTitle>
-          <CardDescription>{t('management.resourceUsage.subtitle', 'Your current resource counts and limits')}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {[...Array(6)].map((_, i) => (
-            <div key={i} className="space-y-2">
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-2 w-full" />
-            </div>
+        <ul className="mg-limits">
+          {planMetrics.map((metric) => (
+            <UsageMetric
+              key={metric.key}
+              metric={metric}
+              item={usage[metric.key]}
+              canManagePlan={canManagePlan}
+            />
           ))}
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (error || !data) {
-    const is403 = error instanceof Error && error.message?.startsWith('403:');
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('management.resourceUsage.title', 'Resource Usage')}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {is403 ? (
-            <div className="flex flex-col items-center gap-2 py-4 text-center">
-              <ShieldAlert className="h-8 w-8 text-orange-500" />
-              <p className="font-medium text-sm">{t('common.permissionDenied', 'Permission Denied')}</p>
-              <p className="text-xs text-muted-foreground max-w-xs">{t('common.permissionDeniedDescription', 'You do not have permission to view this section. Contact your administrator to request access.')}</p>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2 text-destructive">
-              <AlertCircle className="h-4 w-4" />
-              <span>{t('management.resourceUsage.error', 'Failed to load usage data')}</span>
-            </div>
+        </ul>
+      </section>
+      <section aria-labelledby="mg-resources-heading">
+        <div className="mg-heading">
+          <h2 id="mg-resources-heading">{t("management.resourceUsage.title")}</h2>
+          {unlimited && (
+            <span className="mg-badge">
+              <Infinity size={17} /> {t("management.accountUsage.unlimited")}
+            </span>
           )}
-        </CardContent>
-      </Card>
-    );
-  }
-
-  const { usage } = data;
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('management.resourceUsage.title', 'Resource Usage')}</CardTitle>
-        <CardDescription>
-          {t('management.resourceUsage.subtitle', 'Your current resource counts and limits')}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-4">
-          <UsageMetric
-            icon={<Contact className="h-4 w-4" />}
-            label={t('management.accountUsage.contacts', 'Contacts')}
-            current={usage.contacts.current}
-            limit={usage.contacts.limit}
-          />
-          <UsageMetric
-            icon={<ListChecks className="h-4 w-4" />}
-            label={t('management.accountUsage.lists', 'Lists')}
-            current={usage.lists.current}
-            limit={usage.lists.limit}
-          />
-          <UsageMetric
-            icon={<FileText className="h-4 w-4" />}
-            label={t('management.accountUsage.forms', 'Forms')}
-            current={usage.forms.current}
-            limit={usage.forms.limit}
-          />
-          <UsageMetric
-            icon={<Newspaper className="h-4 w-4" />}
-            label={t('management.accountUsage.newsletters', 'Newsletters')}
-            current={usage.newsletters.current}
-            limit={usage.newsletters.limit}
-          />
-          <UsageMetric
-            icon={<Megaphone className="h-4 w-4" />}
-            label={t('management.accountUsage.campaigns', 'Campaigns')}
-            current={usage.campaigns.current}
-            limit={usage.campaigns.limit}
-          />
-          <UsageMetric
-            icon={<Calendar className="h-4 w-4" />}
-            label={t('management.accountUsage.appointments', 'Appointments')}
-            current={usage.appointments.current}
-            limit={usage.appointments.limit}
-          />
-          <UsageMetric
-            icon={<Tag className="h-4 w-4" />}
-            label={t('management.accountUsage.tags', 'Tags')}
-            current={usage.tags.current}
-            limit={usage.tags.limit}
-          />
         </div>
-      </CardContent>
-    </Card>
+        <ul className="mg-resources">
+          {resources.map(({ key, icon: Icon, color }) => {
+            const { current, limit } = usage[key];
+            return (
+              <li key={key}>
+                <span className="mg-icon" style={{ background: `var(--${color})` }}>
+                  <Icon size={20} />
+                </span>
+                <h3>{t(`management.accountUsage.${key}`)}</h3>
+                <div className="mg-value">
+                  <strong>{current.toLocaleString(i18n.language)}</strong>
+                  {!unlimited &&
+                    (limit === null ? (
+                      <Infinity size={18} aria-label={t("management.accountUsage.unlimited")} />
+                    ) : (
+                      <span>/ {limit.toLocaleString(i18n.language)}</span>
+                    ))}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+      <AccountPlans key={subscription.planId} data={data} canManagePlan={canManagePlan} />
+    </div>
   );
 }

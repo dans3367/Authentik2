@@ -90,7 +90,7 @@ export function DateOverridesEditor({ overrides, onSave, onDelete, isSaving }: D
       </Button>
 
       <Dialog open={open} onOpenChange={handleOpenChange}>
-        <DialogContent>
+        <DialogContent className="ap-dialog">
           <DialogHeader>
             <DialogTitle>{t("reminders.availability.overrides.add")}</DialogTitle>
           </DialogHeader>
@@ -108,7 +108,7 @@ export function DateOverridesEditor({ overrides, onSave, onDelete, isSaving }: D
               <Label className="text-sm">{t("reminders.availability.overrides.typeLabel")}</Label>
               <Select value={type} onValueChange={(v) => setType(v as "off" | "custom")}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
+                <SelectContent className="ct-pop">
                   <SelectItem value="off">{t("reminders.availability.overrides.dayOff")}</SelectItem>
                   <SelectItem value="custom">{t("reminders.availability.overrides.customHours")}</SelectItem>
                 </SelectContent>
@@ -130,7 +130,7 @@ export function DateOverridesEditor({ overrides, onSave, onDelete, isSaving }: D
               />
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="gap-2">
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
               {t("common.cancel")}
             </Button>

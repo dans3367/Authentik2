@@ -1,3 +1,4 @@
+import type { HeaderPhoto } from '@shared/form-themes';
 import { FormElement, FormTheme, FormCategory } from '@/types/form-builder';
 import { CustomThemedForm } from '@/components/form-builder/custom-themed-form';
 import { Button } from '@/components/ui/button';
@@ -12,6 +13,7 @@ import { FormThemeHeading } from '../form-theme-heading';
 
 interface PreviewStepProps {
   formTitle: string;
+  headerPhoto?: HeaderPhoto;
   elements: FormElement[];
   selectedTheme: FormTheme | null;
   formSettings?: {
@@ -30,7 +32,8 @@ interface PreviewStepProps {
 }
 
 export function PreviewStep({ 
-  formTitle, 
+  formTitle,
+  headerPhoto,
   elements, 
   selectedTheme, 
   formSettings = {},
@@ -410,9 +413,8 @@ export function PreviewStep({
                       '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)'
           } : {}}
         >
-          {formSettings.showFormTitle !== false && (
-            <FormThemeHeading theme={selectedTheme} title={formTitle} description={formSettings.description} />
-          )}
+          <FormThemeHeading theme={selectedTheme} title={formTitle} description={formSettings.description}
+            showTitle={formSettings.showFormTitle} headerPhoto={headerPhoto} />
 
           <ThemedProgressBar />
           

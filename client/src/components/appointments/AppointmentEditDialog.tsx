@@ -1,3 +1,4 @@
+import "./appointment-dialogs.css";
 import { useState, useEffect } from "react";
 import { isPast } from "date-fns";
 import { useTranslation } from 'react-i18next';
@@ -139,7 +140,7 @@ export function AppointmentEditDialog({
   return (
     <>
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
+      <DialogContent className="ap-dialog max-w-2xl max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>{t('reminders.appointments.editAppointment')}</DialogTitle>
           <DialogDescription>
@@ -164,7 +165,7 @@ export function AppointmentEditDialog({
               <SelectTrigger className="focus-visible:ring-0 focus:ring-0">
                 <SelectValue placeholder={t('reminders.appointments.selectProvider', { defaultValue: 'Select a provider (optional)' })} />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="ct-pop">
                 <SelectItem value={PROVIDER_UNASSIGNED}>
                   {t('reminders.appointments.unassigned', { defaultValue: 'Unassigned' })}
                 </SelectItem>
@@ -241,7 +242,7 @@ export function AppointmentEditDialog({
                 <SelectTrigger className="focus-visible:ring-0 focus:ring-0">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="ct-pop">
                   <SelectItem value="none">{t('reminders.appointments.repeatNone', { defaultValue: 'Does not repeat' })}</SelectItem>
                   <SelectItem value="daily">{t('reminders.appointments.repeatDaily', { defaultValue: 'Daily' })}</SelectItem>
                   <SelectItem value="weekly">{t('reminders.appointments.repeatWeekly', { defaultValue: 'Weekly' })}</SelectItem>
@@ -331,7 +332,7 @@ export function AppointmentEditDialog({
               <SelectTrigger className="focus-visible:ring-0 focus:ring-0">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="ct-pop">
                 {!isPast(new Date(editingAppointment.appointmentDate)) && (
                   <>
                     <SelectItem value="scheduled">{t('reminders.appointments.scheduled')}</SelectItem>
@@ -357,7 +358,7 @@ export function AppointmentEditDialog({
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-2 pt-4 border-t">
+        <div className="ap-form-footer">
           <div className="flex items-center gap-3">
             <Label htmlFor="edit-reminder-enabled" className="cursor-pointer">
               {t('reminders.scheduleReminder.title')}
@@ -421,7 +422,7 @@ export function AppointmentEditDialog({
         }
       }
     }}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="ap-dialog max-w-lg">
         <DialogHeader>
           <DialogTitle>{t('reminders.scheduleReminder.title')}</DialogTitle>
           <DialogDescription>
@@ -447,7 +448,7 @@ export function AppointmentEditDialog({
               <SelectTrigger className="focus-visible:ring-0 focus:ring-0">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="ct-pop">
                 <SelectItem value="email">{t('reminders.scheduleReminder.email')}</SelectItem>
                 <SelectItem value="sms" disabled>{t('reminders.scheduleReminder.sms')}</SelectItem>
                 <SelectItem value="push" disabled>{t('reminders.scheduleReminder.push')}</SelectItem>
@@ -466,7 +467,7 @@ export function AppointmentEditDialog({
               <SelectTrigger className="focus-visible:ring-0 focus:ring-0">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="ct-pop">
                 <SelectItem value="5m">{t('reminders.scheduleReminder.5mBefore')}</SelectItem>
                 <SelectItem value="30m">{t('reminders.scheduleReminder.30mBefore')}</SelectItem>
                 <SelectItem value="1h">{t('reminders.scheduleReminder.1hBefore')}</SelectItem>
@@ -510,7 +511,7 @@ export function AppointmentEditDialog({
               <SelectTrigger className="focus-visible:ring-0 focus:ring-0">
                 <SelectValue placeholder="Select timezone" />
               </SelectTrigger>
-              <SelectContent className="max-h-[300px]">
+              <SelectContent className="ct-pop max-h-[300px]">
                 {TIMEZONE_OPTIONS.map(tz => (
                   <SelectItem key={tz.value} value={tz.value}>{tz.label}</SelectItem>
                 ))}

@@ -1,5 +1,10 @@
+import { CalendarIllustration } from "@/components/appointments/CalendarIllustration";
+import "@/components/newsletter/newsletter.css";
+import "@/components/audience.css";
+import "@/components/appointments/appointment-dialogs.css";
+import "./appointment-public.css";
 import { useState, useEffect } from "react";
-import { useLocation, useRoute } from "wouter";
+import { useRoute } from "wouter";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -32,8 +37,7 @@ interface AppointmentData {
 }
 
 export default function ConfirmAppointmentPage() {
-  const [, setLocation] = useLocation();
-  const [match, params] = useRoute("/confirm-appointment/:id");
+  const [, params] = useRoute("/confirm-appointment/:id");
   const [appointment, setAppointment] = useState<AppointmentData | null>(null);
   const [loading, setLoading] = useState(true);
   const [confirming, setConfirming] = useState(false);
@@ -124,54 +128,44 @@ export default function ConfirmAppointmentPage() {
     return customer.email;
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'confirmed': return 'bg-green-100 text-green-800';
-      case 'scheduled': return 'bg-blue-100 text-blue-800';
-      case 'cancelled': return 'bg-red-100 text-red-800';
-      case 'completed': return 'bg-gray-100 text-gray-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
-  };
-
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <main className="newsletter-shell ap-public ap-centered">
         <Card className="w-full max-w-md">
           <CardContent className="p-8 text-center">
             <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-blue-600" />
-            <p className="text-gray-600">Loading appointment details...</p>
+            <p className="text-muted-foreground">Loading appointment details...</p>
           </CardContent>
         </Card>
-      </div>
+      </main>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <main className="newsletter-shell ap-public ap-centered">
         <Card className="w-full max-w-md">
           <CardContent className="p-8 text-center">
             <XCircle className="h-16 w-16 text-red-500 mx-auto mb-4" />
-            <h2 className="text-xl font-semibold text-gray-900 mb-2">Invalid Link</h2>
-            <p className="text-gray-600 mb-6">{error}</p>
+            <h2 className="text-xl font-semibold text-foreground mb-2">Invalid Link</h2>
+            <p className="text-muted-foreground mb-6">{error}</p>
             <Button onClick={() => window.close()} variant="outline">
               Close
             </Button>
           </CardContent>
         </Card>
-      </div>
+      </main>
     );
   }
 
   if (!appointment) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <main className="newsletter-shell ap-public ap-centered">
         <Card className="w-full max-w-md">
           <CardContent className="p-8 text-center">
             <AlertTriangle className="h-16 w-16 text-yellow-500 mx-auto mb-4" />
-            <h2 className="text-xl font-semibold text-gray-900 mb-2">Appointment Not Found</h2>
-            <p className="text-gray-600 mb-6">
+            <h2 className="text-xl font-semibold text-foreground mb-2">Appointment Not Found</h2>
+            <p className="text-muted-foreground mb-6">
               The appointment you're looking for could not be found.
             </p>
             <Button onClick={() => window.close()} variant="outline">
@@ -179,35 +173,35 @@ export default function ConfirmAppointmentPage() {
             </Button>
           </CardContent>
         </Card>
-      </div>
+      </main>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <main className="newsletter-shell ap-public">
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-2xl mx-auto">
           {/* Header */}
           <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">
-              Appointment Confirmation
+            <h1 className="text-3xl font-bold text-foreground mb-2">
+              Appointment Confirmation <CalendarIllustration />
             </h1>
-            <p className="text-gray-600">
-              Please review and confirm your appointment details
+            <p className="text-muted-foreground">
+              {appointment.status === "confirmed" ? "Your appointment is confirmed." : "Please review and confirm your appointment details."}
             </p>
           </div>
 
           {/* Confirmation Success */}
           {confirmed && (
-            <Card className="mb-6 border-green-200 bg-green-50">
+            <Card className="mb-6 ap-confirmed">
               <CardContent className="p-6">
                 <div className="flex items-center gap-3">
-                  <CheckCircle className="h-6 w-6 text-green-600" />
+                  <CheckCircle className="h-6 w-6 text-green-600 dark:text-green-300" />
                   <div>
-                    <h3 className="font-semibold text-green-800">
+                    <h3 className="font-semibold text-green-800 dark:text-green-200">
                       Appointment Confirmed!
                     </h3>
-                    <p className="text-green-700">
+                    <p className="text-green-700 dark:text-green-200">
                       Thank you for confirming your appointment. You will receive a confirmation email shortly.
                     </p>
                   </div>
@@ -219,12 +213,12 @@ export default function ConfirmAppointmentPage() {
           {/* Appointment Details */}
           <Card className="mb-6">
             <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle className="flex items-center gap-2">
+              <div className="flex flex-wrap gap-3 items-center justify-between">
+                <CardTitle className="flex items-center gap-2 text-xl font-extrabold">
                   <Calendar className="h-5 w-5" />
                   Appointment Details
                 </CardTitle>
-                <Badge className={getStatusColor(appointment.status)}>
+                <Badge className="ap-confirm-status" data-status={appointment.status}>
                   {appointment.status.charAt(0).toUpperCase() + appointment.status.slice(1)}
                 </Badge>
               </div>
@@ -232,11 +226,11 @@ export default function ConfirmAppointmentPage() {
             <CardContent className="space-y-6">
               {/* Title and Description */}
               <div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-1">
+                <h3 className="text-lg font-semibold text-foreground mb-1">
                   {appointment.title}
                 </h3>
                 {appointment.description && (
-                  <p className="text-gray-600">{appointment.description}</p>
+                  <p className="text-muted-foreground">{appointment.description}</p>
                 )}
               </div>
 
@@ -245,26 +239,26 @@ export default function ConfirmAppointmentPage() {
               {/* Appointment Details Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="flex items-center gap-3">
-                  <Calendar className="h-5 w-5 text-gray-400" />
+                  <Calendar className="h-5 w-5 text-muted-foreground" />
                   <div>
-                    <p className="text-sm text-gray-500">Date & Time</p>
+                    <p className="text-sm text-muted-foreground">Date & Time</p>
                     <p className="font-medium">{formatDateTime(appointment.appointmentDate)}</p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <Clock className="h-5 w-5 text-gray-400" />
+                  <Clock className="h-5 w-5 text-muted-foreground" />
                   <div>
-                    <p className="text-sm text-gray-500">Duration</p>
+                    <p className="text-sm text-muted-foreground">Duration</p>
                     <p className="font-medium">{appointment.duration} minutes</p>
                   </div>
                 </div>
 
                 {appointment.location && (
                   <div className="flex items-center gap-3">
-                    <MapPin className="h-5 w-5 text-gray-400" />
+                    <MapPin className="h-5 w-5 text-muted-foreground" />
                     <div>
-                      <p className="text-sm text-gray-500">Location</p>
+                      <p className="text-sm text-muted-foreground">Location</p>
                       <p className="font-medium">{appointment.location}</p>
                     </div>
                   </div>
@@ -272,9 +266,9 @@ export default function ConfirmAppointmentPage() {
 
                 {appointment.serviceType && (
                   <div className="flex items-center gap-3">
-                    <User className="h-5 w-5 text-gray-400" />
+                    <User className="h-5 w-5 text-muted-foreground" />
                     <div>
-                      <p className="text-sm text-gray-500">Service Type</p>
+                      <p className="text-sm text-muted-foreground">Service Type</p>
                       <p className="font-medium">{appointment.serviceType}</p>
                     </div>
                   </div>
@@ -285,10 +279,10 @@ export default function ConfirmAppointmentPage() {
 
               {/* Customer Information */}
               <div>
-                <h4 className="font-medium text-gray-900 mb-2">Contact Information</h4>
-                <div className="bg-gray-50 rounded-lg p-3">
+                <h4 className="font-medium text-foreground mb-2">Contact Information</h4>
+                <div className="bg-muted rounded-2xl p-3">
                   <p className="font-medium">{getCustomerName(appointment.customer)}</p>
-                  <p className="text-gray-600">{appointment.customer.email}</p>
+                  <p className="text-muted-foreground">{appointment.customer.email}</p>
                 </div>
               </div>
             </CardContent>
@@ -336,12 +330,12 @@ export default function ConfirmAppointmentPage() {
 
           {/* Help Text */}
           <div className="mt-8 text-center">
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-muted-foreground">
               Need to reschedule or have questions? Please contact us directly.
             </p>
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

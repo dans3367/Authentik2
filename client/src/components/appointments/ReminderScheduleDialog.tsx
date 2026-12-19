@@ -1,3 +1,4 @@
+import "./appointment-dialogs.css";
 import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -155,7 +156,7 @@ export function ReminderScheduleDialog({
         }
       }
     }}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="ap-dialog max-w-md">
         <DialogHeader>
           <DialogTitle>{t('reminders.scheduleReminder.title')}</DialogTitle>
           <DialogDescription>
@@ -182,7 +183,7 @@ export function ReminderScheduleDialog({
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="ct-pop">
                 <SelectItem value="email">{t('reminders.scheduleReminder.email')}</SelectItem>
                 <SelectItem value="sms" disabled>{t('reminders.scheduleReminder.sms')}</SelectItem>
                 <SelectItem value="push" disabled>{t('reminders.scheduleReminder.push')}</SelectItem>
@@ -199,7 +200,7 @@ export function ReminderScheduleDialog({
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="ct-pop">
                 <SelectItem value="5m">{t('reminders.scheduleReminder.5mBefore')}</SelectItem>
                 <SelectItem value="30m">{t('reminders.scheduleReminder.30mBefore')}</SelectItem>
                 <SelectItem value="1h">{t('reminders.scheduleReminder.1hBefore')}</SelectItem>
@@ -236,7 +237,7 @@ export function ReminderScheduleDialog({
               <SelectTrigger>
                 <SelectValue placeholder="Select timezone" />
               </SelectTrigger>
-              <SelectContent className="max-h-[300px]">
+              <SelectContent className="ct-pop max-h-[300px]">
                 {TIMEZONE_OPTIONS.map(tz => (
                   <SelectItem key={tz.value} value={tz.value}>{tz.label}</SelectItem>
                 ))}

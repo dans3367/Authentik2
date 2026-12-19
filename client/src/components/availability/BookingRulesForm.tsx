@@ -72,7 +72,7 @@ export function BookingRulesForm({ value, onChange }: BookingRulesFormProps) {
         <Label className="text-sm">{t("reminders.availability.rules.timezone")}</Label>
         <Select value={value.timezone} onValueChange={(v) => onChange({ timezone: v })}>
           <SelectTrigger><SelectValue /></SelectTrigger>
-          <SelectContent className="max-h-72">
+          <SelectContent className="ct-pop max-h-72">
             {timezones.map((tz) => (
               <SelectItem key={tz} value={tz}>{tz}</SelectItem>
             ))}
@@ -87,7 +87,7 @@ export function BookingRulesForm({ value, onChange }: BookingRulesFormProps) {
         {numberField("bookingHorizonDays", "reminders.availability.rules.bookingHorizon", 1, 365)}
       </div>
 
-      <div className="flex flex-col gap-2 rounded-md border p-3 dark:border-neutral-800">
+      <div className="flex flex-col gap-2 ap-rule">
         <div className="flex items-center justify-between">
           <Label className="text-sm font-medium">{t("reminders.availability.rules.bookableWindow")}</Label>
           {hasWindow && (
@@ -129,13 +129,13 @@ export function BookingRulesForm({ value, onChange }: BookingRulesFormProps) {
         )}
       </div>
 
-      <div className="flex items-center justify-between rounded-md border p-3 dark:border-neutral-800">
+      <div className="flex items-center justify-between ap-rule">
         <Label className="text-sm">{t("reminders.availability.rules.isBookable")}</Label>
-        <Switch checked={value.isBookable} onCheckedChange={(c) => onChange({ isBookable: c })} />
+        <Switch aria-label={t("reminders.availability.rules.isBookable")} checked={value.isBookable} onCheckedChange={(c) => onChange({ isBookable: c })} />
       </div>
-      <div className="flex items-center justify-between rounded-md border p-3 dark:border-neutral-800">
+      <div className="flex items-center justify-between ap-rule">
         <Label className="text-sm">{t("reminders.availability.rules.isEnabled")}</Label>
-        <Switch checked={value.isEnabled} onCheckedChange={(c) => onChange({ isEnabled: c })} />
+        <Switch aria-label={t("reminders.availability.rules.isEnabled")} checked={value.isEnabled} onCheckedChange={(c) => onChange({ isEnabled: c })} />
       </div>
     </div>
   );

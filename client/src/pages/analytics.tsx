@@ -1,10 +1,5 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,16 +13,14 @@ import {
   Newspaper,
   ClipboardList,
   Megaphone,
-  TrendingUp,
-  TrendingDown,
   AlertTriangle,
+  Check,
   CheckCircle,
   XCircle,
-  Ban,
   UserMinus,
   FileText,
-  ChevronDown,
   Loader2,
+  type LucideIcon,
 } from "lucide-react";
 import {
   BarChart,
@@ -36,7 +29,6 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
   ResponsiveContainer,
   Area,
   AreaChart,
@@ -44,8 +36,8 @@ import {
   Pie,
   Cell,
 } from "recharts";
-import { cn } from "@/lib/utils";
-import { useTheme } from "@/contexts/ThemeContext";
+import { AudienceHeader } from "@/components/Audience";
+import "./analytics.css";
 
 interface AnalyticsItem {
   id: string;
@@ -149,17 +141,21 @@ interface AnalyticsResult {
   dateRange: { start: string; end: string };
 }
 
-const TYPE_ICONS: Record<string, React.ComponentType<any>> = {
+
+type ItemType = AnalyticsItem["itemType"];
+
+const TYPE_ICONS: Record<ItemType, LucideIcon> = {
   newsletter: Newspaper,
   form: ClipboardList,
   promotion: Megaphone,
 };
 
-const TYPE_COLORS: Record<string, string> = {
-  newsletter: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300",
-  form: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300",
-  promotion: "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300",
-};
+const TYPE_TABS = [
+  { value: "all", label: "All" },
+  { value: "newsletter", label: "Newsletters" },
+  { value: "form", label: "Forms" },
+  { value: "promotion", label: "Promos" },
+] as const;
 
 function formatDate(date: Date): string {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -170,26 +166,153 @@ function formatShortDate(dateStr: string): string {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
+function truncate(text: string, length: number) {
+  return text.length > length ? text.substring(0, length) + "..." : text;
+}
+
 const PRESET_RANGES = [
-  { label: "Last 7 days", days: 7 },
-  { label: "Last 30 days", days: 30 },
-  { label: "Last 90 days", days: 90 },
-  { label: "Last 6 months", days: 180 },
-  { label: "Last 12 months", days: 365 },
+  { label: "7 days", days: 7 },
+  { label: "30 days", days: 30 },
+  { label: "90 days", days: 90 },
+  { label: "6 months", days: 180 },
+  { label: "12 months", days: 365 },
 ] as const;
 
-const PIE_COLORS = ["#3B82F6", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6", "#EC4899"];
+// Series colours from the Tasky charts (newsletter insights and devices).
+const SERIES = {
+  sent: "#7faef0",
+  delivered: "#3f995a",
+  opened: "#9259db",
+  clicked: "#f28d46",
+  bounced: "#e5566f",
+  total: "#a0a5b8",
+};
+const PIE_COLORS = ["#9259db", "#7faef0", "#f28d46", "#3f995a", "#e5566f", "#d8a520"];
+
+const axisProps = {
+  axisLine: false,
+  tickLine: false,
+  tick: { fontSize: 12, fill: "var(--nl-muted)" },
+} as const;
+const tooltipProps = {
+  contentStyle: {
+    background: "var(--nl-ink)",
+    color: "var(--nl-panel)",
+    fontSize: 13,
+    border: 0,
+    borderRadius: 15,
+    boxShadow: "0 12px 28px -12px #14151c66",
+  },
+  itemStyle: { color: "var(--nl-panel)" },
+  cursor: { fill: "var(--nl-surface)" },
+};
+const grid = <CartesianGrid vertical={false} stroke="var(--nl-line)" strokeDasharray="4 5" />;
+
+function AnalyticsArt() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 96 72"
+      strokeWidth="2.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    >
+      <g stroke="#17171d" transform="rotate(-7 47 38)">
+        <rect x="14" y="12" width="66" height="50" rx="8" fill="#ffe8ce" />
+        <rect x="24" y="38" width="9" height="16" rx="2" fill="#b9d8ff" />
+        <rect x="38" y="31" width="9" height="23" rx="2" fill="#c7b2ff" />
+        <rect x="52" y="42" width="9" height="12" rx="2" fill="#ff98b2" />
+        <rect x="66" y="26" width="9" height="28" rx="2" fill="#a8edbf" />
+        <path d="M24 28l15-8 14 6 18-9" />
+      </g>
+      <path stroke="currentColor" d="M9 10v11M3.5 15.5h11M84 7l2-6m4 13 6-3M6 58l6-3" />
+      <path stroke="#17171d" d="m86 46 3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#ffdf72" />
+    </svg>
+  );
+}
+
+function Legend({ items }: { items: { label: string; color: string }[] }) {
+  return (
+    <div className="an-legend">
+      {items.map(({ label, color }) => (
+        <span key={label}>
+          <i style={{ background: color }} />
+          {label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function Panel({
+  icon: Icon,
+  title,
+  aside,
+  children,
+}: {
+  icon?: LucideIcon;
+  title: string;
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="an-panel">
+      <div className="an-panel-head">
+        <h2>
+          {Icon && (
+            <span>
+              <Icon size={17} />
+            </span>
+          )}
+          {title}
+        </h2>
+        {aside}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function DateButton({
+  date,
+  onSelect,
+  disabled,
+  align,
+}: {
+  date: Date;
+  onSelect: (date: Date) => void;
+  disabled: { before?: Date; after?: Date };
+  align: "start" | "end";
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger className="an-date">
+        <CalendarIcon size={15} />
+        {formatDate(date)}
+      </PopoverTrigger>
+      <PopoverContent className="ct-pop w-auto rounded-2xl p-0" align={align}>
+        <Calendar
+          selected={date}
+          onSelect={(d) => {
+            if (d) onSelect(d);
+            setOpen(false);
+          }}
+          disabled={disabled}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 export default function AnalyticsPage() {
   const [selectedItems, setSelectedItems] = useState<SelectedItem[]>([]);
   const [startDate, setStartDate] = useState<Date>(new Date(Date.now() - 30 * 24 * 60 * 60 * 1000));
   const [endDate, setEndDate] = useState<Date>(new Date());
+  const [presetDays, setPresetDays] = useState<number | null>(30);
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeTab, setActiveTab] = useState<"all" | "newsletter" | "form" | "promotion">("all");
-  const [startDateOpen, setStartDateOpen] = useState(false);
-  const [endDateOpen, setEndDateOpen] = useState(false);
-  const { theme } = useTheme();
-  const isDark = theme === "dark";
+  const [activeTab, setActiveTab] = useState<"all" | ItemType>("all");
 
   // Fetch available items
   const { data: itemsData, isLoading: itemsLoading } = useQuery({
@@ -202,12 +325,7 @@ export default function AnalyticsPage() {
   });
 
   // Fetch aggregated analytics
-  const {
-    data: analyticsData,
-    isLoading: analyticsLoading,
-    refetch: refetchAnalytics,
-    isFetching,
-  } = useQuery<AnalyticsResult>({
+  const { data: analyticsData, isFetching } = useQuery<AnalyticsResult>({
     queryKey: ["/api/analytics/aggregate", selectedItems, startDate.toISOString(), endDate.toISOString()],
     queryFn: async () => {
       const res = await fetch("/api/analytics/aggregate", {
@@ -253,17 +371,14 @@ export default function AnalyticsPage() {
     [selectedItems]
   );
 
-  const toggleItem = useCallback(
-    (item: AnalyticsItem) => {
-      setSelectedItems((prev) => {
-        if (prev.some((s) => s.id === item.id)) {
-          return prev.filter((s) => s.id !== item.id);
-        }
-        return [...prev, { id: item.id, type: item.itemType }];
-      });
-    },
-    []
-  );
+  const toggleItem = useCallback((item: AnalyticsItem) => {
+    setSelectedItems((prev) => {
+      if (prev.some((s) => s.id === item.id)) {
+        return prev.filter((s) => s.id !== item.id);
+      }
+      return [...prev, { id: item.id, type: item.itemType }];
+    });
+  }, []);
 
   const selectAllFiltered = useCallback(() => {
     const newItems = filteredItems
@@ -280,6 +395,7 @@ export default function AnalyticsPage() {
   const applyPresetRange = useCallback((days: number) => {
     setStartDate(new Date(Date.now() - days * 24 * 60 * 60 * 1000));
     setEndDate(new Date());
+    setPresetDays(days);
   }, []);
 
   const getItemSubtitle = (item: AnalyticsItem) => {
@@ -292,644 +408,540 @@ export default function AnalyticsPage() {
     return "";
   };
 
-  // Summary cards
   const summary = analyticsData?.summary;
   const hasNewsletters = selectedItems.some((i) => i.type === "newsletter");
   const hasForms = selectedItems.some((i) => i.type === "form");
   const hasPromotions = selectedItems.some((i) => i.type === "promotion");
+  const hasEmail = hasNewsletters || hasPromotions;
+
+  const metrics: { label: string; value: string; icon: LucideIcon; note?: string }[] = [
+    ...(hasEmail
+      ? [
+          { label: "Total sent", value: summary?.totalSent?.toLocaleString() || "0", icon: Mail },
+          {
+            label: "Open rate",
+            value: `${summary?.openRate || 0}%`,
+            icon: Eye,
+            note: `${summary?.totalOpened?.toLocaleString() || 0} opens`,
+          },
+          {
+            label: "Click rate",
+            value: `${summary?.clickRate || 0}%`,
+            icon: MousePointer,
+            note: `${summary?.totalClicked?.toLocaleString() || 0} clicks`,
+          },
+          {
+            label: "Bounce rate",
+            value: `${summary?.bounceRate || 0}%`,
+            icon: AlertTriangle,
+            note: `${summary?.totalBounced?.toLocaleString() || 0} bounces`,
+          },
+        ]
+      : []),
+    ...(hasForms
+      ? [
+          {
+            label: "Form responses",
+            value: summary?.totalFormResponses?.toLocaleString() || "0",
+            icon: ClipboardList,
+            note: "In selected date range",
+          },
+        ]
+      : []),
+  ];
+
+  const newsletters = analyticsData?.newsletters.perNewsletter ?? [];
+  const forms = analyticsData?.forms.perForm ?? [];
+  const promotions = analyticsData?.promotions.perPromotion ?? [];
+  const volume = newsletters.reduce((sum, n) => sum + n.sent, 0);
+  const byVolume = [...newsletters].sort((a, b) => b.sent - a.sent);
 
   return (
-    <div className="p-6 max-w-[1400px] mx-auto">
-      {/* Page Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-1">
-          <div className="h-10 w-10 bg-indigo-100 dark:bg-indigo-900/30 rounded-xl flex items-center justify-center">
-            <BarChart3 className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-          </div>
+    <div className="nl-width nl-page analytics-page">
+      <AudienceHeader title="Analytics" illustration={<AnalyticsArt />}>
+        {null}
+      </AudienceHeader>
+
+      <div className="an-layout">
+        {/* Item selection */}
+        <aside className="an-picker" aria-label="Select items">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Analytics</h1>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              Select newsletters, forms, or promotions and view aggregated performance analytics
-            </p>
+            <h2>Select items</h2>
+            <p className="nl-caption">Choose newsletters, forms, or promotions to analyze</p>
           </div>
-        </div>
-      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Panel: Item Selection */}
-        <div className="lg:col-span-4 xl:col-span-3">
-          <Card className="sticky top-6">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Select Items</CardTitle>
-              <p className="text-xs text-muted-foreground mt-1">
-                Choose newsletters, forms, or promotions to analyze
-              </p>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {/* Date Range */}
-              <div className="space-y-2">
-                <label className="text-xs font-medium text-gray-600 dark:text-gray-400">Date Range</label>
-                <div className="flex flex-wrap gap-1.5">
-                  {PRESET_RANGES.map((p) => (
-                    <Button
-                      key={p.days}
-                      variant="outline"
-                      size="sm"
-                      className="text-xs h-7 px-2"
-                      onClick={() => applyPresetRange(p.days)}
-                    >
-                      {p.label}
-                    </Button>
-                  ))}
-                </div>
-                <div className="flex items-center gap-2">
-                  <Popover open={startDateOpen} onOpenChange={setStartDateOpen}>
-                    <PopoverTrigger asChild>
-                      <Button variant="outline" size="sm" className="flex-1 justify-start text-xs h-8">
-                        <CalendarIcon className="w-3 h-3 mr-1.5" />
-                        {formatDate(startDate)}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        selected={startDate}
-                        onSelect={(d) => {
-                          if (d) setStartDate(d);
-                          setStartDateOpen(false);
-                        }}
-                        disabled={{ after: endDate }}
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <span className="text-xs text-gray-400">to</span>
-                  <Popover open={endDateOpen} onOpenChange={setEndDateOpen}>
-                    <PopoverTrigger asChild>
-                      <Button variant="outline" size="sm" className="flex-1 justify-start text-xs h-8">
-                        <CalendarIcon className="w-3 h-3 mr-1.5" />
-                        {formatDate(endDate)}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="end">
-                      <Calendar
-                        selected={endDate}
-                        onSelect={(d) => {
-                          if (d) setEndDate(d);
-                          setEndDateOpen(false);
-                        }}
-                        disabled={{ before: startDate, after: new Date() }}
-                      />
-                    </PopoverContent>
-                  </Popover>
-                </div>
-              </div>
-
-              {/* Type Tabs */}
-              <div className="flex rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5">
-                {(["all", "newsletter", "form", "promotion"] as const).map((tab) => (
-                  <button
-                    key={tab}
-                    onClick={() => setActiveTab(tab)}
-                    className={cn(
-                      "flex-1 text-xs py-1.5 px-2 rounded-md transition-all font-medium capitalize",
-                      activeTab === tab
-                        ? "bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm"
-                        : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
-                    )}
-                  >
-                    {tab === "all" ? "All" : tab === "newsletter" ? "Newsletters" : tab === "form" ? "Forms" : "Promos"}
-                  </button>
-                ))}
-              </div>
-
-              {/* Search */}
-              <div className="relative">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
-                <Input
-                  placeholder="Search items..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-8 h-8 text-xs"
-                />
-              </div>
-
-              {/* Select all / deselect */}
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">
-                  {selectedItems.length} selected
-                </span>
-                <div className="flex gap-1">
-                  <Button variant="ghost" size="sm" className="text-xs h-6 px-2" onClick={selectAllFiltered}>
-                    Select all
-                  </Button>
-                  <Button variant="ghost" size="sm" className="text-xs h-6 px-2" onClick={deselectAllFiltered}>
-                    Clear
-                  </Button>
-                </div>
-              </div>
-
-              {/* Item List */}
-              <div className="max-h-[400px] overflow-y-auto space-y-1 -mx-1 px-1">
-                {itemsLoading ? (
-                  <div className="space-y-2">
-                    {[1, 2, 3, 4, 5].map((i) => (
-                      <Skeleton key={i} className="h-12 w-full rounded-lg" />
-                    ))}
-                  </div>
-                ) : filteredItems.length === 0 ? (
-                  <div className="text-center py-8 text-sm text-muted-foreground">
-                    No items found
-                  </div>
-                ) : (
-                  filteredItems.map((item) => {
-                    const Icon = TYPE_ICONS[item.itemType] || FileText;
-                    const selected = isSelected(item.id);
-                    return (
-                      <button
-                        key={item.id}
-                        onClick={() => toggleItem(item)}
-                        className={cn(
-                          "w-full flex items-center gap-2.5 p-2 rounded-lg text-left transition-all",
-                          selected
-                            ? "bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800"
-                            : "hover:bg-gray-50 dark:hover:bg-gray-800 border border-transparent"
-                        )}
-                      >
-                        <Checkbox checked={selected} className="pointer-events-none" />
-                        <div className={cn("h-7 w-7 rounded-md flex items-center justify-center flex-shrink-0", TYPE_COLORS[item.itemType])}>
-                          <Icon className="w-3.5 h-3.5" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-medium truncate text-gray-900 dark:text-white">
-                            {item.title}
-                          </p>
-                          <p className="text-[10px] text-muted-foreground truncate">
-                            {getItemSubtitle(item)}
-                          </p>
-                        </div>
-                      </button>
-                    );
-                  })
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Right Panel: Analytics Results */}
-        <div className="lg:col-span-8 xl:col-span-9 space-y-6">
-          {selectedItems.length === 0 ? (
-            <Card>
-              <CardContent className="flex flex-col items-center justify-center py-20">
-                <div className="h-16 w-16 bg-gray-100 dark:bg-gray-800 rounded-2xl flex items-center justify-center mb-4">
-                  <BarChart3 className="w-8 h-8 text-gray-400" />
-                </div>
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                  No items selected
-                </h3>
-                <p className="text-sm text-muted-foreground text-center max-w-sm">
-                  Select one or more newsletters, forms, or promotions from the left panel to view aggregated analytics.
-                </p>
-              </CardContent>
-            </Card>
-          ) : isFetching && !analyticsData ? (
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                {[1, 2, 3, 4].map((i) => (
-                  <Skeleton key={i} className="h-28 rounded-xl" />
-                ))}
-              </div>
-              <Skeleton className="h-80 rounded-xl" />
+          <div className="an-range" role="group" aria-label="Date range">
+            <h3>Date range</h3>
+            <div className="an-presets">
+              {PRESET_RANGES.map((p) => (
+                <button
+                  key={p.days}
+                  aria-pressed={presetDays === p.days}
+                  onClick={() => applyPresetRange(p.days)}
+                >
+                  {p.label}
+                </button>
+              ))}
             </div>
+            <div className="an-dates">
+              <DateButton
+                date={startDate}
+                align="start"
+                disabled={{ after: endDate }}
+                onSelect={(d) => {
+                  setStartDate(d);
+                  setPresetDays(null);
+                }}
+              />
+              <span>to</span>
+              <DateButton
+                date={endDate}
+                align="end"
+                disabled={{ before: startDate, after: new Date() }}
+                onSelect={(d) => {
+                  setEndDate(d);
+                  setPresetDays(null);
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="nl-switch an-types" role="group" aria-label="Item type">
+            {TYPE_TABS.map((tab) => (
+              <button
+                key={tab.value}
+                aria-pressed={activeTab === tab.value}
+                onClick={() => setActiveTab(tab.value)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <label className="nl-search an-search">
+            <Search size={16} />
+            <input
+              placeholder="Search items..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </label>
+
+          <div className="an-select-bar">
+            <span>
+              <b>{selectedItems.length}</b> selected
+            </span>
+            <div>
+              <button onClick={selectAllFiltered}>Select all</button>
+              <button onClick={deselectAllFiltered}>Clear</button>
+            </div>
+          </div>
+
+          <div className="an-items">
+            {itemsLoading ? (
+              [1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-14 w-full rounded-2xl" />)
+            ) : filteredItems.length === 0 ? (
+              <p className="nl-placeholder">No items found</p>
+            ) : (
+              filteredItems.map((item) => {
+                const Icon = TYPE_ICONS[item.itemType] || FileText;
+                return (
+                  <button
+                    key={item.id}
+                    className="an-item"
+                    data-type={item.itemType}
+                    aria-pressed={isSelected(item.id)}
+                    onClick={() => toggleItem(item)}
+                  >
+                    <span className="an-check">
+                      <Check size={13} strokeWidth={3} />
+                    </span>
+                    <span className="an-type">
+                      <Icon size={15} />
+                    </span>
+                    <span>
+                      <strong>{item.title}</strong>
+                      <small>{getItemSubtitle(item)}</small>
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </aside>
+
+        {/* Results */}
+        <div className="an-results">
+          {selectedItems.length === 0 ? (
+            <div className="ct-empty">
+              <span className="an-empty-icon">
+                <BarChart3 size={26} />
+              </span>
+              <h2>No items selected</h2>
+              <p>
+                Select one or more newsletters, forms, or promotions from the left panel to view aggregated
+                analytics.
+              </p>
+            </div>
+          ) : isFetching && !analyticsData ? (
+            <>
+              <div className="an-skeletons">
+                {[1, 2, 3, 4].map((i) => (
+                  <Skeleton key={i} className="h-28 rounded-[26px]" />
+                ))}
+              </div>
+              <Skeleton className="h-80 rounded-3xl" />
+            </>
           ) : analyticsData ? (
             <>
-              {/* Loading overlay indicator */}
               {isFetching && (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                <p className="an-updating" role="status">
+                  <Loader2 size={15} className="animate-spin" />
                   Updating analytics...
-                </div>
+                </p>
               )}
 
-              {/* Summary Metrics */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                {(hasNewsletters || hasPromotions) && (
-                  <>
-                    <MetricCard
-                      title="Total Sent"
-                      value={summary?.totalSent?.toLocaleString() || "0"}
-                      icon={Mail}
-                      color="blue"
-                    />
-                    <MetricCard
-                      title="Open Rate"
-                      value={`${summary?.openRate || 0}%`}
-                      icon={Eye}
-                      color="green"
-                      subtitle={`${summary?.totalOpened?.toLocaleString() || 0} opens`}
-                    />
-                    <MetricCard
-                      title="Click Rate"
-                      value={`${summary?.clickRate || 0}%`}
-                      icon={MousePointer}
-                      color="amber"
-                      subtitle={`${summary?.totalClicked?.toLocaleString() || 0} clicks`}
-                    />
-                    <MetricCard
-                      title="Bounce Rate"
-                      value={`${summary?.bounceRate || 0}%`}
-                      icon={AlertTriangle}
-                      color="red"
-                      subtitle={`${summary?.totalBounced?.toLocaleString() || 0} bounces`}
-                    />
-                  </>
-                )}
-                {hasForms && (
-                  <MetricCard
-                    title="Form Responses"
-                    value={summary?.totalFormResponses?.toLocaleString() || "0"}
-                    icon={ClipboardList}
-                    color="emerald"
-                    subtitle="In selected date range"
-                  />
-                )}
+              {/* Summary metrics */}
+              <div className="nl-summary ct-overview an-summary">
+                {metrics.map(({ label, value, icon: Icon, note }) => (
+                  <section key={label}>
+                    <span className="ct-icon">
+                      <Icon size={21} />
+                    </span>
+                    <div>
+                      <h3>{label}</h3>
+                      <strong>{value}</strong>
+                      {note && <b>{note}</b>}
+                    </div>
+                  </section>
+                ))}
               </div>
 
-              {/* Delivery Status Summary */}
-              {(hasNewsletters || hasPromotions) && summary && summary.totalSent > 0 && (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                  <MiniStat label="Delivered" value={summary.totalDelivered} icon={CheckCircle} color="text-green-500" />
-                  <MiniStat label="Opened" value={summary.totalOpened} icon={Eye} color="text-blue-500" />
-                  <MiniStat label="Clicked" value={summary.totalClicked} icon={MousePointer} color="text-amber-500" />
-                  <MiniStat label="Bounced" value={summary.totalBounced} icon={AlertTriangle} color="text-orange-500" />
-                  <MiniStat label="Failed" value={summary.totalFailed} icon={XCircle} color="text-red-500" />
-                  <MiniStat label="Unsubscribed" value={summary.totalUnsubscribed} icon={UserMinus} color="text-gray-500" />
-                </div>
+              {/* Delivery status */}
+              {hasEmail && summary && summary.totalSent > 0 && (
+                <ul className="an-stats">
+                  {[
+                    { label: "Delivered", value: summary.totalDelivered, icon: CheckCircle, color: SERIES.delivered },
+                    { label: "Opened", value: summary.totalOpened, icon: Eye, color: SERIES.opened },
+                    { label: "Clicked", value: summary.totalClicked, icon: MousePointer, color: SERIES.clicked },
+                    { label: "Bounced", value: summary.totalBounced, icon: AlertTriangle, color: "#d77632" },
+                    { label: "Failed", value: summary.totalFailed, icon: XCircle, color: SERIES.bounced },
+                    { label: "Unsubscribed", value: summary.totalUnsubscribed, icon: UserMinus, color: SERIES.total },
+                  ].map(({ label, value, icon: Icon, color }) => (
+                    <li key={label}>
+                      <Icon size={17} style={{ color }} />
+                      <span>
+                        {label}
+                        <strong>{value.toLocaleString()}</strong>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               )}
 
-              {/* Timeline Chart */}
+              {/* Timeline */}
               {analyticsData.timeline && analyticsData.timeline.length > 0 && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-base">Performance Over Time</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <ResponsiveContainer width="100%" height={320}>
-                      <AreaChart data={analyticsData.timeline.map((d) => ({ ...d, date: formatShortDate(d.date) }))}>
-                        <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#374151" : "#e5e7eb"} />
-                        <XAxis dataKey="date" stroke={isDark ? "#9ca3af" : "#6b7280"} fontSize={12} />
-                        <YAxis stroke={isDark ? "#9ca3af" : "#6b7280"} fontSize={12} />
-                        <Tooltip
-                          contentStyle={{
-                            borderRadius: "8px",
-                            border: `1px solid ${isDark ? "#374151" : "#e5e7eb"}`,
-                            boxShadow: "0 4px 6px -1px rgba(0,0,0,0.1)",
-                            backgroundColor: isDark ? "#1f2937" : "#fff",
-                            color: isDark ? "#f3f4f6" : "#111827",
-                          }}
-                        />
-                        <Legend />
-                        <Area type="monotone" dataKey="sent" stroke="#3b82f6" fill={isDark ? "rgba(59,130,246,0.2)" : "#dbeafe"} name="Sent" />
-                        <Area type="monotone" dataKey="delivered" stroke="#10b981" fill={isDark ? "rgba(16,185,129,0.2)" : "#d1fae5"} name="Delivered" />
-                        <Area type="monotone" dataKey="opened" stroke="#f59e0b" fill={isDark ? "rgba(245,158,11,0.2)" : "#fef3c7"} name="Opened" />
-                        <Area type="monotone" dataKey="clicked" stroke="#8b5cf6" fill={isDark ? "rgba(139,92,246,0.2)" : "#ede9fe"} name="Clicked" />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  </CardContent>
-                </Card>
+                <Panel
+                  title="Performance over time"
+                  aside={
+                    <Legend
+                      items={[
+                        { label: "Sent", color: SERIES.sent },
+                        { label: "Delivered", color: SERIES.delivered },
+                        { label: "Opened", color: SERIES.opened },
+                        { label: "Clicked", color: SERIES.clicked },
+                      ]}
+                    />
+                  }
+                >
+                  <ResponsiveContainer width="100%" height={300}>
+                    <AreaChart
+                      data={analyticsData.timeline.map((d) => ({ ...d, date: formatShortDate(d.date) }))}
+                      margin={{ top: 14, left: 0, right: 18, bottom: 4 }}
+                    >
+                      <defs>
+                        <linearGradient id="an-wash" x1="0" x2="0" y1="0" y2="1">
+                          <stop stopColor="#cfa5ff" stopOpacity=".6" />
+                          <stop offset="1" stopColor="#eedcff" stopOpacity=".08" />
+                        </linearGradient>
+                      </defs>
+                      {grid}
+                      <XAxis dataKey="date" {...axisProps} minTickGap={22} tickMargin={10} />
+                      <YAxis {...axisProps} width={42} allowDecimals={false} />
+                      <Tooltip {...tooltipProps} cursor={{ stroke: "var(--nl-line)" }} />
+                      <Area type="monotone" dataKey="sent" name="Sent" stroke={SERIES.sent} strokeWidth={2.5} fill="none" />
+                      <Area
+                        type="monotone"
+                        dataKey="delivered"
+                        name="Delivered"
+                        stroke={SERIES.delivered}
+                        strokeWidth={2.5}
+                        strokeDasharray="7 5"
+                        fill="none"
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="opened"
+                        name="Opened"
+                        stroke={SERIES.opened}
+                        strokeWidth={3}
+                        fill="url(#an-wash)"
+                      />
+                      <Area type="monotone" dataKey="clicked" name="Clicked" stroke={SERIES.clicked} strokeWidth={2.5} fill="none" />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </Panel>
               )}
 
-              {/* Per-Newsletter Breakdown */}
-              {hasNewsletters && analyticsData.newsletters.perNewsletter.length > 0 && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <Newspaper className="w-4 h-4" />
-                      Newsletter Breakdown
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    {/* Bar chart comparing newsletters */}
-                    {analyticsData.newsletters.perNewsletter.length > 1 && (
-                      <div className="mb-6">
-                        <ResponsiveContainer width="100%" height={250}>
-                          <BarChart
-                            data={analyticsData.newsletters.perNewsletter.map((n) => ({
-                              name: n.title.length > 25 ? n.title.substring(0, 25) + "..." : n.title,
-                              Sent: n.sent,
-                              Opened: n.uniqueOpens,
-                              Clicked: n.uniqueClicks,
-                              Bounced: n.bounced,
-                            }))}
-                          >
-                            <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#374151" : "#e5e7eb"} />
-                            <XAxis dataKey="name" stroke={isDark ? "#9ca3af" : "#6b7280"} fontSize={11} />
-                            <YAxis stroke={isDark ? "#9ca3af" : "#6b7280"} fontSize={12} />
-                            <Tooltip
-                              contentStyle={{
-                                borderRadius: "8px",
-                                border: `1px solid ${isDark ? "#374151" : "#e5e7eb"}`,
-                                backgroundColor: isDark ? "#1f2937" : "#fff",
-                                color: isDark ? "#f3f4f6" : "#111827",
-                              }}
-                            />
-                            <Legend />
-                            <Bar dataKey="Sent" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-                            <Bar dataKey="Opened" fill="#10b981" radius={[4, 4, 0, 0]} />
-                            <Bar dataKey="Clicked" fill="#f59e0b" radius={[4, 4, 0, 0]} />
-                            <Bar dataKey="Bounced" fill="#ef4444" radius={[4, 4, 0, 0]} />
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </div>
-                    )}
-
-                    {/* Per-newsletter detail table */}
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-sm">
-                        <thead>
-                          <tr className="border-b dark:border-neutral-700 text-left">
-                            <th className="pb-2 font-medium text-gray-600 dark:text-gray-400">Newsletter</th>
-                            <th className="pb-2 font-medium text-gray-600 dark:text-gray-400 text-right">Sent</th>
-                            <th className="pb-2 font-medium text-gray-600 dark:text-gray-400 text-right">Delivered</th>
-                            <th className="pb-2 font-medium text-gray-600 dark:text-gray-400 text-right">Opens</th>
-                            <th className="pb-2 font-medium text-gray-600 dark:text-gray-400 text-right">Open Rate</th>
-                            <th className="pb-2 font-medium text-gray-600 dark:text-gray-400 text-right">Clicks</th>
-                            <th className="pb-2 font-medium text-gray-600 dark:text-gray-400 text-right">Click Rate</th>
-                            <th className="pb-2 font-medium text-gray-600 dark:text-gray-400 text-right">Bounced</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y dark:divide-neutral-700">
-                          {analyticsData.newsletters.perNewsletter.map((nl) => (
-                            <tr key={nl.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                              <td className="py-2.5">
-                                <div className="font-medium text-gray-900 dark:text-white truncate max-w-[200px]">{nl.title}</div>
-                                {nl.sentAt && (
-                                  <div className="text-xs text-muted-foreground">
-                                    {formatDate(new Date(nl.sentAt))}
-                                  </div>
-                                )}
-                              </td>
-                              <td className="py-2.5 text-right tabular-nums">{nl.sent.toLocaleString()}</td>
-                              <td className="py-2.5 text-right tabular-nums">{nl.delivered.toLocaleString()}</td>
-                              <td className="py-2.5 text-right tabular-nums">{nl.uniqueOpens.toLocaleString()}</td>
-                              <td className="py-2.5 text-right">
-                                <Badge variant="outline" className="text-xs font-medium tabular-nums">
-                                  {nl.openRate}%
-                                </Badge>
-                              </td>
-                              <td className="py-2.5 text-right tabular-nums">{nl.uniqueClicks.toLocaleString()}</td>
-                              <td className="py-2.5 text-right">
-                                <Badge variant="outline" className="text-xs font-medium tabular-nums">
-                                  {nl.clickRate}%
-                                </Badge>
-                              </td>
-                              <td className="py-2.5 text-right tabular-nums">{nl.bounced.toLocaleString()}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Per-Form Breakdown */}
-              {hasForms && analyticsData.forms.perForm.length > 0 && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <ClipboardList className="w-4 h-4" />
-                      Form Responses Breakdown
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    {analyticsData.forms.perForm.length > 1 && (
-                      <div className="mb-6">
-                        <ResponsiveContainer width="100%" height={220}>
-                          <BarChart
-                            data={analyticsData.forms.perForm.map((f) => ({
-                              name: f.title.length > 25 ? f.title.substring(0, 25) + "..." : f.title,
-                              "Responses (Range)": f.responsesInRange,
-                              "Total Responses": f.totalResponses,
-                            }))}
-                          >
-                            <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#374151" : "#e5e7eb"} />
-                            <XAxis dataKey="name" stroke={isDark ? "#9ca3af" : "#6b7280"} fontSize={11} />
-                            <YAxis stroke={isDark ? "#9ca3af" : "#6b7280"} fontSize={12} />
-                            <Tooltip contentStyle={{ borderRadius: "8px", border: `1px solid ${isDark ? "#374151" : "#e5e7eb"}`, backgroundColor: isDark ? "#1f2937" : "#fff", color: isDark ? "#f3f4f6" : "#111827" }} />
-                            <Legend />
-                            <Bar dataKey="Responses (Range)" fill="#10b981" radius={[4, 4, 0, 0]} />
-                            <Bar dataKey="Total Responses" fill="#94a3b8" radius={[4, 4, 0, 0]} />
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </div>
-                    )}
-
-                    <div className="space-y-3">
-                      {analyticsData.forms.perForm.map((form) => (
-                        <div
-                          key={form.id}
-                          className="flex items-center justify-between p-3 rounded-lg border dark:border-neutral-700 hover:border-emerald-200 dark:hover:border-emerald-800 transition-colors"
+              {/* Newsletters */}
+              {hasNewsletters && newsletters.length > 0 && (
+                <Panel
+                  icon={Newspaper}
+                  title="Newsletter breakdown"
+                  aside={
+                    newsletters.length > 1 && (
+                      <Legend
+                        items={[
+                          { label: "Sent", color: SERIES.sent },
+                          { label: "Opened", color: SERIES.opened },
+                          { label: "Clicked", color: SERIES.clicked },
+                          { label: "Bounced", color: SERIES.bounced },
+                        ]}
+                      />
+                    )
+                  }
+                >
+                  {newsletters.length > 1 && (
+                    <div className="an-chart">
+                      <ResponsiveContainer width="100%" height={250}>
+                        <BarChart
+                          data={newsletters.map((n) => ({
+                            name: truncate(n.title, 25),
+                            Sent: n.sent,
+                            Opened: n.uniqueOpens,
+                            Clicked: n.uniqueClicks,
+                            Bounced: n.bounced,
+                          }))}
+                          barGap={3}
                         >
-                          <div className="flex items-center gap-3">
-                            <div className="h-9 w-9 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg flex items-center justify-center">
-                              <ClipboardList className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                            </div>
-                            <div>
-                              <p className="font-medium text-sm text-gray-900 dark:text-white">{form.title}</p>
-                              <p className="text-xs text-muted-foreground capitalize">{form.category}</p>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-6 text-sm">
-                            <div className="text-right">
-                              <p className="font-semibold text-emerald-600 dark:text-emerald-400">{form.responsesInRange}</p>
-                              <p className="text-[10px] text-muted-foreground">In range</p>
-                            </div>
-                            <div className="text-right">
-                              <p className="font-semibold text-gray-600 dark:text-gray-300">{form.totalResponses}</p>
-                              <p className="text-[10px] text-muted-foreground">All time</p>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Per-Promotion Breakdown */}
-              {hasPromotions && analyticsData.promotions.perPromotion.length > 0 && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <Megaphone className="w-4 h-4" />
-                      Promotion Breakdown
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-sm">
-                        <thead>
-                          <tr className="border-b dark:border-neutral-700 text-left">
-                            <th className="pb-2 font-medium text-gray-600 dark:text-gray-400">Promotion</th>
-                            <th className="pb-2 font-medium text-gray-600 dark:text-gray-400 text-right">Used</th>
-                            <th className="pb-2 font-medium text-gray-600 dark:text-gray-400 text-right">Sent</th>
-                            <th className="pb-2 font-medium text-gray-600 dark:text-gray-400 text-right">Delivered</th>
-                            <th className="pb-2 font-medium text-gray-600 dark:text-gray-400 text-right">Opened</th>
-                            <th className="pb-2 font-medium text-gray-600 dark:text-gray-400 text-right">Open Rate</th>
-                            <th className="pb-2 font-medium text-gray-600 dark:text-gray-400 text-right">Bounced</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y dark:divide-neutral-700">
-                          {analyticsData.promotions.perPromotion.map((p) => (
-                            <tr key={p.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                              <td className="py-2.5">
-                                <div className="font-medium text-gray-900 dark:text-white truncate max-w-[200px]">{p.title}</div>
-                                <div className="text-xs text-muted-foreground capitalize">{p.type}</div>
-                              </td>
-                              <td className="py-2.5 text-right tabular-nums">{p.usageCount}</td>
-                              <td className="py-2.5 text-right tabular-nums">{p.sent.toLocaleString()}</td>
-                              <td className="py-2.5 text-right tabular-nums">{p.delivered.toLocaleString()}</td>
-                              <td className="py-2.5 text-right tabular-nums">{p.opened.toLocaleString()}</td>
-                              <td className="py-2.5 text-right">
-                                <Badge variant="outline" className="text-xs font-medium tabular-nums">
-                                  {p.openRate}%
-                                </Badge>
-                              </td>
-                              <td className="py-2.5 text-right tabular-nums">{p.bounced.toLocaleString()}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Open Rate Comparison Pie Chart */}
-              {hasNewsletters && analyticsData.newsletters.perNewsletter.length > 1 && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-base">Send Volume Distribution</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex flex-col lg:flex-row items-center gap-6">
-                      <ResponsiveContainer width="100%" height={280}>
-                        <RechartsPieChart>
-                          <Pie
-                            data={analyticsData.newsletters.perNewsletter.map((n, i) => ({
-                              name: n.title.length > 20 ? n.title.substring(0, 20) + "..." : n.title,
-                              value: n.sent,
-                            }))}
-                            cx="50%"
-                            cy="50%"
-                            outerRadius={100}
-                            innerRadius={50}
-                            fill="#8884d8"
-                            dataKey="value"
-                            label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}
-                          >
-                            {analyticsData.newsletters.perNewsletter.map((_, i) => (
-                              <Cell key={`cell-${i}`} fill={PIE_COLORS[i % PIE_COLORS.length]} />
-                            ))}
-                          </Pie>
-                          <Tooltip
-                            contentStyle={{
-                              backgroundColor: isDark ? "#1f2937" : "#fff",
-                              border: `1px solid ${isDark ? "#374151" : "#e5e7eb"}`,
-                              borderRadius: "8px",
-                              color: isDark ? "#f3f4f6" : "#111827",
-                            }}
-                          />
-                        </RechartsPieChart>
+                          {grid}
+                          <XAxis dataKey="name" {...axisProps} tick={{ ...axisProps.tick, fontSize: 11 }} />
+                          <YAxis {...axisProps} width={42} allowDecimals={false} />
+                          <Tooltip {...tooltipProps} />
+                          <Bar dataKey="Sent" fill={SERIES.sent} radius={[6, 6, 0, 0]} maxBarSize={26} />
+                          <Bar dataKey="Opened" fill={SERIES.opened} radius={[6, 6, 0, 0]} maxBarSize={26} />
+                          <Bar dataKey="Clicked" fill={SERIES.clicked} radius={[6, 6, 0, 0]} maxBarSize={26} />
+                          <Bar dataKey="Bounced" fill={SERIES.bounced} radius={[6, 6, 0, 0]} maxBarSize={26} />
+                        </BarChart>
                       </ResponsiveContainer>
                     </div>
-                  </CardContent>
-                </Card>
+                  )}
+
+                  <div className="an-table-wrap">
+                    <table className="an-table">
+                      <thead>
+                        <tr>
+                          <th>Newsletter</th>
+                          <th>Sent</th>
+                          <th>Delivered</th>
+                          <th>Opens</th>
+                          <th>Open rate</th>
+                          <th>Clicks</th>
+                          <th>Click rate</th>
+                          <th>Bounced</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {newsletters.map((nl) => (
+                          <tr key={nl.id}>
+                            <td>
+                              <div className="an-name">
+                                <strong>{nl.title}</strong>
+                                {nl.sentAt && <small>{formatDate(new Date(nl.sentAt))}</small>}
+                              </div>
+                            </td>
+                            <td>{nl.sent.toLocaleString()}</td>
+                            <td>{nl.delivered.toLocaleString()}</td>
+                            <td>{nl.uniqueOpens.toLocaleString()}</td>
+                            <td>
+                              <span className="an-rate">{nl.openRate}%</span>
+                            </td>
+                            <td>{nl.uniqueClicks.toLocaleString()}</td>
+                            <td>
+                              <span className="an-rate">{nl.clickRate}%</span>
+                            </td>
+                            <td>{nl.bounced.toLocaleString()}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Panel>
               )}
 
-              {/* Empty state when analytics returns no meaningful data */}
-              {analyticsData &&
-                summary?.totalSent === 0 &&
-                summary?.totalFormResponses === 0 && (
-                  <Card>
-                    <CardContent className="flex flex-col items-center justify-center py-12">
-                      <AlertTriangle className="w-10 h-10 text-amber-400 mb-3" />
-                      <h3 className="text-base font-semibold mb-1">No data in this range</h3>
-                      <p className="text-sm text-muted-foreground text-center max-w-sm">
-                        The selected items don't have analytics data within the chosen date range. Try expanding the date range or selecting different items.
-                      </p>
-                    </CardContent>
-                  </Card>
-                )}
+              {/* Forms */}
+              {hasForms && forms.length > 0 && (
+                <Panel
+                  icon={ClipboardList}
+                  title="Form responses breakdown"
+                  aside={
+                    forms.length > 1 && (
+                      <Legend
+                        items={[
+                          { label: "In range", color: SERIES.delivered },
+                          { label: "All time", color: SERIES.total },
+                        ]}
+                      />
+                    )
+                  }
+                >
+                  {forms.length > 1 && (
+                    <div className="an-chart">
+                      <ResponsiveContainer width="100%" height={220}>
+                        <BarChart
+                          data={forms.map((f) => ({
+                            name: truncate(f.title, 25),
+                            "In range": f.responsesInRange,
+                            "All time": f.totalResponses,
+                          }))}
+                          barGap={3}
+                        >
+                          {grid}
+                          <XAxis dataKey="name" {...axisProps} tick={{ ...axisProps.tick, fontSize: 11 }} />
+                          <YAxis {...axisProps} width={42} allowDecimals={false} />
+                          <Tooltip {...tooltipProps} />
+                          <Bar dataKey="In range" fill={SERIES.delivered} radius={[6, 6, 0, 0]} maxBarSize={30} />
+                          <Bar dataKey="All time" fill={SERIES.total} radius={[6, 6, 0, 0]} maxBarSize={30} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+
+                  <ul className="an-forms">
+                    {forms.map((form) => (
+                      <li key={form.id}>
+                        <span className="an-type" data-type="form">
+                          <ClipboardList size={17} />
+                        </span>
+                        <span>
+                          <strong>{form.title}</strong>
+                          <small>{form.category}</small>
+                        </span>
+                        <dl>
+                          <div>
+                            <dt>In range</dt>
+                            <dd>{form.responsesInRange.toLocaleString()}</dd>
+                          </div>
+                          <div>
+                            <dt>All time</dt>
+                            <dd>{form.totalResponses.toLocaleString()}</dd>
+                          </div>
+                        </dl>
+                      </li>
+                    ))}
+                  </ul>
+                </Panel>
+              )}
+
+              {/* Promotions */}
+              {hasPromotions && promotions.length > 0 && (
+                <Panel icon={Megaphone} title="Promotion breakdown">
+                  <div className="an-table-wrap">
+                    <table className="an-table">
+                      <thead>
+                        <tr>
+                          <th>Promotion</th>
+                          <th>Used</th>
+                          <th>Sent</th>
+                          <th>Delivered</th>
+                          <th>Opened</th>
+                          <th>Open rate</th>
+                          <th>Bounced</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {promotions.map((p) => (
+                          <tr key={p.id}>
+                            <td>
+                              <div className="an-name">
+                                <strong>{p.title}</strong>
+                                <small>{p.type}</small>
+                              </div>
+                            </td>
+                            <td>{p.usageCount.toLocaleString()}</td>
+                            <td>{p.sent.toLocaleString()}</td>
+                            <td>{p.delivered.toLocaleString()}</td>
+                            <td>{p.opened.toLocaleString()}</td>
+                            <td>
+                              <span className="an-rate">{p.openRate}%</span>
+                            </td>
+                            <td>{p.bounced.toLocaleString()}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Panel>
+              )}
+
+              {/* Send volume share */}
+              {hasNewsletters && newsletters.length > 1 && (
+                <Panel title="Send volume distribution">
+                  <div className="an-donut">
+                    <div className="an-ring">
+                      <ResponsiveContainer width="100%" height={220}>
+                        <RechartsPieChart>
+                          <Pie
+                            data={byVolume.map((n) => ({ name: n.title, value: n.sent }))}
+                            dataKey="value"
+                            startAngle={90}
+                            endAngle={-270}
+                            innerRadius={68}
+                            outerRadius={100}
+                            paddingAngle={3}
+                            stroke="none"
+                          >
+                            {byVolume.map((n, i) => (
+                              <Cell key={n.id} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+                            ))}
+                          </Pie>
+                          <Tooltip {...tooltipProps} />
+                        </RechartsPieChart>
+                      </ResponsiveContainer>
+                      <div>
+                        <strong>{volume.toLocaleString()}</strong>
+                        sent
+                      </div>
+                    </div>
+                    <ul>
+                      {byVolume.map((n, i) => (
+                        <li key={n.id}>
+                          <i style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
+                          <span>{n.title}</span>
+                          <b>{volume ? Math.round((n.sent / volume) * 100) : 0}%</b>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </Panel>
+              )}
+
+              {/* No data in range */}
+              {summary?.totalSent === 0 && summary?.totalFormResponses === 0 && (
+                <div className="ct-empty">
+                  <span className="an-empty-icon" data-tone="warn">
+                    <AlertTriangle size={24} />
+                  </span>
+                  <h2>No data in this range</h2>
+                  <p>
+                    The selected items don't have analytics data within the chosen date range. Try expanding the
+                    date range or selecting different items.
+                  </p>
+                </div>
+              )}
             </>
           ) : null}
         </div>
-      </div>
-    </div>
-  );
-}
-
-// Sub-components
-
-function MetricCard({
-  title,
-  value,
-  icon: Icon,
-  color,
-  subtitle,
-}: {
-  title: string;
-  value: string;
-  icon: React.ComponentType<any>;
-  color: "blue" | "green" | "amber" | "red" | "emerald" | "purple";
-  subtitle?: string;
-}) {
-  const colorMap = {
-    blue: "bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400",
-    green: "bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400",
-    amber: "bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400",
-    red: "bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400",
-    emerald: "bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400",
-    purple: "bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400",
-  };
-
-  return (
-    <Card>
-      <CardContent className="p-4">
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-xs font-medium text-gray-500 dark:text-gray-400">{title}</p>
-            <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">{value}</p>
-            {subtitle && (
-              <p className="text-[11px] text-muted-foreground mt-0.5">{subtitle}</p>
-            )}
-          </div>
-          <div className={cn("h-9 w-9 rounded-lg flex items-center justify-center", colorMap[color])}>
-            <Icon className="w-4.5 h-4.5" />
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function MiniStat({
-  label,
-  value,
-  icon: Icon,
-  color,
-}: {
-  label: string;
-  value: number;
-  icon: React.ComponentType<any>;
-  color: string;
-}) {
-  return (
-    <div className="flex items-center gap-2 p-3 rounded-lg bg-gray-50 dark:bg-gray-800/50">
-      <Icon className={cn("w-4 h-4 flex-shrink-0", color)} />
-      <div>
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="text-sm font-semibold">{value.toLocaleString()}</p>
       </div>
     </div>
   );

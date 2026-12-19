@@ -1,4 +1,5 @@
 "use client"
+import { birthdayArtwork, defaultThemeImages } from "@shared/cardEmail";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -111,9 +112,7 @@ interface User {
 }
 
 const birthdayDesigns = [
-  { id: "default", image: "https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
-  { id: "confetti", image: "https://images.unsplash.com/photo-1530103862676-de8c9debad1d?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
-  { id: "balloons", image: "https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
+  ...Object.entries(defaultThemeImages).map(([id, image]) => ({ id, image })),
   { id: "custom", image: null },
 ];
 
@@ -950,7 +949,6 @@ export function BirthdayCardsContent() {
     try {
       const requestPayload = {
         userEmail: email,
-        userFirstName: email.split('@')[0],
         emailTemplate: birthdaySettings?.emailTemplate || 'default',
         customMessage: birthdaySettings?.customMessage || '',
         customThemeData: birthdaySettings?.customThemeData || null,
@@ -1145,7 +1143,7 @@ export function BirthdayCardsContent() {
                     preview?.title ||
                     t(id === "custom" && !preview?.imageUrl ? "cards.ui.noDesign" : "cards.ui.greeting")
                   }
-                  image={preview?.hideCover ? undefined : preview?.imageUrl || image}
+                  image={preview?.hideCover ? undefined : birthdayArtwork(id, preview?.imageUrl || image)}
                   active={activeDesign.id === id}
                   disabled={updateSettingsMutation.isPending}
                   onClick={() => openDesign(id)}
@@ -1326,7 +1324,7 @@ export function BirthdayCardsContent() {
             // For default themes, check exact match
             return currentTemplate === selectedTheme;
           })()}
-          senderName={birthdaySettings?.senderName}
+          senderName={company?.name || birthdaySettings?.senderName}
           businessName={company?.name || currentUser?.name}
           hidePromotionsTab={true}
           hideTabs={true}

@@ -125,7 +125,7 @@ function getUserInitials(firstName?: string | null, lastName?: string | null) {
   return `${firstName?.charAt(0) || ""}${lastName?.charAt(0) || ""}`.toUpperCase() || "?";
 }
 
-export default function ManagementRolesPermissions() {
+export default function ManagementRolesPermissions({ management = false }: { management?: boolean } = {}) {
   const { t } = useTranslation();
   const { toast } = useToast();
   const { user } = useReduxAuth();
@@ -342,8 +342,8 @@ export default function ManagementRolesPermissions() {
   // Check if plan data is loading
   if (planLoading) {
     return (
-      <div className="p-6 bg-background min-h-screen">
-      <div className="max-w-7xl mx-auto">
+      <div className={management ? "mu-roles" : "p-6 bg-background min-h-screen"}>
+      <div className={management ? undefined : "max-w-7xl mx-auto"}>
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-medium">
@@ -369,7 +369,7 @@ export default function ManagementRolesPermissions() {
   // Check if plan allows roles management - after all hooks
   if (!canManageRoles) {
     return (
-      <div className="p-6 bg-background min-h-screen">
+      <div className={management ? "mu-roles" : "p-6 bg-background min-h-screen"}>
         <div className="max-w-4xl mx-auto">
           <Card className="border border-border/60 bg-card">
             <CardContent className="p-8">
@@ -527,8 +527,8 @@ export default function ManagementRolesPermissions() {
   }
 
   return (
-    <div className="p-6 bg-background min-h-screen">
-    <div className="max-w-7xl mx-auto">
+    <div className={management ? "mu-roles" : "p-6 bg-background min-h-screen"}>
+    <div className={management ? undefined : "max-w-7xl mx-auto"}>
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -559,7 +559,7 @@ export default function ManagementRolesPermissions() {
       </div>
 
       {/* Role Overview Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="mu-role-cards grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {roles.map((role) => (
           <Card
             key={role.name}
@@ -698,7 +698,7 @@ export default function ManagementRolesPermissions() {
                 )}
               </div>
               {/* Search and controls */}
-              <div className="flex items-center gap-3 mt-3">
+              <div className="mu-permission-filters flex items-center gap-3 mt-3">
                 <div className="relative flex-1 max-w-sm">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
@@ -718,7 +718,7 @@ export default function ManagementRolesPermissions() {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="rounded-lg border border-border/60 bg-card overflow-hidden">
+              <div className="mu-matrix rounded-lg border border-border/60 bg-card overflow-hidden">
                 <div className="overflow-x-auto">
                   <Table>
                     <TableHeader>
@@ -917,7 +917,7 @@ export default function ManagementRolesPermissions() {
                           {t("management.rolesPermissions.noUsersInRole", "No users with this role")}
                         </p>
                       ) : (
-                        <div className="rounded-lg border border-border/60 bg-card overflow-hidden ml-7">
+                        <div className="mu-assignments rounded-lg border border-border/60 bg-card overflow-hidden ml-7">
                           <Table>
                             <TableHeader>
                               <TableRow className="bg-muted/30">
@@ -997,10 +997,10 @@ export default function ManagementRolesPermissions() {
                                             handleRoleChange(roleUser, newRole)
                                           }
                                         >
-                                          <SelectTrigger className="h-8 text-xs w-[150px]">
+                                          <SelectTrigger aria-label={t("management.rolesPermissions.changeRole", "Change Role")} className="h-8 text-xs w-[150px]">
                                             <SelectValue />
                                           </SelectTrigger>
-                                          <SelectContent>
+                                          <SelectContent className={management ? "ct-pop" : undefined}>
                                             {assignableRoles.map((r) => (
                                               <SelectItem key={r} value={r}>
                                                 <div className="flex items-center gap-2">
@@ -1086,7 +1086,7 @@ export default function ManagementRolesPermissions() {
           if (!open) setDangerousPermDialog({ open: false, permKey: "" });
         }}
       >
-        <DialogContent className="sm:max-w-[450px]">
+        <DialogContent className={management ? "mu-dialog sm:max-w-[450px]" : "sm:max-w-[450px]"}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-red-600">
               <AlertTriangle className="h-5 w-5" />
@@ -1123,7 +1123,7 @@ export default function ManagementRolesPermissions() {
           if (!open) setChangeRoleDialog({ open: false, user: null, newRole: "" });
         }}
       >
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className={management ? "mu-dialog sm:max-w-[425px]" : "sm:max-w-[425px]"}>
           <DialogHeader>
             <DialogTitle>
               {t("management.rolesPermissions.confirmRoleChange", "Confirm Role Change")}
@@ -1196,7 +1196,7 @@ export default function ManagementRolesPermissions() {
           if (!open) setResetDialog({ open: false, role: null, resetAll: false });
         }}
       >
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className={management ? "mu-dialog sm:max-w-[425px]" : "sm:max-w-[425px]"}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-amber-500" />

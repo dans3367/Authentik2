@@ -1,5 +1,7 @@
 import { useState, useCallback } from "react";
 import { useLocation } from "wouter";
+import { useShopRoutes } from "@/lib/shopRoutes";
+import { ShopsShell } from "@/components/ShopsShell";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
@@ -87,8 +89,10 @@ const DEFAULT_OPERATING_HOURS: Record<string, { open: string; close: string } | 
 
 const FALLBACK_OPERATING_HOURS = { open: '09:00', close: '17:00' };
 
-export default function NewShopPage() {
+function NewShop() {
   const { t } = useTranslation();
+  const routes = useShopRoutes();
+  const popClass = "ct-pop";
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -97,7 +101,7 @@ export default function NewShopPage() {
 
   // Redirect if user doesn't have create permission
   if (!hasPermission('shops.create')) {
-    navigate('/shops');
+    navigate(routes.list);
     return null;
   }
   const [tags, setTags] = useState<string[]>([]);
@@ -219,7 +223,7 @@ export default function NewShopPage() {
         title: t('common.success'),
         description: t('shops.toasts.shopCreated'),
       });
-      navigate('/shops');
+      navigate(routes.list);
     },
     onError: (error: any) => {
       if (error.message && error.message.includes("Shop limit reached")) {
@@ -275,14 +279,14 @@ export default function NewShopPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+    <div className="mg-shops ms-page">
+      <div className="space-y-6">
         {/* Header */}
         <div className="flex items-center gap-4">
           <Button
             variant="outline"
             size="icon"
-            onClick={() => navigate('/shops')}
+            onClick={() => navigate(routes.list)}
             className="shrink-0 h-9 w-9 rounded-full"
             data-testid="button-back-shops"
           >
@@ -339,7 +343,7 @@ export default function NewShopPage() {
                     <SelectTrigger data-testid="select-category">
                       <SelectValue placeholder={t('shops.form.categoryPlaceholder')} />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className={popClass}>
                       {SHOP_CATEGORIES.map(category => (
                         <SelectItem key={category.value} value={category.value}>
                           {category.label}
@@ -372,7 +376,7 @@ export default function NewShopPage() {
                     <SelectTrigger data-testid="select-status">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className={popClass}>
                       <SelectItem value="active">{t('shops.status.active')}</SelectItem>
                       <SelectItem value="inactive">{t('shops.status.inactive')}</SelectItem>
                       <SelectItem value="maintenance">{t('shops.status.maintenance')}</SelectItem>
@@ -390,7 +394,7 @@ export default function NewShopPage() {
                     <SelectTrigger data-testid="select-manager">
                       <SelectValue placeholder={managersLoading ? t('shops.loadingManagers') : t('shops.form.managerPlaceholder')} />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className={popClass}>
                       {managersLoading ? (
                         <SelectItem value="loading" disabled>
                           <span className="flex items-center gap-2">
@@ -646,7 +650,7 @@ export default function NewShopPage() {
                                 {formatTime12hr('open' in dayHours ? dayHours.open : '09:00')}
                               </SelectValue>
                             </SelectTrigger>
-                            <SelectContent>
+                            <SelectContent className={popClass}>
                               {TIME_OPTIONS.map(({ value, label }) => (
                                 <SelectItem key={value} value={value}>{label}</SelectItem>
                               ))}
@@ -662,7 +666,7 @@ export default function NewShopPage() {
                                 {formatTime12hr('close' in dayHours ? dayHours.close : '18:00')}
                               </SelectValue>
                             </SelectTrigger>
-                            <SelectContent>
+                            <SelectContent className={popClass}>
                               {TIME_OPTIONS.map(({ value, label }) => (
                                 <SelectItem key={value} value={value}>{label}</SelectItem>
                               ))}
@@ -737,7 +741,7 @@ export default function NewShopPage() {
             <Button
               type="button"
               variant="outline"
-              onClick={() => navigate('/shops')}
+              onClick={() => navigate(routes.list)}
               className="w-full sm:w-auto"
               data-testid="button-cancel"
             >
@@ -760,5 +764,12 @@ export default function NewShopPage() {
         </form>
       </div>
     </div>
+  );
+}
+export default function NewShopPage() {
+  return (
+    <ShopsShell>
+      <NewShop />
+    </ShopsShell>
   );
 }

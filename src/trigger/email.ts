@@ -2,7 +2,7 @@ import { task, wait, logger } from "@trigger.dev/sdk/v3";
 import { Resend } from "resend";
 import { z } from "zod";
 import { DB_RETRY_CONFIG, dbConnectionCatchError } from "./retryStrategy";
-import { sendAhaEmail } from "./ahasend";
+import { ahaSender, sendAhaEmail } from "./ahasend";
 
 // Initialize Resend for email sending
 const resend = new Resend(process.env.RESEND_API_KEY || "re_placeholder");
@@ -136,8 +136,9 @@ export async function sendEmailNow(
     let sendError: any = null;
     let provider: 'resend' | 'ahasend' = 'resend';
 
+    const from = data.from || process.env.EMAIL_FROM || "admin@zendwise.com";
     const { data: resendData, error: resendError } = await resend.emails.send({
-      from: data.from || process.env.EMAIL_FROM || "admin@zendwise.com",
+      from,
       to: recipients,
       cc: ccRecipients,
       subject: data.subject,
@@ -156,7 +157,7 @@ export async function sendEmailNow(
       logger.warn("Resend failed, falling back to AhaSend", { error: sendError.message, to: recipients });
       try {
         const ahaResult = await sendAhaEmail({
-          from: { email: data.from || process.env.EMAIL_FROM || "admin@zendwise.com" },
+          from: ahaSender(from),
           recipients: recipients.map(r => ({ email: r })),
           subject: data.subject,
           html_content: data.html,
@@ -336,7 +337,7 @@ export const sendBatchEmailsTask = task({
             logger.warn("Resend batch item failed, falling back to AhaSend", { error: sendError.message, to: emailItem.to });
             try {
               const ahaResult = await sendAhaEmail({
-                from: { email: fromAddress },
+                from: ahaSender(fromAddress),
                 recipients: [{ email: emailItem.to }],
                 subject: emailItem.subject,
                 html_content: emailItem.html,

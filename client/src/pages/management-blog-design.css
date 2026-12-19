@@ -1,0 +1,119 @@
+/* Extend the shared Email Design controls for the blog editor and its two page previews. */
+.blog-settings,
+.blog-preview {
+  min-width: 0;
+  container-type: inline-size;
+}
+.blog-settings .me-icon:has(.lucide-pen-tool) {
+  background: var(--yellow);
+}
+.blog-settings .me-trigger {
+  min-width: 0;
+}
+.blog-settings .me-label,
+.blog-settings .me-label small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.blog-thumbnail {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+  padding: 4px;
+  background: white;
+  border-radius: 14px;
+  border: 1px solid var(--nl-line);
+}
+.blog-editor {
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--nl-line);
+  color: var(--nl-muted);
+  font-size: 13px;
+}
+.blog-editor:hover {
+  background: var(--nl-surface);
+}
+.blog-editor[aria-pressed="true"] {
+  border-color: var(--nl-ink);
+  box-shadow: inset 0 0 0 1px var(--nl-ink);
+}
+.blog-editor strong {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  margin-bottom: 4px;
+  color: var(--nl-ink);
+}
+.blog-preview-tools h3 {
+  margin-right: auto;
+}
+.blog-preview-tools button {
+  white-space: nowrap;
+}
+.blog-device[data-device="desktop"] {
+  max-width: none;
+}
+.blog-browser {
+  display: flex;
+  gap: 5px;
+  padding: 12px 14px;
+  background: white;
+}
+.blog-browser i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d8dae3;
+}
+/* Give the mock phone camera room above the article navigation. */
+.blog-device[data-device="mobile"] .blog-article-nav {
+  padding-top: 38px;
+}
+@container (max-width: 610px) {
+  .blog-preview-tools .me-choices:last-child span {
+    display: none;
+  }
+  .blog-preview-tools .me-choices:last-child button {
+    padding-inline: 10px;
+  }
+}
+@container (max-width: 455px) {
+  .blog-preview-tools h3 {
+    width: 100%;
+  }
+  .blog-preview-tools {
+    gap: 6px;
+  }
+  .blog-preview-tools .me-choices button {
+    padding-inline: 9px;
+  }
+  .blog-device[data-device="desktop"] {
+    zoom: 0.65;
+  }
+}
+@container (max-width: 350px) {
+  .blog-device[data-device="desktop"] {
+    zoom: 0.48;
+  }
+}
+@container (max-width: 334px) {
+  .blog-sizes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 910px) {
+  .blog-tab[data-view="preview"] .blog-settings {
+    display: none;
+  }
+}
+@container (max-width: 490px) {
+  .blog-tab .mr-actions .nl-btn {
+    min-height: 40px;
+    padding-inline: 11px;
+  }
+}

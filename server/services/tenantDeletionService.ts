@@ -383,6 +383,7 @@ export async function purgeTenant(tenantId: string): Promise<{
     //     newsletter logos, and newsletter asset rehosts.
     const prefixes = [
       `card-images/${tenantId}/`,
+      `form-headers/${tenantId}/`,
       `newsletter-images/${tenantId}/`,
       `newsletter-logos/${tenantId}/`,
       `newsletter-assets/${tenantId}/`,

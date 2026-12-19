@@ -1,4 +1,5 @@
-import { publicFormTheme } from '@shared/form-themes';
+import { FormHeaderPhoto } from '@shared/form-themes/header-photo';
+import { publicFormTheme, savedFormHeader } from '@shared/form-themes';
 import '@shared/form-themes/styles.css';
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useRoute } from 'wouter';
@@ -891,11 +892,14 @@ const PublicFormPage: React.FC = () => {
     );
   }
 
+  const headerPhoto = savedFormHeader(form?.theme);
+
   if (error || !form) {
     return (
       <div className={`min-h-screen flex items-center justify-center ${theme?.background || 'bg-gray-50'}`}>
         <div className={`w-full max-w-md ${theme?.card || 'bg-white rounded-lg shadow-md border border-gray-300'}`}>
           <div className={theme?.header || 'p-6 border-b border-gray-200'}>
+            <FormHeaderPhoto photo={headerPhoto} />
             <h3 className={`flex items-center space-x-2 ${theme?.title || 'text-xl font-semibold text-gray-900'}`}>
               <AlertCircle className="h-5 w-5 text-red-500" />
               <span>Error</span>
@@ -914,6 +918,7 @@ const PublicFormPage: React.FC = () => {
       <div className={`min-h-screen flex items-center justify-center ${theme?.background || 'bg-gray-50'}`}>
         <div className={`w-full max-w-md ${theme?.card || 'bg-white rounded-lg shadow-md border border-gray-300'}`}>
           <div className={theme?.header || 'p-6 border-b border-gray-200'}>
+            <FormHeaderPhoto photo={headerPhoto} />
             <h3 className={`flex items-center space-x-2 ${theme?.title || 'text-xl font-semibold text-gray-900'}`}>
               <CheckCircle2 className="h-5 w-5 text-green-600" />
               <span>Success!</span>
@@ -947,6 +952,7 @@ const PublicFormPage: React.FC = () => {
         ) : null}
         <div className={theme?.card || 'bg-white rounded-lg shadow-md border border-gray-300'}>
           <div className={theme?.header || 'p-6 border-b border-gray-200'}>
+            <FormHeaderPhoto photo={headerPhoto} />
             <h1 className={theme?.title || 'text-2xl font-bold text-gray-900'}>{form.title}</h1>
             {form.description && (
               <p className={theme?.description || 'text-gray-600 mt-2'}>{form.description}</p>

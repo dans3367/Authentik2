@@ -8,7 +8,7 @@ import { Eye, RotateCcw } from 'lucide-react';
 
 import { defaultThemes } from '@/hooks/use-form-wizard';
 import { FormThemeHeading } from './form-builder/form-theme-heading';
-import { isFormStyle } from '@shared/form-themes';
+import { isFormStyle, savedFormHeader } from '@shared/form-themes';
 
 import { previewElements } from './form-builder/preview-elements';
 
@@ -363,9 +363,8 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
               style={selectedTheme.customColors ? formStyle : {}}
               onSubmit={(e) => e.preventDefault()}
             >
-              {parsedFormSettings.showFormTitle !== false && (
-                <FormThemeHeading theme={selectedTheme} title={form.title} description={form.description || parsedFormSettings.description} />
-              )}
+              <FormThemeHeading theme={selectedTheme} title={form.title} description={form.description || parsedFormSettings.description}
+                showTitle={parsedFormSettings.showFormTitle} headerPhoto={savedFormHeader(form.theme)} />
 
               <ThemedProgressBar />
 

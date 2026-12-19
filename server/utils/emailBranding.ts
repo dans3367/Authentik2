@@ -1,10 +1,24 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "../db";
 import { companies, tenants, betterAuthUser } from "@shared/schema";
 
 const APP_FALLBACK_NAME = process.env.APP_NAME || "SaaS Platform";
 
 const tenantNameCache = new Map<string, string>();
+
+// Read the current business name at send time. A card's editable signature is
+// independent of the identity in the From header.
+export async function getCustomerEmailBusiness(tenantId: string) {
+  const company = await db.query.companies.findFirst({
+    where: and(eq(companies.tenantId, tenantId), eq(companies.isActive, true)),
+    columns: { name: true, phone: true, address: true },
+  });
+  const name = company?.name.trim() || (await db.query.tenants.findFirst({
+    where: eq(tenants.id, tenantId),
+    columns: { name: true },
+  }))?.name.trim() || "Zendwise";
+  return { name, phone: company?.phone, address: company?.address };
+}
 
 export async function getTenantDisplayName(tenantId?: string | null): Promise<string> {
   if (!tenantId) {

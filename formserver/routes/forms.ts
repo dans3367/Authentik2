@@ -6,6 +6,7 @@ import { z } from 'zod';
 import crypto from 'crypto';
 import rateLimit from 'express-rate-limit';
 import { verifyTurnstileToken } from '../utils/turnstile.js';
+import { customerEmailSender } from '../../shared/customerEmailSender.js';
 
 const router = express.Router();
 
@@ -31,7 +32,7 @@ function isValidHttpUrl(url: string): boolean {
   } catch { return false; }
 }
 
-async function wrapInEmailDesign(tenantId: string, bodyContent: string): Promise<string> {
+async function wrapInEmailDesign(tenantId: string, bodyContent: string, businessName: string): Promise<string> {
   try {
     // Fetch the tenant's email design
     const design = await db.select()
@@ -39,13 +40,7 @@ async function wrapInEmailDesign(tenantId: string, bodyContent: string): Promise
       .where(eq(masterEmailDesign.tenantId, tenantId))
       .limit(1);
 
-    // Fetch company name as fallback
-    const company = await db.select({ name: companies.name })
-      .from(companies)
-      .where(and(eq(companies.tenantId, tenantId), eq(companies.isActive, true)))
-      .limit(1);
-
-    const companyName = design[0]?.companyName || company[0]?.name || '';
+    const companyName = design[0]?.companyName || businessName;
     const d = design[0];
     const primaryColor = d?.primaryColor || '#3B82F6';
     const fontFamily = d?.fontFamily || 'Arial, sans-serif';
@@ -156,7 +151,6 @@ async function sendPromotionEmailIfEnabled(formRecord: { id: string; tenantId: s
 
     const promotion = promo[0];
     const resendApiKey = process.env.RESEND_API_KEY;
-    const fromEmail = process.env.FROM_EMAIL || 'admin@zendwise.com';
 
     if (!resendApiKey) {
       console.warn('[Promotion] RESEND_API_KEY not set, skipping promotion email');
@@ -164,7 +158,12 @@ async function sendPromotionEmailIfEnabled(formRecord: { id: string; tenantId: s
     }
 
     // Wrap promotion content in the tenant's branded email design
-    let wrappedContent = await wrapInEmailDesign(formRecord.tenantId, promotion.content);
+    const [company] = await db.select({ name: companies.name })
+      .from(companies)
+      .where(and(eq(companies.tenantId, formRecord.tenantId), eq(companies.isActive, true)))
+      .limit(1);
+    const sender = customerEmailSender('offer', company?.name || 'Zendwise');
+    let wrappedContent = await wrapInEmailDesign(formRecord.tenantId, promotion.content, sender.name);
 
     // Generate unsubscribe token for the contact
     let unsubscribeUrl: string | undefined;
@@ -219,7 +218,7 @@ async function sendPromotionEmailIfEnabled(formRecord: { id: string; tenantId: s
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        from: fromEmail,
+        from: sender.from,
         to: [recipientEmail],
         subject: promotion.title,
         html: wrappedContent,

@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
-import { useParams, useLocation } from "wouter";
+import { useLocation } from "wouter";
+import { useShopId, useShopRoutes } from "@/lib/shopRoutes";
+import { ShopsShell } from "@/components/ShopsShell";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
@@ -115,9 +117,12 @@ const formatTime12hr = (time24: string) => {
   return `${hours12}:${minutes.toString().padStart(2, '0')} ${ampm}`;
 };
 
-export default function EditShopPage() {
+function EditShop() {
   const { t } = useTranslation();
-  const { id } = useParams();
+  const id = useShopId();
+  const routes = useShopRoutes();
+  const popClass = "ct-pop";
+  const pageClass = "mg-shops ms-page";
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -125,7 +130,7 @@ export default function EditShopPage() {
 
   // Redirect if user doesn't have edit permission
   if (!hasPermission('shops.edit')) {
-    navigate(`/shops/${id}`);
+    navigate(routes.detail(id ?? ""));
     return null;
   }
   const [tags, setTags] = useState<string[]>([]);
@@ -231,7 +236,7 @@ export default function EditShopPage() {
         title: t('common.success'),
         description: t('shops.toasts.shopUpdated'),
       });
-      navigate('/shops');
+      navigate(routes.list);
     },
     onError: (error: any) => {
       toast({
@@ -344,8 +349,8 @@ export default function EditShopPage() {
 
   if (shopLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-        <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
+      <div className={pageClass}>
+        <div>
           <div className="space-y-6">
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border p-6">
               <Skeleton className="h-10 w-64" />
@@ -369,13 +374,13 @@ export default function EditShopPage() {
 
   if (!shopData?.shop) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-        <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
+      <div className={pageClass}>
+        <div>
           <div className="space-y-6">
             <div className="text-center py-8">
               <h2 className="text-2xl font-semibold mb-2">{t('shops.empty.noShops')}</h2>
               <p className="text-muted-foreground mb-4">{t('shops.empty.noShopsDescription')}</p>
-              <Button onClick={() => navigate('/shops')} data-testid="button-back-shops">
+              <Button onClick={() => navigate(routes.list)} data-testid="button-back-shops">
                 {t('shops.backToShops')}
               </Button>
             </div>
@@ -386,8 +391,8 @@ export default function EditShopPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
+    <div className={pageClass}>
+      <div>
         <div className="space-y-6">
           {/* Header */}
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border p-6">
@@ -395,7 +400,7 @@ export default function EditShopPage() {
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={() => navigate('/shops')}
+                onClick={() => navigate(routes.list)}
                 data-testid="button-back-shops"
               >
                 <ArrowLeft className="h-4 w-4" />
@@ -443,7 +448,7 @@ export default function EditShopPage() {
                       <SelectTrigger data-testid="select-category">
                         <SelectValue placeholder={t('shops.form.categoryPlaceholder')} />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className={popClass}>
                         {SHOP_CATEGORIES.map(category => (
                           <SelectItem key={category.value} value={category.value}>
                             {category.label}
@@ -475,7 +480,7 @@ export default function EditShopPage() {
                       <SelectTrigger data-testid="select-status">
                         <SelectValue placeholder={t('shops.form.statusPlaceholder')} />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className={popClass}>
                         <SelectItem value="active">{t('shops.status.active')}</SelectItem>
                         <SelectItem value="inactive">{t('shops.status.inactive')}</SelectItem>
                         <SelectItem value="maintenance">{t('shops.status.maintenance')}</SelectItem>
@@ -497,7 +502,7 @@ export default function EditShopPage() {
                       <SelectTrigger data-testid="select-manager">
                         <SelectValue placeholder={managersLoading ? t('shops.loadingManagers') : t('shops.form.managerPlaceholder')} />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className={popClass}>
                         <SelectItem value="no-manager">{t('shops.form.noManager')}</SelectItem>
                         {Array.isArray(managersData) && managersData.map(manager => (
                           <SelectItem key={manager.id} value={manager.id}>
@@ -686,7 +691,7 @@ export default function EditShopPage() {
                                   {formatTime12hr('open' in dayHours ? dayHours.open : '09:00')}
                                 </SelectValue>
                               </SelectTrigger>
-                              <SelectContent>
+                              <SelectContent className={popClass}>
                                 {TIME_OPTIONS.map(({ value, label }) => (
                                   <SelectItem key={value} value={value}>{label}</SelectItem>
                                 ))}
@@ -702,7 +707,7 @@ export default function EditShopPage() {
                                   {formatTime12hr('close' in dayHours ? dayHours.close : '18:00')}
                                 </SelectValue>
                               </SelectTrigger>
-                              <SelectContent>
+                              <SelectContent className={popClass}>
                                 {TIME_OPTIONS.map(({ value, label }) => (
                                   <SelectItem key={value} value={value}>{label}</SelectItem>
                                 ))}
@@ -763,7 +768,7 @@ export default function EditShopPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => navigate('/shops')}
+                  onClick={() => navigate(routes.list)}
                   disabled={updateShopMutation.isPending}
                   className="w-full sm:w-auto"
                   data-testid="button-cancel"
@@ -794,5 +799,12 @@ export default function EditShopPage() {
         </div>
       </div>
     </div>
+  );
+}
+export default function EditShopPage() {
+  return (
+    <ShopsShell>
+      <EditShop />
+    </ShopsShell>
   );
 }

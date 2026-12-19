@@ -51,3 +51,41 @@ export function publicFormTheme(id: FormStyle) {
     button: 'tf-button',
   };
 }
+
+// x and y are percentages of the available travel along each axis.
+// Height is a percentage of the standard 5:1 banner height.
+export interface HeaderFrame {
+  x: number;
+  y: number;
+  zoom: number;
+  height: number;
+}
+
+export interface HeaderPhoto {
+  url: string;
+  frame: HeaderFrame;
+}
+
+export const defaultHeaderFrame: HeaderFrame = { x: 50, y: 50, zoom: 100, height: 100 };
+
+export function parseHeaderFrame(value: unknown): HeaderFrame | undefined {
+  if (!value || typeof value !== 'object') return;
+  const { x, y, zoom, height } = value as HeaderFrame;
+  const within = (v: number, low: number, high: number) => Number.isFinite(v) && v >= low && v <= high;
+  if (within(x, 0, 100) && within(y, 0, 100) && within(zoom, 100, 300) && within(height, 75, 200)) {
+    return { x, y, zoom, height };
+  }
+}
+
+// The saved URL is written by the forms API. Older themes can be plain IDs.
+export function savedFormHeader(theme?: string | null): HeaderPhoto | undefined {
+  if (!theme) return;
+  try {
+    const parsed = JSON.parse(theme);
+    if (parsed?.id === 'modern' && typeof parsed.headerImageUrl === 'string' && /^https?:\/\//.test(parsed.headerImageUrl)) {
+      return { url: parsed.headerImageUrl, frame: parseHeaderFrame(parsed.headerFrame) ?? defaultHeaderFrame };
+    }
+  } catch {
+    // Plain theme ID, with the default artwork.
+  }
+}

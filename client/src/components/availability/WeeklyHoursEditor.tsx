@@ -34,16 +34,16 @@ export function WeeklyHoursEditor({ value, onChange }: WeeklyHoursEditorProps) {
   const days = [...value].sort((a, b) => a.day - b.day);
 
   return (
-    <div className="flex flex-col divide-y dark:divide-neutral-800">
+    <div className="ap-hours-list">
       {days.map((d) => (
-        <div key={d.day} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:gap-4">
-          <div className="flex items-center gap-3 pt-1 sm:w-44 sm:shrink-0">
-            <Switch checked={d.enabled} onCheckedChange={(c) => toggleDay(d.day, c)} />
+        <div key={d.day} className="ap-hours-row">
+          <div className="flex items-center gap-3">
+            <Switch aria-label={t(`reminders.availability.days.${d.day}`)} checked={d.enabled} onCheckedChange={(c) => toggleDay(d.day, c)} />
             <span className="font-medium">{t(`reminders.availability.days.${d.day}`)}</span>
           </div>
-          <div className="flex-1">
+          <div className="min-w-0">
             {d.enabled ? (
-              <div className="flex flex-col gap-2">
+              <div className="ap-hours-edit">
                 <RangeList ranges={d.ranges} onChange={(ranges) => updateDay(d.day, { ranges })} />
                 <Button
                   type="button"

@@ -1,5 +1,13 @@
 import { logger } from "@trigger.dev/sdk/v3";
 
+// Resend takes a mailbox header. AhaSend takes the address and name separately.
+export function ahaSender(from: string): AhaSendPayload["from"] {
+    const mailbox = /^"((?:[^"\\]|\\.)*)" <([^<>\s]+@[^<>\s]+)>$/.exec(from);
+    return mailbox
+        ? { email: mailbox[2], name: mailbox[1].replace(/\\(["\\])/g, "$1") }
+        : { email: from };
+}
+
 export interface AhaSendPayload {
     from: {
         email: string;

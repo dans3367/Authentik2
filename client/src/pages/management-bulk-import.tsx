@@ -1,12 +1,26 @@
 import React, { useState, useCallback, useRef } from "react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { Upload, FileText, CheckCircle2, XCircle, AlertTriangle, Download, X } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { Link } from "wouter";
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  Check,
+  CheckCircle2,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  ListChecks,
+  Loader2,
+  Percent,
+  Rows3,
+  Upload,
+  UploadCloud,
+  UserPlus,
+  X,
+  XCircle,
+} from "lucide-react";
 import Papa from "papaparse";
+import "./management-users.css";
+import "./management-bulk-import.css";
 
 interface ImportResult {
   total: number;
@@ -31,8 +45,51 @@ interface PreviewRow {
   [key: string]: string | undefined;
 }
 
+// Map of recognized columns with friendly labels
+const knownColumns: Record<string, string> = {
+  email: 'Email', email_address: 'Email', 'e-mail': 'Email', e_mail: 'Email',
+  first_name: 'First Name', firstname: 'First Name', first: 'First Name', given_name: 'First Name',
+  last_name: 'Last Name', lastname: 'Last Name', last: 'Last Name', surname: 'Last Name', family_name: 'Last Name',
+  phone: 'Phone', phone_number: 'Phone', phonenumber: 'Phone', telephone: 'Phone', mobile: 'Phone',
+  date_of_birth: 'Date of Birth', dob: 'Date of Birth', dateofbirth: 'Date of Birth', birthday: 'Date of Birth', birth_date: 'Date of Birth', birthdate: 'Date of Birth',
+  address: 'Address', street: 'Address', street_address: 'Address',
+  city: 'City', town: 'City',
+  state: 'State', province: 'State', region: 'State',
+  zip: 'ZIP Code', zip_code: 'ZIP Code', zipcode: 'ZIP Code', postal_code: 'ZIP Code', postalcode: 'ZIP Code',
+  country: 'Country',
+  status: 'Status',
+};
+
+const emailColumns = ['email', 'email_address', 'e-mail', 'e_mail'];
+
+const supportedColumns: Array<{ name: string; note?: string }> = [
+  { name: 'email', note: 'Required' },
+  { name: 'first_name' },
+  { name: 'last_name' },
+  { name: 'phone_number' },
+  { name: 'date_of_birth', note: 'YYYY-MM-DD or MM/DD/YYYY' },
+  { name: 'address' },
+  { name: 'city' },
+  { name: 'state' },
+  { name: 'zip_code' },
+  { name: 'country' },
+  { name: 'status', note: 'Defaults to "active"' },
+];
+
+export function downloadContactsTemplate() {
+  const template = 'email,first_name,last_name,phone_number,date_of_birth,address,city,state,zip_code,country\njohn@example.com,John,Doe,(555) 123-4567,1990-01-15,123 Main St,Springfield,IL,62701,US\n';
+  const blob = new Blob([template], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'contacts_import_template.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+const plural = (count: number, word: string) => `${count.toLocaleString()} ${word}${count === 1 ? '' : 's'}`;
+
 export default function ManagementBulkImport() {
-  const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<PreviewRow[]>([]);
@@ -138,147 +195,142 @@ export default function ManagementBulkImport() {
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const downloadTemplate = () => {
-    const template = 'email,first_name,last_name,phone_number,date_of_birth,address,city,state,zip_code,country\njohn@example.com,John,Doe,(555) 123-4567,1990-01-15,123 Main St,Springfield,IL,62701,US\n';
-    const blob = new Blob([template], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'contacts_import_template.csv';
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  // Map of recognized columns with friendly labels
-  const knownColumns: Record<string, string> = {
-    email: 'Email', email_address: 'Email', 'e-mail': 'Email', e_mail: 'Email',
-    first_name: 'First Name', firstname: 'First Name', first: 'First Name', given_name: 'First Name',
-    last_name: 'Last Name', lastname: 'Last Name', last: 'Last Name', surname: 'Last Name', family_name: 'Last Name',
-    phone: 'Phone', phone_number: 'Phone', phonenumber: 'Phone', telephone: 'Phone', mobile: 'Phone',
-    date_of_birth: 'Date of Birth', dob: 'Date of Birth', dateofbirth: 'Date of Birth', birthday: 'Date of Birth', birth_date: 'Date of Birth', birthdate: 'Date of Birth',
-    address: 'Address', street: 'Address', street_address: 'Address',
-    city: 'City', town: 'City',
-    state: 'State', province: 'State', region: 'State',
-    zip: 'ZIP Code', zip_code: 'ZIP Code', zipcode: 'ZIP Code', postal_code: 'ZIP Code', postalcode: 'ZIP Code',
-    country: 'Country',
-    status: 'Status',
-  };
+  const step = result ? 3 : file ? 2 : 1;
+  const mapped = headers.filter((h) => knownColumns[h]);
+  const hasEmail = headers.some((h) => emailColumns.includes(h));
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Upload className="h-5 w-5" />
-            Bulk Import Contacts
-          </CardTitle>
-          <CardDescription>
-            Upload a CSV file to import contacts in bulk. The file should include headers like email, first_name, last_name, phone_number, date_of_birth, etc.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {/* Template download */}
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={downloadTemplate}>
-              <Download className="h-4 w-4 mr-2" />
-              Download CSV Template
-            </Button>
-            <span className="text-sm text-muted-foreground">Use this template as a starting point</span>
-          </div>
+    <div className="mg-import">
+      <ol className="bi-steps" aria-label="Import steps">
+        {['Upload a CSV', 'Review columns', 'Import contacts'].map((label, i) => (
+          <li key={label} data-state={i + 1 < step ? 'done' : i + 1 === step ? 'current' : 'todo'} aria-current={i + 1 === step ? 'step' : undefined}>
+            <span>{i + 1 < step ? <Check size={14} strokeWidth={3} /> : i + 1}</span>
+            {label}
+          </li>
+        ))}
+      </ol>
+
+      <div className="bi-layout">
+        <section className="bi-main" aria-labelledby="bi-title">
+          <header className="mu-toolbar bi-toolbar">
+            <h2 id="bi-title" className="ms-heading">
+              <Upload size={18} />
+              Bulk Import Contacts
+              {file && !result && totalRows > 0 && <span className="mu-count">{plural(totalRows, 'row')}</span>}
+            </h2>
+          </header>
 
           {/* Drop zone */}
           {!file && (
             <div
+              className="bi-drop"
+              data-active={dragActive || undefined}
               onDrop={handleDrop}
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
-              className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
-                dragActive
-                  ? 'border-primary bg-primary/5'
-                  : 'border-muted-foreground/25 hover:border-primary/50'
-              }`}
               onClick={() => fileInputRef.current?.click()}
             >
-              <FileText className="h-10 w-10 mx-auto mb-3 text-muted-foreground" />
-              <p className="text-sm font-medium">Drop your CSV file here or click to browse</p>
-              <p className="text-xs text-muted-foreground mt-1">Maximum 5,000 contacts per file, 10MB limit</p>
+              <span className="bi-drop-icon">
+                <UploadCloud size={30} />
+              </span>
+              <h3>Drop your CSV file here</h3>
+              <p>Maximum 5,000 contacts per file, 10MB limit</p>
+              <button
+                type="button"
+                className="nl-btn nl-primary"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  fileInputRef.current?.click();
+                }}
+              >
+                <FileSpreadsheet size={16} />
+                Browse files
+              </button>
               <input
                 ref={fileInputRef}
                 type="file"
                 accept=".csv,text/csv"
                 onChange={handleFileChange}
-                className="hidden"
+                hidden
               />
             </div>
           )}
 
           {/* Selected file info */}
           {file && !result && (
-            <div className="flex items-center justify-between bg-muted/50 rounded-lg p-3">
-              <div className="flex items-center gap-3">
-                <FileText className="h-5 w-5 text-primary" />
-                <div>
-                  <p className="text-sm font-medium">{file.name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {(file.size / 1024).toFixed(1)} KB — {totalRows} row{totalRows !== 1 ? 's' : ''} detected
-                  </p>
-                </div>
+            <div className="bi-file">
+              <span className="bi-file-icon">
+                <FileText size={20} />
+              </span>
+              <div>
+                <h3>{file.name}</h3>
+                <p>
+                  {(file.size / 1024).toFixed(1)} KB · {plural(totalRows, 'row')} detected
+                </p>
               </div>
-              <Button variant="ghost" size="sm" onClick={handleClear} disabled={uploading}>
-                <X className="h-4 w-4" />
-              </Button>
+              <button
+                type="button"
+                className="bi-round"
+                onClick={handleClear}
+                disabled={uploading}
+                aria-label="Remove file"
+              >
+                <X size={16} />
+              </button>
             </div>
           )}
 
           {/* Column recognition */}
           {headers.length > 0 && !result && (
-            <div>
-              <p className="text-sm font-medium mb-2">Detected Columns:</p>
-              <div className="flex flex-wrap gap-2">
+            <div className="bi-block">
+              <h3 className="bi-label">
+                Detected columns
+                <span className="mu-count">
+                  {mapped.length} of {headers.length} mapped
+                </span>
+              </h3>
+              <ul className="bi-chips">
                 {headers.map((h) => {
                   const recognized = knownColumns[h];
                   return (
-                    <Badge key={h} variant={recognized ? 'default' : 'secondary'}>
-                      {recognized ? `${recognized} (${h})` : h}
-                      {!recognized && (
-                        <span className="ml-1 text-xs opacity-70">— ignored</span>
-                      )}
-                    </Badge>
+                    <li key={h} data-recognized={recognized ? true : undefined}>
+                      {recognized ? <Check size={13} strokeWidth={3} /> : <X size={13} strokeWidth={3} />}
+                      {recognized ?? h}
+                      <small>{recognized ? h : 'ignored'}</small>
+                    </li>
                   );
                 })}
-              </div>
-              {!headers.some(h => ['email', 'email_address', 'e-mail', 'e_mail'].includes(h)) && (
-                <Alert variant="destructive" className="mt-3">
-                  <AlertDescription>
-                    No email column detected. Your CSV must include an "email" column.
-                  </AlertDescription>
-                </Alert>
+              </ul>
+              {!hasEmail && (
+                <p className="bi-notice" role="alert">
+                  <AlertTriangle size={17} />
+                  No email column detected. Your CSV must include an "email" column.
+                </p>
               )}
             </div>
           )}
 
           {/* Preview table */}
-          {preview.length > 0 && !result && (
-            <div>
-              <p className="text-sm font-medium mb-2">Preview (first {preview.length} rows):</p>
-              <div className="overflow-x-auto rounded-lg border border-border/60 bg-card">
-                <table className="min-w-full text-xs">
+          {preview.length > 0 && !result && mapped.length > 0 && (
+            <div className="bi-block">
+              <h3 className="bi-label">
+                Preview
+                <span className="mu-count">first {plural(preview.length, 'row')}</span>
+              </h3>
+              <div className="bi-table">
+                <table>
                   <thead>
-                    <tr className="bg-muted/50 text-muted-foreground">
-                      {headers.filter(h => knownColumns[h]).map((h) => (
-                        <th key={h} className="px-3 py-2 text-left font-medium">
-                          {knownColumns[h]}
-                        </th>
+                    <tr>
+                      {mapped.map((h) => (
+                        <th key={h}>{knownColumns[h]}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
                     {preview.map((row, i) => (
-                      <tr key={i} className="border-t border-border hover:bg-muted/30">
-                        {headers.filter(h => knownColumns[h]).map((h) => (
-                          <td key={h} className="px-3 py-2 max-w-[200px] truncate">
-                            {row[h] || <span className="text-muted-foreground">—</span>}
-                          </td>
+                      <tr key={i}>
+                        {mapped.map((h) => (
+                          <td key={h}>{row[h] || <span className="bi-empty">—</span>}</td>
                         ))}
                       </tr>
                     ))}
@@ -290,116 +342,148 @@ export default function ManagementBulkImport() {
 
           {/* Upload button */}
           {file && !result && (
-            <Button onClick={handleUpload} disabled={uploading} className="w-full sm:w-auto">
-              {uploading ? (
-                <>
-                  <svg className="animate-spin h-4 w-4 mr-2" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                  </svg>
-                  Importing {totalRows} contacts...
-                </>
-              ) : (
-                <>
-                  <Upload className="h-4 w-4 mr-2" />
-                  Import {totalRows} Contact{totalRows !== 1 ? 's' : ''}
-                </>
-              )}
-            </Button>
+            <div className="bi-actions">
+              <button
+                type="button"
+                className="nl-btn nl-primary"
+                onClick={handleUpload}
+                disabled={uploading || totalRows === 0}
+              >
+                {uploading ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
+                {uploading ? `Importing ${plural(totalRows, 'contact')}…` : `Import ${plural(totalRows, 'contact')}`}
+              </button>
+              <button type="button" className="nl-btn" onClick={handleClear} disabled={uploading}>
+                Choose another file
+              </button>
+            </div>
           )}
 
           {/* Error message */}
           {error && (
-            <Alert variant="destructive">
-              <XCircle className="h-4 w-4" />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
+            <p className="bi-notice" role="alert">
+              <XCircle size={17} />
+              {error}
+            </p>
           )}
 
           {/* Results */}
-          {result && (
-            <div className="space-y-4">
-              <Alert variant={result.created > 0 ? 'default' : 'destructive'}>
-                <CheckCircle2 className="h-4 w-4" />
-                <AlertDescription>
-                  Import complete: <strong>{result.created}</strong> contact{result.created !== 1 ? 's' : ''} created
-                  {result.skipped > 0 && <>, <strong>{result.skipped}</strong> skipped</>}
-                  {' '}out of <strong>{result.total}</strong> total rows.
-                </AlertDescription>
-              </Alert>
+          {result && <ImportResults result={result} onReset={handleClear} />}
+        </section>
 
-              {/* Progress bar */}
-              <div className="space-y-1">
-                <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>{result.created} created</span>
-                  <span>{result.skipped} skipped</span>
-                </div>
-                <Progress value={result.total > 0 ? (result.created / result.total) * 100 : 0} />
-              </div>
-
-              {/* Error details */}
-              {result.errors.length > 0 && (
-                <div>
-                  <p className="text-sm font-medium mb-2 flex items-center gap-2">
-                    <AlertTriangle className="h-4 w-4 text-amber-500" />
-                    Skipped Rows ({result.errors.length}{result.hasMoreErrors ? '+' : ''})
-                  </p>
-                  <div className="max-h-48 overflow-y-auto rounded-lg border border-border/60 bg-card">
-                    <table className="min-w-full text-xs">
-                      <thead>
-                        <tr className="bg-muted/50 text-muted-foreground sticky top-0">
-                          <th className="px-3 py-2 text-left font-medium">Row</th>
-                          <th className="px-3 py-2 text-left font-medium">Email</th>
-                          <th className="px-3 py-2 text-left font-medium">Reason</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {result.errors.map((err, i) => (
-                          <tr key={i} className="border-t border-border hover:bg-muted/30">
-                            <td className="px-3 py-1.5">{err.row || '—'}</td>
-                            <td className="px-3 py-1.5">{err.email || '—'}</td>
-                            <td className="px-3 py-1.5 text-muted-foreground">{err.reason}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-
-              <Button variant="outline" onClick={handleClear}>
-                Import Another File
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Help section */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Supported CSV Columns</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-1 text-sm">
-            <div><code className="text-xs bg-muted px-1.5 py-0.5 rounded">email</code> <span className="text-muted-foreground">— required</span></div>
-            <div><code className="text-xs bg-muted px-1.5 py-0.5 rounded">first_name</code></div>
-            <div><code className="text-xs bg-muted px-1.5 py-0.5 rounded">last_name</code></div>
-            <div><code className="text-xs bg-muted px-1.5 py-0.5 rounded">phone_number</code></div>
-            <div><code className="text-xs bg-muted px-1.5 py-0.5 rounded">date_of_birth</code> <span className="text-muted-foreground">— YYYY-MM-DD or MM/DD/YYYY</span></div>
-            <div><code className="text-xs bg-muted px-1.5 py-0.5 rounded">address</code></div>
-            <div><code className="text-xs bg-muted px-1.5 py-0.5 rounded">city</code></div>
-            <div><code className="text-xs bg-muted px-1.5 py-0.5 rounded">state</code></div>
-            <div><code className="text-xs bg-muted px-1.5 py-0.5 rounded">zip_code</code></div>
-            <div><code className="text-xs bg-muted px-1.5 py-0.5 rounded">country</code></div>
-            <div><code className="text-xs bg-muted px-1.5 py-0.5 rounded">status</code> <span className="text-muted-foreground">— defaults to "active"</span></div>
-          </div>
-          <p className="text-xs text-muted-foreground mt-3">
+        {/* Help section */}
+        <aside className="bi-help" aria-labelledby="bi-help-title">
+          <h2 id="bi-help-title">
+            <span className="bi-help-icon">
+              <ListChecks size={18} />
+            </span>
+            Supported CSV columns
+          </h2>
+          <ul>
+            {supportedColumns.map(({ name, note }) => (
+              <li key={name}>
+                <code data-required={name === 'email' || undefined}>{name}</code>
+                {note && <span>{note}</span>}
+              </li>
+            ))}
+          </ul>
+          <p>
             Column headers are flexible — e.g., "Email Address", "First Name", "DOB", "Phone" all work.
             Unrecognized columns are ignored. Duplicate emails (already in your contacts or within the file) are skipped.
           </p>
-        </CardContent>
-      </Card>
+          <button type="button" className="bi-link" onClick={downloadContactsTemplate}>
+            <Download size={15} />
+            Download the CSV template
+          </button>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function ImportResults({ result, onReset }: { result: ImportResult; onReset: () => void }) {
+  const rate = result.total > 0 ? Math.round((result.created / result.total) * 100) : 0;
+  const metrics = [
+    { icon: Rows3, title: 'Total rows', value: result.total, detail: 'Read from your file' },
+    { icon: UserPlus, title: 'Created', value: result.created, detail: 'New contacts added' },
+    { icon: Percent, title: 'Success rate', value: `${rate}%`, detail: `${result.created} of ${result.total} rows` },
+    { icon: AlertTriangle, title: 'Skipped', value: result.skipped, detail: 'Duplicates or invalid rows' },
+  ];
+
+  return (
+    <div className="bi-result">
+      <p className="bi-banner" data-tone={result.created > 0 ? 'success' : 'error'} role="status">
+        {result.created > 0 ? <CheckCircle2 size={20} /> : <XCircle size={20} />}
+        <span>
+          Import complete: <strong>{plural(result.created, 'contact')}</strong> created
+          {result.skipped > 0 && <>, <strong>{result.skipped.toLocaleString()}</strong> skipped</>}
+          {' '}out of <strong>{result.total.toLocaleString()}</strong> total rows.
+        </span>
+      </p>
+
+      <div className="nl-summary ct-overview mu-summary">
+        {metrics.map(({ icon: Icon, title, value, detail }) => (
+          <section key={title}>
+            <span className="ct-icon">
+              <Icon size={21} />
+            </span>
+            <div>
+              <h3>{title}</h3>
+              <strong>{typeof value === 'number' ? value.toLocaleString() : value}</strong>
+              <p>{detail}</p>
+            </div>
+          </section>
+        ))}
+      </div>
+
+      <div className="bi-meter" role="progressbar" aria-valuenow={rate} aria-valuemin={0} aria-valuemax={100} aria-label="Contacts created">
+        <span style={{ width: `${rate}%` }} />
+      </div>
+
+      {result.errors.length > 0 && (
+        <div className="bi-block">
+          <h3 className="bi-label">
+            <AlertTriangle size={16} className="bi-warn" />
+            Skipped rows
+            <span className="mu-count">
+              {result.errors.length}
+              {result.hasMoreErrors ? '+' : ''}
+            </span>
+          </h3>
+          <div className="bi-table bi-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Row</th>
+                  <th>Email</th>
+                  <th>Reason</th>
+                </tr>
+              </thead>
+              <tbody>
+                {result.errors.map((err, i) => (
+                  <tr key={i}>
+                    <td>{err.row || '—'}</td>
+                    <td>{err.email || '—'}</td>
+                    <td className="bi-reason">{err.reason}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      <div className="bi-actions">
+        {result.created > 0 && (
+          <Link href="/contacts" className="nl-btn nl-primary">
+            View contacts
+            <ArrowUpRight size={16} />
+          </Link>
+        )}
+        <button type="button" className="nl-btn" onClick={onReset}>
+          <Upload size={16} />
+          Import another file
+        </button>
+      </div>
     </div>
   );
 }

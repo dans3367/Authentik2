@@ -1,103 +1,272 @@
-import React, { useState, useEffect } from "react";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { useSetBreadcrumbs } from "@/contexts/PageTitleContext";
-import { LayoutDashboard, Settings } from "lucide-react";
+import { useLayoutEffect, useRef, type ComponentType, type CSSProperties } from "react";
+import {
+  designSection,
+  designSections,
+  managementTab,
+  managementTabs,
+  type DesignSection,
+  type ManagementTab,
+} from "@/lib/managementTabs";
+import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { Link, useSearchParams } from "wouter";
+import { ArrowUpRight, BookOpen, Download, Gauge, Mail, RefreshCw, Users } from "lucide-react";
+import { AudienceHeader } from "@/components/Audience";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { AccountUsage, useAccountUsage } from "@/components/ui/account-usage-card";
+import { usePermissions } from "@/hooks/usePermissions";
 import UsersPage from "@/pages/users";
 import ShopsPage from "@/pages/shops";
+import NewShopPage from "@/pages/shops/new";
+import ShopDetailsPage from "@/pages/shops/$id";
+import EditShopPage from "@/pages/shops/$id.edit";
+import { shopView, shopViewDepth } from "@/lib/shopRoutes";
 import ManagementTags from "@/pages/management-tags";
 import ManagementEmailDesign from "@/pages/management-email-design";
 import ManagementBlogDesign from "@/pages/management-blog-design";
 import ManagementReviewAndSend from "@/pages/management-review-and-send";
 import ManagementCustomFields from "@/pages/management-custom-fields";
-import ManagementBulkImport from "@/pages/management-bulk-import";
+import ManagementBulkImport, { downloadContactsTemplate } from "@/pages/management-bulk-import";
 import ManagementActivityLogs from "@/pages/management-activity-logs";
-import { AccountUsageCard, ResourceUsageCard } from "@/components/ui/account-usage-card";
+import "./management-users.css";
+import "./management.css";
+
+const panels: Record<Exclude<ManagementTab, "account-usage">, ComponentType> = {
+  users: UsersPage,
+  shops: ShopsSection,
+  tags: ManagementTags,
+  design: DesignTab,
+  "review-and-send": ManagementReviewAndSend,
+  "custom-fields": ManagementCustomFields,
+  "bulk-import": ManagementBulkImport,
+  "activity-logs": ManagementActivityLogs,
+};
+
+const tabOrder = Object.keys(managementTabs) as ManagementTab[];
+
+// The Shops tab keeps its new, details and edit pages inside the tab.
+function ShopsSection() {
+  const [params] = useSearchParams();
+  const view = shopView(params);
+  if (view.page === "new") return <NewShopPage />;
+  if (view.page === "edit") return <EditShopPage />;
+  if (view.page === "detail") return <ShopDetailsPage />;
+  return <ShopsPage />;
+}
+
+// Email and blog design share one tab, with a switch between the two editors.
+// Each keeps its own draft, save and reset; switching drops unsaved changes,
+// as moving between tabs does.
+const designPanels: Record<DesignSection, { icon: typeof Mail; label: string; Panel: ComponentType }> = {
+  email: { icon: Mail, label: "management.design.email", Panel: ManagementEmailDesign },
+  blog: { icon: BookOpen, label: "management.design.blog", Panel: ManagementBlogDesign },
+};
+
+function DesignTab() {
+  const { t } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const section = designSection(params);
+  const { Panel } = designPanels[section];
+  const select = (value: DesignSection) => {
+    const next = new URLSearchParams(params);
+    next.set("tab", "design");
+    next.set("design", value);
+    setParams(next);
+  };
+  return (
+    <>
+      <div className="me-choices mg-design-switch" role="group" aria-label={t("management.tabs.design")}>
+        {designSections.map((value) => {
+          const { icon: Icon, label } = designPanels[value];
+          return (
+            <button key={value} type="button" aria-pressed={section === value} onClick={() => select(value)}>
+              <Icon size={16} />
+              {t(label)}
+            </button>
+          );
+        })}
+      </div>
+      <div key={section} className="mg-design-panel">
+        <Panel />
+      </div>
+    </>
+  );
+}
+
+// Remembers which way the user moved, so the incoming panel slides in from the
+// side they came from: across the tab order, and deeper into a tab's sub pages.
+function useSlideDirection(position: number) {
+  const last = useRef({ position, dir: 1 });
+  if (last.current.position !== position) {
+    last.current = { position, dir: position > last.current.position ? 1 : -1 };
+  }
+  return last.current.dir;
+}
+
+// Keeps the highlight pill under the active tab, measured from the DOM so it
+// can glide between tabs of different widths.
+function useTabPill(active: ManagementTab) {
+  const list = useRef<HTMLDivElement>(null);
+  const pill = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const host = list.current;
+    const bar = pill.current;
+    if (!host || !bar) return;
+    const place = () => {
+      const tab = host.querySelector<HTMLElement>('[role="tab"][data-state="active"]');
+      if (!tab || !tab.offsetWidth) return;
+      bar.style.setProperty("--pill-x", `${tab.offsetLeft}px`);
+      bar.style.setProperty("--pill-w", `${tab.offsetWidth}px`);
+      if (!bar.dataset.ready) requestAnimationFrame(() => (bar.dataset.ready = "true"));
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(host);
+    return () => observer.disconnect();
+  }, [active]);
+  return { list, pill };
+}
+
+const userQueries = new Set([
+  "/api/users",
+  "/api/users/stats",
+  "/api/users/limits",
+  "/api/roles",
+  "/api/roles/users",
+]);
+const shopQueries = new Set(["/api/shops"]);
+const activityQueries = new Set(["activity-logs"]);
+const refreshKeys: Record<Exclude<ManagementTab, "bulk-import">, Set<string>> = {
+  "account-usage": new Set(["/api/account-usage", "/api/subscription/plans"]),
+  users: userQueries,
+  shops: shopQueries,
+  tags: new Set(["/api/contact-tags"]),
+  design: new Set(["/api/master-email-design", "/api/blog-design"]),
+  "review-and-send": new Set([
+    "/api/newsletters/reviewer-settings",
+    "/api/newsletters/send-confirmation-settings",
+    "/api/users",
+  ]),
+  "custom-fields": new Set(["/api/contact-custom-fields"]),
+  "activity-logs": activityQueries,
+};
+
+function RefreshQueries({ keys }: { keys: Set<string> }) {
+  const { t } = useTranslation();
+  const client = useQueryClient();
+  const filters = {
+    predicate: (query: { queryKey: readonly unknown[] }) => keys.has(String(query.queryKey[0])),
+  };
+  const busy = useIsFetching(filters) > 0;
+  return (
+    <button
+      className="nl-btn"
+      disabled={busy}
+      onClick={() => client.refetchQueries({ ...filters, type: "active" })}
+    >
+      <RefreshCw size={16} className={busy ? "animate-spin" : ""} />
+      {t("management.accountUsage.refresh")}
+    </button>
+  );
+}
 
 export default function ManagementPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const active = managementTab(params);
+  const usage = useAccountUsage(active === "account-usage");
+  const { permissions } = usePermissions();
+  const canManagePlan = permissions["billing.view"] === true && permissions["billing.manage_subscription"] === true;
+  const sections = Object.entries(managementTabs).map(([value, key]) => ({
+    value,
+    label: t(`management.tabs.${key}`),
+  }));
+  const selectSection = (value: string) => {
+    const next = new URLSearchParams(params);
+    next.set("tab", value);
+    next.delete("shop");
+    next.delete("view");
+    next.delete("entityType");
+    next.delete("design");
+    setParams(next);
+  };
 
-  // Read initial tab from URL query param (e.g., /management?tab=activity-logs)
-  const urlParams = new URLSearchParams(window.location.search);
-  const initialTab = urlParams.get("tab") || "account-usage";
-  const [activeTab, setActiveTab] = useState(initialTab);
-
-  // Update tab if URL changes (e.g., navigated from another page)
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const tab = params.get("tab");
-    if (tab) setActiveTab(tab);
-  }, []);
-
-  // Set breadcrumbs in header
-  useSetBreadcrumbs([
-    { label: t('navigation.dashboard'), href: "/", icon: LayoutDashboard },
-    { label: t('management.title'), icon: Settings }
-  ]);
+  const subView = active === "shops" ? shopView(params) : null;
+  const design = active === "design" ? designSection(params) : null;
+  const depth = subView ? shopViewDepth(subView) : design ? designSections.indexOf(design) : 0;
+  const slideDir = useSlideDirection(tabOrder.indexOf(active) * 10 + depth);
+  const panelKey = subView ? `${active}:${subView.page}:${"id" in subView ? subView.id : ""}` : active;
+  const { list, pill } = useTabPill(active);
+  const Panel = active === "account-usage" ? null : panels[active];
 
   return (
-    <div className="container mx-auto p-4 lg:p-6 space-y-5 lg:space-y-6 overflow-y-auto">
-      <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 pt-1">
-        <div className="space-y-1.5">
-          <p className="text-[11px] font-semibold text-muted-foreground/70 uppercase tracking-[0.15em]">
-            {t('navigation.management')}
-          </p>
-          <div>
-            <h1 className="text-2xl sm:text-3xl lg:text-[2rem] font-extrabold tracking-tight leading-none text-foreground">{t('management.title')}</h1>
-            <p className="text-sm text-muted-foreground/80 mt-1.5">
-              {t('management.subtitle')}
-            </p>
+    <div className="nl-width nl-page management-page" lang={i18n.language}>
+      <AudienceHeader
+        title={t("management.title")}
+        illustration={
+          <img
+            className="w-[1.6em] h-auto shrink-0"
+            src="/images/management-toolbox.svg"
+            alt=""
+            width="200"
+            height="144"
+          />
+        }
+      >
+        {active === "bulk-import" ? (
+          <div className="nl-actions">
+            <button className="nl-btn" onClick={downloadContactsTemplate}>
+              <Download size={16} />
+              {t("management.bulkImport.template")}
+            </button>
+            <Link href="/contacts" className="nl-btn nl-primary">
+              <Users size={16} />
+              {t("management.bulkImport.viewContacts")}
+              <ArrowUpRight size={18} />
+            </Link>
           </div>
-        </div>
-      </div>
-
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <div className="overflow-x-auto pb-1">
-          <TabsList className="w-max justify-start bg-card border border-border/60 p-1 text-muted-foreground">
-            <TabsTrigger value="account-usage">{t('management.tabs.accountUsage', 'Account Usage')}</TabsTrigger>
-            <TabsTrigger value="users">{t('management.tabs.users')}</TabsTrigger>
-            <TabsTrigger value="shops">{t('management.tabs.shops')}</TabsTrigger>
-            <TabsTrigger value="tags">{t('management.tabs.tags')}</TabsTrigger>
-            <TabsTrigger value="email-design">{t('management.tabs.emailDesign')}</TabsTrigger>
-            <TabsTrigger value="blog-design">{t('management.tabs.blogDesign', 'Blog Design')}</TabsTrigger>
-            <TabsTrigger value="review-and-send">{t('management.tabs.reviewAndSend', 'Review & Send')}</TabsTrigger>
-            <TabsTrigger value="custom-fields">{t('management.tabs.customFields', 'Custom Fields')}</TabsTrigger>
-            <TabsTrigger value="bulk-import">{t('management.tabs.bulkImport', 'Bulk Import')}</TabsTrigger>
-            <TabsTrigger value="activity-logs">{t('management.tabs.activityLogs', 'Activity Logs')}</TabsTrigger>
-          </TabsList>
-        </div>
-        <TabsContent value="account-usage" className="mt-5">
-          <div className="grid gap-4 lg:grid-cols-2">
-            <AccountUsageCard />
-            <ResourceUsageCard />
+        ) : (
+          <div className="nl-actions">
+            <RefreshQueries keys={refreshKeys[active]} />
+            {canManagePlan && (
+              <Link href="/profile?tab=subscription" className="nl-btn nl-primary">
+                {t("management.accountUsage.managePlan")}
+                <ArrowUpRight size={18} />
+              </Link>
+            )}
           </div>
-        </TabsContent>
-        <TabsContent value="users" className="mt-5">
-          <UsersPage />
-        </TabsContent>
-        <TabsContent value="shops" className="mt-5">
-          <ShopsPage />
-        </TabsContent>
-        <TabsContent value="tags" className="mt-5">
-          <ManagementTags />
-        </TabsContent>
-        <TabsContent value="email-design" className="mt-5">
-          <ManagementEmailDesign />
-        </TabsContent>
-        <TabsContent value="blog-design" className="mt-5">
-          <ManagementBlogDesign />
-        </TabsContent>
-        <TabsContent value="review-and-send" className="mt-5">
-          <ManagementReviewAndSend />
-        </TabsContent>
-        <TabsContent value="custom-fields" className="mt-5">
-          <ManagementCustomFields />
-        </TabsContent>
-        <TabsContent value="bulk-import" className="mt-5">
-          <ManagementBulkImport />
-        </TabsContent>
-        <TabsContent value="activity-logs" className="mt-5">
-          <ManagementActivityLogs />
+        )}
+      </AudienceHeader>
+      <Tabs value={active} onValueChange={selectSection} className="mg-sections">
+        <TabsList ref={list} className="mg-tabs" aria-label={t("management.title")}>
+          <span ref={pill} className="mg-tab-pill" aria-hidden />
+          {sections.map(({ value, label }) => (
+            <TabsTrigger key={value} value={value}>
+              {value === "account-usage" && <Gauge size={16} />}
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <Select value={active} onValueChange={selectSection}>
+          <SelectTrigger className="mg-picker" aria-label={t("management.title")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent className="ct-pop">
+            {sections.map(({ value, label }) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <TabsContent
+          key={panelKey}
+          value={active}
+          className="mg-content"
+          style={{ "--slide-dir": slideDir } as CSSProperties}
+        >
+          {Panel ? <Panel /> : <AccountUsage query={usage} canManagePlan={canManagePlan} />}
         </TabsContent>
       </Tabs>
     </div>

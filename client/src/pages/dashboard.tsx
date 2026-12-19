@@ -5,11 +5,11 @@ import { useState, useEffect, useRef } from "react";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
 import { useLocation } from "wouter";
 import { useQuery as useConvexQuery } from "convex/react";
+import { LiveIndicator, readLivePaused } from "@/components/ui/live-indicator";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../convex/_generated/api";
 import { useAppSelector } from "@/store";
 import { NewsletterCard } from "@/components/ui/newsletter-card";
-import { LiveStatsCard } from "@/components/ui/live-stats-card";
 import { UpcomingBirthdaysCard } from "@/components/ui/upcoming-birthdays-card";
 import { UpcomingAppointmentsCard } from "@/components/ui/upcoming-appointments-card";
 import { UpcomingScheduledEmailsCard } from "@/components/ui/upcoming-scheduled-emails-card";
@@ -39,6 +39,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import {
   LayoutDashboard,
+  Activity,
   Sparkles,
   Mail,
   Users,
@@ -73,20 +74,18 @@ const GRID_GAP_PX = 16; // tailwind gap-4
 const MIN_COL_SPAN = 3;
 const MAX_COL_SPAN = 12;
 
-const DEFAULT_CARD_ORDER = ["mainSlot", "liveStats", "scheduledEmails", "appointments", "birthdays"] as const;
+const DEFAULT_CARD_ORDER = ["mainSlot", "scheduledEmails", "appointments", "birthdays"] as const;
 type CardId = (typeof DEFAULT_CARD_ORDER)[number];
 
 const DEFAULT_CARD_SIZES: Record<CardId, number> = {
-  mainSlot: 8,
-  liveStats: 4,
+  mainSlot: 12,
   scheduledEmails: 6,
   appointments: 6,
-  birthdays: 7,
+  birthdays: 12,
 };
 
 const DEFAULT_CARD_VISIBILITY: Record<CardId, boolean> = {
   mainSlot: true,
-  liveStats: true,
   scheduledEmails: true,
   appointments: true,
   birthdays: true,
@@ -94,7 +93,6 @@ const DEFAULT_CARD_VISIBILITY: Record<CardId, boolean> = {
 
 const CARD_LABELS: Record<CardId, string> = {
   mainSlot: "Newsletter stats",
-  liveStats: "Live activity",
   scheduledEmails: "Scheduled emails",
   appointments: "Upcoming appointments",
   birthdays: "Upcoming birthdays",
@@ -117,6 +115,27 @@ function readCardOrder(): CardId[] {
   }
 }
 
+function restoreCardSizes(saved: Record<string, unknown>, defaults = DEFAULT_CARD_SIZES) {
+  // Upgrade the old default grid while preserving manually resized cards.
+  if (
+    saved.liveStats === 4 &&
+    saved.mainSlot === 8 &&
+    saved.scheduledEmails === 6 &&
+    saved.appointments === 6 &&
+    saved.birthdays === 7
+  ) {
+    return { ...DEFAULT_CARD_SIZES };
+  }
+  const sizes = { ...defaults };
+  for (const id of DEFAULT_CARD_ORDER) {
+    const val = saved[id];
+    if (typeof val === "number" && Number.isFinite(val)) {
+      sizes[id] = Math.max(MIN_COL_SPAN, Math.min(MAX_COL_SPAN, Math.round(val)));
+    }
+  }
+  return sizes;
+}
+
 function readCardSizes(): Record<CardId, number> {
   if (typeof window === "undefined") return { ...DEFAULT_CARD_SIZES };
   try {
@@ -124,17 +143,21 @@ function readCardSizes(): Record<CardId, number> {
     if (!raw) return { ...DEFAULT_CARD_SIZES };
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== "object") return { ...DEFAULT_CARD_SIZES };
-    const result: Record<CardId, number> = { ...DEFAULT_CARD_SIZES };
-    for (const id of DEFAULT_CARD_ORDER) {
-      const val = (parsed as Record<string, unknown>)[id];
-      if (typeof val === "number" && Number.isFinite(val)) {
-        result[id] = Math.max(MIN_COL_SPAN, Math.min(MAX_COL_SPAN, Math.round(val)));
-      }
-    }
-    return result;
+    return restoreCardSizes(parsed as Record<string, unknown>);
   } catch {
     return { ...DEFAULT_CARD_SIZES };
   }
+}
+
+function restoreCardVisibility(saved: Record<string, unknown>, defaults = DEFAULT_CARD_VISIBILITY) {
+  const visibility = { ...defaults };
+  for (const id of DEFAULT_CARD_ORDER) {
+    const val = saved[id];
+    if (typeof val === "boolean") visibility[id] = val;
+  }
+  // Live activity may have been the only visible card.
+  if (!Object.values(visibility).some(Boolean)) visibility.mainSlot = true;
+  return visibility;
 }
 
 function readCardVisibility(): Record<CardId, boolean> {
@@ -144,12 +167,7 @@ function readCardVisibility(): Record<CardId, boolean> {
     if (!raw) return { ...DEFAULT_CARD_VISIBILITY };
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== "object") return { ...DEFAULT_CARD_VISIBILITY };
-    const result: Record<CardId, boolean> = { ...DEFAULT_CARD_VISIBILITY };
-    for (const id of DEFAULT_CARD_ORDER) {
-      const val = (parsed as Record<string, unknown>)[id];
-      if (typeof val === "boolean") result[id] = val;
-    }
-    return result;
+    return restoreCardVisibility(parsed as Record<string, unknown>);
   } catch {
     return { ...DEFAULT_CARD_VISIBILITY };
   }
@@ -316,6 +334,14 @@ export default function Dashboard() {
   const { data: highlights, isLoading: highlightsLoading } = useDashboardHighlights();
   const [showCheckoutSuccess, setShowCheckoutSuccess] = useState(false);
   const [showEditorPicker, setShowEditorPicker] = useState(false);
+  const [livePaused, setLivePaused] = useState(readLivePaused);
+
+  // Follow the pause toggle when it changes in another tab.
+  useEffect(() => {
+    const sync = () => setLivePaused(readLivePaused());
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
 
   const tenantId = (user as any)?.tenantId as string | undefined;
   const selectedShopId = useAppSelector((state) => state.shop.selectedShopId);
@@ -388,28 +414,13 @@ export default function Dashboard() {
       setCardOrder([...valid, ...missing]);
     }
 
-    if (serverLayout.cardSizes && typeof serverLayout.cardSizes === "object") {
-      setCardSizes((curr) => {
-        const next = { ...curr };
-        for (const id of DEFAULT_CARD_ORDER) {
-          const val = serverLayout.cardSizes?.[id];
-          if (typeof val === "number" && Number.isFinite(val)) {
-            next[id] = Math.max(MIN_COL_SPAN, Math.min(MAX_COL_SPAN, Math.round(val)));
-          }
-        }
-        return next;
-      });
+    const { cardSizes, cardVisibility } = serverLayout;
+    if (cardSizes && typeof cardSizes === "object") {
+      setCardSizes((curr) => restoreCardSizes(cardSizes, curr));
     }
 
-    if (serverLayout.cardVisibility && typeof serverLayout.cardVisibility === "object") {
-      setCardVisibility((curr) => {
-        const next = { ...curr };
-        for (const id of DEFAULT_CARD_ORDER) {
-          const val = serverLayout.cardVisibility?.[id];
-          if (typeof val === "boolean") next[id] = val;
-        }
-        return next;
-      });
+    if (cardVisibility && typeof cardVisibility === "object") {
+      setCardVisibility((curr) => restoreCardVisibility(cardVisibility, curr));
     }
   }, [layoutFetched, serverLayout]);
 
@@ -563,7 +574,13 @@ export default function Dashboard() {
     },
   ];
 
-  const quickActions = [
+  const quickActions: Array<{
+    label: string;
+    icon: React.ElementType;
+    onClick: () => void;
+    primary?: boolean;
+    live?: boolean;
+  }> = [
     {
       label: t("dashboard.quickActions.sendEmail"),
       icon: Send,
@@ -584,6 +601,12 @@ export default function Dashboard() {
       icon: Plus,
       onClick: () => setShowEditorPicker(true),
       primary: true,
+    },
+    {
+      label: t("dashboard.home.live"),
+      icon: Activity,
+      onClick: () => setLocation("/live-activity"),
+      live: true,
     },
   ];
 
@@ -632,15 +655,18 @@ export default function Dashboard() {
             </p>
           </div>
           <div className="nl-actions" role="group" aria-label={t("dashboard.quickActionsTitle")}>
-            {quickActions.map(({ label, icon: Icon, onClick, primary }) => (
+            {quickActions.map(({ label, icon: Icon, onClick, primary, live }) => (
               <button
                 key={label}
                 onClick={onClick}
                 className={primary ? "nl-btn nl-primary" : "nl-btn"}
                 data-testid={`menu-quick-${label.toLowerCase().replace(/\s+/g, "-")}`}
+                title={live && livePaused ? t("dashboard.home.paused") : undefined}
               >
-                <Icon size={18} />
+                <Icon size={15} aria-hidden />
                 {label}
+                {live && <LiveIndicator paused={livePaused} size={10} />}
+                {live && livePaused && <span className="sr-only">({t("dashboard.home.paused")})</span>}
               </button>
             ))}
           </div>
@@ -780,14 +806,6 @@ export default function Dashboard() {
                 render: () =>
                   hasActiveNewsletter && tenantId ? <NewsletterStatsCard /> : <NewsletterCard />,
               },
-              liveStats: {
-                render: () =>
-                  tenantId ? (
-                    <LiveStatsCard tenantId={tenantId} shopId={selectedShopId} />
-                  ) : (
-                    <Skeleton className="h-full w-full min-h-[260px] rounded-2xl" />
-                  ),
-              },
               scheduledEmails: { render: () => <UpcomingScheduledEmailsCard /> },
               appointments: { render: () => <UpcomingAppointmentsCard /> },
               birthdays: { render: () => <UpcomingBirthdaysCard /> },
@@ -829,8 +847,7 @@ export default function Dashboard() {
           })()
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <Skeleton className="lg:col-span-8 h-[260px] rounded-2xl" />
-            <Skeleton className="lg:col-span-4 h-[260px] rounded-2xl" />
+            <Skeleton className="lg:col-span-12 h-[260px] rounded-2xl" />
             <Skeleton className="lg:col-span-6 h-[260px] rounded-2xl" />
             <Skeleton className="lg:col-span-6 h-[260px] rounded-2xl" />
             <Skeleton className="lg:col-span-12 h-[260px] rounded-2xl" />

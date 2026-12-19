@@ -1,5 +1,6 @@
 import { task, logger } from "@trigger.dev/sdk/v3";
 import { Resend } from "resend";
+import { birthdayCardSender } from "../../shared/customerEmailSender";
 import { z } from "zod";
 import { createHmac } from "crypto";
 import { wrapInEmailDesign } from "./emailWrapper";
@@ -163,7 +164,7 @@ export const requestBdayEmailTask = task({
       const profileUpdateUrlHref = escapeHtml(data.profileUpdateUrl);
       const profileUpdateUrlText = escapeHtml(data.profileUpdateUrl);
 
-      const subject = `🎂 Help us celebrate your special day!`;
+      const subject = `Help us celebrate your special day!`;
 
       const bodyContent = `
         <h2 style="margin: 0 0 20px 0; color: #e91e63; font-size: 22px; text-align: center;">🎂 Birthday Celebration!</h2>
@@ -216,7 +217,7 @@ export const requestBdayEmailTask = task({
       });
 
       const { data: emailData, error } = await resend.emails.send({
-        from: data.fromEmail || process.env.EMAIL_FROM || "noreply@zendwise.com",
+        from: data.fromEmail || birthdayCardSender(data.tenantName || "Zendwise").from,
         to: data.contactEmail,
         subject,
         html: htmlContent,

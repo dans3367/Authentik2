@@ -20,7 +20,7 @@ import {
   subWeeks,
 } from "date-fns";
 import { es } from "date-fns/locale";
-import { Card, CardContent } from "@/components/ui/card";
+import { AudienceSummary } from "@/components/Audience";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -31,7 +31,9 @@ import {
   Search,
   Filter,
   Plus,
-  TrendingUp,
+  CalendarCheck,
+  Clock,
+  Bell,
   ArrowRight,
   Download,
   FileText,
@@ -425,11 +427,11 @@ export function AppointmentsWeekBoard({
       dayAppointments.push(appointment);
       map.set(key, dayAppointments);
     }
-    for (const dayAppointments of map.values()) {
+    map.forEach(dayAppointments => {
       dayAppointments.sort(
         (a, b) => new Date(a.appointmentDate).getTime() - new Date(b.appointmentDate).getTime()
       );
-    }
+    });
     return map;
   }, [weekFiltered]);
 
@@ -463,7 +465,7 @@ export function AppointmentsWeekBoard({
   // panel (stacked below the grid) into view so the list is visible without the
   // user manually scrolling down.
   const selectCalendarDay = (day: Date) => {
-    setSelectedCalendarDate(day);
+    goToDay(day);
     const hasAppointments = (calendarAppointmentsByDay.get(dayKey(day))?.length ?? 0) > 0;
     if (!hasAppointments) return;
     requestAnimationFrame(() => {
@@ -478,6 +480,7 @@ export function AppointmentsWeekBoard({
   };
 
   const handleCalendarDayKeyDown = (event: React.KeyboardEvent<HTMLDivElement>, day: Date) => {
+    if (event.currentTarget !== event.target) return;
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       selectCalendarDay(day);
@@ -494,189 +497,152 @@ export function AppointmentsWeekBoard({
     setSelectedCalendarDate(date);
   };
 
+  const views = [
+    { mode: "list", icon: ListIcon, title: t("reminders.board.appointmentsList") },
+    { mode: "week", icon: CalendarRange, title: t("reminders.board.week.title") },
+    { mode: "calendar", icon: CalendarDays, title: t("reminders.board.calendar.title") },
+  ] as const;
+  const period = format(selectedMonthDate, "MMMM yyyy", { locale: dfLocale });
+
   return (
-    <Card className="shadow-sm">
-        <CardContent className="p-0">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 border-b border-border">
-            <div className="flex items-center gap-2">
-              {viewMode === "week" ? (
-                <CalendarRange className="h-5 w-5 text-slate-700 dark:text-slate-300" />
-              ) : viewMode === "calendar" ? (
-                <CalendarDays className="h-5 w-5 text-slate-700 dark:text-slate-300" />
-              ) : (
-                <ListIcon className="h-5 w-5 text-slate-700 dark:text-slate-300" />
-              )}
-              <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-                {viewMode === "week"
-                  ? t('reminders.board.week.title')
-                  : viewMode === "calendar"
-                  ? t('reminders.board.calendar.title')
-                  : t('reminders.board.appointmentsList')}
-              </h2>
-              <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-slate-900 dark:bg-slate-100 px-1.5 text-[11px] font-medium text-white dark:text-slate-900 tabular-nums">
-                {viewMode === "week"
-                  ? weekFiltered.length
-                  : viewMode === "calendar"
-                  ? filtered.length
-                  : monthAppointments.length}
-              </span>
+    <>
+      <AudienceSummary items={[
+        {
+          icon: CalendarDays,
+          label: t("reminders.board.totalAppointments"),
+          value: monthAppointments.length,
+          caption: isCurrentMonth && pctDelta !== null
+            ? `${pctDelta >= 0 ? "+" : ""}${pctDelta}% ${t("reminders.board.vsLastMonth")}`
+            : period,
+        },
+        { icon: CalendarCheck, label: t("reminders.board.stats.confirmed"), value: confirmedCount, hint: period },
+        { icon: Clock, label: t("reminders.board.stats.notConfirmed"), value: notConfirmedCount, hint: period },
+        { icon: Bell, label: t("reminders.board.stats.remindersSent"), value: remindersCount, hint: period },
+      ]} />
+
+      <section className="ap-board">
+        <div className="ct-toolbar">
+          <h2>
+            {views.find(view => view.mode === viewMode)?.title}
+            <span>{viewMode === "week" ? weekFiltered.length : filtered.length}</span>
+          </h2>
+          <div className="ct-controls">
+            <div className="ap-views">
+              {views.map(({ mode, icon: Icon }) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setViewMode(mode)}
+                  aria-pressed={viewMode === mode}
+                >
+                  <Icon size={16} />
+                  {t(`reminders.board.viewModes.${mode}`)}
+                </button>
+              ))}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex h-9 items-center rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-1">
-                <button
-                  type="button"
-                  onClick={() => setViewMode("list")}
-                  aria-pressed={viewMode === "list"}
-                  className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors ${
-                    viewMode === "list"
-                      ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-sm"
-                      : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
-                  }`}
-                >
-                  <ListIcon className="h-3.5 w-3.5" />
-                  {t('reminders.board.viewModes.list')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode("week")}
-                  aria-pressed={viewMode === "week"}
-                  className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors ${
-                    viewMode === "week"
-                      ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-sm"
-                      : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
-                  }`}
-                >
-                  <CalendarRange className="h-3.5 w-3.5" />
-                  {t('reminders.board.viewModes.week')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode("calendar")}
-                  aria-pressed={viewMode === "calendar"}
-                  className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors ${
-                    viewMode === "calendar"
-                      ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-sm"
-                      : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
-                  }`}
-                >
-                  <CalendarDays className="h-3.5 w-3.5" />
-                  {t('reminders.board.viewModes.calendar')}
-                </button>
-              </div>
-              <div className="relative min-w-[220px] flex-1 sm:flex-none">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                <Input
-                  placeholder={t('reminders.board.searchPlaceholder')}
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  className="pl-9 h-9 w-full sm:w-56 rounded-lg bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800"
-                />
-              </div>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="outline" size="sm" className="h-9 rounded-lg relative">
-                    <Filter className="h-4 w-4 mr-2" />
-                    {t('reminders.board.filters')}
-                    {isProviderFiltered && (
-                      <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-rose-500" />
-                    )}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent align="end" className="w-72 p-4">
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <p className="text-[11px] font-semibold tracking-[0.15em] uppercase text-slate-500 dark:text-slate-400">
-                        {t('reminders.board.provider')}
-                      </p>
-                      {isProviderFiltered && (
-                        <button
-                          type="button"
-                          onClick={() => setSelectedProviderIds([])}
-                          className="text-[11px] text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
-                        >
-                          {t('reminders.board.clear')}
-                        </button>
-                      )}
-                    </div>
-                    {providerOptions.list.length === 0 && !providerOptions.hasUnassigned ? (
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {t('reminders.board.noProviders')}
-                      </p>
-                    ) : (
-                      <div className="max-h-64 overflow-y-auto -mx-1 pr-1">
-                        {providerOptions.hasUnassigned && (
-                          <label className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer">
-                            <Checkbox
-                              checked={selectedProviderIds.includes("unassigned")}
-                              onCheckedChange={() => toggleProvider("unassigned")}
-                            />
-                            <span className="text-sm text-slate-700 dark:text-slate-300 italic">
-                              {t('reminders.board.unassigned')}
-                            </span>
-                          </label>
-                        )}
-                        {providerOptions.list.map(p => (
-                          <label
-                            key={p.id}
-                            className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer"
-                          >
-                            <Checkbox
-                              checked={selectedProviderIds.includes(p.id)}
-                              onCheckedChange={() => toggleProvider(p.id)}
-                            />
-                            <span className="text-sm text-slate-700 dark:text-slate-300 truncate">
-                              {p.name}
-                            </span>
-                          </label>
-                        ))}
-                      </div>
-                    )}
-                    <p className="text-[11px] text-slate-400 dark:text-slate-500">
-                      {isProviderFiltered
-                        ? t('reminders.board.selectedCount', { count: selectedProviderIds.length })
-                        : t('reminders.board.showingAllProviders')}
+            <div className="ct-search">
+              <Search size={17} />
+              <Input
+                aria-label={t("reminders.board.searchPlaceholder")}
+                placeholder={t("reminders.board.searchPlaceholder")}
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+              />
+            </div>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="ct-filter relative">
+                  <Filter className="h-4 w-4" />
+                  {t('reminders.board.filters')}
+                  {isProviderFiltered && (
+                    <span className="absolute top-0 right-1 h-2 w-2 rounded-full bg-rose-500" />
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="ct-pop w-72 rounded-2xl p-4 font-[Jakarta]">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <p className="text-[11px] font-semibold tracking-[0.15em] uppercase text-slate-500 dark:text-slate-400">
+                      {t('reminders.board.provider')}
                     </p>
+                    {isProviderFiltered && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedProviderIds([])}
+                        className="text-[11px] text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
+                      >
+                        {t('reminders.board.clear')}
+                      </button>
+                    )}
                   </div>
-                </PopoverContent>
-              </Popover>
-            </div>
+                  {providerOptions.list.length === 0 && !providerOptions.hasUnassigned ? (
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {t('reminders.board.noProviders')}
+                    </p>
+                  ) : (
+                    <div className="max-h-64 overflow-y-auto -mx-1 pr-1">
+                      {providerOptions.hasUnassigned && (
+                        <label className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer">
+                          <Checkbox
+                            checked={selectedProviderIds.includes("unassigned")}
+                            onCheckedChange={() => toggleProvider("unassigned")}
+                          />
+                          <span className="text-sm text-slate-700 dark:text-slate-300 italic">
+                            {t('reminders.board.unassigned')}
+                          </span>
+                        </label>
+                      )}
+                      {providerOptions.list.map(p => (
+                        <label
+                          key={p.id}
+                          className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer"
+                        >
+                          <Checkbox
+                            checked={selectedProviderIds.includes(p.id)}
+                            onCheckedChange={() => toggleProvider(p.id)}
+                          />
+                          <span className="text-sm text-slate-700 dark:text-slate-300 truncate">
+                            {p.name}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                  <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                    {isProviderFiltered
+                      ? t('reminders.board.selectedCount', { count: selectedProviderIds.length })
+                      : t('reminders.board.showingAllProviders')}
+                  </p>
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
+        </div>
 
-          {/* Slim stats top bar — total + status filters (replaces the left sidebar) */}
-          <div className="flex items-center gap-4 overflow-x-auto px-5 py-3 border-b border-border bg-slate-50/60 dark:bg-slate-900/30">
-            <div className="flex-none">
-              <p className="text-[11px] font-semibold tracking-[0.15em] uppercase text-slate-500 dark:text-slate-400">
-                {t('reminders.board.totalAppointments')}
-              </p>
-              <div className="mt-0.5 flex items-baseline gap-2">
-                <span className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
-                  {isCurrentMonth ? totalThisMonth : monthAppointments.length}
-                </span>
-                <span className="whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">
-                  {isCurrentMonth
-                    ? t('reminders.board.thisMonth')
-                    : t('reminders.board.inMonth', { month: format(selectedMonthDate, 'MMMM', { locale: dfLocale }) })}
-                </span>
-                {isCurrentMonth && pctDelta !== null && (
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
-                    <TrendingUp className="h-3 w-3" />
-                    {pctDelta >= 0 ? `+${pctDelta}` : pctDelta}%
-                  </span>
-                )}
-              </div>
+        <div className="ap-schedule" data-view={viewMode}>
+          <div className="ap-filters">
+            <div className="ap-quick">
+              <TabPill active={effectiveListTab === "all"} onClick={() => setListTab("all")} count={monthAppointments.length}>
+                {t('reminders.board.tabs.all')}
+              </TabPill>
+              <TabPill
+                active={effectiveListTab === "selected"}
+                onClick={() => setListTab("selected")}
+                count={filterCounts[selectedFilter]}
+                disabled={!isCurrentMonth}
+              >
+                {selectedFilterItem.label}
+              </TabPill>
             </div>
-
-            <div className="h-10 w-px flex-none bg-border" />
-
             <Select value={selectedMonth} onValueChange={handleMonthChange} disabled={viewMode === "week"}>
-              <SelectTrigger className="h-9 w-[150px] flex-none rounded-lg">
+              <SelectTrigger aria-label={t("reminders.board.selectMonth")} className="ap-month">
                 <SelectValue placeholder={t('reminders.board.selectMonth')} />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="ct-pop">
                 {monthOptions.map(m => (
                   <SelectItem key={m.value} value={m.value}>
                     {m.label}
-                    {isSameMonth(m.date, now) ? t('reminders.board.currentSuffix') : ""}
+                    {isSameMonth(m.date, now) && <span className="ap-current">{t("reminders.board.currentSuffix")}</span>}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -698,11 +664,11 @@ export function AppointmentsWeekBoard({
             >
               <SelectTrigger
                 aria-label={t('reminders.board.filterByStatus')}
-                className="h-9 w-[230px] flex-none rounded-lg"
+                className="ap-status"
               >
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="ct-pop">
                 <SelectItem value="all">
                   <span className="flex w-full items-center gap-2">
                     <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
@@ -727,23 +693,9 @@ export function AppointmentsWeekBoard({
             </Select>
           </div>
 
-          <div className="flex items-center gap-1 px-5 py-3 border-b border-border overflow-x-auto">
-            <TabPill active={effectiveListTab === "all"} onClick={() => setListTab("all")} count={monthAppointments.length}>
-              {t('reminders.board.tabs.all')}
-            </TabPill>
-            <TabPill
-              active={effectiveListTab === "selected"}
-              onClick={() => setListTab("selected")}
-              count={filterCounts[selectedFilter]}
-              disabled={!isCurrentMonth}
-            >
-              {selectedFilterItem.label}
-            </TabPill>
-          </div>
-
           {viewMode === "week" ? (
             <>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 border-b border-border">
+              <div className="ap-period">
                 <div>
                   <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                     {weekRangeLabel}
@@ -757,7 +709,7 @@ export function AppointmentsWeekBoard({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-8 w-8 rounded-lg p-0"
+                    className="h-9 w-9 rounded-full p-0"
                     onClick={() => setSelectedWeekDate(d => subWeeks(d, 1))}
                     aria-label={t('reminders.board.week.previousWeek')}
                   >
@@ -776,7 +728,7 @@ export function AppointmentsWeekBoard({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-8 w-8 rounded-lg p-0"
+                    className="h-9 w-9 rounded-full p-0"
                     onClick={() => setSelectedWeekDate(d => addWeeks(d, 1))}
                     aria-label={t('reminders.board.week.nextWeek')}
                   >
@@ -786,7 +738,7 @@ export function AppointmentsWeekBoard({
               </div>
 
               <div className="overflow-x-auto">
-                <div className="grid grid-cols-7 min-w-[840px]">
+                <div className="ap-week">
                   {weekDays.map(day => {
                     const key = dayKey(day);
                     const dayAppointments = weekAppointmentsByDay.get(key) ?? [];
@@ -794,15 +746,9 @@ export function AppointmentsWeekBoard({
                     return (
                       <div
                         key={key}
-                        className="group flex min-h-[460px] flex-col border-r border-border last:border-r-0"
+                        className="group ap-week-column"
                       >
-                        <div
-                          className={`relative border-b border-border px-3 py-2 text-center ${
-                            today
-                              ? "bg-rose-50/70 dark:bg-rose-950/20"
-                              : "bg-slate-50/70 dark:bg-slate-900/40"
-                          }`}
-                        >
+                        <div className="ap-weekday" data-today={today}>
                           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                             {format(day, "EEE", { locale: dfLocale })}
                           </div>
@@ -815,7 +761,7 @@ export function AppointmentsWeekBoard({
                           >
                             {format(day, "d")}
                           </div>
-                          {onAddAppointment && (
+                          {onAddAppointment && dayAppointments.length > 0 && (
                             <button
                               type="button"
                               onClick={() => onAddAppointment(day)}
@@ -855,7 +801,7 @@ export function AppointmentsWeekBoard({
                                   key={appointment.id}
                                   type="button"
                                   onClick={() => onViewAppointment(appointment)}
-                                  className={`block w-full rounded-md border-l-2 px-2 py-1.5 text-left transition-colors ${chipClass}`}
+                                  className={`block w-full rounded-xl border-l-[3px] px-2 py-1.5 text-left transition-colors ${chipClass}`}
                                 >
                                   <div className="text-[11px] font-semibold tabular-nums">
                                     {format(appointmentDate, "h:mm a", { locale: dfLocale })}
@@ -879,7 +825,7 @@ export function AppointmentsWeekBoard({
             </>
           ) : viewMode === "calendar" ? (
             <>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 border-b border-border">
+              <div className="ap-period">
                 <div>
                   <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                     {format(selectedMonthDate, "MMMM yyyy", { locale: dfLocale })}
@@ -893,7 +839,7 @@ export function AppointmentsWeekBoard({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-8 w-8 rounded-lg p-0"
+                    className="h-9 w-9 rounded-full p-0"
                     onClick={() => shiftSelectedMonth(-1)}
                     aria-label={t('reminders.board.calendar.previousMonth')}
                   >
@@ -912,7 +858,7 @@ export function AppointmentsWeekBoard({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-8 w-8 rounded-lg p-0"
+                    className="h-9 w-9 rounded-full p-0"
                     onClick={() => shiftSelectedMonth(1)}
                     aria-label={t('reminders.board.calendar.nextMonth')}
                   >
@@ -923,8 +869,8 @@ export function AppointmentsWeekBoard({
 
               <div className="flex flex-col">
                 <div className="overflow-x-auto">
-                  <div className="min-w-[720px]">
-                    <div className="grid grid-cols-7 border-b border-border bg-slate-50/80 dark:bg-slate-900/40">
+                  <div className="ap-calendar">
+                    <div className="ap-weekdays grid grid-cols-7">
                       {weekdayLabels.map(label => (
                         <div
                           key={label}
@@ -949,17 +895,12 @@ export function AppointmentsWeekBoard({
                             tabIndex={0}
                             onClick={() => selectCalendarDay(day)}
                             onKeyDown={(event) => handleCalendarDayKeyDown(event, day)}
-                            className={`group min-h-[128px] border-r border-b border-slate-100 dark:border-slate-800 p-2 text-left outline-none transition-colors ${
-                              outsideMonth
-                                ? "bg-slate-50/60 dark:bg-slate-950/30 text-slate-400 dark:text-slate-600"
-                                : "bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-900/60"
-                            } ${
-                              selected
-                                ? "ring-2 ring-inset ring-slate-900 dark:ring-slate-100"
-                                : "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-400"
-                            }`}
+                            className="group ap-day"
+                            aria-pressed={selected}
+                            aria-label={`${format(day, "PPPP", { locale: dfLocale })}, ${formatAppointmentCount(dayAppointments.length)}`}
+                            data-outside={outsideMonth}
                           >
-                            <div className="flex items-start justify-between gap-2">
+                            <div className="ap-date">
                               <span
                                 className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold tabular-nums ${
                                   today
@@ -994,7 +935,7 @@ export function AppointmentsWeekBoard({
                                 )}
                               </div>
                             </div>
-                            <div className="mt-2 space-y-1 overflow-hidden">
+                            <div className="ap-day-chips mt-2 space-y-1 overflow-hidden">
                               {dayAppointments.slice(0, 3).map(appointment => {
                                 const appointmentDate = new Date(appointment.appointmentDate);
                                 const chipClass =
@@ -1010,7 +951,7 @@ export function AppointmentsWeekBoard({
                                       setSelectedCalendarDate(day);
                                       onViewAppointment(appointment);
                                     }}
-                                    className={`flex w-full items-center gap-1 rounded-md border-l-2 px-2 py-1 text-left text-[11px] leading-4 transition-colors ${chipClass}`}
+                                    className={`flex w-full items-center gap-1 rounded-xl border-l-[3px] px-2 py-1 text-left text-[11px] leading-4 transition-colors ${chipClass}`}
                                     aria-label={`${format(appointmentDate, "h:mm a", { locale: dfLocale })} ${appointment.title}`}
                                   >
                                     <span className="shrink-0 font-semibold tabular-nums">
@@ -1036,7 +977,7 @@ export function AppointmentsWeekBoard({
                 </div>
 
                 <aside ref={selectedDaySectionRef} className="scroll-mt-4 border-t border-border">
-                  <div className="flex items-start justify-between gap-3 p-5 border-b border-border">
+                  <div className="flex flex-wrap items-start justify-between gap-3 p-5 border-b border-border">
                     <div>
                       <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400">
                         {t('reminders.board.calendar.selectedDay')}
@@ -1048,13 +989,13 @@ export function AppointmentsWeekBoard({
                         {formatAppointmentCount(selectedDayAppointments.length)}
                       </p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <div className="flex items-center gap-1">
                         <Button
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="h-8 w-8 rounded-lg p-0"
+                          className="h-9 w-9 rounded-full p-0"
                           onClick={() => goToDay(addDays(selectedCalendarDate, -1))}
                           aria-label={t('reminders.board.calendar.previousDay')}
                         >
@@ -1064,7 +1005,7 @@ export function AppointmentsWeekBoard({
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="h-8 w-8 rounded-lg p-0"
+                          className="h-9 w-9 rounded-full p-0"
                           onClick={() => goToDay(addDays(selectedCalendarDate, 1))}
                           aria-label={t('reminders.board.calendar.nextDay')}
                         >
@@ -1104,7 +1045,7 @@ export function AppointmentsWeekBoard({
                               key={appointment.id}
                               type="button"
                               onClick={() => onViewAppointment(appointment)}
-                              className="w-full rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-3 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-900"
+                              className="ap-day-event"
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
@@ -1134,13 +1075,14 @@ export function AppointmentsWeekBoard({
               </div>
             </>
           ) : filtered.length === 0 ? (
-            <div className="px-5 py-16 text-center">
+            <div className="ct-empty">
+              <CalendarDays size={32} />
               <p className="text-sm text-slate-500 dark:text-slate-400">
                 {t('reminders.board.noMatch')}
               </p>
             </div>
           ) : (
-            <div className="space-y-8 px-5 py-5">
+            <div className="ap-list space-y-8">
               {visibleGroups.map(group => (
                 <div key={group.key}>
                   <div className="flex items-center gap-3 mb-4">
@@ -1163,7 +1105,7 @@ export function AppointmentsWeekBoard({
 
                   <div className="relative">
                     <div
-                      className="absolute left-[62px] top-2 bottom-2 border-l border-dashed border-slate-300 dark:border-slate-700"
+                      className="ap-line"
                       aria-hidden="true"
                     />
                     <ul className="space-y-3">
@@ -1185,7 +1127,7 @@ export function AppointmentsWeekBoard({
                         const providerName = apt.provider?.name || apt.provider?.email;
 
                         return (
-                          <li key={apt.id} className="flex items-stretch gap-4">
+                          <li key={apt.id} className="ap-entry">
                             <div className="w-[56px] shrink-0 flex flex-col items-end pt-4">
                               <div className={`flex items-baseline gap-0.5 ${isPast ? "text-slate-400 dark:text-slate-500" : "text-slate-900 dark:text-slate-100"}`}>
                                 <span className="text-xl font-semibold tracking-tight tabular-nums">
@@ -1210,7 +1152,7 @@ export function AppointmentsWeekBoard({
                             <button
                               type="button"
                               onClick={() => onViewAppointment(apt)}
-                              className="flex-1 group flex items-center gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-left hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-sm transition-all"
+                              className="ap-event"
                             >
                               <div className={`h-10 w-10 shrink-0 rounded-full flex items-center justify-center text-sm font-semibold ${avatarClass}`}>
                                 {initials}
@@ -1220,7 +1162,7 @@ export function AppointmentsWeekBoard({
                                 <div className={`truncate text-sm font-semibold ${isPast ? "text-slate-500 dark:text-slate-500" : "text-slate-900 dark:text-slate-100"}`}>
                                   {name}
                                 </div>
-                                <div className="mt-0.5 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 min-w-0">
+                                <div className="ap-description mt-0.5 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 min-w-0">
                                   <span className="truncate">{apt.serviceType || apt.title}</span>
                                   {providerName && (
                                     <>
@@ -1232,7 +1174,7 @@ export function AppointmentsWeekBoard({
                               </div>
 
                               <span
-                                className={`hidden sm:inline-flex shrink-0 items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium ${pillClass}`}
+                                className={`ap-badge inline-flex shrink-0 items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium ${pillClass}`}
                               >
                                 <span className={`h-1.5 w-1.5 rounded-full ${dotClass}`} />
                                 {t(`reminders.appointments.${
@@ -1315,8 +1257,9 @@ export function AppointmentsWeekBoard({
               )}
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
+    </>
   );
 }
 
@@ -1338,26 +1281,10 @@ function TabPill({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-        disabled
-          ? "text-slate-400 dark:text-slate-600 cursor-default"
-          : active
-          ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900"
-          : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-      }`}
+      aria-pressed={active}
     >
       {children}
-      <span
-        className={`inline-flex h-5 min-w-[20px] items-center justify-center rounded-md px-1.5 text-[11px] tabular-nums ${
-          disabled
-            ? "bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-600"
-            : active
-            ? "bg-white/15 text-white dark:bg-slate-900/15 dark:text-slate-900"
-            : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-        }`}
-      >
-        {disabled ? "—" : count}
-      </span>
+      <span>{disabled ? "—" : count}</span>
     </button>
   );
 }

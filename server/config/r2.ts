@@ -29,7 +29,7 @@ export const R2_CONFIG = {
   isConfigured: !!(R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY && R2_ACCOUNT_ID)
 }
 
-export async function uploadToR2(key: string, body: Buffer, contentType: string) {
+export async function uploadToR2(key: string, body: Buffer, contentType: string, cacheControl = 'public, max-age=31536000') {
   if (!R2_CONFIG.isConfigured) {
     throw new Error('Cloudflare R2 is not configured')
   }
@@ -39,7 +39,7 @@ export async function uploadToR2(key: string, body: Buffer, contentType: string)
     Key: key,
     Body: body,
     ContentType: contentType,
-    CacheControl: 'public, max-age=31536000' // Cache for 1 year
+    CacheControl: cacheControl
   })
 
   await r2Client.send(command)
@@ -57,6 +57,14 @@ export async function deleteFromR2(key: string) {
   })
 
   await r2Client.send(command)
+}
+
+// Card uploads use immutable, random filenames. Keep email copies in the
+// same tenant's prefix so replacing an upload or deleting a tenant removes both.
+export function cardEmailImageKey(key: string): string | undefined {
+  const match = /^(card-images\/[^/]+)\/([\w-]+\.(?:jpe?g|png|webp))$/i.exec(key)
+  if (!match) return
+  return `${match[1]}/email-v1/${match[2].replace(/\.webp$/i, '.png')}`
 }
 
 /**
@@ -107,6 +115,8 @@ export async function deleteImageFromR2(imageUrl: string) {
 
   try {
     await deleteFromR2(key)
+    const emailKey = cardEmailImageKey(key)
+    if (emailKey) await deleteFromR2(emailKey)
     console.log('📸 [R2 Cleanup] Successfully deleted image:', key)
   } catch (error) {
     console.error('📸 [R2 Cleanup] Failed to delete image:', key, error)

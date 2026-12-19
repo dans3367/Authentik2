@@ -1,14 +1,21 @@
-import { isFormStyle } from '@shared/form-themes';
+import { FormHeaderPhoto } from '@shared/form-themes/header-photo';
+import { FormHeaderPicker, type HeaderChoice } from '../form-header-picker';
+import { type HeaderPhoto, isFormStyle } from '@shared/form-themes';
 import { FormTheme, CustomColors } from '@/types/form-builder';
 import { Check, Palette } from 'lucide-react';
 import { ColorCustomizer } from '@/components/form-builder/color-customizer';
 
-function ThemeSample({ theme }: { theme: FormTheme }) {
+function ThemeSample({ theme, headerPhoto, onHeaderChange }: {
+  theme: FormTheme;
+  headerPhoto?: HeaderPhoto;
+  onHeaderChange: (choice: HeaderChoice) => void;
+}) {
   return (
     <>
       <div aria-hidden className={`fw-sample ${theme.styles.background}`}>
         <div className={theme.styles.container}>
           <div className="tf-header">
+            <FormHeaderPhoto photo={headerPhoto} />
             <div className="tf-title">Get in touch</div>
           </div>
           <div className="tf-label">Name</div>
@@ -19,7 +26,10 @@ function ThemeSample({ theme }: { theme: FormTheme }) {
         </div>
       </div>
       <div className="p-4">
-        <h3 className="text-lg font-extrabold tracking-tight mb-1">{theme.name}</h3>
+        <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-lg font-extrabold tracking-tight">{theme.name}</h3>
+          {theme.id === 'modern' && <FormHeaderPicker photo={headerPhoto} onChange={onHeaderChange} />}
+        </div>
         <p className="text-xs text-[var(--nl-muted)]">{theme.description}</p>
       </div>
     </>
@@ -28,13 +38,15 @@ function ThemeSample({ theme }: { theme: FormTheme }) {
 
 interface StyleStepProps {
   themes: FormTheme[];
+  headerPhoto?: HeaderPhoto;
+  onHeaderChange: (choice: HeaderChoice) => void;
   selectedTheme: FormTheme | null;
   onSelectTheme: (theme: FormTheme) => void;
   onCustomizeColors?: (colors: CustomColors) => void;
   onResetColors?: () => void;
 }
 
-export function StyleStep({ themes, selectedTheme, onSelectTheme, onCustomizeColors, onResetColors }: StyleStepProps) {
+export function StyleStep({ themes, headerPhoto, onHeaderChange, selectedTheme, onSelectTheme, onCustomizeColors, onResetColors }: StyleStepProps) {
   const customTheme = themes.find(t => t.id === 'custom');
   const otherThemes = themes.filter(t => t.id !== 'custom');
   const isCustomSelected = selectedTheme?.id === 'custom';
@@ -135,7 +147,14 @@ export function StyleStep({ themes, selectedTheme, onSelectTheme, onCustomizeCol
               )}
 
               {isFormStyle(theme.id) ? (
-                <ThemeSample theme={theme} />
+                <ThemeSample
+                  theme={theme}
+                  headerPhoto={theme.id === 'modern' ? headerPhoto : undefined}
+                  onHeaderChange={choice => {
+                    if (selectedTheme?.id !== theme.id) onSelectTheme(theme);
+                    onHeaderChange(choice);
+                  }}
+                />
               ) : (
                 <>
                   {/* Preview */}

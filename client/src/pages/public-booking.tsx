@@ -1,3 +1,8 @@
+import { CalendarIllustration } from "@/components/appointments/CalendarIllustration";
+import "@/components/newsletter/newsletter.css";
+import "@/components/audience.css";
+import "@/components/appointments/appointment-dialogs.css";
+import "./appointment-public.css";
 import { useState, useEffect } from "react";
 import { useRoute } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
@@ -202,7 +207,7 @@ export default function PublicBookingPage() {
     return (
       <Centered>
         <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-blue-600" />
-        <p className="text-gray-600">Loading availability…</p>
+        <p className="text-muted-foreground">Loading availability…</p>
       </Centered>
     );
   }
@@ -210,8 +215,8 @@ export default function PublicBookingPage() {
     return (
       <Centered>
         <XCircle className="h-16 w-16 text-red-500 mx-auto mb-4" />
-        <h2 className="text-xl font-semibold text-gray-900 mb-2">Booking page unavailable</h2>
-        <p className="text-gray-600">This link is invalid or no longer accepting bookings.</p>
+        <h2 className="text-xl font-semibold text-foreground mb-2">Booking page unavailable</h2>
+        <p className="text-muted-foreground">This link is invalid or no longer accepting bookings.</p>
       </Centered>
     );
   }
@@ -219,8 +224,8 @@ export default function PublicBookingPage() {
     return (
       <Centered>
         <XCircle className="h-16 w-16 text-red-500 mx-auto mb-4" />
-        <h2 className="text-xl font-semibold text-gray-900 mb-2">Something went wrong</h2>
-        <p className="text-gray-600 mb-6">{error || "Please try again later."}</p>
+        <h2 className="text-xl font-semibold text-foreground mb-2">Something went wrong</h2>
+        <p className="text-muted-foreground mb-6">{error || "Please try again later."}</p>
         <Button variant="outline" onClick={loadSlots}>Retry</Button>
       </Centered>
     );
@@ -240,22 +245,22 @@ export default function PublicBookingPage() {
         <Card>
           <CardContent className="p-8 text-center">
             <CheckCircle className="h-16 w-16 mx-auto mb-4" style={{ color: accent }} />
-            <h2 className="text-2xl font-semibold text-gray-900 mb-2">You're booked!</h2>
-            <p className="text-gray-600">
+            <h2 className="text-2xl font-semibold text-foreground mb-2">You're booked!</h2>
+            <p className="text-muted-foreground">
               {formatSlotFull(success.startUtc)} ({success.durationMinutes} min) with {success.providerName}.
             </p>
-            <p className="text-sm text-gray-500 mt-2">Times shown in your timezone ({visitorTz}).</p>
+            <p className="text-sm text-muted-foreground mt-2">Times shown in your timezone ({visitorTz}).</p>
 
             <div className="mt-6 flex justify-center">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" style={{ borderColor: accent, color: accent }}>
+                  <Button variant="outline" className="ap-slot">
                     <CalendarPlus className="h-4 w-4 mr-2" />
                     Add to calendar
                     <ChevronDown className="h-4 w-4 ml-2" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="center" className="w-64">
+                <DropdownMenuContent align="center" className="ct-pop w-64">
                   <DropdownMenuItem onClick={() => window.open(googleCalendarUrl(event), "_blank", "noopener")}>
                     Google Calendar
                   </DropdownMenuItem>
@@ -286,9 +291,10 @@ export default function PublicBookingPage() {
   return (
     <Shell branding={data.branding}>
       <div className="mb-6 text-center">
-        <h1 className="text-2xl font-bold text-gray-900">Book with {data.provider.name}</h1>
-        <p className="text-gray-600 mt-1">
-          Times shown in your timezone ({visitorTz}); provider is in {data.rules.timezone}.
+        <h1>Book with {data.provider.name} <CalendarIllustration /></h1>
+        <p className="text-muted-foreground mt-1">
+          {data.rules.slotLengthMinutes} min · Times shown in {visitorTz}.
+          {data.rules.timezone !== visitorTz && ` Provider time zone is ${data.rules.timezone}.`}
         </p>
       </div>
 
@@ -304,30 +310,29 @@ export default function PublicBookingPage() {
           <CardContent className="p-6">
             <button
               onClick={() => setSelected(null)}
-              className="mb-4 inline-flex items-center text-sm text-gray-500 hover:text-gray-800"
+              className="mb-4 inline-flex items-center text-sm text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft className="h-4 w-4 mr-1" /> Back to times
             </button>
-            <div className="mb-4 flex items-center gap-2 font-medium text-gray-900">
+            <div className="mb-4 flex items-center gap-2 font-medium text-foreground">
               <Clock className="h-4 w-4" style={{ color: accent }} />
               {formatSlotFull(selected.startUtc)}
             </div>
             <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-1">
-                <Label className="text-sm">Your name</Label>
-                <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} />
+                <Label htmlFor="booking-name">Your name</Label>
+                <Input id="booking-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} />
               </div>
               <div className="flex flex-col gap-1">
-                <Label className="text-sm">Email</Label>
-                <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} />
+                <Label htmlFor="booking-email">Email</Label>
+                <Input id="booking-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} />
               </div>
               <div className="flex flex-col gap-1">
-                <Label className="text-sm">Note (optional)</Label>
-                <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} />
+                <Label htmlFor="booking-note">Note (optional)</Label>
+                <Input id="booking-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} />
               </div>
               <Button
-                className="mt-2 text-white"
-                style={{ backgroundColor: accent }}
+                className="mt-2"
                 onClick={handleSubmit}
                 disabled={submitting}
               >
@@ -345,23 +350,23 @@ export default function PublicBookingPage() {
         <Card>
           <CardContent className="p-6">
             {!hasSlots ? (
-              <div className="py-8 text-center text-gray-600">
-                <CalendarX className="h-12 w-12 mx-auto mb-3 text-gray-400" />
+              <div className="py-8 text-center text-muted-foreground">
+                <CalendarX className="h-12 w-12 mx-auto mb-3 text-muted-foreground" />
                 No open times right now. Please check back later.
               </div>
             ) : (
-              <div className="flex flex-col gap-6">
+              <div className="ap-dates">
                 {data.slotsByDate.map((day) => (
                   <div key={day.date}>
-                    <h3 className="mb-3 font-semibold text-gray-900">{formatDateHeader(day.date)}</h3>
-                    <div className="flex flex-wrap gap-2">
+                    <h3 className="mb-3 font-semibold text-foreground">{formatDateHeader(day.date)}</h3>
+                    <div className="ap-slots">
                       {day.slots.map((slot) => (
                         <Button
                           key={slot.startUtc}
                           variant="outline"
                           size="sm"
                           onClick={() => { setSelected(slot); setSubmitError(null); }}
-                          style={{ borderColor: accent, color: accent }}
+                          className="ap-slot"
                         >
                           {formatSlotTime(slot.startUtc)}
                         </Button>
@@ -380,29 +385,29 @@ export default function PublicBookingPage() {
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+    <main className="newsletter-shell ap-public ap-centered">
       <Card className="w-full max-w-md">
         <CardContent className="p-8 text-center">{children}</CardContent>
       </Card>
-    </div>
+    </main>
   );
 }
 
 function Shell({ branding, children }: { branding: Branding; children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-gray-50">
+    <main className="newsletter-shell ap-public" style={{ "--brand": branding.primaryColor || "#3B82F6" } as React.CSSProperties}>
       <div className="container mx-auto px-4 py-10">
-        <div className="max-w-xl mx-auto">
+        <div className="max-w-2xl mx-auto">
           <div className="mb-6 flex flex-col items-center">
             {branding.logoUrl ? (
-              <img src={branding.logoUrl} alt={branding.companyName} className="h-24 object-contain mb-2" />
+              <img src={branding.logoUrl} alt={branding.companyName} className="max-h-20 object-contain" />
             ) : (
-              <div className="text-lg font-semibold text-gray-900 mb-2">{branding.companyName}</div>
+              <div className="text-lg font-semibold text-foreground mb-2">{branding.companyName}</div>
             )}
           </div>
           {children}
         </div>
       </div>
-    </div>
+    </main>
   );
 }
