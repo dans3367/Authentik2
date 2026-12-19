@@ -4,6 +4,7 @@ import {
   CalendarDays,
   ChartNoAxesColumn,
   LayoutDashboard,
+  Mail,
   Megaphone,
   Users,
   Ellipsis,
@@ -12,6 +13,7 @@ import {
   Menu,
   Search,
   UserPlus,
+  type LucideIcon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { AccountMenu, useAppNavigation } from "@/components/AppSidebar";
@@ -20,6 +22,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -28,7 +31,7 @@ import { useQuery } from "@tanstack/react-query";
 import logo from "@assets/logo.png";
 import "./newsletter.css";
 
-type NavItem = { name: string; href: string; children?: NavItem[] };
+type NavItem = { name: string; href: string; icon: LucideIcon; children?: NavItem[] };
 
 function RecentActivity({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
@@ -108,6 +111,7 @@ const sectionLinks = {
   compose: "/email-compose",
   cards: "/cards",
   contacts: "/contacts",
+  segmentation: "/segmentation",
 };
 export type TaskySection = keyof typeof sectionLinks;
 
@@ -126,8 +130,12 @@ export function NewsletterHeader({
   const activeHref = sectionLinks[section];
   const navigation: NavItem[] = useAppNavigation();
   const all = [
-    ...navigation.flatMap((item) => [item, ...(item.children ?? [])]),
-    { name: t("emailCompose.title"), href: "/email-compose" },
+    // Forms and its categories share one destination in the flat menu.
+    ...navigation.flatMap((item) => [
+      item,
+      ...(item.children ?? []).filter((child) => child.href !== item.href),
+    ]),
+    { name: t("emailCompose.title"), href: "/email-compose", icon: Mail },
   ];
   const links = (...routes: string[]) => all.filter((item) => routes.includes(item.href));
   const audience = links("/contacts", "/segmentation");
@@ -135,7 +143,7 @@ export function NewsletterHeader({
   const direct = links("/dashboard", "/appointments", "/analytics");
   const more = all.filter((item) => ![...direct, ...campaigns, ...audience].includes(item));
   const menu = (title: string, items: NavItem[], mobile = false) => (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger
         className={mobile ? "nl-mobile" : items.some((item) => item.href === activeHref) ? "is-current" : ""}
         aria-label={title}
@@ -155,23 +163,28 @@ export function NewsletterHeader({
           </>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="rounded-2xl p-1.5 w-52" align={mobile ? "end" : "start"}>
+      <DropdownMenuContent
+        className="nl-nav-menu rounded-2xl p-1.5 w-56 overscroll-contain shadow-lg"
+        align={mobile || items === more ? "end" : "center"}
+        sideOffset={mobile ? 8 : 14}
+        collisionPadding={12}
+      >
         {items.map((item) => (
-          <DropdownMenuItem key={item.href} asChild className="rounded-xl p-2.5 cursor-pointer">
+          <DropdownMenuItem key={item.href} asChild>
             <Link href={item.href} aria-current={item.href === activeHref ? "page" : undefined}>
+              <item.icon />
               {item.name}
             </Link>
           </DropdownMenuItem>
         ))}
         {(mobile || items === audience) && (
-          <DropdownMenuItem
-            onSelect={onAddContact}
-            className="rounded-xl p-2.5 gap-2 cursor-pointer"
-            data-testid="button-add-contact"
-          >
-            <UserPlus size={16} />
-            {t("emailContacts.addContact")}
-          </DropdownMenuItem>
+          <>
+            <DropdownMenuSeparator className="mx-1 bg-border" />
+            <DropdownMenuItem onSelect={onAddContact} data-testid="button-add-contact">
+              <UserPlus />
+              {t("emailContacts.addContact")}
+            </DropdownMenuItem>
+          </>
         )}
       </DropdownMenuContent>
     </DropdownMenu>

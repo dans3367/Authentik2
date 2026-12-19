@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useState, useCallback, useEffect, type CSSProperties } from "react";
+import { useState, useCallback, useEffect, useRef, type CSSProperties } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
@@ -8,10 +8,9 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useAppSelector, useAppDispatch } from "@/store";
 import { setSelectedShop } from "@/store/shopSlice";
-import { ShopSelector } from "@/components/ShopSelector";
+import { AudienceHeader, AudienceSummary, AudienceToolbar } from "@/components/Audience";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ContactSearch } from "@/components/ContactSearch";
 import EmailActivityTimelineModal from "@/components/EmailActivityTimelineModal";
 import SendEmailModal from "@/components/SendEmailModal";
 import { AddContactDialog } from "@/components/AddContactDialog";
@@ -35,7 +34,6 @@ import {
   Search,
   X,
   Loader2,
-  SlidersHorizontal,
 } from "lucide-react";
 import {
   Dialog,
@@ -50,7 +48,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SelectItem } from "@/components/ui/select";
 import "./email-contacts.css";
 
 const statuses = ["active", "pending", "unsubscribed", "bounced", "suppressed"] as const;
@@ -74,7 +72,7 @@ interface ContactStats {
 }
 
 function ContactOverview({ stats }: { stats?: ContactStats }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const items = [
     {
       icon: Users,
@@ -102,26 +100,7 @@ function ContactOverview({ stats }: { stats?: ContactStats }) {
       value: stats?.engagedContacts,
     },
   ];
-  return (
-    <div className="nl-summary ct-overview">
-      {items.map(({ icon: Icon, label, value, share, hint }) => (
-        <section key={label} title={hint}>
-          <span className="ct-icon">
-            <Icon size={21} />
-          </span>
-          <div>
-            <h3>{label}</h3>
-            <strong>{value?.toLocaleString(i18n.language) ?? "—"}</strong>
-            {share !== undefined && (
-              <b>
-                {share}%<span className="sr-only"> {t("emailContacts.stats.ofTotal")}</span>
-              </b>
-            )}
-          </div>
-        </section>
-      ))}
-    </div>
-  );
+  return <AudienceSummary items={items} />;
 }
 
 function AddressBook() {
@@ -164,6 +143,7 @@ function ContactMenu({
   const { t } = useTranslation();
   const [, navigate] = useLocation();
   const queryClient = useQueryClient();
+  const viewAfterClose = useRef(false);
   const disabledReason =
     contact.status === "unsubscribed"
       ? t("contactDrawer.alerts.cannotSendUnsubscribed")
@@ -189,8 +169,22 @@ function ContactMenu({
       >
         <Ellipsis size={19} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="ct-pop">
-        <DropdownMenuItem onSelect={onView}>
+      <DropdownMenuContent
+        align="end"
+        className="ct-pop"
+        onCloseAutoFocus={() => {
+          // Let the menu release its modal lock before opening the drawer.
+          if (viewAfterClose.current) {
+            viewAfterClose.current = false;
+            onView();
+          }
+        }}
+      >
+        <DropdownMenuItem
+          onSelect={() => {
+            viewAfterClose.current = true;
+          }}
+        >
           <UserCheck />
           {t("emailContacts.actions.viewContact")}
         </DropdownMenuItem>
@@ -472,26 +466,14 @@ export default function EmailContacts() {
   );
   return (
     <div className="nl-width nl-page ct-page">
-      <div className="ct-hero">
-        <div>
-          <div className="nl-subtitle">
-            {new Intl.DateTimeFormat(currentLanguage, {
-              dateStyle: "full",
-            }).format(new Date())}
-            <ShopSelector />
-          </div>
-          <h1>
-            {t("emailContacts.title")}
-            <AddressBook />
-          </h1>
-        </div>
+      <AudienceHeader title={t("emailContacts.title")} illustration={<AddressBook />}>
         {!denied && (
           <button onClick={handleAddContactClick} disabled={shopsLoading} className="nl-btn nl-primary">
             <UserPlus size={18} />
             {t("emailContacts.addContact")}
           </button>
         )}
-      </div>
+      </AudienceHeader>
       {/* Add Contact Dialog */}
       <AddContactDialog open={addContactOpen} onOpenChange={setAddContactOpen} />
 
@@ -571,60 +553,27 @@ export default function EmailContacts() {
       {!denied && (
         <>
           <ContactOverview stats={statsData?.stats} />
-          <div className="ct-toolbar">
-            <h2>
-              {t("emailContacts.list.title")}
-              {contactsData && <span>{total.toLocaleString(currentLanguage)}</span>}
-            </h2>
-            <div className="ct-controls">
-              <div className="ct-search">
-                <ContactSearch
-                  value={searchQuery}
-                  onSearchChange={setSearchQuery}
-                  placeholder={t("emailContacts.filters.searchPlaceholder")}
-                />
-                {busy ? (
-                  <Loader2
-                    aria-label={t("emailContacts.empty.searching")}
-                    className="animate-spin"
-                    size={17}
-                  />
-                ) : (
-                  searchQuery && (
-                    <button
-                      onClick={() => setSearchQuery("")}
-                      aria-label={t("emailContacts.filters.clear")}
-                    >
-                      <X size={16} />
-                    </button>
-                  )
-                )}
-              </div>
-              <Select
-                value={statusFilter}
-                onValueChange={(value) => {
-                  setStatusFilter(value);
-                  setCurrentPage(1);
-                }}
-              >
-                <SelectTrigger
-                  className="ct-filter"
-                  aria-label={t("emailContacts.filters.filterByStatus")}
-                >
-                  <SlidersHorizontal size={16} />
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="ct-pop">
-                  <SelectItem value="all">{t("emailContacts.filters.allStatus")}</SelectItem>
-                  {statuses.map((status) => (
-                    <SelectItem key={status} value={status}>
-                      {statusLabel(status)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+          <AudienceToolbar
+            title={t("emailContacts.list.title")}
+            count={contactsData ? total : undefined}
+            search={searchQuery}
+            onSearch={setSearchQuery}
+            busy={busy}
+            placeholder={t("emailContacts.filters.searchPlaceholder")}
+            filterLabel={t("emailContacts.filters.filterByStatus")}
+            filter={statusFilter}
+            onFilter={(value) => {
+              setStatusFilter(value);
+              setCurrentPage(1);
+            }}
+          >
+            <SelectItem value="all">{t("emailContacts.filters.allStatus")}</SelectItem>
+            {statuses.map((status) => (
+              <SelectItem key={status} value={status}>
+                {statusLabel(status)}
+              </SelectItem>
+            ))}
+          </AudienceToolbar>
           {selectedContacts.length > 0 && (
             <div className="ct-bulk">
               <button

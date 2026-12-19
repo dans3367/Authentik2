@@ -321,8 +321,12 @@ export default function RichTextEditor({ value, onChange, placeholder = "Start t
     },
   });
 
+  // React can re-run this effect (dialog re-shown, StrictMode, HMR) after
+  // Tiptap has destroyed the editor; getHTML() on a destroyed editor throws
+  // ("reading 'cached'") and takes the whole page down with it.
   useEffect(() => {
-    if (editor && value !== editor.getHTML()) {
+    if (!editor || editor.isDestroyed) return;
+    if (value !== editor.getHTML()) {
       editor.commands.setContent(value);
     }
   }, [value, editor]);
@@ -331,7 +335,7 @@ export default function RichTextEditor({ value, onChange, placeholder = "Start t
   // becomes available.  Uses onEditorReadyRef so a newer callback identity
   // from the parent is still respected without re-triggering the effect.
   useEffect(() => {
-    if (editor && onEditorReadyRef.current && !editorReadyCalledRef.current) {
+    if (editor && !editor.isDestroyed && onEditorReadyRef.current && !editorReadyCalledRef.current) {
       onEditorReadyRef.current(editor);
       editorReadyCalledRef.current = true;
     }
@@ -414,9 +418,10 @@ export default function RichTextEditor({ value, onChange, placeholder = "Start t
 
   // Update toolbar button states when selection or content changes
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || editor.isDestroyed) return;
 
     const updateToolbarStates = () => {
+      if (editor.isDestroyed) return;
       setIsBold(editor.isActive('bold'));
       setIsItalic(editor.isActive('italic'));
       setIsUnderline(editor.isActive('underline'));

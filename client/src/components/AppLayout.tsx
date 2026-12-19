@@ -482,6 +482,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     "/email-compose": "compose",
     "/cards": "cards",
     "/contacts": "contacts",
+    "/segmentation": "segmentation",
   };
   const section = newsletter ? "newsletter" : routes[location.replace(/\/$/, "")];
   const pageClass = {
@@ -489,6 +490,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     compose: "compose-home",
     cards: "cards-home",
     contacts: "contacts-home",
+    segmentation: "segmentation-home",
     newsletter: newsletterDetail ? "nd-shell" : "nl-home",
   };
   const hideSidebar = location === '/newsletter/create' ||

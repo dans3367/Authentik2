@@ -2384,6 +2384,9 @@
     "subtitle": "Create and manage segment lists for targeted email campaigns",
     "createSegment": "Create Segment",
     "stats": {
+      "shopContacts": "Active at This Shop",
+      "activeContacts": "Active Contacts",
+      "largest": "Largest Segment",
       "totalSegments": "Total Segments",
       "activeSegmentLists": "Active segment lists",
       "totalContacts": "Total Contacts",
@@ -2401,6 +2404,11 @@
       "crossStore": "Cross-Store"
     },
     "list": {
+      "updated": "Updated {{date}}",
+      "activeAudience": "All active contacts",
+      "member_one": "contact",
+      "member_other": "contacts",
+      "error": "Couldn’t load segments",
       "title": "Segment Lists",
       "subtitle": "Organize your contacts into segments for targeted email campaigns",
       "noSegmentsFound": "No segments found",
@@ -2416,15 +2424,18 @@
       "shopTitle": "{{name}} Segment Lists"
     },
     "actions": {
+      "copyName": "{{name}} (Copy)",
       "edit": "Edit",
       "duplicate": "Duplicate",
       "delete": "Delete"
     },
     "createModal": {
+      "selectedCustomers_one": "1 selected customer",
+      "selectedTags_one": "1 selected tag",
       "title": "Create Segment List",
       "description": "Create a new segment list to organize your contacts for targeted campaigns",
       "nameLabel": "Name *",
-      "namePlaceholder": "e.g., VIP Customers, Newsletter Subscribers",
+      "namePlaceholder": "e.g., VIP customers",
       "descriptionLabel": "Description",
       "descriptionPlaceholder": "Describe this segment...",
       "segmentCriteria": "Segment Criteria",
@@ -2438,7 +2449,7 @@
       "title": "Edit Segment List",
       "description": "Update the segment list details and criteria",
       "nameLabel": "Name *",
-      "namePlaceholder": "e.g., VIP Customers, Newsletter Subscribers",
+      "namePlaceholder": "e.g., VIP customers",
       "descriptionLabel": "Description",
       "descriptionPlaceholder": "Describe this segment...",
       "segmentCriteria": "Segment Criteria",
@@ -2465,6 +2476,13 @@
       "nameRequired": "Please enter a list name"
     },
     "segmentationModal": {
+      "searchLoaded": "Search loaded contacts",
+      "selectLoaded": "Select visible",
+      "loadMore": "Load more",
+      "loaded": "{{count}} of {{total}} loaded",
+      "contactsLoadError": "Couldn’t load contacts. Close and try again.",
+      "shopsSelected_one": "1 shop selected",
+      "shopsSelected_other": "{{count}} shops selected",
       "title": "Customer Segmentation",
       "description": "Choose how to target your audience for this segment",
       "tabs": {
@@ -2473,11 +2491,11 @@
         "selected": "Select Customers",
         "tags": "Select by Tags"
       },
-      "allTitle": "Send to All Customers",
-      "allDescription": "Your email will be sent to all active customers in your contact list",
+      "allTitle": "All active customers",
+      "allDescription": "This segment includes everyone with an active subscription.",
       "customerCount": "{{count}} customers",
       "allSelectedHint": "All {{count}} contacts are selected. Uncheck any you don't want to include.",
-      "searchCustomers": "Search customers by name or email...",
+      "searchCustomers": "Search by name or email…",
       "selectAll": "Select All",
       "clearAll": "Clear All",
       "selectedCount": "{{selected}} of {{total}} customers selected",

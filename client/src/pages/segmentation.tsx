@@ -1,53 +1,41 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { useSetBreadcrumbs } from "@/contexts/PageTitleContext";
 import { useAppSelector } from "@/store";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Separator } from "@/components/ui/separator";
-import {
-  Users,
-  Plus,
-  Search,
-  Filter,
-  Edit,
-  Trash2,
-  Tag,
-  List,
-  UserCheck,
-  Target,
-  Copy,
-  LayoutDashboard,
-  AlertTriangle,
-  BarChart3,
-  Store,
-  ShoppingBag,
-  SlidersHorizontal,
-} from "lucide-react";
+import { AudienceHeader, AudienceSummary, AudienceToolbar } from "@/components/Audience";
+import { CustomerSegmentationModal } from "@/components/CustomerSegmentationModal";
+import { SelectItem } from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
+  DialogFooter,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { CustomerSegmentationModal } from "@/components/CustomerSegmentationModal";
+import {
+  Target,
+  Users,
+  Plus,
+  Pencil,
+  Trash2,
+  Copy,
+  Tag,
+  Store,
+  UserCheck,
+  ChartNoAxesColumn,
+  AlertTriangle,
+  ChevronRight,
+  Search,
+  Loader2,
+  Layers,
+} from "lucide-react";
+import "./segmentation.css";
 
 interface SegmentList {
   id: string;
@@ -59,8 +47,8 @@ interface SegmentList {
   selectedTagIds: string[];
   isUniversal: boolean;
   selectedShopIds: string[];
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt: string;
+  updatedAt: string;
 }
 
 interface ShopOption {
@@ -69,93 +57,44 @@ interface ShopOption {
   status: string;
 }
 
-interface SegmentStats {
-  totalLists: number;
-  totalContacts: number;
-  averageListSize: number;
-}
+const types = ["all", "selected", "tags", "universal"] as const;
+const icons = { all: Users, selected: UserCheck, tags: Tag, universal: Store };
+const segmentType = (list: SegmentList) => (list.isUniversal ? "universal" : list.type);
 
-// --- Helper functions ---
-
-function getTypeIcon(type: string) {
-  switch (type) {
-    case "all":
-      return <Users className="h-4 w-4" />;
-    case "selected":
-      return <UserCheck className="h-4 w-4" />;
-    case "tags":
-      return <Tag className="h-4 w-4" />;
-    default:
-      return <List className="h-4 w-4" />;
-  }
-}
-
-function getTypeBadgeClasses(type: string) {
-  switch (type) {
-    case "all":
-      return "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300";
-    case "selected":
-      return "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300";
-    case "tags":
-      return "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300";
-    default:
-      return "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300";
-  }
-}
-
-type CardBadgeKind = "shop" | "tag" | "custom" | "all";
-
-function getCardBadgeKind(list: SegmentList): CardBadgeKind {
-  if (list.isUniversal) return "shop";
-  if (list.type === "tags") return "tag";
-  if (list.type === "selected") return "custom";
-  return "all";
-}
-
-function getCardBadgeIcon(kind: CardBadgeKind) {
-  switch (kind) {
-    case "shop":
-      return <ShoppingBag className="h-3 w-3" />;
-    case "tag":
-      return <Tag className="h-3 w-3" />;
-    case "custom":
-      return <SlidersHorizontal className="h-3 w-3" />;
-    default:
-      return <Users className="h-3 w-3" />;
-  }
-}
-
-function getCardBadgeClasses(kind: CardBadgeKind) {
-  switch (kind) {
-    case "shop":
-      return "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300";
-    case "tag":
-      return "bg-violet-50 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300";
-    case "custom":
-      return "bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300";
-    default:
-      return "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300";
-  }
+function Bullseye() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 92 72"
+      stroke="#14151c"
+      strokeWidth="2.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    >
+      <g transform="rotate(-9 43 37)">
+        <ellipse cx="43" cy="39" rx="28" ry="27" fill="#ae99ff" />
+        <circle cx="39" cy="37" r="27" fill="#ff99ad" />
+        <circle cx="39" cy="37" r="18" fill="#fff8ec" />
+        <circle cx="39" cy="37" r="9" fill="#ff94ac" />
+        <path d="M39 37 76 9" strokeWidth="3.6" />
+        <path d="m61 20 1-10 13-8-1 10 10 2-13 8z" fill="#b7a5ff" />
+      </g>
+      <path d="m75 40 3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#ffde6b" />
+      <path stroke="currentColor" d="M8 9v11M2 14h12M7 56l-4 3m13 3-3 6m65-41h9" />
+    </svg>
+  );
 }
 
 export default function SegmentationPage() {
-  const { t } = useTranslation();
-
-  // Set breadcrumbs in header
-  useSetBreadcrumbs([
-    { label: t("navigation.dashboard"), href: "/", icon: LayoutDashboard },
-    { label: t("segmentation.title"), icon: Target },
-  ]);
-
+  const { t, i18n } = useTranslation();
   const selectedShopId = useAppSelector((state) => state.shop.selectedShopId);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState("all_types");
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editor, setEditor] = useState<"create" | "edit" | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isSegmentationModalOpen, setIsSegmentationModalOpen] = useState(false);
-  const [segmentationModalTarget, setSegmentationModalTarget] = useState<"create" | "edit">("create");
   const [selectedList, setSelectedList] = useState<SegmentList | null>(null);
   const [formData, setFormData] = useState({
     name: "",
@@ -165,14 +104,18 @@ export default function SegmentationPage() {
     selectedTagIds: [] as string[],
     selectedShopIds: [] as string[],
   });
-  const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const shopParam = selectedShopId ? `?shopId=${selectedShopId}` : '';
+  const shopParam = selectedShopId ? `?shopId=${selectedShopId}` : "";
 
   // Fetch segment lists (scoped to selected shop)
-  const { data: listsData, isLoading: listsLoading } = useQuery({
+  const {
+    data: listsData,
+    isLoading: listsLoading,
+    isError,
+    refetch,
+  } = useQuery<{ lists: SegmentList[] }>({
     queryKey: ["/api/segment-lists", { shopId: selectedShopId }],
     queryFn: async () => {
       const response = await apiRequest("GET", `/api/segment-lists${shopParam}`);
@@ -180,14 +123,22 @@ export default function SegmentationPage() {
     },
   });
 
-  // Fetch stats
-  const { data: statsData } = useQuery({
-    queryKey: ["/api/segment-lists-stats", { shopId: selectedShopId }],
-    queryFn: async () => {
-      const response = await apiRequest("GET", `/api/segment-lists/stats${shopParam}`);
-      return response.json();
-    },
+  // The stats endpoint counts active contacts across the account, regardless of shop.
+  const { data: statsData } = useQuery<{ stats: { totalContacts: number } }>({
+    queryKey: ["/api/segment-lists-stats", { shopId: null }],
+    queryFn: async () => (await apiRequest("GET", "/api/segment-lists/stats")).json(),
+    enabled: !selectedShopId,
   });
+  const { data: shopCounts } = useQuery<{ counts: Record<string, number> }>({
+    queryKey: ["/api/segment-lists/shop-contact-counts"],
+    queryFn: async () => (await apiRequest("GET", "/api/segment-lists/shop-contact-counts")).json(),
+    enabled: !!selectedShopId || isSegmentationModalOpen,
+  });
+  const activeContacts = selectedShopId
+    ? shopCounts
+      ? (shopCounts.counts[selectedShopId] ?? 0)
+      : undefined
+    : statsData?.stats.totalContacts;
 
   // Fetch tenant shops for universal segment creation
   const { data: shopsData } = useQuery({
@@ -198,27 +149,42 @@ export default function SegmentationPage() {
     },
     staleTime: Infinity,
   });
-  const allShops: ShopOption[] = (shopsData?.shops || []).filter((s: ShopOption) => s.status === 'active');
+  const allShops: ShopOption[] = (shopsData?.shops || []).filter(
+    (s: ShopOption) => s.status === "active",
+  );
 
-
-  const lists: SegmentList[] = listsData?.lists || [];
-  const stats: SegmentStats = statsData?.stats || {
-    totalLists: 0,
-    totalContacts: 0,
-    averageListSize: 0,
+  const lists = listsData?.lists ?? [];
+  const query = searchQuery.trim().toLocaleLowerCase(i18n.language);
+  const filteredLists = lists.filter(
+    (list) =>
+      (typeFilter === "all_types" || segmentType(list) === typeFilter) &&
+      (!query ||
+        [list.name, list.description].some((text) =>
+          text?.toLocaleLowerCase(i18n.language).includes(query),
+        )),
+  );
+  const typeLabels = {
+    all: t("segmentation.filters.allCustomers"),
+    selected: t("segmentation.filters.selectedCustomers"),
+    tags: t("segmentation.filters.tagBased"),
+    universal: t("segmentation.filters.crossStore"),
   };
-
-  // Filter lists
-  const filteredLists = useMemo(() => {
-    return lists.filter((list) => {
-      const matchesSearch =
-        list.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (list.description?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false);
-      const matchesType = typeFilter === "all_types" || typeFilter === "universal" ? list.isUniversal : list.type === typeFilter;
-      const matchesFilter = typeFilter === "all_types" || (typeFilter === "universal" ? list.isUniversal : (!list.isUniversal && list.type === typeFilter));
-      return matchesSearch && matchesFilter;
-    });
-  }, [lists, searchQuery, typeFilter]);
+  const totalMembers = lists.reduce((sum, list) => sum + list.contactCount, 0);
+  const largest = lists.reduce((max, list) => Math.max(max, list.contactCount), 0);
+  const summaries = [
+    { icon: Layers, label: t("segmentation.stats.totalSegments"), value: listsData?.lists.length },
+    {
+      icon: Users,
+      label: t(selectedShopId ? "segmentation.stats.shopContacts" : "segmentation.stats.activeContacts"),
+      value: activeContacts,
+    },
+    {
+      icon: ChartNoAxesColumn,
+      label: t("segmentation.stats.avgSegmentSize"),
+      value: lists.length ? Math.round((totalMembers / lists.length) * 10) / 10 : undefined,
+    },
+    { icon: Target, label: t("segmentation.stats.largest"), value: lists.length ? largest : undefined },
+  ];
 
   // --- Mutations ---
 
@@ -234,7 +200,7 @@ export default function SegmentationPage() {
         title: t("segmentation.toasts.success"),
         description: t("segmentation.toasts.createSuccess"),
       });
-      setIsCreateModalOpen(false);
+      setEditor(null);
       resetForm();
     },
     onError: (error: any) => {
@@ -258,7 +224,7 @@ export default function SegmentationPage() {
         title: t("segmentation.toasts.success"),
         description: t("segmentation.toasts.updateSuccess"),
       });
-      setIsEditModalOpen(false);
+      setEditor(null);
       resetForm();
     },
     onError: (error: any) => {
@@ -310,7 +276,7 @@ export default function SegmentationPage() {
 
   const handleCreate = () => {
     resetForm();
-    setIsCreateModalOpen(true);
+    setEditor("create");
   };
 
   const handleEdit = (list: SegmentList) => {
@@ -319,11 +285,11 @@ export default function SegmentationPage() {
       name: list.name,
       description: list.description || "",
       type: list.type,
-      selectedContactIds: list.selectedContactIds,
-      selectedTagIds: list.selectedTagIds,
+      selectedContactIds: list.selectedContactIds ?? [],
+      selectedTagIds: list.selectedTagIds ?? [],
       selectedShopIds: list.selectedShopIds || [],
     });
-    setIsEditModalOpen(true);
+    setEditor("edit");
   };
 
   const handleDelete = (list: SegmentList) => {
@@ -331,19 +297,19 @@ export default function SegmentationPage() {
     setIsDeleteModalOpen(true);
   };
 
-  const handleDuplicate = async (list: SegmentList) => {
+  const handleDuplicate = (list: SegmentList) => {
     createMutation.mutate({
-      name: `${list.name} (Copy)`,
+      name: t("segmentation.actions.copyName", { name: list.name }),
       description: list.description || "",
       type: list.type,
-      selectedContactIds: list.selectedContactIds,
-      selectedTagIds: list.selectedTagIds,
+      selectedContactIds: list.selectedContactIds ?? [],
+      selectedTagIds: list.selectedTagIds ?? [],
       selectedShopIds: list.selectedShopIds || [],
       isUniversal: list.selectedShopIds != null && list.selectedShopIds.length > 0,
     });
   };
 
-  const handleSubmitCreate = () => {
+  const saveSegment = () => {
     if (!formData.name.trim()) {
       toast({
         title: t("segmentation.toasts.error"),
@@ -352,23 +318,10 @@ export default function SegmentationPage() {
       });
       return;
     }
-    createMutation.mutate({ ...formData, isUniversal: formData.selectedShopIds.length > 0 });
+    const data = { ...formData, isUniversal: formData.selectedShopIds.length > 0 };
+    if (editor === "edit" && selectedList) updateMutation.mutate({ ...data, id: selectedList.id });
+    else if (editor === "create") createMutation.mutate(data);
   };
-
-  const handleSubmitEdit = () => {
-    if (!formData.name.trim()) {
-      toast({
-        title: t("segmentation.toasts.error"),
-        description: t("segmentation.toasts.nameRequired"),
-        variant: "destructive",
-      });
-      return;
-    }
-    if (selectedList) {
-      updateMutation.mutate({ id: selectedList.id, ...formData, isUniversal: formData.selectedShopIds.length > 0 });
-    }
-  };
-
   const handleSegmentationSave = (data: {
     recipientType: "all" | "selected" | "tags" | "shops";
     selectedContactIds: string[];
@@ -387,599 +340,252 @@ export default function SegmentationPage() {
     });
   };
 
-  /** Split shop names into visible names + overflow count for chip display */
-  const getShopChips = (shopIds: string[]) => {
-    const names = (shopIds || [])
-      .map((id) => allShops.find((s) => s.id === id)?.name)
-      .filter((n): n is string => Boolean(n));
-    const visible = names.slice(0, 2);
-    const overflow = Math.max(0, names.length - visible.length);
-    return { visible, overflow };
-  };
-
-  const getTypeLabel = (type: string) => {
-    switch (type) {
-      case "all":
-        return t("segmentation.filters.allCustomers");
-      case "selected":
-        return t("segmentation.list.selected", "Selected");
-      case "tags":
-        return t("segmentation.list.tags", "Tags");
-      default:
-        return type;
-    }
-  };
-
-  const getCardBadgeLabel = (kind: CardBadgeKind) => {
-    switch (kind) {
-      case "shop":
-        return t("segmentation.cardBadge.shop", "SHOP-BASED");
-      case "tag":
-        return t("segmentation.cardBadge.tag", "TAG-BASED");
-      case "custom":
-        return t("segmentation.cardBadge.custom", "CUSTOM");
-      default:
-        return t("segmentation.cardBadge.all", "ALL CUSTOMERS");
-    }
-  };
-
-  // --- Loading Skeleton ---
-  if (listsLoading) {
-    return (
-      <div className="container mx-auto p-4 lg:p-6 space-y-6 lg:space-y-8">
-        {/* Header skeleton */}
-        <div className="flex items-center justify-between animate-pulse">
-          <div>
-            <div className="h-8 w-56 bg-muted rounded mb-2" />
-            <div className="h-4 w-80 bg-muted rounded" />
-          </div>
-          <div className="h-10 w-36 bg-muted rounded" />
-        </div>
-
-        {/* Stat cards skeleton */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
-          {[1, 2, 3].map((i) => (
-            <Card key={i} className="animate-pulse">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <div className="h-4 bg-muted rounded w-1/3" />
-                <div className="h-4 w-4 bg-muted rounded" />
-              </CardHeader>
-              <CardContent>
-                <div className="h-7 bg-muted rounded w-1/4 mb-1" />
-                <div className="h-3 bg-muted rounded w-1/2" />
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {/* List skeleton */}
-        <Card className="animate-pulse">
-          <CardContent className="p-6">
-            <div className="h-9 bg-muted rounded w-full max-w-sm mb-5" />
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-40 bg-muted rounded-lg" />
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
+  const criteriaType = formData.selectedShopIds.length ? "universal" : formData.type;
+  const CriteriaIcon = icons[criteriaType];
+  const criteriaLabel =
+    criteriaType === "universal"
+      ? t("segmentation.segmentationModal.shopsSelected", { count: formData.selectedShopIds.length })
+      : criteriaType === "tags"
+        ? t("segmentation.createModal.selectedTags", { count: formData.selectedTagIds.length })
+        : criteriaType === "selected"
+          ? t("segmentation.createModal.selectedCustomers", { count: formData.selectedContactIds.length })
+          : typeLabels.all;
+  const editing = editor === "edit";
+  const saving = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
+  const createButton = (
+    <button className="nl-btn nl-primary" onClick={handleCreate} disabled={saving}>
+      <Plus size={18} />
+      {t("segmentation.createSegment")}
+    </button>
+  );
+  const dateFormat = new Intl.DateTimeFormat(i18n.language, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
   return (
-    <div className="container mx-auto p-4 lg:p-6 space-y-6 lg:space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-            {t("segmentation.title")}
-          </h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-1">
-            {t("segmentation.subtitle")}
-          </p>
+    <div className="nl-width nl-page sg-page">
+      <AudienceHeader title={t("navigation.segmentation")} illustration={<Bullseye />}>
+        {createButton}
+      </AudienceHeader>
+      <AudienceSummary items={summaries} />
+      <AudienceToolbar
+        title={t("segmentation.list.title")}
+        count={listsData ? filteredLists.length : undefined}
+        search={searchQuery}
+        onSearch={setSearchQuery}
+        placeholder={t("segmentation.filters.searchPlaceholder")}
+        filterLabel={t("segmentation.filters.filterByType")}
+        filter={typeFilter}
+        onFilter={setTypeFilter}
+      >
+        <SelectItem value="all_types">{t("segmentation.filters.allTypes")}</SelectItem>
+        {types.map((type) => (
+          <SelectItem key={type} value={type}>
+            {typeLabels[type]}
+          </SelectItem>
+        ))}
+      </AudienceToolbar>
+      {listsLoading ? (
+        <div className="ct-empty" role="status">
+          <Loader2 className="animate-spin" />
+          {t("common.loading")}
         </div>
-        <div className="flex gap-2">
-          <Button onClick={handleCreate}>
-            <Plus className="h-4 w-4 mr-2" />
-            {t("segmentation.createSegment")}
-          </Button>
+      ) : isError ? (
+        <div className="ct-empty" role="alert">
+          <AlertTriangle />
+          <h2>{t("segmentation.list.error")}</h2>
+          <button className="nl-btn" onClick={() => refetch()}>
+            {t("emailContacts.retry")}
+          </button>
         </div>
-      </div>
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
-              {t("segmentation.stats.totalSegments")}
-            </CardTitle>
-            <Target className="h-4 w-4 text-gray-400 dark:text-gray-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-gray-900 dark:text-white">
-              {stats.totalLists}
-            </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              {t("segmentation.stats.activeSegmentLists")}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
-              {t("segmentation.stats.totalContacts")}
-            </CardTitle>
-            <Users className="h-4 w-4 text-gray-400 dark:text-gray-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-gray-900 dark:text-white">
-              {stats.totalContacts}
-            </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              {t("segmentation.stats.acrossAllSegments")}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
-              {t("segmentation.stats.avgSegmentSize")}
-            </CardTitle>
-            <BarChart3 className="h-4 w-4 text-gray-400 dark:text-gray-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-gray-900 dark:text-white">
-              {stats.averageListSize}
-            </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              {t("segmentation.stats.contactsPerSegment")}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* ── Segments List ── */}
-      <Card>
-        <CardHeader className="pb-4">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <div>
-              <CardTitle className="text-base">
-                {selectedShopId
-                  ? t("segmentation.list.shopTitle", { name: allShops.find((s) => s.id === selectedShopId)?.name ?? "" }) || t("segmentation.list.title")
-                  : t("segmentation.list.allShopsTitle")}
-              </CardTitle>
-              <CardDescription className="mt-0.5">
-                {t(
-                  "segmentation.list.subtitle",
-                  "Organize your contacts into segments for targeted email campaigns"
-                )}
-              </CardDescription>
-            </div>
-          </div>
-
-          {/* Filters and Search */}
-          <div className="flex flex-col sm:flex-row gap-3 mt-4">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4" />
-              <Input
-                placeholder={t("segmentation.filters.searchPlaceholder")}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 h-9 text-sm"
-              />
-            </div>
-            <Select value={typeFilter} onValueChange={setTypeFilter}>
-              <SelectTrigger className="w-full sm:w-[200px] h-9 text-sm">
-                <SelectValue placeholder={t("segmentation.filters.filterByType")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all_types">{t("segmentation.filters.allTypes")}</SelectItem>
-                <SelectItem value="all">{t("segmentation.filters.allCustomers")}</SelectItem>
-                <SelectItem value="selected">{t("segmentation.filters.selectedCustomers")}</SelectItem>
-                <SelectItem value="tags">{t("segmentation.filters.tagBased")}</SelectItem>
-                <SelectItem value="universal">{t("segmentation.filters.crossStore", "Cross-Store")}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </CardHeader>
-
-        <CardContent className="pt-0">
-          {filteredLists.length === 0 && lists.length === 0 ? (
-            /* Empty state */
-            <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-              <div className="p-4 bg-indigo-50 dark:bg-indigo-900/20 rounded-full mb-4">
-                <Target className="h-10 w-10 text-indigo-500 dark:text-indigo-400" />
-              </div>
-              <h3 className="text-lg font-semibold text-foreground mb-1">
-                {t("segmentation.list.noSegmentsFound")}
-              </h3>
-              <p className="text-sm text-muted-foreground max-w-sm mb-6">
-                {t("segmentation.list.createFirstSegment")}
-              </p>
-              <Button onClick={handleCreate}>
-                <Plus className="h-4 w-4 mr-1.5" />
-                {t("segmentation.createSegment")}
-              </Button>
-            </div>
-          ) : filteredLists.length === 0 ? (
-            /* No search results */
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <Search className="h-8 w-8 text-muted-foreground mb-3" />
-              <p className="text-sm font-medium text-foreground mb-1">
-                {t("segmentation.list.noSegmentsFound")}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {t("segmentation.list.tryAdjustingFilters")}
-              </p>
-            </div>
-          ) : (
-            /* Segment cards */
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-              {filteredLists.map((list) => {
-                const badgeKind = getCardBadgeKind(list);
-                const shopChips = getShopChips(list.selectedShopIds || []);
-                const updatedAt = list.updatedAt || list.createdAt;
-                return (
-                  <div
-                    key={list.id}
-                    className="group relative flex flex-col rounded-xl border border-gray-200 dark:border-neutral-800 bg-background hover:shadow-md hover:border-gray-300 dark:hover:border-neutral-700 transition-all duration-200"
-                  >
-                    <div className="p-5 flex flex-col flex-1">
-                      {/* Pill badge */}
-                      <div>
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold tracking-wider uppercase ${getCardBadgeClasses(
-                            badgeKind
-                          )}`}
-                        >
-                          {getCardBadgeIcon(badgeKind)}
-                          {getCardBadgeLabel(badgeKind)}
-                        </span>
-                      </div>
-
-                      {/* Title */}
-                      <h3 className="mt-3 text-lg font-semibold text-foreground tracking-tight line-clamp-1">
-                        {list.name}
-                      </h3>
-
-                      {/* Description */}
-                      <p
-                        className={`mt-2 text-sm leading-relaxed line-clamp-2 min-h-[2.5rem] ${
-                          list.description
-                            ? "text-muted-foreground"
-                            : "text-muted-foreground/60 italic"
-                        }`}
-                      >
-                        {list.description || t("segmentation.list.noDescription")}
-                      </p>
-
-                      {/* Sub-info row: shop names / tag count / rule count */}
-                      <div className="mt-3 flex items-center gap-1.5 text-sm text-foreground/80 min-h-[1.75rem]">
-                        {badgeKind === "shop" && shopChips.visible.length > 0 ? (
-                          <>
-                            <span className="truncate">{shopChips.visible.join(", ")}</span>
-                            {shopChips.overflow > 0 && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-gray-100 dark:bg-neutral-800 text-xs text-foreground/70">
-                                +{shopChips.overflow}
-                              </span>
-                            )}
-                          </>
-                        ) : badgeKind === "tag" && list.selectedTagIds?.length > 0 ? (
-                          <span className="text-muted-foreground">
-                            {list.selectedTagIds.length}{" "}
-                            {t("segmentation.list.tags", "tags")}
-                          </span>
-                        ) : badgeKind === "custom" && list.selectedContactIds?.length > 0 ? (
-                          <span className="text-muted-foreground">
-                            {list.selectedContactIds.length}{" "}
-                            {t("segmentation.list.rules", "rules")}
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground">
-                            {t("segmentation.filters.allCustomers")}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Divider */}
-                      <div className="my-4 border-t border-gray-200 dark:border-neutral-800" />
-
-                      {/* Stats row */}
-                      <div className="flex items-end justify-between">
-                        <div>
-                          <div className="text-2xl font-bold text-foreground tabular-nums leading-none">
-                            {list.contactCount.toLocaleString()}
-                          </div>
-                          <div className="mt-1.5 text-[10px] font-medium tracking-widest text-muted-foreground uppercase">
-                            {t("segmentation.list.contacts")}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Footer */}
-                      <div className="mt-5 flex items-center justify-between">
-                        <span className="text-xs text-muted-foreground">
-                          {t("segmentation.list.updated", "Updated")}{" "}
-                          {new Date(updatedAt).toLocaleDateString(undefined, {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          })}
-                        </span>
-                        <div className="flex items-center gap-0.5 opacity-70 group-hover:opacity-100 transition-opacity">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleEdit(list)}
-                            className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                            aria-label={t("segmentation.actions.edit")}
-                          >
-                            <Edit className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleDuplicate(list)}
-                            className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                            aria-label={t("segmentation.actions.duplicate")}
-                          >
-                            <Copy className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleDelete(list)}
-                            className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-red-50 dark:hover:bg-red-950/50"
-                            aria-label={t("segmentation.actions.delete", "Delete")}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
+      ) : !lists.length ? (
+        <div className="ct-empty">
+          <Target size={34} />
+          <h2>{t("segmentation.list.noSegmentsFound")}</h2>
+          <p>{t("segmentation.list.createFirstSegment")}</p>
+          {createButton}
+        </div>
+      ) : !filteredLists.length ? (
+        <div className="ct-empty" role="status">
+          <Search size={30} />
+          <h2>{t("segmentation.list.noSegmentsFound")}</h2>
+          <button
+            className="nl-btn"
+            onClick={() => {
+              setSearchQuery("");
+              setTypeFilter("all_types");
+            }}
+          >
+            {t("emailContacts.filters.reset")}
+          </button>
+        </div>
+      ) : (
+        <div className="sg-grid">
+          {filteredLists.map((list) => {
+            const kind = segmentType(list);
+            const Icon = icons[kind];
+            const updated = list.updatedAt || list.createdAt;
+            const shops = (list.selectedShopIds ?? [])
+              .map((id) => allShops.find((s) => s.id === id)?.name)
+              .filter(Boolean);
+            const qualifier =
+              kind === "universal"
+                ? shops.join(", ") ||
+                  t("segmentation.segmentationModal.shopsSelected", {
+                    count: list.selectedShopIds?.length ?? 0,
+                  })
+                : kind === "tags"
+                  ? t("segmentation.createModal.selectedTags", {
+                      count: list.selectedTagIds?.length ?? 0,
+                    })
+                  : kind === "selected"
+                    ? t("segmentation.createModal.selectedCustomers", {
+                        count: list.selectedContactIds?.length ?? 0,
+                      })
+                    : t("segmentation.list.activeAudience");
+            return (
+              <article className="sg-segment" data-kind={kind} key={list.id} aria-label={list.name}>
+                <div className="sg-top">
+                  <span className="sg-badge">
+                    <Icon size={15} />
+                    {typeLabels[kind]}
+                  </span>
+                  <time dateTime={updated}>
+                    {t("segmentation.list.updated", { date: dateFormat.format(new Date(updated)) })}
+                  </time>
+                </div>
+                <h3 title={list.name}>{list.name}</h3>
+                <p title={list.description || qualifier}>{list.description || qualifier}</p>
+                {list.description && kind !== "all" && <small title={qualifier}>{qualifier}</small>}
+                <div className="sg-bottom">
+                  <div className="sg-size">
+                    <strong>{list.contactCount.toLocaleString(i18n.language)}</strong>
+                    {t("segmentation.list.member", { count: list.contactCount })}
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* ──────── CREATE DIALOG ──────── */}
-      <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
-        <DialogContent className="sm:max-w-lg">
+                  <div className="sg-tools">
+                    <button
+                      title={t("segmentation.actions.duplicate")}
+                      aria-label={t("segmentation.actions.duplicate")}
+                      disabled={saving}
+                      onClick={() => handleDuplicate(list)}
+                    >
+                      <Copy size={16} />
+                    </button>
+                    <button
+                      title={t("segmentation.actions.delete")}
+                      aria-label={t("segmentation.actions.delete")}
+                      className="sg-remove"
+                      disabled={saving}
+                      onClick={() => handleDelete(list)}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                    <button
+                      title={t("segmentation.actions.edit")}
+                      aria-label={t("segmentation.actions.edit")}
+                      className="nl-round"
+                      disabled={saving}
+                      onClick={() => handleEdit(list)}
+                    >
+                      <Pencil size={16} />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+      <Dialog
+        open={editor !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditor(null);
+        }}
+      >
+        <DialogContent className="sg-dialog sg-editor">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <div className="p-1.5 bg-indigo-50 dark:bg-indigo-900/20 rounded-md">
-                <Plus className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-              </div>
-              {t("segmentation.createModal.title")}
+            <DialogTitle>
+              <span>{editing ? <Pencil /> : <Plus />}</span>
+              {t(editing ? "segmentation.editModal.title" : "segmentation.createModal.title")}
             </DialogTitle>
             <DialogDescription>
-              {t("segmentation.createModal.description")}
+              {t(editing ? "segmentation.editModal.description" : "segmentation.createModal.description")}
             </DialogDescription>
           </DialogHeader>
-
-          <div className="space-y-5 py-2">
-            <div className="space-y-2">
-              <Label htmlFor="name">{t("segmentation.createModal.nameLabel")}</Label>
-              <Input
-                id="name"
-                placeholder={t("segmentation.createModal.namePlaceholder")}
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                autoFocus
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="description">{t("segmentation.createModal.descriptionLabel")}</Label>
-              <Textarea
-                id="description"
-                placeholder={t("segmentation.createModal.descriptionPlaceholder")}
-                value={formData.description}
-                onChange={(e) =>
-                  setFormData({ ...formData, description: e.target.value })
-                }
-                rows={3}
-              />
-            </div>
-
-            <Separator />
-
-            <div className="space-y-2">
-              <Label>{t("segmentation.createModal.segmentCriteria")}</Label>
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full justify-start h-10 text-sm"
-                onClick={() => { setSegmentationModalTarget("create"); setIsSegmentationModalOpen(true); }}
-              >
-                <Filter className="h-4 w-4 mr-2 text-muted-foreground" />
-                {formData.selectedShopIds.length > 0
-                  ? t("segmentation.segmentationModal.shopsSelected", { count: formData.selectedShopIds.length })
-                  : formData.type === "all"
-                    ? t("segmentation.filters.allCustomers")
-                    : formData.type === "selected"
-                      ? t("segmentation.createModal.selectedCustomers", { count: formData.selectedContactIds.length })
-                      : t("segmentation.createModal.selectedTags", { count: formData.selectedTagIds.length })}
-              </Button>
-
-              {/* Visual summary of selection */}
-              {(formData.type !== "all" || formData.selectedShopIds.length > 0) && (
-                <div className="flex items-center gap-2 p-2.5 rounded-md bg-muted/50 border text-xs text-muted-foreground">
-                  {formData.selectedShopIds.length > 0 ? <Store className="h-4 w-4" /> : getTypeIcon(formData.type)}
-                  <span className="font-medium">
-                    {formData.selectedShopIds.length > 0
-                      ? `${formData.selectedShopIds.length} ${t("segmentation.list.shops", "stores")}`
-                      : formData.type === "selected"
-                        ? `${formData.selectedContactIds.length} ${t("segmentation.list.contacts")}`
-                        : `${formData.selectedTagIds.length} ${t("segmentation.list.tags")}`}
-                  </span>
-                  <Badge variant="secondary" className={`ml-auto text-[10px] ${formData.selectedShopIds.length > 0 ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300" : getTypeBadgeClasses(formData.type)}`}>
-                    {formData.selectedShopIds.length > 0 ? t("segmentation.segmentationModal.tabs.shops", "Shops") : getTypeLabel(formData.type)}
-                  </Badge>
-                </div>
-              )}
-            </div>
+          <div className="sg-fields">
+            <Label htmlFor="sg-name">{t("segmentation.createModal.nameLabel")}</Label>
+            <Input
+              id="sg-name"
+              autoFocus
+              required
+              placeholder={t("segmentation.createModal.namePlaceholder")}
+              value={formData.name}
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            />
+            <Label htmlFor="sg-description">{t("segmentation.createModal.descriptionLabel")}</Label>
+            <Textarea
+              id="sg-description"
+              placeholder={t("segmentation.createModal.descriptionPlaceholder")}
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              rows={3}
+            />
+            <Label htmlFor="sg-criteria">{t("segmentation.createModal.segmentCriteria")}</Label>
+            <button id="sg-criteria" onClick={() => setIsSegmentationModalOpen(true)}>
+              <CriteriaIcon size={18} />
+              {criteriaLabel}
+              <ChevronRight size={18} />
+            </button>
           </div>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsCreateModalOpen(false)}>
-              {t("segmentation.createModal.cancel")}
-            </Button>
-            <Button onClick={handleSubmitCreate} disabled={createMutation.isPending}>
-              {createMutation.isPending
-                ? t("segmentation.createModal.creating")
-                : t("segmentation.createModal.create")}
-            </Button>
+          <DialogFooter className="sg-footer">
+            <button onClick={() => setEditor(null)}>{t("common.cancel")}</button>
+            <button className="sg-primary" disabled={saving} onClick={saveSegment}>
+              {editing
+                ? t(saving ? "segmentation.editModal.saving" : "segmentation.editModal.save")
+                : t(saving ? "segmentation.createModal.creating" : "segmentation.createModal.create")}
+            </button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      {/* ──────── EDIT DIALOG ──────── */}
-      <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <div className="p-1.5 bg-amber-50 dark:bg-amber-900/20 rounded-md">
-                <Edit className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-              </div>
-              {t("segmentation.editModal.title")}
-            </DialogTitle>
-            <DialogDescription>
-              {t("segmentation.editModal.description")}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-5 py-2">
-            <div className="space-y-2">
-              <Label htmlFor="edit-name">{t("segmentation.editModal.nameLabel")}</Label>
-              <Input
-                id="edit-name"
-                placeholder={t("segmentation.editModal.namePlaceholder")}
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                autoFocus
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="edit-description">{t("segmentation.editModal.descriptionLabel")}</Label>
-              <Textarea
-                id="edit-description"
-                placeholder={t("segmentation.editModal.descriptionPlaceholder")}
-                value={formData.description}
-                onChange={(e) =>
-                  setFormData({ ...formData, description: e.target.value })
-                }
-                rows={3}
-              />
-            </div>
-
-            <Separator />
-
-            <div className="space-y-2">
-              <Label>{t("segmentation.editModal.segmentCriteria")}</Label>
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full justify-start h-10 text-sm"
-                onClick={() => { setSegmentationModalTarget("edit"); setIsSegmentationModalOpen(true); }}
-              >
-                <Filter className="h-4 w-4 mr-2 text-muted-foreground" />
-                {formData.selectedShopIds.length > 0
-                  ? t("segmentation.segmentationModal.shopsSelected", { count: formData.selectedShopIds.length })
-                  : formData.type === "all"
-                    ? t("segmentation.filters.allCustomers")
-                    : formData.type === "selected"
-                      ? t("segmentation.createModal.selectedCustomers", { count: formData.selectedContactIds.length })
-                      : t("segmentation.createModal.selectedTags", { count: formData.selectedTagIds.length })}
-              </Button>
-
-              {/* Visual summary of selection */}
-              {(formData.type !== "all" || formData.selectedShopIds.length > 0) && (
-                <div className="flex items-center gap-2 p-2.5 rounded-md bg-muted/50 border text-xs text-muted-foreground">
-                  {formData.selectedShopIds.length > 0 ? <Store className="h-4 w-4" /> : getTypeIcon(formData.type)}
-                  <span className="font-medium">
-                    {formData.selectedShopIds.length > 0
-                      ? `${formData.selectedShopIds.length} ${t("segmentation.list.shops", "stores")}`
-                      : formData.type === "selected"
-                        ? `${formData.selectedContactIds.length} ${t("segmentation.list.contacts")}`
-                        : `${formData.selectedTagIds.length} ${t("segmentation.list.tags")}`}
-                  </span>
-                  <Badge variant="secondary" className={`ml-auto text-[10px] ${formData.selectedShopIds.length > 0 ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300" : getTypeBadgeClasses(formData.type)}`}>
-                    {formData.selectedShopIds.length > 0 ? t("segmentation.segmentationModal.tabs.shops", "Shops") : getTypeLabel(formData.type)}
-                  </Badge>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsEditModalOpen(false)}>
-              {t("segmentation.editModal.cancel")}
-            </Button>
-            <Button onClick={handleSubmitEdit} disabled={updateMutation.isPending}>
-              {updateMutation.isPending
-                ? t("segmentation.editModal.saving")
-                : t("segmentation.editModal.save")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* ──────── DELETE CONFIRMATION DIALOG ──────── */}
       <Dialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
-        <DialogContent className="sm:max-w-[420px]">
+        <DialogContent className="sg-dialog sg-delete">
           <DialogHeader>
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 bg-red-50 dark:bg-red-900/20 rounded-md">
-                <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" />
-              </div>
-              <DialogTitle>{t("segmentation.deleteModal.title")}</DialogTitle>
-            </div>
-            <DialogDescription className="pt-2">
-              {t("segmentation.deleteModal.description", {
-                name: selectedList?.name,
-              })}
+            <DialogTitle>
+              <span>
+                <AlertTriangle />
+              </span>
+              {t("segmentation.deleteModal.title")}
+            </DialogTitle>
+            <DialogDescription>
+              {t("segmentation.deleteModal.description", { name: selectedList?.name })}
             </DialogDescription>
           </DialogHeader>
-
-          {/* Segment preview in delete dialog */}
           {selectedList && (
-            <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 border my-2">
-              <div className="flex items-center gap-2">
-                {getTypeIcon(selectedList.type)}
-                <span className="text-sm font-medium">{selectedList.name}</span>
-              </div>
-              <div className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Users className="h-3.5 w-3.5" />
-                {selectedList.contactCount} {t("segmentation.list.contacts")}
-              </div>
+            <div className="sg-preview">
+              <Users size={19} />
+              {selectedList.contactCount.toLocaleString(i18n.language)}{" "}
+              {t("segmentation.list.member", { count: selectedList.contactCount })}
             </div>
           )}
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDeleteModalOpen(false)}>
+          <DialogFooter className="sg-footer">
+            <button onClick={() => setIsDeleteModalOpen(false)}>
               {t("segmentation.deleteModal.cancel")}
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => selectedList && deleteMutation.mutate(selectedList.id)}
+            </button>
+            <button
+              className="sg-danger"
               disabled={deleteMutation.isPending}
+              onClick={() => selectedList && deleteMutation.mutate(selectedList.id)}
             >
-              {deleteMutation.isPending
-                ? t("segmentation.deleteModal.deleting")
-                : t("segmentation.deleteModal.delete")}
-            </Button>
+              {t(
+                deleteMutation.isPending
+                  ? "segmentation.deleteModal.deleting"
+                  : "segmentation.deleteModal.delete",
+              )}
+            </button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
       {/* Customer Segmentation Modal */}
       <CustomerSegmentationModal
         isOpen={isSegmentationModalOpen}
@@ -989,6 +595,9 @@ export default function SegmentationPage() {
         selectedTagIds={formData.selectedTagIds}
         selectedShopIds={formData.selectedShopIds}
         allShops={allShops}
+        shopContactCounts={shopCounts?.counts}
+        selectedShopId={selectedShopId}
+        activeContactCount={activeContacts}
         onSave={handleSegmentationSave}
       />
     </div>

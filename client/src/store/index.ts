@@ -1,6 +1,8 @@
 import { configureStore, combineReducers } from "@reduxjs/toolkit";
 import { persistStore, persistReducer } from "redux-persist";
-import storage from "redux-persist/lib/storage";
+// Use the ESM build: Vite 8's CJS interop hands back `{ default }` for lib/storage,
+// which breaks persistStore with "storage.getItem is not a function".
+import storage from "redux-persist/es/storage";
 import authReducer from "./authSlice";
 import shopReducer from "./shopSlice";
 import { initializeAuthStoreSync } from "../lib/authStoreSync";

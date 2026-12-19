@@ -359,7 +359,7 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={!compact}>
                   <DropdownMenuTrigger asChild>
                     {compact ? (
                       <button aria-label={t("userMenu.tooltip", "User menu")} className="flex items-center gap-2 rounded-full">
@@ -391,7 +391,8 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
               <DropdownMenuContent
                 side={compact ? "bottom" : "right"}
                 align="end"
-                className="w-64 rounded-xl p-0 overflow-hidden shadow-lg"
+                className={cn("w-64 rounded-xl p-0 overscroll-contain shadow-lg", compact && "nl-account-menu")}
+                collisionPadding={compact ? 12 : 0}
                 sideOffset={8}
               >
                 {/* User Profile Header */}

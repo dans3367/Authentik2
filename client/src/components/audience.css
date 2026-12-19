@@ -1,0 +1,320 @@
+.ct-hero,
+.ct-hero h1,
+.ct-toolbar,
+.ct-toolbar h2,
+.ct-controls,
+.ct-search,
+.ct-overview section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ct-hero,
+.ct-toolbar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.ct-hero {
+  margin: 24px 0 36px;
+}
+.ct-hero h1 {
+  font:
+    800 clamp(36px, 3.6vw, 52px)/1.12 Jakarta,
+    sans-serif;
+  letter-spacing: -0.06em;
+  margin-top: 6px;
+}
+.ct-hero h1 svg {
+  width: 1.6em;
+}
+.ct-hero .nl-subtitle {
+  font-weight: 600;
+  margin: 0;
+  gap: 6px;
+  color: var(--nl-muted);
+  flex-wrap: wrap;
+}
+.ct-hero .nl-subtitle button[role="combobox"] {
+  background: transparent;
+  font-weight: 700;
+  color: var(--nl-ink);
+}
+.ct-hero .nl-subtitle button svg:first-of-type {
+  display: block;
+}
+.nl-summary.ct-overview section {
+  padding: 20px clamp(16px, 1.5vw, 24px);
+  gap: 14px;
+}
+.ct-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--soft);
+}
+.nl-summary.ct-overview h3 {
+  width: 100%;
+  font-size: 13px;
+}
+.nl-summary.ct-overview section > div {
+  gap: 3px 8px;
+}
+.nl-summary.ct-overview strong {
+  margin: 0;
+  font-size: clamp(23px, 2vw, 30px);
+}
+.ct-toolbar {
+  margin-bottom: 20px;
+}
+.ct-toolbar h2,
+.ct-empty h2 {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+.ct-toolbar h2 span {
+  background: var(--nl-surface);
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  padding: 5px 11px;
+  color: var(--nl-muted);
+}
+.ct-search {
+  position: relative;
+  width: clamp(245px, 23vw, 360px);
+}
+.ct-search > div {
+  min-width: 0;
+}
+.ct-search > div svg {
+  color: var(--nl-muted);
+  left: 16px;
+  width: 17px;
+}
+.ct-search > button,
+.ct-search > svg {
+  position: absolute;
+  right: 13px;
+  color: var(--nl-muted);
+}
+.ct-search input,
+.ct-controls .ct-filter {
+  height: 44px;
+  box-shadow: none;
+  background: var(--nl-panel);
+  border: 1px solid var(--nl-line);
+  border-radius: 30px;
+  font-size: 13px;
+  color: var(--nl-ink);
+}
+.ct-search input {
+  padding: 0 38px 0 42px;
+  background: var(--nl-surface);
+  border-color: transparent;
+}
+.ct-search input::placeholder {
+  color: var(--nl-muted);
+}
+.ct-search input:focus-visible {
+  outline: 2px solid #8861e5;
+  box-shadow: none;
+}
+.ct-controls .ct-filter {
+  width: auto;
+  padding: 0 16px;
+  font-weight: 700;
+  gap: 10px;
+}
+.ct-controls .ct-filter:hover {
+  background: var(--nl-surface);
+}
+.ct-pop[role="menu"],
+.ct-pop[data-radix-select-content],
+.ct-pop[role="listbox"] {
+  border-radius: 18px;
+  font-family: Jakarta, sans-serif;
+  padding: 5px;
+  max-width: 94vw;
+}
+.ct-pop [role="menuitem"],
+.ct-pop [role="option"] {
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 13px;
+  min-height: 38px;
+  gap: 10px;
+  cursor: pointer;
+}
+.ct-pop [role="menuitem"] {
+  padding-inline: 12px;
+}
+.ct-pop [role="menuitem"] svg {
+  width: 16px;
+  height: 16px;
+}
+.ct-empty {
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 15px;
+  padding: 60px 12px;
+  background: var(--nl-surface);
+  border-radius: 24px;
+  overflow-wrap: anywhere;
+}
+.ct-empty h2 {
+  font-size: 20px;
+  max-width: 100%;
+}
+.ct-empty p {
+  color: var(--nl-muted);
+  max-width: 440px;
+}
+:is(body:has(.contacts-home) .ct-sheet, .ct-picker, .ct-pop, .sg-dialog),
+.ct-controls {
+  --foreground: #14151c;
+  --background: #fff;
+  --muted: #f6f7fa;
+  --muted-foreground: #5b6075;
+  --border: #e1e3ea;
+  --input: var(--border);
+  --ring: #8861e5;
+  --card: var(--background);
+  --card-foreground: var(--foreground);
+  --popover: var(--background);
+  --popover-foreground: var(--foreground);
+  --accent: var(--muted);
+  --accent-foreground: var(--foreground);
+  --radius: 18px;
+}
+.dark :is(body:has(.contacts-home) .ct-sheet, .ct-picker, .ct-pop, .sg-dialog),
+.dark .ct-controls {
+  --background: #111218;
+  --foreground: #f2f3f7;
+  --muted: #1a1c24;
+  --muted-foreground: #b4b8c8;
+  --border: #323644;
+  --input: var(--muted);
+  --card: var(--muted);
+}
+@media (max-width: 1100px) {
+  .nl-summary.ct-overview section {
+    gap: 9px;
+    padding: 16px 13px;
+  }
+  .ct-icon {
+    width: 36px;
+    height: 36px;
+  }
+}
+@media (max-width: 760px) {
+  .ct-hero {
+    margin: 15px 0 24px;
+  }
+  .ct-hero .nl-btn {
+    min-height: 42px;
+  }
+  .ct-toolbar h2 {
+    font-size: 21px;
+  }
+  .ct-toolbar {
+    margin-bottom: 14px;
+    gap: 12px;
+  }
+  .ct-controls {
+    width: 100%;
+    gap: 7px;
+  }
+  .ct-search {
+    flex: 1;
+    min-width: 0;
+  }
+  .ct-controls .ct-filter {
+    padding-inline: 12px;
+    gap: 6px;
+  }
+  .ct-search input {
+    padding-left: 32px;
+    padding-right: 25px;
+  }
+  .ct-search > div svg {
+    left: 10px;
+  }
+  .ct-search > button,
+  .ct-search > svg {
+    right: 8px;
+  }
+}
+@media (max-width: 560px) {
+  .ct-hero {
+    position: relative;
+    gap: 12px;
+  }
+  .ct-hero h1 {
+    font-size: 32px;
+  }
+  .ct-hero .nl-subtitle {
+    font-size: 12px;
+  }
+  .ct-hero .nl-subtitle button {
+    font-size: 12px;
+  }
+  .nl-summary.ct-overview section {
+    padding: 13px;
+    gap: 8px;
+  }
+  .nl-summary.ct-overview h3 {
+    font-size: 12px;
+  }
+  .nl-summary.ct-overview strong {
+    font-size: 22px;
+  }
+  .ct-icon {
+    width: 30px;
+    height: 30px;
+  }
+  .ct-icon svg {
+    width: 16px;
+  }
+  .ct-overview b {
+    display: none;
+  }
+  .ct-controls .ct-filter > svg:first-child {
+    display: none;
+  }
+  .ct-controls .ct-filter,
+  .ct-search input {
+    font-size: 12px;
+  }
+}
+@media (max-width: 400px) {
+  .ct-overview .ct-icon {
+    display: none;
+  }
+  .ct-controls .ct-filter {
+    padding-inline: 10px;
+  }
+}
+
+@media (max-width: 370px) {
+  .ct-search {
+    width: 100%;
+    flex: auto;
+  }
+  .ct-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ct-controls .ct-filter > svg:first-child {
+    display: block;
+  }
+  .ct-controls .ct-filter span {
+    margin-right: auto;
+  }
+}

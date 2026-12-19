@@ -2329,6 +2329,9 @@
     "subtitle": "Crea y administra listas de segmentación para campañas de correo dirigidas",
     "createSegment": "Crear Segmento",
     "stats": {
+      "shopContacts": "Activos en la tienda",
+      "activeContacts": "Contactos activos",
+      "largest": "Segmento más grande",
       "totalSegments": "Total de Segmentos",
       "activeSegmentLists": "Listas de segmentos activas",
       "totalContacts": "Total de Contactos",
@@ -2346,6 +2349,11 @@
       "crossStore": "Multi-Tienda"
     },
     "list": {
+      "updated": "Actualizado el {{date}}",
+      "activeAudience": "Todos los contactos activos",
+      "member_one": "contacto",
+      "member_other": "contactos",
+      "error": "No se pudieron cargar los segmentos",
       "title": "Listas de Segmentos",
       "subtitle": "Organiza tus contactos en segmentos para campañas de email dirigidas",
       "noSegmentsFound": "No se encontraron segmentos",
@@ -2361,15 +2369,18 @@
       "shopTitle": "Listas de Segmentos de {{name}}"
     },
     "actions": {
+      "copyName": "{{name}} (Copia)",
       "edit": "Editar",
       "duplicate": "Duplicar",
       "delete": "Eliminar"
     },
     "createModal": {
+      "selectedCustomers_one": "1 cliente seleccionado",
+      "selectedTags_one": "1 etiqueta seleccionada",
       "title": "Crear Lista de Segmentos",
       "description": "Crea una nueva lista de segmentos para organizar tus contactos para campañas dirigidas",
       "nameLabel": "Nombre *",
-      "namePlaceholder": "ej., Clientes VIP, Suscriptores del Boletín",
+      "namePlaceholder": "Ej., clientes VIP",
       "descriptionLabel": "Descripción",
       "descriptionPlaceholder": "Describe este segmento...",
       "segmentCriteria": "Criterios del Segmento",
@@ -2383,7 +2394,7 @@
       "title": "Editar Lista de Segmentos",
       "description": "Actualiza los detalles y criterios de la lista de segmentos",
       "nameLabel": "Nombre *",
-      "namePlaceholder": "ej., Clientes VIP, Suscriptores del Boletín",
+      "namePlaceholder": "Ej., clientes VIP",
       "descriptionLabel": "Descripción",
       "descriptionPlaceholder": "Describe este segmento...",
       "segmentCriteria": "Criterios del Segmento",
@@ -2410,6 +2421,13 @@
       "nameRequired": "Por favor ingresa un nombre para la lista"
     },
     "segmentationModal": {
+      "searchLoaded": "Buscar entre los cargados",
+      "selectLoaded": "Elegir visibles",
+      "loadMore": "Cargar más",
+      "loaded": "{{count}} de {{total}} cargados",
+      "contactsLoadError": "No se pudieron cargar los contactos. Cierra y vuelve a intentarlo.",
+      "shopsSelected_one": "1 tienda seleccionada",
+      "shopsSelected_other": "{{count}} tiendas seleccionadas",
       "title": "Segmentación de Clientes",
       "description": "Elige cómo segmentar tu audiencia para este grupo",
       "tabs": {
@@ -2418,11 +2436,11 @@
         "selected": "Seleccionar Clientes",
         "tags": "Seleccionar por Etiquetas"
       },
-      "allTitle": "Enviar a Todos los Clientes",
-      "allDescription": "Tu correo se enviará a todos los clientes activos en tu lista de contactos",
+      "allTitle": "Todos los clientes activos",
+      "allDescription": "Este segmento incluye a todos los clientes con una suscripción activa.",
       "customerCount": "{{count}} clientes",
       "allSelectedHint": "Los {{count}} contactos están seleccionados. Desmarca los que no quieras incluir.",
-      "searchCustomers": "Buscar clientes por nombre o correo...",
+      "searchCustomers": "Buscar por nombre o correo…",
       "selectAll": "Seleccionar Todos",
       "clearAll": "Limpiar Todo",
       "selectedCount": "{{selected}} de {{total}} clientes seleccionados",
