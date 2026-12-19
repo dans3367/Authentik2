@@ -1,0 +1,610 @@
+import { useMemo, useRef, useState, type ComponentProps, type Ref } from "react";
+import { useTranslation } from "react-i18next";
+import { format } from "date-fns";
+import {
+  AlertTriangle,
+  CalendarIcon,
+  Check,
+  CircleCheck,
+  Ellipsis,
+  Eye,
+  Gift,
+  ImageOff,
+  ImagePlus,
+  Loader2,
+  Palette,
+  Pencil,
+  RotateCcw,
+  Search,
+  Smile,
+  Trash2,
+  Upload,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { PromotionSelector } from "@/components/PromotionSelector";
+import RichTextEditor from "@/components/LazyRichTextEditor";
+import { CardEmailPreview } from "./CardEmailPreview";
+import { isCustomBackground, resolveCardBackground } from "@shared/cardEmail";
+import { sanitizeHtmlForPreview } from "@/utils/sanitize-html";
+import "../pages/cards.css";
+import "./card-designer.css";
+
+interface Schedule {
+  cardName: string;
+  sendDate: string;
+  occasionType: string;
+  onName: (value: string) => void;
+  onDate: (value: string) => void;
+  onOccasion: (value: string) => void;
+}
+
+interface WorkspaceProps {
+  open: boolean;
+  hasUnsavedChanges: boolean;
+  schedule?: Schedule;
+  title: string;
+  titleRef: Ref<HTMLInputElement>;
+  onTitle: (value: string) => void;
+  description?: string;
+  onDescription: (value: string) => void;
+  editor: ComponentProps<typeof RichTextEditor>;
+  emojiCount: number;
+  signature: string;
+  senderName?: string;
+  image: {
+    url: string | null;
+    position: { x: number; y: number };
+    scale: number;
+    uploading: boolean;
+    error: boolean;
+    onError: (error: boolean) => void;
+    onUpload: () => void;
+    onBrowse: () => void;
+    onRemove: () => void;
+    onZoomIn?: () => void;
+    onZoomOut?: () => void;
+    onResetPosition?: () => void;
+  };
+  background?: {
+    presets: readonly { id: string; label: string; style: string }[];
+    selected: string;
+    onSelect: (id: string) => void;
+  };
+  promotions?: { selected: string[]; onChange?: (ids: string[]) => void };
+  activation?: { active: boolean; loading?: boolean; onToggle: () => void; holiday?: boolean };
+  onMakeActive?: () => void;
+  isCurrentlyActive?: boolean;
+  resetIncludesImage: boolean;
+  onReset: () => void;
+  birthday?: boolean;
+  onClose: () => void;
+  onSave: () => void;
+}
+
+function ScheduleFields({ schedule, showErrors }: { schedule: Schedule; showErrors: boolean }) {
+  const { t } = useTranslation(undefined, { keyPrefix: "ecards.designer" });
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const invalidName = showErrors && !schedule.cardName.trim();
+  const invalidOccasion = showErrors && !schedule.occasionType.trim();
+  const invalidDate = showErrors && !schedule.sendDate;
+  const date = schedule.sendDate ? new Date(schedule.sendDate + "T00:00:00") : undefined;
+  return (
+    <div className="cd-schedule">
+      <label>
+        {t("cardName")} <span>*</span>
+        <Input
+          required
+          aria-invalid={invalidName}
+          value={schedule.cardName}
+          placeholder={t("cardNamePlaceholder")}
+          onChange={(e) => schedule.onName(e.target.value)}
+        />
+        {invalidName && <small>{t("cardNameRequired")}</small>}
+      </label>
+      <label>
+        {t("occasionType")} <span>*</span>
+        <Input
+          required
+          aria-invalid={invalidOccasion}
+          list="occasion-suggestions"
+          value={schedule.occasionType}
+          placeholder={t("occasionExample")}
+          onChange={(e) => schedule.onOccasion(e.target.value)}
+        />
+        <datalist id="occasion-suggestions">
+          {[
+            "Mother's Day",
+            "Father's Day",
+            "Christmas",
+            "Valentine's Day",
+            "Easter",
+            "New Year",
+            "St. Patrick's Day",
+            "Independence Day",
+            "Thanksgiving",
+            "Halloween",
+          ].map((day) => (
+            <option key={day} value={day} />
+          ))}
+        </datalist>
+        {invalidOccasion && <small>{t("occasionTypeRequired")}</small>}
+      </label>
+      <div>
+        <label htmlFor="card-send-date">
+          {t("sendDate")} <span>*</span>
+        </label>
+        <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              id="card-send-date"
+              aria-invalid={invalidDate}
+              aria-describedby={invalidDate ? "date-error" : undefined}
+              variant="outline"
+              className="cd-date"
+            >
+              <CalendarIcon /> {date ? format(date, "MMMM d") : t("pickADate")}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="z-[20001] w-auto p-0" align="end">
+            <Calendar
+              selected={date}
+              hideYear
+              fromYear={new Date().getFullYear()}
+              toYear={new Date().getFullYear() + 10}
+              onSelect={(day) => {
+                if (day) {
+                  schedule.onDate(format(day, "yyyy-MM-dd"));
+                  setCalendarOpen(false);
+                }
+              }}
+            />
+          </PopoverContent>
+        </Popover>
+        {invalidDate && <small id="date-error">{t("sendDateRequired")}</small>}
+      </div>
+    </div>
+  );
+}
+
+function isLightColor(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return 0.299 * r + 0.587 * g + 0.114 * b > 160;
+}
+
+function CustomColorSwatch({ selected, onSelect }: { selected: string; onSelect: (value: string) => void }) {
+  const { t } = useTranslation(undefined, { keyPrefix: "ecards.designer" });
+  const active = isCustomBackground(selected);
+  const [lastColor, setLastColor] = useState<string>(active ? selected : "#f4b860");
+  const color = active ? selected : lastColor;
+  return (
+    <label
+      className="cd-custom-color"
+      title={t("customColor")}
+      data-active={active}
+      style={active ? { background: color } : undefined}
+    >
+      <input
+        type="color"
+        aria-label={t("customColor")}
+        value={color}
+        onChange={(event) => {
+          const value = event.target.value.toLowerCase();
+          setLastColor(value);
+          onSelect(value);
+        }}
+      />
+      {active ? (
+        <Check size={16} strokeWidth={3} color={isLightColor(color) ? "black" : "white"} />
+      ) : (
+        <Palette size={14} strokeWidth={2.5} color="white" />
+      )}
+    </label>
+  );
+}
+
+function ImageControls({ image }: Pick<WorkspaceProps, "image">) {
+  const { t } = useTranslation(undefined, { keyPrefix: "ecards.designer" });
+  return (
+    <div className="cd-image-tools">
+      <div className="cd-thumbnail">
+        {image.uploading ? (
+          <Loader2 className="animate-spin" />
+        ) : image.url && !image.error ? (
+          <img alt="" src={image.url} />
+        ) : (
+          <ImagePlus />
+        )}
+      </div>
+      <Button variant="outline" disabled={image.uploading} onClick={image.onUpload}>
+        <Upload /> {image.uploading ? t("uploading") : t("upload")}
+      </Button>
+      <Button variant="outline" disabled={image.uploading} onClick={image.onBrowse} title={t("browseUnsplash")}>
+        <Search /> Unsplash
+      </Button>
+      {image.url && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label={t("imageOptions")} disabled={image.uploading}>
+              <Ellipsis />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {image.onZoomIn && (
+              <>
+                <DropdownMenuItem onSelect={image.onZoomIn} disabled={image.error || image.scale >= 2}>
+                  <ZoomIn className="mr-2 size-4" />
+                  {t("zoomIn")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={image.onZoomOut} disabled={image.error || image.scale <= 0.8}>
+                  <ZoomOut className="mr-2 size-4" />
+                  {t("zoomOut")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={image.onResetPosition}
+                  disabled={image.error || (image.scale === 1 && !image.position.x && !image.position.y)}
+                >
+                  <RotateCcw className="mr-2 size-4" />
+                  {t("resetPosition")}
+                </DropdownMenuItem>
+              </>
+            )}
+            <DropdownMenuItem className="text-red-600" onSelect={image.onRemove}>
+              <Trash2 className="mr-2 size-4" />
+              {t("removeImage")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </div>
+  );
+}
+
+function CardPreview({
+  title,
+  description,
+  image,
+  editor,
+  background,
+  signature,
+  senderName,
+  birthday,
+}: WorkspaceProps) {
+  const { t } = useTranslation();
+  const html = useMemo(() => sanitizeHtmlForPreview(editor.value), [editor.value]);
+  const recipientName = [editor.customerInfo?.firstName, editor.customerInfo?.lastName].filter(Boolean).join(" ") || "Alex Morgan";
+  const frame = background && resolveCardBackground(background.presets, background.selected);
+  const greeting =
+    title ||
+    editor.defaultTitle ||
+    (birthday ? t("cards.ui.greeting") : t("ecards.designer.greetingPrompt"));
+  return (
+    <section className="cd-preview" aria-label={t("ecards.designer.livePreview")}>
+      <div className="cd-preview-bar">
+        <span>
+          <span className="cd-live-dot" />
+          {t("ecards.designer.livePreview")}
+        </span>
+        <CardEmailPreview card={{
+          title: title || (birthday ? `Happy Birthday, ${recipientName}!` : greeting),
+          message: editor.value || (birthday ? "Wishing you a wonderful birthday!" : t("ecards.designer.messagePrompt")),
+          imageUrl: image.url,
+          backgroundGradient: background?.selected,
+          signature,
+          recipientName,
+          senderName,
+          brandName: editor.businessName || senderName,
+          email: "alex@example.com",
+        }} />
+      </div>
+      <div className="cd-stage">
+        <div className="cd-frame" data-framed={!!frame} style={{ background: frame }}>
+          <div className="cd-paper">
+            <div className="cd-cover">
+              {image.uploading ? (
+                <span role="status">
+                  <Loader2 className="animate-spin" />
+                  {t("ecards.designer.uploading")}
+                </span>
+              ) : image.url && image.error ? (
+                <span>
+                  <ImageOff />
+                  {t("ecards.designer.imageLoadFailed")}
+                  <button onClick={() => image.onError(false)}>{t("ecards.designer.retry")}</button>
+                </span>
+              ) : image.url ? (
+                <img
+                  src={image.url}
+                  alt={t("ecards.designer.cover")}
+                  onError={() => image.onError(true)}
+                  style={{
+                    transform: `translate(${image.position.x}px, ${image.position.y}px) scale(${image.scale})`,
+                  }}
+                />
+              ) : (
+                <button onClick={image.onUpload}>
+                  <ImagePlus />
+                  {t("ecards.designer.addImage")}
+                </button>
+              )}
+            </div>
+            <div className="cd-copy">
+              <h3>{greeting}</h3>
+              {description && <p>{description}</p>}
+              {html && html !== "<p></p>" ? (
+                <div className="cd-message" inert dangerouslySetInnerHTML={{ __html: html }} />
+              ) : (
+                <p className="cd-placeholder">{t("ecards.designer.messagePrompt")}</p>
+              )}
+              {(signature || senderName) && <div className="cd-signature">{signature || senderName}</div>}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function CardDesignerWorkspace(props: WorkspaceProps) {
+  const { t } = useTranslation(undefined, { keyPrefix: "ecards.designer" });
+  const [confirming, setConfirming] = useState(false);
+  const requestClose = () => (props.hasUnsavedChanges ? setConfirming(true) : props.onClose());
+
+  return (
+    <Dialog
+      open={props.open}
+      onOpenChange={(open) => {
+        if (!open) requestClose();
+      }}
+    >
+      <DialogContent
+        className="gc-dialog cd-workspace"
+        dir="ltr"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+        }}
+      >
+        <CardDesignerContent {...props} onClose={requestClose} />
+        <Dialog open={confirming} onOpenChange={setConfirming}>
+          <DialogContent role="alertdialog" className="gc-dialog max-w-md gap-3">
+            <DialogTitle className="pr-7">{t("unsavedChanges")}</DialogTitle>
+            <DialogDescription>{t("unsavedChangesDescription")}</DialogDescription>
+            <div className="mt-2 flex flex-wrap justify-end gap-2">
+              <Button variant="outline" onClick={() => setConfirming(false)}>
+                {t("keepEditing")}
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={() => {
+                  setConfirming(false);
+                  props.onClose();
+                }}
+              >
+                {t("discard")}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function CardDesignerContent(props: WorkspaceProps) {
+  const { t } = useTranslation(undefined, { keyPrefix: "ecards.designer" });
+  const { image, background, promotions, activation, emojiCount } = props;
+  const { t: translate } = useTranslation();
+  const [mobilePreview, setMobilePreview] = useState(false);
+  const [tab, setTab] = useState("design");
+  const [showErrors, setShowErrors] = useState(false);
+  const fields = useRef<HTMLElement>(null);
+  const save = () => {
+    const { schedule } = props;
+    if (schedule && (!schedule.cardName.trim() || !schedule.occasionType.trim() || !schedule.sendDate)) {
+      setShowErrors(true);
+      setTab("design");
+      setMobilePreview(false);
+      requestAnimationFrame(() => fields.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+      return;
+    }
+    props.onSave();
+  };
+  return (
+    <>
+      <Tabs value={tab} onValueChange={setTab} className="cd-tabs">
+        <header className="cd-header">
+          <svg
+            className="cd-mark"
+            aria-hidden="true"
+            viewBox="0 0 56 48"
+            fill="none"
+            stroke="#17151f"
+            strokeWidth="1.9"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          >
+            <g transform="rotate(-10 27 25)">
+              <rect x="7" y="11" width="39" height="29" rx="5" fill="#c7aeff" />
+              <path d="m9 38 16-14q2-2 4 0l15 14" fill="#e0cfff" />
+              <path d="m8 14 16 13q3 2 5 0l16-13" fill="#eee3ff" />
+              <path d="M27 32c-17-10-4-16 0-10 4-6 17 0 0 10Z" fill="#ff91b1" />
+            </g>
+            <path d="m46 2 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#ffdf64" />
+            <path d="M3 9 1 6m8 1V3m39 31 4 1m-6 4 2 3" />
+          </svg>
+          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription className="sr-only">{t("description")}</DialogDescription>
+          {promotions && (
+            <TabsList>
+              <TabsTrigger value="design">
+                <Palette />
+                {t("design")}
+              </TabsTrigger>
+              <TabsTrigger value="promotions">
+                <Gift />
+                {t("promotions")}
+                {promotions.selected.length > 0 && ` (${promotions.selected.length})`}
+              </TabsTrigger>
+            </TabsList>
+          )}
+          {tab === "design" && (
+            <Button
+              className="cd-mobile"
+              variant="outline"
+              size="icon"
+              aria-label={mobilePreview ? t("design") : t("livePreview")}
+              onClick={() => setMobilePreview(!mobilePreview)}
+            >
+              {mobilePreview ? <Pencil /> : <Eye />}
+            </Button>
+          )}
+        </header>
+        <TabsContent
+          value="design"
+          forceMount
+          aria-label={t("design")}
+          className="cd-design"
+          data-preview={mobilePreview}
+        >
+          <section ref={fields} className="cd-fields" aria-label={t("design")}>
+            {props.schedule && <ScheduleFields schedule={props.schedule} showErrors={showErrors} />}
+            <div>
+              <div className="cd-row">
+                <label htmlFor="card-greeting">{t("greeting")}</label>
+                <button className="cd-reset" onClick={props.onReset}>
+                  <RotateCcw size={14} />
+                  {props.resetIncludesImage ? t("resetCard") : t("resetText")}
+                </button>
+              </div>
+              <Input
+                id="card-greeting"
+                ref={props.titleRef}
+                value={props.title}
+                onChange={(e) => props.onTitle(e.target.value)}
+                placeholder={t("addGreeting")}
+              />
+            </div>
+            {props.description !== undefined && (
+              <Input
+                aria-label={t("addDescription")}
+                placeholder={t("addDescription")}
+                value={props.description}
+                onChange={(e) => props.onDescription(e.target.value)}
+              />
+            )}
+            <div>
+              <div className="cd-row">
+                <span>{t("message")}</span>
+                {emojiCount > 0 && (
+                  <small title={t("emojisDetected", { count: emojiCount })}>
+                    <Smile size={15} />
+                    {emojiCount}
+                  </small>
+                )}
+              </div>
+              <div className="cd-editor">
+                <RichTextEditor {...props.editor} ariaLabel={t("message")} placeholder={t("writeMessage")} />
+              </div>
+              {emojiCount > 1 && (
+                <p role="status" className="cd-warning">
+                  <AlertTriangle size={15} />
+                  {t("emojiWarning")}
+                </p>
+              )}
+            </div>
+            <div>
+              <div className="cd-row">{t("cover")}</div>
+              <ImageControls image={image} />
+            </div>
+            {background && (
+              <div className="cd-background" role="group" aria-label={t("background")}>
+                <span>{t("background")}</span>
+                <div>
+                  {background.presets.map((preset) => (
+                    <button
+                      key={preset.id}
+                      aria-label={preset.label}
+                      title={preset.label}
+                      aria-pressed={background.selected === preset.id}
+                      style={{ background: preset.style }}
+                      onClick={() => background.onSelect(preset.id)}
+                    >
+                      {background.selected === preset.id && (
+                        <Check size={16} strokeWidth={3} color={preset.id === "white" ? "black" : "white"} />
+                      )}
+                    </button>
+                  ))}
+                  <CustomColorSwatch selected={background.selected} onSelect={background.onSelect} />
+                </div>
+              </div>
+            )}
+          </section>
+          <CardPreview {...props} />
+        </TabsContent>
+        {promotions && (
+          <TabsContent value="promotions" className="cd-promotions">
+            <Gift size={28} />
+            <h3>{t("promotionsTabTitle")}</h3>
+            <p>{t("promotionHelp")}</p>
+            {promotions.onChange ? (
+              <PromotionSelector
+                selectedPromotions={promotions.selected}
+                onPromotionsChange={promotions.onChange}
+                campaignType="birthday"
+              />
+            ) : (
+              t("promotionNotAvailable")
+            )}
+          </TabsContent>
+        )}
+      </Tabs>
+      <footer className="cd-footer">
+        {activation && (
+          <label>
+            <Switch
+              checked={activation.active}
+              onCheckedChange={activation.onToggle}
+              disabled={activation.loading}
+            />
+            {activation.loading ? t("updating") : activation.holiday ? t("enableHolidayCard") : t("active")}
+          </label>
+        )}
+        {props.onMakeActive &&
+          (props.isCurrentlyActive ? (
+            <span className="cd-active">
+              <CircleCheck size={17} />
+              {t("active")}
+            </span>
+          ) : (
+            <Button variant="outline" disabled={image.uploading} onClick={props.onMakeActive}>
+              {t("makeActive")}
+            </Button>
+          ))}
+        <div>
+          <Button variant="ghost" onClick={props.onClose}>
+            {t("cancel")}
+          </Button>
+          <Button className="cd-save" onClick={save} disabled={image.uploading}>
+            <Check />
+            <span className="cd-full">{t("save")}</span>
+            <span className="cd-short">{translate("common.save")}</span>
+          </Button>
+        </div>
+      </footer>
+    </>
+  );
+}

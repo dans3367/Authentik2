@@ -58,6 +58,7 @@ interface CustomThemeData {
   message: string;
   signature: string;
   imageUrl?: string | null;
+  hideCover?: boolean;
   customImage: boolean;
   imagePosition: { x: number; y: number };
   imageScale: number;
@@ -546,6 +547,7 @@ export function BirthdayCardsContent() {
             message: themeSpecificData.message || birthdaySettings?.customMessage || '',
             signature: themeSpecificData.signature || '',
             imageUrl: themeSpecificData.imageUrl || null,
+            hideCover: themeSpecificData.hideCover === true,
             customImage: Boolean(themeSpecificData.customImage && themeSpecificData.imageUrl),
             imagePosition: themeSpecificData.imagePosition || { x: 0, y: 0 },
             imageScale: themeSpecificData.imageScale || 1,
@@ -805,7 +807,7 @@ export function BirthdayCardsContent() {
       return responseData;
     },
     onSuccess: () => {
-      toast({ title: "Test Birthday Card Sent", description: "Test birthday card has been sent successfully" });
+      toast({ title: t("birthdays.toasts.testCardQueued") });
     },
     onError: (error: any) => {
       toast({ title: "Error", description: error?.message || "Failed to send test birthday card", variant: "destructive" });
@@ -833,6 +835,7 @@ export function BirthdayCardsContent() {
     message?: string;
     signature?: string;
     imageUrl?: string | null;
+    hideCover?: boolean;
     customImage?: boolean;
     imagePosition?: { x: number; y: number };
     imageScale?: number;
@@ -847,6 +850,7 @@ export function BirthdayCardsContent() {
         message: previewData.message || '',
         signature: previewData.signature || '',
         imageUrl: previewData.imageUrl || null,
+        hideCover: previewData.hideCover,
         customImage: previewData.customImage || false,
         imagePosition: previewData.imagePosition || { x: 0, y: 0 },
         imageScale: previewData.imageScale || 1,
@@ -959,7 +963,7 @@ export function BirthdayCardsContent() {
         const errorData = await response.json().catch(() => ({ error: `HTTP ${response.status}` }));
         throw new Error(errorData.error || `Failed to send test (${response.status})`);
       }
-      toast({ title: "Test Card Sent", description: `Test birthday card sent to ${email}` });
+      toast({ title: t("birthdays.toasts.testCardQueued"), description: email });
     } catch (error: any) {
       toast({ title: "Error", description: error?.message || "Failed to send test card", variant: "destructive" });
     } finally {
@@ -1141,7 +1145,7 @@ export function BirthdayCardsContent() {
                     preview?.title ||
                     t(id === "custom" && !preview?.imageUrl ? "cards.ui.noDesign" : "cards.ui.greeting")
                   }
-                  image={preview?.imageUrl || image}
+                  image={preview?.hideCover ? undefined : preview?.imageUrl || image}
                   active={activeDesign.id === id}
                   disabled={updateSettingsMutation.isPending}
                   onClick={() => openDesign(id)}
@@ -1172,7 +1176,7 @@ export function BirthdayCardsContent() {
           hideDescription={true}
           onSave={(data) => {
             try {
-              localStorage.setItem('birthdayCardDesignerDraft', JSON.stringify({ title: data.title, message: data.message, signature: data.signature, imageUrl: data.imageUrl, themeId: data.themeId, customImage: (data as any).customImage, backgroundGradient: (data as any).backgroundGradient }));
+              localStorage.setItem('birthdayCardDesignerDraft', JSON.stringify(data));
             } catch { }
 
             // Create theme data for preview updates
@@ -1181,6 +1185,7 @@ export function BirthdayCardsContent() {
               message: data.message,
               signature: data.signature || '',
               imageUrl: data.imageUrl || null,
+              hideCover: data.hideCover,
               customImage: (data as any).customImage || false,
               imagePosition: (data as any).imagePosition || { x: 0, y: 0 },
               imageScale: (data as any).imageScale || 1,
@@ -1226,61 +1231,23 @@ export function BirthdayCardsContent() {
               }
             };
 
-            // Check if user has made any customizations worth persisting
-            const hasTextCustomizations = data.title !== '' || data.signature !== '';
-            const hasBackgroundCustomization = (data as any).backgroundGradient && (data as any).backgroundGradient !== 'purple-haze';
-            const hasAnyCustomization = hasTextCustomizations || hasBackgroundCustomization || data.message !== (birthdaySettings?.customMessage || '');
-
-            // Save button should preserve current theme selection and only save theme-specific data
-            if (designerThemeId === 'custom') {
-              console.log('🎨 [Birthday Cards] Saving custom theme data');
-
-              // Update real-time preview immediately for instant visual feedback
-              setCustomThemePreview(themeData);
-
-              // Update both the custom theme data and keep the email template as custom
-              updateSettingsMutation.mutate({
-                ...birthdaySettings,
-                emailTemplate: 'custom',
-                customMessage: data.message,
-                customThemeData: JSON.stringify(updatedThemeData),
-              });
-            } else if (hasAnyCustomization) {
-              // For default themes with any customizations, save the theme-specific data
-              console.log('🎨 [Birthday Cards] Saving theme-specific customizations for', currentThemeId);
-              const currentTemplate = birthdaySettings?.emailTemplate || 'default';
-              updateSettingsMutation.mutate({
-                ...birthdaySettings,
-                emailTemplate: currentTemplate, // Preserve current theme selection
-                customMessage: data.message,
-                customThemeData: JSON.stringify(updatedThemeData), // Save theme-specific data
-              });
-            } else {
-              // For default themes with no customizations, just save the message
-              const currentTemplate = birthdaySettings?.emailTemplate || 'default';
-              updateSettingsMutation.mutate({
-                ...birthdaySettings,
-                emailTemplate: currentTemplate, // Preserve current theme selection
-                customMessage: data.message,
-              });
-            }
+            // Persist visual changes even when the text is unchanged.
+            if (designerThemeId === 'custom') setCustomThemePreview(themeData);
+            updateSettingsMutation.mutate({
+              ...birthdaySettings,
+              emailTemplate: designerThemeId === 'custom' ? 'custom' : birthdaySettings?.emailTemplate || 'default',
+              customMessage: data.message,
+              customThemeData: JSON.stringify(updatedThemeData),
+            });
           }}
           onMakeActive={(themeId, data) => {
-            // Handle making the card active - this will set it as the current email template
-            const isDefaultTheme = ['default', 'confetti', 'balloons'].includes(themeId || '');
-
-            // Check if user has uploaded custom image (makes it truly custom)
-            const hasCustomImage = (data as any).customImage === true;
-
-            // Check if user has made text customizations (title or signature)
-            const hasTextCustomizations = data.title !== '' || data.signature !== '';
-
             // Create theme data for preview updates
             const themeData: CustomThemeData = {
               title: data.title,
               message: data.message,
               signature: data.signature || '',
               imageUrl: data.imageUrl || null,
+              hideCover: data.hideCover,
               customImage: (data as any).customImage || false,
               imagePosition: (data as any).imagePosition || { x: 0, y: 0 },
               imageScale: (data as any).imageScale || 1,
@@ -1326,57 +1293,16 @@ export function BirthdayCardsContent() {
               }
             };
 
-            const hasBackgroundCustomization = (data as any).backgroundGradient && (data as any).backgroundGradient !== 'purple-haze';
-            const hasAnyCustomization = hasTextCustomizations || hasBackgroundCustomization || data.message !== (birthdaySettings?.customMessage || '');
-
-            if (themeId === 'custom') {
-              // Save as custom theme only if explicitly custom
-              console.log('🎨 [Birthday Cards] Making custom theme active');
-              setCustomThemePreview(themeData);
-
-              const payload = {
-                ...birthdaySettings,
-                enabled: birthdaySettings?.enabled || false,
-                emailTemplate: 'custom',
-                segmentFilter: birthdaySettings?.segmentFilter || 'all',
-                customMessage: data.message,
-                customThemeData: JSON.stringify(updatedThemeData),
-                senderName: birthdaySettings?.senderName || company?.name || 'Your Company',
-              };
-
-              console.log('🎨 [Birthday Cards] Custom theme payload:', payload);
-              updateSettingsMutation.mutate(payload);
-            } else if (isDefaultTheme && hasAnyCustomization) {
-              // For default themes with customizations, save theme-specific data but keep original theme template
-              console.log('🎨 [Birthday Cards] Making default theme with customizations active:', currentThemeId);
-              const payload = {
-                ...birthdaySettings,
-                enabled: birthdaySettings?.enabled || false,
-                emailTemplate: themeId || 'default', // Keep the default theme selection
-                segmentFilter: birthdaySettings?.segmentFilter || 'all',
-                customMessage: data.message,
-                customThemeData: JSON.stringify(updatedThemeData), // Save theme-specific data
-                senderName: birthdaySettings?.senderName || company?.name || 'Your Company',
-              };
-
-              console.log('🎨 [Birthday Cards] Default theme with customizations payload:', payload);
-              updateSettingsMutation.mutate(payload);
-            } else {
-              // For default themes with no customizations, just set the template
-              console.log('🎨 [Birthday Cards] Making default theme active');
-              const payload = {
-                ...birthdaySettings,
-                enabled: birthdaySettings?.enabled || false,
-                emailTemplate: themeId || 'default',
-                segmentFilter: birthdaySettings?.segmentFilter || 'all',
-                customMessage: data.message,
-                customThemeData: JSON.stringify(updatedThemeData), // Always save to preserve background gradient
-                senderName: birthdaySettings?.senderName || company?.name || 'Your Company',
-              };
-
-              console.log('🎨 [Birthday Cards] Default theme payload:', payload);
-              updateSettingsMutation.mutate(payload);
-            }
+            if (themeId === 'custom') setCustomThemePreview(themeData);
+            updateSettingsMutation.mutate({
+              ...birthdaySettings,
+              enabled: birthdaySettings?.enabled || false,
+              emailTemplate: currentThemeId,
+              segmentFilter: birthdaySettings?.segmentFilter || 'all',
+              customMessage: data.message,
+              customThemeData: JSON.stringify(updatedThemeData),
+              senderName: birthdaySettings?.senderName || company?.name || 'Your Company',
+            });
 
             // Close the designer after making active
             setDesignerOpen(false);

@@ -1,52 +1,14 @@
-import { FormElement, FormTheme, CustomColors, FormCategory } from '@/types/form-builder';
-import { ThemedFormRenderer } from '@/components/form-builder/themed-form-renderer';
+import { FormElement, FormTheme, FormCategory } from '@/types/form-builder';
 import { CustomThemedForm } from '@/components/form-builder/custom-themed-form';
-import { ColorCustomizer } from '@/components/form-builder/color-customizer';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Save, Code, Mail, Clock, User, Loader2 } from 'lucide-react';
+import { Code, Mail, Clock, User } from 'lucide-react';
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { lightenColor } from '@/utils/theme-color-utils';
 import { FormLanguage, getFormTranslations } from '@/utils/form-translations';
 
-// Extended type for preview elements that includes buttons and spacer
-type PreviewFormElement = FormElement | {
-  id: string;
-  type: 'submit-button' | 'reset-button' | 'spacer';
-  label: string;
-  name: string;
-  required: boolean;
-  styling?: {
-    width: 'full' | 'half' | 'third';
-    size: 'small' | 'medium' | 'large';
-  };
-};
-
-// Function to get theme-specific description styles
-const getDescriptionStyles = (themeId: string): string => {
-  switch (themeId) {
-    case 'minimal':
-      return 'text-gray-600 tracking-wide'; // left-aligned like header
-    case 'modern':
-      return 'text-gray-700 font-medium'; // matches header style  
-    case 'professional':
-      return 'text-gray-600'; // left-aligned like header
-    case 'playful':
-      return 'text-purple-600 text-center font-medium'; // centered like header
-    case 'elegant':
-      return 'text-gray-700 tracking-wide'; // matches elegant style
-    case 'neon':
-      return 'text-green-300 text-center tracking-wider font-medium drop-shadow-lg'; // centered like header
-    case 'nature':
-      return 'text-emerald-700 text-center tracking-wide'; // centered like header
-    case 'luxury':
-      return 'text-yellow-300 text-center tracking-widest font-serif font-light'; // centered like header
-    case 'retro':
-      return 'text-orange-700 text-center tracking-wider font-bold transform skew-x-3'; // centered like header
-    default:
-      return 'text-gray-600';
-  }
-};
+import { previewElements, type PreviewFormElement } from '../preview-elements';
+import { FormThemeHeading } from '../form-theme-heading';
 
 interface PreviewStepProps {
   formTitle: string;
@@ -65,10 +27,6 @@ interface PreviewStepProps {
     promotionId?: string;
   };
   formCategory?: FormCategory;
-  onSave: () => void;
-  onCustomizeColors: (colors: CustomColors) => void;
-  onResetColors: () => void;
-  isSaving?: boolean;
 }
 
 export function PreviewStep({ 
@@ -77,10 +35,6 @@ export function PreviewStep({
   selectedTheme, 
   formSettings = {},
   formCategory = 'intake',
-  onSave, 
-  onCustomizeColors,
-  onResetColors,
-  isSaving = false
 }: PreviewStepProps) {
   const [showJsonPreview, setShowJsonPreview] = useState(false);
   const [showEmailPreview, setShowEmailPreview] = useState(false);
@@ -100,7 +54,10 @@ export function PreviewStep({
           sampleData[element.name] = 'user@example.com';
           break;
         case 'number-input':
-          sampleData[element.name] = element.validation?.min || 42;
+          sampleData[element.name] =
+            element.numberVariant === 'phone' || element.numberVariant === 'country-phone'
+              ? '+14155552671'
+              : element.validation?.min || 42;
           break;
         case 'textarea':
           sampleData[element.name] = element.placeholder || 'Sample textarea content';
@@ -151,7 +108,11 @@ export function PreviewStep({
       if (element) {
         switch (element.type) {
           case 'number-input':
-            actualFormData[key] = value ? Number(value) : null;
+            if (element.numberVariant === 'phone' || element.numberVariant === 'country-phone') {
+              actualFormData[key] = value ? String(value) : null;
+            } else {
+              actualFormData[key] = value ? Number(value) : null;
+            }
             break;
           case 'checkbox':
             actualFormData[key] = value === 'on';
@@ -235,48 +196,7 @@ export function PreviewStep({
   const formLanguage = (formSettings.language || 'en') as FormLanguage;
   const formT = getFormTranslations(formLanguage);
 
-  // Create enhanced elements list with automatic buttons
-  const baseTimestamp = Date.now();
-  const elementsWithButtons: PreviewFormElement[] = [
-    ...elements,
-    // Add spacer before buttons
-    {
-      id: `auto-spacer-${baseTimestamp}-0`,
-      type: 'spacer',
-      label: '',
-      name: 'spacer',
-      required: false,
-      styling: {
-        width: 'full',
-        size: 'medium',
-      }
-    },
-    // Always add submit button
-    {
-      id: `auto-submit-${baseTimestamp}-1`,
-      type: 'submit-button',
-      label: formT.submit,
-      name: 'submit',
-      required: false,
-      styling: {
-        width: 'full',
-        size: 'medium',
-      }
-    },
-    // Always add reset button
-    {
-      id: `auto-reset-${baseTimestamp}-2`,
-      type: 'reset-button', 
-      label: formT.reset,
-      name: 'reset',
-      required: false,
-      styling: {
-        width: 'full',
-        size: 'medium',
-      }
-    }
-  ];
-
+  const elementsWithButtons = previewElements(elements, selectedTheme.id, formT);
   const themeStyles = selectedTheme.styles;
 
   // Track form changes in real-time
@@ -471,42 +391,9 @@ export function PreviewStep({
 
   return (
     <div className="flex flex-col">
-      {/* Header */}
-      <div className="bg-white/90 dark:bg-neutral-900/90 backdrop-blur-sm border-b border-stone-200/60 dark:border-neutral-800/60 px-6 py-4">
-        <div className="max-w-5xl mx-auto flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-semibold text-stone-800 dark:text-stone-200 mb-0.5 tracking-tight">Preview & Save</h2>
-            <p className="text-sm text-stone-400 dark:text-neutral-500">Review your form and save it when ready</p>
-          </div>
-          <div className="flex items-center space-x-3">
-            {selectedTheme && (
-              <div className="mr-1">
-                <ColorCustomizer
-                  theme={selectedTheme}
-                  onColorsChange={onCustomizeColors}
-                  onResetColors={onResetColors}
-                />
-              </div>
-            )}
-            <Button
-              onClick={onSave}
-              disabled={isSaving}
-              className="flex items-center space-x-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 disabled:opacity-50 text-white rounded-lg px-5 shadow-sm shadow-amber-500/20"
-            >
-              {isSaving ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Save className="w-4 h-4" />
-              )}
-              <span>{isSaving ? 'Saving...' : 'Save Form'}</span>
-            </Button>
-          </div>
-        </div>
-      </div>
-
       {/* Preview */}
       <div 
-        className={`p-6 ${!selectedTheme.customColors ? themeStyles.background : ''}`}
+        className={`rounded-[26px] p-3 sm:p-6 ${!selectedTheme.customColors ? themeStyles.background : ''}`}
         style={selectedTheme.customColors ? pageStyle : {}}
       >
         <div 
@@ -524,16 +411,9 @@ export function PreviewStep({
           } : {}}
         >
           {formSettings.showFormTitle !== false && (
-            <>
-              <h1 className={themeStyles.header}>{formTitle}</h1>
-              {formSettings.description && (
-                <p className={`mb-6 -mt-4 leading-relaxed ${getDescriptionStyles(selectedTheme.id)}`}>
-                  {formSettings.description}
-                </p>
-              )}
-            </>
+            <FormThemeHeading theme={selectedTheme} title={formTitle} description={formSettings.description} />
           )}
-          
+
           <ThemedProgressBar />
           
           <form className="space-y-4" onSubmit={handleFormSubmit}>
@@ -604,7 +484,7 @@ export function PreviewStep({
             )}
             
             {formCategory === 'email-signup' && (
-              <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-lg">
+              <div className="tf-consent mt-4 p-4 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-lg">
                 <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
                   {formT.disclaimer}
                 </p>
@@ -622,20 +502,6 @@ export function PreviewStep({
           </form>
         </div>
       </div>
-
-      {/* Theme info */}
-      {selectedTheme && (
-        <div className="bg-white/90 dark:bg-neutral-900/90 border-t border-stone-200/60 dark:border-neutral-800/60 px-6 py-3">
-          <div className="max-w-5xl mx-auto flex items-center justify-between">
-            <div className="flex items-center space-x-2.5">
-              <div className={`w-3 h-3 rounded ${selectedTheme.preview}`}></div>
-              <span className="text-xs text-stone-500 dark:text-neutral-400">
-                Using <strong className="text-stone-700 dark:text-stone-300">{selectedTheme.name}</strong> theme
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Email Preview Modal */}
       <Dialog open={showEmailPreview} onOpenChange={setShowEmailPreview}>

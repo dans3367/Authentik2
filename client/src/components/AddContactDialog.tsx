@@ -9,6 +9,7 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { useAppSelector } from "@/store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -288,12 +289,23 @@ export function AddContactDialog({ open, onOpenChange }: AddContactDialogProps) 
             {t(`emailContacts.newContact.form.${name}Label`)}{name === "email" && " *"}
           </FormLabel>
           <FormControl>
-            <Input
-              {...field}
-              inputMode={name === "email" ? "email" : name === "phoneNumber" ? "tel" : undefined}
-              autoComplete={autoComplete}
-              placeholder={t(`emailContacts.newContact.form.${name}Placeholder`)}
-            />
+            {name === "phoneNumber" ? (
+              <PhoneInput
+                name={field.name}
+                ref={field.ref}
+                value={field.value ?? ""}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                autoComplete={autoComplete}
+              />
+            ) : (
+              <Input
+                {...field}
+                inputMode={name === "email" ? "email" : undefined}
+                autoComplete={autoComplete}
+                placeholder={t(`emailContacts.newContact.form.${name}Placeholder`)}
+              />
+            )}
           </FormControl>
           <FormMessage />
         </FormItem>
@@ -489,12 +501,20 @@ export function AddContactDialog({ open, onOpenChange }: AddContactDialogProps) 
                             onChange={(e) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: e.target.value }))}
                           />
                         )}
-                        {cf.fieldType === 'number' && (mask === 'phone_with_area' || mask === 'phone_no_area') && (
+                        {cf.fieldType === 'number' && mask === 'phone_with_area' && (
+                          <PhoneInput
+                            placeholder={cf.placeholder || undefined}
+                            value={customFieldValues[cf.id] || ''}
+                            onChange={(value) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: value }))}
+                          />
+                        )}
+                        {cf.fieldType === 'number' && mask === 'phone_no_area' && (
                           <Input
                             type="tel"
-                            placeholder={cf.placeholder || (mask === 'phone_with_area' ? '(555) 123-4567' : '123-4567')}
+                            inputMode="tel"
+                            placeholder={cf.placeholder || '123-4567'}
                             value={customFieldValues[cf.id] || ''}
-                            onChange={(e) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: e.target.value }))}
+                            onChange={(e) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: e.target.value.replace(/[^\d\s-]/g, '') }))}
                           />
                         )}
                         {cf.fieldType === 'number' && mask !== 'phone_with_area' && mask !== 'phone_no_area' && (

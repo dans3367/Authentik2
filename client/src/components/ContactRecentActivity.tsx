@@ -4,19 +4,9 @@ import { format, addDays } from "date-fns";
 import { CalendarDays, RefreshCw, X, Zap } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
-import CustomCalendar from "@/components/CustomCalendar";
+import CustomCalendar, { type EmailActivityType as ApiActivityType } from "@/components/CustomCalendar";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import ActivityIcon from "@assets/28_new.svg";
-
-type ApiActivityType =
-  | "sent"
-  | "delivered"
-  | "opened"
-  | "clicked"
-  | "bounced"
-  | "complained"
-  | "unsubscribed"
-  | "preference_updated";
 
 interface ApiActivity {
   id: string;
@@ -82,6 +72,7 @@ function formatActivityDateTime(iso: string): string {
 
 function activityTypeLabel(type: ApiActivityType): string {
   switch (type) {
+    case "queued": return "Queued";
     case "sent": return "Sent";
     case "delivered": return "Delivered";
     case "opened": return "Opened";
@@ -107,6 +98,7 @@ function activityTypePillClass(type: ApiActivityType): string {
       return "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400";
     case "complained":
       return "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400";
+    case "queued":
     case "unsubscribed":
       return "bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-300";
     case "preference_updated":
@@ -129,6 +121,8 @@ function buildTitle(a: ApiActivity): string {
       return target ? `Clicked link in "${target}"` : "Clicked link";
     case "delivered":
       return "Email delivered";
+    case "queued":
+      return "Email queued";
     case "sent":
       return "Email sent";
     case "bounced":

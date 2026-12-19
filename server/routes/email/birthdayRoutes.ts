@@ -1,3 +1,4 @@
+import { cardEmailText } from '@shared/cardEmail';
 import { Router } from 'express';
 import { db } from '../../db';
 import { sql, eq, and } from 'drizzle-orm';
@@ -719,8 +720,9 @@ birthdayRoutes.post("/birthday-invitation/:contactId", authenticateToken, requir
         await db.insert(emailActivity).values({
           contactId: contact.id,
           tenantId: req.user.tenantId,
-          activityType: 'sent',
+          activityType: 'queued',
           activityData: JSON.stringify({
+            runId: result.runId,
             recipientName: `${contact.firstName || ''} ${contact.lastName || ''}`.trim() || null,
             senderEmail: 'admin@zendwise.com',
             source: 'manual_birthday_invitation',
@@ -1170,11 +1172,14 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
           console.log(`✅ [SPLIT FLOW] Sending birthday and promo as SEPARATE emails to ${contact.email}`);
 
           // Send birthday card WITHOUT promotion
-          const htmlBirthday = renderBirthdayTemplate(settings.emailTemplate as any, {
+          const htmlBirthday = renderBirthdayTemplate(settings.emailTemplate || "default", {
             recipientName,
             message: settings.customMessage || 'Wishing you a wonderful birthday!',
             brandName: companyName,
-            customThemeData: settings.customThemeData ? JSON.parse(settings.customThemeData) : null,
+            email: contact.email,
+            phone: company?.phone ?? undefined,
+            address: company?.address ?? undefined,
+            customThemeData: settings.customThemeData,
             senderName: resolvedSenderName,
             // NO promotion fields - these are intentionally omitted
             unsubscribeToken,
@@ -1190,7 +1195,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
             `🎉 Happy Birthday ${recipientName}!`,
             htmlBirthday,
             {
-              text: htmlBirthday.replace(/<[^>]*>/g, ''),
+              text: cardEmailText(htmlBirthday),
               from: 'admin@zendwise.com',
               headers: bdayUnsubUrl ? {
                 'List-Unsubscribe': `<${bdayUnsubUrl}>`,
@@ -1247,7 +1252,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
             await db.insert(emailContent).values({
               emailSendId: emailSendId,
               htmlContent: htmlBirthday,
-              textContent: htmlBirthday.replace(/<[^>]*>/g, ''),
+              textContent: cardEmailText(htmlBirthday),
               metadata: JSON.stringify({
                 split: true,
                 manual: true,
@@ -1330,11 +1335,14 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
         // --- END SPLIT EMAIL LOGIC ---
 
         // Render birthday template
-        const htmlContent = renderBirthdayTemplate(settings.emailTemplate as any, {
+        const htmlContent = renderBirthdayTemplate(settings.emailTemplate || "default", {
           recipientName,
           message: settings.customMessage || 'Wishing you a wonderful birthday!',
           brandName: companyName,
-          customThemeData: settings.customThemeData ? JSON.parse(settings.customThemeData) : null,
+          email: contact.email,
+          phone: company?.phone ?? undefined,
+          address: company?.address ?? undefined,
+          customThemeData: settings.customThemeData,
           senderName: resolvedSenderName,
           promotionContent: settings.promotion?.content,
           promotionTitle: settings.promotion?.title,
@@ -1353,7 +1361,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
           `🎉 Happy Birthday ${recipientName}!`,
           htmlContent,
           {
-            text: htmlContent.replace(/<[^>]*>/g, ''),
+            text: cardEmailText(htmlContent),
             from: 'admin@zendwise.com',
             headers: combinedUnsubUrl ? {
               'List-Unsubscribe': `<${combinedUnsubUrl}>`,
@@ -1411,7 +1419,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
             await db.insert(emailContent).values({
               emailSendId: emailSendId,
               htmlContent: htmlContent,
-              textContent: htmlContent.replace(/<[^>]*>/g, ''),
+              textContent: cardEmailText(htmlContent),
               metadata: JSON.stringify({
                 split: false,
                 manual: true,
@@ -1472,7 +1480,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
             await db.insert(emailContent).values({
               emailSendId: emailSendId,
               htmlContent: htmlContent,
-              textContent: htmlContent.replace(/<[^>]*>/g, ''),
+              textContent: cardEmailText(htmlContent),
               metadata: JSON.stringify({
                 split: false,
                 manual: true,

@@ -2,23 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import RichTextEditor from "@/components/LazyRichTextEditor";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { MoreVertical, Edit, Trash2, ImagePlus, ImageOff, Search, ZoomIn, ZoomOut, Move, RotateCcw, RefreshCw, ChevronLeft, ChevronRight, X, AlertTriangle, Palette, Gift, CalendarIcon, Loader2 } from "lucide-react";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useCardDesignerDraft } from "@/hooks/useCardDesignerDraft";
+import { CardDesignerWorkspace } from "./CardDesignerWorkspace";
+import { ChevronRight, Search, X } from "lucide-react";
 import { uploadCardImage, validateCardImageFile } from "@/lib/cardImageUpload";
-import { PromotionSelector } from "@/components/PromotionSelector";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { format } from "date-fns";
-import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
 
 type DesignerData = {
@@ -126,22 +115,22 @@ export function ECardDesignerDialog({ open, onOpenChange, initialThemeId, initia
   }, [initialThemeId, title, t]);
   const [sendDate, setSendDate] = useState(initialData?.sendDate ?? "");
   const [occasionType, setOccasionType] = useState(initialData?.occasionType ?? "");
-  const [calendarOpen, setCalendarOpen] = useState(false);
   const [unsplashOpen, setUnsplashOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<"design" | "promotions">("design");
   const [searchQuery, setSearchQuery] = useState("");
   const [unsplashImages, setUnsplashImages] = useState<Array<{ id: string; urls: { small: string; regular: string }; alt_description: string }>>([]);
   const [loading, setLoading] = useState(false);
 
   // Change tracking and confirmation dialog state
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [initialValues, setInitialValues] = useState<{
     title: string;
     description: string;
     message: string;
     imageUrl: string | null;
     signature: string;
+    cardName: string;
+    sendDate: string;
+    occasionType: string;
     customImage: boolean;
     imagePosition: { x: number; y: number };
     imageScale: number;
@@ -161,10 +150,6 @@ export function ECardDesignerDialog({ open, onOpenChange, initialThemeId, initia
     initialData?.imagePosition ?? { x: 0, y: 0 }
   );
   const [imageScale, setImageScale] = useState(initialData?.imageScale ?? 1);
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragStart, setDragStart] = useState<{ x: number; y: number; startX: number; startY: number } | null>(null);
-  const [showImageControls, setShowImageControls] = useState(false);
-  const imageContainerRef = useRef<HTMLDivElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
 
   // Track whether we've initialized for the current open session and which themeId was used
@@ -270,9 +255,12 @@ export function ECardDesignerDialog({ open, onOpenChange, initialThemeId, initia
         (!isCustomTheme && initialThemeId) ?
           (initialData?.imageUrl || themeMetadataById[initialThemeId]?.image || null) : null;
 
-    const finalCustomImage: boolean = Boolean(hasCustomImageData) || (Boolean(isCustomTheme) && Boolean(initialData?.imageUrl));
+    const finalCustomImage: boolean = Boolean(hasCustomImageData || isCustomTheme);
 
     setInitialValues({
+      cardName: initialData?.cardName ?? "",
+      sendDate: initialData?.sendDate ?? "",
+      occasionType: initialData?.occasionType ?? "",
       title: initialData?.title ?? "",
       description: initialData?.description ?? "",
       message: initialData?.message ?? "",
@@ -379,26 +367,6 @@ export function ECardDesignerDialog({ open, onOpenChange, initialThemeId, initia
     }
   }, [initialThemeId, open, initialData?.customImage, initialData?.imageUrl]);
 
-  // Persist draft locally so switching themes won't lose text
-  useEffect(() => {
-    if (!open) return;
-    const draft: DesignerData = {
-      title,
-      description,
-      message,
-      imageUrl: imageUrl ?? undefined,
-      signature,
-      themeId: initialThemeId,
-      customImage,
-      imagePosition,
-      imageScale,
-    };
-    try {
-      const key = `eCardDesignerDraft:${initialThemeId || 'default'}`;
-      localStorage.setItem(key, JSON.stringify(draft));
-    } catch { }
-  }, [open, title, description, message, imageUrl, signature, initialThemeId, customImage, imagePosition, imageScale]);
-
   // Call preview change callback for real-time updates
   useEffect(() => {
     if (!open || !onPreviewChange) return;
@@ -445,6 +413,9 @@ export function ECardDesignerDialog({ open, onOpenChange, initialThemeId, initia
     if (!open || !initialValues) return;
 
     const hasChanges =
+      cardName !== initialValues.cardName ||
+      sendDate !== initialValues.sendDate ||
+      occasionType !== initialValues.occasionType ||
       title !== initialValues.title ||
       description !== initialValues.description ||
       message !== initialValues.message ||
@@ -456,7 +427,7 @@ export function ECardDesignerDialog({ open, onOpenChange, initialThemeId, initia
       imageScale !== initialValues.imageScale;
 
     setHasUnsavedChanges(hasChanges);
-  }, [open, initialValues, title, message, imageUrl, signature, customImage, imagePosition, imageScale]);
+  }, [open, initialValues, cardName, sendDate, occasionType, title, description, message, imageUrl, signature, customImage, imagePosition, imageScale]);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -523,9 +494,10 @@ export function ECardDesignerDialog({ open, onOpenChange, initialThemeId, initia
       if (result.success && result.url) {
         console.log('📸 [Card Designer] Upload successful:', result.url);
         setImageUrl(result.url);
+        setImagePosition({ x: 0, y: 0 });
+        setImageScale(1);
         setCustomImage(true); // Mark as custom when user uploads new image
         setImageError(false);
-        setShowImageControls(false);
 
         // Note: When user uploads a new image, the save function will automatically
         // switch to custom theme since customImage is now true
@@ -559,10 +531,8 @@ export function ECardDesignerDialog({ open, onOpenChange, initialThemeId, initia
     setImageUrl(null);
     setCustomImage(false);
     setImageError(false); // Clear any error state
-    // Reset position and scale when image is removed - TEMPORARILY DISABLED
-    // setImagePosition({ x: 0, y: 0 });
-    // setImageScale(1);
-    setShowImageControls(false);
+    setImagePosition({ x: 0, y: 0 });
+    setImageScale(1);
 
     console.log('✅ [Card Designer] Image removal complete');
   };
@@ -575,22 +545,6 @@ export function ECardDesignerDialog({ open, onOpenChange, initialThemeId, initia
       }
     };
   }, [imageUrl]);
-
-  // Handle clicks outside image to hide controls
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (imageContainerRef.current && !imageContainerRef.current.contains(event.target as Node)) {
-        setShowImageControls(false);
-      }
-    };
-
-    if (showImageControls) {
-      document.addEventListener('mousedown', handleClickOutside);
-      return () => {
-        document.removeEventListener('mousedown', handleClickOutside);
-      };
-    }
-  }, [showImageControls]);
 
   // Search Unsplash images with pagination support
   const searchUnsplash = async (query: string, page: number = 1, append: boolean = false) => {
@@ -761,10 +715,8 @@ export function ECardDesignerDialog({ open, onOpenChange, initialThemeId, initia
     setImageError(false); // Reset any previous error state
     setUnsplashOpen(false);
     // Don't clear search state - keep it persistent
-    // Reset position and scale when new image is selected - TEMPORARILY DISABLED
-    // setImagePosition({ x: 0, y: 0 });
-    // setImageScale(1);
-    setShowImageControls(false);
+    setImagePosition({ x: 0, y: 0 });
+    setImageScale(1);
 
     console.log('✅ [Card Designer] Image selection complete, customImage set to true');
   };
@@ -797,66 +749,6 @@ export function ECardDesignerDialog({ open, onOpenChange, initialThemeId, initia
     }
   };
 
-  // Image manipulation functions - TEMPORARILY DISABLED
-  const handleZoomIn = () => {
-    // setImageScale(prev => Math.min(prev + 0.1, 2)); // Reduced max zoom to prevent excessive blurriness
-  };
-
-  const handleZoomOut = () => {
-    // setImageScale(prev => Math.max(prev - 0.1, 0.8)); // Reduced min zoom to maintain quality
-  };
-
-  const handleResetPosition = () => {
-    // setImagePosition({ x: 0, y: 0 });
-    // setImageScale(1);
-  };
-
-  // TEMPORARILY DISABLED - Image manipulation handlers
-  const handleImageClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    // setShowImageControls(true);
-  };
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    // TEMPORARILY DISABLED - Drag functionality
-    // setShowImageControls(true);
-    // setIsDragging(true);
-    // setDragStart({
-    //   x: e.clientX,
-    //   y: e.clientY,
-    //   startX: imagePosition.x,
-    //   startY: imagePosition.y,
-    // });
-  };
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    // TEMPORARILY DISABLED - Drag functionality
-    // if (!isDragging || !dragStart) return;
-    // 
-    // const deltaX = e.clientX - dragStart.x;
-    // const deltaY = e.clientY - dragStart.y;
-    // 
-    // setImagePosition({
-    //   x: dragStart.startX + deltaX,
-    //   y: dragStart.startY + deltaY,
-    // });
-  };
-
-  const handleMouseUp = () => {
-    // TEMPORARILY DISABLED - Drag functionality
-    // setIsDragging(false);
-    // setDragStart(null);
-  };
-
-  const handleWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
-    // TEMPORARILY DISABLED - Zoom functionality
-    // const delta = e.deltaY > 0 ? -0.05 : 0.05; // Smaller increments for smoother control
-    // setImageScale(prev => Math.max(0.8, Math.min(2, prev + delta))); // Limited range for better quality
-  };
-
   // Reset functionality
   const handleReset = () => {
     const isCustomTheme = isCustomCardMode || customImage;
@@ -876,20 +768,7 @@ export function ECardDesignerDialog({ open, onOpenChange, initialThemeId, initia
       if (isCustomTheme) {
         console.log('🔄 [Card Designer] Resetting custom theme');
 
-        // Remove image and reset image controls
-        if (imageUrl && imageUrl.startsWith('blob:')) {
-          URL.revokeObjectURL(imageUrl);
-        }
-        setImageUrl(null);
-        setCustomImage(false);
-        // Reset image position and scale - TEMPORARILY DISABLED
-        // setImagePosition({ x: 0, y: 0 });
-        // setImageScale(1);
-        setShowImageControls(false);
-
-        // Clear any error states
-        setImageError(false);
-
+        handleRemoveImage();
         console.log('✅ [Card Designer] Custom theme reset complete');
       }
 
@@ -900,956 +779,228 @@ export function ECardDesignerDialog({ open, onOpenChange, initialThemeId, initia
     }
   };
 
+  const cardData: DesignerData = {
+    title,
+    description,
+    message,
+    imageUrl,
+    signature,
+    themeId: initialThemeId,
+    customImage,
+    imagePosition,
+    imageScale,
+    cardName,
+    sendDate,
+    occasionType
+  };
+
+  const restoreDraft = useCardDesignerDraft(
+    open,
+    `eCardDesignerDraft:${initialThemeId || 'default'}`,
+    open ? JSON.stringify(cardData) : ""
+  );
+
   const handleSave = () => {
-    // Validate required fields for custom cards (both custom- prefixed and UUID-based from API)
-    if (isCustomCardMode) {
-      if (!cardName.trim()) {
-        alert(t('ecards.designer.cardNameRequired'));
-        return;
-      }
-      if (!sendDate) {
-        alert(t('ecards.designer.sendDateRequired'));
-        return;
-      }
-      if (!occasionType.trim()) {
-        alert(t('ecards.designer.occasionTypeRequired'));
-        return;
-      }
-    }
-
-    onSave?.({
-      title,
-      description,
-      message,
-      imageUrl,
-      signature,
-      themeId: initialThemeId,
-      customImage,
-      imagePosition,
-      imageScale,
-      cardName,
-      sendDate,
-      occasionType
-    } as DesignerData);
+    onSave?.(cardData);
     setHasUnsavedChanges(false); // Reset change tracking after save
-    onOpenChange(false);
-  };
-
-  const handleClose = () => {
-    if (hasUnsavedChanges) {
-      setShowConfirmDialog(true);
-    } else {
-      onOpenChange(false);
-    }
-  };
-
-  const handleConfirmDiscard = () => {
-    setShowConfirmDialog(false);
-    setHasUnsavedChanges(false);
     onOpenChange(false);
   };
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent
-          className="gc-dialog max-w-[95vw] sm:max-w-[760px] max-h-[95vh] overflow-y-auto p-3 sm:p-6"
-          dir="ltr"
-          style={{ direction: 'ltr' }}
-        >
-          <DialogHeader className="space-y-2">
-            <DialogTitle className="text-lg sm:text-xl">{t('ecards.designer.title')}</DialogTitle>
-            <DialogDescription className="text-sm sm:text-base">{t('ecards.designer.description')}</DialogDescription>
+      <CardDesignerWorkspace
+        key={initialThemeId}
+        schedule={isCustomCardMode ? {
+          cardName, sendDate, occasionType,
+          onName: setCardName, onDate: setSendDate, onOccasion: setOccasionType,
+        } : undefined}
+        title={title}
+        titleRef={titleInputRef}
+        onTitle={setTitle}
+        description={hideTabs && !hideDescription ? description : undefined}
+        onDescription={setDescription}
+        editor={{
+          value: typeof message === "string" ? message : "",
+          onChange: setMessage,
+          customerInfo, businessName, occasionType,
+          defaultTitle: aiDefaultTitle,
+        }}
+        emojiCount={emojiCount}
+        signature={signature}
+        senderName={senderName}
+        image={{
+          url: imageUrl, position: imagePosition, scale: imageScale,
+          uploading, error: imageError, onError: setImageError,
+          onUpload: handlePickImage, onBrowse: () => setUnsplashOpen(true), onRemove: handleRemoveImage,
+        }}
+        promotions={hideTabs || hidePromotionsTab ? undefined : {
+          selected: selectedPromotions, onChange: onPromotionsChange,
+        }}
+        activation={onToggleCustomCardActive ? {
+          active: customCardActive !== false, onToggle: onToggleCustomCardActive, loading: customCardToggleLoading,
+        } : holidayId && onToggleHoliday && !isCustomCardMode ? {
+          active: !isHolidayDisabled, onToggle: () => onToggleHoliday(holidayId), holiday: true,
+        } : undefined}
+        isCurrentlyActive={isCurrentlyActive}
+        onMakeActive={onMakeActive && (() => {
+          const themeId = customImage ? "custom" : initialThemeId || "default";
+          onMakeActive(themeId, { ...cardData, themeId });
+        })}
+        resetIncludesImage={isCustomCardMode || customImage}
+        onReset={handleReset}
+        open={open}
+        hasUnsavedChanges={hasUnsavedChanges}
+        onClose={() => {
+          if (hasUnsavedChanges && initialValues) {
+            restoreDraft();
+            onPreviewChange?.({ ...initialValues, themeId: initialThemeId });
+          }
+          onOpenChange(false);
+        }}
+        onSave={handleSave}
+      />
+      <input ref={fileInputRef} type="file" accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
+        onChange={handleFileChange} hidden />
+
+      {/* Unsplash Image Picker Modal */}
+      <Dialog open={unsplashOpen} onOpenChange={setUnsplashOpen}>
+        <DialogContent className="max-w-[95vw] sm:max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-lg sm:text-xl">{t('ecards.designer.unsplashTitle')}</DialogTitle>
+            <DialogDescription className="text-sm sm:text-base">{t('ecards.designer.unsplashDescription')}</DialogDescription>
           </DialogHeader>
 
-          {/* Card Name, Send Date, and Occasion Type - Only for custom cards */}
-          {isCustomCardMode && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
-              <div className="space-y-2">
-                <label htmlFor="cardName" className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  {t('ecards.designer.cardName')} <span className="text-red-500">*</span>
-                </label>
+          <div className="space-y-3 sm:space-y-4">
+            <div className="flex flex-col sm:flex-row gap-2">
+              <div className="relative">
                 <Input
-                  id="cardName"
-                  value={cardName}
-                  onChange={(e) => setCardName(e.target.value)}
-                  placeholder={t('ecards.designer.cardNamePlaceholder')}
-                  className="w-full"
+                  placeholder={t('ecards.designer.searchForImages')}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && startNewSearch(searchQuery)}
+                  className="flex-1 text-sm sm:text-base pr-8"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
                 />
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="sendDate" className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  {t('ecards.designer.sendDate')} <span className="text-red-500">*</span>
-                </label>
-                <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className={cn(
-                        "w-full justify-start text-left font-normal",
-                        !sendDate && "text-muted-foreground"
-                      )}
-                    >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {sendDate ? format(new Date(sendDate + 'T00:00:00'), "MMMM d") : <span>{t('ecards.designer.pickADate')}</span>}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0 z-[20001]" align="start">
-                    <Calendar
-                      selected={sendDate ? new Date(sendDate + 'T00:00:00') : undefined}
-                      onSelect={(date) => {
-                        if (date) {
-                          const year = date.getFullYear();
-                          const month = String(date.getMonth() + 1).padStart(2, '0');
-                          const day = String(date.getDate()).padStart(2, '0');
-                          setSendDate(`${year}-${month}-${day}`);
-                          setCalendarOpen(false);
-                        }
-                      }}
-                      disabled={{ before: new Date(new Date().setHours(0, 0, 0, 0)) }}
-                      fromYear={new Date().getFullYear()}
-                      toYear={new Date().getFullYear() + 10}
-                      hideYear={true}
-                    />
-                  </PopoverContent>
-                </Popover>
-                <p className="text-xs text-gray-500 dark:text-gray-400">{t('ecards.designer.sendDateHint')}</p>
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="occasionType" className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  {t('ecards.designer.occasionType')} <span className="text-red-500">*</span>
-                </label>
-                <Input
-                  id="occasionType"
-                  value={occasionType}
-                  onChange={(e) => setOccasionType(e.target.value)}
-                  placeholder={t('ecards.designer.occasionTypePlaceholder')}
-                  className="w-full"
-                  list="occasion-suggestions"
-                />
-                <datalist id="occasion-suggestions">
-                  <option value="Mother's Day" />
-                  <option value="Father's Day" />
-                  <option value="Christmas" />
-                  <option value="Valentine's Day" />
-                  <option value="Easter" />
-                  <option value="New Year" />
-                  <option value="St. Patrick's Day" />
-                  <option value="Independence Day" />
-                  <option value="Thanksgiving" />
-                  <option value="Halloween" />
-                </datalist>
-                <p className="text-xs text-gray-500 dark:text-gray-400">{t('ecards.designer.occasionTypeHint')}</p>
-              </div>
-            </div>
-          )}
-
-          {/* Tabs for Design and Promotions - or just design content if hideTabs is true */}
-          {hideTabs ? (
-            <div className="w-full mt-4">
-              {/* Designer Canvas - responsive width with forced LTR */}
-              <div className="mx-auto w-full max-w-[600px] rounded-2xl overflow-hidden border bg-white dark:bg-card" dir="ltr" style={{ direction: 'ltr' }}>
-                {/* Image header */}
-                <div
-                  ref={imageContainerRef}
-                  className={`relative bg-gray-100 overflow-hidden transition-all duration-200 ${showImageControls && imageUrl && !imageError
-                    ? 'ring-2 ring-blue-400 ring-opacity-50'
-                    : ''
-                    }`}
-                  // TEMPORARILY DISABLED - Image manipulation event handlers
-                  // onClick={imageUrl && !imageError ? handleImageClick : undefined}
-                  // onMouseDown={imageUrl && !imageError ? handleMouseDown : undefined}
-                  // onMouseMove={isDragging ? handleMouseMove : undefined}
-                  // onMouseUp={handleMouseUp}
-                  // onMouseLeave={handleMouseUp}
-                  // onWheel={imageUrl && !imageError ? handleWheel : undefined}
-                  style={{
-                    // cursor: isDragging ? 'grabbing' : (imageUrl && !imageError ? 'grab' : 'default'),
-                    cursor: 'default',
-                    height: 'clamp(200px, 40vw, 300px)',
-                    willChange: isDragging ? 'transform' : 'auto'
-                  }}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className={`absolute right-1 top-1/2 transform -translate-y-1/2 h-6 w-6 text-gray-400 hover:text-gray-600 ${searchQuery ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+                  onClick={clearSearch}
                 >
-                  {(() => {
-                    console.log('🔍 [Card Designer] Render state:', {
-                      uploading,
-                      imageUrl,
-                      imageError,
-                      customImage,
-                      hasImageUrl: !!imageUrl,
-                      condition: imageUrl && !imageError ? 'SHOW IMAGE' : imageUrl && imageError ? 'SHOW ERROR' : 'SHOW ADD IMAGE'
-                    });
-                    return null;
-                  })()}
-                  {uploading ? (
-                    <div className="w-full h-full flex items-center justify-center text-blue-500 bg-blue-50">
-                      <div className="text-center">
-                        <div className="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-blue-500 mx-auto mb-2"></div>
-                        <div className="text-xs sm:text-sm">{t('ecards.designer.uploading')}</div>
-                      </div>
-                    </div>
-                  ) : imageUrl && !imageError ? (
-                    <img
-                      key={`card-image-${imageUrl}-${customImage}`} // Force re-render on image change
-                      src={imageUrl}
-                      alt="Card header"
-                      className="w-full h-full object-cover select-none"
-                      onLoadStart={() => {
-                        console.log('🔄 [Card Designer] Image loading started:', imageUrl);
-                      }}
-                      style={{
-                        transform: `translate(${imagePosition.x}px, ${imagePosition.y}px) scale(${imageScale})`,
-                        transformOrigin: 'center center',
-                        transition: isDragging ? 'none' : 'transform 0.1s ease-out',
-                        imageRendering: 'crisp-edges',
-                        backfaceVisibility: 'hidden',
-                        WebkitBackfaceVisibility: 'hidden',
-                        WebkitTransform: `translate(${imagePosition.x}px, ${imagePosition.y}px) scale(${imageScale})`,
-                        MozTransform: `translate(${imagePosition.x}px, ${imagePosition.y}px) scale(${imageScale})`,
-                        msTransform: `translate(${imagePosition.x}px, ${imagePosition.y}px) scale(${imageScale})`,
-                        filter: 'none',
-                        WebkitFilter: 'none'
-                      }}
-                      onLoad={() => {
-                        console.log('📸 [Card Designer] Image loaded successfully:', imageUrl);
-                        setImageError(false);
-                      }}
-                      onError={(e) => {
-                        console.error('❌ [Card Designer] Image failed to load:', imageUrl);
-                        console.error('Error event:', e);
-                        setImageError(true);
-                      }}
-                      onDragStart={(e) => e.preventDefault()}
-                    />
-                  ) : imageUrl && imageError ? (
-                    <div className="w-full h-full flex items-center justify-center text-red-400 bg-red-50">
-                      <div className="text-center px-4">
-                        <ImageOff className="w-6 h-6 sm:w-8 sm:h-8 mx-auto mb-2" />
-                        <div className="text-xs sm:text-sm">{t('ecards.designer.imageLoadFailed')}</div>
-                        <Button variant="outline" size="sm" className="mt-2 text-xs" onClick={() => setImageError(false)}>
-                          {t('ecards.designer.retry')}
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-gray-400">
-                      <div className="flex items-center gap-2 text-xs sm:text-sm">
-                        <ImagePlus className="w-3 h-3 sm:w-4 sm:h-4" />
-                        {t('ecards.designer.addImage')}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Image Overlay Controls - only show when focused */}
-                  {/* TEMPORARILY DISABLED - Image zoom and position controls
-            {imageUrl && !imageError && !uploading && showImageControls && (
-              <div className="absolute top-2 right-2 sm:top-3 sm:right-3 flex flex-col gap-1 sm:gap-2 animate-in fade-in-0 duration-200">
-                <div className="bg-black/70 backdrop-blur-sm rounded-lg p-1.5 sm:p-2 flex flex-col gap-0.5 sm:gap-1 shadow-lg">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 sm:h-8 sm:w-8 text-white hover:bg-white/20 hover:text-white"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleZoomIn();
-                    }}
-                    title="Zoom In"
-                  >
-                    <ZoomIn className="w-3 h-3 sm:w-4 sm:h-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 sm:h-8 sm:w-8 text-white hover:bg-white/20 hover:text-white"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleZoomOut();
-                    }}
-                    title="Zoom Out"
-                  >
-                    <ZoomOut className="w-3 h-3 sm:w-4 sm:h-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 sm:h-8 sm:w-8 text-white hover:bg-white/20 hover:text-white"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleResetPosition();
-                    }}
-                    title="Reset Position & Zoom"
-                  >
-                    <RotateCcw className="w-3 h-3 sm:w-4 sm:h-4" />
-                  </Button>
-                </div>
-                <div className="bg-black/70 backdrop-blur-sm rounded-lg px-2 py-1 sm:px-3 sm:py-1 shadow-lg">
-                  <div className="flex items-center gap-1 sm:gap-2 text-white text-xs">
-                    <Move className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                    <span className="hidden sm:inline">Drag to move • Scroll to zoom</span>
-                    <span className="sm:hidden">Drag • Scroll</span>
-                  </div>
-                </div>
+                  <X className="w-4 h-4" />
+                </Button>
               </div>
-            )}
-            */}
-
-                  {/* Click to focus hint - only show when not focused and image is present */}
-                  {/* TEMPORARILY DISABLED - Click to show controls hint
-            {imageUrl && !imageError && !uploading && !showImageControls && (
-              <div className="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity duration-300">
-                <div className="bg-black/50 backdrop-blur-sm rounded-lg px-3 py-2 sm:px-4 text-white text-xs sm:text-sm">
-                  <span className="hidden sm:inline">Click to show controls</span>
-                  <span className="sm:hidden">Tap for controls</span>
-                </div>
-              </div>
-            )}
-            */}
-
-                  <div className="absolute left-3 bottom-3 flex items-center gap-3">
-                    {/* Card Active/Inactive Switch - Show for custom cards */}
-                    {onToggleCustomCardActive && (
-                      <div className="flex items-center gap-2 bg-white/90 backdrop-blur-sm rounded-full px-3 py-1.5 shadow-sm">
-                        {customCardToggleLoading ? (
-                          <Loader2 className="h-4 w-4 animate-spin text-gray-600" />
-                        ) : (
-                          <Switch
-                            id="enable-custom-card-inline"
-                            checked={customCardActive !== false}
-                            onCheckedChange={onToggleCustomCardActive}
-                            disabled={customCardToggleLoading}
-                          />
-                        )}
-                        <Label
-                          htmlFor="enable-custom-card-inline"
-                          className="text-sm font-medium cursor-pointer whitespace-nowrap"
-                        >
-                          {customCardToggleLoading ? t('ecards.designer.updating') : t('ecards.designer.cardIsActive')}
-                        </Label>
-                      </div>
-                    )}
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="secondary" size="icon" className="rounded-full">
-                          <MoreVertical className="w-4 h-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start">
-                        {/* Image controls - available for all cards */}
-                        <DropdownMenuItem onClick={handlePickImage} disabled={uploading}>
-                          <Edit className="w-4 h-4 mr-2" />
-                          {uploading ? t('ecards.designer.uploading') : t('ecards.designer.uploadImage')}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setUnsplashOpen(true)}>
-                          <Search className="w-4 h-4 mr-2" />
-                          {t('ecards.designer.browseUnsplash')}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={handleRemoveImage}>
-                          <ImageOff className="w-4 h-4 mr-2" />
-                          {t('ecards.designer.removeImage')}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem className="text-red-600" onClick={handleReset}>
-                          <RefreshCw className="w-4 h-4 mr-2" />
-                          {isCustomCardMode ? t('ecards.designer.resetCard') : t('ecards.designer.resetText')}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                </div>
-
-                {/* Body */}
-                <div className="p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6">
-                  <div className="relative">
-                    <Input
-                      ref={titleInputRef}
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      placeholder={t('ecards.designer.addGreeting')}
-                      className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-extrabold border-0 shadow-none px-0 focus-visible:ring-0 text-center placeholder:text-gray-400 placeholder:font-normal h-auto min-h-[3rem] sm:min-h-[4rem] md:min-h-[5rem] lg:min-h-[6rem] py-2 sm:py-3 md:py-4 leading-tight"
-                    />
-                  </div>
-
-                  {/* Description */}
-                  {!hideDescription && (
-                    <div>
-                      <Input
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                        placeholder={t('ecards.designer.addDescription')}
-                        className="text-sm sm:text-base border-0 shadow-none px-0 focus-visible:ring-0 text-center placeholder:text-gray-400"
-                      />
-                    </div>
-                  )}
-
-                  {/* Rich text editor with bubble (tooltip) menu */}
-                  <RichTextEditor
-                    value={typeof message === 'string' ? message : ''}
-                    onChange={(html) => setMessage(html)}
-                    placeholder={t('ecards.designer.typeMessage')}
-                    className="text-sm sm:text-base text-gray-800"
-                    customerInfo={customerInfo}
-                    businessName={businessName}
-                    occasionType={occasionType}
-                    defaultTitle={aiDefaultTitle}
-                  />
-
-                  {/* Emoji counter and deliverability warning */}
-                  <div className="mt-2">
-                    <div className="text-xs text-gray-500">{t('ecards.designer.emojisDetected', { count: emojiCount })}</div>
-                    {emojiCount > 1 && (
-                      <div className="mt-2 flex items-start gap-2 text-xs text-orange-800 bg-orange-50 border border-orange-200 rounded p-2 dark:text-orange-300 dark:bg-orange-900/20 dark:border-orange-800">
-                        <AlertTriangle className="h-4 w-4 mt-0.5 text-orange-700" />
-                        <span>
-                          <strong>{t('ecards.designer.warningLabel')}</strong> {t('ecards.designer.emojiWarning')}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                </div>
-              </div>
-
-              {/* Hidden file input */}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
-                onChange={handleFileChange}
-                className="hidden"
-              />
-
-              {/* Holiday Enable/Disable Checkbox - Only show for holiday themes */}
-              {holidayId && onToggleHoliday && !isCustomCardMode && (
-                <div className="flex items-center space-x-2 py-3 border-t">
-                  <Checkbox
-                    id="enable-holiday-card"
-                    checked={!isHolidayDisabled}
-                    onCheckedChange={() => onToggleHoliday?.(holidayId)}
-                  />
-                  <Label
-                    htmlFor="enable-holiday-card"
-                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
-                  >
-                    {t('ecards.designer.enableHolidayCard')}
-                  </Label>
-                </div>
-              )}
-
+              <Button
+                onClick={() => startNewSearch(searchQuery)}
+                disabled={loading || !searchQuery.trim()}
+                className="w-full sm:w-auto text-sm"
+              >
+                <Search className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
+                {t('ecards.designer.search')}
+              </Button>
             </div>
-          ) : (
-            <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as "design" | "promotions")} className="w-full">
-              <TabsList className={`grid w-full ${hidePromotionsTab ? 'grid-cols-1' : 'grid-cols-2'}`}>
-                <TabsTrigger value="design" className="flex items-center gap-2">
-                  <Palette className="h-4 w-4" />
-                  {t('ecards.designer.design')}
-                </TabsTrigger>
-                {!hidePromotionsTab && (
-                  <TabsTrigger value="promotions" className="flex items-center gap-2">
-                    <Gift className="h-4 w-4" />
-                    {t('ecards.designer.promotions')}
-                  </TabsTrigger>
-                )}
-              </TabsList>
 
-              <TabsContent value="design" className="mt-4">
-                {/* Designer Canvas - responsive width with forced LTR */}
-                <div className="mx-auto w-full max-w-[600px] rounded-2xl overflow-hidden border bg-white dark:bg-card" dir="ltr" style={{ direction: 'ltr' }}>
-                  {/* Image header */}
-                  <div
-                    ref={imageContainerRef}
-                    className={`relative bg-gray-100 overflow-hidden transition-all duration-200 ${showImageControls && imageUrl && !imageError
-                      ? 'ring-2 ring-blue-400 ring-opacity-50'
-                      : ''
-                      }`}
-                    // TEMPORARILY DISABLED - Image manipulation event handlers
-                    // onClick={imageUrl && !imageError ? handleImageClick : undefined}
-                    // onMouseDown={imageUrl && !imageError ? handleMouseDown : undefined}
-                    // onMouseMove={isDragging ? handleMouseMove : undefined}
-                    // onMouseUp={handleMouseUp}
-                    // onMouseLeave={handleMouseUp}
-                    // onWheel={imageUrl && !imageError ? handleWheel : undefined}
-                    style={{
-                      // cursor: isDragging ? 'grabbing' : (imageUrl && !imageError ? 'grab' : 'default'),
-                      cursor: 'default',
-                      height: 'clamp(200px, 40vw, 300px)',
-                      willChange: isDragging ? 'transform' : 'auto'
-                    }}
-                  >
-                    {uploading ? (
-                      <div className="w-full h-full flex items-center justify-center text-blue-500 bg-blue-50">
-                        <div className="text-center">
-                          <div className="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-blue-500 mx-auto mb-2"></div>
-                          <div className="text-xs sm:text-sm">{t('ecards.designer.uploading')}</div>
-                        </div>
-                      </div>
-                    ) : imageUrl && !imageError ? (
+            {/* Search Results Summary */}
+            {hasSearched && !loading && totalResults > 0 && (
+              <div className="flex items-center justify-between text-sm text-gray-600 dark:text-gray-400">
+                <span>
+                  {t('ecards.designer.showingResults', { count: unsplashImages.length, total: totalResults.toLocaleString(), query: searchQuery })}
+                </span>
+                {currentPage < totalPages && (
+                  <span className="text-xs text-gray-500 dark:text-gray-400">
+                    {t('ecards.designer.pageOf', { current: currentPage, total: totalPages })}
+                  </span>
+                )}
+              </div>
+            )}
+
+            {loading && (
+              <div className="flex items-center justify-center py-6 sm:py-8">
+                <div className="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-gray-900"></div>
+              </div>
+            )}
+
+            {unsplashImages.length > 0 && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-4 max-h-64 sm:max-h-96 overflow-y-auto">
+                  {unsplashImages.map((image, index) => (
+                    <div key={`unsplash-${image.id}-${index}`} className="cursor-pointer group" onClick={() => selectUnsplashImage(image.urls.regular)}>
                       <img
-                        key={`card-image-${imageUrl}-${customImage}`} // Force re-render on image change
-                        src={imageUrl}
-                        alt="Card header"
-                        className="w-full h-full object-cover select-none"
-                        style={{
-                          transform: `translate(${imagePosition.x}px, ${imagePosition.y}px) scale(${imageScale})`,
-                          transformOrigin: 'center center',
-                          transition: isDragging ? 'none' : 'transform 0.1s ease-out',
-                          imageRendering: 'crisp-edges',
-                          backfaceVisibility: 'hidden',
-                          WebkitBackfaceVisibility: 'hidden',
-                          WebkitTransform: `translate(${imagePosition.x}px, ${imagePosition.y}px) scale(${imageScale})`,
-                          MozTransform: `translate(${imagePosition.x}px, ${imagePosition.y}px) scale(${imageScale})`,
-                          msTransform: `translate(${imagePosition.x}px, ${imagePosition.y}px) scale(${imageScale})`,
-                          filter: 'none',
-                          WebkitFilter: 'none'
-                        }}
-                        onLoad={() => {
-                          console.log('📸 [Card Designer] Image loaded successfully:', imageUrl);
-                          setImageError(false);
-                        }}
-                        onError={(e) => {
-                          console.error('❌ [Card Designer] Image failed to load:', imageUrl);
-                          console.error('Error event:', e);
-                          setImageError(true);
-                        }}
-                        onDragStart={(e) => e.preventDefault()}
+                        src={image.urls.small}
+                        alt={image.alt_description || 'Unsplash image'}
+                        className="w-full h-24 sm:h-32 object-cover rounded-md group-hover:opacity-80 transition-opacity"
                       />
-                    ) : imageUrl && imageError ? (
-                      <div className="w-full h-full flex items-center justify-center text-red-400 bg-red-50">
-                        <div className="text-center px-4">
-                          <ImageOff className="w-6 h-6 sm:w-8 sm:h-8 mx-auto mb-2" />
-                          <div className="text-xs sm:text-sm">{t('ecards.designer.imageLoadFailed')}</div>
-                          <Button variant="outline" size="sm" className="mt-2 text-xs" onClick={() => setImageError(false)}>
-                            {t('ecards.designer.retry')}
-                          </Button>
-                        </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Load More Button */}
+                {currentPage < totalPages && (
+                  <div className="flex flex-col items-center gap-2">
+                    {loadingMore ? (
+                      <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-600"></div>
+                        <span className="text-sm">{t('ecards.designer.loadingMoreImages')}</span>
                       </div>
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-gray-400">
-                        <div className="flex items-center gap-2 text-xs sm:text-sm">
-                          <ImagePlus className="w-3 h-3 sm:w-4 sm:h-4" />
-                          {t('ecards.designer.addImage')}
-                        </div>
-                      </div>
+                      <Button
+                        onClick={loadMoreResults}
+                        variant="outline"
+                        className="text-sm"
+                        disabled={loadingMore}
+                      >
+                        <ChevronRight className="w-4 h-4 mr-1" />
+                        {(() => {
+                          const remaining = totalResults - unsplashImages.length;
+                          return remaining > 0
+                            ? t('ecards.designer.loadMore', { count: Math.min(15, remaining) })
+                            : t('ecards.designer.noMore');
+                        })()}
+                      </Button>
                     )}
 
-                    {/* Image Overlay Controls - only show when focused */}
-                    {/* TEMPORARILY DISABLED - Image zoom and position controls
-            {imageUrl && !imageError && !uploading && showImageControls && (
-              <div className="absolute top-2 right-2 sm:top-3 sm:right-3 flex flex-col gap-1 sm:gap-2 animate-in fade-in-0 duration-200">
-                <div className="bg-black/70 backdrop-blur-sm rounded-lg p-1.5 sm:p-2 flex flex-col gap-0.5 sm:gap-1 shadow-lg">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 sm:h-8 sm:w-8 text-white hover:bg-white/20 hover:text-white"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleZoomIn();
-                    }}
-                    title="Zoom In"
-                  >
-                    <ZoomIn className="w-3 h-3 sm:w-4 sm:h-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 sm:h-8 sm:w-8 text-white hover:bg-white/20 hover:text-white"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleZoomOut();
-                    }}
-                    title="Zoom Out"
-                  >
-                    <ZoomOut className="w-3 h-3 sm:w-4 sm:h-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 sm:h-8 sm:w-8 text-white hover:bg-white/20 hover:text-white"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleResetPosition();
-                    }}
-                    title="Reset Position & Zoom"
-                  >
-                    <RotateCcw className="w-3 h-3 sm:w-4 sm:h-4" />
-                  </Button>
+                    {/* Progress indicator */}
+                    <div className="text-xs text-gray-500 dark:text-gray-400">
+                      {t('ecards.designer.loadedImages', { count: unsplashImages.length, total: totalResults.toLocaleString() })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {!loading && unsplashImages.length === 0 && hasSearched && searchQuery && (
+              <div className="text-center py-6 sm:py-8 text-gray-500">
+                <div className="space-y-2">
+                  <p className="text-sm sm:text-base">{t('ecards.designer.noImagesFound', { query: searchQuery })}</p>
+                  {!import.meta.env.VITE_ACCESS_KEY && (
+                    <div className="text-xs sm:text-sm text-orange-600 bg-orange-50 p-3 rounded-md mx-auto max-w-md dark:text-orange-400 dark:bg-orange-900/20">
+                      <p className="font-medium">{t('ecards.designer.unsplashNotConfigured')}</p>
+                      <p>{t('ecards.designer.addAccessKey')}</p>
+                      <p>{t('ecards.designer.showingDemoImages')}</p>
+                    </div>
+                  )}
                 </div>
-                <div className="bg-black/70 backdrop-blur-sm rounded-lg px-2 py-1 sm:px-3 sm:py-1 shadow-lg">
-                  <div className="flex items-center gap-1 sm:gap-2 text-white text-xs">
-                    <Move className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                    <span className="hidden sm:inline">Drag to move • Scroll to zoom</span>
-                    <span className="sm:hidden">Drag • Scroll</span>
+              </div>
+            )}
+
+            {!loading && !hasSearched && (
+              <div className="text-center py-8 sm:py-12 text-gray-500">
+                <div className="space-y-3">
+                  <Search className="w-12 h-12 mx-auto text-gray-300" />
+                  <div>
+                    <p className="text-sm sm:text-base font-medium">{t('ecards.designer.searchToStart')}</p>
+                    <p className="text-xs sm:text-sm">{t('ecards.designer.trySearching')}</p>
                   </div>
                 </div>
               </div>
             )}
-            */}
-
-                    {/* Click to focus hint - only show when not focused and image is present */}
-                    {/* TEMPORARILY DISABLED - Click to show controls hint
-            {imageUrl && !imageError && !uploading && !showImageControls && (
-              <div className="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity duration-300">
-                <div className="bg-black/50 backdrop-blur-sm rounded-lg px-3 py-2 sm:px-4 text-white text-xs sm:text-sm">
-                  <span className="hidden sm:inline">Click to show controls</span>
-                  <span className="sm:hidden">Tap for controls</span>
-                </div>
-              </div>
-            )}
-            */}
-
-                    <div className="absolute left-3 bottom-3 flex items-center gap-3">
-                      {/* Card Active/Inactive Switch - Show for custom cards */}
-                      {onToggleCustomCardActive && (
-                        <div className="flex items-center gap-2 bg-white/90 backdrop-blur-sm rounded-full px-3 py-1.5 shadow-sm">
-                          {customCardToggleLoading ? (
-                            <Loader2 className="h-4 w-4 animate-spin text-gray-600" />
-                          ) : (
-                            <Switch
-                              id="enable-custom-card-inline-tabs"
-                              checked={customCardActive !== false}
-                              onCheckedChange={onToggleCustomCardActive}
-                              disabled={customCardToggleLoading}
-                            />
-                          )}
-                          <Label
-                            htmlFor="enable-custom-card-inline-tabs"
-                            className="text-sm font-medium cursor-pointer whitespace-nowrap text-slate-900"
-                          >
-                            {customCardToggleLoading ? t('ecards.designer.updating') : t('ecards.designer.cardIsActive')}
-                          </Label>
-                        </div>
-                      )}
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="secondary" size="icon" className="rounded-full">
-                            <MoreVertical className="w-4 h-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="start">
-                          {/* Image controls - available for all cards */}
-                          <DropdownMenuItem onClick={handlePickImage} disabled={uploading}>
-                            <Edit className="w-4 h-4 mr-2" />
-                            {uploading ? t('ecards.designer.uploading') : t('ecards.designer.uploadImage')}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => setUnsplashOpen(true)}>
-                            <Search className="w-4 h-4 mr-2" />
-                            {t('ecards.designer.browseUnsplash')}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={handleRemoveImage}>
-                            <ImageOff className="w-4 h-4 mr-2" />
-                            {t('ecards.designer.removeImage')}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="text-red-600" onClick={handleReset}>
-                            <RefreshCw className="w-4 h-4 mr-2" />
-                            {isCustomCardMode ? t('ecards.designer.resetCard') : t('ecards.designer.resetText')}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  </div>
-
-                  {/* Body */}
-                  <div className="p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6">
-                    <div className="relative">
-                      <Input
-                        ref={titleInputRef}
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                        placeholder={t('ecards.designer.addGreeting')}
-                        className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-extrabold border-0 shadow-none px-0 focus-visible:ring-0 text-center placeholder:text-gray-400 placeholder:font-normal h-auto min-h-[3rem] sm:min-h-[4rem] md:min-h-[5rem] lg:min-h-[6rem] py-2 sm:py-3 md:py-4 leading-tight"
-                      />
-                    </div>
-
-                    {/* Rich text editor with bubble (tooltip) menu */}
-                    <RichTextEditor
-                      value={typeof message === 'string' ? message : ''}
-                      onChange={(html) => setMessage(html)}
-                      placeholder={t('ecards.designer.typeMessage')}
-                      className="text-sm sm:text-base text-gray-800"
-                      customerInfo={customerInfo}
-                      businessName={businessName}
-                      occasionType={occasionType}
-                      defaultTitle={aiDefaultTitle}
-                    />
-
-                    {/* Emoji counter and deliverability warning */}
-                    <div className="mt-2">
-                      <div className="text-xs text-gray-500">{t('ecards.designer.emojisDetected', { count: emojiCount })}</div>
-                      {emojiCount > 1 && (
-                        <div className="mt-2 flex items-start gap-2 text-xs text-orange-800 bg-orange-50 border border-orange-200 rounded p-2 dark:text-orange-300 dark:bg-orange-900/20 dark:border-orange-800">
-                          <AlertTriangle className="h-4 w-4 mt-0.5 text-orange-700" />
-                          <span>
-                            <strong>{t('ecards.designer.warningLabel')}</strong> {t('ecards.designer.emojiWarning')}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                  </div>
-                </div>
-
-                {/* Hidden file input */}
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
-                  onChange={handleFileChange}
-                  className="hidden"
-                />
-
-                {/* Holiday Enable/Disable Checkbox - Only show for holiday themes */}
-                {holidayId && onToggleHoliday && !isCustomCardMode && (
-                  <div className="flex items-center space-x-2 py-3 border-t">
-                    <Checkbox
-                      id="enable-holiday-card"
-                      checked={!isHolidayDisabled}
-                      onCheckedChange={() => onToggleHoliday?.(holidayId)}
-                    />
-                    <Label
-                      htmlFor="enable-holiday-card"
-                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
-                    >
-                      {t('ecards.designer.enableHolidayCard')}
-                    </Label>
-                  </div>
-                )}
-
-              </TabsContent>
-
-              {!hidePromotionsTab && (
-                <TabsContent value="promotions" className="mt-4">
-                  <div className="space-y-4">
-                    <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-                      <h4 className="text-sm font-medium text-blue-900 dark:text-blue-100 mb-2">{t('ecards.designer.promotionsTabTitle')}</h4>
-                      <ul className="text-xs text-blue-800 dark:text-blue-200 space-y-1">
-                        <li dangerouslySetInnerHTML={{ __html: '• ' + t('ecards.designer.promotionsInstruction1') }} />
-                        <li dangerouslySetInnerHTML={{ __html: '• ' + t('ecards.designer.promotionsInstruction2') }} />
-                        <li>• {t('ecards.designer.promotionsInstruction3')}</li>
-                        <li dangerouslySetInnerHTML={{ __html: '• ' + t('ecards.designer.promotionsInstruction4') }} />
-                      </ul>
-                    </div>
-                    {onPromotionsChange ? (
-                      <PromotionSelector
-                        selectedPromotions={selectedPromotions}
-                        onPromotionsChange={onPromotionsChange}
-                        campaignType="birthday"
-                        singleSelection={false}
-                      />
-                    ) : (
-                      <div className="text-sm text-gray-500 italic">
-                        {t('ecards.designer.promotionNotAvailable')}
-                      </div>
-                    )}
-                  </div>
-                </TabsContent>
-              )}
-            </Tabs>
-          )}
-
-          {/* Action Buttons */}
-          <div className="mt-6">
-            <div className="gc-footer flex justify-between items-center">
-              <div className="flex gap-2">
-                {onMakeActive && (
-                  <Button
-                    variant={isCurrentlyActive ? "secondary" : "default"}
-                    onClick={() => {
-                      // Determine the correct theme ID based on current state
-                      let currentThemeId = initialThemeId || 'default';
-
-                      // Set to custom theme if user has uploaded a custom image OR if we're explicitly in custom theme mode
-                      if (customImage || initialThemeId === 'custom') {
-                        currentThemeId = 'custom';
-                      }
-                      // Otherwise, preserve the default theme (default, confetti, balloons)
-
-                      const currentData = {
-                        title,
-                        description,
-                        message,
-                        imageUrl,
-                        signature,
-                        themeId: currentThemeId,
-                        customImage,
-                        imagePosition,
-                        imageScale,
-                      };
-                      onMakeActive(currentThemeId, currentData);
-                    }}
-                    className="text-sm"
-                    disabled={isCurrentlyActive}
-                  >
-                    {isCurrentlyActive ? t('ecards.designer.currentlyActive') : t('ecards.designer.makeActive')}
-                  </Button>
-                )}
-              </div>
-              <div className="flex gap-2">
-                <Button variant="outline" onClick={handleClose} className="text-sm">
-                  {t('ecards.designer.cancel')}
-                </Button>
-                <Button onClick={handleSave} className="gc-save text-sm">
-                  {t('ecards.designer.save')}
-                </Button>
-              </div>
-            </div>
           </div>
-
-          {/* Unsplash Image Picker Modal */}
-          <Dialog open={unsplashOpen} onOpenChange={setUnsplashOpen}>
-            <DialogContent className="max-w-[95vw] sm:max-w-4xl max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle className="text-lg sm:text-xl">{t('ecards.designer.unsplashTitle')}</DialogTitle>
-                <DialogDescription className="text-sm sm:text-base">{t('ecards.designer.unsplashDescription')}</DialogDescription>
-              </DialogHeader>
-
-              <div className="space-y-3 sm:space-y-4">
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <div className="relative">
-                    <Input
-                      placeholder={t('ecards.designer.searchForImages')}
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && startNewSearch(searchQuery)}
-                      className="flex-1 text-sm sm:text-base pr-8"
-                      autoComplete="off"
-                      autoCorrect="off"
-                      autoCapitalize="off"
-                      spellCheck={false}
-                    />
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className={`absolute right-1 top-1/2 transform -translate-y-1/2 h-6 w-6 text-gray-400 hover:text-gray-600 ${searchQuery ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
-                      onClick={clearSearch}
-                    >
-                      <X className="w-4 h-4" />
-                    </Button>
-                  </div>
-                  <Button
-                    onClick={() => startNewSearch(searchQuery)}
-                    disabled={loading || !searchQuery.trim()}
-                    className="w-full sm:w-auto text-sm"
-                  >
-                    <Search className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
-                    {t('ecards.designer.search')}
-                  </Button>
-                </div>
-
-                {/* Search Results Summary */}
-                {hasSearched && !loading && totalResults > 0 && (
-                  <div className="flex items-center justify-between text-sm text-gray-600 dark:text-gray-400">
-                    <span>
-                      {t('ecards.designer.showingResults', { count: unsplashImages.length, total: totalResults.toLocaleString(), query: searchQuery })}
-                    </span>
-                    {currentPage < totalPages && (
-                      <span className="text-xs text-gray-500 dark:text-gray-400">
-                        {t('ecards.designer.pageOf', { current: currentPage, total: totalPages })}
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                {loading && (
-                  <div className="flex items-center justify-center py-6 sm:py-8">
-                    <div className="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-gray-900"></div>
-                  </div>
-                )}
-
-                {unsplashImages.length > 0 && (
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-4 max-h-64 sm:max-h-96 overflow-y-auto">
-                      {unsplashImages.map((image, index) => (
-                        <div key={`unsplash-${image.id}-${index}`} className="cursor-pointer group" onClick={() => selectUnsplashImage(image.urls.regular)}>
-                          <img
-                            src={image.urls.small}
-                            alt={image.alt_description || 'Unsplash image'}
-                            className="w-full h-24 sm:h-32 object-cover rounded-md group-hover:opacity-80 transition-opacity"
-                          />
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Load More Button */}
-                    {currentPage < totalPages && (
-                      <div className="flex flex-col items-center gap-2">
-                        {loadingMore ? (
-                          <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
-                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-600"></div>
-                            <span className="text-sm">{t('ecards.designer.loadingMoreImages')}</span>
-                          </div>
-                        ) : (
-                          <Button
-                            onClick={loadMoreResults}
-                            variant="outline"
-                            className="text-sm"
-                            disabled={loadingMore}
-                          >
-                            <ChevronRight className="w-4 h-4 mr-1" />
-                            {(() => {
-                              const remaining = totalResults - unsplashImages.length;
-                              return remaining > 0
-                                ? t('ecards.designer.loadMore', { count: Math.min(15, remaining) })
-                                : t('ecards.designer.noMore');
-                            })()}
-                          </Button>
-                        )}
-
-                        {/* Progress indicator */}
-                        <div className="text-xs text-gray-500 dark:text-gray-400">
-                          {t('ecards.designer.loadedImages', { count: unsplashImages.length, total: totalResults.toLocaleString() })}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {!loading && unsplashImages.length === 0 && hasSearched && searchQuery && (
-                  <div className="text-center py-6 sm:py-8 text-gray-500">
-                    <div className="space-y-2">
-                      <p className="text-sm sm:text-base">{t('ecards.designer.noImagesFound', { query: searchQuery })}</p>
-                      {!import.meta.env.VITE_ACCESS_KEY && (
-                        <div className="text-xs sm:text-sm text-orange-600 bg-orange-50 p-3 rounded-md mx-auto max-w-md dark:text-orange-400 dark:bg-orange-900/20">
-                          <p className="font-medium">{t('ecards.designer.unsplashNotConfigured')}</p>
-                          <p>{t('ecards.designer.addAccessKey')}</p>
-                          <p>{t('ecards.designer.showingDemoImages')}</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {!loading && !hasSearched && (
-                  <div className="text-center py-8 sm:py-12 text-gray-500">
-                    <div className="space-y-3">
-                      <Search className="w-12 h-12 mx-auto text-gray-300" />
-                      <div>
-                        <p className="text-sm sm:text-base font-medium">{t('ecards.designer.searchToStart')}</p>
-                        <p className="text-xs sm:text-sm">{t('ecards.designer.trySearching')}</p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </DialogContent>
-          </Dialog>
         </DialogContent>
       </Dialog>
 
-      {/* Confirmation Dialog for Unsaved Changes */}
-      <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Discard changes?</AlertDialogTitle>
-            <AlertDialogDescription>
-              You have unsaved changes to your birthday card. Are you sure you want to close without saving? Your changes will be lost.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmDiscard}>
-              Discard changes
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   );
 }

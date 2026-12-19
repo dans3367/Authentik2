@@ -1,3 +1,4 @@
+import { cardEmailText } from '@shared/cardEmail';
 import { Router } from 'express';
 import { db } from '../../db';
 import { sql, eq, and, inArray } from 'drizzle-orm';
@@ -1231,11 +1232,14 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
 
     if (shouldSplitEmail) {
       // SPLIT FLOW: birthday card without promo, then promo email after 20s delay
-      const htmlBirthday = renderBirthdayTemplate(settings.emailTemplate as any, {
+      const htmlBirthday = renderBirthdayTemplate(settings.emailTemplate || "default", {
         recipientName,
         message: settings.customMessage || 'Wishing you a wonderful birthday!',
         brandName: companyName,
-        customThemeData: settings.customThemeData ? JSON.parse(settings.customThemeData) : null,
+        email: contact.email,
+        phone: company?.phone ?? undefined,
+        address: company?.address ?? undefined,
+        customThemeData: settings.customThemeData,
         senderName: resolvedSenderName,
         unsubscribeToken,
       });
@@ -1244,7 +1248,7 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
         contact.email,
         `🎉 Happy Birthday ${recipientName}!`,
         htmlBirthday,
-        { text: htmlBirthday.replace(/<[^>]*>/g, ''), from: 'admin@zendwise.com', headers: emailHeaders, metadata: emailMetadata }
+        { text: cardEmailText(htmlBirthday), from: 'admin@zendwise.com', headers: emailHeaders, metadata: emailMetadata }
       );
 
       // Log birthday card
@@ -1262,7 +1266,7 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
           status: 'sent', contactId: contact.id, sentAt: new Date(),
         });
         await db.insert(emailContent).values({
-          emailSendId, htmlContent: htmlBirthday, textContent: htmlBirthday.replace(/<[^>]*>/g, ''),
+          emailSendId, htmlContent: htmlBirthday, textContent: cardEmailText(htmlBirthday),
           metadata: JSON.stringify({ split: true, auto: true, birthdayCard: true, promotional: false }),
         });
       } catch (logError) {
@@ -1298,11 +1302,14 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
       const combinedPromoContent = settings.promotion?.content
         ? appendPromotionTermsLink(settings.promotion.content, settings.promotion, tenantSlug)
         : settings.promotion?.content;
-      const htmlContent = renderBirthdayTemplate(settings.emailTemplate as any, {
+      const htmlContent = renderBirthdayTemplate(settings.emailTemplate || "default", {
         recipientName,
         message: settings.customMessage || 'Wishing you a wonderful birthday!',
         brandName: companyName,
-        customThemeData: settings.customThemeData ? JSON.parse(settings.customThemeData) : null,
+        email: contact.email,
+        phone: company?.phone ?? undefined,
+        address: company?.address ?? undefined,
+        customThemeData: settings.customThemeData,
         senderName: resolvedSenderName,
         promotionContent: combinedPromoContent,
         promotionTitle: settings.promotion?.title,
@@ -1314,7 +1321,7 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
         contact.email,
         `🎉 Happy Birthday ${recipientName}!`,
         htmlContent,
-        { text: htmlContent.replace(/<[^>]*>/g, ''), from: 'admin@zendwise.com', headers: emailHeaders, metadata: emailMetadata }
+        { text: cardEmailText(htmlContent), from: 'admin@zendwise.com', headers: emailHeaders, metadata: emailMetadata }
       );
 
       // Log combined card
@@ -1332,7 +1339,7 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
           status: 'sent', contactId: contact.id, promotionId: settings.promotion?.id || null, sentAt: new Date(),
         });
         await db.insert(emailContent).values({
-          emailSendId, htmlContent: htmlContent, textContent: htmlContent.replace(/<[^>]*>/g, ''),
+          emailSendId, htmlContent: htmlContent, textContent: cardEmailText(htmlContent),
           metadata: JSON.stringify({ split: false, auto: true, birthdayCard: true, promotional: !!settings.promotion }),
         });
       } catch (logError) {

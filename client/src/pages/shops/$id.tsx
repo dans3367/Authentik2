@@ -30,6 +30,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { cn } from "@/lib/utils";
 import type { ShopWithManager } from "@shared/schema";
 import ActivityFeed from "@/components/activity/ActivityFeed";
+import { formatPhoneForDisplay } from "@/lib/phone";
 
 export default function ShopDetailsPage() {
   const { id } = useParams();
@@ -286,7 +287,7 @@ export default function ShopDetailsPage() {
                     <Phone className="h-5 w-5 text-gray-400 flex-shrink-0" />
                     <div>
                       <p className="font-medium text-gray-900 dark:text-gray-100">{t('shops.phone')}</p>
-                      <p className="text-sm text-gray-600 dark:text-gray-400">{shop.phone || t('shops.notSpecified')}</p>
+                      <p className="text-sm text-gray-600 dark:text-gray-400">{shop.phone ? formatPhoneForDisplay(shop.phone) : t('shops.notSpecified')}</p>
                     </div>
                   </div>
 

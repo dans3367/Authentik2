@@ -9,6 +9,7 @@ import {
   SidebarProvider,
   SidebarInset,
   SidebarTrigger,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { NewsletterHeader, type TaskySection } from "@/components/newsletter/NewsletterHeader";
@@ -76,18 +77,16 @@ function ThemeToggle() {
 // Header component that displays breadcrumbs or page title
 function AppHeader({ section }: { section?: TaskySection }) {
   const { title, subtitle, breadcrumbs } = usePageTitle();
+  const { isMobile } = useSidebar();
   const { t } = useLanguage();
   const [location, setLocation] = useLocation();
   const [showExitDialog, setShowExitDialog] = useState(false);
   const [addContactOpen, setAddContactOpen] = useState(false);
   const handleAddContactClick = useCallback(() => setAddContactOpen(true), []);
 
-  // Check if we're on newsletter create/edit pages or forms edit pages
   const hideHeader = location === '/newsletter/create' ||
-    location.startsWith('/newsletter/create/') ||
-    (location.startsWith('/forms/') && location !== '/forms/');
+    location.startsWith('/newsletter/create/');
 
-  // Return null to completely hide header on newsletter create/edit pages
   if (hideHeader) {
     return (
       <>
@@ -97,7 +96,7 @@ function AppHeader({ section }: { section?: TaskySection }) {
             variant="ghost"
             size="icon"
             onClick={() => setShowExitDialog(true)}
-            title={location.startsWith('/forms/') ? "Exit to Forms" : "Exit to Newsletters"}
+            title="Exit to Newsletters"
             data-testid="button-exit-editor"
           >
             <X className="h-5 w-5 text-muted-foreground" />
@@ -118,7 +117,7 @@ function AppHeader({ section }: { section?: TaskySection }) {
               <AlertDialogAction
                 onClick={() => {
                   setShowExitDialog(false);
-                  setLocation(location.startsWith('/forms/') ? '/forms' : '/newsletter');
+                  setLocation('/newsletter');
                 }}
               >
                 Exit
@@ -130,95 +129,98 @@ function AppHeader({ section }: { section?: TaskySection }) {
     );
   }
 
+  const navigation = (
+    <NewsletterHeader section={section} onAddContact={handleAddContactClick} themeToggle={<ThemeToggle />} />
+  );
+
   return (
     <>
-    {section ? (
-      <NewsletterHeader section={section} onAddContact={handleAddContactClick} themeToggle={<ThemeToggle />} />
-    ) : (
-    <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
-      <SidebarTrigger className="-ml-1" />
-      {breadcrumbs.length > 0 ? (
-        <>
-          <Separator orientation="vertical" className="h-6 mx-2" />
-          <nav className="flex items-center gap-1">
-            {breadcrumbs.map((item, index) => {
-              const Icon = item.icon;
-              const isLast = index === breadcrumbs.length - 1;
+      {section ? navigation : isMobile && <div className="newsletter-shell">{navigation}</div>}
+      {!section && (
+        <header className="flex shrink-0 items-center gap-2 border-b px-4 max-md:flex-wrap max-md:pb-3 md:h-16">
+          {!isMobile && <SidebarTrigger className="-ml-1" />}
+          {breadcrumbs.length > 0 ? (
+            <>
+              <Separator orientation="vertical" className="h-6 mx-2 max-md:hidden" />
+              <nav className="flex items-center gap-1 max-md:flex-wrap">
+                {breadcrumbs.map((item, index) => {
+                  const Icon = item.icon;
+                  const isLast = index === breadcrumbs.length - 1;
 
-              return (
-                <div key={index} className="flex items-center gap-1">
-                  {index > 0 && (
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                  )}
-                  {item.href && !isLast ? (
-                    <Link
-                      href={item.href}
-                      className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      {Icon && <Icon className="h-4 w-4" />}
-                      <span className="text-sm font-medium">{item.label}</span>
-                    </Link>
-                  ) : (
-                    <div className="flex items-center gap-1.5 text-foreground">
-                      {Icon && <Icon className="h-4 w-4" />}
-                      <span className="text-sm font-medium">{item.label}</span>
+                  return (
+                    <div key={index} className="flex items-center gap-1">
+                      {index > 0 && (
+                        <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                      )}
+                      {item.href && !isLast ? (
+                        <Link
+                          href={item.href}
+                          className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors"
+                        >
+                          {Icon && <Icon className="h-4 w-4" />}
+                          <span className="text-sm font-medium">{item.label}</span>
+                        </Link>
+                      ) : (
+                        <div className="flex items-center gap-1.5 text-foreground">
+                          {Icon && <Icon className="h-4 w-4" />}
+                          <span className="text-sm font-medium">{item.label}</span>
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-              );
-            })}
-          </nav>
-        </>
-      ) : title ? (
-        <>
-          <Separator orientation="vertical" className="h-6 mx-2" />
-          <div className="flex flex-col justify-center">
-            <h1 className="text-lg font-semibold text-foreground leading-tight">
-              {title}
-            </h1>
-            {subtitle && (
-              <p className="text-sm text-muted-foreground leading-tight">
-                {subtitle}
-              </p>
+                  );
+                })}
+              </nav>
+            </>
+          ) : title ? (
+            <>
+              <Separator orientation="vertical" className="h-6 mx-2 max-md:hidden" />
+              <div className="flex flex-col justify-center">
+                <h1 className="text-lg font-semibold text-foreground leading-tight">
+                  {title}
+                </h1>
+                {subtitle && (
+                  <p className="text-sm text-muted-foreground leading-tight">
+                    {subtitle}
+                  </p>
+                )}
+              </div>
+            </>
+          ) : null}
+
+          <div className="flex items-center gap-2 max-md:ml-auto max-md:[&>[role=combobox]]:w-auto max-md:[&>[role=combobox]]:max-w-40 md:contents">
+            <Separator orientation="vertical" className="h-6 mx-2 max-md:hidden" />
+            <ShopSelector />
+            <div className="flex-1 max-md:hidden" />
+
+            {!isMobile && (
+              <>
+                <ThemeToggle />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  title={t("emailContacts.addContact", "Add Contact")}
+                  onClick={handleAddContactClick}
+                  data-testid="button-add-contact"
+                >
+                  <UserPlus className="h-5 w-5 text-muted-foreground" />
+                </Button>
+              </>
             )}
+
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative"
+              title="Notifications"
+              data-testid="button-notifications"
+            >
+              <Bell className="h-5 w-5 text-muted-foreground" />
+              {/* Optional notification badge */}
+              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-destructive ring-2 ring-background" />
+            </Button>
           </div>
-        </>
-      ) : null}
-
-      {/* Shop Selector */}
-      <Separator orientation="vertical" className="h-6 mx-2" />
-      <ShopSelector />
-
-      <div className="flex-1" />
-
-      {/* Action Icons */}
-      <div className="flex items-center gap-2">
-        <ThemeToggle />
-
-        <Button
-          variant="ghost"
-          size="icon"
-          title={t("emailContacts.addContact", "Add Contact")}
-          onClick={handleAddContactClick}
-          data-testid="button-add-contact"
-        >
-          <UserPlus className="h-5 w-5 text-muted-foreground" />
-        </Button>
-
-        <Button
-          variant="ghost"
-          size="icon"
-          className="relative"
-          title="Notifications"
-          data-testid="button-notifications"
-        >
-          <Bell className="h-5 w-5 text-muted-foreground" />
-          {/* Optional notification badge */}
-          <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-destructive ring-2 ring-background" />
-        </Button>
-      </div>
-    </header>
-    )}
+        </header>
+      )}
 
       <AddContactDialog open={addContactOpen} onOpenChange={setAddContactOpen} />
     </>
@@ -375,16 +377,17 @@ export function AppLayout({ children }: AppLayoutProps) {
     forms: "forms-home",
     newsletter: newsletterDetail ? "nd-shell" : "nl-home",
   };
+  const formEditor = location.startsWith('/forms/') && location !== '/forms/';
   const hideSidebar = location === '/newsletter/create' ||
     location.startsWith('/newsletter/create/') ||
-    (location.startsWith('/forms/') && location !== '/forms/');
+    formEditor;
 
   return (
     <PageTitleProvider>
       <SidebarProvider open={hideSidebar ? false : sidebarOpen} onOpenChange={handleSidebarOpenChange}>
         {!hideSidebar && !section && <AppSidebar />}
-        <SidebarInset className={section ? `newsletter-shell ${pageClass[section]}` : undefined}>
-          <AppHeader section={section} />
+        <SidebarInset className={formEditor ? "newsletter-shell forms-editor" : section ? `newsletter-shell ${pageClass[section]}` : "max-md:min-w-0"}>
+          {!formEditor && <AppHeader section={section} />}
           <div className="flex flex-1 flex-col">
             {children}
           </div>

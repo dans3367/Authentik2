@@ -1,6 +1,34 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { WizardStep, WizardState, FormTheme, FormElement, CustomColors, FormCategory } from '@/types/form-builder';
 import { applyCustomColors, extractThemeColors } from '@/utils/theme-color-utils';
+
+import { formStyles, publicFormTheme, type FormStyle } from '@shared/form-themes';
+
+function editorTheme(id: FormStyle): FormTheme {
+  const theme = publicFormTheme(id);
+  return {
+    id,
+    name: theme.name,
+    description: formStyles[id].description,
+    preview: `tf-swatch tf-${id}`,
+    styles: {
+      container: `tf-editor ${theme.card}`,
+      background: theme.background,
+      header: theme.title,
+      field: 'tf-field',
+      label: theme.label,
+      input: theme.input,
+      button: theme.button,
+      booleanSwitch: {
+        track: 'border-transparent data-[state=unchecked]:bg-slate-300 data-[state=checked]:bg-[var(--tf-accent)]',
+        thumb: 'bg-white shadow-sm',
+        activeLabel: 'text-[var(--tf-ink)] font-semibold',
+        inactiveLabel: 'text-[var(--tf-muted)]',
+      },
+      progressBar: { container: 'tf-progress', fill: 'transition-[width] duration-300' },
+    },
+  };
+}
 
 export const defaultThemes: FormTheme[] = [
   // Enhanced existing themes
@@ -29,106 +57,10 @@ export const defaultThemes: FormTheme[] = [
       }
     }
   },
-  {
-    id: 'modern',
-    name: 'Modern',
-    description: 'Bold gradients with glass morphism and modern typography',
-    preview: 'bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500',
-    styles: {
-      container: 'max-w-2xl mx-auto p-8 bg-white/90 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl',
-      header: 'text-4xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent mb-8 tracking-tight',
-      field: 'mb-6',
-      label: 'block text-sm font-semibold text-gray-800 mb-3 tracking-wide',
-      input: 'w-full px-4 py-3 h-12 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-300 bg-white/80 backdrop-blur-sm',
-      button: 'w-full bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 text-white py-4 px-6 rounded-xl hover:scale-105 transition-all duration-300 font-semibold shadow-lg hover:shadow-xl',
-      background: 'bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50',
-      booleanSwitch: {
-        track: 'border-2 data-[state=unchecked]:bg-gray-300 data-[state=unchecked]:border-purple-400 data-[state=checked]:bg-gradient-to-r data-[state=checked]:from-purple-500 data-[state=checked]:to-pink-500 data-[state=checked]:border-purple-500',
-        thumb: 'data-[state=unchecked]:bg-gray-500 data-[state=checked]:bg-green-500 shadow-lg',
-        activeLabel: 'text-gray-800 font-semibold',
-        inactiveLabel: 'text-gray-500'
-      },
-      progressBar: {
-        container: 'w-full bg-gray-200/60 rounded-xl h-3 mb-8 backdrop-blur-sm',
-        fill: 'bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 h-3 rounded-xl transition-all duration-700 ease-out shadow-lg'
-      }
-    }
-  },
-  {
-    id: 'professional',
-    name: 'Professional',
-    description: 'Corporate design with precise spacing and structured layout',
-    preview: 'bg-gray-50 border-l-4 border-blue-600 shadow-sm',
-    styles: {
-      container: 'max-w-3xl mx-auto p-10 bg-white border border-gray-200 shadow-sm rounded-lg',
-      header: 'text-2xl font-semibold text-gray-900 mb-6 pb-4 border-b border-gray-200',
-      field: 'mb-6',
-      label: 'block text-sm font-medium text-gray-700 mb-2',
-      input: 'w-full px-4 py-3 h-12 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors duration-200 bg-white',
-      button: 'w-full bg-blue-600 text-white py-3 px-6 rounded-md hover:bg-blue-700 transition-colors duration-200 font-medium shadow-sm hover:shadow-md',
-      background: 'bg-gray-50',
-      booleanSwitch: {
-        track: 'border data-[state=unchecked]:bg-gray-200 data-[state=unchecked]:border-gray-300 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600',
-        thumb: 'data-[state=unchecked]:bg-white data-[state=checked]:bg-white shadow-sm',
-        activeLabel: 'text-gray-900 font-medium',
-        inactiveLabel: 'text-gray-600 font-normal'
-      },
-      progressBar: {
-        container: 'w-full bg-gray-200 rounded-full h-1.5 mb-6',
-        fill: 'bg-blue-600 h-1.5 rounded-full transition-all duration-500 ease-out'
-      }
-    }
-  },
-  {
-    id: 'playful',
-    name: 'Playful',
-    description: 'Vibrant colors with bouncy animations and friendly design',
-    preview: 'bg-gradient-to-r from-pink-400 via-purple-400 to-indigo-400 rounded-2xl',
-    styles: {
-      container: 'max-w-2xl mx-auto p-8 bg-white rounded-3xl shadow-2xl border-4 border-pink-200 transform hover:scale-105 transition-transform duration-300',
-      header: 'text-4xl font-black text-transparent bg-gradient-to-r from-pink-600 to-purple-600 bg-clip-text mb-8 text-center animate-pulse',
-      field: 'mb-6',
-      label: 'block text-sm font-bold text-purple-700 mb-3 tracking-wide',
-      input: 'w-full px-4 py-3 h-12 border-3 border-pink-300 rounded-2xl focus:outline-none focus:ring-4 focus:ring-purple-400 focus:border-purple-400 transition-all duration-300 bg-pink-50 focus:bg-white hover:border-purple-300',
-      button: 'w-full bg-gradient-to-r from-pink-500 to-purple-600 text-white py-4 px-6 rounded-2xl hover:from-pink-600 hover:to-purple-700 transition-all duration-300 font-bold text-lg shadow-lg hover:shadow-xl transform hover:scale-105',
-      background: 'bg-gradient-to-br from-pink-100 via-purple-50 to-indigo-100',
-      booleanSwitch: {
-        track: 'border-3 data-[state=unchecked]:bg-pink-200 data-[state=unchecked]:border-pink-300 data-[state=checked]:bg-gradient-to-r data-[state=checked]:from-pink-500 data-[state=checked]:to-purple-600 data-[state=checked]:border-purple-400',
-        thumb: 'data-[state=unchecked]:bg-gray-500 data-[state=checked]:bg-green-500 shadow-lg',
-        activeLabel: 'text-purple-700 font-bold',
-        inactiveLabel: 'text-pink-400 font-bold'
-      },
-      progressBar: {
-        container: 'w-full bg-pink-200 rounded-2xl h-4 mb-6 border-2 border-pink-300',
-        fill: 'bg-gradient-to-r from-pink-500 to-purple-600 h-4 rounded-2xl transition-all duration-500 ease-bounce shadow-lg'
-      }
-    }
-  },
-  {
-    id: 'elegant',
-    name: 'Elegant',
-    description: 'Sophisticated dark theme with gold accents and luxury feel',
-    preview: 'bg-gradient-to-r from-gray-900 to-gray-700 border border-yellow-400/20',
-    styles: {
-      container: 'max-w-2xl mx-auto p-12 bg-gray-900 text-white rounded-2xl border border-yellow-400/20 shadow-2xl',
-      header: 'text-3xl font-light text-yellow-400 mb-10 text-center border-b border-gray-700 pb-6 tracking-widest',
-      field: 'mb-8',
-      label: 'block text-sm font-medium text-gray-300 mb-4 tracking-widest uppercase',
-      input: 'w-full px-4 py-3 h-12 bg-gray-800 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all duration-300 placeholder-gray-400',
-      button: 'w-full bg-gradient-to-r from-yellow-400 to-yellow-500 text-gray-900 py-4 px-6 rounded-lg hover:from-yellow-500 hover:to-yellow-600 transition-all duration-300 font-bold tracking-widest uppercase shadow-lg hover:shadow-xl',
-      background: 'bg-gray-900',
-      booleanSwitch: {
-        track: 'border-2 data-[state=unchecked]:bg-gray-700 data-[state=unchecked]:border-gray-600 data-[state=checked]:bg-gradient-to-r data-[state=checked]:from-yellow-400 data-[state=checked]:to-yellow-500 data-[state=checked]:border-yellow-400',
-        thumb: 'data-[state=unchecked]:bg-gray-500 data-[state=checked]:bg-green-500 shadow-xl',
-        activeLabel: 'text-yellow-400 font-medium tracking-widest uppercase',
-        inactiveLabel: 'text-gray-400 font-medium tracking-widest uppercase'
-      },
-      progressBar: {
-        container: 'w-full bg-gray-700 rounded-lg h-3 mb-10 border border-gray-600',
-        fill: 'bg-gradient-to-r from-yellow-400 to-yellow-500 h-3 rounded-lg transition-all duration-700 ease-out shadow-lg shadow-yellow-400/30'
-      }
-    }
-  },
+  editorTheme('modern'),
+  editorTheme('professional'),
+  editorTheme('playful'),
+  editorTheme('elegant'),
   {
     id: 'modern-bold',
     name: 'Modern Bold',
@@ -764,37 +696,16 @@ export function useFormWizard(existingForm?: ExistingFormData) {
 
   const [wizardState, setWizardState] = useState<WizardState>(getInitialState);
 
-  const nextStep = () => {
+  const goToStep = (currentStep: WizardStep) => {
     setWizardState(prev => {
-      const newState = prev.currentStep === 'build' 
-        ? { ...prev, currentStep: 'style' as const }
-        : prev.currentStep === 'style' 
-        ? { ...prev, currentStep: 'preview' as const }
-        : prev;
-      
-      if (newState !== prev) {
-        saveToStorage(newState);
-      }
-      return newState;
+      if (prev.currentStep === currentStep) return prev;
+      const next = { ...prev, currentStep };
+      saveToStorage(next);
+      return next;
     });
   };
 
-  const previousStep = () => {
-    setWizardState(prev => {
-      const newState = prev.currentStep === 'style'
-        ? { ...prev, currentStep: 'build' as const }
-        : prev.currentStep === 'preview'
-        ? { ...prev, currentStep: 'style' as const }
-        : prev;
-      
-      if (newState !== prev) {
-        saveToStorage(newState);
-      }
-      return newState;
-    });
-  };
-
-  const updateFormData = (title: string, elements: FormElement[], settings?: any, tags?: string[], category?: FormCategory) => {
+  const updateFormData = useCallback((title: string, elements: FormElement[], settings?: WizardState['formData']['settings'], tags?: string[], category?: FormCategory) => {
     setWizardState(prev => {
       const newState = {
         ...prev,
@@ -809,7 +720,7 @@ export function useFormWizard(existingForm?: ExistingFormData) {
       saveToStorage(newState);
       return newState;
     });
-  };
+  }, []);
 
   const selectTheme = (theme: FormTheme) => {
     setWizardState(prev => {
@@ -921,8 +832,7 @@ export function useFormWizard(existingForm?: ExistingFormData) {
   return {
     wizardState,
     themes: defaultThemes,
-    nextStep,
-    previousStep,
+    goToStep,
     updateFormData,
     selectTheme,
     customizeThemeColors,

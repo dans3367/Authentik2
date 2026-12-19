@@ -7,6 +7,7 @@ import { z } from "zod";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -580,7 +581,13 @@ export default function EditEmailContact() {
                           <FormItem>
                             <FormLabel>Phone Number</FormLabel>
                             <FormControl>
-                              <Input placeholder="+1 (555) 123-4567" {...field} />
+                              <PhoneInput
+                                name={field.name}
+                                ref={field.ref}
+                                value={field.value ?? ""}
+                                onChange={field.onChange}
+                                onBlur={field.onBlur}
+                              />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -759,12 +766,20 @@ export default function EditEmailContact() {
                                 onChange={(e) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: e.target.value }))}
                               />
                             )}
-                            {cf.fieldType === 'number' && (mask === 'phone_with_area' || mask === 'phone_no_area') && (
+                            {cf.fieldType === 'number' && mask === 'phone_with_area' && (
+                              <PhoneInput
+                                placeholder={cf.placeholder || undefined}
+                                value={customFieldValues[cf.id] || ''}
+                                onChange={(value) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: value }))}
+                              />
+                            )}
+                            {cf.fieldType === 'number' && mask === 'phone_no_area' && (
                               <Input
                                 type="tel"
-                                placeholder={cf.placeholder || (mask === 'phone_with_area' ? '(555) 123-4567' : '123-4567')}
+                                inputMode="tel"
+                                placeholder={cf.placeholder || '123-4567'}
                                 value={customFieldValues[cf.id] || ''}
-                                onChange={(e) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: e.target.value }))}
+                                onChange={(e) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: e.target.value.replace(/[^\d\s-]/g, '') }))}
                               />
                             )}
                             {cf.fieldType === 'number' && mask !== 'phone_with_area' && mask !== 'phone_no_area' && (

@@ -1,9 +1,12 @@
+import { publicFormTheme } from '@shared/form-themes';
+import '@shared/form-themes/styles.css';
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useRoute } from 'wouter';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useBotDetection } from '@/hooks/useBotDetection';
 import TurnstileWidget from '@/components/TurnstileWidget';
 import { RateScale } from '@/components/ui/rate-scale';
+import { PhoneInput } from '@/components/ui/phone-input';
 
 // ─── Theme System ────────────────────────────────────────────────────────────
 
@@ -26,23 +29,7 @@ interface ThemeStyles {
 }
 
 const themes: Record<string, ThemeStyles> = {
-  'modern': {
-    id: 'modern',
-    name: 'Modern',
-    container: 'min-h-screen py-8',
-    card: 'bg-white/80 backdrop-blur-sm rounded-xl shadow-lg border border-gray-200',
-    header: 'p-6 border-b border-gray-100',
-    title: 'text-2xl font-bold text-gray-900',
-    description: 'text-gray-600 mt-2',
-    label: 'text-sm font-medium text-gray-700',
-    input: 'w-full px-4 py-3 bg-white/80 border-2 border-gray-200 rounded-xl backdrop-blur-sm transition-all duration-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none',
-    textarea: 'w-full px-4 py-3 bg-white/80 border-2 border-gray-200 rounded-xl backdrop-blur-sm transition-all duration-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none resize-none',
-    select: 'w-full px-4 py-3 bg-white/80 border-2 border-gray-200 rounded-xl backdrop-blur-sm transition-all duration-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none',
-    radio: 'h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300',
-    checkbox: 'h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded',
-    button: 'w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold py-4 px-6 rounded-xl transition-all duration-200 transform hover:scale-105 active:scale-95 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none',
-    background: 'bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50'
-  },
+  modern: publicFormTheme('modern'),
   'neon': {
     id: 'neon',
     name: 'Neon',
@@ -94,23 +81,7 @@ const themes: Record<string, ThemeStyles> = {
     button: 'w-full bg-gradient-to-r from-yellow-400 to-yellow-500 hover:from-yellow-500 hover:to-yellow-600 text-purple-900 font-semibold py-4 px-6 rounded-lg transition-all duration-200 transform hover:scale-105 active:scale-95 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none',
     background: 'bg-gradient-to-br from-purple-900 via-purple-800 to-indigo-900'
   },
-  'professional': {
-    id: 'professional',
-    name: 'Professional',
-    container: 'min-h-screen py-8',
-    card: 'bg-white rounded-md shadow-md border border-gray-300',
-    header: 'p-6 border-b border-gray-200',
-    title: 'text-2xl font-semibold text-blue-600',
-    description: 'text-gray-600 mt-2',
-    label: 'text-sm font-medium text-gray-700',
-    input: 'w-full px-3 py-2 bg-white border border-gray-300 rounded-md transition-colors duration-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none',
-    textarea: 'w-full px-3 py-2 bg-white border border-gray-300 rounded-md transition-colors duration-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none resize-none',
-    select: 'w-full px-3 py-2 bg-white border border-gray-300 rounded-md transition-colors duration-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none',
-    radio: 'h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300',
-    checkbox: 'h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded',
-    button: 'w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-3 px-4 rounded-md transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed',
-    background: 'bg-gray-50'
-  },
+  professional: publicFormTheme('professional'),
   'retro': {
     id: 'retro',
     name: 'Retro',
@@ -179,40 +150,8 @@ const themes: Record<string, ThemeStyles> = {
     button: 'w-full bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:from-indigo-500 hover:via-purple-500 hover:to-pink-500 text-white font-bold py-4 px-6 rounded-lg transition-all duration-200 transform hover:scale-105 active:scale-95 shadow-lg shadow-indigo-400/30 hover:shadow-xl hover:shadow-indigo-400/50 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none',
     background: 'bg-gradient-to-br from-gray-900 via-purple-900 to-indigo-900'
   },
-  'elegant': {
-    id: 'elegant',
-    name: 'Elegant',
-    container: 'min-h-screen py-8',
-    card: 'bg-white rounded-lg shadow-xl border border-gray-200',
-    header: 'p-8 border-b border-gray-100',
-    title: 'text-3xl font-serif text-gray-800 tracking-tight',
-    description: 'text-gray-600 mt-3 font-light leading-relaxed',
-    label: 'text-sm font-semibold text-gray-700 uppercase tracking-wide',
-    input: 'w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg transition-all duration-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/10 focus:outline-none focus:bg-white',
-    textarea: 'w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg transition-all duration-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/10 focus:outline-none focus:bg-white resize-none',
-    select: 'w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg transition-all duration-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/10 focus:outline-none focus:bg-white',
-    radio: 'h-4 w-4 text-gray-700 focus:ring-gray-500 border-gray-300',
-    checkbox: 'h-4 w-4 text-gray-700 focus:ring-gray-500 border-gray-300 rounded',
-    button: 'w-full bg-gray-800 hover:bg-gray-900 text-white font-semibold py-4 px-8 rounded-lg transition-all duration-300 transform hover:translate-y-[-1px] hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none',
-    background: 'bg-gray-100'
-  },
-  'playful': {
-    id: 'playful',
-    name: 'Playful',
-    container: 'min-h-screen py-8',
-    card: 'bg-white/90 backdrop-blur-sm rounded-3xl shadow-xl border-4 border-pink-300',
-    header: 'p-6 border-b-4 border-pink-200',
-    title: 'text-2xl font-bold bg-gradient-to-r from-pink-600 to-purple-600 bg-clip-text text-transparent',
-    description: 'text-gray-600 mt-2 font-medium',
-    label: 'text-sm font-bold text-purple-700',
-    input: 'w-full px-4 py-3 bg-pink-50 border-3 border-pink-300 rounded-2xl transition-all duration-200 focus:border-purple-400 focus:ring-4 focus:ring-purple-400/20 focus:outline-none',
-    textarea: 'w-full px-4 py-3 bg-pink-50 border-3 border-pink-300 rounded-2xl transition-all duration-200 focus:border-purple-400 focus:ring-4 focus:ring-purple-400/20 focus:outline-none resize-none',
-    select: 'w-full px-4 py-3 bg-pink-50 border-3 border-pink-300 rounded-2xl transition-all duration-200 focus:border-purple-400 focus:ring-4 focus:ring-purple-400/20 focus:outline-none',
-    radio: 'h-5 w-5 text-pink-600 focus:ring-pink-500 border-pink-300',
-    checkbox: 'h-5 w-5 text-pink-600 focus:ring-pink-500 border-pink-300 rounded-lg',
-    button: 'w-full bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 hover:from-pink-600 hover:via-purple-600 hover:to-indigo-600 text-white font-bold py-4 px-6 rounded-2xl transition-all duration-200 transform hover:scale-105 active:scale-95 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none',
-    background: 'bg-gradient-to-br from-pink-100 via-purple-100 to-indigo-100'
-  },
+  elegant: publicFormTheme('elegant'),
+  playful: publicFormTheme('playful'),
   'brutalist': {
     id: 'brutalist',
     name: 'Brutalist',
@@ -433,6 +372,7 @@ interface FormElement {
   options?: string[];
   disabled?: boolean;
   rateVariant?: 'numbers' | 'stars' | 'faces';
+  numberVariant?: 'number' | 'phone' | 'country-phone' | 'currency';
   validation?: {
     min?: number;
     max?: number;
@@ -710,13 +650,42 @@ const PublicFormPage: React.FC = () => {
     return <p className="text-sm text-red-500 mt-1">{fieldErrors[id]}</p>;
   };
 
+  const renderPhoneField = (element: FormElement) => {
+    const { id, label, required, placeholder } = element;
+    return (
+      <div key={id} className="space-y-2">
+        <label htmlFor={id} className={theme?.label || 'text-sm font-medium text-gray-700'}>
+          {label} {required && <span className="text-red-500">*</span>}
+        </label>
+        <PhoneInput
+          id={id}
+          placeholder={placeholder || undefined}
+          required={required}
+          value={formValues[id] || ''}
+          onChange={(value) => handleInputChange(id, value)}
+          inputClassName={theme?.input || 'w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500'}
+          countryButtonClassName="border-gray-300"
+        />
+        {renderFieldError(id)}
+      </div>
+    );
+  };
+
   const renderFormElement = (element: FormElement) => {
     const { id, type, label, required, placeholder, options } = element;
 
     switch (type) {
+      case 'tel':
+        return renderPhoneField(element);
+
+      case 'number-input':
+        if (element.numberVariant === 'phone' || element.numberVariant === 'country-phone') {
+          return renderPhoneField(element);
+        }
+        return null;
+
       case 'text':
       case 'text-input':
-      case 'tel':
       case 'url':
         return (
           <div key={id} className="space-y-2">
@@ -1002,7 +971,7 @@ const PublicFormPage: React.FC = () => {
               {form.formData.elements?.map(renderFormElement)}
 
               {form.category === 'email-signup' && (
-                <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
+                <div className="tf-consent p-4 bg-gray-50 border border-gray-200 rounded-lg">
                   <p className="text-xs text-gray-500 leading-relaxed">
                     {(() => {
                       const lang = (form?.formData?.settings?.language || 'en') as FormLanguage;

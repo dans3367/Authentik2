@@ -15,6 +15,7 @@ import ManageContactTagsModal from "@/components/ManageContactTagsModal";
 import CustomerAppointmentsTab from "@/components/CustomerAppointmentsTab";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { usePermissions } from "@/hooks/usePermissions";
+import { formatPhoneForDisplay } from "@/lib/phone";
 import {
   ArrowLeft,
   Mail,
@@ -490,7 +491,7 @@ export default function CustomerViewPage() {
                       {contact.phoneNumber && (
                         <div>
                           <label className="text-sm font-medium text-gray-600 dark:text-gray-400">Phone Number</label>
-                          <p className="text-gray-900 dark:text-white font-mono text-sm">{contact.phoneNumber}</p>
+                          <p className="text-gray-900 dark:text-white font-mono text-sm">{formatPhoneForDisplay(contact.phoneNumber)}</p>
                         </div>
                       )}
 

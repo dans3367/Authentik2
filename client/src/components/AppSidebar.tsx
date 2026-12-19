@@ -18,7 +18,6 @@ import {
   Settings,
   ClipboardList,
   CreditCard,
-  X,
   Megaphone,
   Bell,
   FileText,
@@ -33,7 +32,6 @@ import {
 } from "lucide-react";
 import logoUrl from "@assets/logo.png";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import { Avatar as CustomAvatar } from "@/components/Avatar";
 import {
   DropdownMenu,
@@ -133,52 +131,16 @@ export function AppSidebar() {
   const { user } = useReduxAuth();
   const { t } = useTranslation();
   const navigation = useAppNavigation();
-  const { state, isMobile, setOpenMobile } = useSidebar();
-  const handleMobileNavClick = () => {
-    if (isMobile) setOpenMobile(false);
-  };
-  if (!user) return null;
+  const { state, isMobile } = useSidebar();
+  if (!user || isMobile) return null;
   const isCollapsed = state === "collapsed";
 
   return (
     <Sidebar variant="sidebar" collapsible="icon">
       <SidebarHeader>
-        {/* Mobile Header with Close Button */}
-        {isMobile && (
-          <div className="flex items-center justify-between p-4 border-b md:hidden">
-            <div className="flex items-center gap-3">
-              <div className="bg-indigo-600 dark:bg-indigo-500 rounded-2xl p-2 flex items-center justify-center">
-                <img
-                  src={logoUrl}
-                  alt="Company Logo"
-                  className="w-6 h-6 object-contain filter brightness-0 invert"
-                />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-sidebar-foreground font-semibold text-base">
-                  SaaS Platform
-                </span>
-                <span className="text-sidebar-foreground/60 text-sm">
-                  Management Suite
-                </span>
-              </div>
-            </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setOpenMobile(false)}
-              className="h-8 w-8 hover:bg-sidebar-accent"
-            >
-              <X className="h-4 w-4" />
-              <span className="sr-only">Close menu</span>
-            </Button>
-          </div>
-        )}
-
-        {/* Desktop Header */}
         <div className={cn(
           "flex items-center transition-all duration-300",
-          isMobile ? "hidden" : (isCollapsed ? "justify-center" : "justify-start")
+          isCollapsed ? "justify-center" : "justify-start"
         )}>
           <div className="bg-indigo-600 dark:bg-indigo-500 rounded-2xl p-2 flex items-center justify-center">
             <img
@@ -200,11 +162,11 @@ export function AppSidebar() {
         </div>
       </SidebarHeader>
 
-      <SidebarContent className={cn(isMobile && "px-2")}>
-        <SidebarGroup className={cn(isMobile ? "mt-4" : "mt-6")}>
-          <SidebarGroupLabel className={cn("mb-4 text-left", isMobile ? "px-4 text-sm font-medium text-muted-foreground" : "px-3")}>Navigation</SidebarGroupLabel>
+      <SidebarContent>
+        <SidebarGroup className="mt-6">
+          <SidebarGroupLabel className="mb-4 text-left px-3">Navigation</SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu className={cn("w-full", isMobile ? "space-y-0.5" : "space-y-1")}>
+            <SidebarMenu className="w-full space-y-1">
               {navigation.map((item: any) => {
                 const hasChildren = Array.isArray(item.children) && item.children.length > 0;
                 const isActive = hasChildren
@@ -220,13 +182,10 @@ export function AppSidebar() {
                         <SidebarMenuButton
                           asChild
                           isActive={isActive}
-                          className={cn(
-                            "w-full justify-start group-data-[collapsible=icon]:!justify-center group-data-[collapsible=icon]:!px-0",
-                            isMobile ? "px-4 py-3 mx-2 rounded-lg" : "px-3 py-2.5"
-                          )}
+                          className="w-full justify-start group-data-[collapsible=icon]:!justify-center group-data-[collapsible=icon]:!px-0 px-3 py-2.5"
                           tooltip={item.name}
                         >
-                          <Link href={item.href} className="flex items-center gap-3 w-full group-data-[collapsible=icon]:justify-center" onClick={handleMobileNavClick} {...prefetchOn(item.href)}>
+                          <Link href={item.href} className="flex items-center gap-3 w-full group-data-[collapsible=icon]:justify-center" {...prefetchOn(item.href)}>
                             <Icon className="h-5 w-5 flex-shrink-0" />
                             <span className="group-data-[collapsible=icon]:hidden font-medium">{item.name}</span>
                           </Link>
@@ -242,13 +201,10 @@ export function AppSidebar() {
                           <SidebarMenuButton
                             asChild
                             isActive={isActive}
-                            className={cn(
-                              "flex-1 justify-start",
-                              isMobile ? "px-4 py-3 mx-2 rounded-lg" : "px-3 py-2.5"
-                            )}
+                            className="flex-1 justify-start px-3 py-2.5"
                             tooltip={item.name}
                           >
-                            <Link href={item.href} className="flex items-center gap-3" onClick={handleMobileNavClick} {...prefetchOn(item.href)}>
+                            <Link href={item.href} className="flex items-center gap-3" {...prefetchOn(item.href)}>
                               <Icon className="h-5 w-5 flex-shrink-0" />
                               <span className="font-medium">{item.name}</span>
                             </Link>
@@ -256,10 +212,7 @@ export function AppSidebar() {
                           <CollapsibleTrigger asChild>
                             <button
                               type="button"
-                              className={cn(
-                                "p-1.5 rounded-md hover:bg-sidebar-accent transition-colors",
-                                isMobile ? "mr-2" : "mr-1"
-                              )}
+                              className="p-1.5 rounded-md hover:bg-sidebar-accent transition-colors mr-1"
                               aria-label={`Toggle ${item.name} submenu`}
                             >
                               <ChevronRight className="h-4 w-4 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
@@ -274,7 +227,7 @@ export function AppSidebar() {
                               return (
                                 <SidebarMenuSubItem key={child.name}>
                                   <SidebarMenuSubButton asChild isActive={childActive}>
-                                    <Link href={child.href} className="flex items-center gap-2" onClick={handleMobileNavClick} {...prefetchOn(child.href)}>
+                                    <Link href={child.href} className="flex items-center gap-2" {...prefetchOn(child.href)}>
                                       {ChildIcon && <ChildIcon className="h-4 w-4" />}
                                       <span>{child.name}</span>
                                     </Link>
@@ -294,13 +247,10 @@ export function AppSidebar() {
                     <SidebarMenuButton
                       asChild
                       isActive={isActive}
-                      className={cn(
-                        "w-full justify-start group-data-[collapsible=icon]:!justify-center group-data-[collapsible=icon]:!px-0",
-                        isMobile ? "px-4 py-3 mx-2 rounded-lg" : "px-3 py-2.5"
-                      )}
+                      className="w-full justify-start group-data-[collapsible=icon]:!justify-center group-data-[collapsible=icon]:!px-0 px-3 py-2.5"
                       tooltip={item.name}
                     >
-                      <Link href={item.href} className="flex items-center gap-3 w-full group-data-[collapsible=icon]:justify-center" onClick={handleMobileNavClick} {...prefetchOn(item.href)}>
+                      <Link href={item.href} className="flex items-center gap-3 w-full group-data-[collapsible=icon]:justify-center" {...prefetchOn(item.href)}>
                         <Icon className="h-5 w-5 flex-shrink-0" />
                         <span className="group-data-[collapsible=icon]:hidden font-medium">{item.name}</span>
                       </Link>

@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { nanoid } from 'nanoid'
+import { optimizeImage } from '../lib/imageOptimizer'
 import { authenticateToken, requireTenant, requirePermission } from '../middleware/auth-middleware'
 import { avatarUpload } from '../middleware/upload'
 import { uploadToR2, deleteImageFromR2, extractR2KeyFromUrl } from '../config/r2'
@@ -9,7 +10,6 @@ const MIME_TO_EXT: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/jpg': 'jpg',
   'image/png': 'png',
-  'image/webp': 'webp',
 }
 
 /**
@@ -50,8 +50,12 @@ cardImageRoutes.post('/upload', authenticateToken, requireTenant, requirePermiss
       console.log('📸 [Card Image Upload] Old image URL provided for replacement:', oldImageUrl)
     }
 
-    // Generate unique filename with tenant prefix for organization
-    const fileExtension = MIME_TO_EXT[file.mimetype] || 'jpg'
+    // Store WebP uploads as PNG so the same public URL also works in
+    // mail clients without WebP decoding. Preserve transparency.
+    const cover = file.mimetype === 'image/webp'
+      ? await optimizeImage(file.buffer, { format: 'png', maxWidth: 1200, maxHeight: 1200 })
+      : file
+    const fileExtension = MIME_TO_EXT[cover.mimetype] || 'jpg'
     const fileName = `${nanoid()}.${fileExtension}`
     const tenantPrefix = `card-images/${req.user.tenantId}`
     const fullKey = `${tenantPrefix}/${fileName}`
@@ -59,7 +63,7 @@ cardImageRoutes.post('/upload', authenticateToken, requireTenant, requirePermiss
     console.log('📸 [Card Image Upload] Uploading to R2 with key:', fullKey)
 
     // Upload to R2
-    const imageUrl = await uploadToR2(fullKey, file.buffer, file.mimetype)
+    const imageUrl = await uploadToR2(fullKey, cover.buffer, cover.mimetype)
     
     console.log('📸 [Card Image Upload] Upload successful:', imageUrl)
 

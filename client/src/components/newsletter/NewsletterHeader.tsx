@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Link, useLocation, useRoute } from "wouter";
 import {
   CalendarDays,
@@ -10,11 +10,16 @@ import {
   Ellipsis,
   Bell,
   ChevronDown,
+  ChevronRight,
+  X,
   Menu,
   Search,
   UserPlus,
   type LucideIcon,
 } from "lucide-react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { useSidebar } from "@/components/ui/sidebar";
+import { prefetchOn } from "@/lib/routePrefetch";
 import { useTranslation } from "react-i18next";
 import { AccountMenu, useAppNavigation } from "@/components/AppSidebar";
 import {
@@ -116,19 +121,97 @@ const sectionLinks = {
 };
 export type TaskySection = keyof typeof sectionLinks;
 
+function MobileNavigation({
+  direct, groups, compose, activeHref, onAddContact,
+}: {
+  direct: NavItem[];
+  groups: { title: string; items: NavItem[] }[];
+  compose: NavItem;
+  activeHref?: string;
+  onAddContact: () => void;
+}) {
+  const { t } = useTranslation();
+  const { openMobile, setOpenMobile } = useSidebar();
+  const [location] = useLocation();
+  const title = t("newsletter.ui.menu");
+
+  // Release the modal when navigation or a wider layout replaces its trigger.
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1101px)");
+    const close = () => setOpenMobile(false);
+    desktop.addEventListener("change", close);
+    return () => {
+      desktop.removeEventListener("change", close);
+      close();
+    };
+  }, [location, setOpenMobile]);
+
+  const link = (item: NavItem, primary = false) => (
+    <Dialog.Close key={item.href} asChild>
+      <Link href={item.href} aria-current={item.href === activeHref ? "page" : undefined} {...prefetchOn(item.href)}>
+        <span><item.icon size={19} /></span>
+        {item.name}
+        {primary && <ChevronRight size={17} />}
+      </Link>
+    </Dialog.Close>
+  );
+
+  return (
+    <Dialog.Root open={openMobile} onOpenChange={setOpenMobile}>
+      <Dialog.Trigger className="nl-mobile" aria-label={title}>
+        <Menu size={22} />
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="nl-menu-backdrop" />
+        <Dialog.Content className="nl-drawer" aria-describedby={undefined}>
+          <div className="nl-drawer-head">
+            <Dialog.Title className="nl-brand">
+              <span style={{ maskImage: `url(${logo})` }} />
+              Authentik<span className="sr-only"> {title}</span>
+            </Dialog.Title>
+            <Dialog.Close aria-label={t("common.close")}><X size={21} /></Dialog.Close>
+          </div>
+          <nav aria-label={title}>
+            <div className="nl-drawer-main">
+              {direct.map((item) => link(item, true))}
+            </div>
+            {groups.map(({ title, items }) => (
+              <section key={title}>
+                <h3>{title}</h3>
+                <div>{items.map((item) => link(item))}</div>
+              </section>
+            ))}
+          </nav>
+          <div className="nl-drawer-actions">
+            <Dialog.Close onClick={onAddContact} data-testid="button-add-contact">
+              <UserPlus size={18} /> {t("emailContacts.addContact")}
+            </Dialog.Close>
+            <Dialog.Close asChild>
+              <Link href={compose.href} aria-current={compose.href === activeHref ? "page" : undefined}>
+                <Mail size={18} /> {compose.name}
+              </Link>
+            </Dialog.Close>
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
 export function NewsletterHeader({
   section,
   onAddContact,
   themeToggle,
 }: {
-  section: TaskySection;
+  section?: TaskySection;
   onAddContact: () => void;
   themeToggle: ReactNode;
 }) {
   const { t } = useTranslation();
   const [detail, params] = useRoute("/newsletters/:id");
   const dashboard = section === "dashboard";
-  const activeHref = sectionLinks[section];
+  const [location] = useLocation();
+  const compose = { name: t("emailCompose.title"), href: "/email-compose", icon: Mail };
   const navigation: NavItem[] = useAppNavigation();
   const all = [
     // Forms and its categories share one destination in the flat menu.
@@ -136,38 +219,29 @@ export function NewsletterHeader({
       item,
       ...(item.children ?? []).filter((child) => child.href !== item.href),
     ]),
-    { name: t("emailCompose.title"), href: "/email-compose", icon: Mail },
+    compose,
   ];
+  const activeHref = section ? sectionLinks[section] : all
+    .filter(({ href }) => location === href || location.startsWith(href + "/"))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
   const links = (...routes: string[]) => all.filter((item) => routes.includes(item.href));
   const audience = links("/contacts", "/segmentation");
   const campaigns = links("/newsletter", "/promotions", "/advertise", "/cards", "/email-compose");
   const direct = links("/dashboard", "/appointments", "/analytics");
   const more = all.filter((item) => ![...direct, ...campaigns, ...audience].includes(item));
-  const menu = (title: string, items: NavItem[], mobile = false) => (
+  const menu = (title: string, items: NavItem[]) => (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
-        className={mobile ? "nl-mobile" : items.some((item) => item.href === activeHref) ? "is-current" : ""}
+        className={items.some((item) => item.href === activeHref) ? "is-current" : ""}
         aria-label={title}
       >
-        {mobile ? (
-          <Menu size={22} />
-        ) : (
-          <>
-            {items === audience ? (
-              <Users size={17} />
-            ) : items === campaigns ? (
-              <Megaphone size={17} />
-            ) : (
-              <Ellipsis size={17} />
-            )}
-            {title} {items !== more && <ChevronDown size={14} />}
-          </>
-        )}
+        {items === audience ? <Users size={17} /> : items === campaigns ? <Megaphone size={17} /> : <Ellipsis size={17} />}
+        {title} {items !== more && <ChevronDown size={14} />}
       </DropdownMenuTrigger>
       <DropdownMenuContent
         className="nl-nav-menu rounded-2xl p-1.5 w-56 overscroll-contain shadow-lg"
-        align={mobile || items === more ? "end" : "center"}
-        sideOffset={mobile ? 8 : 14}
+        align={items === more ? "end" : "center"}
+        sideOffset={14}
         collisionPadding={12}
       >
         {items.map((item) => (
@@ -178,7 +252,7 @@ export function NewsletterHeader({
             </Link>
           </DropdownMenuItem>
         ))}
-        {(mobile || items === audience) && (
+        {items === audience && (
           <>
             <DropdownMenuSeparator className="mx-1 bg-border" />
             <DropdownMenuItem onSelect={onAddContact} data-testid="button-add-contact">
@@ -218,7 +292,17 @@ export function NewsletterHeader({
           {detail && <DetailTools id={params.id} links={all} />}
           {themeToggle}
           <AccountMenu compact />
-          {menu(t("newsletter.ui.menu"), all, true)}
+          <MobileNavigation
+            direct={direct}
+            groups={[
+              { title: t("newsletter.ui.audience"), items: audience },
+              { title: t("newsletter.ui.campaigns"), items: campaigns.filter((item) => item !== compose) },
+              { title: t("newsletter.ui.more"), items: more },
+            ]}
+            compose={compose}
+            activeHref={activeHref}
+            onAddContact={onAddContact}
+          />
         </div>
       </header>
     </>

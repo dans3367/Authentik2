@@ -1,5 +1,5 @@
 import { Node, mergeAttributes } from "@tiptap/core";
-import { NodeViewWrapper, ReactNodeViewRenderer } from "@tiptap/react";
+import { NodeViewWrapper, ReactNodeViewRenderer, type ReactNodeViewProps } from "@tiptap/react";
 
 // ── Variable definitions ────────────────────────────────────────────────────
 
@@ -22,8 +22,8 @@ export const DEFAULT_HANDLEBAR_VARIABLES: HandlebarVariableItem[] = [
 
 // ── Inline Node View (the pill) ─────────────────────────────────────────────
 
-function HandlebarNodeView({ node }: { node: { attrs: { variable: string } } }) {
-  const variable = node.attrs.variable || "unknown";
+function HandlebarNodeView({ node }: ReactNodeViewProps) {
+  const variable = typeof node.attrs.variable === "string" ? node.attrs.variable : "unknown";
   const label =
     DEFAULT_HANDLEBAR_VARIABLES.find((v) => v.key === variable)?.label ||
     variable.replace(/_/g, " ");

@@ -5,8 +5,9 @@
  * Handles sending test birthday cards via Trigger.dev + Resend.
  */
 
+import { cardEmailText } from '@shared/cardEmail';
 import { db } from '../db';
-import { birthdaySettings, companies, emailActivity, emailContacts, tenants, unsubscribeTokens } from '@shared/schema';
+import { type Promotion, birthdaySettings, companies, emailActivity, emailContacts, tenants, unsubscribeTokens } from '@shared/schema';
 import { eq, and, sql } from 'drizzle-orm';
 import crypto from 'crypto';
 import { tasks } from '@trigger.dev/sdk/v3';
@@ -164,6 +165,8 @@ export async function sendBirthdayTestEmail(
             resolvedCustomThemeData,
             resolvedSenderName,
             companyName,
+            companyPhone: company?.phone ?? undefined,
+            companyAddress: company?.address ?? undefined,
             unsubscribeToken,
             unsubscribeUrl,
             contactId,
@@ -178,6 +181,8 @@ export async function sendBirthdayTestEmail(
             resolvedCustomThemeData,
             resolvedSenderName,
             companyName,
+            companyPhone: company?.phone ?? undefined,
+            companyAddress: company?.address ?? undefined,
             unsubscribeToken,
             unsubscribeUrl,
             contactId,
@@ -194,15 +199,12 @@ interface EmailSendParams {
     resolvedCustomThemeData: any;
     resolvedSenderName: string;
     companyName: string;
+    companyPhone?: string;
+    companyAddress?: string;
     unsubscribeToken?: string;
     unsubscribeUrl?: string;
     contactId?: string;
-    promotion?: {
-        id?: string;
-        title?: string;
-        description?: string;
-        content?: string;
-    } | null;
+    promotion?: Pick<Promotion, 'id' | 'title' | 'description' | 'content' | 'termsContent'> | null;
 }
 
 /**
@@ -218,11 +220,14 @@ async function sendSplitBirthdayEmails(
     console.log(`✅ [Birthday Test SPLIT FLOW] Sending birthday and promo as SEPARATE emails to ${userEmail}`);
 
     // Email 1: Birthday card WITHOUT promotion
-    const htmlBirthday = renderBirthdayTemplate(resolvedTemplate as any, {
+    const htmlBirthday = renderBirthdayTemplate(resolvedTemplate, {
         recipientName,
         message: resolvedMessage,
         brandName: companyName,
-        customThemeData: resolvedCustomThemeData ? (typeof resolvedCustomThemeData === 'string' ? JSON.parse(resolvedCustomThemeData) : resolvedCustomThemeData) : null,
+        email: userEmail,
+        phone: params.companyPhone,
+        address: params.companyAddress,
+        customThemeData: resolvedCustomThemeData,
         senderName: resolvedSenderName,
         // NO promotion fields - intentionally omitted for split flow
         unsubscribeToken,
@@ -233,6 +238,7 @@ async function sendSplitBirthdayEmails(
         to: userEmail,
         subject: birthdaySubject,
         html: htmlBirthday,
+        text: cardEmailText(htmlBirthday),
         from: process.env.EMAIL_FROM || 'admin@zendwise.com',
         headers: unsubscribeUrl ? {
             'List-Unsubscribe': `<${unsubscribeUrl}>`,
@@ -247,7 +253,7 @@ async function sendSplitBirthdayEmails(
         },
     });
 
-    console.log(`✅ [Birthday Test SPLIT FLOW] Email 1/2: Birthday card sent, runId: ${birthdayHandle.id}`);
+    console.log(`✅ [Birthday Test SPLIT FLOW] Email 1/2: Birthday card queued, runId: ${birthdayHandle.id}`);
 
     // Email 2: Promotional email queued with 20s delay
     // Sanitize promotion fields to prevent XSS/HTML injection
@@ -290,8 +296,8 @@ async function sendSplitBirthdayEmails(
             await db.insert(emailActivity).values({
                 tenantId,
                 contactId,
-                activityType: 'sent',
-                activityData: JSON.stringify({ type: 'birthday-card', test: true, split: true, subject: birthdaySubject, recipient: userEmail, from: process.env.EMAIL_FROM || 'admin@zendwise.com' }),
+                activityType: 'queued',
+                activityData: JSON.stringify({ type: 'birthday-card', test: true, split: true, runId: birthdayHandle.id, promoRunId: promoHandle.id, subject: birthdaySubject, recipient: userEmail, from: process.env.EMAIL_FROM || 'admin@zendwise.com' }),
                 occurredAt: new Date(),
             });
             console.log(`📝 [Birthday Test SPLIT FLOW] Logged birthday card activity for ${userEmail}`);
@@ -302,7 +308,7 @@ async function sendSplitBirthdayEmails(
 
     return {
         success: true,
-        message: 'Test birthday card sent (split flow: birthday card sent, promotion queued with 20s delay)',
+        message: 'Test birthday card queued. The promotion is scheduled to follow in 20 seconds.',
         runId: birthdayHandle.id,
         promoRunId: promoHandle.id,
         recipient: userEmail,
@@ -325,15 +331,18 @@ async function sendCombinedBirthdayEmail(
         ? appendPromotionTermsLink(promotion.content, promotion, tenantSlug)
         : promotion?.content;
 
-    const htmlContent = renderBirthdayTemplate(resolvedTemplate as any, {
+    const htmlContent = renderBirthdayTemplate(resolvedTemplate, {
         recipientName,
         message: resolvedMessage,
         brandName: companyName,
-        customThemeData: resolvedCustomThemeData ? (typeof resolvedCustomThemeData === 'string' ? JSON.parse(resolvedCustomThemeData) : resolvedCustomThemeData) : null,
+        email: userEmail,
+        phone: params.companyPhone,
+        address: params.companyAddress,
+        customThemeData: resolvedCustomThemeData,
         senderName: resolvedSenderName,
         promotionContent: combinedPromoContent,
         promotionTitle: promotion?.title,
-        promotionDescription: promotion?.description,
+        promotionDescription: promotion?.description ?? undefined,
         unsubscribeToken,
     });
 
@@ -343,6 +352,7 @@ async function sendCombinedBirthdayEmail(
         to: userEmail,
         subject,
         html: htmlContent,
+        text: cardEmailText(htmlContent),
         from: process.env.EMAIL_FROM || 'admin@zendwise.com',
         headers: unsubscribeUrl ? {
             'List-Unsubscribe': `<${unsubscribeUrl}>`,
@@ -364,8 +374,8 @@ async function sendCombinedBirthdayEmail(
             await db.insert(emailActivity).values({
                 tenantId,
                 contactId,
-                activityType: 'sent',
-                activityData: JSON.stringify({ type: 'birthday-card', test: true, subject, recipient: userEmail, from: process.env.EMAIL_FROM || 'admin@zendwise.com' }),
+                activityType: 'queued',
+                activityData: JSON.stringify({ type: 'birthday-card', test: true, runId: handle.id, subject, recipient: userEmail, from: process.env.EMAIL_FROM || 'admin@zendwise.com' }),
                 occurredAt: new Date(),
             });
             console.log(`📝 [Birthday Test] Logged birthday card activity for ${userEmail}`);
@@ -376,7 +386,7 @@ async function sendCombinedBirthdayEmail(
 
     return {
         success: true,
-        message: 'Test birthday card sent successfully',
+        message: 'Test birthday card queued',
         runId: handle.id,
         recipient: userEmail,
     };

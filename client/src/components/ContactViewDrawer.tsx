@@ -45,6 +45,7 @@ import {
 } from "lucide-react";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
+import { formatPhoneForDisplay } from "@/lib/phone";
 
 interface Contact {
   id: string;
@@ -554,7 +555,7 @@ export default function ContactViewDrawer({ contactId, open, onOpenChange }: Con
                               {contact.phoneNumber && (
                                 <div>
                                   <label className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('contactDrawer.contactInfo.phoneNumber')}</label>
-                                  <p className="text-gray-900 dark:text-white font-mono text-sm">{contact.phoneNumber}</p>
+                                  <p className="text-gray-900 dark:text-white font-mono text-sm">{formatPhoneForDisplay(contact.phoneNumber)}</p>
                                 </div>
                               )}
 

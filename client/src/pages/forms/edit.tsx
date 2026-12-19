@@ -77,11 +77,11 @@ export default function EditForm() {
     return (
       <div className="min-h-screen p-6 flex items-center justify-center">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">Form Not Found</h1>
-          <p className="text-gray-600 mb-6">The form you're trying to edit doesn't exist or you don't have permission to access it.</p>
+          <h1 className="text-2xl font-bold tracking-tight mb-4">Form Not Found</h1>
+          <p className="text-[var(--nl-muted)] mb-6">The form you're trying to edit doesn't exist or you don't have permission to access it.</p>
           <button
             onClick={() => setLocation('/forms')}
-            className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+            className="nl-btn nl-primary"
           >
             Back to Forms
           </button>

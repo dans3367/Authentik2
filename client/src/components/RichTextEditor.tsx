@@ -27,6 +27,7 @@ interface RichTextEditorProps {
   value: string;
   onChange: (html: string) => void;
   placeholder?: string;
+  ariaLabel?: string;
   className?: string;
   customerInfo?: {
     firstName?: string;
@@ -38,7 +39,7 @@ interface RichTextEditorProps {
   onEditorReady?: (editor: any) => void;
 }
 
-export default function RichTextEditor({ value, onChange, placeholder = "Start typing your message...", className = "", customerInfo, businessName, occasionType, defaultTitle, onEditorReady }: RichTextEditorProps) {
+export default function RichTextEditor({ value, onChange, ariaLabel, placeholder = "Start typing your message...", className = "", customerInfo, businessName, occasionType, defaultTitle, onEditorReady }: RichTextEditorProps) {
   const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const editorReadyCalledRef = useRef(false);
@@ -315,6 +316,7 @@ export default function RichTextEditor({ value, onChange, placeholder = "Start t
     },
     editorProps: {
       attributes: {
+        ...(ariaLabel ? { "aria-label": ariaLabel, "aria-multiline": "true" } : {}),
         class: `prose prose-sm dark:prose-invert max-w-none focus:outline-none text-gray-500 dark:text-gray-400 [&_p]:my-2 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 ${className}`,
         style: 'min-height: 120px; padding: 8px;'
       },
@@ -469,7 +471,7 @@ export default function RichTextEditor({ value, onChange, placeholder = "Start t
   return (
     <div ref={containerRef} className="relative min-h-[150px] border dark:border-border rounded-md bg-white dark:bg-background">
       {/* Permanent top toolbar */}
-      <div className="bg-neutral-900 dark:bg-background text-white rounded-t-md shadow-lg px-2 py-1 flex flex-wrap items-center gap-1 border-b dark:border-border overflow-x-auto">
+      <div data-editor-toolbar className="bg-neutral-900 dark:bg-background text-white rounded-t-md shadow-lg px-2 py-1 flex flex-wrap items-center gap-1 border-b dark:border-border overflow-x-auto">
         <Button
           type="button"
           variant="ghost"
@@ -492,7 +494,7 @@ export default function RichTextEditor({ value, onChange, placeholder = "Start t
         >
           <Redo className="w-4 h-4" />
         </Button>
-        <div className="w-px h-6 bg-gray-600" />
+        <div data-divider="format" className="w-px h-6 bg-gray-600" />
         <Button
           type="button"
           variant="ghost"
@@ -537,7 +539,7 @@ export default function RichTextEditor({ value, onChange, placeholder = "Start t
         >
           <Strikethrough className="w-4 h-4" />
         </Button>
-        <div className="w-px h-6 bg-gray-600" />
+        <div data-divider="heading" className="w-px h-6 bg-gray-600" />
         <Button
           type="button"
           variant="ghost"
@@ -560,7 +562,7 @@ export default function RichTextEditor({ value, onChange, placeholder = "Start t
         >
           <Heading2 className="w-4 h-4" />
         </Button>
-        <div className="w-px h-6 bg-gray-600" />
+        <div data-divider="lists" className="w-px h-6 bg-gray-600" />
         <Button
           type="button"
           variant="ghost"
@@ -594,7 +596,7 @@ export default function RichTextEditor({ value, onChange, placeholder = "Start t
         >
           <Minus className="w-4 h-4" />
         </Button>
-        <div className="w-px h-6 bg-gray-600" />
+        <div data-divider="alignment" className="w-px h-6 bg-gray-600" />
         <Button
           type="button"
           variant="ghost"
@@ -647,11 +649,12 @@ export default function RichTextEditor({ value, onChange, placeholder = "Start t
         </div>
 
         {/* Generate Message button */}
-        <div className="w-px h-6 bg-gray-600 mx-1" />
+        <div data-divider="generate" className="w-px h-6 bg-gray-600 mx-1" />
         <Button
           type="button"
           variant="ghost"
           size="sm"
+          data-action="generate"
           className="h-8 px-2 text-xs font-medium text-purple-300 hover:text-purple-100 hover:bg-gray-700"
           onClick={handleGenerateMessage}
           disabled={isGenerating || !editor}
@@ -662,13 +665,14 @@ export default function RichTextEditor({ value, onChange, placeholder = "Start t
         </Button>
 
         {/* Tags dropdown */}
-        <div className="w-px h-6 bg-gray-600 mx-1" />
+        <div data-divider="variables" className="w-px h-6 bg-gray-600 mx-1" />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               type="button"
               variant="ghost"
               size="sm"
+              data-action="variables"
               className="h-8 px-2 text-xs font-medium text-blue-300 hover:text-blue-100 hover:bg-gray-700"
               disabled={!editor}
               title={t('ecards.editor.insertPlaceholders')}

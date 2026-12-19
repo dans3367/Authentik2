@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import CustomCalendar from "./CustomCalendar";
+import CustomCalendar, { type EmailActivityType } from "./CustomCalendar";
 import {
   Mail,
   Eye,
@@ -28,7 +28,7 @@ import { addDays, format } from "date-fns";
 
 interface EmailActivity {
   id: string;
-  activityType: 'sent' | 'delivered' | 'opened' | 'clicked' | 'bounced' | 'complained' | 'unsubscribed' | 'preference_updated';
+  activityType: EmailActivityType;
   occurredAt: string;
   activityData?: string;
   userAgent?: string;
@@ -62,6 +62,7 @@ const CustomClockIcon = () => (
 
 const getActivityIcon = (activityType: EmailActivity['activityType']) => {
   const iconMap = {
+    queued: CustomClockIcon,
     sent: Mail,
     delivered: Check,
     opened: Eye,
@@ -76,6 +77,7 @@ const getActivityIcon = (activityType: EmailActivity['activityType']) => {
 
 const getActivityColor = (activityType: EmailActivity['activityType']) => {
   const colorMap = {
+    queued: "bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400",
     sent: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
     delivered: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
     opened: "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400",
@@ -90,6 +92,7 @@ const getActivityColor = (activityType: EmailActivity['activityType']) => {
 
 const getActivityDescription = (activityType: EmailActivity['activityType']) => {
   const descriptionMap = {
+    queued: "Email was queued for sending",
     sent: "Email was sent",
     delivered: "Email was delivered successfully",
     opened: "Email was opened",

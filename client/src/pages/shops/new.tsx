@@ -2,11 +2,13 @@ import { useState, useCallback } from "react";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
+import { countryCodeFromName } from "@/lib/phone";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -168,6 +170,7 @@ export default function NewShopPage() {
 
   const {
     register,
+    control,
     handleSubmit,
     setValue,
     watch,
@@ -522,16 +525,25 @@ export default function NewShopPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="phone" className="text-sm font-medium">{t('shops.form.phone')} <span className="text-destructive">*</span></Label>
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="phone"
-                      {...register('phone')}
-                      placeholder={t('shops.form.phonePlaceholder')}
-                      className={`pl-9 ${errors.phone ? 'border-destructive focus-visible:ring-destructive' : ''}`}
-                      data-testid="input-phone"
-                    />
-                  </div>
+                  <Controller
+                    control={control}
+                    name="phone"
+                    render={({ field }) => (
+                      <PhoneInput
+                        id="phone"
+                        name={field.name}
+                        ref={field.ref}
+                        value={field.value ?? ''}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        defaultCountry={countryCodeFromName(watch('country'))}
+                        aria-invalid={!!errors.phone}
+                        inputClassName={errors.phone ? 'border-destructive focus-visible:ring-destructive' : undefined}
+                        countryButtonClassName={errors.phone ? 'border-destructive focus-visible:ring-destructive' : undefined}
+                        data-testid="input-phone"
+                      />
+                    )}
+                  />
                   {errors.phone && (
                     <p className="text-xs text-destructive">{errors.phone.message}</p>
                   )}

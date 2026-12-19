@@ -780,7 +780,7 @@ export default function BirthdaysPage() {
       return responseData;
     },
     onSuccess: () => {
-      toast({ title: "Test Birthday Card Sent", description: "Test birthday card has been sent successfully" });
+      toast({ title: t("birthdays.toasts.testCardQueued") });
     },
     onError: (error: any) => {
       toast({ title: "Error", description: error?.message || "Failed to send test birthday card", variant: "destructive" });

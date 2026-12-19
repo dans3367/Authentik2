@@ -2,12 +2,14 @@
 
 /**
  * Development server launcher
- * Starts all three services: Main Server, Webhook Server, and Bounce Webhook Server
+ * Starts the HTTP servers and optionally the local Trigger.dev worker.
  */
 
 import { spawn } from 'child_process';
+import { readFileSync } from 'node:fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import dotenv from 'dotenv';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -56,6 +58,35 @@ const services = [
     cwd: path.join(projectRoot, 'webhook-bounces'),
   },
 ];
+
+// Read the worker settings without injecting the main server's .env into the webhook servers.
+const local = dotenv.config({ path: path.join(projectRoot, '.env'), processEnv: {}, quiet: true }).parsed;
+const developmentKey = (process.env.TRIGGER_SECRET_KEY ?? local?.TRIGGER_SECRET_KEY)?.startsWith('tr_dev_');
+const startWorker = (process.env.START_TRIGGER_DEV ?? local?.START_TRIGGER_DEV) === 'true';
+// The CLI replaces the worker in dev.lock. Leave a separately started worker alone.
+function hasRunningWorker() {
+  try {
+    const pid = Number(readFileSync(path.join(projectRoot, '.trigger/dev.lock'), 'utf8'));
+    if (!Number.isSafeInteger(pid) || pid <= 0) return false;
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error.code === 'EPERM';
+  }
+}
+
+if (startWorker && developmentKey && hasRunningWorker()) {
+  colorLog('yellow', 'Using the existing Trigger.dev worker. Keep it running for queued emails.');
+} else if (startWorker && developmentKey) {
+  services.push({
+    name: 'Trigger.dev',
+    color: 'yellow',
+    command: 'npm',
+    args: ['run', 'dev:trigger'],
+    cwd: projectRoot,
+    env: process.env,
+  });
+}
 
 // Track child processes
 const children = [];
@@ -155,6 +186,9 @@ async function startServices() {
       });
 
       child.on('close', (code) => {
+        if (service.name === 'Trigger.dev' && !child.killed) {
+          colorLog('red', 'Trigger.dev worker stopped. Queued emails may expire. Run npm run dev:trigger to reconnect.');
+        }
         if (!started) {
           if (code !== 0) {
             colorLog('red', `❌ ${service.name} exited before startup output with code ${code}`);
@@ -180,7 +214,12 @@ async function startServices() {
   }
 
   colorLog('bright', '='.repeat(50));
-  colorLog('green', '🎉 All services started!');
+  colorLog('green', 'Development services launched');
+  if (developmentKey && !startWorker) {
+    colorLog('yellow', 'Queued emails need a Trigger.dev worker. Run npm run dev:trigger separately or set START_TRIGGER_DEV=true in .env.');
+  } else if (startWorker && !developmentKey) {
+    colorLog('yellow', 'Skipped Trigger.dev worker. START_TRIGGER_DEV requires a development key (tr_dev_).');
+  }
   colorLog('bright', '📍 Services:');
   colorLog('blue', `   • Main Server:     http://localhost:${process.env.PORT || '5002'}`);
   colorLog('magenta', '   • Webhook Server:  http://localhost:3505');

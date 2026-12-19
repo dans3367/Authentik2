@@ -10,18 +10,7 @@ import { ThemedFullName } from '@/components/ui/themed-full-name';
 import { useTranslation as useLabelTranslation } from '@/hooks/use-translation';
 import { useTranslation as useI18n } from 'react-i18next';
 
-// Extended type for preview elements that includes buttons and spacer
-type PreviewFormElement = FormElement | {
-  id: string;
-  type: 'submit-button' | 'reset-button' | 'spacer';
-  label: string;
-  name: string;
-  required: boolean;
-  styling?: {
-    width: 'full' | 'half' | 'third';
-    size: 'small' | 'medium' | 'large';
-  };
-};
+import type { PreviewFormElement } from './preview-elements';
 
 interface ThemedFormRendererProps {
   element: PreviewFormElement;

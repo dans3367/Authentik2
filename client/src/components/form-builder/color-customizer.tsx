@@ -200,7 +200,7 @@ export function ColorCustomizer({ theme, onColorsChange, onResetColors }: ColorC
         <Button 
           variant="outline" 
           size="default" 
-          className="flex items-center gap-2 bg-gradient-to-r from-purple-50 to-pink-50 hover:from-purple-100 hover:to-pink-100 border-purple-200 hover:border-purple-300"
+          className="flex items-center gap-2 rounded-full"
         >
           <div className="flex -space-x-1">
             <div className="w-4 h-4 rounded-full bg-gradient-to-br from-blue-500 to-purple-500" />

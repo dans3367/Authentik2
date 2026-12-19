@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { FormElement, FormElementType, FormBuilderState, FormSettings } from '@/types/form-builder';
+import { FormElement, FormElementType, FormBuilderState, WizardState, FormSettings } from '@/types/form-builder';
 import { nanoid } from 'nanoid';
 
 const defaultSettings: FormSettings = {
@@ -7,23 +7,29 @@ const defaultSettings: FormSettings = {
   method: 'POST',
 };
 
-export function useFormBuilder(initialTitle?: string, initialElements?: FormElement[]) {
-  const [state, setState] = useState<FormBuilderState>({
+export function useFormBuilder(
+  initialTitle?: string,
+  initialElements: FormElement[] = [],
+  initialSettings?: WizardState['formData']['settings'],
+  initialTags: string[] = [],
+) {
+  const [state, setState] = useState<FormBuilderState>(() => ({
     formTitle: initialTitle || 'Untitled Form',
-    elements: initialElements || [],
+    elements: ensureUniqueFieldNames(initialElements),
     selectedElementId: null,
     settings: defaultSettings,
     previewMode: false,
-  });
+  }));
 
-  const [formSettings, setFormSettings] = useState({
+  const [formSettings, setFormSettings] = useState<NonNullable<WizardState['formData']['settings']>>({
     description: '',
     showProgressBar: false,
     allowSaveProgress: false,
     showFormTitle: true,
+    ...initialSettings,
   });
 
-  const [formTags, setFormTags] = useState<string[]>([]);
+  const [formTags, setFormTags] = useState<string[]>(initialTags);
 
   const addElement = useCallback((type: FormElementType, index?: number) => {
     const newElement: FormElement = {
@@ -200,13 +206,6 @@ export function useFormBuilder(initialTitle?: string, initialElements?: FormElem
     }
   };
 
-  const updateFormSettings = useCallback((key: string, value: any) => {
-    setFormSettings(prev => ({
-      ...prev,
-      [key]: value,
-    }));
-  }, []);
-
   const updateFormTags = useCallback((tags: string[]) => {
     setFormTags(tags);
   }, []);
@@ -223,7 +222,7 @@ export function useFormBuilder(initialTitle?: string, initialElements?: FormElem
     selectElement,
     updateFormTitle,
     updateSettings,
-    updateFormSettings,
+    updateFormSettings: setFormSettings,
     updateFormTags,
     togglePreview,
     resetFormData,
@@ -246,6 +245,7 @@ function getDefaultLabel(type: FormElementType): string {
     'datetime-picker': 'Select Date',
     'full-name': 'Full Name',
     'label': 'Section Title',
+    'spacer': 'Spacer',
   };
   return labels[type];
 }
@@ -265,6 +265,7 @@ function getDefaultPlaceholder(type: FormElementType): string {
     'datetime-picker': 'Select date...',
     'full-name': 'Enter your full name',
     'label': '',
+    'spacer': '',
   };
   return placeholders[type];
 }

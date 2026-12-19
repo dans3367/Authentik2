@@ -1,3 +1,4 @@
+import { formStyles } from "@shared/form-themes";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
@@ -46,6 +47,7 @@ import { FormPreviewModal } from "@/components/form-preview-modal";
 import { FormQRCode } from "@/components/form-builder/form-qr-code";
 import { FormResponses } from "@/components/form-builder/form-responses";
 import type { FormCategory } from "@/types/form-builder";
+import { FormsIllustration } from "@/components/form-builder/forms-illustration";
 import "./forms.css";
 
 interface Form {
@@ -66,38 +68,12 @@ interface Form {
 const categories = { intake: ClipboardList, survey: FileQuestion, "email-signup": Mail };
 type FormAction = { kind: "preview" | "qr" | "responses" | "delete"; form: Form };
 
-function FormsIllustration() {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 92 72"
-      stroke="#14151c"
-      strokeWidth="2.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      fill="none"
-    >
-      <g transform="rotate(-9 40 36)">
-        <rect x="18" y="9" width="45" height="56" rx="6" fill="#ae99ff" />
-        <rect x="23" y="15" width="35" height="44" rx="3" fill="#fff9ea" />
-        <path d="M31 16v-6q0-3 3-3h3a4 4 0 0 1 8 0h3q3 0 3 3v6z" fill="#ff9bb0" />
-        <path d="m28 27 2 2 4-5m-6 13 2 2 4-5m-6 13 2 2 4-5" />
-        <path d="M39 27h12M39 37h10M39 47h6" />
-      </g>
-      <path d="m50 55 3-11 22-26q3-3 7 1t1 7L61 52z" fill="#ffda68" />
-      <path d="m50 55 3-11 8 8z" fill="#fff9ea" />
-      <path d="m71 23 4-5q3-3 7 1t1 7l-4 5z" fill="#ff92b0" />
-      <path stroke="currentColor" d="M6 17h9M10.5 12.5v9M73 52v11M68 57.5h10M9 48l-5 2m10 4-3 5" />
-    </svg>
-  );
-}
-
 const themeSwatches: Record<string, string> = {
   minimal: "linear-gradient(135deg, #64748b 0%, #334155 100%)",
-  modern: "linear-gradient(135deg, #2563eb 0%, #a855f7 60%, #ec4899 100%)",
-  professional: "linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 100%)",
-  playful: "linear-gradient(135deg, #ec4899 0%, #a855f7 100%)",
-  elegant: "linear-gradient(135deg, #fbbf24 0%, #b45309 100%)",
+  modern: formStyles.modern.swatch,
+  professional: formStyles.professional.swatch,
+  playful: formStyles.playful.swatch,
+  elegant: formStyles.elegant.swatch,
   "modern-bold": "linear-gradient(135deg, #f97316 0%, #ef4444 60%, #7c3aed 100%)",
   neon: "linear-gradient(135deg, #22d3ee 0%, #34d399 100%)",
   nature: "linear-gradient(135deg, #10b981 0%, #047857 100%)",

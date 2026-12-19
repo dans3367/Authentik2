@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/tooltip";
 
 import { AppointmentWithCustomer, Customer, getCustomerName as getCustomerNameUtils } from "@/utils/appointment-utils";
+import { formatPhoneForDisplay, toE164 } from "@/lib/phone";
 
 interface NextUpAppointmentsProps {
   appointments: AppointmentWithCustomer[];
@@ -106,13 +107,13 @@ function CustomerInfoDialog({ customer, trigger }: CustomerInfoDialogProps) {
         <div className="mt-2 divide-y divide-slate-200 dark:divide-slate-800 rounded-lg border border-slate-200 dark:border-slate-800">
           {customer.phoneNumber ? (
             <a
-              href={`tel:${customer.phoneNumber}`}
+              href={`tel:${toE164(customer.phoneNumber) ?? customer.phoneNumber}`}
               className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors"
             >
               <Phone className="h-4 w-4 text-slate-500 shrink-0" />
               <div className="min-w-0 flex-1">
                 <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500">{t('reminders.nextUp.phone')}</div>
-                <div className="text-sm text-slate-900 dark:text-slate-100 truncate">{customer.phoneNumber}</div>
+                <div className="text-sm text-slate-900 dark:text-slate-100 truncate">{formatPhoneForDisplay(customer.phoneNumber)}</div>
               </div>
             </a>
           ) : (

@@ -708,7 +708,7 @@ export const emailActivity = pgTable("email_activity", {
   contactId: varchar("contact_id").notNull().references(() => emailContacts.id, { onDelete: 'cascade' }),
   campaignId: varchar("campaign_id").references(() => campaigns.id, { onDelete: 'set null' }),
   newsletterId: varchar("newsletter_id").references(() => newsletters.id, { onDelete: 'set null' }),
-  activityType: text("activity_type").notNull(), // 'sent', 'delivered', 'opened', 'clicked', 'bounced', 'complained', 'unsubscribed'
+  activityType: text("activity_type").notNull(), // 'queued', 'sent', 'delivered', 'opened', 'clicked', 'bounced', 'complained', 'unsubscribed'
   activityData: text("activity_data"), // JSON string with additional event data
   userAgent: text("user_agent"),
   ipAddress: text("ip_address"),
@@ -1669,7 +1669,7 @@ export const createEmailActivitySchema = z.object({
   contactId: z.string().uuid(),
   campaignId: z.string().uuid().optional(),
   newsletterId: z.string().uuid().optional(),
-  activityType: z.enum(['sent', 'delivered', 'opened', 'clicked', 'bounced', 'complained', 'unsubscribed']),
+  activityType: z.enum(['queued', 'sent', 'delivered', 'opened', 'clicked', 'bounced', 'complained', 'unsubscribed']),
   activityData: z.string().optional(),
   userAgent: z.string().optional(),
   ipAddress: z.string().optional(),

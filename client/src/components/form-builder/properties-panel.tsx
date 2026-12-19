@@ -6,15 +6,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { LanguageSelector } from '@/components/ui/language-selector';
-import { Fragment, useState, useEffect } from 'react';
+import { Fragment } from 'react';
 import { Listbox, Transition } from '@headlessui/react';
 // Swapped from @heroicons/react to lucide-react so the build only ships
 // one icon set. Mapping: ChevronUpDownIcon → ChevronsUpDown, CheckIcon → Check.
-import { ChevronsUpDown as ChevronUpDownIcon, Check as CheckIcon } from 'lucide-react';
+import { X, SlidersHorizontal, ChevronsUpDown as ChevronUpDownIcon, Check as CheckIcon } from 'lucide-react';
 import { validateFieldName, normalizeFieldName } from '@/hooks/use-form-builder';
 
 interface PropertiesPanelProps {
-  selectedElement: FormElement | null;
+  selectedElement: FormElement;
   onUpdateElement: (id: string, updates: Partial<FormElement>) => void;
   onDeselectElement: () => void;
 }
@@ -24,24 +24,6 @@ export function PropertiesPanel({
   onUpdateElement,
   onDeselectElement,
 }: PropertiesPanelProps) {
-  if (!selectedElement) {
-    return (
-      <aside className="w-72 lg:w-72 bg-white dark:bg-neutral-900 border-l border-stone-200/80 dark:border-neutral-800/80 relative z-10 h-full flex flex-col">
-        <div className="p-4 lg:p-5 flex-1 overflow-y-auto">
-          <div className="text-center py-16 lg:py-20">
-            <div className="w-12 h-12 bg-stone-100 dark:bg-neutral-800 rounded-xl flex items-center justify-center mx-auto mb-4">
-              <svg className="w-5 h-5 text-stone-400 dark:text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.122 2.122" />
-              </svg>
-            </div>
-            <p className="text-sm font-medium text-stone-600 dark:text-stone-300 mb-1">Select an element</p>
-            <p className="text-xs text-stone-400 dark:text-neutral-500 leading-relaxed px-4">Click on any form element to edit its properties</p>
-          </div>
-        </div>
-      </aside>
-    );
-  }
-
   const handleUpdate = (field: keyof FormElement, value: any) => {
     onUpdateElement(selectedElement.id, { [field]: value });
   };
@@ -69,39 +51,16 @@ export function PropertiesPanel({
   };
 
   return (
-    <aside className="w-72 lg:w-72 bg-white dark:bg-neutral-900 border-l border-stone-200/80 dark:border-neutral-800/80 relative z-10 h-full flex flex-col">
-      <div className="p-4 lg:p-5 flex-1 overflow-y-auto">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h2 className="text-sm font-semibold text-stone-800 dark:text-stone-200 tracking-tight">Element Properties</h2>
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onDeselectElement}
-            className="text-stone-400 dark:text-neutral-500 hover:text-stone-600 dark:hover:text-stone-300 hover:bg-stone-100 dark:hover:bg-neutral-800 rounded-lg transition-colors p-1.5 h-auto"
-          >
-            <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd"/>
-            </svg>
-          </Button>
+    <aside className="fw-panel fw-element">
+      <div>
+        <div className="fw-heading">
+          <span className="fw-icon"><SlidersHorizontal size={19} /></span>
+          <h2>Element Properties</h2>
+          <button type="button" className="ml-auto hidden lg:block" onClick={onDeselectElement} aria-label="Close properties">
+            <X size={18} />
+          </button>
         </div>
-
-        {/* Element Type Badge */}
-        <div className="mb-5">
-          <div className="bg-amber-50/60 dark:bg-amber-500/5 border border-amber-200/50 dark:border-amber-500/10 rounded-lg p-3">
-            <div className="flex items-center space-x-2">
-              <div>
-                <div className="text-sm font-medium text-stone-800 dark:text-stone-200 capitalize">
-                  {selectedElement.type.replace('-', ' ')}
-                </div>
-                <div className="text-[11px] text-amber-600 dark:text-amber-400 font-medium">
-                  Form Element
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <div className="fw-element-type">{selectedElement.type.replaceAll('-', ' ')}</div>
 
         {/* Basic Properties */}
         <div className="space-y-4 mb-8">
@@ -413,8 +372,10 @@ export function PropertiesPanel({
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="number">Number (Default)</SelectItem>
-                          <SelectItem value="phone">Phone Number</SelectItem>
-                          <SelectItem value="country-phone">International Phone</SelectItem>
+                          <SelectItem value="phone">Phone Number (International)</SelectItem>
+                          {selectedElement.numberVariant === 'country-phone' && (
+                            <SelectItem value="country-phone">International Phone</SelectItem>
+                          )}
                           <SelectItem value="currency">Currency ($)</SelectItem>
                         </SelectContent>
                       </Select>
@@ -646,7 +607,7 @@ export function PropertiesPanel({
         {/* Actions */}
         <div className="pt-5 border-t border-stone-200 dark:border-neutral-800">
           <Button
-            className="w-full bg-stone-800 dark:bg-stone-200 hover:bg-stone-900 dark:hover:bg-white text-white dark:text-stone-900 font-medium rounded-lg text-sm"
+            className="w-full fw-done"
             onClick={onDeselectElement}
           >
             Done Editing

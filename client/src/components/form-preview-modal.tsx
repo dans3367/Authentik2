@@ -6,18 +6,11 @@ import { ThemedFormRenderer } from '@/components/form-builder/themed-form-render
 import { lightenColor } from '@/utils/theme-color-utils';
 import { Eye, RotateCcw } from 'lucide-react';
 
-// Extended type for preview elements that includes buttons and spacer
-type PreviewFormElement = FormElement | {
-  id: string;
-  type: 'submit-button' | 'reset-button' | 'spacer';
-  label: string;
-  name: string;
-  required: boolean;
-  styling?: {
-    width: 'full' | 'half' | 'third';
-    size: 'small' | 'medium' | 'large';
-  };
-};
+import { defaultThemes } from '@/hooks/use-form-wizard';
+import { FormThemeHeading } from './form-builder/form-theme-heading';
+import { isFormStyle } from '@shared/form-themes';
+
+import { previewElements } from './form-builder/preview-elements';
 
 interface FormPreviewModalProps {
   isOpen: boolean;
@@ -39,140 +32,6 @@ interface FormPreviewModalProps {
   };
 }
 
-// Function to get theme-specific description styles
-const getDescriptionStyles = (themeId: string): string => {
-  switch (themeId) {
-    case 'minimal':
-      return 'text-gray-600 tracking-wide';
-    case 'modern':
-      return 'text-gray-700 font-medium';
-    case 'professional':
-      return 'text-gray-600';
-    case 'playful':
-      return 'text-purple-600 text-center font-medium';
-    case 'elegant':
-      return 'text-gray-700 tracking-wide';
-    case 'neon':
-      return 'text-green-300 text-center tracking-wider font-medium drop-shadow-lg';
-    case 'nature':
-      return 'text-emerald-700 text-center tracking-wide';
-    case 'luxury':
-      return 'text-yellow-300 text-center tracking-widest font-serif font-light';
-    case 'retro':
-      return 'text-orange-700 text-center tracking-wider font-bold transform skew-x-3';
-    default:
-      return 'text-gray-600';
-  }
-};
-
-// Default themes configuration - reuse builder's themes for consistency
-import { defaultThemes as builderDefaultThemes } from '@/hooks/use-form-wizard';
-
-// Fallback themes if hook themes aren't available (should match builder)
-const fallbackThemes: FormTheme[] = [
-  {
-    id: 'minimal',
-    name: 'Minimal',
-    description: 'Clean and simple design with modern spacing and subtle shadows',
-    preview: 'bg-white border border-gray-200 shadow-sm',
-    styles: {
-      container: 'max-w-2xl mx-auto p-8 bg-white border border-gray-200 rounded-xl shadow-lg backdrop-blur-sm',
-      header: 'text-3xl font-light text-gray-900 mb-8 tracking-wide',
-      field: 'mb-6',
-      label: 'block text-sm font-medium text-gray-700 mb-2 tracking-wide',
-      input: 'w-full px-4 py-3 h-12 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 bg-gray-50 focus:bg-white',
-      button: 'w-full bg-gray-900 text-white py-3 px-6 rounded-lg hover:bg-gray-800 transition-all duration-200 font-medium tracking-wide shadow-md hover:shadow-lg',
-      background: 'bg-gray-50',
-      booleanSwitch: {
-        track: 'border-2 data-[state=unchecked]:bg-gray-200 data-[state=unchecked]:border-gray-400 data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500',
-        thumb: 'data-[state=unchecked]:bg-gray-500 data-[state=checked]:bg-green-500 shadow-md',
-        activeLabel: 'text-gray-900 font-medium',
-        inactiveLabel: 'text-gray-500'
-      },
-      progressBar: {
-        container: 'w-full bg-gray-200 rounded-lg h-2 mb-6',
-        fill: 'bg-gradient-to-r from-blue-500 to-blue-600 h-2 rounded-lg transition-all duration-500 ease-out'
-      }
-    }
-  },
-  {
-    id: 'modern',
-    name: 'Modern',
-    description: 'Bold gradients with glass morphism and modern typography',
-    preview: 'bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500',
-    styles: {
-      container: 'max-w-2xl mx-auto p-8 bg-white/90 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl',
-      header: 'text-4xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent mb-8 tracking-tight',
-      field: 'mb-6',
-      label: 'block text-sm font-semibold text-gray-800 mb-3 tracking-wide',
-      input: 'w-full px-4 py-3 h-12 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-300 bg-white/80 backdrop-blur-sm',
-      button: 'w-full bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 text-white py-4 px-6 rounded-xl hover:scale-105 transition-all duration-300 font-semibold shadow-lg hover:shadow-xl',
-      background: 'bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50',
-      booleanSwitch: {
-        track: 'border-2 data-[state=unchecked]:bg-gray-300 data-[state=unchecked]:border-purple-400 data-[state=checked]:bg-gradient-to-r data-[state=checked]:from-purple-500 data-[state=checked]:to-pink-500 data-[state=checked]:border-purple-500',
-        thumb: 'data-[state=unchecked]:bg-gray-500 data-[state=checked]:bg-green-500 shadow-lg',
-        activeLabel: 'text-gray-800 font-semibold',
-        inactiveLabel: 'text-gray-500'
-      },
-      progressBar: {
-        container: 'w-full bg-gray-200/60 rounded-xl h-3 mb-8 backdrop-blur-sm',
-        fill: 'bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 h-3 rounded-xl transition-all duration-700 ease-out shadow-lg'
-      }
-    }
-  },
-  {
-    id: 'professional',
-    name: 'Professional',
-    description: 'Corporate design with precise spacing and structured layout',
-    preview: 'bg-gray-50 border-l-4 border-blue-600 shadow-sm',
-    styles: {
-      container: 'max-w-3xl mx-auto p-10 bg-white border border-gray-200 shadow-sm rounded-lg',
-      header: 'text-2xl font-semibold text-gray-900 mb-6 pb-4 border-b border-gray-200',
-      field: 'mb-6',
-      label: 'block text-sm font-medium text-gray-700 mb-2',
-      input: 'w-full px-4 py-3 h-12 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors duration-200 bg-white',
-      button: 'w-full bg-indigo-600 text-white py-3 px-6 rounded-md hover:bg-indigo-700 transition-colors duration-200 font-medium shadow-sm hover:shadow-md',
-      background: 'bg-gray-50',
-      booleanSwitch: {
-        track: 'border data-[state=unchecked]:bg-gray-200 data-[state=unchecked]:border-gray-300 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600',
-        thumb: 'data-[state=unchecked]:bg-white data-[state=checked]:bg-white shadow-sm',
-        activeLabel: 'text-gray-900 font-medium',
-        inactiveLabel: 'text-gray-600 font-normal'
-      },
-      progressBar: {
-        container: 'w-full bg-gray-200 rounded-full h-1.5 mb-6',
-        fill: 'bg-blue-600 h-1.5 rounded-full transition-all duration-500 ease-out'
-      }
-    }
-  },
-  {
-    id: 'neon',
-    name: 'Neon',
-    description: 'Cyberpunk inspired with glowing neon effects and dark backgrounds',
-    preview: 'bg-black border-2 border-cyan-400 shadow-cyan-400/50 shadow-lg',
-    styles: {
-      container: 'max-w-2xl mx-auto p-8 bg-black border-2 border-cyan-400 rounded-xl shadow-2xl shadow-cyan-400/30',
-      header: 'text-4xl font-bold text-cyan-400 mb-8 text-center tracking-wider drop-shadow-lg shadow-cyan-400/50',
-      field: 'mb-6',
-      label: 'block text-sm font-bold text-green-400 mb-3 tracking-wider uppercase',
-      input: 'w-full px-4 py-3 h-12 bg-gray-900 border-2 border-cyan-400 rounded-lg text-cyan-100 focus:outline-none focus:ring-2 focus:ring-green-400 focus:border-green-400 transition-all duration-300 placeholder-gray-500 shadow-inner',
-      button: 'w-full bg-gradient-to-r from-cyan-400 to-green-400 text-black py-4 px-6 rounded-lg hover:from-cyan-500 hover:to-green-500 transition-all duration-300 font-bold uppercase tracking-wider shadow-lg shadow-cyan-400/30 hover:shadow-xl',
-      background: 'bg-gray-900',
-      booleanSwitch: {
-        track: 'border-2 data-[state=unchecked]:bg-gray-800 data-[state=unchecked]:border-cyan-400 data-[state=checked]:bg-gradient-to-r data-[state=checked]:from-cyan-400 data-[state=checked]:to-green-400 data-[state=checked]:border-cyan-400',
-        thumb: 'data-[state=unchecked]:bg-gray-500 data-[state=checked]:bg-green-500 shadow-lg shadow-cyan-400/50',
-        activeLabel: 'text-cyan-400 font-bold tracking-wider uppercase',
-        inactiveLabel: 'text-gray-500 font-bold tracking-wider uppercase'
-      },
-      progressBar: {
-        container: 'w-full bg-gray-800 rounded-lg h-3 mb-8 border-2 border-cyan-400 shadow-inner',
-        fill: 'bg-gradient-to-r from-cyan-400 to-green-400 h-3 rounded-lg transition-all duration-600 ease-out shadow-lg shadow-cyan-400/50'
-      }
-    }
-  },
-  // Add more themes as needed...
-];
-
 export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: FormPreviewModalProps) {
   const [liveFormData, setLiveFormData] = useState<Record<string, any>>({});
   const [selectedTheme, setSelectedTheme] = useState<FormTheme | null>(null);
@@ -189,7 +48,7 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
     if (!form.formData) {
       console.error('FormPreviewModal: Form is missing formData field');
       setElements([]);
-      setSelectedTheme(fallbackThemes[0]);
+      setSelectedTheme(defaultThemes[0]);
       return;
     }
 
@@ -224,10 +83,8 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
         themeData = { id: form.theme || 'minimal', name: form.theme || 'Minimal' };
       }
 
-      // Find matching theme from shared default themes (prefer builder's list)
-      const themes: FormTheme[] = (builderDefaultThemes && Array.isArray(builderDefaultThemes) ? builderDefaultThemes : fallbackThemes);
-      const matchedTheme = themes.find(t => t.id === themeData.id) || themes.find(t => t.id === 'minimal') || themes[0];
-      
+      const matchedTheme = defaultThemes.find(t => t.id === themeData.id) || defaultThemes[0];
+
       // Apply custom colors if they exist
       if (themeData.customColors) {
         setSelectedTheme({
@@ -240,57 +97,13 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
     } catch (error) {
       console.error('FormPreviewModal: Error parsing form data:', error);
       // Fallback to minimal theme
-      setSelectedTheme(fallbackThemes[0]);
+      setSelectedTheme(defaultThemes[0]);
     }
   }, [form]);
 
-  // Create enhanced elements list with automatic buttons
-  const elementsWithButtons: PreviewFormElement[] = useMemo(() => {
-    if (!elements.length) {
-      return [];
-    }
-
-    const baseTimestamp = Date.now();
-    return [
-      ...elements,
-      // Add spacer before buttons
-      {
-        id: `auto-spacer-${baseTimestamp}-0`,
-        type: 'spacer',
-        label: '',
-        name: 'spacer',
-        required: false,
-        styling: {
-          width: 'full',
-          size: 'medium',
-        }
-      },
-      // Always add submit button
-      {
-        id: `auto-submit-${baseTimestamp}-1`,
-        type: 'submit-button',
-        label: 'Submit',
-        name: 'submit',
-        required: false,
-        styling: {
-          width: 'full',
-          size: 'medium',
-        }
-      },
-      // Always add reset button
-      {
-        id: `auto-reset-${baseTimestamp}-2`,
-        type: 'reset-button', 
-        label: 'Reset',
-        name: 'reset',
-        required: false,
-        styling: {
-          width: 'full',
-          size: 'medium',
-        }
-      }
-    ];
-  }, [elements]);
+  const elementsWithButtons = elements.length && selectedTheme
+    ? previewElements(elements, selectedTheme.id)
+    : [];
 
   // Track form changes in real-time
   const handleFormChange = useCallback((fieldName: string, value: any) => {
@@ -371,7 +184,9 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
   // Progress bar component
   const ThemedProgressBar = () => {
     // Use parsed form settings instead of passed formSettings
-    const shouldShowProgressBar = parsedFormSettings.showProgressBar !== false;
+    const shouldShowProgressBar = selectedTheme && isFormStyle(selectedTheme.id)
+      ? parsedFormSettings.showProgressBar
+      : parsedFormSettings.showProgressBar !== false;
     
     if (!shouldShowProgressBar || !selectedTheme?.styles.progressBar) return null;
     
@@ -509,6 +324,7 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
 
   const { pageStyle, formStyle } = getBackgroundStyles();
   const themeStyles = selectedTheme.styles;
+  const responsiveGrid = isFormStyle(selectedTheme.id);
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -548,21 +364,14 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
               onSubmit={(e) => e.preventDefault()}
             >
               {parsedFormSettings.showFormTitle !== false && (
-                <>
-                  <h1 className={themeStyles.header}>{form.title}</h1>
-                  {(form.description || parsedFormSettings.description) && (
-                    <p className={`mb-6 -mt-4 leading-relaxed ${getDescriptionStyles(selectedTheme.id)}`}>
-                      {form.description || parsedFormSettings.description}
-                    </p>
-                  )}
-                </>
+                <FormThemeHeading theme={selectedTheme} title={form.title} description={form.description || parsedFormSettings.description} />
               )}
 
               <ThemedProgressBar />
 
               {parsedFormSettings.compactMode ? (
                 // Compact mode: 2 fields per row
-                <div className="grid grid-cols-2 gap-4">
+                <div className={responsiveGrid ? "grid sm:grid-cols-2 gap-4" : "grid grid-cols-2 gap-4"}>
                   {elementsWithButtons.map((element) => {
                     // Special handling for certain elements that should span full width
                     const elementType = element.type as string;
@@ -576,7 +385,7 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
                       <div 
                         key={element.id} 
                         className={`${elementType === 'spacer' ? 'h-6' : themeStyles.field} ${
-                          shouldSpanFullWidth ? 'col-span-2' : ''
+                          shouldSpanFullWidth ? (responsiveGrid ? 'sm:col-span-2' : 'col-span-2') : ''
                         }`}
                       >
                         <ThemedFormRenderer
@@ -604,7 +413,7 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
               )}
 
               {form.category === 'email-signup' && (
-                <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-lg">
+                <div className="tf-consent mt-4 p-4 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-lg">
                   <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
                     By submitting this form, you agree to receive email and phone communications from us, 
                     including marketing messages, updates, and promotional offers. Standard message and data 

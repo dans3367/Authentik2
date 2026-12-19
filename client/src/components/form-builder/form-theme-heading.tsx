@@ -1,0 +1,51 @@
+import type { FormTheme } from '@/types/form-builder';
+import { isFormStyle } from '@shared/form-themes';
+import '@shared/form-themes/styles.css';
+
+// Function to get theme-specific description styles
+const getDescriptionStyles = (themeId: string): string => {
+  switch (themeId) {
+    case 'minimal':
+      return 'text-gray-600 tracking-wide';
+    case 'modern':
+      return 'text-gray-700 font-medium';
+    case 'professional':
+      return 'text-gray-600';
+    case 'playful':
+      return 'text-purple-600 text-center font-medium';
+    case 'elegant':
+      return 'text-gray-700 tracking-wide';
+    case 'neon':
+      return 'text-green-300 text-center tracking-wider font-medium drop-shadow-lg';
+    case 'nature':
+      return 'text-emerald-700 text-center tracking-wide';
+    case 'luxury':
+      return 'text-yellow-300 text-center tracking-widest font-serif font-light';
+    case 'retro':
+      return 'text-orange-700 text-center tracking-wider font-bold transform skew-x-3';
+    default:
+      return 'text-gray-600';
+  }
+};
+
+export function FormThemeHeading({ theme, title, description }: {
+  theme: FormTheme;
+  title: string;
+  description?: string;
+}) {
+  if (isFormStyle(theme.id) && !theme.customColors) {
+    return (
+      <div className="tf-header">
+        <h1 className="tf-title">{title}</h1>
+        {description && <p className="tf-description">{description}</p>}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <h1 className={theme.styles.header}>{title}</h1>
+      {description && <p className={`mb-6 -mt-4 leading-relaxed ${getDescriptionStyles(theme.id)}`}>{description}</p>}
+    </>
+  );
+}

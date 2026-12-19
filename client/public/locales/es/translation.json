@@ -39,6 +39,7 @@
   "navigation": {
     "dashboard": "Panel de Control",
     "newsletter": "Boletín",
+    "advertise": "Publicidad",
     "promotions": "Promociones",
     "forms": "Formularios",
     "intakeForms": "Formularios de Admisión",
@@ -811,7 +812,8 @@
       "noBirthdaysSelected": "Los clientes seleccionados no tienen fechas de cumpleaños configuradas.",
       "bulkUpdateSuccess": "Campañas de cumpleaños actualizadas exitosamente",
       "bulkUpdateError": "Error al actualizar campañas de cumpleaños",
-      "invitationSent": "Invitación de cumpleaños enviada exitosamente",
+      "testCardQueued": "Tarjeta de cumpleaños de prueba en cola",
+      "invitationSent": "Invitación de cumpleaños en cola",
       "invitationError": "Error al enviar invitación de cumpleaños"
     },
     "buttons": {
@@ -955,7 +957,7 @@
     "toasts": {
       "noActionNeeded": "No se Requiere Acción",
       "noBirthdaysSelected": "Los clientes seleccionados no tienen fechas de cumpleaños configuradas.",
-      "invitationSent": "Invitación de cumpleaños enviada exitosamente"
+      "invitationSent": "Invitación de cumpleaños en cola"
     },
     "themes": {
       "christmas": {
@@ -1053,6 +1055,29 @@
       "description": "Personaliza la imagen, el encabezado y el mensaje.",
       "design": "Diseño",
       "promotions": "Promociones",
+      "greeting": "Saludo",
+      "message": "Mensaje",
+      "writeMessage": "Escribe un mensaje…",
+      "greetingPrompt": "Tu saludo",
+      "messagePrompt": "Tu mensaje aparecerá aquí.",
+      "livePreview": "Vista previa",
+      "desktop": "Escritorio",
+      "mobile": "Móvil",
+      "from": "De",
+      "to": "Para",
+      "previewDescription": "Vista de tu tarjeta con datos de ejemplo.",
+      "emailPreview": "Ver correo",
+      "cover": "Imagen de portada",
+      "imageOptions": "Opciones de imagen",
+      "upload": "Subir",
+      "zoomIn": "Acercar",
+      "zoomOut": "Alejar",
+      "resetPosition": "Restablecer posición",
+      "customColor": "Color personalizado",
+      "background": "Fondo",
+      "promotionHelp": "Elige una o más promociones para incluir con esta tarjeta.",
+      "active": "Activa",
+      "occasionExample": "Navidad",
       "cardName": "Nombre de la tarjeta",
       "cardNameRequired": "Por favor ingresa un nombre de tarjeta",
       "cardNamePlaceholder": "p. ej., Tarjeta del Día de la Madre",

@@ -539,6 +539,17 @@
   font-size: 14px;
   box-shadow: none;
 }
+/* Phone field: join the country picker and number input into one control. */
+.ct-add-fields .phone-input > button[aria-haspopup="dialog"] {
+  border-right-width: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  padding-inline: 12px;
+}
+.ct-add-fields .phone-input > input[type="tel"] {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
 .ct-add-dialog :is(input, textarea, summary, button):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;

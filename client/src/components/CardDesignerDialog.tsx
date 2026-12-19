@@ -2,29 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import RichTextEditor from "@/components/LazyRichTextEditor";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import { MoreVertical, Edit, Trash2, ImagePlus, ImageOff, Search, ZoomIn, ZoomOut, Move, RotateCcw, RefreshCw, ChevronLeft, ChevronRight, X, AlertTriangle, Palette, Gift, CalendarIcon, Eye, Monitor, Smartphone, Paintbrush } from "lucide-react";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useCardDesignerDraft } from "@/hooks/useCardDesignerDraft";
+import { BACKGROUND_PRESETS, defaultThemeImages } from "@shared/cardEmail";
+import { CardDesignerWorkspace } from "./CardDesignerWorkspace";
+import { ChevronRight, Search, X } from "lucide-react";
 import { uploadCardImage, validateCardImageFile } from "@/lib/cardImageUpload";
-import { PromotionSelector } from "@/components/PromotionSelector";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { format } from "date-fns";
-import { cn } from "@/lib/utils";
 
 type DesignerData = {
   title: string;
   description?: string;
   message: string;
   imageUrl?: string | null;
+  hideCover?: boolean;
   signature?: string;
   themeId?: string;
   customImage?: boolean;
@@ -33,17 +24,8 @@ type DesignerData = {
   cardName?: string;
   sendDate?: string; // ISO date string (YYYY-MM-DD)
   occasionType?: string; // Type of occasion/holiday (e.g., "Mother's Day", "Christmas", "Valentine's Day")
-  backgroundGradient?: string; // ID of the selected background gradient preset
+  backgroundGradient?: string; // ID of the selected background gradient preset, or a custom "#rrggbb" color
 };
-
-const BACKGROUND_PRESETS = [
-  { id: 'purple-haze', label: 'Purple Haze', style: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
-  { id: 'sunset-glow', label: 'Sunset Glow', style: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' },
-  { id: 'ocean-breeze', label: 'Ocean Breeze', style: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' },
-  { id: 'emerald-dream', label: 'Emerald Dream', style: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)' },
-  { id: 'white', label: 'White', style: '#ffffff' },
-  { id: 'black', label: 'Black', style: '#1a1a2e' },
-] as const;
 
 interface CardDesignerDialogProps {
   open: boolean;
@@ -106,24 +88,22 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
   const [sendDate, setSendDate] = useState(initialData?.sendDate ?? "");
   const [occasionType, setOccasionType] = useState(initialData?.occasionType ?? "");
   const [backgroundGradient, setBackgroundGradient] = useState(initialData?.backgroundGradient ?? "purple-haze");
-  const [calendarOpen, setCalendarOpen] = useState(false);
   const [unsplashOpen, setUnsplashOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<"design" | "promotions">("design");
-  const [showPreview, setShowPreview] = useState(false);
-  const [previewMode, setPreviewMode] = useState<"desktop" | "mobile">("desktop");
   const [searchQuery, setSearchQuery] = useState("");
   const [unsplashImages, setUnsplashImages] = useState<Array<{ id: string; urls: { small: string; regular: string }; alt_description: string }>>([]);
   const [loading, setLoading] = useState(false);
 
   // Change tracking and confirmation dialog state
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [initialValues, setInitialValues] = useState<{
     title: string;
     description: string;
     message: string;
     imageUrl: string | null;
     signature: string;
+    cardName: string;
+    sendDate: string;
+    occasionType: string;
     customImage: boolean;
     imagePosition: { x: number; y: number };
     imageScale: number;
@@ -144,12 +124,7 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
     initialData?.imagePosition ?? { x: 0, y: 0 }
   );
   const [imageScale, setImageScale] = useState(initialData?.imageScale ?? 1);
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragStart, setDragStart] = useState<{ x: number; y: number; startX: number; startY: number } | null>(null);
-  const [showImageControls, setShowImageControls] = useState(false);
-  const imageContainerRef = useRef<HTMLDivElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
-  const previewIframeRef = useRef<HTMLIFrameElement>(null);
 
 
   // Initialize state on open
@@ -164,51 +139,15 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
     setBackgroundGradient(initialData?.backgroundGradient ?? "purple-haze");
     setOccasionType(initialData?.occasionType ?? "");
 
-    // Default theme header images (must match BirthdayCardsContent grid and theme-change effect)
-    const defaultThemeImages = {
-      'default': 'https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?q=80&w=2550&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
-      'confetti': 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?q=80&w=2550&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
-      'balloons': 'https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?q=80&w=2550&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'
-    };
-
-    // Determine if this should use custom image based on initialData
-    const hasCustomImageData = initialData?.customImage === true && initialData?.imageUrl;
-    const isCustomTheme = initialThemeId === 'custom' || (initialThemeId && initialThemeId.startsWith('custom-'));
-
-    console.log('🎨 [Card Designer] Initializing with:', {
-      initialThemeId,
-      hasCustomImageData,
-      isCustomTheme,
-      initialImageUrl: initialData?.imageUrl,
-      initialCustomImage: initialData?.customImage,
-      currentImageUrlState: imageUrl,
-      fullInitialData: initialData,
-      condition1: `hasCustomImageData (${hasCustomImageData})`,
-      condition2: `isCustomTheme (${isCustomTheme}) && imageUrl (${!!initialData?.imageUrl})`
-    });
-
-    // Set image state based on theme and data - PRESERVE CUSTOM IMAGES
-    if (hasCustomImageData) {
-      // Has explicit custom image data - always preserve this
-      console.log('📸 Setting custom image:', initialData.imageUrl);
-      setImageUrl(initialData.imageUrl ?? null);
-      setCustomImage(true);
-    } else if (isCustomTheme && initialData?.imageUrl) {
-      // Custom theme/card with saved image URL (even if customImage flag is missing)
-      console.log('📸 Setting custom theme/card image from saved data:', initialData.imageUrl);
-      setImageUrl(initialData.imageUrl);
-      setCustomImage(true);
-    } else if (!isCustomTheme && initialThemeId && initialThemeId in defaultThemeImages) {
-      // Default theme with its header image
-      console.log('🎭 Setting default theme image for:', initialThemeId);
-      setImageUrl(defaultThemeImages[initialThemeId as keyof typeof defaultThemeImages]);
-      setCustomImage(false);
-    } else {
-      // Custom theme without custom image or unknown theme
-      console.log('🎨 Custom theme without image - clearing state');
-      setImageUrl(null);
-      setCustomImage(Boolean(isCustomTheme));
-    }
+    const isCustomTheme = initialThemeId === "custom" || initialThemeId?.startsWith("custom-");
+    const finalCustomImage = Boolean(isCustomTheme || (initialData?.customImage && initialData.imageUrl));
+    const defaultImage = initialThemeId && Object.hasOwn(defaultThemeImages, initialThemeId)
+      ? defaultThemeImages[initialThemeId as keyof typeof defaultThemeImages]
+      : null;
+    const finalImageUrl = initialData?.hideCover ? null :
+      finalCustomImage ? initialData?.imageUrl ?? null : defaultImage;
+    setImageUrl(finalImageUrl);
+    setCustomImage(finalCustomImage);
 
     const finalImagePosition = initialData?.imagePosition ?? { x: 0, y: 0 };
     const finalImageScale = initialData?.imageScale ?? 1;
@@ -219,15 +158,10 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
     // Reset image error state on initialization
     setImageError(false);
 
-    // Store initial values for change tracking
-    const finalImageUrl: string | null = hasCustomImageData ? (initialData.imageUrl ?? null) :
-      (isCustomTheme && initialData?.imageUrl) ? initialData.imageUrl :
-        (!isCustomTheme && initialThemeId && initialThemeId in defaultThemeImages) ?
-          defaultThemeImages[initialThemeId as keyof typeof defaultThemeImages] : null;
-
-    const finalCustomImage: boolean = Boolean(hasCustomImageData) || (Boolean(isCustomTheme) && Boolean(initialData?.imageUrl));
-
     setInitialValues({
+      cardName: initialData?.cardName ?? "",
+      sendDate: initialData?.sendDate ?? "",
+      occasionType: initialData?.occasionType ?? "",
       title: initialData?.title ?? "",
       description: initialData?.description ?? "",
       message: initialData?.message ?? "",
@@ -288,91 +222,6 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
     }
   }, [open]); // Only depend on open, not other props
 
-  // If theme changes while open and no custom image chosen, update to theme's default image.
-  //
-  // RACE CONDITION FIX: When the dialog opens, both this effect and the init effect
-  // fire in the same React commit phase. The init effect correctly calls setImageUrl()
-  // and setCustomImage(), but those state updates aren't flushed yet — this effect
-  // still reads stale closure values (imageUrl=null, customImage=false) and clears the
-  // image. Using a ref to track whether open was already true in the PREVIOUS render
-  // lets us skip this effect on the initial open→true transition.
-  const prevOpenRef = useRef(false);
-  useEffect(() => {
-    const wasOpen = prevOpenRef.current;
-    prevOpenRef.current = open;
-
-    if (!open) return;
-
-    // On the transition from closed→open, skip: the init effect handles initial state.
-    // This avoids reading stale state from the same commit phase.
-    if (!wasOpen) {
-      console.log('🔒 [Card Designer] Skipping theme change effect on initial open (wasOpen=false)');
-      return;
-    }
-
-    // Check if this is a custom card (starts with 'custom-')
-    const isCustomCard = initialThemeId && initialThemeId.startsWith('custom-');
-
-    // Don't run this effect for custom cards - they manage their own images
-    if (isCustomCard) {
-      console.log('🔒 [Card Designer] Custom card detected, skipping theme change effect');
-      return;
-    }
-
-    // Don't override custom images - this is the key fix
-    if (customImage && imageUrl) {
-      console.log('🔒 [Card Designer] Preserving custom image, skipping theme change effect');
-      return;
-    }
-
-    // Default theme header images
-    const defaultThemeImages = {
-      'default': 'https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?q=80&w=2550&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
-      'confetti': 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?q=80&w=2550&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
-      'balloons': 'https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?q=80&w=2550&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'
-    };
-
-    console.log('🔄 [Card Designer] Theme change effect triggered:', {
-      initialThemeId,
-      customImage,
-      currentImageUrl: imageUrl
-    });
-
-    if (initialThemeId === 'custom') {
-      // For custom theme, only clear if no custom image is set
-      if (!customImage && !imageUrl) {
-        console.log('🎨 Custom theme with no image - clearing');
-        setImageUrl(null);
-        setImageError(false);
-      }
-    } else if (initialThemeId && initialThemeId in defaultThemeImages && !customImage) {
-      // For default themes, only set if not using a custom image
-      console.log('🎭 Setting default theme image for:', initialThemeId);
-      setImageUrl(defaultThemeImages[initialThemeId as keyof typeof defaultThemeImages]);
-      setImageError(false);
-    }
-  }, [initialThemeId, open]);
-
-  // Persist draft locally so switching themes won't lose text
-  useEffect(() => {
-    if (!open) return;
-    const draft: DesignerData = {
-      title,
-      description,
-      message,
-      imageUrl: imageUrl ?? undefined,
-      signature,
-      themeId: initialThemeId,
-      customImage,
-      imagePosition,
-      imageScale,
-    };
-    try {
-      const key = `birthdayCardDesignerDraft:${initialThemeId || 'default'}`;
-      localStorage.setItem(key, JSON.stringify(draft));
-    } catch { }
-  }, [open, title, description, message, imageUrl, signature, initialThemeId, customImage, imagePosition, imageScale]);
-
   // Call preview change callback for real-time updates
   useEffect(() => {
     if (!open || !onPreviewChange) return;
@@ -384,6 +233,7 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
       imageUrl: imageUrl ?? undefined,
       signature,
       themeId: initialThemeId,
+      hideCover: !imageUrl,
       customImage,
       imagePosition,
       imageScale,
@@ -420,6 +270,9 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
     if (!open || !initialValues) return;
 
     const hasChanges =
+      cardName !== initialValues.cardName ||
+      sendDate !== initialValues.sendDate ||
+      occasionType !== initialValues.occasionType ||
       title !== initialValues.title ||
       description !== initialValues.description ||
       message !== initialValues.message ||
@@ -432,7 +285,7 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
       backgroundGradient !== initialValues.backgroundGradient;
 
     setHasUnsavedChanges(hasChanges);
-  }, [open, initialValues, title, message, imageUrl, signature, customImage, imagePosition, imageScale, backgroundGradient]);
+  }, [open, initialValues, cardName, sendDate, occasionType, title, description, message, imageUrl, signature, customImage, imagePosition, imageScale, backgroundGradient]);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -499,9 +352,10 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
       if (result.success && result.url) {
         console.log('📸 [Card Designer] Upload successful:', result.url);
         setImageUrl(result.url);
+        setImagePosition({ x: 0, y: 0 });
+        setImageScale(1);
         setCustomImage(true); // Mark as custom when user uploads new image
         setImageError(false);
-        setShowImageControls(false);
 
         // Note: When user uploads a new image, the save function will automatically
         // switch to custom theme since customImage is now true
@@ -535,10 +389,8 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
     setImageUrl(null);
     setCustomImage(false);
     setImageError(false); // Clear any error state
-    // Reset position and scale when image is removed - TEMPORARILY DISABLED
-    // setImagePosition({ x: 0, y: 0 });
-    // setImageScale(1);
-    setShowImageControls(false);
+    setImagePosition({ x: 0, y: 0 });
+    setImageScale(1);
 
     console.log('✅ [Card Designer] Image removal complete');
   };
@@ -551,22 +403,6 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
       }
     };
   }, [imageUrl]);
-
-  // Handle clicks outside image to hide controls
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (imageContainerRef.current && !imageContainerRef.current.contains(event.target as Node)) {
-        setShowImageControls(false);
-      }
-    };
-
-    if (showImageControls) {
-      document.addEventListener('mousedown', handleClickOutside);
-      return () => {
-        document.removeEventListener('mousedown', handleClickOutside);
-      };
-    }
-  }, [showImageControls]);
 
   // Search Unsplash images with pagination support
   const searchUnsplash = async (query: string, page: number = 1, append: boolean = false) => {
@@ -737,10 +573,8 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
     setImageError(false); // Reset any previous error state
     setUnsplashOpen(false);
     // Don't clear search state - keep it persistent
-    // Reset position and scale when new image is selected - TEMPORARILY DISABLED
-    // setImagePosition({ x: 0, y: 0 });
-    // setImageScale(1);
-    setShowImageControls(false);
+    setImagePosition({ x: 0, y: 0 });
+    setImageScale(1);
 
     console.log('✅ [Card Designer] Image selection complete, customImage set to true');
   };
@@ -787,52 +621,6 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
     setImageScale(1);
   };
 
-  // TEMPORARILY DISABLED - Image manipulation handlers
-  const handleImageClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    // setShowImageControls(true);
-  };
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    // TEMPORARILY DISABLED - Drag functionality
-    // setShowImageControls(true);
-    // setIsDragging(true);
-    // setDragStart({
-    //   x: e.clientX,
-    //   y: e.clientY,
-    //   startX: imagePosition.x,
-    //   startY: imagePosition.y,
-    // });
-  };
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    // TEMPORARILY DISABLED - Drag functionality
-    // if (!isDragging || !dragStart) return;
-    // 
-    // const deltaX = e.clientX - dragStart.x;
-    // const deltaY = e.clientY - dragStart.y;
-    // 
-    // setImagePosition({
-    //   x: dragStart.startX + deltaX,
-    //   y: dragStart.startY + deltaY,
-    // });
-  };
-
-  const handleMouseUp = () => {
-    // TEMPORARILY DISABLED - Drag functionality
-    // setIsDragging(false);
-    // setDragStart(null);
-  };
-
-  const handleWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
-    // TEMPORARILY DISABLED - Zoom functionality
-    // const delta = e.deltaY > 0 ? -0.05 : 0.05; // Smaller increments for smoother control
-    // setImageScale(prev => Math.max(0.8, Math.min(2, prev + delta))); // Limited range for better quality
-  };
-
   // Reset functionality
   const handleReset = () => {
     const isCustomTheme = initialThemeId === 'custom' || (initialThemeId && initialThemeId.startsWith('custom-'));
@@ -852,20 +640,7 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
       if (isCustomTheme) {
         console.log('🔄 [Card Designer] Resetting custom theme');
 
-        // Remove image and reset image controls
-        if (imageUrl && imageUrl.startsWith('blob:')) {
-          URL.revokeObjectURL(imageUrl);
-        }
-        setImageUrl(null);
-        setCustomImage(false);
-        // Reset image position and scale - TEMPORARILY DISABLED
-        // setImagePosition({ x: 0, y: 0 });
-        // setImageScale(1);
-        setShowImageControls(false);
-
-        // Clear any error states
-        setImageError(false);
-
+        handleRemoveImage();
         console.log('✅ [Card Designer] Custom theme reset complete');
       }
 
@@ -876,1204 +651,230 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
     }
   };
 
-  const generatePreviewHtml = (): string => {
-    const defaultThemeImages: Record<string, string> = {
-      'default': 'https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?q=80&w=2550&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
-      'confetti': 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?q=80&w=2550&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
-      'balloons': 'https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?q=80&w=2550&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'
-    };
-    const themeColors: Record<string, { primary: string; secondary: string }> = {
-      'default': { primary: '#667eea', secondary: '#764ba2' },
-      'confetti': { primary: '#ff6b6b', secondary: '#feca57' },
-      'balloons': { primary: '#54a0ff', secondary: '#5f27cd' }
-    };
-
-    const recipientName = customerInfo?.firstName || 'John';
-    const themeId = initialThemeId || 'default';
-    const isCustom = themeId === 'custom' || themeId.startsWith('custom-');
-
-    const displayTitle = title || `Happy Birthday${recipientName ? ', ' + recipientName : ''}!`;
-    const displayMessage = (message || 'Wishing you a wonderful day!')
-      .replace(/\{\{firstName\}\}/g, recipientName)
-      .replace(/\{\{lastName\}\}/g, customerInfo?.lastName || 'Doe')
-      .replace(/\{\{businessName\}\}/g, businessName || 'Our Business');
-    const displaySignature = signature
-      ? signature
-        .replace(/\{\{firstName\}\}/g, recipientName)
-        .replace(/\{\{lastName\}\}/g, customerInfo?.lastName || 'Doe')
-        .replace(/\{\{businessName\}\}/g, businessName || 'Our Business')
-      : '';
-    const fromMessage = senderName || 'The Team';
-
-    // Determine header image
-    let headerImageHtml: string;
-    if (isCustom && imageUrl) {
-      headerImageHtml = `<div style="height: 200px; background-image: url('${imageUrl}'); background-size: cover; background-position: center; border-radius: 12px 12px 0 0;"></div>`;
-    } else if (isCustom && !imageUrl) {
-      headerImageHtml = `<div style="background: linear-gradient(135deg, #a8e6cf 0%, #dcedc1 100%); height: 200px; border-radius: 12px 12px 0 0;"></div>`;
-    } else {
-      const headerImg = defaultThemeImages[themeId] || defaultThemeImages['default'];
-      headerImageHtml = `<div style="height: 200px; background-image: url('${headerImg}'); background-size: cover; background-position: center; border-radius: 12px 12px 0 0;"></div>`;
-    }
-
-    const colors = isCustom
-      ? { primary: '#667eea', secondary: '#764ba2' }
-      : (themeColors[themeId] || themeColors['default']);
-
-    // Use selected background gradient preset, fall back to theme colors
-    const selectedPreset = BACKGROUND_PRESETS.find(p => p.id === backgroundGradient);
-    const bodyBackground = selectedPreset
-      ? selectedPreset.style
-      : `linear-gradient(135deg, ${colors.primary} 0%, ${colors.secondary} 100%)`;
-
-    const signatureSection = displaySignature
-      ? `<div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #e2e8f0; font-style: italic; color: #718096;">${displaySignature}</div>`
-      : '';
-
-    const fromMessageSection = !displaySignature && fromMessage
-      ? `<div style="padding: 20px 30px 10px 30px; border-top: 1px solid #e2e8f0; text-align: center;">
-           <div style="font-size: 0.9rem; color: #718096;">
-             <p style="margin: 0; font-weight: 600; color: #4a5568;">${fromMessage}</p>
-           </div>
-        </div>`
-      : '';
-
-    const unsubscribeSection = `
-      <div style="padding: 0 30px 30px 30px;">
-        <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #e2e8f0; text-align: center;">
-          <p style="margin: 0; font-size: 0.8rem; color: #a0aec0; line-height: 1.4;">
-            Don't want to receive these emails?
-            <a href="#" style="color: #667eea; text-decoration: none;">Manage preferences</a>
-          </p>
-        </div>
-      </div>`;
-
-    return `<!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  </head>
-  <body style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 20px; background: ${bodyBackground}; min-height: 100vh;">
-    <div style="max-width: 600px; margin: 0 auto; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.1);">
-      ${headerImageHtml}
-      <div style="padding: 30px 30px 20px 30px; text-align: center; border-bottom: 1px solid #f0f0f0;">
-        <h1 style="color: #2d3748; font-size: 2.5rem; margin: 0; font-weight: bold;">${displayTitle}</h1>
-      </div>
-      <div style="padding: 30px;">
-        <div style="font-size: 1.2rem; line-height: 1.6; color: #4a5568; ${isCustom ? '' : 'text-align: center;'} margin-bottom: 20px;">${displayMessage}</div>
-        ${signatureSection}
-      </div>
-      ${fromMessageSection}
-      ${unsubscribeSection}
-    </div>
-  </body>
-</html>`;
+  const cardData: DesignerData = {
+    title,
+    description,
+    message,
+    imageUrl,
+    signature,
+    themeId: initialThemeId,
+    hideCover: !imageUrl,
+    customImage,
+    imagePosition,
+    imageScale,
+    cardName,
+    sendDate,
+    occasionType,
+    backgroundGradient
   };
+
+  const restoreDraft = useCardDesignerDraft(
+    open,
+    `birthdayCardDesignerDraft:${initialThemeId || 'default'}`,
+    open ? JSON.stringify(cardData) : ""
+  );
 
   const handleSave = () => {
-    // Validate required fields for custom cards
-    if (initialThemeId && initialThemeId.startsWith('custom-')) {
-      if (!cardName.trim()) {
-        alert('Please enter a card name');
-        return;
-      }
-      if (!sendDate) {
-        alert('Please select a send date');
-        return;
-      }
-      if (!occasionType.trim()) {
-        alert('Please enter an occasion type');
-        return;
-      }
-    }
-
-    onSave?.({
-      title,
-      description,
-      message,
-      imageUrl,
-      signature,
-      themeId: initialThemeId,
-      customImage,
-      imagePosition,
-      imageScale,
-      cardName,
-      sendDate,
-      occasionType,
-      backgroundGradient
-    } as DesignerData);
+    onSave?.(cardData);
     setHasUnsavedChanges(false); // Reset change tracking after save
-    onOpenChange(false);
-  };
-
-  const handleClose = () => {
-    if (hasUnsavedChanges) {
-      setShowConfirmDialog(true);
-    } else {
-      onOpenChange(false);
-    }
-  };
-
-  const handleConfirmDiscard = () => {
-    setShowConfirmDialog(false);
-    setHasUnsavedChanges(false);
     onOpenChange(false);
   };
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent
-          className="gc-dialog max-w-[95vw] sm:max-w-[760px] max-h-[95vh] overflow-y-auto p-3 sm:p-6"
-          dir="ltr"
-          style={{ direction: 'ltr' }}
-        >
-          <DialogHeader className="space-y-2">
-            <DialogTitle className="text-lg sm:text-xl">Design your card</DialogTitle>
-            <DialogDescription className="text-sm sm:text-base">Customize the image, header and message.</DialogDescription>
+      <CardDesignerWorkspace
+        key={initialThemeId}
+        schedule={initialThemeId?.startsWith('custom-') ? {
+          cardName, sendDate, occasionType,
+          onName: setCardName, onDate: setSendDate, onOccasion: setOccasionType,
+        } : undefined}
+        title={title}
+        titleRef={titleInputRef}
+        onTitle={setTitle}
+        description={hideTabs && !hideDescription ? description : undefined}
+        onDescription={setDescription}
+        editor={{
+          value: typeof message === "string" ? message : "",
+          onChange: setMessage,
+          customerInfo, businessName, occasionType,
+        }}
+        emojiCount={emojiCount}
+        signature={signature}
+        senderName={senderName}
+        image={{
+          url: imageUrl, position: imagePosition, scale: imageScale,
+          uploading, error: imageError, onError: setImageError,
+          onUpload: handlePickImage, onBrowse: () => setUnsplashOpen(true), onRemove: handleRemoveImage,
+          onZoomIn: handleZoomIn, onZoomOut: handleZoomOut, onResetPosition: handleResetPosition,
+        }}
+        background={{ presets: BACKGROUND_PRESETS, selected: backgroundGradient, onSelect: setBackgroundGradient }}
+        birthday
+        promotions={hideTabs || hidePromotionsTab ? undefined : {
+          selected: selectedPromotions, onChange: onPromotionsChange,
+        }}
+        activation={onToggleCustomCardActive ? {
+          active: customCardActive !== false, onToggle: onToggleCustomCardActive,
+        } : holidayId && onToggleHoliday && !initialThemeId?.startsWith('custom-') ? {
+          active: !isHolidayDisabled, onToggle: () => onToggleHoliday(holidayId), holiday: true,
+        } : undefined}
+        isCurrentlyActive={isCurrentlyActive}
+        onMakeActive={onMakeActive && (() => {
+          const themeId = customImage ? "custom" : initialThemeId || "default";
+          onMakeActive(themeId, { ...cardData, themeId });
+        })}
+        resetIncludesImage={initialThemeId === 'custom' || !!initialThemeId?.startsWith('custom-')}
+        onReset={handleReset}
+        open={open}
+        hasUnsavedChanges={hasUnsavedChanges}
+        onClose={() => {
+          if (hasUnsavedChanges && initialValues) {
+            restoreDraft();
+            onPreviewChange?.({ ...initialValues, hideCover: !initialValues.imageUrl, themeId: initialThemeId });
+          }
+          onOpenChange(false);
+        }}
+        onSave={handleSave}
+      />
+      <input ref={fileInputRef} type="file" accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
+        onChange={handleFileChange} hidden />
+
+      {/* Unsplash Image Picker Modal */}
+      <Dialog open={unsplashOpen} onOpenChange={setUnsplashOpen}>
+        <DialogContent className="max-w-[95vw] sm:max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-lg sm:text-xl">Browse Images from Unsplash</DialogTitle>
+            <DialogDescription className="text-sm sm:text-base">Search for high-quality stock photos for your card header.</DialogDescription>
           </DialogHeader>
 
-          {/* Card Name, Send Date, and Occasion Type - Only for custom cards */}
-          {initialThemeId && initialThemeId.startsWith('custom-') && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
-              <div className="space-y-2">
-                <label htmlFor="cardName" className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Card Name <span className="text-red-500">*</span>
-                </label>
+          <div className="space-y-3 sm:space-y-4">
+            <div className="flex flex-col sm:flex-row gap-2">
+              <div className="relative">
                 <Input
-                  id="cardName"
-                  value={cardName}
-                  onChange={(e) => setCardName(e.target.value)}
-                  placeholder="e.g., Mother's Day Card"
-                  className="w-full"
+                  placeholder="Search for images..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && startNewSearch(searchQuery)}
+                  className="flex-1 text-sm sm:text-base pr-8"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
                 />
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="sendDate" className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Send Date <span className="text-red-500">*</span>
-                </label>
-                <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className={cn(
-                        "w-full justify-start text-left font-normal",
-                        !sendDate && "text-muted-foreground"
-                      )}
-                    >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {sendDate ? format(new Date(sendDate + 'T00:00:00'), "MMMM d") : <span>Pick a date</span>}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                      selected={sendDate ? new Date(sendDate + 'T00:00:00') : undefined}
-                      onSelect={(date) => {
-                        if (date) {
-                          const year = date.getFullYear();
-                          const month = String(date.getMonth() + 1).padStart(2, '0');
-                          const day = String(date.getDate()).padStart(2, '0');
-                          setSendDate(`${year}-${month}-${day}`);
-                          setCalendarOpen(false);
-                        }
-                      }}
-                      fromYear={new Date().getFullYear()}
-                      toYear={new Date().getFullYear() + 10}
-                      hideYear={true}
-                    />
-                  </PopoverContent>
-                </Popover>
-                <p className="text-xs text-gray-500 dark:text-gray-400">The card will be sent on this date</p>
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="occasionType" className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Occasion Type <span className="text-red-500">*</span>
-                </label>
-                <Input
-                  id="occasionType"
-                  value={occasionType}
-                  onChange={(e) => setOccasionType(e.target.value)}
-                  placeholder="e.g., Mother's Day, Christmas"
-                  className="w-full"
-                  list="occasion-suggestions"
-                />
-                <datalist id="occasion-suggestions">
-                  <option value="Mother's Day" />
-                  <option value="Father's Day" />
-                  <option value="Christmas" />
-                  <option value="Valentine's Day" />
-                  <option value="Easter" />
-                  <option value="New Year" />
-                  <option value="St. Patrick's Day" />
-                  <option value="Independence Day" />
-                  <option value="Thanksgiving" />
-                  <option value="Halloween" />
-                </datalist>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Type of holiday or occasion</p>
-              </div>
-            </div>
-          )}
-
-          {/* Tabs for Design and Promotions - or just design content if hideTabs is true */}
-          {hideTabs ? (
-            <div className="w-full mt-4">
-              {/* Designer Canvas - responsive width with forced LTR */}
-              <div className="mx-auto w-full max-w-[600px] rounded-2xl overflow-hidden border bg-white dark:bg-card" dir="ltr" style={{ direction: 'ltr' }}>
-                {/* Image header */}
-                <div
-                  ref={imageContainerRef}
-                  className={`relative bg-gray-100 overflow-hidden transition-all duration-200 ${showImageControls && imageUrl && !imageError
-                    ? 'ring-2 ring-blue-400 ring-opacity-50'
-                    : ''
-                    }`}
-                  // TEMPORARILY DISABLED - Image manipulation event handlers
-                  // onClick={imageUrl && !imageError ? handleImageClick : undefined}
-                  // onMouseDown={imageUrl && !imageError ? handleMouseDown : undefined}
-                  // onMouseMove={isDragging ? handleMouseMove : undefined}
-                  // onMouseUp={handleMouseUp}
-                  // onMouseLeave={handleMouseUp}
-                  // onWheel={imageUrl && !imageError ? handleWheel : undefined}
-                  style={{
-                    // cursor: isDragging ? 'grabbing' : (imageUrl && !imageError ? 'grab' : 'default'),
-                    cursor: 'default',
-                    height: 'clamp(200px, 40vw, 300px)',
-                    willChange: isDragging ? 'transform' : 'auto'
-                  }}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className={`absolute right-1 top-1/2 transform -translate-y-1/2 h-6 w-6 text-gray-400 hover:text-gray-600 ${searchQuery ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+                  onClick={clearSearch}
                 >
-                  {(() => {
-                    console.log('🔍 [Card Designer] Render state:', {
-                      uploading,
-                      imageUrl,
-                      imageError,
-                      customImage,
-                      hasImageUrl: !!imageUrl,
-                      condition: imageUrl && !imageError ? 'SHOW IMAGE' : imageUrl && imageError ? 'SHOW ERROR' : 'SHOW ADD IMAGE'
-                    });
-                    return null;
-                  })()}
-                  {uploading ? (
-                    <div className="w-full h-full flex items-center justify-center text-blue-500 bg-blue-50">
-                      <div className="text-center">
-                        <div className="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-blue-500 mx-auto mb-2"></div>
-                        <div className="text-xs sm:text-sm">Uploading image...</div>
-                      </div>
-                    </div>
-                  ) : imageUrl && !imageError ? (
-                    <img
-                      key={`card-image-${imageUrl}-${customImage}`} // Force re-render on image change
-                      src={imageUrl}
-                      alt="Card header"
-                      className="w-full h-full object-cover select-none"
-                      onLoadStart={() => {
-                        console.log('🔄 [Card Designer] Image loading started:', imageUrl);
-                      }}
-                      style={{
-                        transform: `translate(${imagePosition.x}px, ${imagePosition.y}px) scale(${imageScale})`,
-                        transformOrigin: 'center center',
-                        transition: isDragging ? 'none' : 'transform 0.1s ease-out',
-                        imageRendering: 'crisp-edges',
-                        backfaceVisibility: 'hidden',
-                        WebkitBackfaceVisibility: 'hidden',
-                        WebkitTransform: `translate(${imagePosition.x}px, ${imagePosition.y}px) scale(${imageScale})`,
-                        MozTransform: `translate(${imagePosition.x}px, ${imagePosition.y}px) scale(${imageScale})`,
-                        msTransform: `translate(${imagePosition.x}px, ${imagePosition.y}px) scale(${imageScale})`,
-                        filter: 'none',
-                        WebkitFilter: 'none'
-                      }}
-                      onLoad={() => {
-                        console.log('📸 [Card Designer] Image loaded successfully:', imageUrl);
-                        setImageError(false);
-                      }}
-                      onError={(e) => {
-                        console.error('❌ [Card Designer] Image failed to load:', imageUrl);
-                        console.error('Error event:', e);
-                        setImageError(true);
-                      }}
-                      onDragStart={(e) => e.preventDefault()}
-                    />
-                  ) : imageUrl && imageError ? (
-                    <div className="w-full h-full flex items-center justify-center text-red-400 bg-red-50">
-                      <div className="text-center px-4">
-                        <ImageOff className="w-6 h-6 sm:w-8 sm:h-8 mx-auto mb-2" />
-                        <div className="text-xs sm:text-sm">Failed to load image</div>
-                        <Button variant="outline" size="sm" className="mt-2 text-xs" onClick={() => setImageError(false)}>
-                          Retry
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-gray-400">
-                      <div className="flex items-center gap-2 text-xs sm:text-sm">
-                        <ImagePlus className="w-3 h-3 sm:w-4 sm:h-4" />
-                        Add an image
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Image Overlay Controls - only show when focused */}
-                  {/* TEMPORARILY DISABLED - Image zoom and position controls
-            {imageUrl && !imageError && !uploading && showImageControls && (
-              <div className="absolute top-2 right-2 sm:top-3 sm:right-3 flex flex-col gap-1 sm:gap-2 animate-in fade-in-0 duration-200">
-                <div className="bg-black/70 backdrop-blur-sm rounded-lg p-1.5 sm:p-2 flex flex-col gap-0.5 sm:gap-1 shadow-lg">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 sm:h-8 sm:w-8 text-white hover:bg-white/20 hover:text-white"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleZoomIn();
-                    }}
-                    title="Zoom In"
-                  >
-                    <ZoomIn className="w-3 h-3 sm:w-4 sm:h-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 sm:h-8 sm:w-8 text-white hover:bg-white/20 hover:text-white"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleZoomOut();
-                    }}
-                    title="Zoom Out"
-                  >
-                    <ZoomOut className="w-3 h-3 sm:w-4 sm:h-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 sm:h-8 sm:w-8 text-white hover:bg-white/20 hover:text-white"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleResetPosition();
-                    }}
-                    title="Reset Position & Zoom"
-                  >
-                    <RotateCcw className="w-3 h-3 sm:w-4 sm:h-4" />
-                  </Button>
-                </div>
-                <div className="bg-black/70 backdrop-blur-sm rounded-lg px-2 py-1 sm:px-3 sm:py-1 shadow-lg">
-                  <div className="flex items-center gap-1 sm:gap-2 text-white text-xs">
-                    <Move className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                    <span className="hidden sm:inline">Drag to move • Scroll to zoom</span>
-                    <span className="sm:hidden">Drag • Scroll</span>
-                  </div>
-                </div>
+                  <X className="w-4 h-4" />
+                </Button>
               </div>
-            )}
-            */}
-
-                  {/* Click to focus hint - only show when not focused and image is present */}
-                  {/* TEMPORARILY DISABLED - Click to show controls hint
-            {imageUrl && !imageError && !uploading && !showImageControls && (
-              <div className="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity duration-300">
-                <div className="bg-black/50 backdrop-blur-sm rounded-lg px-3 py-2 sm:px-4 text-white text-xs sm:text-sm">
-                  <span className="hidden sm:inline">Click to show controls</span>
-                  <span className="sm:hidden">Tap for controls</span>
-                </div>
-              </div>
-            )}
-            */}
-
-                  <div className="absolute left-3 bottom-3 flex items-center gap-3">
-                    {/* Card Active/Inactive Switch - Show for custom cards */}
-                    {onToggleCustomCardActive && (
-                      <div className="flex items-center gap-2 bg-white/90 backdrop-blur-sm rounded-full px-3 py-1.5 shadow-sm">
-                        <Switch
-                          id="enable-custom-card-inline"
-                          checked={customCardActive !== false}
-                          onCheckedChange={onToggleCustomCardActive}
-                        />
-                        <Label
-                          htmlFor="enable-custom-card-inline"
-                          className="text-sm font-medium cursor-pointer whitespace-nowrap"
-                        >
-                          Card is active
-                        </Label>
-                      </div>
-                    )}
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="secondary" size="icon" className="rounded-full">
-                          <MoreVertical className="w-4 h-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start">
-                        {/* Image controls - available for all cards */}
-                        <DropdownMenuItem onClick={handlePickImage} disabled={uploading}>
-                          <Edit className="w-4 h-4 mr-2" />
-                          {uploading ? 'Uploading...' : 'Upload Image'}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setUnsplashOpen(true)}>
-                          <Search className="w-4 h-4 mr-2" />
-                          Browse Unsplash
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={handleRemoveImage}>
-                          <ImageOff className="w-4 h-4 mr-2" />
-                          Remove Image
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={handleZoomIn}
-                          disabled={!imageUrl || imageError || imageScale >= 2}
-                        >
-                          <ZoomIn className="w-4 h-4 mr-2" />
-                          Zoom In
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={handleZoomOut}
-                          disabled={!imageUrl || imageError || imageScale <= 0.8}
-                        >
-                          <ZoomOut className="w-4 h-4 mr-2" />
-                          Zoom Out
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={handleResetPosition}
-                          disabled={!imageUrl || imageError || (imagePosition.x === 0 && imagePosition.y === 0 && imageScale === 1)}
-                        >
-                          <RotateCcw className="w-4 h-4 mr-2" />
-                          Reset Position
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuSub>
-                          <DropdownMenuSubTrigger>
-                            <Paintbrush className="w-4 h-4 mr-2" />
-                            Background
-                          </DropdownMenuSubTrigger>
-                          <DropdownMenuSubContent>
-                            {BACKGROUND_PRESETS.map((preset) => (
-                              <DropdownMenuItem
-                                key={preset.id}
-                                onClick={() => setBackgroundGradient(preset.id)}
-                                className="flex items-center gap-2"
-                              >
-                                <div className="w-5 h-5 rounded-full shrink-0" style={{ background: preset.style, border: preset.id === 'white' ? '1px solid #e5e7eb' : undefined }} />
-                                <span>{preset.label}</span>
-                                {backgroundGradient === preset.id && (
-                                  <span className="ml-auto text-xs text-muted-foreground">✓</span>
-                                )}
-                              </DropdownMenuItem>
-                            ))}
-                          </DropdownMenuSubContent>
-                        </DropdownMenuSub>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-red-600" onClick={handleReset}>
-                          <RefreshCw className="w-4 h-4 mr-2" />
-                          Reset {(initialThemeId === 'custom' || (initialThemeId && initialThemeId.startsWith('custom-'))) ? 'Card' : 'Text'}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                </div>
-
-                {/* Body */}
-                <div className="p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6">
-                  <div className="relative">
-                    <Input
-                      ref={titleInputRef}
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      placeholder="Add your greeting here..."
-                      className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-extrabold border-0 shadow-none px-0 focus-visible:ring-0 text-center placeholder:text-gray-400 placeholder:font-normal h-auto min-h-[3rem] sm:min-h-[4rem] md:min-h-[5rem] lg:min-h-[6rem] py-2 sm:py-3 md:py-4 leading-tight"
-                    />
-                  </div>
-
-                  {/* Description */}
-                  {!hideDescription && (
-                    <div>
-                      <Input
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                        placeholder="Add a short description (optional)..."
-                        className="text-sm sm:text-base border-0 shadow-none px-0 focus-visible:ring-0 text-center placeholder:text-gray-400"
-                      />
-                    </div>
-                  )}
-
-                  {/* Rich text editor with bubble (tooltip) menu */}
-                  <RichTextEditor
-                    value={typeof message === 'string' ? message : ''}
-                    onChange={(html) => setMessage(html)}
-                    placeholder="Type your birthday message here..."
-                    className="text-sm sm:text-base text-gray-800"
-                    customerInfo={customerInfo}
-                    businessName={businessName}
-                    occasionType={occasionType}
-                  />
-
-                  {/* Emoji counter and deliverability warning */}
-                  <div className="mt-2">
-                    <div className="text-xs text-gray-500">Emojis detected in message: {emojiCount}</div>
-                    {emojiCount > 1 && (
-                      <div className="mt-2 flex items-start gap-2 text-xs text-orange-800 bg-orange-50 border border-orange-200 rounded p-2 dark:text-orange-300 dark:bg-orange-900/20 dark:border-orange-800">
-                        <AlertTriangle className="h-4 w-4 mt-0.5 text-orange-700" />
-                        <span>
-                          <strong>Warning:</strong> More than one emoji could affect email delivery to inbox and place your mail under Promotions or Spam.
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                </div>
-              </div>
-
-              {/* Hidden file input */}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
-                onChange={handleFileChange}
-                className="hidden"
-              />
-
-              {/* Holiday Enable/Disable Checkbox - Only show for holiday themes */}
-              {holidayId && onToggleHoliday && !initialThemeId?.startsWith('custom-') && (
-                <div className="flex items-center space-x-2 py-3 border-t">
-                  <Checkbox
-                    id="enable-holiday-card"
-                    checked={!isHolidayDisabled}
-                    onCheckedChange={() => onToggleHoliday?.(holidayId)}
-                  />
-                  <Label
-                    htmlFor="enable-holiday-card"
-                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
-                  >
-                    Enable this holiday card
-                  </Label>
-                </div>
-              )}
-
+              <Button
+                onClick={() => startNewSearch(searchQuery)}
+                disabled={loading || !searchQuery.trim()}
+                className="w-full sm:w-auto text-sm"
+              >
+                <Search className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
+                Search
+              </Button>
             </div>
-          ) : (
-            <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as "design" | "promotions")} className="w-full">
-              <TabsList className={`grid w-full ${hidePromotionsTab ? 'grid-cols-1' : 'grid-cols-2'}`}>
-                <TabsTrigger value="design" className="flex items-center gap-2">
-                  <Palette className="h-4 w-4" />
-                  Design
-                </TabsTrigger>
-                {!hidePromotionsTab && (
-                  <TabsTrigger value="promotions" className="flex items-center gap-2">
-                    <Gift className="h-4 w-4" />
-                    Promotions
-                  </TabsTrigger>
-                )}
-              </TabsList>
 
-              <TabsContent value="design" className="mt-4">
-                {/* Designer Canvas - responsive width with forced LTR */}
-                <div className="mx-auto w-full max-w-[600px] rounded-2xl overflow-hidden border bg-white dark:bg-card" dir="ltr" style={{ direction: 'ltr' }}>
-                  {/* Image header */}
-                  <div
-                    ref={imageContainerRef}
-                    className={`relative bg-gray-100 overflow-hidden transition-all duration-200 ${showImageControls && imageUrl && !imageError
-                      ? 'ring-2 ring-blue-400 ring-opacity-50'
-                      : ''
-                      }`}
-                    // TEMPORARILY DISABLED - Image manipulation event handlers
-                    // onClick={imageUrl && !imageError ? handleImageClick : undefined}
-                    // onMouseDown={imageUrl && !imageError ? handleMouseDown : undefined}
-                    // onMouseMove={isDragging ? handleMouseMove : undefined}
-                    // onMouseUp={handleMouseUp}
-                    // onMouseLeave={handleMouseUp}
-                    // onWheel={imageUrl && !imageError ? handleWheel : undefined}
-                    style={{
-                      // cursor: isDragging ? 'grabbing' : (imageUrl && !imageError ? 'grab' : 'default'),
-                      cursor: 'default',
-                      height: 'clamp(200px, 40vw, 300px)',
-                      willChange: isDragging ? 'transform' : 'auto'
-                    }}
-                  >
-                    {uploading ? (
-                      <div className="w-full h-full flex items-center justify-center text-blue-500 bg-blue-50">
-                        <div className="text-center">
-                          <div className="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-blue-500 mx-auto mb-2"></div>
-                          <div className="text-xs sm:text-sm">Uploading image...</div>
-                        </div>
-                      </div>
-                    ) : imageUrl && !imageError ? (
+            {/* Search Results Summary */}
+            {hasSearched && !loading && totalResults > 0 && (
+              <div className="flex items-center justify-between text-sm text-gray-600 dark:text-gray-400">
+                <span>
+                  Showing {unsplashImages.length} of {totalResults.toLocaleString()} results for "{searchQuery}"
+                </span>
+                {currentPage < totalPages && (
+                  <span className="text-xs text-gray-500 dark:text-gray-400">
+                    Page {currentPage} of {totalPages}
+                  </span>
+                )}
+              </div>
+            )}
+
+            {loading && (
+              <div className="flex items-center justify-center py-6 sm:py-8">
+                <div className="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-gray-900"></div>
+              </div>
+            )}
+
+            {unsplashImages.length > 0 && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-4 max-h-64 sm:max-h-96 overflow-y-auto">
+                  {unsplashImages.map((image, index) => (
+                    <div key={`unsplash-${image.id}-${index}`} className="cursor-pointer group" onClick={() => selectUnsplashImage(image.urls.regular)}>
                       <img
-                        key={`card-image-${imageUrl}-${customImage}`} // Force re-render on image change
-                        src={imageUrl}
-                        alt="Card header"
-                        className="w-full h-full object-cover select-none"
-                        style={{
-                          transform: `translate(${imagePosition.x}px, ${imagePosition.y}px) scale(${imageScale})`,
-                          transformOrigin: 'center center',
-                          transition: isDragging ? 'none' : 'transform 0.1s ease-out',
-                          imageRendering: 'crisp-edges',
-                          backfaceVisibility: 'hidden',
-                          WebkitBackfaceVisibility: 'hidden',
-                          WebkitTransform: `translate(${imagePosition.x}px, ${imagePosition.y}px) scale(${imageScale})`,
-                          MozTransform: `translate(${imagePosition.x}px, ${imagePosition.y}px) scale(${imageScale})`,
-                          msTransform: `translate(${imagePosition.x}px, ${imagePosition.y}px) scale(${imageScale})`,
-                          filter: 'none',
-                          WebkitFilter: 'none'
-                        }}
-                        onLoad={() => {
-                          console.log('📸 [Card Designer] Image loaded successfully:', imageUrl);
-                          setImageError(false);
-                        }}
-                        onError={(e) => {
-                          console.error('❌ [Card Designer] Image failed to load:', imageUrl);
-                          console.error('Error event:', e);
-                          setImageError(true);
-                        }}
-                        onDragStart={(e) => e.preventDefault()}
+                        src={image.urls.small}
+                        alt={image.alt_description || 'Unsplash image'}
+                        className="w-full h-24 sm:h-32 object-cover rounded-md group-hover:opacity-80 transition-opacity"
                       />
-                    ) : imageUrl && imageError ? (
-                      <div className="w-full h-full flex items-center justify-center text-red-400 bg-red-50">
-                        <div className="text-center px-4">
-                          <ImageOff className="w-6 h-6 sm:w-8 sm:h-8 mx-auto mb-2" />
-                          <div className="text-xs sm:text-sm">Failed to load image</div>
-                          <Button variant="outline" size="sm" className="mt-2 text-xs" onClick={() => setImageError(false)}>
-                            Retry
-                          </Button>
-                        </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Load More Button */}
+                {currentPage < totalPages && (
+                  <div className="flex flex-col items-center gap-2">
+                    {loadingMore ? (
+                      <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-600"></div>
+                        <span className="text-sm">Loading more images...</span>
                       </div>
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-gray-400">
-                        <div className="flex items-center gap-2 text-xs sm:text-sm">
-                          <ImagePlus className="w-3 h-3 sm:w-4 sm:h-4" />
-                          Add an image
-                        </div>
-                      </div>
+                      <Button
+                        onClick={loadMoreResults}
+                        variant="outline"
+                        className="text-sm"
+                        disabled={loadingMore}
+                      >
+                        <ChevronRight className="w-4 h-4 mr-1" />
+                        Load More ({(totalPages - currentPage) > 0 ? `${Math.min(15, totalResults - unsplashImages.length)} more` : 'No more'})
+                      </Button>
                     )}
 
-                    {/* Image Overlay Controls - only show when focused */}
-                    {/* TEMPORARILY DISABLED - Image zoom and position controls
-            {imageUrl && !imageError && !uploading && showImageControls && (
-              <div className="absolute top-2 right-2 sm:top-3 sm:right-3 flex flex-col gap-1 sm:gap-2 animate-in fade-in-0 duration-200">
-                <div className="bg-black/70 backdrop-blur-sm rounded-lg p-1.5 sm:p-2 flex flex-col gap-0.5 sm:gap-1 shadow-lg">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 sm:h-8 sm:w-8 text-white hover:bg-white/20 hover:text-white"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleZoomIn();
-                    }}
-                    title="Zoom In"
-                  >
-                    <ZoomIn className="w-3 h-3 sm:w-4 sm:h-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 sm:h-8 sm:w-8 text-white hover:bg-white/20 hover:text-white"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleZoomOut();
-                    }}
-                    title="Zoom Out"
-                  >
-                    <ZoomOut className="w-3 h-3 sm:w-4 sm:h-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 sm:h-8 sm:w-8 text-white hover:bg-white/20 hover:text-white"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleResetPosition();
-                    }}
-                    title="Reset Position & Zoom"
-                  >
-                    <RotateCcw className="w-3 h-3 sm:w-4 sm:h-4" />
-                  </Button>
+                    {/* Progress indicator */}
+                    <div className="text-xs text-gray-500 dark:text-gray-400">
+                      Loaded {unsplashImages.length} of {totalResults.toLocaleString()} images
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {!loading && unsplashImages.length === 0 && hasSearched && searchQuery && (
+              <div className="text-center py-6 sm:py-8 text-gray-500">
+                <div className="space-y-2">
+                  <p className="text-sm sm:text-base">No images found for "{searchQuery}". Try a different search term.</p>
+                  {!import.meta.env.VITE_ACCESS_KEY && (
+                    <div className="text-xs sm:text-sm text-orange-600 bg-orange-50 p-3 rounded-md mx-auto max-w-md dark:text-orange-400 dark:bg-orange-900/20">
+                      <p className="font-medium">Unsplash API not configured</p>
+                      <p>Add VITE_ACCESS_KEY to your .env file to enable image search.</p>
+                      <p>Showing demo images instead.</p>
+                    </div>
+                  )}
                 </div>
-                <div className="bg-black/70 backdrop-blur-sm rounded-lg px-2 py-1 sm:px-3 sm:py-1 shadow-lg">
-                  <div className="flex items-center gap-1 sm:gap-2 text-white text-xs">
-                    <Move className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                    <span className="hidden sm:inline">Drag to move • Scroll to zoom</span>
-                    <span className="sm:hidden">Drag • Scroll</span>
+              </div>
+            )}
+
+            {!loading && !hasSearched && (
+              <div className="text-center py-8 sm:py-12 text-gray-500">
+                <div className="space-y-3">
+                  <Search className="w-12 h-12 mx-auto text-gray-300" />
+                  <div>
+                    <p className="text-sm sm:text-base font-medium">Search for beautiful images</p>
+                    <p className="text-xs sm:text-sm">Enter a search term above to find high-quality photos from Unsplash</p>
+                  </div>
+                  <div className="text-xs text-gray-400">
+                    Try searches like: "birthday party", "celebration", "cake", "balloons"
                   </div>
                 </div>
               </div>
             )}
-            */}
-
-                    {/* Click to focus hint - only show when not focused and image is present */}
-                    {/* TEMPORARILY DISABLED - Click to show controls hint
-            {imageUrl && !imageError && !uploading && !showImageControls && (
-              <div className="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity duration-300">
-                <div className="bg-black/50 backdrop-blur-sm rounded-lg px-3 py-2 sm:px-4 text-white text-xs sm:text-sm">
-                  <span className="hidden sm:inline">Click to show controls</span>
-                  <span className="sm:hidden">Tap for controls</span>
-                </div>
-              </div>
-            )}
-            */}
-
-                    <div className="absolute left-3 bottom-3 flex items-center gap-3">
-                      {/* Card Active/Inactive Switch - Show for custom cards */}
-                      {onToggleCustomCardActive && (
-                        <div className="flex items-center gap-2 bg-white/90 backdrop-blur-sm rounded-full px-3 py-1.5 shadow-sm">
-                          <Switch
-                            id="enable-custom-card-inline-tabs"
-                            checked={customCardActive !== false}
-                            onCheckedChange={onToggleCustomCardActive}
-                          />
-                          <Label
-                            htmlFor="enable-custom-card-inline-tabs"
-                            className="text-sm font-medium cursor-pointer whitespace-nowrap text-slate-900"
-                          >
-                            Card is active
-                          </Label>
-                        </div>
-                      )}
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="secondary" size="icon" className="rounded-full">
-                            <MoreVertical className="w-4 h-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="start">
-                          {/* Image controls - available for all cards */}
-                          <DropdownMenuItem onClick={handlePickImage} disabled={uploading}>
-                            <Edit className="w-4 h-4 mr-2" />
-                            {uploading ? 'Uploading...' : 'Upload Image'}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => setUnsplashOpen(true)}>
-                            <Search className="w-4 h-4 mr-2" />
-                            Browse Unsplash
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={handleRemoveImage}>
-                            <ImageOff className="w-4 h-4 mr-2" />
-                            Remove Image
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={handleZoomIn}
-                            disabled={!imageUrl || imageError || imageScale >= 2}
-                          >
-                            <ZoomIn className="w-4 h-4 mr-2" />
-                            Zoom In
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={handleZoomOut}
-                            disabled={!imageUrl || imageError || imageScale <= 0.8}
-                          >
-                            <ZoomOut className="w-4 h-4 mr-2" />
-                            Zoom Out
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={handleResetPosition}
-                            disabled={!imageUrl || imageError || (imagePosition.x === 0 && imagePosition.y === 0 && imageScale === 1)}
-                          >
-                            <RotateCcw className="w-4 h-4 mr-2" />
-                            Reset Position
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuSub>
-                            <DropdownMenuSubTrigger>
-                              <Paintbrush className="w-4 h-4 mr-2" />
-                              Background
-                            </DropdownMenuSubTrigger>
-                            <DropdownMenuSubContent>
-                              {BACKGROUND_PRESETS.map((preset) => (
-                                <DropdownMenuItem
-                                  key={preset.id}
-                                  onClick={() => setBackgroundGradient(preset.id)}
-                                  className="flex items-center gap-2"
-                                >
-                                  <div className="w-5 h-5 rounded-full shrink-0" style={{ background: preset.style, border: preset.id === 'white' ? '1px solid #e5e7eb' : undefined }} />
-                                  <span>{preset.label}</span>
-                                  {backgroundGradient === preset.id && (
-                                    <span className="ml-auto text-xs text-muted-foreground">✓</span>
-                                  )}
-                                </DropdownMenuItem>
-                              ))}
-                            </DropdownMenuSubContent>
-                          </DropdownMenuSub>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem className="text-red-600" onClick={handleReset}>
-                            <RefreshCw className="w-4 h-4 mr-2" />
-                            Reset {(initialThemeId === 'custom' || (initialThemeId && initialThemeId.startsWith('custom-'))) ? 'Card' : 'Text'}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  </div>
-
-                  {/* Body */}
-                  <div className="p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6">
-                    <div className="relative">
-                      <Input
-                        ref={titleInputRef}
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                        placeholder="Add your greeting here..."
-                        className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-extrabold border-0 shadow-none px-0 focus-visible:ring-0 text-center placeholder:text-gray-400 placeholder:font-normal h-auto min-h-[3rem] sm:min-h-[4rem] md:min-h-[5rem] lg:min-h-[6rem] py-2 sm:py-3 md:py-4 leading-tight"
-                      />
-                    </div>
-
-                    {/* Rich text editor with bubble (tooltip) menu */}
-                    <RichTextEditor
-                      value={typeof message === 'string' ? message : ''}
-                      onChange={(html) => setMessage(html)}
-                      placeholder="Type your birthday message here..."
-                      className="text-sm sm:text-base text-gray-800"
-                      customerInfo={customerInfo}
-                      businessName={businessName}
-                      occasionType={occasionType}
-                    />
-
-                    {/* Emoji counter and deliverability warning */}
-                    <div className="mt-2">
-                      <div className="text-xs text-gray-500">Emojis detected in message: {emojiCount}</div>
-                      {emojiCount > 1 && (
-                        <div className="mt-2 flex items-start gap-2 text-xs text-orange-800 bg-orange-50 border border-orange-200 rounded p-2 dark:text-orange-300 dark:bg-orange-900/20 dark:border-orange-800">
-                          <AlertTriangle className="h-4 w-4 mt-0.5 text-orange-700" />
-                          <span>
-                            <strong>Warning:</strong> More than one emoji could affect email delivery to inbox and place your mail under Promotions or Spam.
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                  </div>
-                </div>
-
-                {/* Hidden file input */}
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
-                  onChange={handleFileChange}
-                  className="hidden"
-                />
-
-                {/* Holiday Enable/Disable Checkbox - Only show for holiday themes */}
-                {holidayId && onToggleHoliday && !initialThemeId?.startsWith('custom-') && (
-                  <div className="flex items-center space-x-2 py-3 border-t">
-                    <Checkbox
-                      id="enable-holiday-card"
-                      checked={!isHolidayDisabled}
-                      onCheckedChange={() => onToggleHoliday?.(holidayId)}
-                    />
-                    <Label
-                      htmlFor="enable-holiday-card"
-                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
-                    >
-                      Enable this holiday card
-                    </Label>
-                  </div>
-                )}
-
-              </TabsContent>
-
-              {!hidePromotionsTab && (
-                <TabsContent value="promotions" className="mt-4">
-                  <div className="space-y-4">
-                    <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-                      <h4 className="text-sm font-medium text-blue-900 dark:text-blue-100 mb-2">Select Promotions to Send</h4>
-                      <ul className="text-xs text-blue-800 dark:text-blue-200 space-y-1">
-                        <li>• <strong>Click on a promotion</strong> to select/deselect it</li>
-                        <li>• <strong>Selected promotions</strong> will be sent with this card email</li>
-                        <li>• You can select multiple promotions per card</li>
-                        <li>• Click the <strong>eye icon</strong> to preview promotion content</li>
-                      </ul>
-                    </div>
-                    {onPromotionsChange ? (
-                      <PromotionSelector
-                        selectedPromotions={selectedPromotions}
-                        onPromotionsChange={onPromotionsChange}
-                        campaignType="birthday"
-                        singleSelection={false}
-                      />
-                    ) : (
-                      <div className="text-sm text-gray-500 italic">
-                        Promotion management is not available for this card.
-                      </div>
-                    )}
-                  </div>
-                </TabsContent>
-              )}
-            </Tabs>
-          )}
-
-          {/* Action Buttons */}
-          <div className="mt-6">
-            <div className="gc-footer flex justify-between items-center">
-              <div className="flex gap-2">
-                {onMakeActive && (
-                  <Button
-                    variant={isCurrentlyActive ? "secondary" : "default"}
-                    onClick={() => {
-                      // Determine the correct theme ID based on current state
-                      let currentThemeId = initialThemeId || 'default';
-
-                      // Set to custom theme if user has uploaded a custom image OR if we're explicitly in custom theme mode
-                      if (customImage || initialThemeId === 'custom') {
-                        currentThemeId = 'custom';
-                      }
-                      // Otherwise, preserve the default theme (default, confetti, balloons)
-
-                      const currentData = {
-                        title,
-                        description,
-                        message,
-                        imageUrl,
-                        signature,
-                        themeId: currentThemeId,
-                        customImage,
-                        imagePosition,
-                        imageScale,
-                      };
-                      onMakeActive(currentThemeId, currentData);
-                    }}
-                    className="text-sm"
-                    disabled={isCurrentlyActive}
-                  >
-                    {isCurrentlyActive ? 'Currently Active' : 'Make Active'}
-                  </Button>
-                )}
-              </div>
-              <div className="flex gap-2">
-                <Button variant="outline" onClick={handleClose} className="text-sm">
-                  Close
-                </Button>
-                <Button variant="outline" onClick={() => setShowPreview(true)} className="text-sm">
-                  <Eye className="w-4 h-4 mr-1" />
-                  Preview
-                </Button>
-                <Button onClick={handleSave} className="gc-save text-sm">
-                  Save
-                </Button>
-              </div>
-            </div>
-          </div>
-
-          {/* Unsplash Image Picker Modal */}
-          <Dialog open={unsplashOpen} onOpenChange={setUnsplashOpen}>
-            <DialogContent className="max-w-[95vw] sm:max-w-4xl max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle className="text-lg sm:text-xl">Browse Images from Unsplash</DialogTitle>
-                <DialogDescription className="text-sm sm:text-base">Search for high-quality stock photos for your card header.</DialogDescription>
-              </DialogHeader>
-
-              <div className="space-y-3 sm:space-y-4">
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <div className="relative">
-                    <Input
-                      placeholder="Search for images..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && startNewSearch(searchQuery)}
-                      className="flex-1 text-sm sm:text-base pr-8"
-                      autoComplete="off"
-                      autoCorrect="off"
-                      autoCapitalize="off"
-                      spellCheck={false}
-                    />
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className={`absolute right-1 top-1/2 transform -translate-y-1/2 h-6 w-6 text-gray-400 hover:text-gray-600 ${searchQuery ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
-                      onClick={clearSearch}
-                    >
-                      <X className="w-4 h-4" />
-                    </Button>
-                  </div>
-                  <Button
-                    onClick={() => startNewSearch(searchQuery)}
-                    disabled={loading || !searchQuery.trim()}
-                    className="w-full sm:w-auto text-sm"
-                  >
-                    <Search className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
-                    Search
-                  </Button>
-                </div>
-
-                {/* Search Results Summary */}
-                {hasSearched && !loading && totalResults > 0 && (
-                  <div className="flex items-center justify-between text-sm text-gray-600 dark:text-gray-400">
-                    <span>
-                      Showing {unsplashImages.length} of {totalResults.toLocaleString()} results for "{searchQuery}"
-                    </span>
-                    {currentPage < totalPages && (
-                      <span className="text-xs text-gray-500 dark:text-gray-400">
-                        Page {currentPage} of {totalPages}
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                {loading && (
-                  <div className="flex items-center justify-center py-6 sm:py-8">
-                    <div className="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-gray-900"></div>
-                  </div>
-                )}
-
-                {unsplashImages.length > 0 && (
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-4 max-h-64 sm:max-h-96 overflow-y-auto">
-                      {unsplashImages.map((image, index) => (
-                        <div key={`unsplash-${image.id}-${index}`} className="cursor-pointer group" onClick={() => selectUnsplashImage(image.urls.regular)}>
-                          <img
-                            src={image.urls.small}
-                            alt={image.alt_description || 'Unsplash image'}
-                            className="w-full h-24 sm:h-32 object-cover rounded-md group-hover:opacity-80 transition-opacity"
-                          />
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Load More Button */}
-                    {currentPage < totalPages && (
-                      <div className="flex flex-col items-center gap-2">
-                        {loadingMore ? (
-                          <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
-                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-600"></div>
-                            <span className="text-sm">Loading more images...</span>
-                          </div>
-                        ) : (
-                          <Button
-                            onClick={loadMoreResults}
-                            variant="outline"
-                            className="text-sm"
-                            disabled={loadingMore}
-                          >
-                            <ChevronRight className="w-4 h-4 mr-1" />
-                            Load More ({(totalPages - currentPage) > 0 ? `${Math.min(15, totalResults - unsplashImages.length)} more` : 'No more'})
-                          </Button>
-                        )}
-
-                        {/* Progress indicator */}
-                        <div className="text-xs text-gray-500 dark:text-gray-400">
-                          Loaded {unsplashImages.length} of {totalResults.toLocaleString()} images
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {!loading && unsplashImages.length === 0 && hasSearched && searchQuery && (
-                  <div className="text-center py-6 sm:py-8 text-gray-500">
-                    <div className="space-y-2">
-                      <p className="text-sm sm:text-base">No images found for "{searchQuery}". Try a different search term.</p>
-                      {!import.meta.env.VITE_ACCESS_KEY && (
-                        <div className="text-xs sm:text-sm text-orange-600 bg-orange-50 p-3 rounded-md mx-auto max-w-md dark:text-orange-400 dark:bg-orange-900/20">
-                          <p className="font-medium">Unsplash API not configured</p>
-                          <p>Add VITE_ACCESS_KEY to your .env file to enable image search.</p>
-                          <p>Showing demo images instead.</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {!loading && !hasSearched && (
-                  <div className="text-center py-8 sm:py-12 text-gray-500">
-                    <div className="space-y-3">
-                      <Search className="w-12 h-12 mx-auto text-gray-300" />
-                      <div>
-                        <p className="text-sm sm:text-base font-medium">Search for beautiful images</p>
-                        <p className="text-xs sm:text-sm">Enter a search term above to find high-quality photos from Unsplash</p>
-                      </div>
-                      <div className="text-xs text-gray-400">
-                        Try searches like: "birthday party", "celebration", "cake", "balloons"
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </DialogContent>
-          </Dialog>
-        </DialogContent>
-      </Dialog>
-
-      {/* Email Preview Dialog */}
-      <Dialog open={showPreview} onOpenChange={setShowPreview}>
-        <DialogContent className="max-w-[95vw] sm:max-w-[900px] max-h-[95vh] flex flex-col p-0">
-          <DialogHeader className="px-4 pt-4 pb-2 sm:px-6 sm:pt-6 flex-shrink-0">
-            <DialogTitle className="text-lg sm:text-xl">Email Client Preview</DialogTitle>
-            <DialogDescription className="text-sm">
-              This is how your birthday card will appear in an email client.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex items-center justify-center gap-1 px-4 sm:px-6 pb-2 flex-shrink-0">
-            <Button
-              variant={previewMode === "desktop" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setPreviewMode("desktop")}
-              className="text-xs"
-            >
-              <Monitor className="w-3.5 h-3.5 mr-1" />
-              Desktop
-            </Button>
-            <Button
-              variant={previewMode === "mobile" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setPreviewMode("mobile")}
-              className="text-xs"
-            >
-              <Smartphone className="w-3.5 h-3.5 mr-1" />
-              Mobile
-            </Button>
-          </div>
-          <div className="px-4 pb-4 sm:px-6 sm:pb-6 flex justify-center overflow-auto flex-1 min-h-0">
-            <div
-              className="border rounded-lg shadow-inner bg-gray-100 transition-all duration-300 dark:bg-gray-800 dark:border-gray-700"
-              style={{
-                width: previewMode === "mobile" ? '375px' : '100%',
-                maxWidth: previewMode === "mobile" ? '375px' : '800px',
-              }}
-            >
-              <div className="bg-gray-200 px-3 py-2 flex items-center gap-2 text-xs text-gray-500 border-b dark:bg-gray-700 dark:text-gray-400 dark:border-gray-600">
-                <div className="flex gap-1.5">
-                  <div className="w-2.5 h-2.5 rounded-full bg-red-400" />
-                  <div className="w-2.5 h-2.5 rounded-full bg-yellow-400" />
-                  <div className="w-2.5 h-2.5 rounded-full bg-green-400" />
-                </div>
-                <div className="flex-1 text-center truncate">
-                  Birthday Card — {title || 'Happy Birthday!'}
-                </div>
-              </div>
-              <div className="bg-white px-3 py-2 border-b text-xs text-gray-600 space-y-0.5 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-600">
-                <div><span className="font-medium text-gray-500">From:</span> {senderName || 'Your Business'}</div>
-                <div><span className="font-medium text-gray-500">To:</span> {customerInfo?.firstName || 'John'} {customerInfo?.lastName || 'Doe'}</div>
-                <div><span className="font-medium text-gray-500">Subject:</span> {title || 'Happy Birthday!'}</div>
-              </div>
-              <iframe
-                ref={previewIframeRef}
-                srcDoc={generatePreviewHtml()}
-                title="Birthday card email preview"
-                className="w-full border-0"
-                style={{
-                  minHeight: previewMode === "mobile" ? '600px' : '700px',
-                  pointerEvents: 'none',
-                }}
-                sandbox="allow-same-origin"
-                onLoad={() => {
-                  const iframe = previewIframeRef.current;
-                  if (iframe?.contentDocument?.body) {
-                    const height = iframe.contentDocument.body.scrollHeight;
-                    iframe.style.height = `${Math.max(height + 20, previewMode === "mobile" ? 600 : 700)}px`;
-                  }
-                }}
-              />
-            </div>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* Confirmation Dialog for Unsaved Changes */}
-      <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Discard changes?</AlertDialogTitle>
-            <AlertDialogDescription>
-              You have unsaved changes to your birthday card. Are you sure you want to close without saving? Your changes will be lost.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmDiscard}>
-              Discard changes
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   );
 }

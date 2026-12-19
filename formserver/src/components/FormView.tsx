@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { parseTheme, ThemeStyles } from '../themes';
 import { FullName } from './ui/FullName';
+import { PhoneInput } from './ui/PhoneInput';
 import PrivacyStatement from './PrivacyStatement';
 import GoogleSignInButton from './GoogleSignInButton';
 import { useBotDetection } from '../hooks/useBotDetection';
@@ -14,6 +15,7 @@ interface FormElement {
   required?: boolean;
   placeholder?: string;
   options?: string[];
+  numberVariant?: 'number' | 'phone' | 'country-phone' | 'currency';
 }
 
 // Form language translations for button texts
@@ -162,15 +164,42 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
     }
   };
 
+  const renderPhoneField = (element: FormElement) => {
+    const { id, label, required, placeholder } = element;
+    return (
+      <div key={id} className="space-y-2">
+        <label htmlFor={id} className={theme?.label || 'text-sm font-medium text-gray-700'}>
+          {label} {required && <span className="text-red-500">*</span>}
+        </label>
+        <PhoneInput
+          id={id}
+          placeholder={placeholder}
+          required={required}
+          value={formValues[id] || ''}
+          onChange={(value) => handleInputChange(id, value)}
+          inputClassName={theme?.input || 'w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500'}
+        />
+      </div>
+    );
+  };
+
   const renderFormElement = (element: FormElement) => {
     const { id, type, label, required, placeholder, options } = element;
 
     switch (type) {
+      case 'tel':
+        return renderPhoneField(element);
+
+      case 'number-input':
+        if (element.numberVariant === 'phone' || element.numberVariant === 'country-phone') {
+          return renderPhoneField(element);
+        }
+        return null;
+
       case 'text':
       case 'text-input':
       case 'email':
       case 'email-input':
-      case 'tel':
       case 'url':
         return (
           <div key={id} className="space-y-2">
@@ -396,7 +425,7 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
               {form.formData.elements?.map(renderFormElement)}
               
               {form.category === 'email-signup' && (
-                <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
+                <div className="tf-consent p-4 bg-gray-50 border border-gray-200 rounded-lg">
                   <p className="text-xs text-gray-500 leading-relaxed">
                     {(() => {
                       const lang = (form?.formData?.settings?.language || 'en') as FormLanguage;

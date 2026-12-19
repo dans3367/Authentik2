@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Button } from "@/components/ui/button";
+import { Pencil, Trash2 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { RateScale } from "@/components/ui/rate-scale";
 import { BooleanSwitch } from "@/components/ui/boolean-switch";
@@ -24,10 +24,9 @@ interface FormElementRendererProps {
   element: FormElement;
   isSelected: boolean;
   onSelect: (id: string | null) => void;
-  onRemove: (id: string) => void;
+  onRemove?: (id: string) => void;
   onUpdate?: (id: string, updates: Partial<FormElement>) => void;
   previewMode: boolean;
-  onMobileEdit?: (id: string) => void;
   isDragging?: boolean;
   showDropIndicators?: boolean;
   elementIndex?: number;
@@ -39,7 +38,6 @@ export function FormElementRenderer({
   onSelect,
   onRemove,
   previewMode,
-  onMobileEdit,
   isDragging = false,
   showDropIndicators = false,
   elementIndex = 0,
@@ -305,14 +303,6 @@ export function FormElementRenderer({
     }
   };
 
-  const containerClasses = previewMode
-    ? "space-y-3"
-    : `form-element group relative border-2 transition-all duration-300 p-3 md:p-5 rounded-lg md:rounded-xl cursor-pointer hover:shadow-lg hover:shadow-blue-100/20 select-none ${
-        isSelected
-          ? "border-blue-400 bg-gradient-to-br from-blue-50/80 to-indigo-50/50 dark:from-blue-950/50 dark:to-indigo-950/50 shadow-md shadow-blue-200/25 dark:shadow-blue-900/25"
-          : "border-transparent hover:border-blue-200 dark:hover:border-blue-800 bg-white dark:bg-neutral-900"
-      }`;
-
   return (
     <>
       {/* Top drop insertion indicator - Desktop only */}
@@ -325,96 +315,22 @@ export function FormElementRenderer({
         />
       )}
       
-      <div className={containerClasses} onClick={handleClick}>
+      <div className={previewMode ? 'space-y-3' : 'fw-field'} data-selected={isSelected} onClick={handleClick}>
         {!previewMode && (
-        <>
-          {/* Selection indicator */}
-          {isSelected && (
-            <div className="absolute -left-1 top-1/2 -translate-y-1/2 w-1 h-8 bg-gradient-to-b from-blue-500 to-indigo-500 rounded-r-full"></div>
-          )}
-
-          {/* Delete button - Desktop (top-center) */}
-          <div className="hidden lg:block absolute -top-3 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-all duration-200">
-            <Button
-              size="sm"
-              variant="destructive"
-              className="w-8 h-8 p-0 rounded-full shadow-sm"
-              onClick={(e) => {
+          <div className="fw-field-tools">
+            <button type="button" aria-label={`Edit ${translatedLabel}`} onClick={handleClick}>
+              <Pencil size={15} />
+            </button>
+            {onRemove && (
+              <button type="button" aria-label={`Delete ${translatedLabel}`} onClick={e => {
                 e.stopPropagation();
                 onRemove(element.id);
-              }}
-            >
-              <svg
-                className="w-4 h-4"
-                fill="currentColor"
-                viewBox="0 0 20 20"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                  clipRule="evenodd"
-                />
-              </svg>
-            </Button>
+              }}>
+                <Trash2 size={15} />
+              </button>
+            )}
           </div>
-
-
-
-          {/* Removed mobile edit indicator - now in vertical control panel */}
-
-          {/* Mobile delete button - top-center */}
-          {isSelected && (
-            <div className="lg:hidden absolute -top-3 left-1/2 -translate-x-1/2 transition-opacity duration-200 z-10">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onRemove(element.id);
-                }}
-                className="w-5 h-5 rounded-full shadow-lg flex items-center justify-center transition-all bg-red-500 hover:bg-red-600 text-white shadow-red-200"
-                title="Delete"
-              >
-                <svg
-                  className="w-2.5 h-2.5"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-              </button>
-            </div>
-          )}
-
-          {/* Mobile settings button only */}
-          {isSelected && (
-            <div className="lg:hidden absolute -right-4 top-1/2 -translate-y-1/2 transition-opacity duration-200 z-10">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onMobileEdit?.(element.id);
-                }}
-                className="w-8 h-8 rounded-full shadow-lg flex items-center justify-center transition-all bg-slate-500 hover:bg-slate-600 text-white shadow-slate-200"
-                title="Edit properties"
-              >
-                <svg
-                  className="w-3 h-3"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-              </button>
-            </div>
-          )}
-        </>
-      )}
+        )}
 
         {/* Content - no margin needed since buttons are outside */}
         <div>

@@ -6,6 +6,8 @@ import { Building2, Edit, Save, X, Globe, Mail, Phone, MapPin, User, Activity } 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
+import { formatPhoneForDisplay } from "@/lib/phone";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
@@ -341,7 +343,13 @@ export default function CompanyPage() {
                         <FormItem>
                           <FormLabel>Phone</FormLabel>
                           <FormControl>
-                            <Input placeholder="Phone number" {...field} />
+                            <PhoneInput
+                              name={field.name}
+                              ref={field.ref}
+                              value={field.value ?? ""}
+                              onChange={field.onChange}
+                              onBlur={field.onBlur}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -528,7 +536,7 @@ export default function CompanyPage() {
               {company.phone && (
                 <div>
                   <div className="text-sm text-gray-500 dark:text-gray-400 mb-1">Phone</div>
-                  <div className="text-gray-900 dark:text-gray-100">{company.phone}</div>
+                  <div className="text-gray-900 dark:text-gray-100">{formatPhoneForDisplay(company.phone)}</div>
                 </div>
               )}
 

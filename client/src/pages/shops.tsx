@@ -74,6 +74,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
 import type { ShopWithManager, ShopFilters } from "@shared/schema";
+import { formatPhoneForDisplay } from "@/lib/phone";
 
 interface ShopStats {
   totalShops: number;
@@ -280,7 +281,7 @@ function ShopCard({ shop, onToggleStatus, onDelete, t, canEdit, canDelete, canTo
             {shop.phone && (
               <div className="flex items-center space-x-2 text-sm">
                 <Phone className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                <span className="text-muted-foreground">{shop.phone}</span>
+                <span className="text-muted-foreground">{formatPhoneForDisplay(shop.phone)}</span>
               </div>
             )}
 
@@ -619,7 +620,7 @@ export default function ShopsPage() {
             {shop.phone && (
               <div className="flex items-center space-x-2 text-sm">
                 <Phone className="h-3 w-3 text-muted-foreground" />
-                <span className="text-muted-foreground">{shop.phone}</span>
+                <span className="text-muted-foreground">{formatPhoneForDisplay(shop.phone)}</span>
               </div>
             )}
             {shop.email && (
