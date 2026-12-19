@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useLanguage } from "@/hooks/useLanguage";
 import {
   Plus,
@@ -11,11 +11,10 @@ import {
   Users,
   MousePointer,
   Search,
-  LayoutDashboard,
   Trash2,
   Send,
   FileText,
-  MoreVertical,
+  Ellipsis, List, Columns3, LayoutGrid, ArrowDownWideNarrow,
   Pencil,
   Loader2,
   UserCog,
@@ -26,7 +25,6 @@ import {
   ExternalLink,
   Archive,
   ArchiveRestore,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Undo2,
@@ -35,7 +33,10 @@ import {
 import { useReduxAuth } from "@/hooks/useReduxAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useRealtimeNewsletters } from "@/hooks/useRealtimeNewsletters";
-import { useSetBreadcrumbs } from "@/contexts/PageTitleContext";
+import { ShopSelector } from "@/components/ShopSelector";
+import { NewsletterTile } from "@/components/newsletter/NewsletterTile";
+import { report, rate, uniqueOpens, type LibraryItem } from "@/utils/newsletter-report";
+import { NewsletterInsights, NewsletterSummary, ReportControls } from "@/components/newsletter/NewsletterInsights";
 import { SendNewsletterWizardModal } from "@/components/SendNewsletterWizardModal";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -79,14 +80,7 @@ import { wrapInEmailPreview } from "@/utils/email-preview-wrapper";
 import { EditorPickerModal } from "@/components/EditorPickerModal";
 import { format, formatDistanceToNow } from "date-fns";
 import { es as esLocale } from "date-fns/locale/es";
-import type { NewsletterWithUser } from "@shared/schema";
-
-type NewsletterListItem = NewsletterWithUser & {
-  opens?: number;
-  totalOpens?: number;
-  publishedAt?: string | null;
-  webSlug?: string | null;
-};
+import "@/components/newsletter/library.css";
 
 const STATUS_STYLES: Record<string, { bg: string; text: string; accent: string; icon: typeof FileText; i18nKey: string; animateIcon?: boolean }> = {
   draft:          { bg: 'bg-amber-500/10',   text: 'text-amber-700 dark:text-amber-400',   accent: 'bg-amber-500',   icon: FileText,    i18nKey: 'draft' },
@@ -117,8 +111,8 @@ const getStatusAccent = (status: string) =>
 export default function NewsletterPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [deleteId, setDeleteId] = useState<string | null>(null);
-  const [previewNewsletter, setPreviewNewsletter] = useState<NewsletterListItem | null>(null);
-  const [editRecipientsNewsletter, setEditRecipientsNewsletter] = useState<NewsletterListItem | null>(null);
+  const [previewNewsletter, setPreviewNewsletter] = useState<LibraryItem | null>(null);
+  const [editRecipientsNewsletter, setEditRecipientsNewsletter] = useState<LibraryItem | null>(null);
   const [showEditorPicker, setShowEditorPicker] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [archivedPage, setArchivedPage] = useState(1);
@@ -137,10 +131,11 @@ export default function NewsletterPage() {
   const canSend = hasPermission('newsletters.send');
   const dateFnsLocale = currentLanguage === 'es' ? { locale: esLocale } : {};
 
-  useSetBreadcrumbs([
-    { label: t("newsletter.breadcrumbDashboard", "Dashboard"), href: "/", icon: LayoutDashboard },
-    { label: t("newsletter.breadcrumbNewsletters", "Email Newsletters"), icon: Mail }
-  ]);
+  const [view, setView] = useState<"cards" | "list" | "board">("cards");
+  const board = view === "board";
+  const [days, setDays] = useState(0);
+  const [sort, setSort] = useState("recentFirst");
+  const [statusFilter, setStatusFilter] = useState("all");
 
   const { data: pageData, isLoading, error, refetch } = useQuery({
     queryKey: ['/api/newsletters/page-data', { emailType: 'newsletter', shopId: selectedShopId }],
@@ -330,7 +325,7 @@ export default function NewsletterPage() {
   // Lazy-load archived newsletters only after the user expands the section.
   // The badge count comes from /page-data so it stays accurate without fetching rows.
   const archivedCount: number = pageData?.archivedCount ?? 0;
-  const { data: archivedData, isLoading: isArchivedLoading } = useQuery({
+  const { data: archivedData, isLoading: isArchivedLoading, isError: archiveError, refetch: retryArchive } = useQuery({
     queryKey: ['/api/newsletters/page-data/archived', { emailType: 'newsletter', shopId: selectedShopId }],
     queryFn: async () => {
       const params = new URLSearchParams({ emailType: 'newsletter' });
@@ -343,7 +338,7 @@ export default function NewsletterPage() {
   });
   const archivedNewslettersData = archivedData?.archivedNewsletters;
   const { newsletters: realtimeArchivedNewsletters } = useRealtimeNewsletters(archivedNewslettersData, tenantId, selectedShopId, true, "newsletter");
-  const archivedNewsletters: NewsletterListItem[] = realtimeArchivedNewsletters || [];
+  const archivedNewsletters: LibraryItem[] = realtimeArchivedNewsletters || [];
 
   const filteredArchivedNewsletters = useMemo(() => {
     const q = archivedSearchQuery.trim().toLowerCase();
@@ -390,19 +385,23 @@ export default function NewsletterPage() {
     }
   };
 
-  const { newsletters: realtimeNewsletters } = useRealtimeNewsletters(newslettersData, tenantId, selectedShopId, false, "newsletter");
-  const newsletters: NewsletterListItem[] = realtimeNewsletters || [];
+  const { newsletters } = useRealtimeNewsletters(newslettersData, tenantId, selectedShopId, false, "newsletter");
+  const analytics = useMemo(() => report(newsletters, days), [newsletters, days]);
 
   const filteredNewsletters = useMemo(() => {
-    if (!searchQuery) return newsletters;
+    const when = (n: LibraryItem) => new Date(n.sentAt ?? n.scheduledAt ?? n.updatedAt ?? n.createdAt ?? 0).getTime();
     const q = searchQuery.toLowerCase();
     return newsletters.filter((n) =>
-      n.title.toLowerCase().includes(q) || n.subject.toLowerCase().includes(q)
-    );
-  }, [newsletters, searchQuery]);
+      (n.title ?? "").toLowerCase().includes(q) || (n.subject ?? "").toLowerCase().includes(q)
+    ).sort((a,b) => {
+      if (sort === "opens") return uniqueOpens(b) - uniqueOpens(a);
+      if (sort === "oldest") return when(a) - when(b);
+      return when(b) - when(a);
+    });
+  }, [newsletters, searchQuery, sort]);
 
   const kanbanColumns = useMemo(() => {
-    const groups: Record<string, NewsletterListItem[]> = { drafts: [], ready: [], scheduled: [], sent: [] };
+    const groups: Record<string, LibraryItem[]> = { drafts: [], ready: [], scheduled: [], sent: [] };
     for (const n of filteredNewsletters) {
       if (n.status === 'draft') groups.drafts.push(n);
       else if (n.status === 'ready_to_send' || n.status === 'pending_review') groups.ready.push(n);
@@ -416,6 +415,11 @@ export default function NewsletterPage() {
       { key: 'sent', title: t('newsletter.kanban.sent', 'Sent'), icon: Mail, dot: STATUS_STYLES.sent.accent, items: groups.sent },
     ];
   }, [filteredNewsletters, t]);
+
+  const filters = [{key:"all",title:t("newsletter.ui.all"),items:filteredNewsletters}, ...kanbanColumns];
+  const visible = board || statusFilter === "all"
+    ? filteredNewsletters
+    : kanbanColumns.find(column => column.key === statusFilter)?.items ?? [];
 
   const parsedSocialLinks = useMemo(() => {
     const raw = emailDesign?.socialLinks;
@@ -487,10 +491,8 @@ export default function NewsletterPage() {
     );
   }
 
-  const renderNewsletterCard = (newsletter: NewsletterListItem) => {
-    const openRate = (newsletter.recipientCount || 0) > 0
-      ? ((newsletter.opens || 0) / (newsletter.recipientCount || 1) * 100).toFixed(1)
-      : "0";
+  const renderNewsletterCard = (newsletter: LibraryItem) => {
+    const openRate = rate(uniqueOpens(newsletter), newsletter.delivered);
     const isDraft = newsletter.status === 'draft';
     const isSent = newsletter.status === 'sent';
     const isReadyToSend = newsletter.status === 'ready_to_send';
@@ -509,90 +511,133 @@ export default function NewsletterPage() {
       return (
         <div key={newsletter.id} className="flex flex-col items-center justify-center rounded-md border border-dashed border-border/40 bg-card/50 animate-pulse py-8">
           <Loader2 className="h-5 w-5 text-primary animate-spin mb-2" />
-          <p className="text-[11px] text-muted-foreground/50 font-medium">{t("newsletter.card.deleting")}</p>
+          <p className="text-[11px] text-muted-foreground font-medium">{t("newsletter.card.deleting")}</p>
         </div>
       );
     }
 
+    const actions = (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+          <Button variant="ghost" size="icon" aria-label={t("newsletter.ui.actions", { title: newsletter.title })} className="relative z-10 h-8 w-8 rounded-full text-muted-foreground hover:text-foreground">
+            <Ellipsis />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-56 rounded-xl p-1.5" onClick={(e) => e.stopPropagation()}>
+          <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setPreviewNewsletter(newsletter); }} className="gap-2.5 rounded-lg cursor-pointer">
+            <Eye className="h-3.5 w-3.5" /><span className="text-sm">{t("newsletter.actions.preview")}</span>
+          </DropdownMenuItem>
+          {articlePreviewUrl && (
+            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); window.open(articlePreviewUrl, '_blank', 'noopener,noreferrer'); }} className="gap-2.5 rounded-lg cursor-pointer">
+              <ExternalLink className="h-3.5 w-3.5" /><span className="text-sm">{t("newsletter.ui.blog")}</span>
+            </DropdownMenuItem>
+          )}
+          {canCreate && (isDraft || isReadyToSend) && newsletter.reviewStatus !== 'approved' && (
+            <>
+              <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setLocation(`/newsletter/create/${newsletter.id}`); }} className="gap-2.5 rounded-lg cursor-pointer">
+                <Pencil className="h-3.5 w-3.5" /><span className="text-sm">{t("newsletter.actions.edit")}</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setEditRecipientsNewsletter(newsletter); }} data-testid={`button-edit-recipients-${newsletter.id}`} className="gap-2.5 rounded-lg cursor-pointer">
+                <UserCog className="h-3.5 w-3.5" /><span className="text-sm">{t("newsletter.actions.editRecipients")}</span>
+              </DropdownMenuItem>
+            </>
+          )}
+          {canSend && isReadyToSend && (
+            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); deployMutation.mutate(newsletter.id); }} disabled={isDeploying} className="gap-2.5 rounded-lg cursor-pointer">
+              <Send className="h-3.5 w-3.5" /><span className="text-sm">{isDeploying ? t("newsletter.actions.sending") : t("newsletter.actions.sendNow")}</span>
+            </DropdownMenuItem>
+          )}
+          {canSend && isScheduled && (
+            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); cancelScheduleMutation.mutate(newsletter.id); }} disabled={isCancellingSchedule} className="gap-2.5 rounded-lg cursor-pointer text-orange-600 focus:text-orange-600">
+              <CalendarClock className="h-3.5 w-3.5" /><span className="text-sm">{isCancellingSchedule ? t("newsletter.actions.cancelling") : t("newsletter.actions.cancelSchedule")}</span>
+            </DropdownMenuItem>
+          )}
+          {(canCreate || canSend) && reviewerEnabled && isReadyToSend && !isPendingReview && !isCurrentUserDesignatedReviewer && newsletter.reviewStatus !== 'approved' && (
+            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); submitForReviewMutation.mutate(newsletter.id); }} disabled={isSubmittingForReview} className="gap-2.5 rounded-lg cursor-pointer">
+              <ClipboardCheck className="h-3.5 w-3.5" /><span className="text-sm">{isSubmittingForReview ? t("newsletter.actions.submitting") : t("newsletter.actions.submitForReview")}</span>
+            </DropdownMenuItem>
+          )}
+          {isPendingReview && isCurrentUserReviewer && (
+            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setLocation(`/newsletters/${newsletter.id}`); }} className="gap-2.5 rounded-lg cursor-pointer">
+              <ShieldCheck className="h-3.5 w-3.5" /><span className="text-sm">{t("newsletter.actions.reviewNewsletter")}</span>
+            </DropdownMenuItem>
+          )}
+          {(canCreate || canSend) && isPendingReview && !isCurrentUserReviewer && (newsletter.userId === currentUserId || ['Owner', 'Administrator'].includes((user as any)?.role)) && (
+            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); recallToDraftMutation.mutate(newsletter.id); }} disabled={recallToDraftMutation.isPending && recallToDraftMutation.variables === newsletter.id} className="gap-2.5 rounded-lg cursor-pointer text-orange-600 focus:text-orange-600">
+              <Undo2 className="h-3.5 w-3.5" /><span className="text-sm">{recallToDraftMutation.isPending && recallToDraftMutation.variables === newsletter.id ? t("newsletter.actions.recalling", "Recalling...") : t("newsletter.actions.recallToDraft", "Recall to Draft")}</span>
+            </DropdownMenuItem>
+          )}
+          {canCreate && isSent && (
+            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); archiveMutation.mutate(newsletter.id); }} disabled={archiveMutation.isPending && archiveMutation.variables === newsletter.id} className="gap-2.5 rounded-lg cursor-pointer">
+              <Archive className="h-3.5 w-3.5" /><span className="text-sm">{archiveMutation.isPending && archiveMutation.variables === newsletter.id ? t("newsletter.actions.archiving", "Archiving...") : t("newsletter.actions.archive", "Archive")}</span>
+            </DropdownMenuItem>
+          )}
+          {canCreate && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="gap-2.5 rounded-lg cursor-pointer text-destructive focus:text-destructive" onClick={(e) => { e.stopPropagation(); setDeleteId(newsletter.id); }}>
+                <Trash2 className="h-3.5 w-3.5" /><span className="text-sm">{t("newsletter.actions.delete")}</span>
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+
+    const url = (isDraft || isReadyToSend) ? `/newsletter/create/${newsletter.id}` : `/newsletters/${newsletter.id}`;
+    if (view === "cards") {
+      return <NewsletterTile key={newsletter.id} item={newsletter} actions={actions}
+        badge={getStatusBadge(newsletter.status, t)} preview={() => setPreviewNewsletter(newsletter)} />;
+    }
+    if (!board) {
+      const when = (isScheduled && newsletter.scheduledAt) || newsletter.sentAt || newsletter.updatedAt || newsletter.createdAt;
+      const author = [newsletter.user?.firstName, newsletter.user?.lastName].filter(Boolean).join(" ");
+      const color = Array.from(newsletter.id).reduce((v, c) => v + c.charCodeAt(0), 0) % 5;
+      return (
+        <div className="nl-row" key={newsletter.id}>
+          <Link className="nl-content" href={url}>
+            <div className="nl-topic">
+              <span aria-hidden className={`nl-stamp tone-${color}`}><Mail /></span>
+              <div className="min-w-0">
+                <strong>{newsletter.title || t("newsletter.ui.untitled")}</strong>
+                <small>{newsletter.subject}</small>
+                {newsletter.shop?.name && <small>{newsletter.shop.name}</small>}
+                {newsletter.reviewStatus === "rejected" && newsletter.reviewNotes && (
+                  <small className="text-red-600" title={newsletter.reviewNotes}>{t("newsletter.card.rejected", "Rejected by reviewer")} · {newsletter.reviewNotes}</small>
+                )}
+              </div>
+            </div>
+            <div className="nl-state">{getStatusBadge(newsletter.status,t)}</div>
+            <div className="nl-date">
+              {when ? format(new Date(when), "MMM d, yyyy", dateFnsLocale) : "—"}
+              <small>{isScheduled && when ? format(new Date(when), "p", dateFnsLocale) : author}</small>
+            </div>
+            <div className="nl-reach"><span className="sr-only">{t("newsletter.archived.recipients")} </span>{newsletter.recipientCount?.toLocaleString(currentLanguage) ?? "—"}</div>
+            <div className="nl-rate">
+              <b className="sr-only">{t("newsletter.ui.rate")} </b>
+              {isSent && openRate != null ? <>
+                <span><i style={{width:`${Math.min(100, openRate * 100)}%`}}/></span>
+                {openRate.toLocaleString(currentLanguage, { style: "percent", maximumFractionDigits: 1 })}
+              </> : "—"}
+            </div>
+          </Link>
+          {actions}
+        </div>
+      );
+    }
+
+
     return (
       <div
         key={newsletter.id}
-        className="group relative overflow-hidden rounded-md border border-border/35 bg-card/80 shadow-sm hover:-translate-y-0.5 hover:bg-card hover:shadow-md hover:shadow-black/[0.04] dark:hover:shadow-black/20 hover:border-border/70 transition-all duration-200 cursor-pointer"
-        onClick={() => (isDraft || isReadyToSend)
-          ? setLocation(`/newsletter/create/${newsletter.id}`)
-          : setLocation(`/newsletters/${newsletter.id}`)
-        }
+        className="group relative overflow-hidden rounded-2xl border bg-card shadow-sm hover:shadow-md transition-shadow cursor-pointer"
       >
         <div className={`absolute top-0 left-0 right-0 h-0.5 ${getStatusAccent(newsletter.status)}`} />
 
         <div className="p-3.5 space-y-3">
           <div className="flex items-center justify-between">
             {getStatusBadge(newsletter.status, t)}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg text-muted-foreground/40 hover:text-foreground opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                  <MoreVertical className="h-3.5 w-3.5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48 rounded-xl p-1.5" onClick={(e) => e.stopPropagation()}>
-                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setPreviewNewsletter(newsletter); }} className="gap-2.5 rounded-lg cursor-pointer">
-                  <Eye className="h-3.5 w-3.5" /><span className="text-sm">{t("newsletter.actions.preview")}</span>
-                </DropdownMenuItem>
-                {articlePreviewUrl && (
-                  <DropdownMenuItem onClick={(e) => { e.stopPropagation(); window.open(articlePreviewUrl, '_blank', 'noopener,noreferrer'); }} className="gap-2.5 rounded-lg cursor-pointer">
-                    <ExternalLink className="h-3.5 w-3.5" /><span className="text-sm">Preview article on blog</span>
-                  </DropdownMenuItem>
-                )}
-                {canCreate && (isDraft || isReadyToSend) && newsletter.reviewStatus !== 'approved' && (
-                  <>
-                    <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setLocation(`/newsletter/create/${newsletter.id}`); }} className="gap-2.5 rounded-lg cursor-pointer">
-                      <Pencil className="h-3.5 w-3.5" /><span className="text-sm">{t("newsletter.actions.edit")}</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setEditRecipientsNewsletter(newsletter); }} data-testid={`button-edit-recipients-${newsletter.id}`} className="gap-2.5 rounded-lg cursor-pointer">
-                      <UserCog className="h-3.5 w-3.5" /><span className="text-sm">{t("newsletter.actions.editRecipients")}</span>
-                    </DropdownMenuItem>
-                  </>
-                )}
-                {canSend && isReadyToSend && (
-                  <DropdownMenuItem onClick={(e) => { e.stopPropagation(); deployMutation.mutate(newsletter.id); }} disabled={isDeploying} className="gap-2.5 rounded-lg cursor-pointer">
-                    <Send className="h-3.5 w-3.5" /><span className="text-sm">{isDeploying ? t("newsletter.actions.sending") : t("newsletter.actions.sendNow")}</span>
-                  </DropdownMenuItem>
-                )}
-                {canSend && isScheduled && (
-                  <DropdownMenuItem onClick={(e) => { e.stopPropagation(); cancelScheduleMutation.mutate(newsletter.id); }} disabled={isCancellingSchedule} className="gap-2.5 rounded-lg cursor-pointer text-orange-600 focus:text-orange-600">
-                    <CalendarClock className="h-3.5 w-3.5" /><span className="text-sm">{isCancellingSchedule ? t("newsletter.actions.cancelling") : t("newsletter.actions.cancelSchedule")}</span>
-                  </DropdownMenuItem>
-                )}
-                {(canCreate || canSend) && reviewerEnabled && isReadyToSend && !isPendingReview && !isCurrentUserDesignatedReviewer && newsletter.reviewStatus !== 'approved' && (
-                  <DropdownMenuItem onClick={(e) => { e.stopPropagation(); submitForReviewMutation.mutate(newsletter.id); }} disabled={isSubmittingForReview} className="gap-2.5 rounded-lg cursor-pointer">
-                    <ClipboardCheck className="h-3.5 w-3.5" /><span className="text-sm">{isSubmittingForReview ? t("newsletter.actions.submitting") : t("newsletter.actions.submitForReview")}</span>
-                  </DropdownMenuItem>
-                )}
-                {isPendingReview && isCurrentUserReviewer && (
-                  <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setLocation(`/newsletters/${newsletter.id}`); }} className="gap-2.5 rounded-lg cursor-pointer">
-                    <ShieldCheck className="h-3.5 w-3.5" /><span className="text-sm">{t("newsletter.actions.reviewNewsletter")}</span>
-                  </DropdownMenuItem>
-                )}
-                {(canCreate || canSend) && isPendingReview && !isCurrentUserReviewer && (newsletter.userId === currentUserId || ['Owner', 'Administrator'].includes((user as any)?.role)) && (
-                  <DropdownMenuItem onClick={(e) => { e.stopPropagation(); recallToDraftMutation.mutate(newsletter.id); }} disabled={recallToDraftMutation.isPending && recallToDraftMutation.variables === newsletter.id} className="gap-2.5 rounded-lg cursor-pointer text-orange-600 focus:text-orange-600">
-                    <Undo2 className="h-3.5 w-3.5" /><span className="text-sm">{recallToDraftMutation.isPending && recallToDraftMutation.variables === newsletter.id ? t("newsletter.actions.recalling", "Recalling...") : t("newsletter.actions.recallToDraft", "Recall to Draft")}</span>
-                  </DropdownMenuItem>
-                )}
-                {canCreate && isSent && (
-                  <DropdownMenuItem onClick={(e) => { e.stopPropagation(); archiveMutation.mutate(newsletter.id); }} disabled={archiveMutation.isPending && archiveMutation.variables === newsletter.id} className="gap-2.5 rounded-lg cursor-pointer">
-                    <Archive className="h-3.5 w-3.5" /><span className="text-sm">{archiveMutation.isPending && archiveMutation.variables === newsletter.id ? t("newsletter.actions.archiving", "Archiving...") : t("newsletter.actions.archive", "Archive")}</span>
-                  </DropdownMenuItem>
-                )}
-                {canCreate && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem className="gap-2.5 rounded-lg cursor-pointer text-destructive focus:text-destructive" onClick={(e) => { e.stopPropagation(); setDeleteId(newsletter.id); }}>
-                      <Trash2 className="h-3.5 w-3.5" /><span className="text-sm">{t("newsletter.actions.delete")}</span>
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {actions}
           </div>
 
           {(newsletter as any).shop?.name && (
@@ -604,9 +649,9 @@ export default function NewsletterPage() {
 
           <div>
             <h3 className="font-bold text-[15px] text-foreground leading-tight group-hover:text-primary transition-colors truncate">
-              {newsletter.title}
+              <Link className="after:absolute after:inset-0" href={url}>{newsletter.title || t("newsletter.ui.untitled")}</Link>
             </h3>
-            <p className="text-xs text-muted-foreground/50 line-clamp-1 mt-0.5">
+            <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">
               {newsletter.subject}
             </p>
           </div>
@@ -631,7 +676,7 @@ export default function NewsletterPage() {
                 <span className="text-xs font-semibold text-foreground/80 truncate">
                   {newsletter.user?.firstName || ''} {newsletter.user?.lastName || ''}
                 </span>
-                <span className="text-[10px] text-muted-foreground/40 truncate">
+                <span className="text-[10px] text-muted-foreground truncate">
                   {newsletter.sentAt
                     ? formatDistanceToNow(new Date(newsletter.sentAt), { addSuffix: true, ...dateFnsLocale })
                     : newsletter.createdAt
@@ -649,26 +694,26 @@ export default function NewsletterPage() {
                   <Users className="h-3 w-3 text-blue-500/70" />
                   <span className="text-xs font-bold">{(newsletter.recipientCount || 0).toLocaleString()}</span>
                 </div>
-                <p className="text-[9px] text-muted-foreground/40 mt-0.5">{t("newsletter.metrics.sent")}</p>
+                <p className="text-[9px] text-muted-foreground mt-0.5">{t("newsletter.metrics.sent")}</p>
               </div>
               <div className="text-center px-2 py-1">
                 <div className="flex items-center justify-center gap-1">
                   <Eye className="h-3 w-3 text-emerald-500/70" />
-                  <span className="text-xs font-bold">{newsletter.opens || 0}</span>
+                  <span className="text-xs font-bold">{uniqueOpens(newsletter)}</span>
                 </div>
-                <p className="text-[9px] text-muted-foreground/40 mt-0.5">{t("newsletter.metrics.opened", { rate: openRate })}</p>
+                <p className="text-[9px] text-muted-foreground mt-0.5">{openRate == null ? t("newsletter.ui.opens") : t("newsletter.metrics.opened", { rate: (openRate * 100).toFixed(1) })}</p>
               </div>
               <div className="text-center px-2 py-1">
                 <div className="flex items-center justify-center gap-1">
                   <MousePointer className="h-3 w-3 text-violet-500/70" />
                   <span className="text-xs font-bold">{newsletter.clickCount || 0}</span>
                 </div>
-                <p className="text-[9px] text-muted-foreground/40 mt-0.5">{t("newsletter.metrics.clicks")}</p>
+                <p className="text-[9px] text-muted-foreground mt-0.5">{t("newsletter.metrics.clicks")}</p>
               </div>
             </div>
           ) : (
             <div className="pt-3 border-t border-border/30">
-              <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground/40">
+              <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                 <Calendar className="h-3 w-3 shrink-0" />
                 {newsletter.status === 'scheduled' && newsletter.scheduledAt ? (
                   <span className="truncate">{t("newsletter.card.scheduledFor", { date: t("newsletter.card.dateTimeAt", { date: format(new Date(newsletter.scheduledAt), 'MMM d, yyyy', { locale: currentLanguage === 'es' ? esLocale : undefined }), time: format(new Date(newsletter.scheduledAt), 'h:mm a', { locale: currentLanguage === 'es' ? esLocale : undefined }) }) })}</span>
@@ -685,127 +730,172 @@ export default function NewsletterPage() {
 
   return (
     <>
-      <div className="w-full p-4 lg:p-6 space-y-5 lg:space-y-6 overflow-y-auto">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 pt-1">
-          <div className="space-y-1.5">
-            <h1 className="text-2xl sm:text-3xl lg:text-[2rem] font-extrabold tracking-tight leading-none">
-              {t("newsletter.title")}
+      <div className="nl-width nl-page">
+        <div className="nl-title">
+          <div>
+            <div className="nl-subtitle">
+              {new Intl.DateTimeFormat(currentLanguage, { dateStyle: "full" }).format(new Date())}
+              <ShopSelector />
+            </div>
+            <h1>{t("newsletter.title")}
+              <svg aria-hidden viewBox="0 0 104 60" fill="none" stroke="currentColor" strokeLinejoin="round" strokeLinecap="round">
+                <path d="M3 43 C16 51 38 47 34 36 C30 25 15 42 32 49 Q46 55 62 35" strokeWidth="2" strokeDasharray="4 5"/>
+                <g transform="rotate(8 74 24)" strokeWidth="2.7" stroke="#14151c">
+                  <path fill="#e2c7ff" d="M49 21 L94 4 L79 47 L69 30Z"/>
+                  <path d="M69 30 L94 4 L64 27 L64 40 L72 34" fill="#ae8be6"/>
+                  <path d="M69 30 L94 4 L79 47 Z" fill="#e2c7ff"/>
+                </g>
+              </svg>
             </h1>
-            <p className="text-sm text-muted-foreground/80 max-w-md">
-              {t("newsletter.subtitle")}
-            </p>
           </div>
-          {canCreate && (
-            <Button onClick={() => setShowEditorPicker(true)} className="rounded-xl shadow-sm gap-2 h-10 px-5">
-              <Plus className="h-4 w-4" />
-              {t("newsletter.createNew", "Create Newsletter")}
-            </Button>
-          )}
-        </div>
-
-        {newsletters.length > 0 && (
-          <div className="flex items-center gap-3">
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/50" />
-              <Input
-                type="text"
-                placeholder={t("newsletter.searchPlaceholder", "Search newsletters...")}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 h-10 rounded-xl border-border/50 bg-card text-sm"
-              />
-            </div>
-          </div>
-        )}
-
-        {newsletters.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-5">
-              <Mail className="h-8 w-8 text-primary/50" />
-            </div>
-            <h3 className="text-lg font-bold mb-1">{t("newsletter.noNewslettersYet")}</h3>
-            <p className="text-sm text-muted-foreground/60 mb-6 max-w-sm">{t("newsletter.noNewslettersDesc")}</p>
+          <div className="nl-actions">
+            {!showArchived && <ReportControls data={analytics} days={days} onChange={setDays}/>}
+            <button className="nl-btn" aria-pressed={showArchived} title={showArchived ? t("newsletter.archived.hideArchived") : t("newsletter.archived.showArchived")} onClick={() => setShowArchived(!showArchived)}>
+              <Archive size={17}/>{t("newsletter.ui.archive")}<span>{archivedCount}</span>
+            </button>
             {canCreate && (
-              <Button onClick={() => setShowEditorPicker(true)} className="rounded-xl gap-2">
-                <Plus className="h-4 w-4" />
-                {t("newsletter.createFirst")}
-              </Button>
+              <button onClick={() => setShowEditorPicker(true)} className="nl-btn nl-primary">
+                <Plus size={19}/>{t("newsletter.createNew")}
+              </button>
             )}
           </div>
-        ) : filteredNewsletters.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <div className="w-12 h-12 rounded-2xl bg-muted/60 flex items-center justify-center mb-4">
-              <Search className="h-6 w-6 text-muted-foreground/40" />
-            </div>
-            <p className="text-sm font-semibold text-foreground/80 mb-0.5">{t("newsletter.noNewslettersFound")}</p>
-            <p className="text-xs text-muted-foreground/60 mb-4">{t("newsletter.noNewslettersFoundDesc")}</p>
-            <Button variant="outline" onClick={() => setSearchQuery("")} className="rounded-xl">
-              {t("newsletter.clearFilters")}
-            </Button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-y-8 md:grid-cols-2 md:gap-x-8 xl:grid-cols-4 xl:gap-x-6">
-            {kanbanColumns.map((column) => (
-              <div
-                key={column.key}
-                className="flex min-w-0 flex-col"
-              >
-                <div className="mb-3 flex items-center gap-2.5 border-b border-border/40 pb-2">
-                  <div className={`w-2 h-2 rounded-full ${column.dot}`} />
-                  <h3 className="text-xs font-bold text-foreground/80 uppercase tracking-wider">
-                    {column.title}
-                  </h3>
-                  <span className="ml-auto text-[11px] font-semibold tabular-nums text-muted-foreground/50">
-                    {column.items.length}
-                  </span>
+        </div>
+        {!showArchived && <NewsletterSummary data={analytics}/>}
+        {!showArchived && Number(pageData?.activeCount) > newsletters.length &&
+          <p className="nl-caption mb-4">{t("newsletter.ui.limited",{count:newsletters.length})}</p>}
+        {!showArchived && (
+          <div className={board ? "nl-board" : "nl-layout"}>
+            <section className="nl-panel nl-library">
+              <div className="nl-toolbar">
+                <h2>{t("newsletter.ui.library")}</h2>
+                <div className="nl-search">
+                  <Search size={17}/>
+                  <input aria-label={t("newsletter.searchPlaceholder")} type="search" placeholder={t("newsletter.searchPlaceholder")} value={searchQuery} onChange={e=>setSearchQuery(e.target.value)} />
                 </div>
-
-                <div className="flex-1 space-y-3 min-h-[180px]">
-                  {column.items.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-12 text-center">
-                      <column.icon className="h-5 w-5 text-muted-foreground/20 mb-2" />
-                      <p className="text-[10px] text-muted-foreground/30 font-medium">
-                        {t('newsletter.kanban.empty', 'No newsletters here')}
-                      </p>
-                    </div>
-                  ) : (
-                    column.items.map((newsletter) => renderNewsletterCard(newsletter))
-                  )}
+                <label className="nl-sort">
+                  <ArrowDownWideNarrow size={18}/>
+                  <select aria-label={t("newsletter.ui.sort")} value={sort} onChange={e=>setSort(e.target.value)}>
+                    {["recentFirst","oldest","opens"].map(key => <option key={key} value={key}>{t("newsletter.ui."+key)}</option>)}
+                  </select>
+                </label>
+                <div className="nl-switch">
+                  {([{key:"list",Icon:List},{key:"cards",Icon:LayoutGrid},{key:"board",Icon:Columns3}] as const).map(({key,Icon})=>
+                    <button key={key} aria-label={t("newsletter.ui."+key)} title={t("newsletter.ui."+key)}
+                      aria-pressed={view === key} onClick={()=>setView(key)}><Icon size={18}/></button>)}
                 </div>
               </div>
-            ))}
+              {!board && <>
+                <div className="nl-filter-mobile">
+                  <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger aria-label={t("newsletter.ui.status")} className="rounded-full h-10">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {filters.map(column => <SelectItem key={column.key} value={column.key}>
+                        {column.title} ({column.items.length})
+                      </SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="nl-filters">
+                {filters.map(column => (
+                  <button key={column.key} data-status={column.key} aria-pressed={statusFilter === column.key} onClick={() => setStatusFilter(column.key)}>
+                    {column.title} <span>{column.items.length}</span>
+                  </button>
+                ))}
+                </div>
+              </>}
+              {newsletters.length === 0 ? (
+                <div className="nl-empty">
+                  <Mail size={32}/>
+                  <h2>{t("newsletter.noNewslettersYet")}</h2>
+                  {canCreate && <>
+                    <p>{t("newsletter.noNewslettersDesc")}</p>
+                    <button className="nl-btn nl-primary" onClick={() => setShowEditorPicker(true)}>
+                      <Plus size={17}/>{t("newsletter.createFirst")}
+                    </button>
+                  </>}
+                </div>
+              ) : visible.length === 0 ? (
+                <div className="nl-empty">
+                  <Search />
+                  <h2>{t("newsletter.noNewslettersFound")}</h2>
+                  <button className="nl-btn" onClick={() => {setSearchQuery("");setStatusFilter("all")}}>{t("newsletter.clearFilters")}</button>
+                </div>
+              ) : view === "cards" ? (
+                <div className="nl-cards">{visible.map(renderNewsletterCard)}</div>
+              ) : !board ? (
+                <>
+                  <div className="nl-row nl-head" aria-hidden>
+                    <div className="nl-content">
+                      <span>{t("newsletter.ui.name")}</span>
+                      <span>{t("newsletter.ui.status")}</span>
+                      <span>{t("newsletter.ui.date")}</span>
+                      <span className="nl-reach">{t("newsletter.archived.recipients")}</span>
+                      <span>{t("newsletter.ui.rate")}</span>
+                    </div>
+                  </div>
+                  {visible.map(renderNewsletterCard)}
+                </>
+              ) : (
+
+                <div className="grid grid-cols-1 gap-y-8 md:grid-cols-2 md:gap-x-8 xl:grid-cols-4 xl:gap-x-6">
+                  {kanbanColumns.map((column) => (
+                    <div
+                      key={column.key}
+                      className="flex min-w-0 flex-col"
+                    >
+                      <div className="mb-3 flex items-center gap-2.5 border-b border-border/40 pb-2">
+                        <div className={`w-2 h-2 rounded-full ${column.dot}`} />
+                        <h3 className="text-xs font-bold text-foreground/80 uppercase tracking-wider">
+                          {column.title}
+                        </h3>
+                        <span className="ml-auto text-[11px] font-semibold tabular-nums text-muted-foreground">
+                          {column.items.length}
+                        </span>
+                      </div>
+
+                      <div className="flex-1 space-y-3 min-h-[180px]">
+                        {column.items.length === 0 ? (
+                          <div className="flex flex-col items-center justify-center py-12 text-center">
+                            <column.icon className="h-5 w-5 text-muted-foreground/20 mb-2" />
+                            <p className="text-[10px] text-muted-foreground font-medium">
+                              {t('newsletter.kanban.empty', 'No newsletters here')}
+                            </p>
+                          </div>
+                        ) : (
+                          column.items.map((newsletter) => renderNewsletterCard(newsletter))
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+            {!board && <NewsletterInsights newsletters={newsletters} data={analytics} tenantId={tenantId}
+              create={canCreate ? () => setShowEditorPicker(true) : undefined}/>}
           </div>
         )}
 
-        {(newsletters.length > 0 || showArchived || archivedCount > 0) && (
-          <div className="mt-4">
-            <button
-              onClick={() => setShowArchived(!showArchived)}
-              className="flex items-center gap-2 text-xs font-semibold text-muted-foreground/50 hover:text-foreground/70 transition-colors group"
-            >
-              {showArchived ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-              <Archive className="h-3.5 w-3.5" />
-              <span>{showArchived ? t('newsletter.archived.hideArchived', 'Hide Archived') : t('newsletter.archived.showArchived', 'Show Archived')}</span>
-              {archivedCount > 0 && (
-                <span className="text-[10px] font-bold bg-muted/60 text-muted-foreground/40 px-1.5 py-0.5 rounded-md">
-                  {archivedCount}
-                </span>
-              )}
-            </button>
-
-            {showArchived && (
-              <div className="mt-3">
+        {showArchived && (
+          <div className="nl-archive">
+              <div>
                 {isArchivedLoading && archivedNewsletters.length === 0 ? (
                   <div className="flex items-center justify-center py-10 border border-border/30 rounded-2xl bg-muted/5">
-                    <Loader2 className="h-5 w-5 text-muted-foreground/40 animate-spin" />
+                    <Loader2 className="h-5 w-5 text-muted-foreground animate-spin" />
+                  </div>
+                ) : archiveError ? (
+                  <div className="nl-empty">
+                    <p>{t("newsletter.error.loadFailed")}</p>
+                    <button className="nl-btn" onClick={() => retryArchive()}>{t("newsletter.error.tryAgain")}</button>
                   </div>
                 ) : archivedNewsletters.length === 0 ? (
                   <div className="text-center py-10 border-2 border-dashed border-border/30 rounded-2xl bg-muted/5">
                     <Archive className="h-8 w-8 text-muted-foreground/20 mx-auto mb-3" />
-                    <h4 className="text-sm font-semibold text-muted-foreground/40 mb-0.5">
+                    <h4 className="text-sm font-semibold text-muted-foreground mb-0.5">
                       {t('newsletter.archived.empty', 'No archived newsletters')}
                     </h4>
-                    <p className="text-[11px] text-muted-foreground/30 max-w-xs mx-auto">
+                    <p className="text-[11px] text-muted-foreground max-w-xs mx-auto">
                       {t('newsletter.archived.emptyDesc', 'Newsletters you archive from the Sent column will appear here.')}
                     </p>
                   </div>
@@ -813,16 +903,16 @@ export default function NewsletterPage() {
                   <div className="border border-border/40 rounded-2xl overflow-hidden bg-card">
                     <div className="px-5 py-3 border-b border-border/30 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                       <div className="flex items-center gap-2 min-w-0">
-                        <Archive className="h-3.5 w-3.5 text-muted-foreground/40 shrink-0" />
+                        <Archive className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                         <h3 className="text-xs font-bold text-foreground/70 uppercase tracking-wider whitespace-nowrap">
                           {t('newsletter.archived.title', 'Archived Newsletters')}
                         </h3>
-                        <span className="text-[10px] text-muted-foreground/30 ml-1 truncate hidden sm:inline">
+                        <span className="text-[10px] text-muted-foreground ml-1 truncate hidden sm:inline">
                           — {t('newsletter.archived.subtitle', 'Sent newsletters that have been archived')}
                         </span>
                       </div>
                       <div className="relative w-full sm:w-64">
-                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/40 pointer-events-none" />
+                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
                         <Input
                           value={archivedSearchQuery}
                           onChange={(e) => {
@@ -839,7 +929,7 @@ export default function NewsletterPage() {
                               setArchivedSearchQuery("");
                               setArchivedPage(1);
                             }}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground/40 hover:text-foreground/70"
+                            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground/70"
                             aria-label={t('newsletter.archived.clearSearch', 'Clear search')}
                           >
                             <XCircle className="h-3.5 w-3.5" />
@@ -851,18 +941,18 @@ export default function NewsletterPage() {
                       <table className="w-full text-sm">
                         <thead>
                           <tr className="border-b border-border/20">
-                            <th className="text-left px-5 py-3 text-[10px] font-bold text-muted-foreground/40 uppercase tracking-[0.1em]">{t('newsletter.archived.name', 'Name')}</th>
-                            <th className="text-left px-5 py-3 text-[10px] font-bold text-muted-foreground/40 uppercase tracking-[0.1em]">{t('newsletter.archived.subject', 'Subject')}</th>
-                            <th className="text-left px-5 py-3 text-[10px] font-bold text-muted-foreground/40 uppercase tracking-[0.1em]">{t('newsletter.archived.sentDate', 'Sent Date')}</th>
-                            <th className="text-center px-5 py-3 text-[10px] font-bold text-muted-foreground/40 uppercase tracking-[0.1em]">{t('newsletter.archived.recipients', 'Recipients')}</th>
-                            <th className="text-left px-5 py-3 text-[10px] font-bold text-muted-foreground/40 uppercase tracking-[0.1em]">{t('newsletter.archived.archivedDate', 'Archived Date')}</th>
-                            <th className="text-right px-5 py-3 text-[10px] font-bold text-muted-foreground/40 uppercase tracking-[0.1em]">{t('newsletter.archived.actions', 'Actions')}</th>
+                            <th className="text-left px-5 py-3 text-[10px] font-bold text-muted-foreground uppercase tracking-[0.1em]">{t('newsletter.archived.name', 'Name')}</th>
+                            <th className="text-left px-5 py-3 text-[10px] font-bold text-muted-foreground uppercase tracking-[0.1em]">{t('newsletter.archived.subject', 'Subject')}</th>
+                            <th className="text-left px-5 py-3 text-[10px] font-bold text-muted-foreground uppercase tracking-[0.1em]">{t('newsletter.archived.sentDate', 'Sent Date')}</th>
+                            <th className="text-center px-5 py-3 text-[10px] font-bold text-muted-foreground uppercase tracking-[0.1em]">{t('newsletter.archived.recipients', 'Recipients')}</th>
+                            <th className="text-left px-5 py-3 text-[10px] font-bold text-muted-foreground uppercase tracking-[0.1em]">{t('newsletter.archived.archivedDate', 'Archived Date')}</th>
+                            <th className="text-right px-5 py-3 text-[10px] font-bold text-muted-foreground uppercase tracking-[0.1em]">{t('newsletter.archived.actions', 'Actions')}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border/20">
                           {paginatedArchivedNewsletters.length === 0 && (
                             <tr>
-                              <td colSpan={6} className="px-5 py-8 text-center text-[11px] text-muted-foreground/40">
+                              <td colSpan={6} className="px-5 py-8 text-center text-[11px] text-muted-foreground">
                                 {t('newsletter.archived.noMatches', 'No archived newsletters match your search.')}
                               </td>
                             </tr>
@@ -881,25 +971,25 @@ export default function NewsletterPage() {
                                   <span className="font-semibold text-foreground/80 truncate max-w-[200px] text-sm">{newsletter.title}</span>
                                 </div>
                               </td>
-                              <td className="px-5 py-3 text-muted-foreground/50 truncate max-w-[200px] text-sm">{newsletter.subject}</td>
-                              <td className="px-5 py-3 text-muted-foreground/50 whitespace-nowrap text-sm">
+                              <td className="px-5 py-3 text-muted-foreground truncate max-w-[200px] text-sm">{newsletter.subject}</td>
+                              <td className="px-5 py-3 text-muted-foreground whitespace-nowrap text-sm">
                                 {newsletter.sentAt ? format(new Date(newsletter.sentAt), 'MMM d, yyyy', { locale: currentLanguage === 'es' ? esLocale : undefined }) : '—'}
                               </td>
                               <td className="px-5 py-3 text-center">
-                                <span className="inline-flex items-center gap-1 text-sm text-muted-foreground/50">
+                                <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
                                   <Users className="h-3 w-3" />{(newsletter.recipientCount || 0).toLocaleString()}
                                 </span>
                               </td>
-                              <td className="px-5 py-3 text-muted-foreground/50 whitespace-nowrap text-sm">
+                              <td className="px-5 py-3 text-muted-foreground whitespace-nowrap text-sm">
                                 {(newsletter as any).archivedAt ? formatDistanceToNow(new Date((newsletter as any).archivedAt), { addSuffix: true, ...dateFnsLocale }) : '—'}
                               </td>
                               <td className="px-5 py-3 text-right">
                                 <div className="flex items-center justify-end gap-1">
-                                  <Button variant="ghost" size="sm" className="h-7 w-7 p-0 rounded-lg text-muted-foreground/40 hover:text-primary" onClick={(e) => { e.stopPropagation(); setPreviewNewsletter(newsletter); }}>
+                                  <Button variant="ghost" size="sm" className="h-7 w-7 p-0 rounded-lg text-muted-foreground hover:text-primary" onClick={(e) => { e.stopPropagation(); setPreviewNewsletter(newsletter); }}>
                                     <Eye className="h-3.5 w-3.5" />
                                   </Button>
                                   {canCreate && (
-                                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0 rounded-lg text-muted-foreground/40 hover:text-emerald-600" disabled={unarchiveMutation.isPending && unarchiveMutation.variables === newsletter.id} onClick={(e) => { e.stopPropagation(); unarchiveMutation.mutate(newsletter.id); }}>
+                                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0 rounded-lg text-muted-foreground hover:text-emerald-600" disabled={unarchiveMutation.isPending && unarchiveMutation.variables === newsletter.id} onClick={(e) => { e.stopPropagation(); unarchiveMutation.mutate(newsletter.id); }}>
                                       <ArchiveRestore className="h-3.5 w-3.5" />
                                     </Button>
                                   )}
@@ -971,7 +1061,6 @@ export default function NewsletterPage() {
                   </div>
                 )}
               </div>
-            )}
           </div>
         )}
       </div>

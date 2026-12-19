@@ -19,11 +19,8 @@ interface Shop {
   status: string;
 }
 
-export function ShopSelector() {
-  const dispatch = useAppDispatch();
-  const selectedShopId = useAppSelector((state) => state.shop.selectedShopId);
-  const { user, isAuthenticated } = useReduxAuth();
-
+export function useShops() {
+  const { isAuthenticated } = useReduxAuth();
   const { data, isLoading } = useQuery({
     queryKey: ["/api/shops", { limit: 100 }],
     queryFn: async () => {
@@ -34,6 +31,16 @@ export function ShopSelector() {
   });
 
   const shops: Shop[] = data?.shops || [];
+
+  return { shops, isLoading };
+}
+
+export function ShopSelector() {
+  const dispatch = useAppDispatch();
+  const selectedShopId = useAppSelector((state) => state.shop.selectedShopId);
+  const { user, isAuthenticated } = useReduxAuth();
+
+  const { shops, isLoading } = useShops();
 
   // Server-stored per-user preference. Lets the shop selection survive logout
   // (which purges redux-persist) and follow the user across devices.

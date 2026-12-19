@@ -12,7 +12,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Smile, TrendingUp, Heart, ThumbsUp, ThumbsDown, RefreshCw } from "lucide-react";
+import { ArrowUpRight, Smile, TrendingUp, Heart, ThumbsUp, ThumbsDown, RefreshCw } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
 // ── Reaction metadata ──────────────────────────────────────────────────
@@ -109,9 +109,10 @@ function getSentimentGradient(score: number): string {
 
 interface Props {
     newsletterId: string;
+    onViewReactions?: () => void;
 }
 
-export function ReactionInsightsSection({ newsletterId }: Props) {
+export function ReactionInsightsSection({ newsletterId, onViewReactions }: Props) {
     const { t } = useTranslation();
     // Track tab visibility to avoid unnecessary polling when tab is inactive
     const [isTabVisible, setIsTabVisible] = useState(!document.hidden);
@@ -134,6 +135,16 @@ export function ReactionInsightsSection({ newsletterId }: Props) {
         refetchInterval: isTabVisible ? 60000 : false,
         staleTime: 30000, // Consider data fresh for 30 seconds
     });
+
+    if (onViewReactions) {
+        return (
+            <button type="button" className="nd-live" onClick={onViewReactions}>
+                <Smile size={16} />
+                {stats ? t("newsletter.view.reactionInsights.reactionCount", { count: stats.totalReactions }) : t("newsletter.view.tabs.reactions")}
+                <ArrowUpRight size={15} />
+            </button>
+        );
+    }
 
     if (isLoading) {
         return (
@@ -202,10 +213,10 @@ export function ReactionInsightsSection({ newsletterId }: Props) {
     return (
         <Card className="overflow-hidden">
             <CardHeader className="pb-4">
-                <div className="flex items-center justify-between">
-                    <CardTitle className="flex items-center gap-2 text-base">
-                        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-pink-500 to-rose-600 flex items-center justify-center">
-                            <Smile className="h-4 w-4 text-white" strokeWidth={1.5} />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <CardTitle className="nd-reaction-title flex items-center gap-2">
+                        <div className="nd-icon w-9 h-9 bg-[var(--pink)]">
+                            <Smile className="h-5 w-5" strokeWidth={1.5} />
                         </div>
                         {t("newsletter.view.reactionInsights.title")}
                     </CardTitle>
@@ -232,7 +243,7 @@ export function ReactionInsightsSection({ newsletterId }: Props) {
             <CardContent className="space-y-6">
                 {totalReactions === 0 ? (
                     <div className="text-center py-8 px-4">
-                        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-700 flex items-center justify-center mx-auto mb-4">
+                        <div className="nd-icon nd-lilac w-16 h-16 mx-auto mb-4">
                             <span className="text-3xl">💬</span>
                         </div>
                         <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-1.5">
@@ -292,7 +303,7 @@ export function ReactionInsightsSection({ newsletterId }: Props) {
                         {/* Sentiment Score & Dominant Reaction */}
                         <div className="grid gap-4 md:grid-cols-2">
                             {/* Sentiment Score */}
-                            <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-gradient-to-br from-gray-50 to-white dark:from-gray-900/50 dark:to-gray-800/30 p-5">
+                            <div className="rounded-3xl bg-[var(--blue)] p-5">
                                 <div className="flex items-center gap-2 mb-4">
                                     <TrendingUp className="h-4 w-4 text-indigo-500" strokeWidth={1.5} />
                                     <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">{t("newsletter.view.reactionInsights.sentimentScore")}</span>
@@ -314,14 +325,14 @@ export function ReactionInsightsSection({ newsletterId }: Props) {
                                     />
                                 </div>
                                 <div className="flex justify-between mt-1.5">
-                                    <span className="text-[10px] text-gray-400">{t("newsletter.view.reactionInsights.negative")}</span>
-                                    <span className="text-[10px] text-gray-400">{t("newsletter.view.reactionInsights.positive")}</span>
+                                    <span className="text-xs">{t("newsletter.view.reactionInsights.negative")}</span>
+                                    <span className="text-xs">{t("newsletter.view.reactionInsights.positive")}</span>
                                 </div>
                             </div>
 
                             {/* Dominant Reaction */}
                             {stats.dominantReaction && REACTION_CONFIG[stats.dominantReaction as ReactionType] && (
-                                <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-gradient-to-br from-gray-50 to-white dark:from-gray-900/50 dark:to-gray-800/30 p-5">
+                                <div className="rounded-3xl bg-[var(--pink)] p-5">
                                     <div className="flex items-center gap-2 mb-4">
                                         <Heart className="h-4 w-4 text-rose-500" strokeWidth={1.5} />
                                         <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">{t("newsletter.view.reactionInsights.dominantReaction")}</span>

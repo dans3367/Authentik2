@@ -84,7 +84,12 @@ interface ExtendedUser {
   avatarUrl?: string | null;
 }
 
-const getNavigation = (userRole?: string, t?: any, canManageUsers?: boolean, maxShops?: number | null, canViewUsers?: boolean, canViewShops?: boolean) => {
+export function useAppNavigation() {
+  const { t } = useTranslation();
+  const { canManageUsers, maxShops } = useTenantPlan();
+  const { hasPermission } = usePermissions();
+  const canViewUsers = hasPermission('users.view');
+  const canViewShops = hasPermission('shops.view');
   const baseNavigation: any[] = [
     { name: t?.('navigation.dashboard') || "Dashboard", href: "/dashboard", icon: LayoutDashboard },
     { name: t?.('navigation.newsletter') || "Newsletter", href: "/newsletter", icon: Newspaper },
@@ -124,40 +129,15 @@ const getNavigation = (userRole?: string, t?: any, canManageUsers?: boolean, max
 };
 
 export function AppSidebar() {
-  const [location, setLocation] = useLocation();
+  const [location] = useLocation();
   const { user } = useReduxAuth();
-  const { logout } = useReduxLogout();
   const { t } = useTranslation();
-
-  // Cast user to extended type to access custom fields
-  const extendedUser = user as ExtendedUser | null;
-
-  // Fetch tenant plan data for all users
-  const { planName, canManageUsers, maxShops } = useTenantPlan();
-  const { hasPermission } = usePermissions();
-  const canViewUsers = hasPermission('users.view');
-  const canViewShops = hasPermission('shops.view');
-
-  const navigation = getNavigation(extendedUser?.role, t, canManageUsers, maxShops, canViewUsers, canViewShops);
-  const { state, isMobile, setOpenMobile, setOpen } = useSidebar();
-
-  const handleLogout = async () => {
-    await logout();
-    // Hard redirect to fully reset all React state — prevents stale user data in components
-    window.location.href = "/auth";
-  };
-
-
+  const navigation = useAppNavigation();
+  const { state, isMobile, setOpenMobile } = useSidebar();
   const handleMobileNavClick = () => {
-    if (isMobile) {
-      setOpenMobile(false);
-    }
+    if (isMobile) setOpenMobile(false);
   };
-
-  if (!extendedUser) {
-    return null;
-  }
-
+  if (!user) return null;
   const isCollapsed = state === "collapsed";
 
   return (
@@ -337,8 +317,56 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem className="flex justify-center group-data-[collapsible=icon]:justify-center">
-                <DropdownMenu>
+                <AccountMenu />
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+
+    </Sidebar>
+  );
+}
+
+export function AccountMenu({ compact = false }: { compact?: boolean }) {
+  const [, setLocation] = useLocation();
+  const { user } = useReduxAuth();
+  const { logout } = useReduxLogout();
+  const { t } = useTranslation();
+
+  // Cast user to extended type to access custom fields
+  const extendedUser = user as ExtendedUser | null;
+
+  // Fetch tenant plan data for all users
+  const { planName } = useTenantPlan();
+  const { isMobile, setOpenMobile } = useSidebar();
+
+  const handleLogout = async () => {
+    await logout();
+    // Hard redirect to fully reset all React state — prevents stale user data in components
+    window.location.href = "/auth";
+  };
+
+
+  const handleMobileNavClick = () => {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  };
+
+  if (!extendedUser) {
+    return null;
+  }
+
+  return (
+    <DropdownMenu>
                   <DropdownMenuTrigger asChild>
+                    {compact ? (
+                      <button aria-label={t("userMenu.tooltip", "User menu")} className="flex items-center gap-2 rounded-full">
+                        <CustomAvatar user={extendedUser} size="md" className="size-9 ring-2 ring-white/80" />
+                        <ChevronRight className="size-4 rotate-90" />
+                      </button>
+                    ) : (
                     <SidebarMenuButton
                       size="lg"
                       className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground group-data-[collapsible=icon]:!justify-center group-data-[collapsible=icon]:!px-0"
@@ -358,9 +386,10 @@ export function AppSidebar() {
                         </span>
                       </div>
                     </SidebarMenuButton>
+                    )}
                   </DropdownMenuTrigger>
               <DropdownMenuContent
-                side="right"
+                side={compact ? "bottom" : "right"}
                 align="end"
                 className="w-64 rounded-xl p-0 overflow-hidden shadow-lg"
                 sideOffset={8}
@@ -444,12 +473,5 @@ export function AppSidebar() {
                 </div>
               </DropdownMenuContent>
                 </DropdownMenu>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      </SidebarContent>
-
-    </Sidebar>
   );
 }

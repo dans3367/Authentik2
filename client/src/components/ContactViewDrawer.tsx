@@ -339,7 +339,7 @@ export default function ContactViewDrawer({ contactId, open, onOpenChange }: Con
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-2xl lg:max-w-3xl overflow-y-auto">
+      <SheetContent side="right" className="ct-sheet w-full sm:max-w-2xl lg:max-w-3xl overflow-y-auto">
         {isLoading ? (
           <div className="flex items-center justify-center min-h-[400px]">
             <div className="flex flex-col items-center gap-4">

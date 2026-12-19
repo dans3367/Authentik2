@@ -1,3 +1,6 @@
+import "./dashboard.css";
+import { ShopSelector } from "@/components/ShopSelector";
+import { SummarySparkline } from "@/components/SummarySparkline";
 import { useState, useEffect, useRef } from "react";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
 import { useLocation } from "wouter";
@@ -46,7 +49,6 @@ import {
   CalendarCheck,
   Plus,
   CheckCircle2,
-  ArrowUpRight,
   Send,
   UserPlus,
   GripVertical,
@@ -61,11 +63,7 @@ import { useDashboardHighlights } from "@/hooks/useStats";
 import { useDashboardLayout } from "@/hooks/useDashboardLayout";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EditorPickerModal } from "@/components/EditorPickerModal";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 
 const CARD_ORDER_KEY = "dashboard.cardOrder";
@@ -75,13 +73,7 @@ const GRID_GAP_PX = 16; // tailwind gap-4
 const MIN_COL_SPAN = 3;
 const MAX_COL_SPAN = 12;
 
-const DEFAULT_CARD_ORDER = [
-  "mainSlot",
-  "liveStats",
-  "scheduledEmails",
-  "appointments",
-  "birthdays",
-] as const;
+const DEFAULT_CARD_ORDER = ["mainSlot", "liveStats", "scheduledEmails", "appointments", "birthdays"] as const;
 type CardId = (typeof DEFAULT_CARD_ORDER)[number];
 
 const DEFAULT_CARD_SIZES: Record<CardId, number> = {
@@ -116,8 +108,7 @@ function readCardOrder(): CardId[] {
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [...DEFAULT_CARD_ORDER];
     const valid = parsed.filter(
-      (id): id is CardId =>
-        typeof id === "string" && (DEFAULT_CARD_ORDER as readonly string[]).includes(id),
+      (id): id is CardId => typeof id === "string" && (DEFAULT_CARD_ORDER as readonly string[]).includes(id),
     );
     const missing = DEFAULT_CARD_ORDER.filter((id) => !valid.includes(id));
     return [...valid, ...missing];
@@ -174,18 +165,20 @@ function SortableCard({
 }: {
   id: CardId;
   colSpan: number;
-  gridRef: React.RefObject<HTMLDivElement>;
+  gridRef: React.RefObject<HTMLDivElement | null>;
   onResize: (id: CardId, nextSpan: number) => void;
   editMode: boolean;
   children: React.ReactNode;
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id, disabled: !editMode });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id,
+    disabled: !editMode,
+  });
   const style: React.CSSProperties = {
     transform: CSS.Translate.toString(transform),
     transition,
     opacity: isDragging ? 0 : 1,
-    gridColumn: `span ${colSpan} / span ${colSpan}`,
+    ["--columns" as string]: colSpan,
   };
 
   const onResizePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -203,10 +196,7 @@ function SortableCard({
     handle.setPointerCapture(e.pointerId);
     const onMove = (ev: PointerEvent) => {
       const deltaCols = Math.round((ev.clientX - startX) / step);
-      const next = Math.max(
-        MIN_COL_SPAN,
-        Math.min(MAX_COL_SPAN, startSpan + deltaCols),
-      );
+      const next = Math.max(MIN_COL_SPAN, Math.min(MAX_COL_SPAN, startSpan + deltaCols));
       onResize(id, next);
     };
     const onUp = (ev: PointerEvent) => {
@@ -228,10 +218,8 @@ function SortableCard({
     <div
       ref={setNodeRef}
       style={style}
-      className={`relative group rounded-2xl ${
-        editMode
-          ? "outline-dashed outline-2 outline-offset-4 outline-primary/40"
-          : ""
+      className={`db-slot relative group ${
+        editMode ? "outline-dashed outline-2 outline-offset-4 outline-primary/40" : ""
       }`}
     >
       {editMode && (
@@ -273,63 +261,36 @@ const DROP_ANIMATION: DropAnimation = {
   }),
 };
 
-function Sparkline({
-  data,
-  className,
-  trend,
-}: {
-  data: number[];
-  className?: string;
-  trend: "up" | "down" | "flat";
-}) {
-  if (!data || data.length < 2) {
-    return <span className="h-7 w-[84px] flex-none" aria-hidden />;
-  }
-  const w = 84;
-  const h = 28;
-  const pad = 2;
-  const min = Math.min(...data);
-  const max = Math.max(...data);
-  const range = max - min || 1;
-  const stepX = w / (data.length - 1);
-  const points = data.map((v, i) => {
-    const x = i * stepX;
-    const y = h - pad - ((v - min) / range) * (h - pad * 2);
-    return `${x.toFixed(2)},${y.toFixed(2)}`;
-  });
-  const color =
-    trend === "down"
-      ? "var(--bad)"
-      : trend === "up"
-        ? "var(--good)"
-        : "var(--ink-4)";
+function GreetingArt({ evening }: { evening: boolean }) {
   return (
     <svg
-      className={className}
-      viewBox={`0 0 ${w} ${h}`}
-      width={w}
-      height={h}
-      preserveAspectRatio="none"
       aria-hidden
+      viewBox="0 0 76 64"
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="2.5"
     >
-      <polyline
-        points={points.join(" ")}
-        fill="none"
-        stroke={color}
-        strokeWidth="1.25"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        opacity="0.85"
-      />
+      <g stroke="currentColor">
+        {evening ? (
+          <path d="M53 3v14m-7-7h14m7 10v7m-4-3h8M9 44v9m-5-4h10" />
+        ) : (
+          <path d="M35 2v5m0 50v5M5 32h5m50 0h6M14 11l4 4m34 34 4 4M14 53l4-4m34-34 4-4" />
+        )}
+      </g>
+      <g transform="rotate(12 35 32)" stroke="#14151c">
+        {evening ? (
+          <path fill="#d7baff" d="M30 7a25 25 0 1 0 30 31A27 27 0 0 1 30 7Z" />
+        ) : (
+          <circle cx="35" cy="32" r="20" fill="#ffdc62" />
+        )}
+        <g transform={evening ? "translate(-5 8)" : undefined}>
+          <path d="M29 27v3m12-3v3m-12 7q6 8 12 0" strokeWidth="3" />
+          <path d="M22 35h2m22 0h2" stroke="#ff907f" strokeWidth="4" />
+        </g>
+      </g>
     </svg>
   );
-}
-
-function getGreeting(t: (key: string) => string): { text: string; emoji: string } {
-  const hour = new Date().getHours();
-  if (hour < 12) return { text: t("dashboard.greeting.morning"), emoji: "☀️" };
-  if (hour < 17) return { text: t("dashboard.greeting.afternoon"), emoji: "🌤️" };
-  return { text: t("dashboard.greeting.evening"), emoji: "🌙" };
 }
 
 function getFormattedDate(locale: string = "en-US"): string {
@@ -345,7 +306,13 @@ export default function Dashboard() {
   const [, setLocation] = useLocation();
   const { user, isLoading } = useReduxAuth();
   const { t, i18n } = useTranslation();
-  const greeting = getGreeting(t);
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 12
+      ? t("dashboard.greeting.morning")
+      : hour < 17
+        ? t("dashboard.greeting.afternoon")
+        : t("dashboard.greeting.evening");
   const { data: highlights, isLoading: highlightsLoading } = useDashboardHighlights();
   const [showCheckoutSuccess, setShowCheckoutSuccess] = useState(false);
   const [showEditorPicker, setShowEditorPicker] = useState(false);
@@ -378,17 +345,15 @@ export default function Dashboard() {
 
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('checkout_success') === 'true') {
+    if (urlParams.get("checkout_success") === "true") {
       setShowCheckoutSuccess(true);
-      window.history.replaceState({}, '', window.location.pathname);
+      window.history.replaceState({}, "", window.location.pathname);
     }
   }, []);
 
   const [cardOrder, setCardOrder] = useState<CardId[]>(readCardOrder);
   const [cardSizes, setCardSizes] = useState<Record<CardId, number>>(readCardSizes);
-  const [cardVisibility, setCardVisibility] = useState<Record<CardId, boolean>>(
-    readCardVisibility,
-  );
+  const [cardVisibility, setCardVisibility] = useState<Record<CardId, boolean>>(readCardVisibility);
   const [activeCardId, setActiveCardId] = useState<CardId | null>(null);
   const [editMode, setEditMode] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -510,14 +475,9 @@ export default function Dashboard() {
         !saved ||
         saved.cardOrder.length !== cardOrder.length ||
         saved.cardOrder.some((id, i) => id !== cardOrder[i]);
-      const sizesChanged =
-        !saved ||
-        DEFAULT_CARD_ORDER.some((id) => saved.cardSizes[id] !== cardSizes[id]);
+      const sizesChanged = !saved || DEFAULT_CARD_ORDER.some((id) => saved.cardSizes[id] !== cardSizes[id]);
       const visibilityChanged =
-        !saved ||
-        DEFAULT_CARD_ORDER.some(
-          (id) => saved.cardVisibility[id] !== cardVisibility[id],
-        );
+        !saved || DEFAULT_CARD_ORDER.some((id) => saved.cardVisibility[id] !== cardVisibility[id]);
       if (orderChanged || sizesChanged || visibilityChanged) {
         saveLayout({ cardOrder, cardSizes, cardVisibility });
         savedLayoutRef.current = {
@@ -563,9 +523,7 @@ export default function Dashboard() {
             <div className="w-12 h-12 rounded-full border-4 border-primary/20 border-t-primary animate-spin" />
             <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-5 h-5 text-primary animate-pulse" />
           </div>
-          <p className="text-sm text-muted-foreground animate-pulse">
-            {t("dashboard.loading")}
-          </p>
+          <p className="text-sm text-muted-foreground animate-pulse">{t("dashboard.loading")}</p>
         </div>
       </div>
     );
@@ -583,58 +541,55 @@ export default function Dashboard() {
       label: t("dashboard.highlights.contacts"),
       icon: Users,
       metric: highlights?.totalContacts,
+      caption: t("dashboard.home.total"),
     },
     {
       label: t("dashboard.highlights.emailsSent"),
       icon: Mail,
       metric: highlights?.emailsSentThisMonth,
+      caption: t("dashboard.home.thisMonth"),
     },
     {
       label: t("dashboard.highlights.newsletters"),
       icon: Newspaper,
       metric: highlights?.newslettersSent,
+      caption: t("dashboard.home.thisMonth"),
     },
     {
       label: t("dashboard.highlights.appointments"),
       icon: CalendarCheck,
       metric: highlights?.upcomingAppointments,
+      caption: t("dashboard.home.upcoming"),
     },
   ];
 
   const quickActions = [
     {
-      label: t("dashboard.quickActions.newNewsletter"),
-      icon: Newspaper,
-      onClick: () => setShowEditorPicker(true),
-      accent: "hover:border-blue-500/40 hover:bg-blue-500/5 dark:hover:bg-blue-500/10",
-      iconBg: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
-    },
-    {
       label: t("dashboard.quickActions.sendEmail"),
       icon: Send,
       onClick: () => setLocation("/email-compose"),
-      accent: "hover:border-emerald-500/40 hover:bg-emerald-500/5 dark:hover:bg-emerald-500/10",
-      iconBg: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
     },
     {
       label: t("dashboard.quickActions.addContact"),
       icon: UserPlus,
       onClick: () => setLocation("/contacts?action=add"),
-      accent: "hover:border-violet-500/40 hover:bg-violet-500/5 dark:hover:bg-violet-500/10",
-      iconBg: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
     },
     {
       label: t("dashboard.quickActions.bookAppointment"),
       icon: CalendarPlus,
       onClick: () => setLocation("/appointments"),
-      accent: "hover:border-amber-500/40 hover:bg-amber-500/5 dark:hover:bg-amber-500/10",
-      iconBg: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+    },
+    {
+      label: t("dashboard.quickActions.newNewsletter"),
+      icon: Plus,
+      onClick: () => setShowEditorPicker(true),
+      primary: true,
     },
   ];
 
   return (
     <>
-      <div className="container mx-auto p-4 lg:p-6 space-y-5 lg:space-y-6 overflow-y-auto">
+      <div className="nl-width nl-page db-page">
         {/* Checkout Success Notification */}
         {showCheckoutSuccess && (
           <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/40 rounded-2xl p-4 flex items-center gap-3 animate-in slide-in-from-top-2 duration-300">
@@ -660,213 +615,161 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* Header Section */}
-        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 pt-1">
-          <div className="min-w-0 space-y-1.5">
-            <p className="text-[11px] font-semibold text-muted-foreground/70 uppercase tracking-[0.15em]">
-              {getFormattedDate(i18n.language === 'es' ? 'es-ES' : 'en-US')}
-            </p>
-            <h1
-              className="text-2xl sm:text-3xl lg:text-[2rem] font-extrabold tracking-tight leading-none"
-              data-testid="text-dashboard-title"
-            >
-              {greeting.text}, {firstName}
+        <div className="db-hero">
+          <div className="min-w-0">
+            <div className="nl-subtitle">
+              {getFormattedDate(i18n.language)}
+              <ShopSelector />
+            </div>
+            <h1 data-testid="text-dashboard-title">
+              <span>
+                {greeting}, {firstName}
+              </span>
+              <GreetingArt evening={hour >= 17} />
             </h1>
-            <p
-              className="max-w-2xl text-sm leading-5 text-muted-foreground/80"
-              data-testid="text-dashboard-welcome"
-            >
+            <p className="sr-only" data-testid="text-dashboard-welcome">
               {t("dashboard.welcomeMessage")}
             </p>
           </div>
-        </div>
-
-        {/* Layout edit-mode toggle */}
-        <div className="flex items-center justify-end gap-2">
-          {editMode && (
-            <Popover>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  aria-label="Show or hide dashboard cards"
-                  title="Show or hide cards"
-                  className="inline-flex items-center gap-2 h-9 px-3 rounded-lg border border-border/60 bg-card text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-colors"
-                  data-testid="dashboard-cards-visibility"
-                >
-                  <Eye className="w-4 h-4" />
-                  <span>Cards</span>
-                </button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-64 p-3">
-                <div className="space-y-1">
-                  <p className="text-[11px] font-semibold text-muted-foreground/70 uppercase tracking-[0.12em] px-2 pb-1">
-                    Visible cards
-                  </p>
-                  {DEFAULT_CARD_ORDER.map((id) => {
-                    const visible = cardVisibility[id] ?? true;
-                    const visibleCount = DEFAULT_CARD_ORDER.filter(
-                      (cid) => cardVisibility[cid] ?? true,
-                    ).length;
-                    const disableOff = visible && visibleCount <= 1;
-                    return (
-                      <label
-                        key={id}
-                        className="flex items-center justify-between gap-3 px-2 py-1.5 rounded-md hover:bg-muted/40 cursor-pointer"
-                      >
-                        <span className="text-sm text-foreground truncate">
-                          {CARD_LABELS[id]}
-                        </span>
-                        <Switch
-                          checked={visible}
-                          disabled={disableOff}
-                          onCheckedChange={() => handleToggleCardVisibility(id)}
-                          aria-label={`Show ${CARD_LABELS[id]}`}
-                          data-testid={`dashboard-card-visibility-${id}`}
-                        />
-                      </label>
-                    );
-                  })}
-                </div>
-              </PopoverContent>
-            </Popover>
-          )}
-          {editMode && (
-            <button
-              type="button"
-              onClick={handleResetLayout}
-              aria-label="Reset dashboard layout to defaults"
-              title="Reset layout to defaults"
-              className="inline-flex items-center gap-2 h-9 px-3 rounded-lg border border-border/60 bg-card text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-colors"
-              data-testid="dashboard-reset-layout"
-            >
-              <RotateCcw className="w-4 h-4" />
-              <span>Reset</span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={isRefreshing}
-            aria-label="Refresh dashboard data"
-            title="Refresh dashboard data"
-            className="inline-flex items-center gap-2 h-9 px-3 rounded-lg border border-border/60 bg-card text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-            data-testid="dashboard-refresh"
-          >
-            <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} />
-            <span>Refresh</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleToggleEditMode}
-            aria-pressed={editMode}
-            aria-label={editMode ? "Save layout and exit edit mode" : "Edit dashboard layout"}
-            title={editMode ? "Save and exit edit mode" : "Edit dashboard layout"}
-            className={`inline-flex items-center gap-2 h-9 px-3 rounded-lg border text-xs font-semibold transition-colors ${
-              editMode
-                ? "bg-primary text-primary-foreground border-primary"
-                : "bg-card border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/40"
-            }`}
-            data-testid="dashboard-edit-layout-toggle"
-          >
-            {editMode ? (
-              <Check className="w-4 h-4" />
-            ) : (
-              <Settings2 className="w-4 h-4" />
-            )}
-            <span>{editMode ? "Done" : "Edit layout"}</span>
-          </button>
-        </div>
-
-        {/* Quick Actions Row */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-          {quickActions.map((action) => (
-            <button
-              key={action.label}
-              onClick={action.onClick}
-              className={`group flex items-center gap-3 p-3.5 rounded-xl border border-border/60 bg-card transition-all duration-200 text-left ${action.accent}`}
-              data-testid={`menu-quick-${action.label.toLowerCase().replace(/\s+/g, '-')}`}
-            >
-              <div className={`w-9 h-9 rounded-lg ${action.iconBg} flex items-center justify-center flex-shrink-0 transition-transform duration-200 group-hover:scale-110`}>
-                <action.icon className="w-4 h-4" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <span className="text-xs font-semibold text-foreground/90 truncate block">
-                  {action.label}
-                </span>
-              </div>
-              <ArrowUpRight className="w-3.5 h-3.5 text-muted-foreground/40 group-hover:text-foreground/60 transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 flex-shrink-0" />
-            </button>
-          ))}
-        </div>
-
-        {/* Stat Cards — Editorial Precision: single panel, hairline dividers, serif numerals */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 rounded-[10px] border border-border bg-card overflow-hidden shadow-[0_1px_0_rgba(20,16,10,.02),0_1px_2px_rgba(20,16,10,.03)]">
-          {statCards.map((stat, index) => {
-            const change = stat.metric?.change;
-            const hasChange = change !== null && change !== undefined;
-            const isUp = hasChange && change >= 0;
-            const borders = [
-              "border-r border-b lg:border-b-0",
-              "border-b lg:border-b-0 lg:border-r",
-              "border-r",
-              "",
-            ][index];
-            return (
-              <div
-                key={index}
-                className={`relative flex flex-col gap-2.5 p-4 sm:p-5 min-w-0 border-border ${borders}`}
-                data-testid={`stat-card-${index}`}
+          <div className="nl-actions" role="group" aria-label={t("dashboard.quickActionsTitle")}>
+            {quickActions.map(({ label, icon: Icon, onClick, primary }) => (
+              <button
+                key={label}
+                onClick={onClick}
+                className={primary ? "nl-btn nl-primary" : "nl-btn"}
+                data-testid={`menu-quick-${label.toLowerCase().replace(/\s+/g, "-")}`}
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-[11.5px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-                    {stat.label}
+                <Icon size={18} />
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="nl-summary">
+          {statCards.map(({ label, icon: Icon, metric, caption }, index) => {
+            const change = metric?.change;
+            return (
+              <section key={label} data-testid={`stat-card-${index}`}>
+                <h3>
+                  <span>
+                    <Icon size={19} />
                   </span>
-                  <stat.icon
-                    className="w-3.5 h-3.5 text-muted-foreground/60 shrink-0"
-                    strokeWidth={1.5}
-                  />
-                </div>
-
-                {highlightsLoading || isRefreshing ? (
-                  <Skeleton className="h-9 w-28" />
-                ) : (
-                  <div className="serif flex items-baseline gap-1 text-[32px] sm:text-[38px] leading-none tracking-[-0.02em] text-foreground">
-                    {(stat.metric?.value ?? 0).toLocaleString()}
-                  </div>
-                )}
-
-                <div className="flex items-end justify-between gap-3 min-h-[28px]">
-                  {hasChange && !isRefreshing ? (
-                    <span
-                      className={`mono inline-flex items-center gap-1 text-[11px] font-medium ${
-                        isUp
-                          ? "text-[color:var(--good)]"
-                          : "text-[color:var(--bad)]"
-                      }`}
-                    >
-                      {isUp ? (
-                        <TrendingUp className="w-2.5 h-2.5" strokeWidth={2} />
-                      ) : (
-                        <TrendingDown className="w-2.5 h-2.5" strokeWidth={2} />
-                      )}
-                      {isUp ? "+" : ""}
-                      {change}%
-                      <span className="text-muted-foreground/60">· vs prev.</span>
-                    </span>
+                  {label}
+                </h3>
+                <div className="nl-figure">
+                  {highlightsLoading || isRefreshing ? (
+                    <Skeleton className="h-9 w-24 my-2 rounded-full" />
                   ) : (
-                    <span />
-                  )}
-                  {!highlightsLoading && !isRefreshing && stat.metric?.sparkline && stat.metric.sparkline.length > 1 && (
-                    <Sparkline
-                      data={stat.metric.sparkline}
-                      trend={isUp ? "up" : hasChange ? "down" : "flat"}
-                      className="h-7 w-[84px] flex-none"
-                    />
+                    <>
+                      <strong>{metric?.value.toLocaleString(i18n.language) ?? "—"}</strong>
+                      <SummarySparkline values={metric?.sparkline ?? []} />
+                    </>
                   )}
                 </div>
-              </div>
+                <div>
+                  {change != null && !isRefreshing && (
+                    <b title={t("dashboard.home.comparison")}>
+                      {change < 0 ? <TrendingDown size={14} /> : change > 0 ? <TrendingUp size={14} /> : null}
+                      {(change / 100).toLocaleString(i18n.language, {
+                        style: "percent",
+                        maximumFractionDigits: 1,
+                        signDisplay: "exceptZero",
+                      })}
+                    </b>
+                  )}
+                  {caption}
+                </div>
+              </section>
             );
           })}
+        </div>
+
+        <div className="db-toolbar">
+          <h2>{t("dashboard.home.overview")}</h2>
+          <div className="nl-actions">
+            {editMode && (
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="Show or hide dashboard cards"
+                    title="Show or hide cards"
+                    className="nl-btn"
+                    data-testid="dashboard-cards-visibility"
+                  >
+                    <Eye className="w-4 h-4" />
+                    {t("dashboard.home.cards")}
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="db-menu w-64 rounded-3xl p-3">
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-semibold text-muted-foreground/70 uppercase tracking-[0.12em] px-2 pb-1">
+                      {t("dashboard.home.visible")}
+                    </p>
+                    {DEFAULT_CARD_ORDER.map((id) => {
+                      const visible = cardVisibility[id] ?? true;
+                      const visibleCount = DEFAULT_CARD_ORDER.filter(
+                        (cid) => cardVisibility[cid] ?? true,
+                      ).length;
+                      const disableOff = visible && visibleCount <= 1;
+                      return (
+                        <label
+                          key={id}
+                          className="flex items-center justify-between gap-3 px-2 py-1.5 rounded-md hover:bg-muted/40 cursor-pointer"
+                        >
+                          <span className="text-sm text-foreground truncate">{CARD_LABELS[id]}</span>
+                          <Switch
+                            checked={visible}
+                            disabled={disableOff}
+                            onCheckedChange={() => handleToggleCardVisibility(id)}
+                            aria-label={`Show ${CARD_LABELS[id]}`}
+                            data-testid={`dashboard-card-visibility-${id}`}
+                          />
+                        </label>
+                      );
+                    })}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            )}
+            {editMode && (
+              <button
+                type="button"
+                onClick={handleResetLayout}
+                aria-label="Reset dashboard layout to defaults"
+                title="Reset layout to defaults"
+                className="nl-btn"
+                data-testid="dashboard-reset-layout"
+              >
+                <RotateCcw className="w-4 h-4" />
+                {t("dashboard.home.reset")}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+              aria-label={t("dashboard.home.refresh")}
+              title={t("dashboard.home.refresh")}
+              className="nl-btn db-refresh"
+              data-testid="dashboard-refresh"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} />
+            </button>
+            <button
+              type="button"
+              onClick={handleToggleEditMode}
+              aria-pressed={editMode}
+              aria-label={editMode ? "Save layout and exit edit mode" : "Edit dashboard layout"}
+              title={editMode ? "Save and exit edit mode" : "Edit dashboard layout"}
+              className="nl-btn"
+              data-testid="dashboard-edit-layout-toggle"
+            >
+              {editMode ? <Check className="w-4 h-4" /> : <Settings2 className="w-4 h-4" />}
+              {editMode ? t("dashboard.home.done") : t("dashboard.home.edit")}
+            </button>
+          </div>
         </div>
 
         {/* Reorderable Bento Grid */}
@@ -875,11 +778,7 @@ export default function Dashboard() {
             const cardRegistry: Record<CardId, { render: () => React.ReactNode }> = {
               mainSlot: {
                 render: () =>
-                  hasActiveNewsletter && tenantId ? (
-                    <NewsletterStatsCard />
-                  ) : (
-                    <NewsletterCard />
-                  ),
+                  hasActiveNewsletter && tenantId ? <NewsletterStatsCard /> : <NewsletterCard />,
               },
               liveStats: {
                 render: () =>
@@ -893,9 +792,7 @@ export default function Dashboard() {
               appointments: { render: () => <UpcomingAppointmentsCard /> },
               birthdays: { render: () => <UpcomingBirthdaysCard /> },
             };
-            const visibleCardOrder = cardOrder.filter(
-              (id) => cardVisibility[id] ?? true,
-            );
+            const visibleCardOrder = cardOrder.filter((id) => cardVisibility[id] ?? true);
             return (
               <DndContext
                 sensors={sensors}
@@ -905,10 +802,7 @@ export default function Dashboard() {
                 onDragCancel={handleDragCancel}
               >
                 <SortableContext items={visibleCardOrder} strategy={rectSortingStrategy}>
-                  <div
-                    ref={gridRef}
-                    className="grid grid-cols-1 lg:grid-cols-12 gap-4"
-                  >
+                  <div ref={gridRef} className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                     {visibleCardOrder.map((id) => (
                       <SortableCard
                         key={id}
@@ -925,7 +819,7 @@ export default function Dashboard() {
                 </SortableContext>
                 <DragOverlay dropAnimation={DROP_ANIMATION}>
                   {activeCardId ? (
-                    <div className="rounded-2xl shadow-2xl ring-1 ring-border/60 cursor-grabbing h-full">
+                    <div className="db-slot shadow-2xl cursor-grabbing h-full">
                       {cardRegistry[activeCardId].render()}
                     </div>
                   ) : null}

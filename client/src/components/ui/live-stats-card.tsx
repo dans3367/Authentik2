@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery as useConvexQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
@@ -32,7 +33,6 @@ function readPausedPreference(): boolean {
 
 type EventConfig = {
   icon: React.ElementType;
-  iconColor: string;
   bubbleBg: string;
   verb: string;
 };
@@ -40,68 +40,57 @@ type EventConfig = {
 const EVENT_CONFIG: Record<string, EventConfig> = {
   unsubscribed: {
     icon: X,
-    iconColor: "text-neutral-500 dark:text-neutral-400",
-    bubbleBg: "bg-neutral-200/70 dark:bg-neutral-800/60",
+    bubbleBg: "bg-[var(--nl-panel)]",
     verb: "unsubscribed from",
   },
   bounced: {
     icon: AlertTriangle,
-    iconColor: "text-rose-500 dark:text-rose-400",
-    bubbleBg: "bg-rose-100/80 dark:bg-rose-950/40",
+    bubbleBg: "bg-[var(--pink)]",
     verb: "bounced from",
   },
   opened: {
     icon: Mail,
-    iconColor: "text-emerald-600 dark:text-emerald-400",
-    bubbleBg: "bg-emerald-100/70 dark:bg-emerald-950/40",
+    bubbleBg: "bg-[var(--lilac)]",
     verb: "opened",
   },
   clicked: {
     icon: MousePointer,
-    iconColor: "text-rose-500 dark:text-rose-400",
-    bubbleBg: "bg-rose-100/70 dark:bg-rose-950/40",
+    bubbleBg: "bg-[var(--peach)]",
     verb: "clicked in",
   },
   delivered: {
     icon: CheckCircle2,
-    iconColor: "text-emerald-600 dark:text-emerald-400",
-    bubbleBg: "bg-emerald-100/70 dark:bg-emerald-950/40",
+    bubbleBg: "bg-[var(--green)]",
     verb: "delivered to",
   },
   sent: {
     icon: Send,
-    iconColor: "text-sky-600 dark:text-sky-400",
-    bubbleBg: "bg-sky-100/70 dark:bg-sky-950/40",
+    bubbleBg: "bg-[var(--blue)]",
     verb: "sent to",
   },
   complained: {
     icon: Ban,
-    iconColor: "text-rose-500 dark:text-rose-400",
-    bubbleBg: "bg-rose-100/70 dark:bg-rose-950/40",
+    bubbleBg: "bg-[var(--pink)]",
     verb: "complained about",
   },
   failed: {
     icon: XCircle,
-    iconColor: "text-red-500 dark:text-red-400",
-    bubbleBg: "bg-red-100/70 dark:bg-red-950/40",
+    bubbleBg: "bg-[var(--pink)]",
     verb: "failed for",
   },
   suppressed: {
     icon: Ban,
-    iconColor: "text-orange-500 dark:text-orange-400",
-    bubbleBg: "bg-orange-100/70 dark:bg-orange-950/40",
+    bubbleBg: "bg-[var(--peach)]",
     verb: "suppressed for",
   },
   queued: {
     icon: Inbox,
-    iconColor: "text-neutral-500 dark:text-neutral-400",
-    bubbleBg: "bg-neutral-100 dark:bg-neutral-900",
+    bubbleBg: "bg-[var(--nl-panel)]",
     verb: "queued for",
   },
   reacted: {
     icon: Smile,
-    iconColor: "text-amber-500 dark:text-amber-400",
-    bubbleBg: "bg-amber-100/70 dark:bg-amber-950/40",
+    bubbleBg: "bg-[var(--yellow)]",
     verb: "reacted to",
   },
 };
@@ -147,6 +136,7 @@ interface LiveStatsCardProps {
 }
 
 export function LiveStatsCard({ tenantId, shopId }: LiveStatsCardProps) {
+  const { t } = useTranslation();
   const liveActiveItems = useConvexQuery(
     api.newsletterListItems.listByTenant,
     { tenantId, shopId: shopId ?? undefined, archived: false, emailType: "newsletter" },
@@ -228,41 +218,24 @@ export function LiveStatsCard({ tenantId, shopId }: LiveStatsCardProps) {
   const isLoading = !activeItems || !recentEvents;
 
   return (
-    <Card className="h-full max-h-[540px] rounded-2xl border-border/60 overflow-hidden flex flex-col">
-      {/* Header */}
-      <div className="px-5 pt-5 pb-4 flex items-start justify-between gap-3">
-        <div className="space-y-0.5">
-          <h3 className="text-base font-bold tracking-tight">Live activity</h3>
-          <p className="text-[11px] font-mono text-muted-foreground/70 tracking-tight">
-            real-time events · autoscrolling
-          </p>
-        </div>
-        <div className="inline-flex items-center gap-2">
-          {paused ? (
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-muted">
-              <span className="inline-flex w-1.5 h-1.5 rounded-full bg-muted-foreground/70" />
-              <span className="text-[10px] font-mono font-bold tracking-wider text-muted-foreground">
-                PAUSED
-              </span>
-            </div>
-          ) : (
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-100/80 dark:bg-rose-950/40">
-              <span className="relative flex w-1.5 h-1.5">
-                <span className="animate-ping absolute inline-flex w-full h-full rounded-full bg-rose-500 opacity-75" />
-                <span className="relative inline-flex w-1.5 h-1.5 rounded-full bg-rose-500" />
-              </span>
-              <span className="text-[10px] font-mono font-bold tracking-wider text-rose-600 dark:text-rose-400">
-                LIVE
-              </span>
-            </div>
-          )}
+    <Card className="db-card db-feed">
+      <div className="db-head db-heading">
+        <h3 className="db-title">
+          <span className="relative flex w-2.5 h-2.5">
+            {!paused && <span className="motion-safe:animate-ping absolute w-full h-full rounded-full bg-emerald-500 opacity-60" />}
+            <span className={`relative w-full h-full rounded-full ${paused ? "bg-gray-400" : "bg-emerald-500"}`} />
+          </span>
+          {t("dashboard.home.live")}
+        </h3>
+        <div className="flex items-center gap-2">
+          {paused && <span className="text-xs">{t("dashboard.home.paused")}</span>}
           <button
             type="button"
             onClick={() => setPaused((p) => !p)}
             aria-label={paused ? "Resume live updates" : "Pause live updates"}
             aria-pressed={paused}
             title={paused ? "Resume live updates" : "Pause live updates"}
-            className="inline-flex items-center justify-center w-7 h-7 rounded-md border border-border/60 bg-background text-muted-foreground hover:text-foreground hover:border-border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="db-pill"
             data-testid="live-stats-pause-toggle"
           >
             {paused ? (
@@ -274,12 +247,10 @@ export function LiveStatsCard({ tenantId, shopId }: LiveStatsCardProps) {
         </div>
       </div>
 
-      <div className="border-t border-border/60" />
-
       {/* Event list */}
       <div
         ref={scrollRef}
-        className="flex-1 overflow-y-auto divide-y divide-border/60 scroll-smooth"
+        className="db-events"
         data-testid="live-stats-feed"
       >
         {isLoading ? (
@@ -329,23 +300,23 @@ export function LiveStatsCard({ tenantId, shopId }: LiveStatsCardProps) {
             return (
               <div
                 key={event._id}
-                className={`flex items-start gap-3 px-5 py-3.5 transition-colors duration-1000 ${
+                className={`db-event ${
                   flashId === event._id ? "bg-rose-50/60 dark:bg-rose-950/20" : ""
                 }`}
                 data-testid={`live-event-${event.eventType}`}
               >
                 <div
-                  className={`w-8 h-8 rounded-full ${cfg.bubbleBg} flex items-center justify-center flex-shrink-0 mt-0.5`}
+                  className={`db-icon ${cfg.bubbleBg}`}
                 >
                   {reactionEmoji ? (
                     <span className="text-base leading-none" aria-hidden>
                       {reactionEmoji}
                     </span>
                   ) : (
-                    <Icon className={`w-3.5 h-3.5 ${cfg.iconColor}`} strokeWidth={2.25} />
+                    <Icon strokeWidth={2} />
                   )}
                 </div>
-                <p className="flex-1 text-[13px] leading-snug text-foreground">
+                <p>
                   <span className="font-bold">{event.recipientEmail}</span>
                   {reactionEmoji ? (
                     <>
@@ -361,28 +332,28 @@ export function LiveStatsCard({ tenantId, shopId }: LiveStatsCardProps) {
                     </>
                   )}
                   {clickedPath && (
-                    <span className="text-muted-foreground/70 font-mono">
+                    <span className="text-muted-foreground">
                       {" "}
                       {clickedPath}
                     </span>
                   )}
                 </p>
-                <span className="text-[11px] font-mono text-muted-foreground/60 flex-shrink-0 whitespace-nowrap pt-0.5">
+                <time dateTime={new Date(event.occurredAt).toISOString()}>
                   {formatRelativeTime(event.occurredAt)}
-                </span>
+                </time>
               </div>
             );
           })
         ) : (
           <div className="flex flex-col items-center justify-center text-center px-5 py-12">
-            <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center mb-3">
+            <div className="db-icon bg-[var(--green)] mb-3">
               <Inbox className="w-4 h-4 text-muted-foreground/60" />
             </div>
-            <p className="text-xs font-medium text-muted-foreground/80">
+            <p className="text-sm font-bold">
               No activity yet
             </p>
-            <p className="text-[11px] font-mono text-muted-foreground/50 mt-1">
-              events will appear here
+            <p className="text-xs text-[var(--nl-muted)] mt-1">
+              Events will appear here
             </p>
           </div>
         )}

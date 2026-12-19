@@ -430,7 +430,7 @@ export const themes: Record<string, ThemeStyles> = {
     checkbox: 'h-4 w-4 text-stone-800 focus:ring-stone-600 border-stone-400',
     button: 'w-full bg-stone-800 hover:bg-stone-900 text-stone-50 font-serif font-bold py-3 px-6 rounded-none border-2 border-stone-800 uppercase tracking-wider transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed',
     background: 'bg-stone-100'
-  }
+  },
   'custom': {
     id: 'custom',
     name: 'Custom',

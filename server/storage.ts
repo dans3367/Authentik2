@@ -251,6 +251,7 @@ export interface IStorage {
   getEmailContactStats(tenantId: string, shopId?: string | null): Promise<{
     totalContacts: number;
     activeContacts: number;
+    engagedContacts: number;
     unsubscribedContacts: number;
     bouncedContacts: number;
     pendingContacts: number;
@@ -1572,6 +1573,7 @@ export class DatabaseStorage implements IStorage {
   async getEmailContactStats(tenantId: string, shopId?: string | null): Promise<{
     totalContacts: number;
     activeContacts: number;
+    engagedContacts: number;
     unsubscribedContacts: number;
     bouncedContacts: number;
     pendingContacts: number;
@@ -1581,17 +1583,16 @@ export class DatabaseStorage implements IStorage {
     const baseWhere = shopId
       ? and(eq(emailContacts.tenantId, tenantId), eq(emailContacts.shopId, shopId))
       : eq(emailContacts.tenantId, tenantId);
-    const activeWhere = shopId
-      ? and(eq(emailContacts.tenantId, tenantId), eq(emailContacts.shopId, shopId), eq(emailContacts.status, 'active'))
-      : and(eq(emailContacts.tenantId, tenantId), eq(emailContacts.status, 'active'));
-
-    const [totalResult] = await db.select({ count: count() }).from(emailContacts).where(baseWhere);
-    const [activeResult] = await db.select({ count: count() }).from(emailContacts).where(activeWhere);
+    const [totals] = await db.select({
+      totalContacts: count(),
+      activeContacts: sql`count(*) filter (where ${emailContacts.status} = 'active')`.mapWith(Number),
+      // The contact counter includes both open and click events.
+      engagedContacts: sql`count(*) filter (where ${emailContacts.emailsOpened} > 0)`.mapWith(Number),
+    }).from(emailContacts).where(baseWhere);
     const [listsResult] = await db.select({ count: count() }).from(emailLists).where(eq(emailLists.tenantId, tenantId));
 
     return {
-      totalContacts: totalResult.count,
-      activeContacts: activeResult.count,
+      ...totals,
       unsubscribedContacts: 0,
       bouncedContacts: 0,
       pendingContacts: 0,

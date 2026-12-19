@@ -38,7 +38,7 @@ const STATUS_BADGE: Record<StatusKey, string> = {
 };
 
 export function UpcomingAppointmentsCard() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const selectedShopId = useAppSelector((state) => state.shop.selectedShopId);
   const [selectedAppointment, setSelectedAppointment] = useState<AppointmentWithCustomer | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -87,7 +87,7 @@ export function UpcomingAppointmentsCard() {
   };
 
   const formatTime = (date: Date) => {
-    const parts = new Intl.DateTimeFormat("en-US", {
+    const parts = new Intl.DateTimeFormat(i18n.language, {
       hour: "numeric",
       minute: "2-digit",
       hour12: true,
@@ -115,11 +115,11 @@ export function UpcomingAppointmentsCard() {
     tomorrow.setDate(tomorrow.getDate() + 1);
     if (date.toDateString() === today.toDateString()) return t("dashboard.appointments.today");
     if (date.toDateString() === tomorrow.toDateString()) return t("dashboard.appointments.tomorrow");
-    return new Intl.DateTimeFormat("en-US", { weekday: "long" }).format(date);
+    return new Intl.DateTimeFormat(i18n.language, { weekday: "long" }).format(date);
   };
 
   const getDayTag = (date: Date) =>
-    new Intl.DateTimeFormat("en-US", {
+    new Intl.DateTimeFormat(i18n.language, {
       weekday: "short",
       month: "short",
       day: "numeric",
@@ -134,11 +134,11 @@ export function UpcomingAppointmentsCard() {
 
   if (isLoading) {
     return (
-      <Card className="h-full rounded-2xl border-border/50">
-        <CardHeader className="pb-2 px-5 pt-5">
-          <CardTitle className="text-base font-bold flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center">
-              <CalendarDays className="h-4 w-4 text-primary" />
+      <Card className="db-card">
+        <CardHeader className="db-head">
+          <CardTitle className="db-title">
+            <div className="db-icon bg-[var(--peach)]">
+              <CalendarDays />
             </div>
             {t("dashboard.appointments.title")}
           </CardTitle>
@@ -155,21 +155,21 @@ export function UpcomingAppointmentsCard() {
   const totalCount = upcomingAppointments.length;
 
   return (
-    <Card className="h-full rounded-2xl border-border/50 overflow-hidden flex flex-col">
-      <CardHeader className="px-5 pt-5 pb-4 border-b border-border/40">
-        <div className="flex items-center justify-between gap-2">
-          <CardTitle className="text-base font-semibold flex items-center gap-2.5 tracking-tight">
-            <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
-              <CalendarDays className="h-3.5 w-3.5 text-primary" />
+    <Card className="db-card flex flex-col">
+      <CardHeader className="db-head">
+        <div className="db-heading">
+          <CardTitle className="db-title">
+            <div className="db-icon bg-[var(--peach)]">
+              <CalendarDays />
             </div>
             {t("dashboard.appointments.title")}
             {totalCount > 0 && (
-              <span className="text-[11px] font-mono font-medium text-muted-foreground bg-muted/60 px-2 py-0.5 rounded-full">
+              <span className="db-count">
                 {totalCount}
               </span>
             )}
           </CardTitle>
-          <span className="text-[11px] font-mono text-muted-foreground/70 uppercase tracking-wide">
+          <span className="text-[11px] text-[var(--nl-muted)] uppercase tracking-wide">
             {t("dashboard.appointments.agendaView")}
           </span>
         </div>
@@ -177,15 +177,15 @@ export function UpcomingAppointmentsCard() {
 
       <CardContent className="px-0 py-0 flex-1 min-h-0 flex flex-col">
         {totalCount === 0 ? (
-          <div className="text-center py-10 px-5 space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-muted/60 flex items-center justify-center mx-auto">
-              <Calendar className="h-6 w-6 text-muted-foreground/40" />
+          <div className="db-empty text-center space-y-3">
+            <div className="db-icon mx-auto bg-[var(--peach)]">
+              <Calendar />
             </div>
             <div>
               <p className="text-sm font-semibold text-foreground/80 mb-0.5">
                 {t("dashboard.appointments.scheduleClear")}
               </p>
-              <p className="text-xs text-muted-foreground/60">
+              <p className="text-xs text-[var(--nl-muted)]">
                 {t("dashboard.appointments.noAppointmentsDesc")}
               </p>
             </div>
@@ -194,14 +194,14 @@ export function UpcomingAppointmentsCard() {
           <div className="max-h-[360px] overflow-y-auto">
             {dayGroups.map((group) => (
               <div key={group.date.toDateString()} className="pt-2">
-                <div className="flex items-baseline gap-3 px-5 py-2 sticky top-0 bg-card/95 backdrop-blur z-10">
+                <div className="flex flex-wrap items-baseline gap-2 px-5 py-2 sticky top-0 bg-[var(--nl-surface)] z-10">
                   <span className="text-lg font-semibold tracking-tight text-foreground">
                     {getDayLabel(group.date)}
                   </span>
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground/70">
+                  <span className="text-[10px] uppercase tracking-wider text-[var(--nl-muted)]">
                     {getDayTag(group.date)}
                   </span>
-                  <span className="ml-auto text-[10px] font-mono text-muted-foreground/70">
+                  <span className="ml-auto text-[10px] text-[var(--nl-muted)]">
                     {t("dashboard.appointments.events", { count: group.items.length })}
                   </span>
                 </div>
@@ -221,7 +221,7 @@ export function UpcomingAppointmentsCard() {
                       <button
                         key={appointment.id}
                         type="button"
-                        className="relative w-full text-left flex items-center gap-4 px-5 py-2.5 hover:bg-muted/40 transition-colors"
+                        className="db-booking relative w-full text-left flex items-center gap-4 px-5 py-2.5 hover:bg-muted/40 transition-colors"
                         onClick={() => handleViewAppointment(appointment)}
                         aria-label={`View appointment: ${appointment.title}`}
                       >
@@ -238,9 +238,9 @@ export function UpcomingAppointmentsCard() {
                           />
                         )}
 
-                        <span className="w-11 font-mono leading-tight text-right flex-none">
+                        <span className="w-11 leading-tight text-right flex-none">
                           <span className="block text-xs text-foreground/80">{hm}</span>
-                          <span className="block text-[10px] text-muted-foreground/70">{ap}</span>
+                          <span className="block text-[10px] text-[var(--nl-muted)]">{ap}</span>
                         </span>
 
                         <span
@@ -254,17 +254,17 @@ export function UpcomingAppointmentsCard() {
                           </span>
                           <span className="flex items-center gap-2 mt-1 text-xs text-muted-foreground min-w-0">
                             <Badge
-                              className={`${badge} text-[10px] font-mono font-medium lowercase px-1.5 py-0 h-[18px] rounded-md border-0 gap-1`}
+                              className={`${badge} text-[10px] font-medium lowercase px-1.5 py-0 h-[18px] rounded-md border-0 gap-1`}
                             >
                               <span className="w-1 h-1 rounded-full bg-current" />
-                              {appointment.status.replace("_", " ")}
+                              {t(`dashboard.appointments.status_${statusKey}`, appointment.status.replace("_", " "))}
                             </Badge>
                             <span className="truncate">{customerName}</span>
                           </span>
                         </span>
 
                         {duration && (
-                          <span className="text-[11px] font-mono text-muted-foreground/70 flex-none">
+                          <span className="text-[11px] text-[var(--nl-muted)] flex-none">
                             {duration}
                           </span>
                         )}
@@ -277,12 +277,12 @@ export function UpcomingAppointmentsCard() {
           </div>
         )}
 
-        <div className="flex items-center justify-end px-5 py-3 mt-auto border-t border-border/40">
+        <div className="flex justify-center px-4 pb-5 mt-auto">
           <Tooltip>
             <TooltipTrigger asChild>
               <button
                 type="button"
-                className="w-7 h-7 rounded-lg flex items-center justify-center text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 transition-colors"
+                className="db-link"
                 onClick={() => setCreateOpen(true)}
                 data-testid="button-schedule-appointment"
                 aria-label={t("dashboard.appointments.scheduleNewTooltip", {
@@ -290,6 +290,7 @@ export function UpcomingAppointmentsCard() {
                 })}
               >
                 <CalendarPlus className="h-4 w-4" />
+                {t("dashboard.appointments.scheduleNew")}
               </button>
             </TooltipTrigger>
             <TooltipContent side="top" align="center">

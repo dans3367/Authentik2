@@ -1,546 +1,480 @@
-import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Switch } from "@/components/ui/switch";
-import { 
-  Send,
-  Save,
-  X,
+import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  ArrowUpRight,
   Bold,
-  Italic,
-  Underline,
-  Link,
+  CalendarClock,
+  Clock,
+  Code,
+  Eye,
+  FileText,
+  FlaskConical,
   Image,
+  Italic,
+  LetterText,
+  Link,
   List,
   ListOrdered,
-  AlignLeft,
-  AlignCenter,
-  AlignRight,
-  Undo,
-  Redo,
-  Eye,
-  Code,
+  Mail,
   Paperclip,
-  Clock,
-  Users,
-  FileText,
-  Sparkles,
-  Settings,
-  ChevronDown,
+  PenLine,
   Plus,
-  Trash2
+  Redo,
+  Save,
+  Send,
+  Sparkles,
+  Underline,
+  Undo,
+  UserRound,
+  Users,
+  X,
 } from "lucide-react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-
-interface EmailDraft {
-  to: string[];
-  subject: string;
-  content: string;
-  fromName: string;
-  fromEmail: string;
-  replyTo: string;
-  template?: string;
-  list?: string;
-  tags: string[];
-  scheduleDate?: string;
-  scheduleTime?: string;
-}
+import { ShopSelector } from "@/components/ShopSelector";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useToast } from "@/hooks/use-toast";
+import "./email-compose.css";
 
 const mockLists = [
-  { id: "all", name: "All Contacts", count: 2847 },
-  { id: "premium", name: "Premium Customers", count: 342 },
-  { id: "leads", name: "Leads", count: 1205 },
-  { id: "trial", name: "Trial Users", count: 89 },
+  { id: "all", count: 2847 },
+  { id: "premium", count: 342 },
+  { id: "leads", count: 1205 },
+  { id: "trial", count: 89 },
+];
+const mockTemplates = ["blank", "newsletter", "promotional", "welcome"];
+
+const toolGroups = [
+  [Bold, Italic, Underline],
+  [AlignLeft, AlignCenter, AlignRight],
+  [List, ListOrdered],
+  [Link, Image, Code],
+  [Undo, Redo],
 ];
 
-const mockTemplates = [
-  { id: "blank", name: "Blank Template" },
-  { id: "newsletter", name: "Newsletter Template" },
-  { id: "promotional", name: "Promotional Template" },
-  { id: "welcome", name: "Welcome Email Template" },
-];
+function PencilArt() {
+  return (
+    <svg aria-hidden viewBox="0 0 98 64" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <path
+        d="M3 47c10 9 26 3 23-4s-17 6 4 11q8 2 16-2"
+        stroke="currentColor"
+        strokeWidth="2.3"
+        strokeDasharray="4 5"
+      />
+      <g stroke="#14151c" strokeWidth="2.5" transform="rotate(42 65 31)">
+        <rect x="55" y="1" width="20" height="16" rx="6" fill="#ffa5bd" />
+        <path d="M55 15h20v32L65 62 55 47Z" fill="#ffe3c6" />
+        <path d="M55 15h20v32l-5-3-5 3-5-3-5 3Z" fill="#ffdb58" />
+        <path d="M61 56h8l-4 6Z" fill="#14151c" />
+        <path d="M60 44V18m10 26V18" strokeWidth="1.7" />
+        <path d="M54 11h22v7H54Z" fill="#caafff" />
+      </g>
+      <path d="M40 8v13m-6-7h12m37 23v9m-4-5h8" stroke="currentColor" strokeWidth="2.6" />
+    </svg>
+  );
+}
+
+function ChipInput({
+  id,
+  values,
+  onChange,
+}: {
+  id: "recipients" | "tags";
+  values: string[];
+  onChange: (values: string[]) => void;
+}) {
+  const { t } = useTranslation(undefined, { keyPrefix: "emailCompose" });
+  const [input, setInput] = useState("");
+  const email = id === "recipients";
+  const label = t(email ? "addRecipient" : "addTag");
+  const value = input.trim();
+  const canAdd = value && (!email || value.includes("@")) && !values.includes(value);
+
+  function add() {
+    if (!canAdd) return;
+    onChange([...values, value]);
+    setInput("");
+  }
+
+  return (
+    <>
+      <div className="ec-add">
+        <input
+          id={id}
+          inputMode={email ? "email" : "text"}
+          aria-label={label}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder={t(email ? "recipientPrompt" : "tagPrompt")}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.nativeEvent.isComposing) add();
+          }}
+        />
+        <button type="button" className="nl-round" onClick={add} disabled={!canAdd} aria-label={label}>
+          <Plus size={19} />
+        </button>
+      </div>
+      {values.length > 0 && (
+        <div className="ec-chips">
+          {values.map((item) => (
+            <button
+              type="button"
+              key={item}
+              onClick={() => onChange(values.filter((v) => v !== item))}
+              aria-label={t("remove", { item })}
+            >
+              {item} <X size={14} />
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
 
 export default function EmailCompose() {
-  const [draft, setDraft] = useState<EmailDraft>({
-    to: [],
+  const { t, i18n } = useTranslation(undefined, { keyPrefix: "emailCompose" });
+  const { toast } = useToast();
+  const subject = useRef<HTMLInputElement>(null);
+  const [activeTab, setActiveTab] = useState("write");
+  const [isScheduled, setIsScheduled] = useState(false);
+  const [testEmail, setTestEmail] = useState("");
+  const [draft, setDraft] = useState({
+    to: [] as string[],
+    list: "",
     subject: "",
+    template: "",
     content: "",
+    tags: [] as string[],
     fromName: "Your Company",
     fromEmail: "noreply@company.com",
     replyTo: "support@company.com",
-    tags: [],
+    scheduleDate: "",
+    scheduleTime: "",
   });
 
-  const [recipientInput, setRecipientInput] = useState("");
-  const [tagInput, setTagInput] = useState("");
-  const [isScheduled, setIsScheduled] = useState(false);
-  const [activeTab, setActiveTab] = useState("write");
+  const audience = mockLists.find((list) => list.id === draft.list);
+  const number = new Intl.NumberFormat(i18n.language);
+  const schedule =
+    isScheduled && draft.scheduleDate && draft.scheduleTime
+      ? new Date(`${draft.scheduleDate}T${draft.scheduleTime}`).toLocaleString(i18n.language, {
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+        })
+      : t(isScheduled ? "later" : "now");
+  const summary = [
+    {
+      label: t("recipients"),
+      icon: Users,
+      value: number.format((audience?.count ?? 0) + draft.to.length),
+      target: "recipients",
+    },
+    {
+      label: t("subjectLength"),
+      icon: LetterText,
+      value: number.format(draft.subject.length),
+      target: "subject",
+    },
+    {
+      label: t("words"),
+      icon: FileText,
+      value: number.format(draft.content.match(/\S+/g)?.length ?? 0),
+      target: "content",
+    },
+    { label: t("delivery"), icon: Clock, value: schedule, target: "schedule-toggle" },
+  ];
 
-  const addRecipient = () => {
-    if (recipientInput && recipientInput.includes("@")) {
-      setDraft({ ...draft, to: [...draft.to, recipientInput] });
-      setRecipientInput("");
-    }
-  };
-
-  const removeRecipient = (index: number) => {
-    setDraft({
-      ...draft,
-      to: draft.to.filter((_, i) => i !== index),
+  function focusField(id: string) {
+    if (id !== "schedule-toggle") setActiveTab("write");
+    requestAnimationFrame(() => {
+      const field = document.getElementById(id);
+      field?.focus({ preventScroll: true });
+      field?.scrollIntoView({ block: "center" });
     });
-  };
+  }
 
-  const addTag = () => {
-    if (tagInput && !draft.tags.includes(tagInput)) {
-      setDraft({ ...draft, tags: [...draft.tags, tagInput] });
-      setTagInput("");
-    }
-  };
-
-  const removeTag = (tag: string) => {
-    setDraft({
-      ...draft,
-      tags: draft.tags.filter((t) => t !== tag),
-    });
-  };
-
-  const EditorToolbar = () => (
-    <div className="flex items-center gap-1 p-2 border-b flex-wrap">
-      <div className="flex items-center gap-1">
-        <Button variant="ghost" size="icon" className="h-8 w-8">
-          <Bold className="h-4 w-4" />
-        </Button>
-        <Button variant="ghost" size="icon" className="h-8 w-8">
-          <Italic className="h-4 w-4" />
-        </Button>
-        <Button variant="ghost" size="icon" className="h-8 w-8">
-          <Underline className="h-4 w-4" />
-        </Button>
-      </div>
-      
-      <div className="w-px h-6 bg-gray-300 mx-1" />
-      
-      <div className="flex items-center gap-1">
-        <Button variant="ghost" size="icon" className="h-8 w-8">
-          <AlignLeft className="h-4 w-4" />
-        </Button>
-        <Button variant="ghost" size="icon" className="h-8 w-8">
-          <AlignCenter className="h-4 w-4" />
-        </Button>
-        <Button variant="ghost" size="icon" className="h-8 w-8">
-          <AlignRight className="h-4 w-4" />
-        </Button>
-      </div>
-      
-      <div className="w-px h-6 bg-gray-300 mx-1" />
-      
-      <div className="flex items-center gap-1">
-        <Button variant="ghost" size="icon" className="h-8 w-8">
-          <List className="h-4 w-4" />
-        </Button>
-        <Button variant="ghost" size="icon" className="h-8 w-8">
-          <ListOrdered className="h-4 w-4" />
-        </Button>
-      </div>
-      
-      <div className="w-px h-6 bg-gray-300 mx-1" />
-      
-      <div className="flex items-center gap-1">
-        <Button variant="ghost" size="icon" className="h-8 w-8">
-          <Link className="h-4 w-4" />
-        </Button>
-        <Button variant="ghost" size="icon" className="h-8 w-8">
-          <Image className="h-4 w-4" />
-        </Button>
-        <Button variant="ghost" size="icon" className="h-8 w-8">
-          <Code className="h-4 w-4" />
-        </Button>
-      </div>
-      
-      <div className="w-px h-6 bg-gray-300 mx-1" />
-      
-      <div className="flex items-center gap-1">
-        <Button variant="ghost" size="icon" className="h-8 w-8">
-          <Undo className="h-4 w-4" />
-        </Button>
-        <Button variant="ghost" size="icon" className="h-8 w-8">
-          <Redo className="h-4 w-4" />
-        </Button>
-      </div>
-      
-      <div className="flex-1" />
-      
-      <Button variant="ghost" size="sm">
-        <Sparkles className="h-4 w-4 mr-2" />
-        AI Write
-      </Button>
-    </div>
-  );
+  // These controls are placeholders in the existing composer. Never report a successful send or save.
+  function unavailable() {
+    toast({ title: t("unavailable"), description: t("localOnly") });
+  }
 
   return (
-    <div className="p-6">
-      {/* Page Header */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Compose Email</h1>
-            <p className="text-gray-600 dark:text-gray-400">
-              Create and send email campaigns to your contacts
-            </p>
+    <div className="nl-width nl-page ec-page">
+      <div className="ec-hero">
+        <div>
+          <div className="nl-subtitle">
+            {new Intl.DateTimeFormat(i18n.language, { dateStyle: "full" }).format(new Date())}
+            <ShopSelector />
           </div>
-          <div className="flex items-center gap-3">
-            <Button variant="outline">
-              <Save className="w-4 h-4 mr-2" />
-              Save Draft
-            </Button>
-            <Button className="bg-indigo-600 hover:bg-indigo-700">
-              <Send className="w-4 h-4 mr-2" />
-              Send Campaign
-            </Button>
-          </div>
+          <h1>
+            {t("title")}
+            <PencilArt />
+          </h1>
+        </div>
+        <div className="nl-actions">
+          <button className="nl-btn" onClick={unavailable}>
+            <Save size={18} />
+            {t("save")}
+          </button>
+          <button className="nl-btn nl-primary" onClick={unavailable}>
+            {isScheduled ? <CalendarClock size={18} /> : <Send size={18} />}
+            {t(isScheduled ? "scheduleCampaign" : "send")}
+          </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Main Editor */}
-        <div className="lg:col-span-2">
-          <Card>
-            <CardContent className="p-6">
-              <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="mb-6">
-                  <TabsTrigger value="write">Write</TabsTrigger>
-                  <TabsTrigger value="preview">Preview</TabsTrigger>
-                  <TabsTrigger value="test">Test</TabsTrigger>
-                </TabsList>
-                
-                <TabsContent value="write" className="space-y-6">
-                  {/* Recipients */}
-                  <div>
-                    <Label htmlFor="recipients">Recipients</Label>
-                    <div className="mt-2 space-y-3">
-                      <Select
-                        value={draft.list}
-                        onValueChange={(value) => setDraft({ ...draft, list: value })}
-                      >
-                        <SelectTrigger>
-                          <Users className="w-4 h-4 mr-2" />
-                          <SelectValue placeholder="Select a contact list" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {mockLists.map((list) => (
-                            <SelectItem key={list.id} value={list.id}>
-                              {list.name} ({list.count} contacts)
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      
-                      <div className="flex items-center gap-2">
-                        <Input
-                          placeholder="Add individual email addresses..."
-                          value={recipientInput}
-                          onChange={(e) => setRecipientInput(e.target.value)}
-                          onKeyPress={(e) => e.key === "Enter" && addRecipient()}
-                        />
-                        <Button onClick={addRecipient} size="sm">
-                          <Plus className="w-4 h-4" />
-                        </Button>
-                      </div>
-                      
-                      {draft.to.length > 0 && (
-                        <div className="flex flex-wrap gap-2">
-                          {draft.to.map((email, index) => (
-                            <Badge key={index} variant="secondary" className="flex items-center gap-1">
-                              {email}
-                              <X
-                                className="w-3 h-3 cursor-pointer"
-                                onClick={() => removeRecipient(index)}
-                              />
-                            </Badge>
-                          ))}
-                        </div>
-                      )}
+      <div className="nl-summary ec-summary" role="group" aria-label={t("summary")}>
+        {summary.map(({ label, icon: Icon, value, target }) => (
+          <section key={target}>
+            <button onClick={() => focusField(target)}>
+              <span className="ec-icon">
+                <Icon size={21} />
+              </span>
+              <span className="ec-value">
+                {label}
+                <strong>{value}</strong>
+              </span>
+              <ArrowUpRight size={18} />
+            </button>
+          </section>
+        ))}
+      </div>
+
+      <div className="ec-layout">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="ec-card ec-editor">
+          <div className="ec-bar">
+            <TabsList aria-label={t("title")}>
+              <TabsTrigger value="write">
+                <PenLine />
+                {t("write")}
+              </TabsTrigger>
+              <TabsTrigger value="preview">
+                <Eye />
+                {t("preview")}
+              </TabsTrigger>
+              <TabsTrigger value="test">
+                <FlaskConical />
+                {t("test")}
+              </TabsTrigger>
+            </TabsList>
+            <span className="ec-status">{t("draft")}</span>
+          </div>
+
+          <TabsContent forceMount value="write" className="ec-fields">
+            <div>
+              <label htmlFor="recipients">{t("recipients")}</label>
+              <div className="ec-audience">
+                <Select value={draft.list} onValueChange={(list) => setDraft({ ...draft, list })}>
+                  <SelectTrigger aria-label={t("list")}>
+                    <Users size={18} />
+                    <SelectValue placeholder={t("list")} />
+                  </SelectTrigger>
+                  <SelectContent className="ec-options">
+                    {mockLists.map((list) => (
+                      <SelectItem key={list.id} value={list.id}>
+                        {t("lists." + list.id)} ({number.format(list.count)})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <ChipInput id="recipients" values={draft.to} onChange={(to) => setDraft({ ...draft, to })} />
+              </div>
+            </div>
+
+            <div>
+              <div className="ec-bar">
+                <label htmlFor="subject">{t("subject")}</label>
+                <button
+                  className="ec-token"
+                  onClick={() => {
+                    const input = subject.current;
+                    if (!input) return;
+                    input.setRangeText(
+                      "{first_name}",
+                      input.selectionStart ?? draft.subject.length,
+                      input.selectionEnd ?? draft.subject.length,
+                      "end",
+                    );
+                    setDraft({ ...draft, subject: input.value });
+                    input.focus();
+                  }}
+                >
+                  <Plus size={14} />
+                  {"{first_name}"}
+                </button>
+              </div>
+              <input
+                ref={subject}
+                id="subject"
+                placeholder={t("subjectPrompt")}
+                value={draft.subject}
+                onChange={(e) => setDraft({ ...draft, subject: e.target.value })}
+              />
+            </div>
+
+            <div>
+              <div className="ec-bar">
+                <label htmlFor="content">{t("message")}</label>
+                <Select value={draft.template} onValueChange={(template) => setDraft({ ...draft, template })}>
+                  <SelectTrigger className="ec-template" aria-label={t("template")}>
+                    <FileText size={16} />
+                    <SelectValue placeholder={t("template")} />
+                  </SelectTrigger>
+                  <SelectContent className="ec-options">
+                    {mockTemplates.map((id) => (
+                      <SelectItem key={id} value={id}>
+                        {t("templates." + id)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="ec-body">
+                <div className="ec-tools" role="group" aria-label={t("format")}>
+                  {toolGroups.map((group, i) => (
+                    <div key={i}>
+                      {group.map((Icon, j) => {
+                        const name = t(`tools.${i}.${j}`);
+                        return (
+                          <button key={name} onClick={unavailable} title={name} aria-label={name}>
+                            <Icon size={16} />
+                          </button>
+                        );
+                      })}
                     </div>
-                  </div>
-                  
-                  {/* Subject */}
-                  <div>
-                    <Label htmlFor="subject">Subject Line</Label>
-                    <Input
-                      id="subject"
-                      placeholder="Enter your email subject..."
-                      value={draft.subject}
-                      onChange={(e) => setDraft({ ...draft, subject: e.target.value })}
-                      className="mt-2"
-                    />
-                    <p className="text-sm text-gray-500 mt-1">
-                      Tip: Use personalization tags like {"{"}first_name{"}"} to customize
-                    </p>
-                  </div>
-                  
-                  {/* Template Selection */}
-                  <div>
-                    <Label>Email Template</Label>
-                    <Select
-                      value={draft.template}
-                      onValueChange={(value) => setDraft({ ...draft, template: value })}
-                    >
-                      <SelectTrigger className="mt-2">
-                        <FileText className="w-4 h-4 mr-2" />
-                        <SelectValue placeholder="Choose a template (optional)" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {mockTemplates.map((template) => (
-                          <SelectItem key={template.id} value={template.id}>
-                            {template.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  
-                  {/* Email Content */}
-                  <div>
-                    <Label>Email Content</Label>
-                    <div className="mt-2 border rounded-lg overflow-hidden">
-                      <EditorToolbar />
-                      <Textarea
-                        placeholder="Write your email content here..."
-                        value={draft.content}
-                        onChange={(e) => setDraft({ ...draft, content: e.target.value })}
-                        className="min-h-[400px] border-0 focus:ring-0"
-                      />
-                    </div>
-                  </div>
-                  
-                  {/* Tags */}
-                  <div>
-                    <Label>Tags</Label>
-                    <div className="mt-2 space-y-3">
-                      <div className="flex items-center gap-2">
-                        <Input
-                          placeholder="Add tags..."
-                          value={tagInput}
-                          onChange={(e) => setTagInput(e.target.value)}
-                          onKeyPress={(e) => e.key === "Enter" && addTag()}
-                        />
-                        <Button onClick={addTag} size="sm">
-                          <Plus className="w-4 h-4" />
-                        </Button>
-                      </div>
-                      
-                      {draft.tags.length > 0 && (
-                        <div className="flex flex-wrap gap-2">
-                          {draft.tags.map((tag) => (
-                            <Badge key={tag} variant="outline" className="flex items-center gap-1">
-                              {tag}
-                              <X
-                                className="w-3 h-3 cursor-pointer"
-                                onClick={() => removeTag(tag)}
-                              />
-                            </Badge>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </TabsContent>
-                
-                <TabsContent value="preview" className="min-h-[600px]">
-                  <div className="border rounded-lg p-6 bg-gray-50 dark:bg-gray-900">
-                    <div className="max-w-2xl mx-auto bg-white dark:bg-gray-800 rounded-lg shadow-sm p-8">
-                      <div className="mb-6 pb-6 border-b">
-                        <h2 className="text-2xl font-bold mb-2">{draft.subject || "Email Subject"}</h2>
-                        <p className="text-sm text-gray-500">
-                          From: {draft.fromName} &lt;{draft.fromEmail}&gt;
-                        </p>
-                      </div>
-                      <div className="prose dark:prose-invert max-w-none">
-                        {draft.content || "Your email content will appear here..."}
-                      </div>
-                      <div className="mt-8 pt-6 border-t text-sm text-gray-500">
-                        <p>You received this email because you're subscribed to our newsletter.</p>
-                        <p className="mt-2">
-                          <a href="#" className="text-blue-600 hover:underline">Unsubscribe</a> | 
-                          <a href="#" className="text-blue-600 hover:underline ml-2">Update preferences</a>
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </TabsContent>
-                
-                <TabsContent value="test" className="space-y-6">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Send Test Email</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      <p className="text-sm text-gray-600">
-                        Send a test email to verify formatting and content before sending to your list.
-                      </p>
-                      <Input placeholder="Enter test email address" />
-                      <Button>
-                        <Send className="w-4 h-4 mr-2" />
-                        Send Test
-                      </Button>
-                    </CardContent>
-                  </Card>
-                </TabsContent>
-              </Tabs>
-            </CardContent>
-          </Card>
-        </div>
-        
-        {/* Sidebar */}
-        <div className="space-y-6">
-          {/* Campaign Settings */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Campaign Settings</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <Label htmlFor="from-name">From Name</Label>
-                <Input
-                  id="from-name"
-                  value={draft.fromName}
-                  onChange={(e) => setDraft({ ...draft, fromName: e.target.value })}
-                  className="mt-2"
+                  ))}
+                  <button className="ec-ai" onClick={unavailable}>
+                    <Sparkles size={16} />
+                    {t("ai")}
+                  </button>
+                </div>
+                <textarea
+                  id="content"
+                  placeholder={t("messagePrompt")}
+                  value={draft.content}
+                  onChange={(e) => setDraft({ ...draft, content: e.target.value })}
                 />
               </div>
-              
-              <div>
-                <Label htmlFor="from-email">From Email</Label>
-                <Input
-                  id="from-email"
-                  type="email"
-                  value={draft.fromEmail}
-                  onChange={(e) => setDraft({ ...draft, fromEmail: e.target.value })}
-                  className="mt-2"
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="reply-to">Reply-To Email</Label>
-                <Input
-                  id="reply-to"
-                  type="email"
-                  value={draft.replyTo}
-                  onChange={(e) => setDraft({ ...draft, replyTo: e.target.value })}
-                  className="mt-2"
-                />
-              </div>
-            </CardContent>
-          </Card>
-          
-          {/* Schedule */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Schedule</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="schedule-toggle">Schedule for later</Label>
-                <Switch
-                  id="schedule-toggle"
-                  checked={isScheduled}
-                  onCheckedChange={setIsScheduled}
-                />
-              </div>
-              
-              {isScheduled && (
-                <>
-                  <div>
-                    <Label htmlFor="schedule-date">Date</Label>
-                    <Input
-                      id="schedule-date"
-                      type="date"
-                      value={draft.scheduleDate}
-                      onChange={(e) => setDraft({ ...draft, scheduleDate: e.target.value })}
-                      className="mt-2"
-                    />
-                  </div>
-                  
-                  <div>
-                    <Label htmlFor="schedule-time">Time</Label>
-                    <Input
-                      id="schedule-time"
-                      type="time"
-                      value={draft.scheduleTime}
-                      onChange={(e) => setDraft({ ...draft, scheduleTime: e.target.value })}
-                      className="mt-2"
-                    />
-                  </div>
-                </>
-              )}
-            </CardContent>
-          </Card>
-          
-          {/* Attachments */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Attachments</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Button variant="outline" className="w-full">
-                <Paperclip className="w-4 h-4 mr-2" />
-                Add Attachment
-              </Button>
-              <p className="text-sm text-gray-500 mt-2">
-                Max file size: 10MB
+            </div>
+            <div>
+              <label htmlFor="tags">{t("tags")}</label>
+              <ChipInput id="tags" values={draft.tags} onChange={(tags) => setDraft({ ...draft, tags })} />
+            </div>
+          </TabsContent>
+
+          <TabsContent value="preview" className="ec-preview">
+            <article>
+              <h2>{draft.subject || t("subjectPrompt")}</h2>
+              <p>
+                {draft.fromName} &lt;{draft.fromEmail}&gt;
               </p>
-            </CardContent>
-          </Card>
-          
-          {/* Campaign Summary */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Campaign Summary</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-gray-600">Recipients</span>
-                <span className="font-medium">
-                  {draft.list ? mockLists.find(l => l.id === draft.list)?.count || 0 : 0} + {draft.to.length}
-                </span>
+              <div>{draft.content || t("previewPrompt")}</div>
+              <footer>
+                <p>{t("reason")}</p>
+                <span>{t("unsubscribe")}</span> · <span>{t("preferences")}</span>
+              </footer>
+            </article>
+          </TabsContent>
+
+          <TabsContent value="test" className="ec-test">
+            <span className="ec-icon">
+              <Mail size={24} />
+            </span>
+            <h2>{t("testTitle")}</h2>
+            <p>{t("testHelp")}</p>
+            <input
+              type="email"
+              aria-label={t("testPrompt")}
+              placeholder={t("testPrompt")}
+              value={testEmail}
+              onChange={(e) => setTestEmail(e.target.value)}
+            />
+            <button className="nl-btn nl-primary" onClick={unavailable}>
+              <Send size={17} />
+              {t("sendTest")}
+            </button>
+          </TabsContent>
+        </Tabs>
+
+        <aside>
+          <section className="ec-card ec-settings">
+            <h2>
+              <span className="ec-icon">
+                <UserRound size={20} />
+              </span>
+              {t("settings")}
+            </h2>
+            {(
+              [
+                ["fromName", "from-name"],
+                ["fromEmail", "from-email"],
+                ["replyTo", "reply-to"],
+              ] as const
+            ).map(([key, id]) => (
+              <div key={key}>
+                <label htmlFor={id}>{t(key)}</label>
+                <input
+                  id={id}
+                  type={key === "fromName" ? "text" : "email"}
+                  value={draft[key]}
+                  onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
+                />
               </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-gray-600">Subject Length</span>
-                <span className="font-medium">{draft.subject.length} chars</span>
+            ))}
+          </section>
+          <section className="ec-card ec-schedule">
+            <h2>
+              <span className="ec-icon">
+                <CalendarClock size={20} />
+              </span>
+              {t("schedule")}
+            </h2>
+            <div className="ec-bar">
+              <label htmlFor="schedule-toggle">{t("scheduleLater")}</label>
+              <Switch id="schedule-toggle" checked={isScheduled} onCheckedChange={setIsScheduled} />
+            </div>
+            {isScheduled && (
+              <div className="ec-dates">
+                <div>
+                  <label htmlFor="schedule-date">{t("date")}</label>
+                  <input
+                    id="schedule-date"
+                    type="date"
+                    value={draft.scheduleDate}
+                    onChange={(e) => setDraft({ ...draft, scheduleDate: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="schedule-time">{t("time")}</label>
+                  <input
+                    id="schedule-time"
+                    type="time"
+                    value={draft.scheduleTime}
+                    onChange={(e) => setDraft({ ...draft, scheduleTime: e.target.value })}
+                  />
+                </div>
               </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-gray-600">Status</span>
-                <Badge variant="outline">Draft</Badge>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+            )}
+          </section>
+          <section className="ec-card ec-attachments">
+            <h2>
+              <span className="ec-icon">
+                <Paperclip size={20} />
+              </span>
+              {t("attachments")}
+            </h2>
+            <button onClick={unavailable}>
+              <Plus size={19} />
+              {t("attach")}
+              <small>{t("fileLimit")}</small>
+            </button>
+          </section>
+        </aside>
       </div>
     </div>
   );

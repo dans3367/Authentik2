@@ -254,7 +254,7 @@ export function AddContactDialog({ open, onOpenChange }: AddContactDialogProps) 
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-2xl overflow-y-auto">
+      <SheetContent side="right" className="ct-sheet w-full sm:max-w-2xl overflow-y-auto">
         <SheetHeader className="mb-6">
           <SheetTitle className="flex items-center gap-2">
             <UserPlus className="w-5 h-5" />

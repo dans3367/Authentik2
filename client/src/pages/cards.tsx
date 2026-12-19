@@ -1,16 +1,19 @@
-"use client"
+"use client";
 
 import { useState, useEffect, lazy, Suspense } from "react";
 import { useLocation } from "wouter";
 import { useLanguage } from "@/hooks/useLanguage";
-import { useSetBreadcrumbs } from "@/contexts/PageTitleContext";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Gift, Snowflake, LayoutDashboard } from "lucide-react";
+import { ShopSelector } from "@/components/ShopSelector";
+import { Cake, Snowflake } from "lucide-react";
+import "./cards.css";
 
 // Lazy load the content components
-const BirthdayCardsContent = lazy(() => import("@/components/BirthdayCardsContent").then(mod => ({ default: mod.BirthdayCardsContent })));
-const ECardsContent = lazy(() => import("@/components/ECardsContent").then(mod => ({ default: mod.ECardsContent })));
+const BirthdayCardsContent = lazy(() =>
+  import("@/components/BirthdayCardsContent").then((mod) => ({ default: mod.BirthdayCardsContent })),
+);
+const ECardsContent = lazy(() =>
+  import("@/components/ECardsContent").then((mod) => ({ default: mod.ECardsContent })),
+);
 
 type CardType = "birthday" | "ecard";
 
@@ -21,20 +24,14 @@ const ContentLoader = () => (
 );
 
 export default function CardsPage() {
-  const [location, setLocation] = useLocation();
-  const { t } = useLanguage();
-
-  // Set breadcrumbs in header
-  useSetBreadcrumbs([
-    { label: "Dashboard", href: "/", icon: LayoutDashboard },
-    { label: "Cards", icon: Gift }
-  ]);
+  const [, setLocation] = useLocation();
+  const { t, currentLanguage } = useLanguage();
 
   // Initialize cardType based on URL parameter or default to "birthday"
   const [cardType, setCardType] = useState<CardType>(() => {
     const urlParams = new URLSearchParams(window.location.search);
-    const type = urlParams.get('type');
-    if (type && ['birthday', 'ecard'].includes(type)) {
+    const type = urlParams.get("type");
+    if (type && ["birthday", "ecard"].includes(type)) {
       return type as CardType;
     }
     return "birthday";
@@ -43,10 +40,10 @@ export default function CardsPage() {
   // Update URL when card type changes
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
-    const currentType = urlParams.get('type');
-    
+    const currentType = urlParams.get("type");
+
     if (currentType !== cardType) {
-      urlParams.set('type', cardType);
+      urlParams.set("type", cardType);
       setLocation(`/cards?${urlParams.toString()}`, { replace: true });
     }
   }, [cardType, setLocation]);
@@ -55,82 +52,61 @@ export default function CardsPage() {
   useEffect(() => {
     const handlePopState = () => {
       const urlParams = new URLSearchParams(window.location.search);
-      const type = urlParams.get('type');
-      if (type && ['birthday', 'ecard'].includes(type)) {
+      const type = urlParams.get("type");
+      if (type && ["birthday", "ecard"].includes(type)) {
         setCardType(type as CardType);
       } else {
         setCardType("birthday");
       }
     };
 
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
-  const handleCardTypeChange = (type: CardType) => {
-    setCardType(type);
-  };
-
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
-        {/* Page Header */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div className="space-y-1.5">
-              <p className="mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                Cards
-              </p>
-              <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground leading-none">
-                {t('navigation.cards') || 'e-Cards'}
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                Manage your birthday and e-cards
-              </p>
-            </div>
-
-            {/* Segmented Control */}
-            <div className="inline-flex rounded-[10px] border border-border bg-muted p-1 shadow-sm">
-              <Button
-                variant={cardType === "birthday" ? "default" : "ghost"}
-                onClick={() => handleCardTypeChange("birthday")}
-                className={`flex items-center gap-2 px-4 py-1.5 rounded-md font-medium h-auto ${
-                  cardType === "birthday"
-                    ? ""
-                    : "bg-transparent text-muted-foreground hover:text-foreground hover:bg-background"
-                }`}
-              >
-                <Gift className="h-4 w-4" />
-                <span>{t('cards.selector.birthday') || 'Birthday Cards'}</span>
-              </Button>
-              <Button
-                variant={cardType === "ecard" ? "default" : "ghost"}
-                onClick={() => handleCardTypeChange("ecard")}
-                className={`flex items-center gap-2 px-4 py-1.5 rounded-md font-medium h-auto ${
-                  cardType === "ecard"
-                    ? ""
-                    : "bg-transparent text-muted-foreground hover:text-foreground hover:bg-background"
-                }`}
-              >
-                <Snowflake className="h-4 w-4" />
-                <span>{t('cards.selector.ecard') || 'E-Cards'}</span>
-              </Button>
-            </div>
+    <div className="nl-width nl-page gc-page">
+      <div className="gc-hero">
+        <div>
+          <div className="nl-subtitle">
+            {new Intl.DateTimeFormat(currentLanguage, { dateStyle: "full" }).format(new Date())}
+            <ShopSelector />
           </div>
-
-          <div className="h-3"></div>
+          <h1>
+            {t("navigation.cards")}
+            <svg
+              aria-hidden
+              viewBox="0 0 94 68"
+              fill="none"
+              strokeWidth="2.6"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            >
+              <g stroke="#14151c" transform="rotate(-12 47 35)">
+                <path d="M47 22C16 13 40-12 47 22C58-9 78 15 47 22Z" fill="#ff9cb7" />
+                <rect x="24" y="26" width="46" height="34" rx="5" fill="#c7aeff" />
+                <rect x="20" y="20" width="54" height="12" rx="3" fill="#ebd7ff" />
+                <path d="M42 20h10v40H42z" fill="#ff9cb7" />
+                <path d="M75 45l3 6 6 2-6 3-3 6-2-6-6-3 6-2z" fill="#ffde63" />
+              </g>
+              <path d="M11 15v12m-6-6h12m61-11 5-5m-2 14 8-1M8 47l6-3" stroke="currentColor" />
+            </svg>
+          </h1>
         </div>
-
-        {/* Content Area - Render appropriate card content */}
-        <Suspense fallback={<ContentLoader />}>
-          {cardType === "birthday" ? (
-            <BirthdayCardsContent />
-          ) : (
-            <ECardsContent />
-          )}
-        </Suspense>
+        <div className="gc-types" role="group" aria-label={t("navigation.cards")}>
+          <button aria-pressed={cardType === "birthday"} onClick={() => setCardType("birthday")}>
+            <Cake size={18} />
+            {t("cards.selector.birthday")}
+          </button>
+          <button aria-pressed={cardType === "ecard"} onClick={() => setCardType("ecard")}>
+            <Snowflake size={18} />
+            {t("cards.selector.ecard")}
+          </button>
+        </div>
       </div>
+      <Suspense fallback={<ContentLoader />}>
+        {cardType === "birthday" ? <BirthdayCardsContent /> : <ECardsContent />}
+      </Suspense>
     </div>
   );
 }
-

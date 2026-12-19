@@ -1,52 +1,21 @@
 "use client"
-
 import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import {
-  Gift,
-  Users,
-  Settings,
-  Plus,
-  Trash2,
-  Edit,
-  CheckCircle,
-  XCircle,
-  Eye,
-  EyeOff,
-  BarChart3,
-  Search,
-  UserPlus,
-  CakeIcon,
-  MoreVertical,
-  Download,
-  Upload,
-  Palette,
-  Snowflake,
-  Save
-} from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu";
+import { Users, Settings, Plus, Trash2, Edit, CheckCircle, XCircle, Eye, CakeIcon, Palette } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { PromotionSelector } from "@/components/PromotionSelector";
-import { ThemeCard } from "@/components/ThemeCard";
+import { CardSettingsPanel } from "@/components/CardSettingsPanel";
+import { useAppSelector } from "@/store";
+import { ThemeCard, CardsOverview, CardArtwork } from "@/components/ThemeCard";
 
 const ECardDesignerDialog = lazy(() =>
   import("@/components/ECardDesignerDialog").then((mod) => ({ default: mod.ECardDesignerDialog }))
@@ -83,15 +52,6 @@ interface CustomThemeData {
   customImage: boolean;
   imagePosition: { x: number; y: number };
   imageScale: number;
-}
-
-interface Theme {
-  id: string;
-  legacyId?: string;
-  name: string;
-  image: string;
-  overlay: string;
-  decorations: React.ReactNode;
 }
 
 type CustomThemeStore = {
@@ -184,10 +144,10 @@ const safeJsonParse = <T,>(json: string | null | undefined, fallback: T): T => {
 };
 
 /**
- * Parse a birthday string (YYYY-MM-DD) as a local date to avoid timezone shifts
+ * Parse a date string (YYYY-MM-DD) as a local date to avoid timezone shifts
  */
-const parseBirthdayAsLocalDate = (birthday: string): Date => {
-  const [year, month, day] = birthday.split('-').map(Number);
+const parseLocalDate = (value: string): Date => {
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number);
   return new Date(year, month - 1, day);
 };
 
@@ -212,6 +172,7 @@ function useDebounce<T>(value: T, delay: number): T {
 }
 
 export function ECardsContent() {
+  const shopId = useAppSelector(state => state.shop.selectedShopId);
   const { toast } = useToast();
   const [location, setLocation] = useLocation();
   const { t, currentLanguage } = useLanguage();
@@ -223,13 +184,6 @@ export function ECardsContent() {
       legacyId: 'classic',
       name: t('ecards.themes.christmas.classic'),
       image: 'https://images.unsplash.com/photo-1478479474071-8a3014c1c15a?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
-      overlay: 'bg-black/30',
-      decorations: (
-        <>
-          <span className="absolute left-4 top-4 text-2xl opacity-90">🎄</span>
-          <span className="absolute right-4 bottom-4 text-xl opacity-80">🎁</span>
-        </>
-      )
     },
   ]), [t]);
 
@@ -238,13 +192,6 @@ export function ECardsContent() {
       id: 'shamrock-charm',
       name: t('ecards.themes.stPatricksDay.shamrockCharm'),
       image: 'https://images.unsplash.com/photo-1641803216396-7d82c43e71fb?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w4MDQ0MjZ8MHwxfHNlYXJjaHw1OHx8Y2xvdmVyfGVufDB8fHx8MTc2MDQ4MTY2MHww&ixlib=rb-4.1.0&q=80&w=1080',
-      overlay: 'bg-black/20',
-      decorations: (
-        <>
-          <span className="absolute left-3 top-3 text-2xl opacity-90">🍀</span>
-          <span className="absolute right-4 bottom-4 text-xl opacity-80">✨</span>
-        </>
-      )
     },
   ]), [t]);
 
@@ -253,13 +200,6 @@ export function ECardsContent() {
       id: 'floral-delight',
       name: t('ecards.themes.mothersDay.floralDelight'),
       image: 'https://images.unsplash.com/photo-1493090922049-99b5dc69f3f1?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.1.0',
-      overlay: 'bg-black/20',
-      decorations: (
-        <>
-          <span className="absolute left-3 top-3 text-2xl opacity-90">🌷</span>
-          <span className="absolute right-4 bottom-4 text-xl opacity-80">💗</span>
-        </>
-      )
     },
   ]), [t]);
 
@@ -268,13 +208,6 @@ export function ECardsContent() {
       id: 'classic-tools',
       name: t('ecards.themes.fathersDay.classicTools'),
       image: 'https://images.unsplash.com/photo-1468852779134-1e7d5f3a3b09?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.1.0',
-      overlay: 'bg-black/20',
-      decorations: (
-        <>
-          <span className="absolute left-3 top-3 text-2xl opacity-90">🛠️</span>
-          <span className="absolute right-4 bottom-4 text-xl opacity-80">🧰</span>
-        </>
-      )
     },
   ]), [t]);
 
@@ -283,13 +216,6 @@ export function ECardsContent() {
       id: 'stars-and-stripes',
       name: t('ecards.themes.independenceDay.starsAndStripes'),
       image: 'https://images.unsplash.com/photo-1531718748519-a5fbb6cf972d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w4MDQ0MjZ8MHwxfHNlYXJjaHwxMnx8aW5kZXBlbmRlbmNlJTIwZGF5fGVufDB8fHx8MTc2MDQ4MTI1N3ww&ixlib=rb-4.1.0&q=80&w=1080',
-      overlay: 'bg-black/30',
-      decorations: (
-        <>
-          <span className="absolute left-3 top-3 text-2xl opacity-90">⭐</span>
-          <span className="absolute right-4 bottom-4 text-xl opacity-80">🎇</span>
-        </>
-      )
     },
   ]), [t]);
 
@@ -298,13 +224,6 @@ export function ECardsContent() {
       id: 'pastel-eggs',
       name: t('ecards.themes.easter.pastelEggs'),
       image: 'https://images.unsplash.com/photo-1618418359809-0758e4cc4f3f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w4MDQ0MjZ8MHwxfHNlYXJjaHw1fHxlYXN0ZXJ8ZW58MHx8fHwxNzYwNDgwOTMxfDA&ixlib=rb-4.1.0&q=80&w=1080',
-      overlay: 'bg-black/20',
-      decorations: (
-        <>
-          <span className="absolute left-3 top-3 text-2xl opacity-90">🥚</span>
-          <span className="absolute right-4 bottom-4 text-xl opacity-80">🎨</span>
-        </>
-      )
     },
   ]), [t]);
 
@@ -313,13 +232,6 @@ export function ECardsContent() {
       id: 'midnight-sparkles',
       name: t('ecards.themes.newYear.midnightSparkles'),
       image: 'https://images.unsplash.com/photo-1482329833197-916d32bdae74?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w4MDQ0MjZ8MHwxfHNlYXJjaHw0fHxuZXclMjB5ZWFyfGVufDB8fHx8MTc2MDQ4MDg2MXww&ixlib=rb-4.1.0&q=80&w=1080',
-      overlay: 'bg-black/40',
-      decorations: (
-        <>
-          <span className="absolute left-3 top-3 text-2xl opacity-90">🎆</span>
-          <span className="absolute right-4 bottom-4 text-xl opacity-80">🎇</span>
-        </>
-      )
     },
   ]), [t]);
 
@@ -328,13 +240,6 @@ export function ECardsContent() {
       id: 'romantic-roses',
       name: t('ecards.themes.valentine.roses'),
       image: 'https://images.unsplash.com/photo-1581022295087-35e593704911?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w4MDQ0MjZ8MHwxfHNlYXJjaHwxfHx2YWxlbnRpbmVzJTIwZGF5fGVufDB8fHx8MTc2MDQ4MTY5NHww&ixlib=rb-4.1.0&q=80&w=1080',
-      overlay: 'bg-black/30',
-      decorations: (
-        <>
-          <span className="absolute left-3 top-3 text-2xl opacity-90">🌹</span>
-          <span className="absolute right-4 bottom-4 text-xl opacity-80">💌</span>
-        </>
-      )
     },
   ]), [t]);
 
@@ -614,7 +519,7 @@ export function ECardsContent() {
     isLoading: contactsLoading,
     refetch: refetchContacts
   } = useQuery({
-    queryKey: ['/api/email-contacts', debouncedSearch, statusFilter],
+    queryKey: ['/api/email-contacts', debouncedSearch, statusFilter, shopId],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (debouncedSearch) params.append('search', debouncedSearch);
@@ -623,11 +528,6 @@ export function ECardsContent() {
       const response = await apiRequest('GET', `/api/email-contacts?${params.toString()}`);
       return response.json();
     },
-    select: (data: any) => {
-      const contacts: Contact[] = data?.contacts ?? [];
-      const customersWithBirthdays: Contact[] = contacts.filter(c => c.birthday);
-      return { contacts, customersWithBirthdays };
-    },
     placeholderData: (prev) => prev,
     staleTime: 10 * 60 * 1000, // Cache for 10 minutes
     refetchOnWindowFocus: false,
@@ -635,7 +535,6 @@ export function ECardsContent() {
 
   // Extract contacts and derived birthdays from query select
   const contacts: Contact[] = contactsData?.contacts || [];
-  const customersWithBirthdays: Contact[] = contactsData?.customersWithBirthdays || [];
 
   // Fetch user's company for business name
   const { data: company } = useQuery({
@@ -1357,28 +1256,6 @@ export function ECardsContent() {
     }
   };
 
-  const upcomingBirthdays = customersWithBirthdays.filter(contact => {
-    if (!contact.birthday) return false;
-    // Parse date as local to avoid timezone shifts
-    const [year, month, day] = contact.birthday.split('-').map(Number);
-    const birthday = new Date(year, month - 1, day);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0); // Set to start of day for accurate comparison
-    const daysUntilBirthday = Math.ceil((birthday.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-    return daysUntilBirthday >= 0 && daysUntilBirthday <= 30;
-  }).slice(0, 5);
-
-  const getContactName = (contact: Contact) => {
-    if (contact.firstName && contact.lastName) {
-      return `${contact.firstName} ${contact.lastName}`;
-    } else if (contact.firstName) {
-      return contact.firstName;
-    } else if (contact.lastName) {
-      return contact.lastName;
-    }
-    return contact.email;
-  };
-
   const getStatusColor = (status: Contact['status']) => {
     switch (status) {
       case 'active': return 'bg-green-100 text-green-800';
@@ -1400,335 +1277,218 @@ export function ECardsContent() {
       <div className="min-h-screen">
         <div className="container mx-auto p-6">
           <div className="flex items-center justify-center py-12">
-            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-current"></div>
           </div>
         </div>
       </div>
     );
   }
 
+  const deleteCard = async (card: { id: string; name: string }) => {
+    if (confirm(`Delete "${card.name}"? This cannot be undone.`)) {
+      try {
+        const response = await fetch(`/api/custom-cards/${card.id}`, {
+          method: "DELETE",
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to delete card");
+        }
+
+        // Refetch custom cards to update the list
+        await refetchCustomCards();
+
+        toast({
+          title: "Card Deleted",
+          description: `"${card.name}" has been deleted.`,
+        });
+      } catch (error) {
+        console.error("Error deleting custom card:", error);
+        toast({
+          title: "Delete Failed",
+          description: "Failed to delete card. Please try again.",
+          variant: "destructive",
+        });
+      }
+    }
+  };
+
+  const presets = holidaySections.flatMap((section) =>
+    section.themes.map((theme) => ({
+      theme,
+      title: section.defaultTitle,
+      active: !disabledSet.has(section.id),
+    })),
+  );
+  const activeCount = presets.filter((p) => p.active).length + customCards.filter((c) => c.active).length;
+  const counts = { active: activeCount, inactive: presets.length + customCards.length - activeCount };
+  const visiblePresets = presets.filter((p) => p.active === (cardFilter === "active"));
+  const visibleCustom = customCards.filter((c) => c.active === (cardFilter === "active"));
+  const showCards = (filter: "active" | "inactive") => {
+    setActiveTab("themes");
+    setCardFilter(filter);
+  };
+
   return (
-    <div key={currentLanguage} className="min-h-screen overflow-x-hidden">
-      <div className="mx-auto max-w-7xl p-4 sm:p-6 space-y-6 sm:space-y-8">
-        {/* Navigation Tabs */}
-        <div className="flex space-x-1 bg-gray-100 dark:bg-gray-800 p-1 rounded-lg w-fit">
-          <Button
-            variant={activeTab === "themes" ? "default" : "ghost"}
-            size="sm"
-            onClick={() => setActiveTab("themes")}
-            className="flex items-center gap-2"
-          >
-            <Palette className="h-4 w-4" />
-            {t('ecards.tabs.themesButton') || 'General'}
-          </Button>
-          <Button
-            variant={activeTab === "settings" ? "default" : "ghost"}
-            size="sm"
-            onClick={() => setActiveTab("settings")}
-            className="flex items-center gap-2"
-          >
-            <Settings className="h-4 w-4" />
-            {t('ecards.tabs.settings')}
-          </Button>
+    <div key={currentLanguage} className="gc-content">
+      <CardsOverview
+        items={[
+          {
+            label: t("cards.ui.activeCards"),
+            value: customCardsLoading ? "—" : counts.active,
+            icon: CheckCircle,
+            onClick: () => showCards("active"),
+          },
+          {
+            label: t("cards.ui.automation"),
+            value: t(eCardSettings?.enabled ? "cards.ui.on" : "cards.ui.off"),
+            icon: Settings,
+            onClick: () => setActiveTab("settings"),
+          },
+          {
+            label: t("ecards.cards.custom"),
+            value: customCardsLoading ? "—" : customCards.length,
+            icon: Palette,
+            onClick: () => {
+              showCards(customCards.some((c) => c.active) || !customCards.length ? "active" : "inactive");
+              requestAnimationFrame(() =>
+                document.getElementById("gc-custom")?.scrollIntoView({ block: "nearest" }),
+              );
+            },
+          },
+          {
+            label: t("cards.ui.inactiveCards"),
+            value: customCardsLoading ? "—" : counts.inactive,
+            icon: XCircle,
+            onClick: () => showCards("inactive"),
+          },
+        ]}
+      />
+      <div className="gc-toolbar">
+        <div className="gc-tabs">
+          <button aria-pressed={activeTab === "themes"} onClick={() => setActiveTab("themes")}>
+            <Palette size={17} />
+            {t("cards.ui.templates")}
+          </button>
+          <button aria-pressed={activeTab === "settings"} onClick={() => setActiveTab("settings")}>
+            <Settings size={17} />
+            {t("ecards.tabs.settings")}
+          </button>
         </div>
-
-        {/* Themes Tab */}
         {activeTab === "themes" && (
-          <Card className="w-11/12">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Palette className="h-5 w-5" />
-                {t('ecards.tabs.themes')}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {/* Card Filter Tabs */}
-              <div className="flex space-x-1 bg-gray-100 dark:bg-gray-800 p-1 rounded-lg w-fit mb-6">
-                <Button
-                  variant={cardFilter === "active" ? "default" : "ghost"}
-                  size="sm"
-                  onClick={() => setCardFilter("active")}
-                  className="flex items-center gap-2"
-                >
-                  <CheckCircle className="h-4 w-4" />
-                  {t('ecards.cards.active')}
-                  <Badge variant="secondary" className="ml-1">
-                    {5 - disabledHolidays.length + customCards.filter(c => c.active !== false).length}
-                  </Badge>
-                </Button>
-                <Button
-                  variant={cardFilter === "inactive" ? "default" : "ghost"}
-                  size="sm"
-                  onClick={() => setCardFilter("inactive")}
-                  className="flex items-center gap-2"
-                >
-                  <XCircle className="h-4 w-4" />
-                  {t('ecards.cards.inactive')}
-                  <Badge variant="secondary" className="ml-1">
-                    {disabledHolidays.length + customCards.filter(c => c.active === false).length}
-                  </Badge>
-                </Button>
-              </div>
-
-              <div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mt-6">
-                  {holidaySections.flatMap((section) => {
-                    const isDisabled = disabledSet.has(section.id);
-                    const shouldShow = (cardFilter === 'active' && !isDisabled) || (cardFilter === 'inactive' && isDisabled);
-                    if (!shouldShow) return [];
-
-                    return section.themes.map((theme) => (
-                      <ThemeCard
-                        key={theme.id}
-                        theme={theme}
-                        themePreviewData={themePreviewData}
-                        parsedCustomThemeData={parsedCustomThemeData}
-                        defaultTitle={section.defaultTitle}
-                        previewLabel={t('ecards.previewLabel')}
-                        onCardClick={handleOpenDesigner}
-                        disabled={updateSettingsMutation.isPending}
-                      />
-                    ));
-                  })}
-                </div>
-
-                {/* Custom Cards Section */}
-                {cardFilter === "active" && (
-                  <div className="mt-8">
-                    <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
-                      <Label className="text-lg font-semibold">{t('ecards.cards.custom')}</Label>
-                      <Button
-                        onClick={() => {
-                          const newCardId = `custom-${Date.now()}`;
-                          setDesignerThemeId(newCardId);
-                          setDesignerOpen(true);
-                        }}
-                        size="sm"
-                        className="flex items-center gap-2 shrink-0"
-                      >
-                        <Plus className="h-4 w-4" />
-                        {t('ecards.cards.createCustom')}
-                      </Button>
-                    </div>
-
-                    {customCards.filter(c => c.active !== false).length === 0 ? (
-                      <div className="text-center py-12 border-2 border-dashed border-gray-300 rounded-xl bg-gray-50 dark:border-gray-600 dark:bg-gray-800">
-                        <Palette className="h-12 w-12 text-gray-400 mx-auto mb-3" />
-                        <p className="text-gray-600 font-medium mb-1 dark:text-gray-300">{t('ecards.cards.noCustomCards')}</p>
-                        <p className="text-sm text-gray-500 mb-4 dark:text-gray-400">{t('ecards.cards.noCustomCardsDescription')}</p>
-                        <Button
-                          onClick={() => {
-                            const newCardId = `custom-${Date.now()}`;
-                            setDesignerThemeId(newCardId);
-                            setDesignerOpen(true);
-                          }}
-                          size="sm"
-                        >
-                          <Plus className="h-4 w-4 mr-2" />
-                          {t('ecards.cards.createFirstCard')}
-                        </Button>
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                        {customCards.filter(c => c.active !== false).map((card) => {
-                          console.log('🖼️ Rendering custom card:', { id: card.id, name: card.name, imageUrl: card.data.imageUrl, hasImageUrl: !!card.data.imageUrl });
-                          const isSelected = eCardSettings?.emailTemplate === card.id;
-                          return (
-                            <div
-                              key={card.id}
-                              className="relative rounded-xl border border-gray-200 hover:border-gray-300 p-3 transition-colors dark:border-gray-700 dark:hover:border-gray-600"
-                            >
-                              <div className="relative h-40 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-800">
-                                {card.data.imageUrl ? (
-                                  <>
-                                    <img
-                                      src={card.data.imageUrl}
-                                      alt={card.name}
-                                      className="absolute inset-0 h-full w-full object-cover z-0"
-                                      onError={(e) => {
-                                        console.error('🖼️ Image failed to load:', card.data.imageUrl, e);
-                                        // Hide the failed image
-                                        (e.target as HTMLImageElement).style.display = 'none';
-                                      }}
-                                      onLoad={() => {
-                                        console.log('🖼️ Image loaded successfully:', card.data.imageUrl);
-                                      }}
-                                    />
-                                    <div className="absolute inset-0 bg-black/20 z-10" />
-                                    <div className="absolute inset-0 flex items-center justify-center z-20">
-                                      <div className="text-center px-2">
-                                        <div className="font-bold text-white drop-shadow-lg text-shadow line-clamp-2">
-                                          {card.data.title || card.name}
-                                        </div>
-                                      </div>
-                                    </div>
-                                  </>
-                                ) : (
-                                  <div className="absolute inset-0 flex items-center justify-center">
-                                    <Palette className="h-12 w-12 text-gray-400" />
-                                  </div>
-                                )}
-                              </div>
-                              <div className="mt-2 space-y-1">
-                                <div>
-                                  <span className="text-sm font-medium text-gray-900 truncate dark:text-gray-100">{card.name}</span>
-                                </div>
-                                {card.occasionType && (
-                                  <div className="text-xs text-gray-600 font-medium dark:text-gray-400">
-                                    🎉 {card.occasionType}
-                                  </div>
-                                )}
-                                <div className="text-xs text-gray-500 dark:text-gray-400">
-                                  📅 {t('ecards.cards.sendsOn')} {new Date(card.sendDate).toLocaleDateString()}
-                                </div>
-                              </div>
-                              <div className="mt-2 space-y-2">
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    className="flex-1 min-w-0"
-                                    onClick={() => {
-                                      setDesignerThemeId(card.id);
-                                      setDesignerOpen(true);
-                                    }}
-                                  >
-                                    <Edit className="h-3 w-3 mr-1 shrink-0" />
-                                    <span className="truncate">{t('common.edit')}</span>
-                                  </Button>
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    className="shrink-0"
-                                    onClick={async () => {
-                                      if (confirm(`Delete "${card.name}"? This cannot be undone.`)) {
-                                        try {
-                                          const response = await fetch(`/api/custom-cards/${card.id}`, {
-                                            method: 'DELETE',
-                                          });
-
-                                          if (!response.ok) {
-                                            throw new Error('Failed to delete card');
-                                          }
-
-                                          // Refetch custom cards to update the list
-                                          await refetchCustomCards();
-
-                                          toast({
-                                            title: "Card Deleted",
-                                            description: `"${card.name}" has been deleted.`,
-                                          });
-                                        } catch (error) {
-                                          console.error('Error deleting custom card:', error);
-                                          toast({
-                                            title: "Delete Failed",
-                                            description: "Failed to delete card. Please try again.",
-                                            variant: "destructive",
-                                          });
-                                        }
-                                      }
-                                    }}
-                                  >
-                                    <Trash2 className="h-3 w-3" />
-                                  </Button>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Inactive custom cards section */}
-                {cardFilter === "inactive" && (
-                  <div className="mt-8">
-                    <Label className="text-lg font-semibold">{t('ecards.cards.inactiveCustom')}</Label>
-                    {customCards.filter(card => card.active === false).length === 0 ? (
-                      <div className="text-center py-12 border-2 border-dashed border-gray-300 rounded-xl bg-gray-50 mt-4 dark:border-gray-600 dark:bg-gray-800">
-                        <CheckCircle className="h-12 w-12 text-gray-400 mx-auto mb-3" />
-                        <p className="text-gray-600 font-medium mb-1 dark:text-gray-300">{t('ecards.cards.noInactiveCards')}</p>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">{t('ecards.cards.noInactiveCardsDescription')}</p>
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mt-4">
-                        {customCards.filter(card => card.active === false).map((card) => (
-                          <div
-                            key={card.id}
-                            className="relative rounded-xl border p-3 border-gray-200 hover:border-gray-300 opacity-60 dark:border-gray-700 dark:hover:border-gray-600"
-                          >
-                            <div className="relative h-40 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-800">
-                              {card.data.imageUrl ? (
-                                <>
-                                  <img
-                                    src={card.data.imageUrl}
-                                    alt={card.name}
-                                    className="absolute inset-0 h-full w-full object-cover z-0"
-                                    onError={(e) => {
-                                      console.error('🖼️ Inactive card image failed to load:', card.data.imageUrl, e);
-                                      // Hide the failed image
-                                      (e.target as HTMLImageElement).style.display = 'none';
-                                    }}
-                                    onLoad={() => {
-                                      console.log('🖼️ Inactive card image loaded successfully:', card.data.imageUrl);
-                                    }}
-                                  />
-                                  <div className="absolute inset-0 bg-black/20 z-10" />
-                                  <div className="absolute inset-0 flex items-center justify-center z-20">
-                                    <div className="text-center px-2">
-                                      <div className="font-bold text-white drop-shadow-lg text-shadow line-clamp-2">
-                                        {card.data.title || card.name}
-                                      </div>
-                                    </div>
-                                  </div>
-                                </>
-                              ) : (
-                                <div className="absolute inset-0 flex items-center justify-center">
-                                  <Palette className="h-12 w-12 text-gray-400" />
-                                </div>
-                              )}
-                            </div>
-                            <div className="mt-2 space-y-1">
-                              <div className="flex items-center justify-between">
-                                <span className="text-sm font-medium text-gray-900 truncate dark:text-gray-100">{card.name}</span>
-                                <span className="text-xs font-semibold text-gray-500">Inactive</span>
-                              </div>
-                              {card.occasionType && (
-                                <div className="text-xs text-gray-600 font-medium">
-                                  🎉 {card.occasionType}
-                                </div>
-                              )}
-                              <div className="text-xs text-gray-500">
-                                📅 {t('ecards.cards.sendsOn')} {new Date(card.sendDate).toLocaleDateString()}
-                              </div>
-                            </div>
-                            <div className="mt-2">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="w-full"
-                                onClick={() => {
-                                  setDesignerThemeId(card.id);
-                                  setDesignerOpen(true);
-                                }}
-                              >
-                                <Edit className="h-3 w-3 mr-1" />
-                                {t('common.edit')}
-                              </Button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Empty state for inactive holiday cards */}
-              </div>
-            </CardContent>
-          </Card>
+          <button className="nl-btn nl-primary" onClick={() => handleOpenDesigner(`custom-${Date.now()}`)}>
+            <Plus size={18} />
+            {t("ecards.cards.createCustom")}
+          </button>
         )}
+      </div>
+
+      {activeTab === "themes" && (
+        <>
+          <section>
+            <div className="gc-heading">
+              <h2>{t("cards.ui.holidayGallery")}</h2>
+              <div className="gc-tabs gc-filters">
+                {(["active", "inactive"] as const).map((filter) => (
+                  <button
+                    key={filter}
+                    aria-pressed={cardFilter === filter}
+                    onClick={() => setCardFilter(filter)}
+                  >
+                    {t("ecards.cards." + filter)} <span>{customCardsLoading ? "—" : counts[filter]}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            {visiblePresets.length ? (
+              <div className="gc-gallery gc-holidays">
+                {visiblePresets.map(({ theme, title }) => {
+                  const preview = themePreviewData[theme.id];
+                  const saved = parsedCustomThemeData.themes[theme.id];
+                  return (
+                    <ThemeCard
+                      key={theme.id}
+                      design={theme.id}
+                      name={theme.name}
+                      title={preview?.title || saved?.title || title}
+                      image={preview?.imageUrl || saved?.imageUrl || theme.image}
+                      onClick={() => handleOpenDesigner(theme.id)}
+                      disabled={updateSettingsMutation.isPending}
+                    />
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="gc-empty">{t("cards.ui.none")}</p>
+            )}
+          </section>
+          <section id="gc-custom">
+            <div className="gc-heading">
+              <h2>{t(cardFilter === "active" ? "ecards.cards.custom" : "ecards.cards.inactiveCustom")}</h2>
+            </div>
+            {customCardsLoading ? (
+              <div className="gc-empty" aria-busy="true">
+                …
+              </div>
+            ) : visibleCustom.length ? (
+              <div className="gc-gallery">
+                {visibleCustom.map((card) => (
+                  <article key={card.id} className="gc-design">
+                    <CardArtwork src={card.data.imageUrl} title={card.data.title || card.name} />
+                    <div className="gc-caption">
+                      <strong>{card.name}</strong>
+                    </div>
+                    {card.occasionType && <p>{card.occasionType}</p>}
+                    <p>
+                      {t("ecards.cards.sendsOn")}{" "}
+                      {card.sendDate
+                        ? parseLocalDate(card.sendDate).toLocaleDateString(currentLanguage)
+                        : "—"}
+                    </p>
+                    <div className="gc-actions">
+                      <button className="nl-btn" onClick={() => handleOpenDesigner(card.id)}>
+                        <Edit size={15} />
+                        {t("common.edit")}
+                      </button>
+                      {card.active && (
+                        <button
+                          className="nl-btn"
+                          aria-label={t("cards.ui.delete", { name: card.name })}
+                          onClick={() => deleteCard(card)}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="gc-empty">
+                <span className="gc-icon">
+                  <Palette size={21} />
+                </span>
+                <strong>
+                  {t(cardFilter === "active" ? "ecards.cards.noCustomCards" : "ecards.cards.noInactiveCards")}
+                </strong>
+                <p>
+                  {t(
+                    cardFilter === "active"
+                      ? "ecards.cards.noCustomCardsDescription"
+                      : "ecards.cards.noInactiveCardsDescription",
+                  )}
+                </p>
+                {cardFilter === "active" && (
+                  <button className="nl-btn" onClick={() => handleOpenDesigner(`custom-${Date.now()}`)}>
+                    <Plus size={17} />
+                    {t("ecards.cards.createFirstCard")}
+                  </button>
+                )}
+              </div>
+            )}
+          </section>
+        </>
+      )}
 
         {/* Card Designer */}
         <Suspense fallback={null}>
@@ -2055,123 +1815,19 @@ export function ECardsContent() {
           />
         </Suspense>
 
-        {/* Settings Tab */}
-        {activeTab === "settings" && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Main Settings */}
-            <div className="lg:col-span-2 space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Settings className="h-5 w-5" />
-                    {t('ecards.settings.title')}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  {/* Global Enable/Disable */}
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Label className="text-base font-medium">{t('ecards.settings.enableTitle')}</Label>
-                      <p className="text-sm text-gray-600 dark:text-gray-400">
-                        {t('ecards.settings.enableDescription')}
-                      </p>
-                    </div>
-                    <Switch
-                      checked={eCardSettings?.enabled || false}
-                      onCheckedChange={handleToggleGlobalEnabled}
-                      disabled={updateSettingsMutation.isPending}
-                    />
-                  </div>
-
-
-
-
-
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Sidebar Stats */}
-            <div className="space-y-6">
-              {/* Overview Stats */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <BarChart3 className="h-5 w-5" />
-                    {t('ecards.settings.overview.title')}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-600 dark:text-gray-400">{t('ecards.settings.overview.totalCustomers')}</span>
-                    <Badge variant="outline">{contacts.length}</Badge>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-600 dark:text-gray-400">{t('ecards.settings.overview.withBirthdays')}</span>
-                    <Badge variant="outline">{customersWithBirthdays.length}</Badge>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-600 dark:text-gray-400">{t('ecards.settings.overview.emailsEnabled')}</span>
-                    <Badge variant="outline">
-                      {customersWithBirthdays.filter(c => c.birthdayEmailEnabled).length}
-                    </Badge>
-                  </div>
-
-                </CardContent>
-              </Card>
-
-              {/* Upcoming Birthdays */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <CakeIcon className="h-5 w-5" />
-                    {t('ecards.settings.upcomingBirthdays.title')}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {upcomingBirthdays.length === 0 ? (
-                    <div className="text-center py-4">
-                      <CakeIcon className="h-8 w-8 text-gray-400 mx-auto mb-2" />
-                      <p className="text-sm text-gray-600 dark:text-gray-400">
-                        {t('ecards.settings.upcomingBirthdays.noBirthdays')}
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      {upcomingBirthdays.map((contact) => (
-                        <div key={contact.id} className="flex items-center justify-between">
-                          <div>
-                            <p className="font-medium">{getContactName(contact)}</p>
-                            <p className="text-xs text-gray-500">
-                              {contact.birthday && (() => {
-                                // Parse date as local to avoid timezone shifts
-                                const [year, month, day] = contact.birthday.split('-').map(Number);
-                                const localDate = new Date(year, month - 1, day);
-                                return localDate.toLocaleDateString();
-                              })()}
-                            </p>
-                          </div>
-                          {contact.birthdayEmailEnabled ? (
-                            <CheckCircle className="h-4 w-4 text-green-500" />
-                          ) : (
-                            <XCircle className="h-4 w-4 text-red-500" />
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        )}
-
-
-
+      {activeTab === "settings" && (
+        <CardSettingsPanel
+          enabled={eCardSettings?.enabled ?? false}
+          pending={updateSettingsMutation.isPending}
+          onToggle={handleToggleGlobalEnabled}
+          contacts={contacts}
+          loading={contactsLoading}
+        />
+      )}
 
         {/* Customer Details Modal */}
         <Dialog open={customerModalOpen} onOpenChange={setCustomerModalOpen}>
-          <DialogContent className="max-w-lg">
+          <DialogContent className="gc-dialog max-w-lg">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <Users className="h-5 w-5" />
@@ -2308,7 +1964,7 @@ export function ECardsContent() {
 
         {/* Special Date Modal */}
         <Dialog open={birthdayModalOpen} onOpenChange={setBirthdayModalOpen}>
-          <DialogContent className="max-w-md">
+          <DialogContent className="gc-dialog max-w-md">
             <DialogHeader>
               <DialogTitle>
                 {birthdayContactId && contacts.find(c => c.id === birthdayContactId)?.birthday
@@ -2360,7 +2016,6 @@ export function ECardsContent() {
             </div>
           </DialogContent>
         </Dialog>
-      </div>
     </div>
   );
 }

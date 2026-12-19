@@ -1,5 +1,4 @@
 "use client"
-
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -18,29 +17,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useSession } from "@/lib/betterAuthClient";
-import {
-  Gift,
-  Users,
-  Mail,
-  Settings,
-  Plus,
-  Trash2,
-  Edit,
-  CheckCircle,
-  XCircle,
-  Eye,
-  EyeOff,
-  BarChart3,
-  Search,
-  UserPlus,
-  CakeIcon,
-  MoreVertical,
-  Download,
-  Upload,
-  Palette,
-  Save,
-  Loader2
-} from "lucide-react";
+import { Gift, Users, Mail, Settings, Trash2, Edit, CheckCircle, XCircle, Eye, Search, UserPlus, CakeIcon, MoreVertical, Download, Palette, Loader2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -49,6 +26,9 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { CardSettingsPanel } from "@/components/CardSettingsPanel";
+import { useAppSelector } from "@/store";
+import { CardsOverview, ThemeCard } from "@/components/ThemeCard";
 import { CardDesignerDialog } from "@/components/CardDesignerDialog";
 import { PromotionSelector } from "@/components/PromotionSelector";
 
@@ -129,7 +109,15 @@ interface User {
   lastLogin?: string | null;
 }
 
+const birthdayDesigns = [
+  { id: "default", image: "https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
+  { id: "confetti", image: "https://images.unsplash.com/photo-1530103862676-de8c9debad1d?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
+  { id: "balloons", image: "https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
+  { id: "custom", image: null },
+];
+
 export function BirthdayCardsContent() {
+  const shopId = useAppSelector(state => state.shop.selectedShopId);
   const { toast } = useToast();
   const [location, setLocation] = useLocation();
   const { t, currentLanguage } = useLanguage();
@@ -173,6 +161,7 @@ export function BirthdayCardsContent() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedContacts, setSelectedContacts] = useState<string[]>([]);
+  useEffect(() => setSelectedContacts([]), [shopId]);
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
   const [birthdayModalOpen, setBirthdayModalOpen] = useState(false);
   const [birthdayDraft, setBirthdayDraft] = useState<Date | undefined>(undefined);
@@ -296,7 +285,7 @@ export function BirthdayCardsContent() {
     isLoading: contactsLoading,
     refetch: refetchContacts
   } = useQuery({
-    queryKey: ['/api/email-contacts', searchQuery, statusFilter],
+    queryKey: ['/api/email-contacts', searchQuery, statusFilter, shopId],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (searchQuery) params.append('search', searchQuery);
@@ -312,8 +301,6 @@ export function BirthdayCardsContent() {
   // Extract contacts array from response data
   const contacts: Contact[] = contactsData?.contacts || [];
 
-  // Filter contacts who have birthdays for birthday-specific features
-  const customersWithBirthdays = contacts.filter(contact => contact.birthday);
 
   // Fetch users from the tenant
   const {
@@ -825,62 +812,20 @@ export function BirthdayCardsContent() {
     },
   });
 
-  // Initialize custom theme preview from birthday settings
-  useEffect(() => {
-    if (birthdaySettings?.customThemeData) {
-      try {
-        const parsedData = JSON.parse(birthdaySettings.customThemeData);
-
-        // Extract the custom theme data from the themes structure
-        const customThemeData = parsedData.themes?.custom;
-
-        console.log('🎨 [Birthday Cards] Initializing custom theme preview:', {
-          hasParsedData: !!parsedData,
-          hasThemes: !!parsedData.themes,
-          hasCustomTheme: !!customThemeData,
-          customImageUrl: customThemeData?.imageUrl,
-          customImage: customThemeData?.customImage
-        });
-
-        if (customThemeData) {
-          setCustomThemePreview(customThemeData);
-
-          // Also initialize themePreviewData['custom'] so the preview shows immediately on load
-          setThemePreviewData(prev => ({
-            ...prev,
-            custom: customThemeData
-          }));
-
-          // Initialize themePreviewData for all themes in the saved data
-          const allThemes = parsedData.themes || {};
-          setThemePreviewData(prev => ({
-            ...prev,
-            ...allThemes
-          }));
-
-          console.log('✅ [Birthday Cards] Custom theme preview initialized with imageUrl:', customThemeData.imageUrl);
-        } else {
-          setCustomThemePreview(null);
-          setThemePreviewData(prev => {
-            const newData = { ...prev };
-            delete newData.custom;
-            return newData;
-          });
-        }
-      } catch (error) {
-        console.warn('Failed to parse custom theme data:', error);
-        setCustomThemePreview(null);
-      }
-    } else {
-      setCustomThemePreview(null);
-      // Clear themePreviewData['custom'] if no saved data
-      setThemePreviewData(prev => {
-        const newData = { ...prev };
-        delete newData.custom;
-        return newData;
-      });
+  // Show saved artwork for every design, including stores without a custom template.
+  const savedThemes = useMemo<Record<string, CustomThemeData>>(() => {
+    try {
+      const raw = JSON.parse(birthdaySettings?.customThemeData || "null");
+      return raw?.themes ?? (raw ? { custom: raw } : {});
+    } catch {
+      return {};
     }
   }, [birthdaySettings?.customThemeData]);
+
+  useEffect(() => {
+    setCustomThemePreview(savedThemes.custom ?? null);
+    setThemePreviewData(savedThemes);
+  }, [savedThemes]);
 
   // Callback for real-time preview updates
   const handlePreviewChange = useCallback((previewData: {
@@ -1040,43 +985,6 @@ export function BirthdayCardsContent() {
   };
 
 
-  const upcomingBirthdays = customersWithBirthdays.filter(contact => {
-    if (!contact.birthday) return false;
-    // Parse the stored birthday to get month and day
-    const [, month, day] = contact.birthday.split('-').map(Number);
-
-    const today = new Date();
-    today.setHours(0, 0, 0, 0); // Set to start of day for accurate comparison
-
-    // Create birthday date for this year
-    const thisYearBirthday = new Date(today.getFullYear(), month - 1, day);
-    thisYearBirthday.setHours(0, 0, 0, 0);
-
-    // If birthday already passed this year, use next year
-    const nextBirthday = thisYearBirthday < today
-      ? new Date(today.getFullYear() + 1, month - 1, day)
-      : thisYearBirthday;
-    nextBirthday.setHours(0, 0, 0, 0);
-
-    const daysUntilBirthday = Math.ceil((nextBirthday.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-    return daysUntilBirthday >= 0 && daysUntilBirthday <= 30;
-  }).sort((a, b) => {
-    // Sort by days until birthday (closest first)
-    const getDaysUntil = (birthday: string) => {
-      const [, month, day] = birthday.split('-').map(Number);
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const thisYearBirthday = new Date(today.getFullYear(), month - 1, day);
-      thisYearBirthday.setHours(0, 0, 0, 0);
-      const nextBirthday = thisYearBirthday < today
-        ? new Date(today.getFullYear() + 1, month - 1, day)
-        : thisYearBirthday;
-      nextBirthday.setHours(0, 0, 0, 0);
-      return Math.ceil((nextBirthday.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-    };
-    return getDaysUntil(a.birthday!) - getDaysUntil(b.birthday!);
-  }).slice(0, 5);
-
   const getContactName = (contact: Contact) => {
     if (contact.firstName && contact.lastName) {
       return `${contact.firstName} ${contact.lastName}`;
@@ -1136,298 +1044,113 @@ export function BirthdayCardsContent() {
       <div className="min-h-screen">
         <div className="container mx-auto p-6">
           <div className="flex items-center justify-center py-12">
-            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-current"></div>
           </div>
         </div>
       </div>
     );
   }
 
+  const activeDesign =
+    birthdayDesigns.find((d) => d.id === birthdaySettings?.emailTemplate) ?? birthdayDesigns[0];
+  const total = Number(contactsData?.pagination?.total ?? contacts.length);
+  const openDesign = (id: string) => {
+    setDesignerThemeId(id);
+    // A designer draft belongs to its original template.
+    try {
+      localStorage.removeItem("birthdayCardDesignerDraft");
+    } catch {}
+    setDesignerOpen(true);
+  };
+  const tabs = [
+    { id: "themes", icon: Palette, label: t("cards.ui.templates") },
+    { id: "settings", icon: Settings, label: t("birthdays.tabs.settings") },
+    { id: "customers", icon: Users, label: t("birthdays.tabs.customers") },
+    { id: "promotions", icon: Gift, label: t("birthdays.tabs.promotions") },
+    { id: "test", icon: Mail, label: t("birthdays.tabs.test") },
+  ] as const;
+
   return (
-    <div key={currentLanguage} className="min-h-screen overflow-x-hidden">
-      <div className="mx-auto max-w-7xl p-4 sm:p-6 space-y-6 sm:space-y-8">
-        {/* Greeting Header Card */}
-        <Card className="rounded-2xl border-border shadow-sm">
-          <CardContent className="p-4 sm:p-6 lg:p-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
-              <div className="space-y-4 sm:space-y-6 lg:space-y-8 pr-0 sm:pr-4 lg:pr-6 xl:pr-12 lg:col-span-8">
-                <div className="birthday-header space-y-2 sm:space-y-3">
-                  <div className="flex items-baseline gap-2 sm:gap-4 flex-wrap">
-                    <span className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl">🎉</span>
-                    <h1
-                      tabIndex={-1}
-                      className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold text-gray-900 dark:text-white leading-tight tracking-tight break-words"
-                    >
-                      {t('cards.hero.celebrate') || 'Celebrate Their Special'}
-                    </h1>
-                  </div>
-                  <h1
-                    tabIndex={-1}
-                    className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold text-gray-900 dark:text-white leading-tight tracking-tight break-words"
-                  >
-                    {t('cards.hero.dayWith') || 'Day With a Thoughtful'}
-                  </h1>
-                  <h1
-                    tabIndex={-1}
-                    className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold text-gray-900 dark:text-white leading-tight tracking-tight break-words"
-                  >
-                    {t('cards.hero.card') || 'Birthday e-Card!'}
-                  </h1>
-                </div>
-                <p className="text-gray-600 dark:text-gray-400 text-base sm:text-lg leading-relaxed max-w-full">
-                  {t('cards.hero.description') || 'Choose your contacts and we will send them a personalized birthday greeting straight to their inbox. It only takes a few clicks to brighten someone\'s day!'}
-                </p>
-              </div>
-              <div className="justify-self-center lg:justify-self-end lg:col-span-4 mt-4 lg:mt-0">
-                <img
-                  src="/guy_present.svg"
-                  alt="Person with card illustration"
-                  className="w-[280px] sm:w-[320px] md:w-[360px] xl:w-[420px] max-w-full h-auto"
-                />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Navigation Tabs */}
-        <div className="flex space-x-1 bg-gray-100 dark:bg-gray-800 p-1 rounded-lg w-fit">
-          <Button
-            variant={activeTab === "themes" ? "default" : "ghost"}
-            size="sm"
-            onClick={() => setActiveTab("themes")}
-            className="flex items-center gap-2"
-          >
-            <Palette className="h-4 w-4" />
-            {t('birthdays.tabs.themesButton') || 'General'}
-          </Button>
-          <Button
-            variant={activeTab === "settings" ? "default" : "ghost"}
-            size="sm"
-            onClick={() => setActiveTab("settings")}
-            className="flex items-center gap-2"
-          >
-            <Settings className="h-4 w-4" />
-            {t('birthdays.tabs.settings')}
-          </Button>
-
-          <Button
-            variant={activeTab === "customers" ? "default" : "ghost"}
-            size="sm"
-            onClick={() => setActiveTab("customers")}
-            className="flex items-center gap-2"
-          >
-            <Users className="h-4 w-4" />
-            {t('birthdays.tabs.customers')}
-            {contacts.length > 0 && (
-              <Badge variant="secondary" className="ml-1">
-                {contacts.length}
-              </Badge>
-            )}
-          </Button>
-          <Button
-            variant={activeTab === "promotions" ? "default" : "ghost"}
-            size="sm"
-            onClick={() => setActiveTab("promotions")}
-            className="flex items-center gap-2"
-          >
-            <Gift className="h-4 w-4" />
-            {t('birthdays.tabs.promotions')}
-          </Button>
-          <Button
-            variant={activeTab === "test" ? "default" : "ghost"}
-            size="sm"
-            onClick={() => setActiveTab("test")}
-            className="flex items-center gap-2"
-          >
-            <Mail className="h-4 w-4" />
-            {t('birthdays.tabs.test')}
-          </Button>
+    <div key={currentLanguage} className="gc-content">
+      <CardsOverview
+        items={[
+          {
+            label: t(
+              searchQuery || statusFilter !== "all" ? "cards.ui.matching" : "birthdays.tabs.customers",
+            ),
+            value: contactsData ? total.toLocaleString(currentLanguage) : "—",
+            icon: Users,
+            onClick: () => setActiveTab("customers"),
+          },
+          {
+            label: t("cards.ui.automation"),
+            value: t(birthdaySettings?.enabled ? "cards.ui.on" : "cards.ui.off"),
+            icon: Mail,
+            onClick: () => setActiveTab("settings"),
+          },
+          {
+            label: t("cards.ui.activeTheme"),
+            value: t("cards.ui." + activeDesign.id),
+            icon: Palette,
+            onClick: () => setActiveTab("themes"),
+          },
+          {
+            label: t("birthdays.tabs.promotions"),
+            value: selectedPromotions.length,
+            icon: Gift,
+            onClick: () => setActiveTab("promotions"),
+          },
+        ]}
+      />
+      <div className="gc-toolbar">
+        <div className="gc-tabs">
+          {tabs.map(({ id, icon: Icon, label }) => (
+            <button key={id} aria-pressed={activeTab === id} onClick={() => setActiveTab(id)}>
+              <Icon size={17} />
+              {label}
+            </button>
+          ))}
         </div>
-
-        {/* Themes Tab */}
         {activeTab === "themes" && (
-          <Card className="w-full max-w-6xl border-border shadow-[0_1px_0_rgba(20,16,10,.02),0_1px_2px_rgba(20,16,10,.03)]">
-            <CardHeader className="border-b border-border py-4">
-              <CardTitle className="flex items-center gap-2 text-[13px] font-semibold tracking-[-0.005em]">
-                <Palette className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
-                {t('birthdays.tabs.themes') || 'Birthday Card Themes'}
-              </CardTitle>
-              <p className="mono text-[11.5px] text-muted-foreground mt-1">
-                Select a template · opens the card designer
-              </p>
-            </CardHeader>
-            <CardContent className="pt-5">
-              <div>
-                <Label className="text-[11.5px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-                  Choose a Template
-                </Label>
-                <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-3">
-                  {[
-                    { id: 'default', name: 'Default' },
-                    { id: 'confetti', name: 'Confetti' },
-                    { id: 'balloons', name: 'Balloons' },
-                    { id: 'custom', name: 'Custom' },
-                  ].map((tpl) => {
-                    // Use the same logic as isCurrentlyActive in CardDesignerDialog
-                    const currentTemplate = birthdaySettings?.emailTemplate || 'default';
-                    const isSelected = currentTemplate === tpl.id;
-                    return (
-                      <button
-                        key={tpl.id}
-                        type="button"
-                        onClick={() => {
-                          setDesignerThemeId(tpl.id);
-
-                          // Clear localStorage draft when switching themes to prevent cross-contamination
-                          try {
-                            localStorage.removeItem('birthdayCardDesignerDraft');
-                          } catch { }
-
-                          // Don't clear preview data - preserve it so users can see their changes
-                          // Only clear if we're switching from one theme to another different theme
-                          // This preserves the preview state when reopening the same theme
-
-                          setDesignerOpen(true);
-                        }}
-                        disabled={updateSettingsMutation.isPending}
-                        className={`relative rounded-[10px] border p-2.5 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                          isSelected
-                            ? 'border-primary ring-1 ring-primary'
-                            : 'border-border hover:border-[color:var(--line-2)]'
-                        }`}
-                      >
-                        <div className="relative h-40 rounded-lg overflow-hidden">
-                          {/* Default theme with header image */}
-                          {tpl.id === 'default' && (
-                            <>
-                              <img
-                                src="https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-                                alt="Default birthday theme"
-                                className="absolute inset-0 h-full w-full object-cover"
-                              />
-                              <div className="absolute inset-0 bg-black/30" />
-                            </>
-                          )}
-
-                          {/* Confetti theme with header image */}
-                          {tpl.id === 'confetti' && (
-                            <>
-                              <img
-                                src="https://images.unsplash.com/photo-1530103862676-de8c9debad1d?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-                                alt="Confetti birthday theme"
-                                className="absolute inset-0 h-full w-full object-cover"
-                              />
-                              <div className="absolute inset-0 bg-black/20" />
-                              <span className="absolute left-3 top-3 text-2xl opacity-90">🎉</span>
-                              <span className="absolute right-4 top-6 text-xl opacity-80">🎁</span>
-                            </>
-                          )}
-
-                          {/* Balloons theme with header image */}
-                          {tpl.id === 'balloons' && (
-                            <>
-                              <img
-                                src="https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-                                alt="Balloons birthday theme"
-                                className="absolute inset-0 h-full w-full object-cover"
-                              />
-                              <div className="absolute inset-0 bg-black/20" />
-                              <span className="absolute left-3 top-3 text-2xl opacity-90">🎈</span>
-                              <span className="absolute right-4 top-6 text-xl opacity-80">🎈</span>
-                            </>
-                          )}
-
-                          {/* Custom theme */}
-                          {tpl.id === 'custom' && (() => {
-                            // Use real-time preview state for immediate updates
-                            const customData = themePreviewData['custom'] || customThemePreview;
-
-                            console.log('🎨 [Custom Theme Preview] Rendering with data:', {
-                              hasThemePreviewData: !!themePreviewData['custom'],
-                              hasCustomThemePreview: !!customThemePreview,
-                              customDataImageUrl: customData?.imageUrl,
-                              customDataCustomImage: customData?.customImage
-                            });
-
-                            if (customData?.imageUrl) {
-                              return (
-                                <>
-                                  <img
-                                    src={customData.imageUrl}
-                                    alt="Custom theme"
-                                    className="absolute inset-0 h-full w-full object-cover"
-                                  />
-                                  <div className="absolute inset-0 bg-black/30" />
-                                </>
-                              );
-                            } else {
-                              return (
-                                <>
-                                  <div className="absolute inset-0 bg-gradient-to-br from-purple-50 via-indigo-50 to-blue-50 dark:from-purple-950 dark:via-indigo-950 dark:to-blue-950" />
-                                  <span className="absolute left-3 top-3 text-2xl opacity-70">✨</span>
-                                </>
-                              );
-                            }
-                          })()}
-
-                          <div className="absolute inset-0 flex items-center justify-center">
-                            <div className="text-center">
-                              <div className="font-bold text-white drop-shadow-lg text-shadow">
-                                {(() => {
-                                  // Get preview data for the current theme
-                                  const previewData = themePreviewData[tpl.id];
-
-                                  // Check for saved custom theme data first
-                                  let savedTitle = null;
-                                  if (birthdaySettings?.customThemeData) {
-                                    try {
-                                      const parsed = JSON.parse(birthdaySettings.customThemeData);
-                                      const themeSpecificData = parsed.themes?.[tpl.id];
-                                      if (themeSpecificData?.title !== undefined) {
-                                        savedTitle = themeSpecificData.title;
-                                      }
-                                    } catch (error) {
-                                      console.warn('Failed to parse saved theme data:', error);
-                                    }
-                                  }
-
-                                  if (tpl.id === 'custom') {
-                                    const customData = previewData || customThemePreview;
-                                    return customData?.title || savedTitle || 'Happy Birthday!';
-                                  } else if (previewData?.title !== undefined) {
-                                    // Show preview title (including empty strings) for default themes
-                                    return previewData.title || 'Happy Birthday!';
-                                  } else if (savedTitle !== null) {
-                                    // Show saved custom title for default themes
-                                    return savedTitle || 'Happy Birthday!';
-                                  } else {
-                                    return 'Happy Birthday!';
-                                  }
-                                })()}
-                              </div>
-                              <div className="text-xs text-white/90 drop-shadow">{tpl.name} preview</div>
-                            </div>
-                          </div>
-                        </div>
-                        <div className="mt-2.5 flex items-center justify-between gap-2">
-                          <span className="text-[13px] font-semibold tracking-[-0.005em] text-foreground truncate">
-                            {tpl.name}
-                          </span>
-                          {isSelected && (
-                            <span className="mono inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.08em] text-primary shrink-0">
-                              <span className="h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_0_3px_color-mix(in_oklab,var(--accent-coral)_18%,transparent)]" />
-                              Active
-                            </span>
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <button
+            className="nl-btn nl-primary"
+            disabled={updateSettingsMutation.isPending}
+            onClick={() => openDesign(activeDesign.id)}
+          >
+            <Edit size={17} />
+            {t("cards.ui.editTheme")}
+          </button>
         )}
+      </div>
+
+      {activeTab === "themes" && (
+        <section>
+          <div className="gc-heading">
+            <h2>{t("cards.ui.birthdayGallery")}</h2>
+            <p>{t("cards.ui.chooseTheme")}</p>
+          </div>
+          <div className="gc-gallery">
+            {birthdayDesigns.map(({ id, image }) => {
+              const preview = themePreviewData[id] ?? (id === "custom" ? customThemePreview : null);
+              return (
+                <ThemeCard
+                  key={id}
+                  design={id}
+                  name={t("cards.ui." + id)}
+                  title={
+                    preview?.title ||
+                    t(id === "custom" && !preview?.imageUrl ? "cards.ui.noDesign" : "cards.ui.greeting")
+                  }
+                  image={preview?.imageUrl || image}
+                  active={activeDesign.id === id}
+                  disabled={updateSettingsMutation.isPending}
+                  onClick={() => openDesign(id)}
+                />
+              );
+            })}
+          </div>
+        </section>
+      )}
 
         {/* Card Designer */}
         <CardDesignerDialog
@@ -1683,151 +1406,27 @@ export function BirthdayCardsContent() {
           hideTabs={true}
         />
 
-        {/* Settings Tab */}
-        {activeTab === "settings" && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Main Settings */}
-            <div className="lg:col-span-2 space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Settings className="h-5 w-5" />
-                    {t('birthdays.settings.title')}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  {/* Global Enable/Disable */}
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Label className="text-base font-medium">{t('birthdays.settings.enableBirthdayEmails')}</Label>
-                      <p className="text-sm text-gray-600 dark:text-gray-400">
-                        {t('birthdays.settings.enableBirthdayEmailsDescription')}
-                      </p>
-                    </div>
-                    <Switch
-                      checked={birthdaySettings?.enabled || false}
-                      onCheckedChange={handleToggleGlobalEnabled}
-                      disabled={updateSettingsMutation.isPending}
-                    />
-                  </div>
-
-
-
-
-
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Sidebar Stats */}
-            <div className="space-y-6">
-              {/* Overview Stats */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <BarChart3 className="h-5 w-5" />
-                    {t('birthdays.settings.overviewTitle')}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-600 dark:text-gray-400">{t('birthdays.settings.totalCustomers')}</span>
-                    <Badge variant="outline">{contacts.length}</Badge>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-600 dark:text-gray-400">{t('birthdays.settings.withBirthdays')}</span>
-                    <Badge variant="outline">{customersWithBirthdays.length}</Badge>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-600 dark:text-gray-400">{t('birthdays.settings.birthdayEmailsEnabled')}</span>
-                    <Badge variant="outline">
-                      {customersWithBirthdays.filter(c => c.birthdayEmailEnabled).length}
-                    </Badge>
-                  </div>
-
-                </CardContent>
-              </Card>
-
-              {/* Upcoming Birthdays */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <CakeIcon className="h-5 w-5" />
-                    {t('birthdays.settings.upcomingBirthdays')}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {upcomingBirthdays.length === 0 ? (
-                    <div className="text-center py-4">
-                      <CakeIcon className="h-8 w-8 text-gray-400 mx-auto mb-2" />
-                      <p className="text-sm text-gray-600 dark:text-gray-400">
-                        {t('birthdays.settings.noBirthdays30Days')}
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      {upcomingBirthdays.map((contact) => {
-                        const getDaysUntil = (birthday: string) => {
-                          const [, month, day] = birthday.split('-').map(Number);
-                          const today = new Date();
-                          today.setHours(0, 0, 0, 0);
-                          const thisYearBirthday = new Date(today.getFullYear(), month - 1, day);
-                          thisYearBirthday.setHours(0, 0, 0, 0);
-                          const nextBirthday = thisYearBirthday < today
-                            ? new Date(today.getFullYear() + 1, month - 1, day)
-                            : thisYearBirthday;
-                          nextBirthday.setHours(0, 0, 0, 0);
-                          return Math.ceil((nextBirthday.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-                        };
-                        const daysUntil = contact.birthday ? getDaysUntil(contact.birthday) : 0;
-
-                        return (
-                          <div
-                            key={contact.id}
-                            onClick={() => setLocation(`/contacts/view/${contact.id}`)}
-                            className="flex items-center justify-between p-2 rounded-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                          >
-                            <div>
-                              <p className="font-medium">{getContactName(contact)}</p>
-                              <p className="text-xs text-gray-500">
-                                {contact.birthday && (() => {
-                                  // Parse date to display month/day
-                                  const [, month, day] = contact.birthday.split('-').map(Number);
-                                  const displayDate = new Date(2000, month - 1, day);
-                                  const dateStr = displayDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-                                  const dayText = daysUntil === 0 ? 'Today!' : daysUntil === 1 ? 'Tomorrow' : `in ${daysUntil} days`;
-                                  return `${dateStr} • ${dayText}`;
-                                })()}
-                              </p>
-                            </div>
-                            {contact.birthdayEmailEnabled ? (
-                              <CheckCircle className="h-4 w-4 text-green-500" />
-                            ) : (
-                              <XCircle className="h-4 w-4 text-red-500" />
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        )}
-
-
+      {activeTab === "settings" && (
+        <CardSettingsPanel
+          birthday
+          enabled={birthdaySettings?.enabled ?? false}
+          pending={updateSettingsMutation.isPending}
+          onToggle={handleToggleGlobalEnabled}
+          contacts={contacts}
+          loading={contactsLoading}
+        />
+      )}
 
         {/* Customers Tab */}
         {activeTab === "customers" && (
-          <Card className="w-11/12">
-            <CardHeader>
+          <Card className="gc-panel">
+            <CardHeader className="gc-panel-head">
               <div className="flex items-center justify-between">
-                <CardTitle className="flex items-center gap-2">
+                <CardTitle className="gc-title">
                   <Users className="h-5 w-5" />
                   {t('birthdays.title')}
                 </CardTitle>
-                <Button onClick={handleAddCustomer}>
+                <Button className="nl-btn nl-primary" onClick={handleAddCustomer}>
                   <UserPlus className="h-4 w-4 mr-2" />
                   {t('birthdays.customers.addCustomer')}
                 </Button>
@@ -1835,7 +1434,7 @@ export function BirthdayCardsContent() {
             </CardHeader>
             <CardContent className="p-0">
               {/* Search and Filter Controls */}
-              <div className="flex items-center gap-4 p-6 border-b dark:border-gray-700">
+              <div className="gc-search">
                 <div className="relative flex-1 max-w-sm">
                   <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
                   <Input
@@ -1859,9 +1458,13 @@ export function BirthdayCardsContent() {
                 </Select>
               </div>
 
+              {total > contacts.length && (
+                <p className="gc-note">{t("cards.ui.scoped", {shown: contacts.length, total})}</p>
+              )}
+
               {/* Bulk Actions */}
               {selectedContacts.length > 0 && (
-                <div className="flex items-center justify-between bg-blue-50 dark:bg-blue-900/20 p-4 border-b">
+                <div className="gc-bulk">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium">{selectedContacts.length} {t('birthdays.bulkActions.selected')}</span>
                     <Button
@@ -1931,7 +1534,7 @@ export function BirthdayCardsContent() {
                   <Users className="h-16 w-16 text-gray-400 mx-auto mb-4" />
                   <p className="text-lg text-gray-600 dark:text-gray-400 mb-2">{t('birthdays.customers.noCustomers')}</p>
                   <p className="text-sm text-gray-500 dark:text-gray-500 mb-6">{t('birthdays.customers.noCustomersDescription')}</p>
-                  <Button onClick={handleAddCustomer}>
+                  <Button className="nl-btn nl-primary" onClick={handleAddCustomer}>
                     <UserPlus className="h-4 w-4 mr-2" />
                     {t('birthdays.customers.addFirstCustomer')}
                   </Button>
@@ -2055,11 +1658,11 @@ export function BirthdayCardsContent() {
 
         {/* Test Tab */}
         {activeTab === "test" && (
-          <div className="w-11/12 space-y-6">
+          <div className="gc-tests space-y-6">
             {/* Custom Email Section */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base">
+            <Card className="gc-panel">
+              <CardHeader className="gc-panel-head">
+                <CardTitle className="gc-title">
                   <Mail className="h-5 w-5" />
                   {t('birthdays.test.customEmailTitle')}
                 </CardTitle>
@@ -2068,7 +1671,7 @@ export function BirthdayCardsContent() {
                 </p>
               </CardHeader>
               <CardContent>
-                <div className="flex items-end gap-3">
+                <div className="gc-test-address">
                   <div className="flex-1">
                     <Label htmlFor="custom-test-email" className="text-sm font-medium mb-1.5 block">
                       {t('birthdays.test.emailAddress')}
@@ -2087,7 +1690,7 @@ export function BirthdayCardsContent() {
                     />
                   </div>
                   <Button
-                    onClick={() => handleSendCustomTestEmail(customTestEmail)}
+                    className="nl-btn nl-primary" onClick={() => handleSendCustomTestEmail(customTestEmail)}
                     disabled={sendingCustomEmail || !customTestEmail.includes('@')}
                   >
                     <Mail className="h-4 w-4 mr-2" />
@@ -2098,10 +1701,10 @@ export function BirthdayCardsContent() {
             </Card>
 
             {/* Team Users Section */}
-            <Card>
-              <CardHeader>
+            <Card className="gc-panel">
+              <CardHeader className="gc-panel-head">
                 <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center gap-2 text-base">
+                  <CardTitle className="gc-title">
                     <Users className="h-5 w-5" />
                     {t('birthdays.test.teamUsersTitle')}
                   </CardTitle>
@@ -2121,7 +1724,7 @@ export function BirthdayCardsContent() {
               <CardContent className="p-0">
                 {/* Bulk Actions for Users */}
                 {selectedUsers.length > 0 && (
-                  <div className="flex items-center justify-between bg-blue-50 dark:bg-blue-900/20 p-4 border-b">
+                  <div className="gc-bulk">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium">{selectedUsers.length} {t('birthdays.test.usersSelected')}</span>
                       <Button
@@ -2234,9 +1837,9 @@ export function BirthdayCardsContent() {
 
         {/* Promotions Tab */}
         {activeTab === "promotions" && (
-          <Card className="w-11/12">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
+          <Card className="gc-panel">
+            <CardHeader className="gc-panel-head">
+              <CardTitle className="gc-title">
                 <Gift className="h-5 w-5" />
                 {t('birthdays.promotions.title')}
               </CardTitle>
@@ -2338,7 +1941,7 @@ export function BirthdayCardsContent() {
 
         {/* Customer Details Modal */}
         <Dialog open={customerModalOpen} onOpenChange={setCustomerModalOpen}>
-          <DialogContent className="max-w-lg">
+          <DialogContent className="gc-dialog max-w-lg">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <Users className="h-5 w-5" />
@@ -2475,7 +2078,7 @@ export function BirthdayCardsContent() {
 
         {/* Birthday Modal */}
         <Dialog open={birthdayModalOpen} onOpenChange={setBirthdayModalOpen}>
-          <DialogContent className="max-w-md">
+          <DialogContent className="gc-dialog max-w-md">
             <DialogHeader>
               <DialogTitle>
                 {birthdayContactId && contacts.find(c => c.id === birthdayContactId)?.birthday
@@ -2527,7 +2130,6 @@ export function BirthdayCardsContent() {
             </div>
           </DialogContent>
         </Dialog>
-      </div>
     </div>
   );
 }

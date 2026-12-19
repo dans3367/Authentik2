@@ -5,6 +5,30 @@ import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// Vendor chunk name -> npm packages, used by build.rollupOptions.output.manualChunks.
+const VENDOR_CHUNK_GROUPS: Record<string, string[]> = {
+  // Core React libraries — long-lived, cacheable across deploys.
+  // (scheduler is react-dom's runtime; Rollup's object form pulled it in implicitly.)
+  'react-vendor': ['react', 'react-dom', 'scheduler'],
+
+  // State management — touched by nearly every page; small enough
+  // that bundling together avoids per-route duplication.
+  'state-vendor': ['@reduxjs/toolkit', 'react-redux', 'redux-persist'],
+
+  // Data fetching — same rationale as state-vendor.
+  'query-vendor': ['@tanstack/react-query', '@tanstack/react-table'],
+
+  // Form handling — used on most input-heavy pages; co-locating
+  // keeps zod in one place instead of inlined per page.
+  'form-vendor': ['react-hook-form', '@hookform/resolvers', 'zod'],
+
+  // Date and utility libraries — cheap and shared widely.
+  'utils-vendor': ['date-fns', 'nanoid'],
+};
+const VENDOR_CHUNKS: Record<string, string> = Object.fromEntries(
+  Object.entries(VENDOR_CHUNK_GROUPS).flatMap(([chunk, pkgs]) => pkgs.map((p) => [p, chunk])),
+);
+
 export default defineConfig({
   plugins: [
     react(),
@@ -25,40 +49,35 @@ export default defineConfig({
     emptyOutDir: true,
     rollupOptions: {
       output: {
-        manualChunks: {
-          // Core React libraries — long-lived, cacheable across deploys.
-          'react-vendor': ['react', 'react-dom'],
+        // Vite 8 bundles with Rolldown, which only accepts manualChunks
+        // as a function. Each module is assigned by the npm package it
+        // lives in (the segment after its last `node_modules/`).
+        manualChunks(id) {
+          const marker = 'node_modules/';
+          const idx = id.lastIndexOf(marker);
+          if (idx === -1) return;
+          const rest = id.slice(idx + marker.length).split('/');
+          const pkg = rest[0].startsWith('@') ? `${rest[0]}/${rest[1]}` : rest[0];
+          return VENDOR_CHUNKS[pkg];
+        },
 
-          // State management — touched by nearly every page; small enough
-          // that bundling together avoids per-route duplication.
-          'state-vendor': ['@reduxjs/toolkit', 'react-redux', 'redux-persist'],
-
-          // Data fetching — same rationale as state-vendor.
-          'query-vendor': ['@tanstack/react-query', '@tanstack/react-table'],
-
-          // Form handling — used on most input-heavy pages; co-locating
-          // keeps zod in one place instead of inlined per page.
-          'form-vendor': ['react-hook-form', '@hookform/resolvers', 'zod'],
-
-          // Date and utility libraries — cheap and shared widely.
-          'utils-vendor': ['date-fns', 'nanoid'],
-
-          // NOTE: deliberately removed from manualChunks (Vite will
-          // split them per-route via its import graph):
-          //   * @radix-ui/* — 12 primitives bundled all-or-nothing as
-          //     `radix-vendor` (~276 KB) loaded modulepreloaded on every
-          //     route, even pages using 3-4 primitives.
-          //   * lucide-react / class-variance-authority / clsx /
-          //     tailwind-merge — were `ui-vendor` (~115 KB); lucide
-          //     tree-shakes very well per icon set used per page.
-          //   * @aws-sdk/* — server-only deps. Used by R2/S3 (avatars,
-          //     newsletter images, card images) and SES (transactional
-          //     email). Manualchunking them caused Vite to emit an
-          //     `aws-vendor` chunk and modulepreload it on every cold
-          //     load even though no client code imports them.
-          // recharts stays out so it ships only with /email-analytics
-          // and /analytics (already lazy-loaded routes).
-        }
+        // Groupings live in VENDOR_CHUNK_GROUPS at the top of this file.
+        //
+        // NOTE: deliberately removed from manualChunks (Vite will
+        // split them per-route via its import graph):
+        //   * @radix-ui/* — 12 primitives bundled all-or-nothing as
+        //     `radix-vendor` (~276 KB) loaded modulepreloaded on every
+        //     route, even pages using 3-4 primitives.
+        //   * lucide-react / class-variance-authority / clsx /
+        //     tailwind-merge — were `ui-vendor` (~115 KB); lucide
+        //     tree-shakes very well per icon set used per page.
+        //   * @aws-sdk/* — server-only deps. Used by R2/S3 (avatars,
+        //     newsletter images, card images) and SES (transactional
+        //     email). Manualchunking them caused Vite to emit an
+        //     `aws-vendor` chunk and modulepreload it on every cold
+        //     load even though no client code imports them.
+        // recharts stays out so it ships only with /email-analytics
+        // and /analytics (already lazy-loaded routes).
       }
     },
     // Most route chunks are well below 500 KB; large editor / chart

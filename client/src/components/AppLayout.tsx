@@ -12,6 +12,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
+import { NewsletterHeader, type TaskySection } from "@/components/newsletter/NewsletterHeader";
 import { AppSidebar } from "@/components/AppSidebar";
 import { AppFooter } from "@/components/AppFooter";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -86,7 +87,7 @@ function ThemeToggle() {
 }
 
 // Header component that displays breadcrumbs or page title
-function AppHeader() {
+function AppHeader({ section }: { section?: TaskySection }) {
   const { title, subtitle, breadcrumbs } = usePageTitle();
   const { t } = useLanguage();
   const [location, setLocation] = useLocation();
@@ -176,6 +177,9 @@ function AppHeader() {
 
   return (
     <>
+    {section ? (
+      <NewsletterHeader section={section} onAddContact={handleAddContactClick} themeToggle={<ThemeToggle />} />
+    ) : (
     <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
       <SidebarTrigger className="-ml-1" />
       {breadcrumbs.length > 0 ? (
@@ -259,6 +263,7 @@ function AppHeader() {
         </Button>
       </div>
     </header>
+    )}
 
       <AddContactDialog open={addContactOpen} onOpenChange={setAddContactOpen} />
 
@@ -469,6 +474,23 @@ export function AppLayout({ children }: AppLayoutProps) {
     return <>{children}</>;
   }
 
+  const newsletterDetail = /^\/newsletters\/[^/]+\/?$/.test(location);
+  const newsletter = newsletterDetail || /^\/newsletters?\/?$/.test(location);
+  const routes: Record<string, TaskySection | undefined> = {
+    "": "dashboard",
+    "/dashboard": "dashboard",
+    "/email-compose": "compose",
+    "/cards": "cards",
+    "/contacts": "contacts",
+  };
+  const section = newsletter ? "newsletter" : routes[location.replace(/\/$/, "")];
+  const pageClass = {
+    dashboard: "dashboard-home",
+    compose: "compose-home",
+    cards: "cards-home",
+    contacts: "contacts-home",
+    newsletter: newsletterDetail ? "nd-shell" : "nl-home",
+  };
   const hideSidebar = location === '/newsletter/create' ||
     location.startsWith('/newsletter/create/') ||
     location.startsWith('/forms/');
@@ -476,9 +498,9 @@ export function AppLayout({ children }: AppLayoutProps) {
   return (
     <PageTitleProvider>
       <SidebarProvider open={hideSidebar ? false : sidebarOpen} onOpenChange={handleSidebarOpenChange}>
-        {!hideSidebar && <AppSidebar />}
-        <SidebarInset>
-          <AppHeader />
+        {!hideSidebar && !section && <AppSidebar />}
+        <SidebarInset className={section ? `newsletter-shell ${pageClass[section]}` : undefined}>
+          <AppHeader section={section} />
           <div className="flex flex-1 flex-col">
             {children}
           </div>

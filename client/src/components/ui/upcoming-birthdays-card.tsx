@@ -35,17 +35,11 @@ function getInitials(contact: Contact): string {
   return contact.email[0].toUpperCase();
 }
 
-const avatarColors = [
-  "from-rose-400 to-pink-500",
-  "from-violet-400 to-purple-500",
-  "from-blue-400 to-indigo-500",
-  "from-teal-400 to-cyan-500",
-  "from-amber-400 to-orange-500",
-];
+const avatarColors = ["bg-[var(--lilac)]", "bg-[var(--blue)]", "bg-[var(--peach)]", "bg-[var(--green)]", "bg-[var(--pink)]"];
 
 export function UpcomingBirthdaysCard() {
   const [, setLocation] = useLocation();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const selectedShopId = useAppSelector((state) => state.shop.selectedShopId);
 
   const { data: contactsData, isLoading } = useQuery({
@@ -102,11 +96,11 @@ export function UpcomingBirthdaysCard() {
 
   if (isLoading) {
     return (
-      <Card className="h-full rounded-2xl border-border/50">
-        <CardHeader className="pb-2 px-5 pt-5">
-          <CardTitle className="text-base font-bold flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-pink-500/10 flex items-center justify-center">
-              <CakeIcon className="h-4 w-4 text-pink-500" />
+      <Card className="db-card">
+        <CardHeader className="db-head">
+          <CardTitle className="db-title">
+            <div className="db-icon bg-[var(--pink)]">
+              <CakeIcon />
             </div>
             {t("dashboard.birthdays.title")}
           </CardTitle>
@@ -121,12 +115,12 @@ export function UpcomingBirthdaysCard() {
   }
 
   return (
-    <Card className="h-full rounded-2xl border-border/50">
-      <CardHeader className="pb-2 px-5 pt-5">
-        <div className="flex items-center justify-between gap-2">
-          <CardTitle className="text-base font-bold flex items-center gap-2.5 tracking-tight">
-            <div className="w-8 h-8 rounded-xl bg-pink-500/10 flex items-center justify-center">
-              <CakeIcon className="h-4 w-4 text-pink-500" />
+    <Card className="db-card">
+      <CardHeader className="db-head">
+        <div className="db-heading">
+          <CardTitle className="db-title">
+            <div className="db-icon bg-[var(--pink)]">
+              <CakeIcon />
             </div>
             {t("dashboard.birthdays.title")}
           </CardTitle>
@@ -134,7 +128,7 @@ export function UpcomingBirthdaysCard() {
             variant="ghost"
             size="sm"
             onClick={() => setLocation("/birthdays")}
-            className="text-[10px] font-semibold rounded-lg text-muted-foreground/60 hover:text-primary h-7 px-2"
+            className="db-link"
             data-testid="button-view-all-birthdays"
           >
             {t("dashboard.birthdays.viewAll")}
@@ -144,15 +138,15 @@ export function UpcomingBirthdaysCard() {
       </CardHeader>
       <CardContent className="px-5 pb-5 pt-2">
         {upcomingBirthdays.length === 0 ? (
-          <div className="text-center py-8 space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-pink-500/5 flex items-center justify-center mx-auto">
-              <Gift className="h-6 w-6 text-pink-400/60" />
+          <div className="db-empty text-center space-y-3">
+            <div className="db-icon mx-auto bg-[var(--pink)]">
+              <Gift />
             </div>
             <div>
               <p className="text-sm font-semibold text-foreground/80 mb-0.5">
                 {t("dashboard.birthdays.noBirthdaysTitle")}
               </p>
-              <p className="text-xs text-muted-foreground/60">
+              <p className="text-xs text-[var(--nl-muted)]">
                 {t("dashboard.birthdays.noBirthdaysDesc")}
               </p>
             </div>
@@ -160,22 +154,22 @@ export function UpcomingBirthdaysCard() {
               variant="outline"
               size="sm"
               onClick={() => setLocation("/birthdays")}
-              className="text-xs rounded-lg mt-2"
+              className="db-link mx-auto mt-2"
             >
               {t("dashboard.birthdays.manage")}
             </Button>
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="flex items-center justify-between text-[10px] text-muted-foreground/50 px-0.5">
-              <span className="font-semibold uppercase tracking-[0.1em]">
+            <div className="flex items-center justify-between text-xs text-[var(--nl-muted)] px-0.5">
+              <span className="font-semibold">
                 {t("dashboard.birthdays.upcoming", { count: upcomingBirthdays.length })}
               </span>
               <span>{t("dashboard.birthdays.next30Days")}</span>
             </div>
 
             {/* Grid layout for birthdays */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="db-birthdays">
               {upcomingBirthdays.map((contact, index) => {
                 const getDaysUntil = (birthday: string) => {
                   const [, month, day] = birthday.split("-").map(Number);
@@ -204,9 +198,9 @@ export function UpcomingBirthdaysCard() {
                   >
                     {/* Avatar */}
                     <div
-                      className={`w-9 h-9 rounded-xl bg-gradient-to-br ${avatarColors[index % avatarColors.length]} flex items-center justify-center flex-shrink-0 shadow-sm`}
+                      className={`db-avatar ${avatarColors[index % avatarColors.length]}`}
                     >
-                      <span className="text-white text-xs font-bold">
+                      <span>
                         {getInitials(contact)}
                       </span>
                     </div>
@@ -219,11 +213,11 @@ export function UpcomingBirthdaysCard() {
                         </p>
                         {isToday && <PartyPopper className="w-3 h-3 text-pink-500 flex-shrink-0" />}
                       </div>
-                      <p className="text-[11px] text-muted-foreground/60 mt-0.5">
+                      <p className="text-[11px] text-[var(--nl-muted)] mt-0.5">
                         {contact.birthday && (() => {
                           const [, month, day] = contact.birthday.split("-").map(Number);
                           const displayDate = new Date(2000, month - 1, day);
-                          const dateStr = displayDate.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+                          const dateStr = displayDate.toLocaleDateString(i18n.language, { month: "short", day: "numeric" });
                           const dayText = isToday
                             ? t("dashboard.birthdays.today")
                             : daysUntil === 1
@@ -253,7 +247,7 @@ export function UpcomingBirthdaysCard() {
               variant="outline"
               size="sm"
               onClick={() => setLocation("/birthdays")}
-              className="w-full mt-1 rounded-xl text-xs font-semibold border-dashed border-border/60 hover:bg-muted/30"
+              className="db-link w-full mt-1"
             >
               {t("dashboard.birthdays.manageBirthdaySettings")}
             </Button>

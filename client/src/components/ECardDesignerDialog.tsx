@@ -953,7 +953,7 @@ export function ECardDesignerDialog({ open, onOpenChange, initialThemeId, initia
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
-          className="max-w-[95vw] sm:max-w-[760px] max-h-[95vh] overflow-y-auto p-3 sm:p-6"
+          className="gc-dialog max-w-[95vw] sm:max-w-[760px] max-h-[95vh] overflow-y-auto p-3 sm:p-6"
           dir="ltr"
           style={{ direction: 'ltr' }}
         >
@@ -1646,7 +1646,7 @@ export function ECardDesignerDialog({ open, onOpenChange, initialThemeId, initia
 
           {/* Action Buttons */}
           <div className="mt-6">
-            <div className="flex justify-between items-center">
+            <div className="gc-footer flex justify-between items-center">
               <div className="flex gap-2">
                 {onMakeActive && (
                   <Button
@@ -1685,7 +1685,7 @@ export function ECardDesignerDialog({ open, onOpenChange, initialThemeId, initia
                 <Button variant="outline" onClick={handleClose} className="text-sm">
                   {t('ecards.designer.cancel')}
                 </Button>
-                <Button onClick={handleSave} className="text-sm">
+                <Button onClick={handleSave} className="gc-save text-sm">
                   {t('ecards.designer.save')}
                 </Button>
               </div>

@@ -14,6 +14,7 @@ import { useTenantNewsletterStats } from "./useNewsletterTracking";
 import type { NewsletterWithUser } from "@shared/schema";
 
 type NewsletterListItem = NewsletterWithUser & {
+  delivered?: number;
   opens?: number;
   totalOpens?: number;
   publishedAt?: string | null;
@@ -56,12 +57,6 @@ export function useRealtimeNewsletters(
     // Build a map of Convex items by newsletterId for O(1) lookup
     const convexMap = new Map(convexItems.map((item) => [item.newsletterId, item]));
 
-    // Build a stats map for live metrics overlay. Unified trackedEmailStats
-    // uses campaignId — for newsletter rows this equals the newsletter UUID.
-    const statsMap = new Map(
-      (tenantStats ?? []).map((s: any) => [s.campaignId ?? s.newsletterId, s]),
-    );
-
     // Overlay mutable fields from Convex onto TanStack items
     const updatedItems = base.map((newsletter) => {
       const convexItem = convexMap.get(newsletter.id);
@@ -71,7 +66,7 @@ export function useRealtimeNewsletters(
       convexMap.delete(newsletter.id);
 
       // Overlay kanban-visible mutable fields
-      const overlaid: NewsletterListItem = {
+      return {
         ...newsletter,
         title: convexItem.title,
         subject: convexItem.subject,
@@ -92,17 +87,6 @@ export function useRealtimeNewsletters(
           : null,
         recipientType: convexItem.recipientType ?? newsletter.recipientType,
       };
-
-      // Overlay live send metrics from Convex newsletterStats
-      const stats = statsMap.get(newsletter.id);
-      if (stats) {
-        overlaid.recipientCount = stats.totalRecipients ?? overlaid.recipientCount;
-        overlaid.opens = stats.uniqueOpens ?? overlaid.opens;
-        overlaid.totalOpens = stats.opened ?? overlaid.totalOpens;
-        overlaid.clickCount = stats.uniqueClicks ?? overlaid.clickCount;
-      }
-
-      return overlaid;
     });
 
     // Filter out items that appear deleted/archived in Convex but are still in TanStack cache.
@@ -180,10 +164,28 @@ export function useRealtimeNewsletters(
     });
 
     return [...filtered, ...convexOnlyItems];
-  }, [tanstackNewsletters, convexItems, tenantStats, archived]);
+  }, [tanstackNewsletters, convexItems, archived]);
+
+  // Tracking can arrive before the list mirror, or for a campaign missing from it.
+  const newsletters = useMemo(() => {
+    if (!tenantStats?.length) return merged;
+    const statsById = new Map(tenantStats.map(stats => [stats.campaignId, stats]));
+    return merged.map(item => {
+      const stats = statsById.get(item.id);
+      if (!stats) return item;
+      return {
+        ...item,
+        recipientCount: stats.totalRecipients,
+        delivered: stats.delivered,
+        opens: stats.uniqueOpens,
+        totalOpens: stats.opened,
+        clickCount: stats.uniqueClicks,
+      };
+    });
+  }, [merged, tenantStats]);
 
   return {
-    newsletters: merged,
+    newsletters,
     isRealtime: convexItems !== undefined,
   };
 }

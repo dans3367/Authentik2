@@ -1025,7 +1025,7 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
-          className="max-w-[95vw] sm:max-w-[760px] max-h-[95vh] overflow-y-auto p-3 sm:p-6"
+          className="gc-dialog max-w-[95vw] sm:max-w-[760px] max-h-[95vh] overflow-y-auto p-3 sm:p-6"
           dir="ltr"
           style={{ direction: 'ltr' }}
         >
@@ -1793,7 +1793,7 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
 
           {/* Action Buttons */}
           <div className="mt-6">
-            <div className="flex justify-between items-center">
+            <div className="gc-footer flex justify-between items-center">
               <div className="flex gap-2">
                 {onMakeActive && (
                   <Button
@@ -1836,7 +1836,7 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
                   <Eye className="w-4 h-4 mr-1" />
                   Preview
                 </Button>
-                <Button onClick={handleSave} className="text-sm">
+                <Button onClick={handleSave} className="gc-save text-sm">
                   Save
                 </Button>
               </div>

@@ -30,6 +30,7 @@ const ContactSearchComponent = ({ value, onSearchChange, placeholder = "Search c
         value={value}
         onChange={handleInputChange}
         onKeyDown={handleKeyDown}
+        aria-label={placeholder}
         placeholder={placeholder}
         className="pl-10"
         autoComplete="off"

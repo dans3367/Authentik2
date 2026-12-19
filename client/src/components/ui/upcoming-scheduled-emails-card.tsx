@@ -90,17 +90,11 @@ function getDaysUntil(scheduledAt: string): number {
   return Math.ceil((scheduledDay.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
 }
 
-const avatarColors = [
-  "from-cyan-400 to-blue-500",
-  "from-violet-400 to-purple-500",
-  "from-rose-400 to-pink-500",
-  "from-amber-400 to-orange-500",
-  "from-emerald-400 to-teal-500",
-];
+const avatarColors = ["bg-[var(--lilac)]", "bg-[var(--blue)]", "bg-[var(--peach)]", "bg-[var(--green)]", "bg-[var(--pink)]"];
 
 export function UpcomingScheduledEmailsCard() {
   const [, setLocation] = useLocation();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const selectedShopId = useAppSelector((state) => state.shop.selectedShopId);
 
   const { data, isLoading } = useQuery<{ scheduled: ScheduledEmail[]; total: number }>({
@@ -116,18 +110,18 @@ export function UpcomingScheduledEmailsCard() {
   const scheduled = data?.scheduled || [];
 
   const formatTime = (dateStr: string) =>
-    new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(dateStr));
+    new Intl.DateTimeFormat(i18n.language, { hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(dateStr));
 
   const formatDate = (dateStr: string) =>
-    new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(dateStr));
+    new Intl.DateTimeFormat(i18n.language, { month: "short", day: "numeric" }).format(new Date(dateStr));
 
   if (isLoading) {
     return (
-      <Card className="h-full rounded-2xl border-border/50">
-        <CardHeader className="pb-2 px-5 pt-5">
-          <CardTitle className="text-base font-bold flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-cyan-500/10 flex items-center justify-center">
-              <CalendarClock className="h-4 w-4 text-cyan-500" />
+      <Card className="db-card">
+        <CardHeader className="db-head">
+          <CardTitle className="db-title">
+            <div className="db-icon bg-[var(--blue)]">
+              <CalendarClock />
             </div>
             {t("dashboard.scheduledEmails.title")}
           </CardTitle>
@@ -142,16 +136,16 @@ export function UpcomingScheduledEmailsCard() {
   }
 
   return (
-    <Card className="h-full rounded-2xl border-border/50">
-      <CardHeader className="pb-2 px-5 pt-5">
-        <div className="flex items-center justify-between gap-2">
-          <CardTitle className="text-base font-bold flex items-center gap-2.5 tracking-tight">
-            <div className="w-8 h-8 rounded-xl bg-cyan-500/10 flex items-center justify-center">
-              <CalendarClock className="h-4 w-4 text-cyan-500" />
+    <Card className="db-card">
+      <CardHeader className="db-head">
+        <div className="db-heading">
+          <CardTitle className="db-title">
+            <div className="db-icon bg-[var(--blue)]">
+              <CalendarClock />
             </div>
             {t("dashboard.scheduledEmails.title")}
             {scheduled.length > 0 && (
-              <span className="text-[10px] font-bold text-muted-foreground/50 bg-muted/60 px-2 py-1 rounded-lg ml-1">
+              <span className="db-count">
                 {data?.total || scheduled.length}
               </span>
             )}
@@ -161,7 +155,7 @@ export function UpcomingScheduledEmailsCard() {
               variant="ghost"
               size="sm"
               onClick={() => setLocation("/contacts")}
-              className="text-[10px] font-semibold rounded-lg text-muted-foreground/60 hover:text-primary h-7 px-2"
+              className="db-link"
             >
               {t("dashboard.scheduledEmails.viewAll")}
               <ChevronRight className="h-3 w-3 ml-0.5" />
@@ -171,15 +165,15 @@ export function UpcomingScheduledEmailsCard() {
       </CardHeader>
       <CardContent className="px-5 pb-5 pt-2">
         {scheduled.length === 0 ? (
-          <div className="text-center py-8 space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-cyan-500/5 flex items-center justify-center mx-auto">
-              <Mail className="h-6 w-6 text-cyan-400/60" />
+          <div className="db-empty text-center space-y-3">
+            <div className="db-icon mx-auto bg-[var(--blue)]">
+              <Mail />
             </div>
             <div>
               <p className="text-sm font-semibold text-foreground/80 mb-0.5">
                 {t("dashboard.scheduledEmails.noEmailsTitle")}
               </p>
-              <p className="text-xs text-muted-foreground/60">
+              <p className="text-xs text-[var(--nl-muted)]">
                 {t("dashboard.scheduledEmails.noEmailsDesc")}
               </p>
             </div>
@@ -187,15 +181,15 @@ export function UpcomingScheduledEmailsCard() {
               variant="outline"
               size="sm"
               onClick={() => setLocation("/contacts")}
-              className="text-xs rounded-lg mt-2"
+              className="db-link mx-auto mt-2"
             >
               {t("dashboard.scheduledEmails.scheduleNew")}
             </Button>
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="flex items-center justify-between text-[10px] text-muted-foreground/50 px-0.5">
-              <span className="font-semibold uppercase tracking-[0.1em]">
+            <div className="flex items-center justify-between text-xs text-[var(--nl-muted)] px-0.5">
+              <span className="font-semibold">
                 {t("dashboard.scheduledEmails.upcoming", { count: data?.total || scheduled.length })}
               </span>
             </div>
@@ -216,7 +210,7 @@ export function UpcomingScheduledEmailsCard() {
                         clickable &&
                         setLocation(`/contacts/view/${email.contactId}/scheduled`)
                       }
-                      className={`group w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border text-left transition-colors ${
+                      className={`db-scheduled group w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border text-left transition-colors ${
                         clickable ? "cursor-pointer" : "cursor-default"
                       } ${
                         isToday
@@ -225,9 +219,9 @@ export function UpcomingScheduledEmailsCard() {
                       }`}
                     >
                       <div
-                        className={`shrink-0 w-9 h-9 rounded-lg bg-gradient-to-br ${avatarColors[index % avatarColors.length]} flex items-center justify-center shadow-sm`}
+                        className={`db-avatar ${avatarColors[index % avatarColors.length]}`}
                       >
-                        <span className="text-white text-[11px] font-bold">
+                        <span>
                           {getInitials(email)}
                         </span>
                       </div>
@@ -247,12 +241,12 @@ export function UpcomingScheduledEmailsCard() {
                             {t(`dashboard.scheduledEmails.${email.status}`)}
                           </Badge>
                         </div>
-                        <p className="text-[11px] text-muted-foreground/60 truncate mt-0.5">
+                        <p className="text-[11px] text-[var(--nl-muted)] truncate mt-0.5">
                           {getContactName(email)}
                         </p>
                       </div>
 
-                      <div className="shrink-0 flex flex-col items-end gap-0.5 font-mono">
+                      <div className="shrink-0 flex flex-col items-end gap-0.5">
                         <span
                           className={`text-[11px] font-semibold leading-none ${
                             isToday
@@ -262,7 +256,7 @@ export function UpcomingScheduledEmailsCard() {
                         >
                           {formatTime(email.scheduledAt)}
                         </span>
-                        <span className="text-[10px] text-muted-foreground/50 leading-none">
+                        <span className="text-[11px] text-[var(--nl-muted)] leading-none">
                           {isToday
                             ? t("dashboard.scheduledEmails.today")
                             : formatDate(email.scheduledAt)}
@@ -278,7 +272,7 @@ export function UpcomingScheduledEmailsCard() {
               variant="outline"
               size="sm"
               onClick={() => setLocation("/contacts")}
-              className="w-full mt-1 rounded-xl text-xs font-semibold border-dashed border-border/60 hover:bg-muted/30"
+              className="db-link w-full mt-1"
             >
               {t("dashboard.scheduledEmails.scheduleNew")}
             </Button>
