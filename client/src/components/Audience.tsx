@@ -9,10 +9,12 @@ import "./audience.css";
 export function AudienceHeader({
   title,
   illustration,
+  titleTestId,
   children,
 }: {
   title: string;
   illustration: ReactNode;
+  titleTestId?: string;
   children: ReactNode;
 }) {
   const { i18n } = useTranslation();
@@ -23,7 +25,7 @@ export function AudienceHeader({
           {new Intl.DateTimeFormat(i18n.language, { dateStyle: "full" }).format(new Date())}
           <ShopSelector />
         </div>
-        <h1>
+        <h1 data-testid={titleTestId}>
           {title}
           {illustration}
         </h1>
@@ -39,13 +41,14 @@ interface SummaryItem {
   value?: number;
   share?: number;
   hint?: string;
+  testId?: string;
 }
 export function AudienceSummary({ items }: { items: SummaryItem[] }) {
   const { t, i18n } = useTranslation();
   return (
     <div className="nl-summary ct-overview">
-      {items.map(({ icon: Icon, label, value, share, hint }) => (
-        <section key={label} title={hint}>
+      {items.map(({ icon: Icon, label, value, share, hint, testId }) => (
+        <section key={label} title={hint} data-testid={testId}>
           <span className="ct-icon">
             <Icon size={21} />
           </span>

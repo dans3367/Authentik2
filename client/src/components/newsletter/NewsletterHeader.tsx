@@ -112,6 +112,7 @@ const sectionLinks = {
   cards: "/cards",
   contacts: "/contacts",
   segmentation: "/segmentation",
+  forms: "/forms",
 };
 export type TaskySection = keyof typeof sectionLinks;
 

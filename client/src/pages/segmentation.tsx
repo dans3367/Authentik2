@@ -421,7 +421,7 @@ export default function SegmentationPage() {
           </button>
         </div>
       ) : (
-        <div className="sg-grid">
+        <div className="ct-grid">
           {filteredLists.map((list) => {
             const kind = segmentType(list);
             const Icon = icons[kind];
@@ -445,9 +445,9 @@ export default function SegmentationPage() {
                       })
                     : t("segmentation.list.activeAudience");
             return (
-              <article className="sg-segment" data-kind={kind} key={list.id} aria-label={list.name}>
-                <div className="sg-top">
-                  <span className="sg-badge">
+              <article className="ct-entry" data-kind={kind} key={list.id} aria-label={list.name}>
+                <div className="ct-entry-top">
+                  <span className="ct-entry-badge">
                     <Icon size={15} />
                     {typeLabels[kind]}
                   </span>
@@ -458,12 +458,12 @@ export default function SegmentationPage() {
                 <h3 title={list.name}>{list.name}</h3>
                 <p title={list.description || qualifier}>{list.description || qualifier}</p>
                 {list.description && kind !== "all" && <small title={qualifier}>{qualifier}</small>}
-                <div className="sg-bottom">
-                  <div className="sg-size">
+                <div className="ct-entry-footer">
+                  <div className="ct-entry-count">
                     <strong>{list.contactCount.toLocaleString(i18n.language)}</strong>
                     {t("segmentation.list.member", { count: list.contactCount })}
                   </div>
-                  <div className="sg-tools">
+                  <div className="ct-entry-tools">
                     <button
                       title={t("segmentation.actions.duplicate")}
                       aria-label={t("segmentation.actions.duplicate")}
@@ -475,7 +475,7 @@ export default function SegmentationPage() {
                     <button
                       title={t("segmentation.actions.delete")}
                       aria-label={t("segmentation.actions.delete")}
-                      className="sg-remove"
+                      className="ct-remove"
                       disabled={saving}
                       onClick={() => handleDelete(list)}
                     >

@@ -12,25 +12,22 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Badge } from "@/components/ui/badge";
-import { 
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   UserPlus,
-  Mail,
-  User,
+  MapPin,
+  ChevronDown,
   Tag,
   List,
   Loader2,
   Settings2,
   CalendarIcon,
-  Cake,
-  Store,
 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
@@ -52,27 +49,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
-const addContactSchema = z.object({
-  email: z.string().email(),
-  firstName: z.string().optional(),
-  lastName: z.string().optional(),
-  dateOfBirth: z.date().nullable().optional(),
-  status: z.enum(['active', 'unsubscribed', 'bounced', 'pending']).default('active'),
-  tags: z.array(z.string()).optional(),
-  lists: z.array(z.string()).optional(),
-  consentGiven: z.boolean().refine(val => val === true),
-  consentMethod: z.string().default('manual_add'),
-  address: z.string().optional(),
-  city: z.string().optional(),
-  state: z.string().optional(),
-  zipCode: z.string().optional(),
-  country: z.string().optional(),
-  phoneNumber: z.string().optional(),
-  preferredLanguage: z.string().optional(),
-});
-
-type AddContactForm = z.infer<typeof addContactSchema>;
+import "./audience.css";
 
 interface ContactTag {
   id: string;
@@ -99,29 +76,57 @@ export function AddContactDialog({ open, onOpenChange }: AddContactDialogProps) 
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [selectedLists, setSelectedLists] = useState<string[]>([]);
   const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({});
-  const [contactShopId, setContactShopId] = useState<string | null>(selectedShopId);
 
-  // Sync contactShopId when selectedShopId changes or dialog opens
-  useEffect(() => {
-    if (open) {
-      setContactShopId(selectedShopId);
-    }
-  }, [open, selectedShopId]);
-
-  // Fetch shops for the dropdown
-  const { data: shopsData } = useQuery({
+  const {
+    data: shopsData,
+    isPending: shopsLoading,
+    isError: shopsFailed,
+    refetch: retryShops,
+  } = useQuery({
     queryKey: ["/api/shops", { limit: 100 }],
+    enabled: open,
     queryFn: async () => {
       const res = await apiRequest("GET", "/api/shops?limit=100");
       return res.json();
     },
-    staleTime: Infinity,
   });
   const allShops: { id: string; name: string; status: string }[] = shopsData?.shops || [];
+  const activeShops = allShops.filter((shop) => shop.status === "active");
+  const defaultShopId = activeShops.length === 1
+    ? activeShops[0].id
+    : activeShops.find((shop) => shop.id === selectedShopId)?.id ?? "";
+  const showShop = shopsLoading || shopsFailed || allShops.length > 0;
+  const shopsUnavailable = showShop && (shopsFailed || !activeShops.length);
+
+  const addContactSchema = z.object({
+    shopId: z.string().refine(
+      (id) => !showShop || activeShops.some((shop) => shop.id === id),
+      t("emailContacts.newContact.form.shopPlaceholder"),
+    ),
+    email: z.string().email(t("emailContacts.newContact.form.emailRequired")),
+    firstName: z.string().optional(),
+    lastName: z.string().optional(),
+    dateOfBirth: z.date().nullable().optional(),
+    status: z.enum(['active', 'unsubscribed', 'bounced', 'pending']).default('active'),
+    tags: z.array(z.string()).optional(),
+    lists: z.array(z.string()).optional(),
+    consentGiven: z.boolean().refine(Boolean, t("emailContacts.newContact.form.consentRequired")),
+    consentMethod: z.string().default('manual_add'),
+    address: z.string().optional(),
+    city: z.string().optional(),
+    state: z.string().optional(),
+    zipCode: z.string().optional(),
+    country: z.string().optional(),
+    phoneNumber: z.string().optional(),
+    preferredLanguage: z.string().optional(),
+  });
+
+  type AddContactForm = z.infer<typeof addContactSchema>;
 
   const form = useForm<AddContactForm>({
     resolver: zodResolver(addContactSchema),
     defaultValues: {
+      shopId: defaultShopId,
       email: "",
       firstName: "",
       lastName: "",
@@ -141,9 +146,21 @@ export function AddContactDialog({ open, onOpenChange }: AddContactDialogProps) 
     },
   });
 
+  // Keep this choice local so adding a contact never changes the page filter.
+  const { resetField } = form;
+  useEffect(() => {
+    if (open) resetField("shopId", { defaultValue: defaultShopId });
+  }, [open, defaultShopId, resetField]);
+
+  const contactShopId = form.watch("shopId");
+  useEffect(() => {
+    setSelectedTags([]);
+  }, [contactShopId]);
+
   // Fetch email lists
   const { data: listsData } = useQuery({
     queryKey: ['/api/email-lists'],
+    enabled: open,
     queryFn: async () => {
       const response = await apiRequest('GET', '/api/email-lists');
       return response.json();
@@ -152,19 +169,23 @@ export function AddContactDialog({ open, onOpenChange }: AddContactDialogProps) 
 
   // Fetch contact tags
   const { data: tagsData } = useQuery({
-    queryKey: ['/api/contact-tags'],
+    queryKey: ['/api/contact-tags', contactShopId],
+    enabled: open && (!showShop || !!contactShopId),
     queryFn: async () => {
-      const response = await apiRequest('GET', '/api/contact-tags');
+      const response = await apiRequest("GET", "/api/contact-tags", undefined, {
+        headers: { "x-shop-id": contactShopId },
+      });
       return response.json();
     },
   });
 
-  const lists: EmailList[] = listsData?.lists || [];
+  const lists: EmailList[] = Array.isArray(listsData) ? listsData : listsData?.lists || [];
   const tags: ContactTag[] = tagsData?.tags || [];
 
   // Fetch custom field definitions
   const { data: customFieldsData } = useQuery({
     queryKey: ['/api/contact-custom-fields'],
+    enabled: open,
     queryFn: async () => {
       const response = await apiRequest('GET', '/api/contact-custom-fields');
       return response.json();
@@ -181,11 +202,13 @@ export function AddContactDialog({ open, onOpenChange }: AddContactDialogProps) 
         dateOfBirth: data.dateOfBirth ? format(data.dateOfBirth, 'yyyy-MM-dd') : undefined,
         tags: selectedTags,
         lists: selectedLists,
-        shopId: contactShopId || undefined,
+        shopId: data.shopId || undefined,
         consentIpAddress: window.location.hostname,
         consentUserAgent: navigator.userAgent,
       };
-      const response = await apiRequest('POST', '/api/email-contacts', payload);
+      const response = await apiRequest("POST", "/api/email-contacts", payload, {
+        headers: { "x-shop-id": data.shopId },
+      });
       return response.json();
     },
     onSuccess: async (data, variables) => {
@@ -220,7 +243,6 @@ export function AddContactDialog({ open, onOpenChange }: AddContactDialogProps) 
       setSelectedTags([]);
       setSelectedLists([]);
       setCustomFieldValues({});
-      setContactShopId(selectedShopId);
       onOpenChange(false);
     },
     onError: (err: any) => {
@@ -233,7 +255,7 @@ export function AddContactDialog({ open, onOpenChange }: AddContactDialogProps) 
   });
 
   const onSubmit = (data: AddContactForm) => {
-    createContactMutation.mutate(data);
+    if (!shopsUnavailable) createContactMutation.mutate(data);
   };
 
   const toggleTag = (tagId: string) => {
@@ -252,505 +274,395 @@ export function AddContactDialog({ open, onOpenChange }: AddContactDialogProps) 
     );
   };
 
+  const textField = (
+    name: "firstName" | "lastName" | "email" | "phoneNumber"
+      | "address" | "city" | "state" | "zipCode" | "country",
+    autoComplete: string,
+  ) => (
+    <FormField
+      control={form.control}
+      name={name}
+      render={({ field }) => (
+        <FormItem className={name === "address" ? "sm:col-span-2" : undefined}>
+          <FormLabel>
+            {t(`emailContacts.newContact.form.${name}Label`)}{name === "email" && " *"}
+          </FormLabel>
+          <FormControl>
+            <Input
+              {...field}
+              inputMode={name === "email" ? "email" : name === "phoneNumber" ? "tel" : undefined}
+              autoComplete={autoComplete}
+              placeholder={t(`emailContacts.newContact.form.${name}Placeholder`)}
+            />
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="ct-sheet w-full sm:max-w-2xl overflow-y-auto">
-        <SheetHeader className="mb-6">
-          <SheetTitle className="flex items-center gap-2">
-            <UserPlus className="w-5 h-5" />
-            {t('emailContacts.newContact.cardTitle')}
-          </SheetTitle>
-          <SheetDescription>
-            {t('emailContacts.newContact.subtitle')}
-          </SheetDescription>
-        </SheetHeader>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="ct-add-dialog flex flex-col gap-0 overflow-clip p-0 shadow-2xl">
+        <DialogHeader className="ct-add-header shrink-0 flex-row items-center gap-3 space-y-0 border-b text-left">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#cfe3ff] text-[#14151c]">
+            <UserPlus className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div>
+            <DialogTitle className="text-[22px] font-extrabold leading-tight tracking-[-0.04em]">
+              {t("emailContacts.addContact")}
+            </DialogTitle>
+            <DialogDescription className="mt-1 text-[13px]">
+              {t("emailContacts.newContact.subtitle")}
+            </DialogDescription>
+          </div>
+        </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pb-6">
-            {/* Contact Information Fields */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="firstName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <User className="w-4 h-4" />
-                      {t('emailContacts.newContact.form.firstNameLabel')}
-                    </FormLabel>
-                    <FormControl>
-                      <Input 
-                        placeholder={t('emailContacts.newContact.form.firstNamePlaceholder')} 
-                        {...field} 
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="lastName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <User className="w-4 h-4" />
-                      {t('emailContacts.newContact.form.lastNameLabel')}
-                    </FormLabel>
-                    <FormControl>
-                      <Input 
-                        placeholder={t('emailContacts.newContact.form.lastNamePlaceholder')} 
-                        {...field} 
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem className="md:col-span-2">
-                    <FormLabel className="flex items-center gap-2">
-                      <Mail className="w-4 h-4" />
-                      {t('emailContacts.newContact.form.emailLabel')} *
-                    </FormLabel>
-                    <FormControl>
-                      <Input 
-                        placeholder={t('emailContacts.newContact.form.emailPlaceholder')} 
-                        {...field} 
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            {/* Shop Assignment */}
-            {allShops.length > 1 && (
-              <div>
-                <Label className="flex items-center gap-2 mb-2">
-                  <Store className="w-4 h-4" />
-                  Shop
-                </Label>
-                <Select
-                  value={contactShopId || ""}
-                  onValueChange={(val) => setContactShopId(val)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select shop..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {allShops
-                      .filter((s) => s.status === "active")
-                      .map((shop) => (
-                        <SelectItem key={shop.id} value={shop.id}>
-                          {shop.name}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Which shop this contact belongs to
-                </p>
-              </div>
-            )}
-
-            {/* Date of Birth */}
-            <FormField
-              control={form.control}
-              name="dateOfBirth"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="flex items-center gap-2">
-                    <Cake className="w-4 h-4" />
-                    Date of Birth
-                  </FormLabel>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          variant="outline"
-                          type="button"
-                          className={cn(
-                            "w-full pl-3 text-left font-normal",
-                            !field.value && "text-muted-foreground"
-                          )}
-                        >
-                          {field.value ? (
-                            format(field.value, "PPP")
-                          ) : (
-                            <span>Select date of birth</span>
-                          )}
-                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <CalendarComponent
-                        selected={field.value ?? undefined}
-                        onSelect={field.onChange}
-                        disabled={{ after: new Date(), before: new Date("1900-01-01") }}
-                        fromYear={1920}
-                        toYear={new Date().getFullYear()}
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <FormDescription>Optional - used for birthday cards and promotions</FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            {/* Address Fields */}
-            <div className="space-y-4 border-t dark:border-neutral-700 pt-4">
-              <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Address Information (Optional)</h3>
-              
-              <FormField
-                control={form.control}
-                name="address"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Street Address</FormLabel>
-                    <FormControl>
-                      <Input placeholder="123 Main St" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="city"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>City</FormLabel>
-                      <FormControl>
-                        <Input placeholder="New York" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="state"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>State/Province</FormLabel>
-                      <FormControl>
-                        <Input placeholder="NY" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="zipCode"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Zip/Postal Code</FormLabel>
-                      <FormControl>
-                        <Input placeholder="10001" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="country"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Country</FormLabel>
-                      <FormControl>
-                        <Input placeholder="United States" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <FormField
-                control={form.control}
-                name="phoneNumber"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Phone Number</FormLabel>
-                    <FormControl>
-                      <Input placeholder="+1 (555) 123-4567" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {/* Preferred Language */}
-              <FormField
-                control={form.control}
-                name="preferredLanguage"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Preferred Language</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value || 'en'}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select language" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="en">English</SelectItem>
-                        <SelectItem value="es">Español</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormDescription className="text-xs">
-                      Language used for sending communications to this contact
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            {/* Custom Fields */}
-            {customFieldDefs.length > 0 && (
-              <div className="space-y-4 border-t dark:border-neutral-700 pt-4">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-                  <Settings2 className="w-4 h-4" />
-                  Custom Fields
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {customFieldDefs.map((cf: any) => {
-                    const mask = cf.mask;
-                    return (
-                    <div key={cf.id} className={`space-y-1.5${mask === 'multi_line' ? ' md:col-span-2' : ''}`}>
-                      <Label>
-                        {cf.label}
-                        {cf.isRequired && <span className="text-red-500 dark:text-red-400 ml-1">*</span>}
-                      </Label>
-                      {cf.fieldType === 'text' && mask === 'multi_line' && (
-                        <Textarea
-                          placeholder={cf.placeholder || `Enter ${cf.label.toLowerCase()}...`}
-                          value={customFieldValues[cf.id] || ''}
-                          rows={3}
-                          onChange={(e) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: e.target.value }))}
-                        />
-                      )}
-                      {cf.fieldType === 'text' && mask !== 'multi_line' && (
-                        <Input
-                          placeholder={cf.placeholder || `Enter ${cf.label.toLowerCase()}...`}
-                          value={customFieldValues[cf.id] || ''}
-                          onChange={(e) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: e.target.value }))}
-                        />
-                      )}
-                      {cf.fieldType === 'number' && (mask === 'phone_with_area' || mask === 'phone_no_area') && (
-                        <Input
-                          type="tel"
-                          placeholder={cf.placeholder || (mask === 'phone_with_area' ? '(555) 123-4567' : '123-4567')}
-                          value={customFieldValues[cf.id] || ''}
-                          onChange={(e) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: e.target.value }))}
-                        />
-                      )}
-                      {cf.fieldType === 'number' && mask !== 'phone_with_area' && mask !== 'phone_no_area' && (
-                        <Input
-                          type="number"
-                          step={mask === 'currency' ? '0.01' : mask === 'percentage' ? '1' : 'any'}
-                          placeholder={cf.placeholder || (mask === 'currency' ? '0.00' : mask === 'percentage' ? '0' : '0')}
-                          value={customFieldValues[cf.id] || ''}
-                          onChange={(e) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: e.target.value }))}
-                        />
-                      )}
-                      {cf.fieldType === 'url' && (
-                        <Input
-                          type="url"
-                          placeholder={cf.placeholder || 'https://...'}
-                          value={customFieldValues[cf.id] || ''}
-                          onChange={(e) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: e.target.value }))}
-                        />
-                      )}
-                      {cf.fieldType === 'date' && mask === 'time_only' && (
-                        <Input
-                          type="time"
-                          value={customFieldValues[cf.id] || ''}
-                          onChange={(e) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: e.target.value }))}
-                        />
-                      )}
-                      {cf.fieldType === 'date' && mask === 'date_time' && (
-                        <Input
-                          type="datetime-local"
-                          value={customFieldValues[cf.id] || ''}
-                          onChange={(e) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: e.target.value }))}
-                        />
-                      )}
-                      {cf.fieldType === 'date' && mask !== 'time_only' && mask !== 'date_time' && (
-                        <Input
-                          type="date"
-                          value={customFieldValues[cf.id] || ''}
-                          onChange={(e) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: e.target.value }))}
-                        />
-                      )}
-                      {cf.fieldType === 'select' && (
-                        <Select
-                          value={customFieldValues[cf.id] || ''}
-                          onValueChange={(val) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: val }))}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder={cf.placeholder || `Select ${cf.label.toLowerCase()}...`} />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {(cf.options || []).map((opt: string) => (
-                              <SelectItem key={opt} value={opt}>{opt}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      )}
-                      {cf.fieldType === 'boolean' && (
-                        <div className="flex items-center space-x-2 pt-1">
-                          <Checkbox
-                            id={`add-cf-${cf.id}`}
-                            checked={customFieldValues[cf.id] === 'true'}
-                            onCheckedChange={(checked) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: checked ? 'true' : 'false' }))}
-                          />
-                          <Label htmlFor={`add-cf-${cf.id}`} className="text-sm text-muted-foreground cursor-pointer">
-                            {cf.placeholder || 'Yes'}
-                          </Label>
-                        </div>
-                      )}
-                    </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Status Field */}
-            <FormField
-              control={form.control}
-              name="status"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('emailContacts.newContact.form.statusLabel')}</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder={t('emailContacts.newContact.form.statusPlaceholder')} />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="active">{t('emailContacts.filters.active')}</SelectItem>
-                      <SelectItem value="inactive">{t('emailContacts.filters.inactive')}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            {/* Email Lists */}
-            {lists.length > 0 && (
-              <div>
-                <Label className="flex items-center gap-2 mb-3">
-                  <List className="w-4 h-4" />
-                  {t('emailContacts.newContact.form.emailListsLabel')}
-                </Label>
-                <FormDescription className="mb-3">
-                  {t('emailContacts.newContact.form.emailListsDescription')}
-                </FormDescription>
-                <div className="space-y-2 max-h-32 overflow-y-auto">
-                  {lists.map((list) => (
-                    <div key={list.id} className="flex items-center space-x-2">
-                      <Checkbox
-                        id={`list-${list.id}`}
-                        checked={selectedLists.includes(list.id)}
-                        onCheckedChange={() => toggleList(list.id)}
-                      />
-                      <Label
-                        htmlFor={`list-${list.id}`}
-                        className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                      >
-                        {list.name}
-                        {list.description && (
-                          <span className="text-gray-500 dark:text-gray-400 ml-2">- {list.description}</span>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-col">
+            <div className="ct-add-fields relative space-y-5 overflow-y-auto overscroll-contain">
+              <div className="grid gap-4 sm:grid-cols-2">
+                {textField("firstName", "given-name")}
+                {textField("lastName", "family-name")}
+                {textField("email", "email")}
+                {textField("phoneNumber", "tel")}
+                {showShop && (
+                  <FormField
+                    control={form.control}
+                    name="shopId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t("emailContacts.newContact.form.shopLabel")} *</FormLabel>
+                        {shopsFailed ? (
+                          <p role="alert" className="text-sm text-destructive">
+                            {t("shops.toasts.fetchError")}{" "}
+                            <button type="button" className="underline" onClick={() => retryShops()}>
+                              {t("emailContacts.retry")}
+                            </button>
+                          </p>
+                        ) : (
+                          <Select value={field.value} onValueChange={field.onChange} disabled={shopsUnavailable}>
+                            <FormControl>
+                              <SelectTrigger ref={field.ref}>
+                                <SelectValue placeholder={
+                                  shopsLoading ? t("shops.loading") :
+                                  !activeShops.length ? t("formsPage.noShops") :
+                                  t("emailContacts.newContact.form.shopPlaceholder")
+                                } />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent className="ct-pop">
+                              {activeShops.map((shop) => (
+                                <SelectItem key={shop.id} value={shop.id}>
+                                  {shop.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         )}
-                      </Label>
-                    </div>
-                  ))}
-                </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+                <FormField
+                  control={form.control}
+                  name="dateOfBirth"
+                  render={({ field }) => (
+                    <FormItem className={!showShop ? "sm:col-span-2" : undefined}>
+                      <FormLabel>{t("emailContacts.newContact.form.birthDateLabel")}</FormLabel>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button
+                              variant="outline"
+                              type="button"
+                              className={cn("w-full justify-between", !field.value && "text-muted-foreground")}
+                            >
+                              {field.value ? format(field.value, "PPP") : t("emailContacts.newContact.form.birthDatePlaceholder")}
+                              <CalendarIcon className="opacity-60" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="ct-pop z-[20001] w-auto max-w-[96vw] rounded-2xl border-0 p-0" align="start">
+                          <CalendarComponent
+                            selected={field.value ?? undefined}
+                            onSelect={field.onChange}
+                            disabled={{ after: new Date(), before: new Date("1900-01-01") }}
+                            fromYear={1920}
+                            toYear={new Date().getFullYear()}
+                          />
+                        </PopoverContent>
+                      </Popover>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="preferredLanguage"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t("emailContacts.newContact.form.preferredLanguageLabel")}</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value || "en"}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder={t("emailContacts.newContact.form.preferredLanguagePlaceholder")} />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent className="ct-pop">
+                          <SelectItem value="en">English</SelectItem>
+                          <SelectItem value="es">Español</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                {/* Status Field */}
+                <FormField
+                  control={form.control}
+                  name="status"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('emailContacts.newContact.form.statusLabel')}</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder={t('emailContacts.newContact.form.statusPlaceholder')} />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent className="ct-pop">
+                          <SelectItem value="active">{t('emailContacts.filters.active')}</SelectItem>
+                          <SelectItem value="inactive">{t('emailContacts.filters.inactive')}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </div>
-            )}
 
-            {/* Tags */}
-            {tags.length > 0 && (
-              <div>
-                <Label className="flex items-center gap-2 mb-3">
-                  <Tag className="w-4 h-4" />
-                  {t('emailContacts.newContact.form.tagsLabel')}
-                </Label>
-                <FormDescription className="mb-3">
-                  {t('emailContacts.newContact.form.tagsDescription')}
-                </FormDescription>
-                <div className="flex flex-wrap gap-2">
-                  {tags.map((tag) => (
-                    <Badge
-                      key={tag.id}
-                      variant={selectedTags.includes(tag.id) ? "default" : "outline"}
-                      className="cursor-pointer"
-                      style={{
-                        backgroundColor: selectedTags.includes(tag.id) ? tag.color : undefined,
-                        borderColor: tag.color,
-                        color: selectedTags.includes(tag.id) ? 'white' : tag.color,
-                      }}
-                      onClick={() => toggleTag(tag.id)}
-                    >
-                      {tag.name}
-                    </Badge>
-                  ))}
+              <details className="group rounded-2xl border">
+                <summary className="flex cursor-pointer items-center gap-2 rounded-2xl p-4 font-bold hover:bg-muted">
+                  <MapPin className="h-4 w-4 shrink-0" />
+                  {t("emailContacts.newContact.form.addressSectionTitle")}
+                  <ChevronDown className="ml-auto h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="grid gap-4 p-4 pt-1 sm:grid-cols-2">
+                  {textField("address", "street-address")}
+                  {textField("city", "address-level2")}
+                  {textField("state", "address-level1")}
+                  {textField("zipCode", "postal-code")}
+                  {textField("country", "country-name")}
                 </div>
-              </div>
-            )}
+              </details>
 
-            {/* Consent Disclosure */}
-            <div className="border-t dark:border-neutral-700 pt-4">
+              {/* Custom Fields */}
+              {customFieldDefs.length > 0 && (
+                <div className="space-y-4 border-t pt-5">
+                  <h3 className="text-base font-extrabold tracking-tight flex items-center gap-2">
+                    <Settings2 className="w-4 h-4" />
+                    {t("contactDrawer.contactInfo.customFields")}
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {customFieldDefs.map((cf: any) => {
+                      const mask = cf.mask;
+                      return (
+                      <div key={cf.id} className={`space-y-1.5${mask === 'multi_line' ? ' sm:col-span-2' : ''}`}>
+                        <Label>
+                          {cf.label}
+                          {cf.isRequired && <span className="text-red-500 dark:text-red-400 ml-1">*</span>}
+                        </Label>
+                        {cf.fieldType === 'text' && mask === 'multi_line' && (
+                          <Textarea
+                            placeholder={cf.placeholder || `Enter ${cf.label.toLowerCase()}...`}
+                            value={customFieldValues[cf.id] || ''}
+                            rows={3}
+                            onChange={(e) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: e.target.value }))}
+                          />
+                        )}
+                        {cf.fieldType === 'text' && mask !== 'multi_line' && (
+                          <Input
+                            placeholder={cf.placeholder || `Enter ${cf.label.toLowerCase()}...`}
+                            value={customFieldValues[cf.id] || ''}
+                            onChange={(e) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: e.target.value }))}
+                          />
+                        )}
+                        {cf.fieldType === 'number' && (mask === 'phone_with_area' || mask === 'phone_no_area') && (
+                          <Input
+                            type="tel"
+                            placeholder={cf.placeholder || (mask === 'phone_with_area' ? '(555) 123-4567' : '123-4567')}
+                            value={customFieldValues[cf.id] || ''}
+                            onChange={(e) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: e.target.value }))}
+                          />
+                        )}
+                        {cf.fieldType === 'number' && mask !== 'phone_with_area' && mask !== 'phone_no_area' && (
+                          <Input
+                            type="number"
+                            step={mask === 'currency' ? '0.01' : mask === 'percentage' ? '1' : 'any'}
+                            placeholder={cf.placeholder || (mask === 'currency' ? '0.00' : mask === 'percentage' ? '0' : '0')}
+                            value={customFieldValues[cf.id] || ''}
+                            onChange={(e) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: e.target.value }))}
+                          />
+                        )}
+                        {cf.fieldType === 'url' && (
+                          <Input
+                            type="url"
+                            placeholder={cf.placeholder || 'https://...'}
+                            value={customFieldValues[cf.id] || ''}
+                            onChange={(e) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: e.target.value }))}
+                          />
+                        )}
+                        {cf.fieldType === 'date' && mask === 'time_only' && (
+                          <Input
+                            type="time"
+                            value={customFieldValues[cf.id] || ''}
+                            onChange={(e) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: e.target.value }))}
+                          />
+                        )}
+                        {cf.fieldType === 'date' && mask === 'date_time' && (
+                          <Input
+                            type="datetime-local"
+                            value={customFieldValues[cf.id] || ''}
+                            onChange={(e) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: e.target.value }))}
+                          />
+                        )}
+                        {cf.fieldType === 'date' && mask !== 'time_only' && mask !== 'date_time' && (
+                          <Input
+                            type="date"
+                            value={customFieldValues[cf.id] || ''}
+                            onChange={(e) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: e.target.value }))}
+                          />
+                        )}
+                        {cf.fieldType === 'select' && (
+                          <Select
+                            value={customFieldValues[cf.id] || ''}
+                            onValueChange={(val) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: val }))}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder={cf.placeholder || `Select ${cf.label.toLowerCase()}...`} />
+                            </SelectTrigger>
+                            <SelectContent className="ct-pop">
+                              {(cf.options || []).map((opt: string) => (
+                                <SelectItem key={opt} value={opt}>{opt}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        )}
+                        {cf.fieldType === 'boolean' && (
+                          <div className="flex items-center space-x-2 pt-1">
+                            <Checkbox
+                              id={`add-cf-${cf.id}`}
+                              checked={customFieldValues[cf.id] === 'true'}
+                              onCheckedChange={(checked) => setCustomFieldValues(prev => ({ ...prev, [cf.id]: checked ? 'true' : 'false' }))}
+                            />
+                            <Label htmlFor={`add-cf-${cf.id}`} className="text-sm text-muted-foreground cursor-pointer">
+                              {cf.placeholder || 'Yes'}
+                            </Label>
+                          </div>
+                        )}
+                      </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Email Lists */}
+              {lists.length > 0 && (
+                <div>
+                  <Label className="flex items-center gap-2 mb-1">
+                    <List className="w-4 h-4" />
+                    {t('emailContacts.newContact.form.emailListsLabel')}
+                  </Label>
+                  <p className="mb-3 text-[13px] text-muted-foreground">
+                    {t('emailContacts.newContact.form.emailListsDescription')}
+                  </p>
+                  <div className="space-y-2 max-h-32 overflow-y-auto">
+                    {lists.map((list) => (
+                      <div key={list.id} className="flex items-center space-x-2">
+                        <Checkbox
+                          id={`list-${list.id}`}
+                          checked={selectedLists.includes(list.id)}
+                          onCheckedChange={() => toggleList(list.id)}
+                        />
+                        <Label
+                          htmlFor={`list-${list.id}`}
+                          className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                        >
+                          {list.name}
+                          {list.description && (
+                            <span className="text-gray-500 dark:text-gray-400 ml-2">- {list.description}</span>
+                          )}
+                        </Label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Tags */}
+              {tags.length > 0 && (
+                <div>
+                  <Label className="flex items-center gap-2 mb-1">
+                    <Tag className="w-4 h-4" />
+                    {t('emailContacts.newContact.form.tagsLabel')}
+                  </Label>
+                  <p className="mb-3 text-[13px] text-muted-foreground">
+                    {t('emailContacts.newContact.form.tagsDescription')}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {tags.map((tag) => (
+                      <button
+                        type="button"
+                        key={tag.id}
+                        aria-pressed={selectedTags.includes(tag.id)}
+                        className="rounded-full border px-3 py-1.5 text-xs font-bold"
+                        style={{
+                          backgroundColor: selectedTags.includes(tag.id) ? tag.color : undefined,
+                          borderColor: tag.color,
+                          color: selectedTags.includes(tag.id) ? 'white' : tag.color,
+                        }}
+                        onClick={() => toggleTag(tag.id)}
+                      >
+                        {tag.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Consent Disclosure */}
               <FormField
                 control={form.control}
                 name="consentGiven"
                 render={({ field }) => (
-                  <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border dark:border-neutral-700 p-4 bg-blue-50 dark:bg-blue-950/20">
+                  <FormItem className="flex items-start gap-3 space-y-0 rounded-2xl bg-muted p-4">
                     <FormControl>
                       <Checkbox
+                        ref={field.ref}
+                        className="mt-0.5"
                         checked={field.value}
                         onCheckedChange={field.onChange}
                       />
                     </FormControl>
-                    <div className="space-y-1 leading-none">
-                      <FormLabel className="font-medium text-sm">
-                        {t('emailContacts.newContact.form.consentLabel')} *
+                    <div className="space-y-1">
+                      <FormLabel className="cursor-pointer">
+                        {t("emailContacts.newContact.form.consentLabel")} *
                       </FormLabel>
-                      <FormDescription className="text-xs">
-                        {t('emailContacts.newContact.form.consentDescription')}
+                      <FormDescription className="text-xs leading-relaxed">
+                        {t("emailContacts.newContact.form.consentDescription")}
                       </FormDescription>
+                      <FormMessage />
                     </div>
-                    <FormMessage />
                   </FormItem>
                 )}
               />
             </div>
 
             {/* Form Actions */}
-            <div className="flex items-center justify-end gap-3 pt-4">
+            <div className="ct-add-actions flex shrink-0 justify-end gap-2 border-t">
               <Button
                 type="button"
                 variant="outline"
@@ -760,17 +672,17 @@ export function AddContactDialog({ open, onOpenChange }: AddContactDialogProps) 
               </Button>
               <Button
                 type="submit"
-                disabled={createContactMutation.isPending}
-                className="bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-700"
+                disabled={createContactMutation.isPending || shopsUnavailable}
+                className="hover:opacity-90"
               >
                 {createContactMutation.isPending ? (
                   <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                     {t('emailContacts.newContact.form.creating')}
                   </>
                 ) : (
                   <>
-                    <UserPlus className="w-4 h-4 mr-2" />
+                    <UserPlus className="w-4 h-4" />
                     {t('emailContacts.newContact.form.createButton')}
                   </>
                 )}
@@ -778,7 +690,7 @@ export function AddContactDialog({ open, onOpenChange }: AddContactDialogProps) 
             </div>
           </form>
         </Form>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   );
 }

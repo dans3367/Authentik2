@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
 import {
   useReduxAuth,
   useReduxUpdateProfile,
@@ -20,22 +19,10 @@ import { PageTitleProvider, usePageTitle } from "@/contexts/PageTitleContext";
 import { Button } from "@/components/ui/button";
 import { ShopSelector } from "@/components/ShopSelector";
 import { AddContactDialog } from "@/components/AddContactDialog";
-import { apiRequest } from "@/lib/queryClient";
-import { useAppDispatch, useAppSelector } from "@/store";
-import { setSelectedShop } from "@/store/shopSlice";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  ArrowRight,
   Bell,
   ChevronRight,
   Moon,
-  Store,
   Sun,
   UserPlus,
   X,
@@ -93,44 +80,12 @@ function AppHeader({ section }: { section?: TaskySection }) {
   const [location, setLocation] = useLocation();
   const [showExitDialog, setShowExitDialog] = useState(false);
   const [addContactOpen, setAddContactOpen] = useState(false);
-  const [shopPickerOpen, setShopPickerOpen] = useState(false);
-  const [shopPickerSelection, setShopPickerSelection] = useState<string | null>(null);
-  const dispatch = useAppDispatch();
-  const selectedShopId = useAppSelector((state) => state.shop.selectedShopId);
-
-  const { data: shopsData } = useQuery({
-    queryKey: ["/api/shops", { limit: 100 }],
-    queryFn: async () => {
-      const response = await apiRequest("GET", "/api/shops?limit=100");
-      return response.json();
-    },
-    staleTime: Infinity,
-  });
-  const allShops: { id: string; name: string; status: string }[] =
-    shopsData?.shops || [];
-  const needsShopSelection = selectedShopId === null && allShops.length > 1;
-
-  const handleAddContactClick = useCallback(() => {
-    if (needsShopSelection) {
-      setShopPickerSelection(null);
-      setShopPickerOpen(true);
-    } else {
-      setAddContactOpen(true);
-    }
-  }, [needsShopSelection]);
-
-  const handleShopPickerConfirm = useCallback(() => {
-    if (shopPickerSelection) {
-      dispatch(setSelectedShop(shopPickerSelection));
-      setShopPickerOpen(false);
-      setAddContactOpen(true);
-    }
-  }, [shopPickerSelection, dispatch]);
+  const handleAddContactClick = useCallback(() => setAddContactOpen(true), []);
 
   // Check if we're on newsletter create/edit pages or forms edit pages
   const hideHeader = location === '/newsletter/create' ||
     location.startsWith('/newsletter/create/') ||
-    location.startsWith('/forms/');
+    (location.startsWith('/forms/') && location !== '/forms/');
 
   // Return null to completely hide header on newsletter create/edit pages
   if (hideHeader) {
@@ -266,81 +221,6 @@ function AppHeader({ section }: { section?: TaskySection }) {
     )}
 
       <AddContactDialog open={addContactOpen} onOpenChange={setAddContactOpen} />
-
-      <Dialog open={shopPickerOpen} onOpenChange={setShopPickerOpen}>
-        <DialogContent className="sm:max-w-[520px] p-0 gap-0 overflow-hidden">
-          <DialogHeader className="px-6 pt-6 pb-2">
-            <DialogTitle className="text-xl font-bold">
-              {t("newsletter.shopPicker.title", "Select a Shop")}
-            </DialogTitle>
-            <DialogDescription className="text-sm text-muted-foreground">
-              {t(
-                "newsletter.shopPicker.description",
-                "Choose which shop this item belongs to before continuing.",
-              )}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="px-6 py-4 space-y-2 max-h-[360px] overflow-y-auto">
-            {allShops
-              .filter((s) => s.status === "active")
-              .map((shop) => (
-                <button
-                  key={shop.id}
-                  type="button"
-                  onClick={() => setShopPickerSelection(shop.id)}
-                  className={`relative w-full flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all text-left ${
-                    shopPickerSelection === shop.id
-                      ? "border-blue-500 bg-blue-50/50 dark:bg-blue-950/20 shadow-md ring-1 ring-blue-500/20"
-                      : "border-border bg-background hover:border-muted-foreground/30 hover:bg-muted/50"
-                  }`}
-                >
-                  <div
-                    className={`flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center ${
-                      shopPickerSelection === shop.id
-                        ? "bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400"
-                        : "bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    <Store className="w-5 h-5" />
-                  </div>
-                  <span className="font-medium text-sm flex-1">{shop.name}</span>
-                  {shopPickerSelection === shop.id && (
-                    <div className="w-5 h-5 rounded-full bg-blue-500 flex items-center justify-center flex-shrink-0">
-                      <svg
-                        className="w-3 h-3 text-white"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={3}
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M5 13l4 4L19 7"
-                        />
-                      </svg>
-                    </div>
-                  )}
-                </button>
-              ))}
-          </div>
-
-          <div className="px-6 pb-6 pt-2 flex justify-end gap-3">
-            <Button variant="outline" onClick={() => setShopPickerOpen(false)}>
-              {t("common.cancel", "Cancel")}
-            </Button>
-            <Button
-              onClick={handleShopPickerConfirm}
-              disabled={!shopPickerSelection}
-              className="gap-2"
-            >
-              {t("common.next", "Next")}
-              <ArrowRight className="w-4 h-4" />
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }
@@ -483,6 +363,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     "/cards": "cards",
     "/contacts": "contacts",
     "/segmentation": "segmentation",
+    "/forms": "forms",
   };
   const section = newsletter ? "newsletter" : routes[location.replace(/\/$/, "")];
   const pageClass = {
@@ -491,11 +372,12 @@ export function AppLayout({ children }: AppLayoutProps) {
     cards: "cards-home",
     contacts: "contacts-home",
     segmentation: "segmentation-home",
+    forms: "forms-home",
     newsletter: newsletterDetail ? "nd-shell" : "nl-home",
   };
   const hideSidebar = location === '/newsletter/create' ||
     location.startsWith('/newsletter/create/') ||
-    location.startsWith('/forms/');
+    (location.startsWith('/forms/') && location !== '/forms/');
 
   return (
     <PageTitleProvider>

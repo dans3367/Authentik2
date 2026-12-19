@@ -8,7 +8,7 @@ export function AppFooter() {
           <p className="text-[11px] text-muted-foreground">
             &copy; {currentYear} Zendwise LLC. All rights reserved.
           </p>
-          <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 sm:gap-3 text-[11px] text-muted-foreground">
             <span>GDPR Compliant</span>
             <span className="text-border">|</span>
             <span>CCPA/CPRA</span>

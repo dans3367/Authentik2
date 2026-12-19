@@ -176,7 +176,7 @@
   color: var(--nl-muted);
   max-width: 440px;
 }
-:is(body:has(.contacts-home) .ct-sheet, .ct-picker, .ct-pop, .sg-dialog),
+:is(body:has(.contacts-home) .ct-sheet, .ct-add-dialog, .ct-pop, .sg-dialog, .forms-dialog),
 .ct-controls {
   --foreground: #14151c;
   --background: #fff;
@@ -193,7 +193,7 @@
   --accent-foreground: var(--foreground);
   --radius: 18px;
 }
-.dark :is(body:has(.contacts-home) .ct-sheet, .ct-picker, .ct-pop, .sg-dialog),
+.dark :is(body:has(.contacts-home) .ct-sheet, .ct-add-dialog, .ct-pop, .sg-dialog, .forms-dialog),
 .dark .ct-controls {
   --background: #111218;
   --foreground: #f2f3f7;
@@ -316,5 +316,263 @@
   }
   .ct-controls .ct-filter span {
     margin-right: auto;
+  }
+}
+
+/* Shared library cards for segments and forms. */
+.ct-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.ct-entry {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 22px 23px;
+  border-radius: 26px;
+  border: 1px solid var(--nl-line);
+  --tone: var(--blue);
+  background: var(--nl-panel);
+  transition:
+    border-color 0.18s,
+    box-shadow 0.18s;
+}
+.ct-entry:hover {
+  border-color: color-mix(in srgb, var(--nl-muted) 38%, transparent);
+  box-shadow: 0 8px 20px -12px #29254b26;
+}
+.ct-entry-top,
+.ct-entry-footer,
+.ct-entry-badge,
+.ct-entry-tools,
+.ct-entry-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ct-entry-top,
+.ct-entry-footer {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.ct-entry-badge {
+  padding: 7px 12px;
+  border-radius: 24px;
+  background: var(--tone);
+  font-weight: 700;
+  font-size: 12px;
+  gap: 6px;
+}
+.ct-entry time,
+.ct-entry small,
+.ct-entry-count,
+.ct-entry p {
+  color: var(--nl-muted);
+}
+.ct-entry time,
+.ct-entry small {
+  font-size: 12px;
+  font-weight: 600;
+}
+.ct-entry h3,
+.ct-entry p,
+.ct-entry small {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.ct-entry h3 {
+  font-size: 21px;
+  line-height: 1.25;
+  letter-spacing: -0.04em;
+  font-weight: 800;
+  margin: 21px 0 7px;
+}
+.ct-entry p {
+  font-size: 13.5px;
+  line-height: 1.55;
+  margin-bottom: 18px;
+}
+.ct-entry small {
+  -webkit-line-clamp: 1;
+  margin: -9px 0 18px;
+}
+.ct-entry-footer {
+  margin-top: auto;
+  border-top: 1px solid var(--nl-line);
+  padding-top: 16px;
+}
+.ct-entry-count {
+  gap: 6px;
+  align-items: baseline;
+  font-weight: 600;
+  font-size: 12.5px;
+}
+.ct-entry-count strong {
+  color: var(--nl-ink);
+  font-size: 25px;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+}
+.ct-entry-tools button {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--nl-line);
+  border-radius: 50%;
+  height: 36px;
+  width: 36px;
+}
+.ct-entry-tools button:not(.nl-round):hover {
+  background: var(--nl-surface);
+}
+.ct-entry-tools button.ct-remove:hover {
+  background: var(--pink);
+  color: #b51b48;
+}
+.dark .ct-entry-tools button.ct-remove:hover {
+  color: #ff97b0;
+}
+@media (max-width: 1160px) {
+  .ct-grid {
+    gap: 14px;
+  }
+  .ct-entry {
+    padding: 18px;
+  }
+  .ct-entry-top time {
+    font-size: 11px;
+  }
+}
+@media (max-width: 1020px) {
+  .ct-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .ct-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ct-entry h3 {
+    font-size: 20px;
+    margin-top: 16px;
+  }
+  .ct-entry {
+    border-radius: 22px;
+  }
+}
+
+/* Add Contact is also opened from the dashboard header. */
+.ct-add-dialog[role="dialog"] {
+  --inset: clamp(12px, 2vw, 24px);
+  --pad: clamp(16px, 4vw, 28px);
+  --primary: var(--foreground);
+  --primary-foreground: var(--background);
+  inset: var(--inset) var(--inset) var(--inset) auto;
+  width: min(600px, 100% - 2 * var(--inset));
+  max-width: none;
+  transform: none;
+  border-radius: 28px;
+  color: var(--foreground);
+  font: 500 14px/1.45 Jakarta, sans-serif;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+/* Replace the centered dialog's diagonal motion with a short slide from the right. */
+.ct-add-dialog[role="dialog"][data-state] {
+  --tw-enter-translate-x: 24px;
+  --tw-exit-translate-x: 24px;
+  --tw-enter-translate-y: 0;
+  --tw-exit-translate-y: 0;
+  transform-origin: right center;
+}
+.ct-add-dialog > form,
+.ct-add-fields {
+  flex: 1;
+}
+.ct-add-dialog .ct-add-header {
+  padding: 22px 72px 22px var(--pad);
+}
+.ct-add-dialog > button {
+  display: grid;
+  place-items: center;
+  top: 24px;
+  right: var(--pad);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 1;
+  transition: background 150ms;
+}
+.ct-add-dialog > button:hover {
+  background: var(--border);
+}
+.ct-add-dialog > button svg {
+  width: 19px;
+  height: 19px;
+}
+.ct-add-fields {
+  padding: 22px var(--pad);
+  scroll-padding: 16px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.ct-add-fields button[role="checkbox"] {
+  border-radius: 5px;
+}
+.ct-add-fields label {
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 700;
+}
+.ct-add-fields :is(input, textarea, button[role="combobox"], button[aria-haspopup="dialog"]) {
+  border: 1px solid var(--border);
+  min-width: 0;
+  min-height: 44px;
+  border-radius: 14px;
+  padding-inline: 14px;
+  font-weight: 500;
+  font-size: 14px;
+  box-shadow: none;
+}
+.ct-add-dialog :is(input, textarea, summary, button):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.ct-add-actions {
+  padding: 16px var(--pad);
+}
+.ct-add-actions button[type="submit"] {
+  background: var(--foreground);
+  color: var(--background);
+}
+.ct-add-actions button {
+  border-radius: 99px;
+  min-height: 44px;
+  height: auto;
+  padding: 10px 18px;
+  font-weight: 700;
+  font-size: 13px;
+  white-space: normal;
+}
+@media (max-width: 639px) {
+  .ct-add-dialog .ct-add-header {
+    padding: 16px 64px 16px var(--pad);
+  }
+  .ct-add-dialog > button {
+    top: 16px;
+  }
+  .ct-add-dialog .ct-add-fields :is(input, textarea) {
+    font-size: 16px;
+  }
+  .ct-add-actions button {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-inline: 10px;
   }
 }

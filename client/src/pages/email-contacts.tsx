@@ -1,15 +1,13 @@
 import { useTranslation } from "react-i18next";
-import { useState, useCallback, useEffect, useRef, type CSSProperties } from "react";
+import { useState, useEffect, useRef, type CSSProperties } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/useLanguage";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useAppSelector, useAppDispatch } from "@/store";
-import { setSelectedShop } from "@/store/shopSlice";
+import { useAppSelector } from "@/store";
 import { AudienceHeader, AudienceSummary, AudienceToolbar } from "@/components/Audience";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import EmailActivityTimelineModal from "@/components/EmailActivityTimelineModal";
 import SendEmailModal from "@/components/SendEmailModal";
@@ -28,20 +26,11 @@ import {
   ShieldAlert,
   ChevronLeft,
   ChevronRight,
-  Store,
-  ArrowRight,
   Ellipsis,
   Search,
   X,
   Loader2,
 } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -240,57 +229,16 @@ export default function EmailContacts() {
   const { hasPermission, isLoading: permissionsLoading } = usePermissions();
   const canEditContacts = !permissionsLoading && hasPermission("contacts.edit");
   const queryClient = useQueryClient();
-  const dispatch = useAppDispatch();
   const selectedShopId = useAppSelector((state) => state.shop.selectedShopId);
-  const [shopPickerOpen, setShopPickerOpen] = useState(false);
-  const [shopPickerSelection, setShopPickerSelection] = useState<string | null>(null);
 
-  // Fetch shops for shop picker
-  const { data: shopsData, isLoading: shopsLoading } = useQuery({
-    queryKey: ["/api/shops", { limit: 100 }],
-    queryFn: async () => {
-      const response = await apiRequest("GET", "/api/shops?limit=100");
-      return response.json();
-    },
-    staleTime: Infinity,
-  });
-  const allShops: { id: string; name: string; status: string }[] = shopsData?.shops || [];
-  const needsShopSelection = selectedShopId === null && allShops.length > 1;
-  const handleAddContactClick = useCallback(() => {
-    if (needsShopSelection) {
-      setShopPickerSelection(null);
-      setShopPickerOpen(true);
-    } else {
-      setAddContactOpen(true);
-    }
-  }, [needsShopSelection]);
-
-  const handleShopPickerConfirm = useCallback(() => {
-    if (shopPickerSelection) {
-      dispatch(setSelectedShop(shopPickerSelection));
-      setShopPickerOpen(false);
-      setAddContactOpen(true);
-    }
-  }, [shopPickerSelection, dispatch]);
-
-  // Check for action=add URL parameter to open add contact modal
-  // Deferred until shopsData loads so we can show the shop picker if needed
-  const [pendingAddAction, setPendingAddAction] = useState(false);
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get("action") === "add") {
-      setPendingAddAction(true);
+      setAddContactOpen(true);
       const newUrl = window.location.pathname;
       window.history.replaceState({}, "", newUrl);
     }
   }, []);
-
-  useEffect(() => {
-    if (pendingAddAction && shopsData) {
-      setPendingAddAction(false);
-      handleAddContactClick();
-    }
-  }, [pendingAddAction, shopsData, handleAddContactClick]);
 
   const [search, setSearch] = useState("");
   useEffect(() => {
@@ -468,7 +416,7 @@ export default function EmailContacts() {
     <div className="nl-width nl-page ct-page">
       <AudienceHeader title={t("emailContacts.title")} illustration={<AddressBook />}>
         {!denied && (
-          <button onClick={handleAddContactClick} disabled={shopsLoading} className="nl-btn nl-primary">
+          <button onClick={() => setAddContactOpen(true)} className="nl-btn nl-primary">
             <UserPlus size={18} />
             {t("emailContacts.addContact")}
           </button>
@@ -476,80 +424,6 @@ export default function EmailContacts() {
       </AudienceHeader>
       {/* Add Contact Dialog */}
       <AddContactDialog open={addContactOpen} onOpenChange={setAddContactOpen} />
-
-      {/* Shop Picker for Add Contact */}
-      <Dialog open={shopPickerOpen} onOpenChange={setShopPickerOpen}>
-        <DialogContent className="ct-picker sm:max-w-[520px] p-0 gap-0 overflow-hidden">
-          <DialogHeader className="px-6 pt-6 pb-2">
-            <DialogTitle className="text-xl font-bold">
-              {t("newsletter.shopPicker.title", "Select a Shop")}
-            </DialogTitle>
-            <DialogDescription className="text-sm text-muted-foreground">
-              {t(
-                "newsletter.shopPicker.description",
-                "Choose which shop this item belongs to before continuing.",
-              )}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="px-6 py-4 space-y-2 max-h-[360px] overflow-y-auto">
-            {allShops
-              .filter((s) => s.status === "active")
-              .map((shop) => (
-                <button
-                  key={shop.id}
-                  type="button"
-                  onClick={() => setShopPickerSelection(shop.id)}
-                  aria-pressed={shopPickerSelection === shop.id}
-                  className={`relative w-full flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all text-left ${
-                    shopPickerSelection === shop.id
-                      ? "border-blue-500 bg-blue-50/50 dark:bg-blue-950/20 shadow-md ring-1 ring-blue-500/20"
-                      : "border-border bg-background hover:border-muted-foreground/30 hover:bg-muted/50"
-                  }`}
-                >
-                  <div
-                    className={`flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center ${
-                      shopPickerSelection === shop.id
-                        ? "bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400"
-                        : "bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    <Store className="w-5 h-5" />
-                  </div>
-                  <span className="font-medium text-sm flex-1">{shop.name}</span>
-                  {shopPickerSelection === shop.id && (
-                    <div className="w-5 h-5 rounded-full bg-blue-500 flex items-center justify-center flex-shrink-0">
-                      <svg
-                        className="w-3 h-3 text-white"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={3}
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                      </svg>
-                    </div>
-                  )}
-                </button>
-              ))}
-          </div>
-
-          <div className="px-6 pb-6 pt-2 flex justify-end gap-3">
-            <Button variant="outline" onClick={() => setShopPickerOpen(false)}>
-              {t("common.cancel", "Cancel")}
-            </Button>
-            <Button
-              onClick={handleShopPickerConfirm}
-              disabled={!shopPickerSelection}
-              className="ct-confirm gap-2"
-            >
-              {t("common.next", "Next")}
-              <ArrowRight className="w-4 h-4" />
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
       {!denied && (
         <>
           <ContactOverview stats={statsData?.stats} />

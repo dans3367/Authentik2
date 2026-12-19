@@ -297,7 +297,7 @@ body:has(.contacts-home) .ct-sheet [role="tab"][data-state="active"] {
   background: var(--foreground);
   color: var(--background);
 }
-body:has(.contacts-home) :is(.ct-sheet, .ct-picker) {
+body:has(.contacts-home) .ct-sheet {
   color: var(--foreground);
   font-family: Jakarta, sans-serif;
   letter-spacing: -0.015em;
@@ -322,24 +322,9 @@ body:has(.contacts-home) .ct-sheet :is(input, textarea, button[role="combobox"])
 body:has(.contacts-home) .ct-sheet button:not([role="checkbox"], [role="tab"]) {
   border-radius: 22px;
 }
-body:has(.contacts-home) .ct-sheet button[type="submit"],
-.ct-picker .ct-confirm {
+body:has(.contacts-home) .ct-sheet button[type="submit"] {
   background: var(--foreground);
   color: var(--background);
-}
-body:has(.contacts-home) .ct-picker {
-  border-radius: 24px;
-  max-height: 92dvh;
-  overflow-y: auto;
-  width: min(94vw, 520px);
-}
-.ct-picker button {
-  border-radius: 24px;
-}
-.ct-picker button[aria-pressed="true"] {
-  background: #ad99ff30;
-  border-color: #8d77ce;
-  box-shadow: none;
 }
 @media (max-width: 1100px) {
   .ct-directory th:nth-child(2) {

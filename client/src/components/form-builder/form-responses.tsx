@@ -1,24 +1,15 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Loader2, ChevronLeft, ChevronRight, Calendar, Globe, Monitor, FileText, X } from 'lucide-react';
+import { useTranslation } from "react-i18next";
+import { Loader2, ChevronLeft, ChevronRight, Calendar, Globe, Monitor, FileText } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import {
   Accordion,
   AccordionContent,
@@ -50,6 +41,7 @@ interface FormElement {
 }
 
 export function FormResponses({ formId, formTitle, isOpen, onClose }: FormResponsesProps) {
+  const { t, i18n } = useTranslation();
   const [page, setPage] = useState(1);
   const limit = 10;
 
@@ -108,23 +100,23 @@ export function FormResponses({ formId, formTitle, isOpen, onClose }: FormRespon
               const displayValue = typeof value === 'object' ? JSON.stringify(value) : String(value);
               return (
                 <div key={key} className="flex flex-col">
-                  <span className="text-xs font-medium text-gray-500 dark:text-gray-400">{label}</span>
-                  <span className="text-sm text-gray-900 dark:text-gray-100">{displayValue || '—'}</span>
+                  <span className="text-xs font-medium text-muted-foreground">{label}</span>
+                  <span className="text-sm text-foreground">{displayValue || '—'}</span>
                 </div>
               );
             })}
           </div>
         );
       }
-      return <span className="text-sm text-gray-600">{responseDataStr}</span>;
+      return <span className="text-sm text-muted-foreground">{responseDataStr}</span>;
     } catch {
-      return <span className="text-sm text-gray-600">{responseDataStr}</span>;
+      return <span className="text-sm text-muted-foreground">{responseDataStr}</span>;
     }
   };
 
   // Format date
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleString(undefined, {
+    return new Date(dateStr).toLocaleString(i18n.language, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -145,33 +137,34 @@ export function FormResponses({ formId, formTitle, isOpen, onClose }: FormRespon
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-4xl max-h-[85vh] overflow-hidden flex flex-col">
+      <DialogContent className="forms-dialog forms-responses max-w-4xl flex flex-col" aria-describedby={undefined}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5 text-blue-600" />
-            Responses for "{formTitle}"
-            <Badge variant="secondary" className="ml-2">
-              {pagination.total} total
-            </Badge>
+          <DialogTitle className="flex flex-wrap items-center gap-2 text-left">
+            <span>{t("formsPage.responseTitle", { title: formTitle })}</span>
+            {data && (
+              <span className="rounded-full bg-muted px-3 py-1 text-sm tracking-normal">
+                {Number(pagination.total).toLocaleString(i18n.language)}
+              </span>
+            )}
           </DialogTitle>
         </DialogHeader>
 
         <div className="flex-1 overflow-auto">
           {isLoading ? (
             <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-              <span className="ml-3 text-gray-600 dark:text-gray-400">Loading responses...</span>
+              <Loader2 className="h-8 w-8 animate-spin text-foreground" />
+              <span className="ml-3 text-muted-foreground">{t("common.loading")}</span>
             </div>
           ) : error ? (
             <div className="text-center py-12">
-              <p className="text-red-600 dark:text-red-400">Failed to load responses</p>
+              <p className="text-red-600 dark:text-red-400">{t("formsPage.responseError")}</p>
             </div>
           ) : responses.length === 0 ? (
             <div className="text-center py-12">
               <FileText className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-              <p className="text-gray-600 dark:text-gray-400">No responses yet</p>
-              <p className="text-sm text-gray-500 dark:text-gray-500 mt-1">
-                Responses will appear here when users submit the form
+              <p className="text-muted-foreground">{t("formsPage.noResponses")}</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                {t("formsPage.responseHint")}
               </p>
             </div>
           ) : (
@@ -180,27 +173,27 @@ export function FormResponses({ formId, formTitle, isOpen, onClose }: FormRespon
                 <AccordionItem
                   key={response.id}
                   value={response.id}
-                  className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden"
+                  className="border border-border rounded-2xl overflow-hidden"
                 >
-                  <AccordionTrigger className="px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                    <div className="flex items-center justify-between w-full pr-4">
-                      <div className="flex items-center gap-4">
-                        <span className="text-sm font-medium text-gray-500 dark:text-gray-400">
+                  <AccordionTrigger className="px-4 py-3 hover:bg-muted hover:no-underline">
+                    <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 w-full pr-3 text-left">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium text-muted-foreground">
                           #{(page - 1) * limit + index + 1}
                         </span>
-                        <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+                        <div className="flex items-center gap-2 text-sm text-foreground">
                           <Calendar className="h-4 w-4" />
                           {formatDate(response.submittedAt)}
                         </div>
                       </div>
-                      <div className="flex items-center gap-3">
+                      <div className="flex flex-wrap items-center gap-3">
                         {response.ipAddress && (
-                          <div className="flex items-center gap-1 text-xs text-gray-500">
+                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
                             <Globe className="h-3 w-3" />
                             {response.ipAddress}
                           </div>
                         )}
-                        <div className="flex items-center gap-1 text-xs text-gray-500">
+                        <div className="flex items-center gap-1 text-xs text-muted-foreground">
                           <Monitor className="h-3 w-3" />
                           {parseUserAgent(response.userAgent)}
                         </div>
@@ -208,11 +201,9 @@ export function FormResponses({ formId, formTitle, isOpen, onClose }: FormRespon
                     </div>
                   </AccordionTrigger>
                   <AccordionContent className="px-4 pb-4">
-                    <Card className="bg-gray-50 dark:bg-gray-800/30 border-0">
-                      <CardContent className="pt-4">
-                        {renderResponseData(response.responseData)}
-                      </CardContent>
-                    </Card>
+                    <div className="rounded-xl bg-muted p-4">
+                      {renderResponseData(response.responseData)}
+                    </div>
                   </AccordionContent>
                 </AccordionItem>
               ))}
@@ -222,9 +213,9 @@ export function FormResponses({ formId, formTitle, isOpen, onClose }: FormRespon
 
         {/* Pagination */}
         {pagination.pages > 1 && (
-          <div className="flex items-center justify-between pt-4 border-t border-gray-200 dark:border-gray-700">
-            <span className="text-sm text-gray-600 dark:text-gray-400">
-              Page {pagination.page} of {pagination.pages}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border">
+            <span className="text-sm text-muted-foreground">
+              {t("formsPage.page", { page: pagination.page, pages: pagination.pages })}
             </span>
             <div className="flex gap-2">
               <Button
@@ -234,7 +225,7 @@ export function FormResponses({ formId, formTitle, isOpen, onClose }: FormRespon
                 disabled={page <= 1}
               >
                 <ChevronLeft className="h-4 w-4 mr-1" />
-                Previous
+                {t("common.previous")}
               </Button>
               <Button
                 variant="outline"
@@ -242,7 +233,7 @@ export function FormResponses({ formId, formTitle, isOpen, onClose }: FormRespon
                 onClick={() => setPage((p) => Math.min(pagination.pages, p + 1))}
                 disabled={page >= pagination.pages}
               >
-                Next
+                {t("common.next")}
                 <ChevronRight className="h-4 w-4 ml-1" />
               </Button>
             </div>
