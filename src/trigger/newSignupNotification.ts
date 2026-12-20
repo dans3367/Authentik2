@@ -2,6 +2,9 @@ import { task, logger } from "@trigger.dev/sdk/v3";
 import { z } from "zod";
 import { EMAIL_RETRY_CONFIG, emailSendCatchError } from "./retryStrategy";
 import { sendAccountEmail } from "./accountEmail";
+import {
+  TASKY, TASKY_TONES, escapeHtml, renderTaskyEmail, taskyButton, taskyCard, taskyDetails, taskyLabel,
+} from "../../shared/taskyEmail";
 
 // ─── Schema ──────────────────────────────────────────────────────────────────
 
@@ -97,100 +100,46 @@ function buildHtml(
 ): string {
   const priceLabel = data.isFreePlan
     ? "Free"
-    : `$${esc(data.planPrice)}/${data.billingCycle === "yearly" ? "yr" : "mo"}`;
+    : `$${data.planPrice}/${data.billingCycle === "yearly" ? "yr" : "mo"}`;
+  const fullName = data.firstName ? `${data.firstName}${data.lastName ? " " + data.lastName : ""}` : null;
 
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>New Signup Notification</title>
-</head>
-<body style="margin:0;padding:0;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1e293b;">
-  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#f1f5f9;">
-    <tr>
-      <td align="center" style="padding:32px 16px;">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:600px;background-color:#ffffff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,0.08);">
-          <tr>
-            <td>
-              <!-- Header -->
-              <div style="background:linear-gradient(135deg,#6366f1 0%,#8b5cf6 100%);color:white;padding:28px;text-align:center;border-radius:12px 12px 0 0;">
-                <span style="font-size:36px;display:block;margin-bottom:6px;">🎉</span>
-                <h1 style="margin:0 0 6px 0;font-size:22px;font-weight:700;color:#fff;">New User Signup!</h1>
-                <p style="margin:0;font-size:14px;opacity:0.9;color:#e0e7ff;">${esc(appName)} · ${esc(signupDate)}</p>
-              </div>
+  const planAndTenant = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+  <tr>
+    <td width="50%" valign="top" style="padding-right:6px;">
+      ${taskyCard(`${taskyLabel("Plan", TASKY_TONES.green.ink)}
+        <p style="margin:0;font-size:17px;font-weight:700;color:${TASKY.ink};">${escapeHtml(data.planName)}</p>
+        <p style="margin:4px 0 0 0;font-size:13px;font-weight:600;color:${TASKY_TONES.green.ink};">${escapeHtml(priceLabel)}</p>`, { tone: "green" })}
+    </td>
+    <td width="50%" valign="top" style="padding-left:6px;">
+      ${taskyCard(`${taskyLabel("Tenant", TASKY_TONES.blue.ink)}
+        <p style="margin:0;font-size:17px;font-weight:700;color:${TASKY.ink};">${escapeHtml(data.tenantName)}</p>
+        <p style="margin:4px 0 0 0;font-size:12px;font-family:ui-monospace,Menlo,monospace;color:${TASKY_TONES.blue.ink};">${escapeHtml(data.tenantSlug)}</p>`, { tone: "blue" })}
+    </td>
+  </tr>
+</table>`;
 
-              <!-- Body -->
-              <div style="padding:28px 28px 12px;">
-
-                <!-- User Card -->
-                <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:18px 20px;margin-bottom:16px;">
-                  <p style="margin:0 0 4px 0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#94a3b8;">User</p>
-                  <p style="margin:0 0 2px 0;font-size:18px;font-weight:700;color:#1e293b;">${esc(data.userName)}</p>
-                  <p style="margin:0;font-size:14px;color:#6366f1;font-weight:500;">${esc(data.userEmail)}</p>
-                </div>
-
-                <!-- Details Grid -->
-                <table cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-bottom:16px;">
-                  <tr>
-                    <td width="50%" style="padding-right:6px;vertical-align:top;">
-                      <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:14px 16px;">
-                        <p style="margin:0 0 4px 0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#86efac;">Plan</p>
-                        <p style="margin:0;font-size:16px;font-weight:700;color:#166534;">${esc(data.planName)}</p>
-                        <p style="margin:4px 0 0 0;font-size:13px;color:#22c55e;font-weight:600;">${priceLabel}</p>
-                      </div>
-                    </td>
-                    <td width="50%" style="padding-left:6px;vertical-align:top;">
-                      <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:14px 16px;">
-                        <p style="margin:0 0 4px 0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#93c5fd;">Tenant</p>
-                        <p style="margin:0;font-size:16px;font-weight:700;color:#1e40af;">${esc(data.tenantName)}</p>
-                        <p style="margin:4px 0 0 0;font-size:12px;color:#60a5fa;font-family:monospace;">${esc(data.tenantSlug)}</p>
-                      </div>
-                    </td>
-                  </tr>
-                </table>
-
-                <!-- Metadata -->
-                <table cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-bottom:20px;">
-                  ${data.firstName ? `<tr>
-                    <td style="padding:6px 0;font-size:13px;color:#94a3b8;width:110px;">Name</td>
-                    <td style="padding:6px 0;font-size:13px;color:#334155;font-weight:500;">${esc(data.firstName)}${data.lastName ? " " + esc(data.lastName) : ""}</td>
-                  </tr>` : ""}
-                  <tr>
-                    <td style="padding:6px 0;font-size:13px;color:#94a3b8;width:110px;">Billing Cycle</td>
-                    <td style="padding:6px 0;font-size:13px;color:#334155;font-weight:500;">${data.billingCycle === "yearly" ? "Annual" : "Monthly"}</td>
-                  </tr>
-                  ${data.tenantId ? `<tr>
-                    <td style="padding:6px 0;font-size:13px;color:#94a3b8;width:110px;">Tenant ID</td>
-                    <td style="padding:6px 0;font-size:12px;color:#64748b;font-family:monospace;">${esc(data.tenantId)}</td>
-                  </tr>` : ""}
-                  ${data.userId ? `<tr>
-                    <td style="padding:6px 0;font-size:13px;color:#94a3b8;width:110px;">User ID</td>
-                    <td style="padding:6px 0;font-size:12px;color:#64748b;font-family:monospace;">${esc(data.userId)}</td>
-                  </tr>` : ""}
-                </table>
-
-                <!-- CTA -->
-                <div style="text-align:center;margin-bottom:20px;">
-                  <a href="${esc(baseUrl)}" style="display:inline-block;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;text-decoration:none;padding:12px 28px;border-radius:8px;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(99,102,241,0.3);">
-                    Open Admin Dashboard &rarr;
-                  </a>
-                </div>
-
-                <div style="border-top:1px solid #f1f5f9;padding-top:16px;">
-                  <p style="margin:0;font-size:12px;color:#94a3b8;text-align:center;">
-                    This notification was sent to ${esc(adminEmail)} because a new user signed up on ${esc(appName)}.
-                  </p>
-                </div>
-              </div>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
+  return renderTaskyEmail({
+    appName,
+    title: "New signup",
+    preheader: `${data.userName} just joined on the ${data.planName} plan.`,
+    tone: "peach",
+    icon: "&#127881;",
+    eyebrow: `New signup · ${signupDate}`,
+    heading: `${data.userName} joined ${appName}`,
+    intro: `<a href="mailto:${escapeHtml(data.userEmail)}" style="color:${TASKY.ink};font-weight:600;">${escapeHtml(data.userEmail)}</a>`,
+    body: [
+      planAndTenant,
+      taskyDetails([
+        fullName ? { label: "Name", value: fullName } : null,
+        { label: "Billing cycle", value: data.billingCycle === "yearly" ? "Annual" : "Monthly" },
+        data.tenantId ? { label: "Tenant ID", value: data.tenantId, mono: true } : null,
+        data.userId ? { label: "User ID", value: data.userId, mono: true } : null,
+      ]),
+      `<div style="height:8px;line-height:8px;font-size:0;">&nbsp;</div>`,
+      taskyButton("Open admin dashboard", baseUrl),
+    ].join("\n"),
+    footer: `Sent to ${escapeHtml(adminEmail)} because a new user signed up on ${escapeHtml(appName)}.`,
+  });
 }
 
 // ─── Plain Text Builder ──────────────────────────────────────────────────────
@@ -229,17 +178,3 @@ function buildPlainText(
   ].filter(Boolean).join("\n");
 }
 
-// ─── Utilities ───────────────────────────────────────────────────────────────
-
-function esc(str: string): string {
-  return str.replace(/[&<>"']/g, (c) => {
-    switch (c) {
-      case "&": return "&amp;";
-      case "<": return "&lt;";
-      case ">": return "&gt;";
-      case '"': return "&quot;";
-      case "'": return "&#39;";
-      default: return c;
-    }
-  });
-}

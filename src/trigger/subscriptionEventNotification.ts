@@ -2,6 +2,10 @@ import { task, logger } from "@trigger.dev/sdk/v3";
 import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
 import { EMAIL_RETRY_CONFIG, emailSendCatchError } from "./retryStrategy";
+import {
+  TASKY, TASKY_TONES, escapeHtml, renderTaskyEmail, taskyButton, taskyCard, taskyDetails, taskyLabel, taskyNote,
+  type TaskyTone,
+} from "../../shared/taskyEmail";
 
 // ─── Schema ──────────────────────────────────────────────────────────────────
 
@@ -89,12 +93,10 @@ interface EventConfig {
   subject: string;
   icon: string;
   title: string;
-  subtitle: string;
-  gradientStart: string;
-  gradientEnd: string;
+  tone: TaskyTone;
+  /** Heading after "Hi <name>, " */
+  headline: string;
   bodyText: string;
-  statusColor: string;
-  statusBg: string;
   statusLabel: string;
   ctaText: string;
   ctaUrl: string;
@@ -108,14 +110,11 @@ function getEventConfig(data: SubscriptionEventPayload): EventConfig {
     case "payment_succeeded":
       return {
         subject: `Payment Received - ${planName} Plan`,
-        icon: "✅",
+        icon: "&#9989;",
         title: "Payment Successful",
-        subtitle: `Your payment for the ${escapeHtml(planName)} plan has been processed`,
-        gradientStart: "#10b981",
-        gradientEnd: "#059669",
+        tone: "green",
+        headline: "your payment went through",
         bodyText: "Your payment has been successfully processed. Your subscription remains active and all features are available.",
-        statusColor: "#16a34a",
-        statusBg: "#f0fdf4",
         statusLabel: "Active",
         ctaText: "View Billing History",
         ctaUrl: `${baseURL}/subscribe`,
@@ -123,14 +122,11 @@ function getEventConfig(data: SubscriptionEventPayload): EventConfig {
     case "payment_failed":
       return {
         subject: `Action Required: Payment Failed - ${planName} Plan`,
-        icon: "⚠️",
+        icon: "&#9888;&#65039;",
         title: "Payment Failed",
-        subtitle: `We were unable to process your payment for the ${escapeHtml(planName)} plan`,
-        gradientStart: "#ef4444",
-        gradientEnd: "#dc2626",
+        tone: "pink",
+        headline: "your payment didn't go through",
         bodyText: "We were unable to process your latest payment. Please update your payment method to avoid any interruption to your service. Your account has been marked as past due.",
-        statusColor: "#dc2626",
-        statusBg: "#fef2f2",
         statusLabel: "Past Due",
         ctaText: "Update Payment Method",
         ctaUrl: `${baseURL}/subscribe`,
@@ -138,16 +134,13 @@ function getEventConfig(data: SubscriptionEventPayload): EventConfig {
     case "subscription_cancelled":
       return {
         subject: `Subscription Cancelled - ${planName} Plan`,
-        icon: "👋",
+        icon: "&#128075;",
         title: "Subscription Cancelled",
-        subtitle: `Your ${escapeHtml(planName)} plan has been cancelled`,
-        gradientStart: "#6b7280",
-        gradientEnd: "#4b5563",
+        tone: "lilac",
+        headline: data.cancelAtPeriodEnd ? "your subscription is set to end" : "your subscription is cancelled",
         bodyText: data.cancelAtPeriodEnd
           ? "Your subscription has been set to cancel at the end of the current billing period. You'll continue to have access to all features until then."
           : "Your subscription has been cancelled. You may lose access to premium features.",
-        statusColor: "#6b7280",
-        statusBg: "#f9fafb",
         statusLabel: "Cancelled",
         ctaText: "Reactivate Subscription",
         ctaUrl: `${baseURL}/subscribe`,
@@ -155,14 +148,11 @@ function getEventConfig(data: SubscriptionEventPayload): EventConfig {
     case "subscription_updated":
       return {
         subject: `Subscription Updated - ${planName} Plan`,
-        icon: "🔄",
+        icon: "&#128260;",
         title: "Subscription Updated",
-        subtitle: `Your ${escapeHtml(planName)} subscription has been updated`,
-        gradientStart: "#3b82f6",
-        gradientEnd: "#2563eb",
+        tone: "blue",
+        headline: "your subscription was updated",
         bodyText: "Your subscription details have been updated. Please review the changes below.",
-        statusColor: "#2563eb",
-        statusBg: "#eff6ff",
         statusLabel: data.newStatus || "Updated",
         ctaText: "View Subscription",
         ctaUrl: `${baseURL}/subscribe`,
@@ -180,141 +170,63 @@ function buildHtml(
   baseURL: string,
   periodEnd: string | null,
 ): string {
-  // Invoice amount section (for payment events)
-  let invoiceSection = "";
-  if ((data.eventType === "payment_succeeded" || data.eventType === "payment_failed") && data.invoiceAmount) {
-    invoiceSection = `
-      <div style="border-radius: 10px; overflow: hidden; border: 1px solid #e2e8f0; margin-bottom: 20px;">
-        <table cellpadding="0" cellspacing="0" border="0" width="100%">
-          <tr>
-            <td style="padding: 20px; background-color: #f8fafc;">
-              <table cellpadding="0" cellspacing="0" border="0" width="100%">
-                <tr>
-                  <td style="padding: 0;">
-                    <p style="margin: 0 0 4px 0; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8;">Amount</p>
-                    <p style="margin: 0; font-size: 28px; font-weight: 700; color: #1e293b;">$${escapeHtml(data.invoiceAmount)}</p>
-                  </td>
-                  <td style="padding: 0; text-align: right; vertical-align: bottom;">
-                    <p style="margin: 0 0 4px 0; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8;">Plan</p>
-                    <p style="margin: 0; font-size: 16px; font-weight: 600; color: #475569;">${escapeHtml(data.planName)}</p>
-                    ${data.billingCycle ? `<p style="margin: 2px 0 0 0; font-size: 13px; color: #94a3b8;">${data.billingCycle}</p>` : ""}
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-        </table>
-      </div>`;
-  }
+  const isPayment = data.eventType === "payment_succeeded" || data.eventType === "payment_failed";
+  const toneInk = TASKY_TONES[config.tone].ink;
 
-  // Status badge
-  const statusBadge = `
-    <div style="background-color: ${config.statusBg}; border: 1px solid ${config.statusColor}22; border-radius: 10px; padding: 16px 20px; margin-bottom: 20px;">
-      <table cellpadding="0" cellspacing="0" border="0" width="100%">
-        <tr>
-          <td>
-            <p style="margin: 0 0 4px 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8;">Account Status</p>
-            <p style="margin: 0; font-size: 16px; font-weight: 700; color: ${config.statusColor};">${escapeHtml(config.statusLabel)}</p>
-          </td>
-          ${periodEnd ? `<td style="text-align: right;">
-            <p style="margin: 0 0 4px 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8;">${data.eventType === "subscription_cancelled" ? "Access Until" : "Next Billing"}</p>
-            <p style="margin: 0; font-size: 14px; font-weight: 600; color: #475569;">${escapeHtml(periodEnd)}</p>
-          </td>` : ""}
-        </tr>
-      </table>
-    </div>`;
+  // Amount card for payment events, status chip for everything
+  const amountCard = isPayment && data.invoiceAmount
+    ? taskyCard(`<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
+        <td valign="bottom">
+          ${taskyLabel("Amount")}
+          <p style="margin:0;font-size:30px;font-weight:700;letter-spacing:-0.03em;color:${TASKY.ink};">$${escapeHtml(data.invoiceAmount)}</p>
+        </td>
+        <td valign="bottom" align="right">
+          ${taskyLabel("Plan")}
+          <p style="margin:0;font-size:15px;font-weight:600;color:${TASKY.ink};">${escapeHtml(data.planName)}</p>
+          ${data.billingCycle ? `<p style="margin:2px 0 0 0;font-size:13px;color:${TASKY.muted};">${escapeHtml(data.billingCycle)}</p>` : ""}
+        </td>
+      </tr></table>`)
+    : "";
 
-  // Invoice link (for payment succeeded)
-  let invoiceLinkHtml = "";
-  if (data.eventType === "payment_succeeded" && data.invoiceUrl) {
-    invoiceLinkHtml = `
-      <div style="text-align: center; margin-bottom: 20px;">
-        <a href="${escapeHtml(data.invoiceUrl)}" style="font-size: 14px; color: #3b82f6; text-decoration: underline;">View Invoice &rarr;</a>
-      </div>`;
-  }
+  const statusChip = `<span style="display:inline-block;padding:4px 12px;border-radius:99px;background-color:${TASKY_TONES[config.tone].bg};color:${toneInk};font-size:13px;font-weight:700;">${escapeHtml(config.statusLabel)}</span>`;
 
-  // Warning callout for payment failed
-  let warningHtml = "";
+  const details = taskyDetails([
+    { label: "Account status", value: statusChip, html: true },
+    !isPayment || !data.invoiceAmount ? { label: "Plan", value: data.planName } : null,
+    periodEnd ? { label: data.eventType === "subscription_cancelled" ? "Access until" : "Next billing", value: periodEnd } : null,
+  ]);
+
+  let note = "";
   if (data.eventType === "payment_failed") {
-    warningHtml = `
-      <div style="background-color: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 16px 20px; margin-bottom: 20px;">
-        <p style="margin: 0 0 4px 0; font-size: 14px; font-weight: 600; color: #991b1b;">⚠️ Action Required</p>
-        <p style="margin: 0; font-size: 14px; color: #b91c1c; line-height: 1.5;">
-          Please update your payment method as soon as possible to avoid service interruption. If the issue persists, your subscription may be suspended.
-        </p>
-      </div>`;
+    note = taskyNote("pink", "Action required", "Update your payment method soon to avoid any interruption. If payment keeps failing, your subscription may be suspended.");
+  } else if (data.eventType === "subscription_cancelled") {
+    note = taskyNote("lilac", "Changed your mind?", "You can reactivate any time from your account settings. We'll be here when you're ready.");
   }
 
-  // Reactivation note for cancellation
-  let reactivateHtml = "";
-  if (data.eventType === "subscription_cancelled") {
-    reactivateHtml = `
-      <div style="background-color: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px 20px; margin-bottom: 20px;">
-        <p style="margin: 0 0 4px 0; font-size: 14px; font-weight: 600; color: #374151;">Changed your mind?</p>
-        <p style="margin: 0; font-size: 14px; color: #6b7280; line-height: 1.5;">
-          You can reactivate your subscription at any time from your account settings. We'll be here when you're ready to come back!
-        </p>
-      </div>`;
-  }
+  const invoiceLink = data.eventType === "payment_succeeded" && data.invoiceUrl
+    ? `<p style="margin:16px 0 0 0;text-align:center;font-size:14px;"><a href="${escapeHtml(data.invoiceUrl)}" target="_blank" style="color:${TASKY.ink};font-weight:600;text-decoration:underline;">View invoice</a></p>`
+    : "";
 
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${escapeHtml(config.title)}</title>
-</head>
-<body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; color: #1e293b;">
-  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #f1f5f9;">
-    <tr>
-      <td align="center" style="padding: 32px 16px;">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width: 640px; background-color: #ffffff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);">
-          <tr>
-            <td>
-              <!-- Header -->
-              <div style="background: linear-gradient(135deg, ${config.gradientStart} 0%, ${config.gradientEnd} 100%); color: white; padding: 30px; text-align: center; border-radius: 12px 12px 0 0;">
-                <span style="font-size: 36px; display: block; margin-bottom: 8px;">${config.icon}</span>
-                <h1 style="margin: 0 0 8px 0; font-size: 24px; font-weight: 700; color: #ffffff;">${escapeHtml(config.title)}</h1>
-                <p style="margin: 0; font-size: 15px; opacity: 0.9; color: #ffffff;">${config.subtitle}</p>
-              </div>
-
-              <!-- Body -->
-              <div style="padding: 32px;">
-                <h2 style="margin: 0 0 20px 0; font-size: 18px; color: #1e293b;">Hi${escapeHtml(displayName)}!</h2>
-                <p style="margin: 0 0 24px 0; font-size: 15px; color: #475569; line-height: 1.6;">
-                  ${config.bodyText}
-                </p>
-
-                ${invoiceSection}
-                ${statusBadge}
-                ${warningHtml}
-                ${invoiceLinkHtml}
-                ${reactivateHtml}
-
-                <!-- CTA -->
-                <div style="text-align: center; margin-top: 28px;">
-                  <a href="${escapeHtml(config.ctaUrl)}" style="display: inline-block; background: linear-gradient(135deg, ${config.gradientStart} 0%, ${config.gradientEnd} 100%); color: #ffffff; text-decoration: none; padding: 14px 36px; border-radius: 8px; font-size: 16px; font-weight: 600; letter-spacing: 0.02em; box-shadow: 0 2px 8px rgba(0,0,0,0.15);">
-                    ${escapeHtml(config.ctaText)} &rarr;
-                  </a>
-                </div>
-
-                <p style="margin: 24px 0 0 0; font-size: 13px; color: #94a3b8; text-align: center;">
-                  Questions? Reply to this email or visit our support page.
-                </p>
-
-                <div style="margin-top: 28px; padding-top: 20px; border-top: 1px solid #f1f5f9;">
-                  <p style="margin: 0 0 4px 0; font-size: 14px; color: #475569;">Thank you for being a ${escapeHtml(appName)} customer!</p>
-                  <p style="margin: 0; font-size: 14px; color: #475569; font-weight: 600;">The ${escapeHtml(appName)} Team</p>
-                </div>
-              </div>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
+  return renderTaskyEmail({
+    appName,
+    title: config.title,
+    preheader: config.bodyText,
+    tone: config.tone,
+    icon: config.icon,
+    eyebrow: config.title,
+    heading: `Hi${displayName}, ${config.headline}`,
+    intro: escapeHtml(config.bodyText),
+    body: [
+      amountCard,
+      details,
+      note,
+      `<div style="height:8px;line-height:8px;font-size:0;">&nbsp;</div>`,
+      taskyButton(config.ctaText, config.ctaUrl),
+      invoiceLink,
+    ].join("\n"),
+    signoff: `Questions? Just reply to this email.<br><strong style="color:${TASKY.ink};">The ${escapeHtml(appName)} Team</strong>`,
+    footer: `You're receiving this because you own a ${escapeHtml(appName)} account.`,
+  });
 }
 
 // ─── Plain Text Builder ──────────────────────────────────────────────────────
@@ -328,7 +240,7 @@ function buildPlainText(
   periodEnd: string | null,
 ): string {
   const lines: string[] = [
-    `${config.icon} ${config.title.toUpperCase()}`,
+    config.title.toUpperCase(),
     "",
     `Hi${displayName}!`,
     "",
@@ -363,17 +275,3 @@ function buildPlainText(
   return lines.join("\n");
 }
 
-// ─── Utilities ───────────────────────────────────────────────────────────────
-
-function escapeHtml(str: string): string {
-  return str.replace(/[&<>"']/g, (c: string) => {
-    switch (c) {
-      case "&": return "&amp;";
-      case "<": return "&lt;";
-      case ">": return "&gt;";
-      case '"': return "&quot;";
-      case "'": return "&#39;";
-      default: return c;
-    }
-  });
-}

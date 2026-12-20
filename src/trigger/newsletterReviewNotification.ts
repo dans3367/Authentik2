@@ -2,6 +2,9 @@ import { task, logger } from "@trigger.dev/sdk/v3";
 import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
 import { EMAIL_RETRY_CONFIG, emailSendCatchError } from "./retryStrategy";
+import {
+  renderTaskyEmail, taskyButton, taskyCode, taskyDetails, taskyLinkFallback,
+} from "../../shared/taskyEmail";
 
 // Schema for the review notification payload
 const reviewNotificationSchema = z.object({
@@ -56,94 +59,30 @@ export const sendReviewNotificationTask = task({
       minute: '2-digit',
     });
 
-    // Build the notification email body (this will be wrapped in the tenant's email design)
-    const notificationBody = `
-      <div style="padding: 32px;">
-        <!-- Review Request Header -->
-        <div style="background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); border-radius: 12px; padding: 24px 28px; margin-bottom: 28px; color: #ffffff;">
-          <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
-            <span style="font-size: 24px;">📋</span>
-            <h2 style="margin: 0; font-size: 20px; font-weight: 700; color: #ffffff;">Newsletter Review Requested</h2>
-          </div>
-          <p style="margin: 0; font-size: 14px; opacity: 0.9; color: #ffffff;">A newsletter is waiting for your approval before it can be sent.</p>
-        </div>
-
-        <!-- Newsletter Info Card -->
-        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; margin-bottom: 24px;">
-          <table cellpadding="0" cellspacing="0" border="0" width="100%">
-            <tr>
-              <td style="padding: 6px 0;">
-                <span style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8;">Newsletter Title</span>
-                <p style="margin: 4px 0 0 0; font-size: 16px; font-weight: 600; color: #1e293b;">${escapeHtml(data.newsletterTitle)}</p>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding: 6px 0;">
-                <span style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8;">Subject Line</span>
-                <p style="margin: 4px 0 0 0; font-size: 14px; color: #475569;">${escapeHtml(data.newsletterSubject)}</p>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding: 6px 0;">
-                <span style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8;">Submitted By</span>
-                <p style="margin: 4px 0 0 0; font-size: 14px; color: #475569;">${escapeHtml(data.submitterName)} (${escapeHtml(data.submitterEmail)})</p>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding: 6px 0;">
-                <span style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8;">Submitted At</span>
-                <p style="margin: 4px 0 0 0; font-size: 14px; color: #475569;">${escapeHtml(submittedDate)}</p>
-              </td>
-            </tr>
-          </table>
-        </div>
-
-        <!-- CTA Button -->
-        <div style="text-align: center; margin-bottom: 28px;">
-          <a href="${reviewLink}" style="display: inline-block; background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); color: #ffffff; text-decoration: none; padding: 14px 36px; border-radius: 8px; font-size: 16px; font-weight: 600; letter-spacing: 0.02em; box-shadow: 0 2px 8px rgba(249, 115, 22, 0.3);">
-            Review &amp; Approve Newsletter →
-           </a>
-          <p style="margin: 12px 0 0 0; font-size: 13px; color: #94a3b8;">Click the button above to review the newsletter content, then approve or reject it.</p>
-        </div>
-
-        <!-- Approval Code Box -->
-        <div style="background-color: #fffbeb; border: 2px dashed #f59e0b; border-radius: 10px; padding: 20px; margin-bottom: 24px; text-align: center;">
-          <p style="margin: 0 0 8px 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #92400e;">Your Approval Code</p>
-          <p style="margin: 0; font-size: 36px; font-weight: 800; letter-spacing: 0.15em; color: #d97706; font-family: 'Courier New', monospace;">${data.approvalCode}</p>
-          <p style="margin: 8px 0 0 0; font-size: 12px; color: #b45309;">Enter this code on the review page to approve and send the newsletter.</p>
-        </div>
-
-        <!-- Footer note -->
-        <div style="text-align: center; padding: 16px 0; border-top: 1px solid #f1f5f9;">
-          <p style="font-size: 12px; color: #94a3b8; margin: 0;">
-            You're receiving this because you've been designated as a newsletter reviewer for your organization.
-          </p>
-        </div>
-      </div>
-    `;
-
-    // Wrap in a simple standalone HTML document (no tenant email design needed for internal reviewer emails)
-    const fullHtml = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Newsletter Review Request</title>
-</head>
-<body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; color: #1e293b;">
-  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #f1f5f9;">
-    <tr>
-      <td align="center" style="padding: 32px 16px;">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width: 640px; background-color: #ffffff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);">
-          <tr>
-            <td>${notificationBody}</td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
+    const appName = process.env.APP_NAME || "Zendwise";
+    const fullHtml = renderTaskyEmail({
+      appName,
+      title: "Newsletter review request",
+      preheader: `${data.submitterName} sent "${data.newsletterTitle}" for your approval.`,
+      tone: "peach",
+      icon: "&#128203;",
+      eyebrow: "Review requested",
+      heading: `Hi ${data.reviewerName}, a newsletter needs your approval`,
+      intro: "It can't be sent until you review and approve it.",
+      body: [
+        taskyDetails([
+          { label: "Newsletter", value: data.newsletterTitle },
+          { label: "Subject line", value: data.newsletterSubject },
+          { label: "Submitted by", value: `${data.submitterName} (${data.submitterEmail})` },
+          { label: "Submitted", value: submittedDate },
+        ]),
+        taskyCode(data.approvalCode, "Enter this code on the review page to approve and send."),
+        `<div style="height:8px;line-height:8px;font-size:0;">&nbsp;</div>`,
+        taskyButton("Review newsletter", reviewLink),
+        taskyLinkFallback(reviewLink),
+      ].join("\n"),
+      footer: "You're receiving this because you're a newsletter reviewer for your organization.",
+    });
 
     const fromEmail = process.env.EMAIL_FROM || "admin@zendwise.com";
     const subject = `📋 Review Requested: "${data.newsletterTitle}"`;
@@ -198,21 +137,6 @@ export const sendReviewNotificationTask = task({
   },
 });
 
-/**
- * Escape HTML entities to prevent injection
- */
-function escapeHtml(str: string): string {
-  return str.replace(/[&<>"']/g, (c: string) => {
-    switch (c) {
-      case '&': return '&amp;';
-      case '<': return '&lt;';
-      case '>': return '&gt;';
-      case '"': return '&quot;';
-      case "'": return '&#39;';
-      default: return c;
-    }
-  });
-}
 
 /**
  * Build a plain text fallback for the review notification email

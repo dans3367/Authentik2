@@ -38,6 +38,7 @@ import {
 } from '../utils/userSecurityCache';
 import { logActivity } from '../utils/activityLogger';
 import { enhancedEmailService } from '../emailService';
+import { escapeHtml, renderTaskyEmail, taskyButton, taskyDetails, taskyNote } from '../../shared/taskyEmail';
 
 const GRACE_PERIOD_DAYS = 30;
 const GRACE_PERIOD_MS = GRACE_PERIOD_DAYS * 24 * 60 * 60 * 1000;
@@ -470,29 +471,8 @@ export async function purgeTenant(tenantId: string): Promise<{
 
 // ─── Email templates ────────────────────────────────────────────────────────
 
-function emailShell(title: string, body: string): string {
-  return `<!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="utf-8">
-    <title>${title}</title>
-    <style>
-      body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; }
-      .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-      .header { background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); color: white; padding: 30px; text-align: center; border-radius: 8px 8px 0 0; }
-      .content { background: #f8f9fa; padding: 30px; border-radius: 0 0 8px 8px; }
-      .footer { text-align: center; margin-top: 30px; color: #666; font-size: 14px; }
-    </style>
-  </head>
-  <body>
-    <div class="container">
-      <div class="header"><h1>${title}</h1></div>
-      <div class="content">${body}</div>
-      <div class="footer">If you did not request this, please contact support immediately.</div>
-    </div>
-  </body>
-</html>`;
-}
+const deletionAppName = () => process.env.APP_NAME || 'Zendwise';
+const deletionFooter = 'Didn\u2019t request this? Contact support right away.';
 
 function buildDeletionRequestedEmailHtml(scheduledPurgeAt: Date): string {
   const dateStr = scheduledPurgeAt.toLocaleDateString('en-US', {
@@ -501,27 +481,62 @@ function buildDeletionRequestedEmailHtml(scheduledPurgeAt: Date): string {
     month: 'long',
     day: 'numeric',
   });
-  return emailShell(
-    'Your account is scheduled for deletion',
-    `<p>We received a request to delete your account.</p>
-     <p><strong>Your account and all associated data will be permanently deleted on ${dateStr}.</strong></p>
-     <p>Your subscription has been set to cancel at the end of the current billing period. All active sessions have been signed out.</p>
-     <p>If you change your mind, log back in to your account within the next ${GRACE_PERIOD_DAYS} days and click <em>Cancel Deletion</em> on your Profile → Danger Zone tab.</p>`,
-  );
+  const appName = deletionAppName();
+  const baseUrl = process.env.BASE_URL || process.env.FRONTEND_URL || 'https://web.zendwise.work';
+  return renderTaskyEmail({
+    appName,
+    title: 'Your account is scheduled for deletion',
+    preheader: `Your account and all its data will be deleted on ${dateStr}. You can still cancel.`,
+    tone: 'pink',
+    icon: '&#128465;&#65039;',
+    eyebrow: 'Deletion scheduled',
+    heading: 'Your account is scheduled for deletion',
+    intro: 'We received a request to delete your account. Your subscription will cancel at the end of the current billing period, and every active session has been signed out.',
+    body: [
+      taskyDetails([{ label: 'Permanent deletion on', value: dateStr }]),
+      taskyNote(
+        'yellow',
+        `Changed your mind? You have ${GRACE_PERIOD_DAYS} days.`,
+        'Sign back in and choose <strong>Cancel deletion</strong> under Profile &rarr; Danger Zone.',
+      ),
+      '<div style="height:8px;line-height:8px;font-size:0;">&nbsp;</div>',
+      taskyButton('Sign in to cancel', `${baseUrl}/auth`),
+    ].join('\n'),
+    signoff: `<strong style="color:#14151c;">The ${escapeHtml(appName)} Team</strong>`,
+    footer: deletionFooter,
+  });
 }
 
 function buildDeletionCancelledEmailHtml(): string {
-  return emailShell(
-    'Your account deletion was cancelled',
-    `<p>Good news — the pending deletion of your account has been cancelled.</p>
-     <p>Your account is fully active again. Welcome back!</p>`,
-  );
+  const appName = deletionAppName();
+  return renderTaskyEmail({
+    appName,
+    title: 'Your account deletion was cancelled',
+    preheader: 'Good news: your account is fully active again.',
+    tone: 'green',
+    icon: '&#127881;',
+    eyebrow: 'Deletion cancelled',
+    heading: 'Welcome back, your account is safe',
+    intro: 'The pending deletion of your account has been cancelled. Everything is fully active again, exactly as you left it.',
+    body: '',
+    signoff: `<strong style="color:#14151c;">The ${escapeHtml(appName)} Team</strong>`,
+    footer: deletionFooter,
+  });
 }
 
 function buildDeletionCompletedEmailHtml(accountName: string): string {
-  return emailShell(
-    'Your account has been permanently deleted',
-    `<p>This email confirms that <strong>${accountName}</strong> and all associated data have been permanently deleted from our systems.</p>
-     <p>Thank you for having been part of our platform.</p>`,
-  );
+  const appName = deletionAppName();
+  return renderTaskyEmail({
+    appName,
+    title: 'Your account has been permanently deleted',
+    preheader: `${accountName} and all its data have been deleted.`,
+    tone: 'lilac',
+    icon: '&#128075;',
+    eyebrow: 'Account deleted',
+    heading: 'Your account has been deleted',
+    intro: `This confirms that <strong style="color:#14151c;">${escapeHtml(accountName)}</strong> and all of its data have been permanently removed from our systems.`,
+    body: '',
+    signoff: `Thank you for being part of ${escapeHtml(appName)}.<br><strong style="color:#14151c;">The ${escapeHtml(appName)} Team</strong>`,
+    footer: deletionFooter,
+  });
 }

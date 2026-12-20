@@ -2,6 +2,9 @@ import { task, logger } from "@trigger.dev/sdk/v3";
 import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
 import { EMAIL_RETRY_CONFIG, emailSendCatchError } from "./retryStrategy";
+import {
+  TASKY, TASKY_TONES, escapeHtml, renderTaskyEmail, taskyButton, taskyCard, taskyDetails, taskyLabel, taskyNote,
+} from "../../shared/taskyEmail";
 
 // ─── Schema ──────────────────────────────────────────────────────────────────
 
@@ -70,7 +73,6 @@ export const sendPlanChangeNotificationTask = task({
 
     const isUpgrade = data.changeType === "upgrade";
     const displayName = data.ownerName ? ` ${data.ownerName}` : "";
-    const companyLabel = data.companyName ? ` for ${escapeHtml(data.companyName)}` : "";
     const appName = process.env.APP_NAME || "Zendwise";
     const baseURL = process.env.BASE_URL || process.env.FRONTEND_URL || "https://web.zendwise.work";
 
@@ -89,164 +91,12 @@ export const sendPlanChangeNotificationTask = task({
       })
       : null;
 
-    // Choose theme based on upgrade vs downgrade
-    const gradientStart = isUpgrade ? "#667eea" : "#f97316";
-    const gradientEnd = isUpgrade ? "#764ba2" : "#ea580c";
+    const per = data.billingCycle === "yearly" ? "yr" : "mo";
     const headerIcon = isUpgrade ? "🚀" : "📦";
-    const headerTitle = isUpgrade ? "Plan Upgraded!" : "Plan Changed";
-    const headerSubtitle = isUpgrade
-      ? `Your subscription${companyLabel} has been upgraded`
-      : `Your subscription${companyLabel} has been adjusted`;
-
     const subject = isUpgrade
       ? `${headerIcon} Your plan has been upgraded to ${data.newPlanName}`
       : `${headerIcon} Your plan has been changed to ${data.newPlanName}`;
-
-    // Build feature changes rows
-    let featureChangesHtml = "";
-    if (data.featureChanges && data.featureChanges.length > 0) {
-      const rows = data.featureChanges
-        .map(
-          (fc) => `
-          <tr>
-            <td style="padding: 10px 12px; font-size: 14px; color: #475569; border-bottom: 1px solid #f1f5f9;">
-              ${escapeHtml(fc.name)}
-            </td>
-            <td style="padding: 10px 12px; font-size: 14px; color: #94a3b8; text-align: center; border-bottom: 1px solid #f1f5f9;">
-              ${fc.oldValue !== null && fc.oldValue !== undefined ? escapeHtml(String(fc.oldValue)) : "—"}
-            </td>
-            <td style="padding: 10px 12px; font-size: 14px; color: #1e293b; font-weight: 600; text-align: center; border-bottom: 1px solid #f1f5f9;">
-              ${fc.newValue !== null && fc.newValue !== undefined ? escapeHtml(String(fc.newValue)) : "—"}
-            </td>
-          </tr>`
-        )
-        .join("");
-
-      featureChangesHtml = `
-        <div style="margin-top: 24px;">
-          <h3 style="margin: 0 0 12px 0; font-size: 15px; font-weight: 700; color: #1e293b;">📋 What's Changing</h3>
-          <table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-radius: 8px; overflow: hidden; border: 1px solid #e2e8f0;">
-            <thead>
-              <tr style="background-color: #f8fafc;">
-                <th style="padding: 10px 12px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; text-align: left;">Feature</th>
-                <th style="padding: 10px 12px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; text-align: center;">Before</th>
-                <th style="padding: 10px 12px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; text-align: center;">After</th>
-              </tr>
-            </thead>
-            <tbody>${rows}</tbody>
-          </table>
-        </div>`;
-    }
-
-    // Resource changes (suspended or restored)
-    let resourceChangesHtml = "";
-    if (isUpgrade && (data.restoredShops || data.restoredUsers)) {
-      const items: string[] = [];
-      if (data.restoredShops) items.push(`${data.restoredShops} shop(s) restored`);
-      if (data.restoredUsers) items.push(`${data.restoredUsers} user(s) reactivated`);
-      resourceChangesHtml = `
-        <div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 16px 20px; margin-top: 20px;">
-          <p style="margin: 0 0 4px 0; font-size: 14px; font-weight: 600; color: #166534;">✅ Resources Restored</p>
-          <p style="margin: 0; font-size: 14px; color: #15803d;">${items.join(" · ")}</p>
-        </div>`;
-    } else if (!isUpgrade && (data.suspendedShops || data.suspendedUsers)) {
-      const items: string[] = [];
-      if (data.suspendedShops) items.push(`${data.suspendedShops} shop(s) suspended`);
-      if (data.suspendedUsers) items.push(`${data.suspendedUsers} user(s) deactivated`);
-      resourceChangesHtml = `
-        <div style="background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 16px 20px; margin-top: 20px;">
-          <p style="margin: 0 0 4px 0; font-size: 14px; font-weight: 600; color: #92400e;">⚠️ Resources Adjusted</p>
-          <p style="margin: 0; font-size: 14px; color: #b45309;">${items.join(" · ")}</p>
-          <p style="margin: 8px 0 0 0; font-size: 13px; color: #b45309;">These resources exceeded your new plan's limits and have been temporarily suspended. You can reactivate them by upgrading your plan.</p>
-        </div>`;
-    }
-
-    // Effective date section
-    const effectiveDateHtml = `
-      <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px 20px; margin-top: 20px;">
-        <p style="margin: 0 0 4px 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8;">📅 Effective Date</p>
-        <p style="margin: 0; font-size: 15px; font-weight: 600; color: #1e293b;">${escapeHtml(effectiveDate)}</p>
-        ${periodEnd ? `<p style="margin: 6px 0 0 0; font-size: 13px; color: #64748b;">Your ${escapeHtml(data.billingCycle)} billing period renews on <strong>${escapeHtml(periodEnd)}</strong>.</p>` : ""}
-      </div>`;
-
-    const fullHtml = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${escapeHtml(headerTitle)}</title>
-</head>
-<body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; color: #1e293b;">
-  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #f1f5f9;">
-    <tr>
-      <td align="center" style="padding: 32px 16px;">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width: 640px; background-color: #ffffff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);">
-          <tr>
-            <td>
-              <!-- Header -->
-              <div style="background: linear-gradient(135deg, ${gradientStart} 0%, ${gradientEnd} 100%); color: white; padding: 30px; text-align: center; border-radius: 12px 12px 0 0;">
-                <span style="font-size: 36px; display: block; margin-bottom: 8px;">${headerIcon}</span>
-                <h1 style="margin: 0 0 8px 0; font-size: 24px; font-weight: 700; color: #ffffff;">${escapeHtml(headerTitle)}</h1>
-                <p style="margin: 0; font-size: 15px; opacity: 0.9; color: #ffffff;">${headerSubtitle}</p>
-              </div>
-
-              <!-- Body -->
-              <div style="padding: 32px;">
-                <h2 style="margin: 0 0 20px 0; font-size: 18px; color: #1e293b;">Hi${escapeHtml(displayName)}!</h2>
-                <p style="margin: 0 0 24px 0; font-size: 15px; color: #475569; line-height: 1.6;">
-                  ${isUpgrade
-        ? `Great news! Your subscription has been successfully upgraded. Here's a summary of the changes:`
-        : `Your subscription plan has been changed. Here's a summary of what's been updated:`}
-                </p>
-
-                <!-- Plan Change Summary Card -->
-                <div style="border-radius: 10px; overflow: hidden; border: 1px solid #e2e8f0; margin-bottom: 4px;">
-                  <table cellpadding="0" cellspacing="0" border="0" width="100%">
-                    <tr>
-                      <td width="50%" style="padding: 20px; background-color: #fef2f2; text-align: center; vertical-align: top;">
-                        <p style="margin: 0 0 4px 0; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8;">Previous Plan</p>
-                        <p style="margin: 0 0 8px 0; font-size: 20px; font-weight: 700; color: #64748b;">${escapeHtml(data.previousPlanName)}</p>
-                        <p style="margin: 0; font-size: 14px; color: #94a3b8;">$${escapeHtml(data.previousPrice)}/${data.billingCycle === "yearly" ? "yr" : "mo"}</p>
-                      </td>
-                      <td width="50%" style="padding: 20px; background-color: ${isUpgrade ? "#f0fdf4" : "#fff7ed"}; text-align: center; vertical-align: top;">
-                        <p style="margin: 0 0 4px 0; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: ${isUpgrade ? "#16a34a" : "#ea580c"};">New Plan</p>
-                        <p style="margin: 0 0 8px 0; font-size: 20px; font-weight: 700; color: #1e293b;">${escapeHtml(data.newPlanName)}</p>
-                        <p style="margin: 0; font-size: 14px; color: ${isUpgrade ? "#16a34a" : "#ea580c"}; font-weight: 600;">$${escapeHtml(data.newPrice)}/${data.billingCycle === "yearly" ? "yr" : "mo"}</p>
-                      </td>
-                    </tr>
-                  </table>
-                </div>
-
-                ${featureChangesHtml}
-                ${resourceChangesHtml}
-                ${effectiveDateHtml}
-
-                <!-- CTA -->
-                <div style="text-align: center; margin-top: 28px;">
-                  <a href="${escapeHtml(baseURL)}/subscribe" style="display: inline-block; background: linear-gradient(135deg, ${gradientStart} 0%, ${gradientEnd} 100%); color: #ffffff; text-decoration: none; padding: 14px 36px; border-radius: 8px; font-size: 16px; font-weight: 600; letter-spacing: 0.02em; box-shadow: 0 2px 8px rgba(0,0,0,0.15);">
-                    View My Subscription →
-                  </a>
-                </div>
-
-                <!-- Help Text -->
-                <p style="margin: 24px 0 0 0; font-size: 13px; color: #94a3b8; text-align: center;">
-                  Questions about your plan? Reply to this email or visit our support page.
-                </p>
-
-                <!-- Sign-off -->
-                <div style="margin-top: 28px; padding-top: 20px; border-top: 1px solid #f1f5f9;">
-                  <p style="margin: 0 0 4px 0; font-size: 14px; color: #475569;">Thank you for being a ${escapeHtml(appName)} customer!</p>
-                  <p style="margin: 0; font-size: 14px; color: #475569; font-weight: 600;">The ${escapeHtml(appName)} Team</p>
-                </div>
-              </div>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
+    const fullHtml = buildHtml(data, { isUpgrade, displayName, companyName: data.companyName ?? null, effectiveDate, periodEnd, appName, baseURL, per });
 
     const plainText = buildPlainText(data, displayName, effectiveDate, periodEnd, appName, baseURL);
     const fromEmail = process.env.EMAIL_FROM || "admin@zendwise.com";
@@ -310,16 +160,83 @@ function sanitizeTag(value: string): string {
   return value.replace(/[^a-zA-Z0-9_-]/g, "_");
 }
 
-function escapeHtml(str: string): string {
-  return str.replace(/[&<>"']/g, (c: string) => {
-    switch (c) {
-      case "&": return "&amp;";
-      case "<": return "&lt;";
-      case ">": return "&gt;";
-      case '"': return "&quot;";
-      case "'": return "&#39;";
-      default: return c;
-    }
+function buildHtml(
+  data: PlanChangeNotificationPayload,
+  o: { isUpgrade: boolean; displayName: string; companyName: string | null; effectiveDate: string; periodEnd: string | null; appName: string; baseURL: string; per: string },
+): string {
+  const tone = o.isUpgrade ? "green" : "peach";
+  const toneInk = TASKY_TONES[tone].ink;
+  const company = o.companyName ? ` for ${escapeHtml(o.companyName)}` : "";
+
+  const planCards = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+  <tr>
+    <td width="50%" valign="top" style="padding-right:6px;">
+      ${taskyCard(`${taskyLabel("Previous plan")}
+        <p style="margin:0;font-size:18px;font-weight:700;color:${TASKY.muted};">${escapeHtml(data.previousPlanName)}</p>
+        <p style="margin:4px 0 0 0;font-size:13px;color:${TASKY.faint};">$${escapeHtml(data.previousPrice)}/${o.per}</p>`)}
+    </td>
+    <td width="50%" valign="top" style="padding-left:6px;">
+      ${taskyCard(`${taskyLabel("New plan", toneInk)}
+        <p style="margin:0;font-size:18px;font-weight:700;color:${TASKY.ink};">${escapeHtml(data.newPlanName)}</p>
+        <p style="margin:4px 0 0 0;font-size:13px;font-weight:600;color:${toneInk};">$${escapeHtml(data.newPrice)}/${o.per}</p>`, { tone })}
+    </td>
+  </tr>
+</table>`;
+
+  let featureTable = "";
+  if (data.featureChanges && data.featureChanges.length > 0) {
+    const cell = (v: string | number | null | undefined) => (v !== null && v !== undefined ? escapeHtml(String(v)) : "—");
+    const th = `padding:0 0 8px 0;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${TASKY.faint};`;
+    const td = `padding:9px 0;border-top:1px solid ${TASKY.line};font-size:14px;`;
+    const rows = data.featureChanges.map((fc) => `<tr>
+        <td style="${td}color:${TASKY.ink};">${escapeHtml(fc.name)}</td>
+        <td align="center" style="${td}color:${TASKY.faint};">${cell(fc.oldValue)}</td>
+        <td align="center" style="${td}font-weight:700;color:${TASKY.ink};">${cell(fc.newValue)}</td>
+      </tr>`).join("");
+    featureTable = taskyCard(`<p style="margin:0 0 12px 0;font-size:15px;font-weight:700;color:${TASKY.ink};">What's changing</p>
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+        <tr><td style="${th}">Feature</td><td align="center" style="${th}">Before</td><td align="center" style="${th}">After</td></tr>
+        ${rows}
+      </table>`);
+  }
+
+  let resourceNote = "";
+  if (o.isUpgrade && (data.restoredShops || data.restoredUsers)) {
+    const items: string[] = [];
+    if (data.restoredShops) items.push(`${data.restoredShops} shop(s) restored`);
+    if (data.restoredUsers) items.push(`${data.restoredUsers} user(s) reactivated`);
+    resourceNote = taskyNote("green", "Resources restored", items.join(" · "));
+  } else if (!o.isUpgrade && (data.suspendedShops || data.suspendedUsers)) {
+    const items: string[] = [];
+    if (data.suspendedShops) items.push(`${data.suspendedShops} shop(s) suspended`);
+    if (data.suspendedUsers) items.push(`${data.suspendedUsers} user(s) deactivated`);
+    resourceNote = taskyNote("yellow", "Resources adjusted", `${items.join(" · ")}. These went over your new plan's limits and are paused until you upgrade again.`);
+  }
+
+  return renderTaskyEmail({
+    appName: o.appName,
+    title: o.isUpgrade ? "Plan upgraded" : "Plan changed",
+    preheader: `Your plan${o.companyName ? ` for ${o.companyName}` : ""} is now ${data.newPlanName}, effective ${o.effectiveDate}.`,
+    tone,
+    icon: o.isUpgrade ? "&#128640;" : "&#128230;",
+    eyebrow: o.isUpgrade ? "Plan upgraded" : "Plan changed",
+    heading: `Hi${o.displayName}, you're now on ${data.newPlanName}`,
+    intro: o.isUpgrade
+      ? `Your subscription${company} has been upgraded. Here's what changed.`
+      : `Your subscription${company} has been changed. Here's what's different.`,
+    body: [
+      planCards,
+      featureTable,
+      resourceNote,
+      taskyDetails([
+        { label: "Effective", value: o.effectiveDate },
+        o.periodEnd ? { label: "Next renewal", value: `${o.periodEnd} (${data.billingCycle})` } : null,
+      ]),
+      `<div style="height:8px;line-height:8px;font-size:0;">&nbsp;</div>`,
+      taskyButton("View my subscription", `${o.baseURL}/subscribe`),
+    ].join("\n"),
+    signoff: `Questions about your plan? Just reply to this email.<br><strong style="color:${TASKY.ink};">The ${escapeHtml(o.appName)} Team</strong>`,
+    footer: `You're receiving this because you own a ${escapeHtml(o.appName)} account.`,
   });
 }
 

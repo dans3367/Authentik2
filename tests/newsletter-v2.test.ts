@@ -115,3 +115,80 @@ test("provider errors stay distinct from malformed drafts even without a JSON re
     });
   }
 });
+
+test("AI photo searches resolve to distinct credited images and survive edits, storage and rendering", async t => {
+  const oldKey = process.env.UNSPLASH_ACCESS_KEY;
+  process.env.UNSPLASH_ACCESS_KEY = "test-photo-key";
+  t.after(() => {
+    if (oldKey === undefined) delete process.env.UNSPLASH_ACCESS_KEY;
+    else process.env.UNSPLASH_ACCESS_KEY = oldKey;
+  });
+
+  const searches: string[] = [];
+  const registrations: string[] = [];
+  let photos = [{ slot: 0, query: "pottery studio" }, { slot: 1, query: "clay tools" }];
+  const result = (id: string) => ({
+    id, alt_description: "Clay & tools " + id,
+    urls: { regular: "https://images.unsplash.com/photo-" + id, small: "" },
+    links: { download_location: "https://api.unsplash.com/photos/" + id + "/download" },
+    user: { name: "Studio Photographer", links: { html: "https://unsplash.com/@studio" } },
+  });
+  t.mock.method(globalThis, "fetch", async (url: string, options: RequestInit) => {
+    const endpoint = new URL(url);
+    if (endpoint.hostname === "openrouter.ai") {
+      assert.doesNotMatch(String(options.body), /images\.unsplash\.com|test-photo-key/);
+      const answer = { ...sample, letter: { ...sample.letter, photos } };
+      return Response.json({ choices: [{ message: { content: JSON.stringify(answer) } }] });
+    }
+    assert.equal(endpoint.hostname, "api.unsplash.com");
+    assert.equal(new Headers(options.headers).get("Authorization"), "Client-ID test-photo-key");
+    if (endpoint.pathname.endsWith("/download")) {
+      registrations.push(endpoint.pathname);
+      return Response.json({});
+    }
+    const query = endpoint.searchParams.get("query")!;
+    searches.push(query);
+    if (query === "unavailable") throw new Error("Offline");
+    return Response.json({ results: ["a", "b", "c"].map(result), total_pages: 1 });
+  });
+
+  const run = (current?: Draft) => generateNewsletter({
+    prompt: "Invite readers to https://example.com/events", current,
+  }, "model", "test-key");
+  const first = await run();
+  assert.deepEqual(searches, ["pottery studio", "clay tools"]);
+  assert.deepEqual(registrations, ["/photos/a/download", "/photos/b/download"]);
+  const doc = readEditorDocument(JSON.stringify({ ...first.letter, editor: "v2" }));
+  assert.ok(doc?.editor === "v2");
+  const html = await renderNewsletterV1(letterBlocks(doc));
+  assert.match(html, /A morning with clay.*photo-a.*Join our beginner.*What to bring.*photo-b.*Reserve a spot/s);
+  assert.match(html, /alt="Clay &amp; tools a"/);
+  assert.match(html, /unsplash.com\/@studio\?utm_source=authentik/);
+  assert.match(html, /Studio Photographer/);
+  assert.doesNotMatch(html, /test-photo-key|api.unsplash.com/);
+
+  assert.deepEqual((await run(first)).letter.photos, first.letter.photos);
+  assert.equal(searches.length, 2);
+  photos[0].query = "unavailable";
+  const failed = await run(first);
+  assert.deepEqual(failed.letter.photos, first.letter.photos);
+  assert.ok("photosUnavailable" in failed && failed.photosUnavailable);
+  photos[0].query = "pottery wheel";
+  const changed = await run(first);
+  assert.match(changed.letter.photos![0].src, /photo-c$/);
+  assert.deepEqual(changed.letter.photos![1], first.letter.photos![1]);
+  assert.equal(registrations.length, 3);
+  photos = [];
+  assert.equal((await run(first)).letter.photos, undefined);
+});
+
+test("saved newsletter photos reject arbitrary sources and credit links", () => {
+  const photo = {
+    slot: 0, query: "studio tools", alt: "Pottery tools", src: "https://images.unsplash.com/photo-1",
+    credit: { name: "Artist", profileUrl: "https://unsplash.com/@artist" },
+  };
+  for (const change of [{ src: "https://images.unsplash.com.example.org/tracker" },
+    { src: "javascript:alert(1)" }, { credit: { ...photo.credit, profileUrl: "https://example.org" } }]) {
+    assert.throws(() => readEditorDocument(JSON.stringify({ ...sample.letter, editor: "v2", photos: [{ ...photo, ...change }] })));
+  }
+});

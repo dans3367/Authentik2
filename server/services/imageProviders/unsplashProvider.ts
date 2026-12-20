@@ -37,9 +37,9 @@ function candidate(photo: UnsplashPhoto, query: string): ImageCandidate {
   };
 }
 
-export async function searchUnsplash(query: string, options: { page?: number; perPage?: number } = {}) {
+async function searchPhotos(query: string, options: { page?: number; perPage?: number } = {}) {
   const key = accessKey();
-  if (!key) return { results: [] as ImageCandidate[], totalPages: 0 };
+  if (!key) return { results: [] as UnsplashPhoto[], totalPages: 0 };
 
   const params = new URLSearchParams({
     query,
@@ -59,7 +59,27 @@ export async function searchUnsplash(query: string, options: { page?: number; pe
   }
 
   const data = (await response.json()) as UnsplashSearchResponse;
-  return { results: data.results.map((photo) => candidate(photo, query)), totalPages: data.total_pages };
+  return { results: data.results, totalPages: data.total_pages };
+}
+
+export async function searchUnsplash(query: string, options: { page?: number; perPage?: number } = {}) {
+  const { results, totalPages } = await searchPhotos(query, options);
+  return { results: results.map(photo => candidate(photo, query)), totalPages };
+}
+
+// Keep download locations server-side and register only photos actually selected.
+export async function newsletterPhotoChoices(query: string) {
+  const { results } = await searchPhotos(query, { perPage: 5 });
+  return results.map(photo => ({
+    ...candidate(photo, query),
+    register: () => registerDownload(photo.links.download_location),
+  }));
+}
+
+function registerDownload(location: string) {
+  const key = accessKey();
+  if (!key || !location?.startsWith("https://api.unsplash.com/")) return;
+  fetch(location, { headers: headers(key), redirect: "error", signal: AbortSignal.timeout(10_000) }).catch(() => {});
 }
 
 const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
@@ -102,10 +122,7 @@ export async function downloadUnsplashPhoto(id: string, width: number) {
   if (buffer.length > MAX_PHOTO_BYTES) throw new Error('Unsplash image is too large');
 
   // Best effort: a failed download ping must not block the user's selection.
-  const ping = new URL(photo.links.download_location);
-  if (ping.hostname === 'api.unsplash.com') {
-    fetch(ping, { headers: headers(key), signal: AbortSignal.timeout(10_000) }).catch(() => {});
-  }
+  registerDownload(photo.links.download_location);
 
   return { buffer, photo: candidate(photo, '') };
 }

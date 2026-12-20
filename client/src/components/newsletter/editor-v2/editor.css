@@ -46,7 +46,7 @@
   padding: 5px 8px;
 }
 .nv-composer textarea::placeholder { color: var(--nl-muted); opacity: .86 }
-.nv-shortcut, .nv-submit, .nv-caption, .nv-caption button, .nv-prompts, .nv-copy a { display: flex; align-items: center; gap: 8px }
+.nv-shortcut, .nv-submit, .nv-caption, .nv-caption button, .nv-prompts, .nv-copy > a { display: flex; align-items: center; gap: 8px }
 .nv-shortcut { font-size: 12px; color: var(--nl-muted); padding-left: 9px; gap: 5px }
 .nv-submit {
   margin-left: auto;
@@ -93,8 +93,12 @@
 .nv-copy h1 { font: 700 clamp(27px,4vw,34px)/1.19 Arial,sans-serif; margin: 12px 0 18px; letter-spacing: -.03em }
 .nv-copy h2 { font: 700 21px/1.25 Arial,sans-serif; margin: 24px 0 8px }
 .nv-copy p { white-space: pre-line; color: #47495c }
-.nv-copy h1 + p { font-size: 17px }
-.nv-copy a { width: fit-content; margin-top: 22px; background: #6644ca; color: white; padding: 10px 20px; border-radius: 8px; font-size: 15px; font-weight: 700 }
+.nv-copy figure { margin: 18px 0 }
+.nv-copy figure img { display: block; width: 100%; height: auto; border-radius: 10px }
+.nv-copy figcaption { margin-top: 6px; color: #696b7e; font-size: 12px }
+.nv-copy figcaption a { text-decoration: underline; text-underline-offset: 2px }
+.nv-copy h1 + p, .nv-copy > figure + p { font-size: 17px }
+.nv-copy > a { width: fit-content; margin-top: 22px; background: #6644ca; color: white; padding: 10px 20px; border-radius: 8px; font-size: 15px; font-weight: 700 }
 .nv-closing { margin-top: 24px; padding-top: 22px; border-top: 1px solid #e1e3ea; font-size: 15px }
 .nv-dock { padding: 14px 0 22px; width: min(712px, 100% - 32px) }
 .nv-dock .nv-composer { padding: 10px; border-radius: 20px }

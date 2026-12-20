@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { ArrowUp, ArrowUpRight, CalendarDays, CornerDownLeft, Loader2, Megaphone, Newspaper, Sparkles, Undo2 } from "lucide-react";
-import { draftSchema, type Draft } from "@shared/newsletterV2";
+import { unsplashReferral } from "@shared/newsletterV1";
+import { draftSchema, type Draft, type NewsletterPhoto } from "@shared/newsletterV2";
 import { apiRequest } from "@/lib/queryClient";
 import "./editor.css";
 
@@ -34,17 +35,42 @@ function PaperPlane() {
   </svg>;
 }
 
+function Photo({ photo }: { photo: NewsletterPhoto }) {
+  const [state, setState] = useState<"loading" | "loaded" | "failed">("loading");
+  return <figure className="nv-photo" data-state={state}>
+    {state === "failed" ? (
+      <div role="status">
+        <span>Couldn’t load this photo. {photo.alt}</span>
+        <button type="button" onClick={() => setState("loading")}>Retry photo</button>
+      </div>
+    ) : (
+      <img src={photo.src} alt={photo.alt} width="100%" loading="eager"
+        onLoad={() => setState("loaded")} onError={() => setState("failed")} />
+    )}
+    <figcaption>
+      Photo by <a href={photo.credit.profileUrl} target="_blank" rel="noopener noreferrer">{photo.credit.name}</a>
+      {" on "}<a href={unsplashReferral} target="_blank" rel="noopener noreferrer">Unsplash</a>
+    </figcaption>
+  </figure>;
+}
+
 function Letter({ draft }: { draft: Draft }) {
   const { letter } = draft;
+  function photoAt(slot: number) {
+    const photo = letter.photos?.find(item => item.slot === slot);
+    return photo && <Photo key={photo.src} photo={photo} />;
+  }
   return <article className="nv-paper" aria-label="Newsletter draft">
     <div className="nv-envelope"><span>Subject</span><strong>{draft.subject}</strong></div>
     <div className="nv-copy">
       <small>{letter.kicker}</small>
       <h1>{letter.headline}</h1>
+      {photoAt(0)}
       <p>{letter.intro}</p>
       {letter.sections.map(({ heading, text }, i) => <section key={i}>
         <h2>{heading}</h2>
         <p>{text}</p>
+        {photoAt(i + 1)}
       </section>)}
       {letter.action && <a href={letter.action.href} target="_blank" rel="noopener noreferrer">{letter.action.label}<ArrowUpRight size={15}/></a>}
       <p className="nv-closing">{letter.closing}</p>
@@ -80,7 +106,9 @@ export default function NewsletterEditor({ draft, onChange, writing, onWriting, 
     setError("");
     try {
       const response = await apiRequest("POST", "/api/newsletters/ai/editor-v2", { prompt, current: draft });
-      const result = draftSchema.parse(await response.json());
+      const data = await response.json();
+      const result = draftSchema.parse(data);
+      if (data.photosUnavailable) setError("Some photos weren’t available. Ask for different photos to try again.");
       if (draft) setHistory(previous => [...previous.slice(-9), draft]);
       onChange(result);
       setPrompt("");
@@ -119,7 +147,7 @@ export default function NewsletterEditor({ draft, onChange, writing, onWriting, 
     <button className="nv-submit" type="submit" disabled={busy || prompt.trim().length < 3}
       aria-label={draft ? "Apply changes" : "Create newsletter"}>
       {writing ? <Loader2 size={18} className="animate-spin"/> : draft ? <ArrowUp size={21}/> : <Sparkles size={17}/>}
-      {!draft && (writing ? "Writing your draft…" : "Create newsletter")}
+      {!draft && (writing ? "Writing and finding photos…" : "Create newsletter")}
     </button>
   </form>;
 
@@ -129,7 +157,7 @@ export default function NewsletterEditor({ draft, onChange, writing, onWriting, 
         <PaperPlane/>
         <div className="nv-eyebrow">Editor v2</div>
         <h1>What’s the <em>story?</em></h1>
-        <p>Share your idea and AI will write the title, subject line and full newsletter.</p>
+        <p>Share your idea and AI will write the newsletter and find matching photos.</p>
         {composer}
         {error && <p className="nv-error" role="alert">{error}</p>}
         <h2>Try an example</h2>
@@ -158,7 +186,7 @@ export default function NewsletterEditor({ draft, onChange, writing, onWriting, 
       <div className="nv-dock">
         {error && <p className="nv-error" role="alert">{error}</p>}
         <div className="nv-prompts">
-          {["Make it shorter", "Warm up the tone", "Rewrite the subject"].map(label =>
+          {["Make it shorter", draft.letter.photos?.length ? "Change the photos" : "Add photos", "Rewrite the subject"].map(label =>
             <button key={label} disabled={busy} onClick={() => fill(label)}>{label}</button>)}
         </div>
         {composer}

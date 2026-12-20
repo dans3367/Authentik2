@@ -2,7 +2,7 @@ import { v2DocumentSchema } from "../../shared/newsletterV2";
 import React from "react";
 import { Button, Column, Heading, Hr, Img, Link, Row, Section, Text } from "@react-email/components";
 import { renderToHtml } from "@authentik/newsletter-renderer";
-import { blockTypes, documentSchema, type Block, type NewsletterV1, type Props } from "../../shared/newsletterV1";
+import { blockTypes, documentSchema, unsplashReferral, type Block, type NewsletterV1, type Props } from "../../shared/newsletterV1";
 
 function lines(text = "") {
   return text.split("\n").map((line, i) => <React.Fragment key={i}>{i > 0 && <br />}{line}</React.Fragment>);
@@ -34,6 +34,12 @@ function blockContent({ type, props: p }: Block) {
     case "Image": {
       if (!p.src) return null;
       const image = <Img alt={p.alt || ""} src={p.src} width="100%" style={{ maxWidth: "100%", height: "auto" }} />;
+      if (p.photoCredit) return <>
+        {image}
+        <Text style={{ margin: "6px 0 0", fontSize: 12, color: "#696b7e" }}>
+          Photo by <Link href={p.photoCredit.profileUrl}>{p.photoCredit.name}</Link> on <Link href={unsplashReferral}>Unsplash</Link>
+        </Text>
+      </>;
       return p.href ? <Link href={p.href}>{image}</Link> : image;
     }
     case "Columns": return <Row>

@@ -37,7 +37,12 @@ export const editableProps = product.extend({
   size: z.number().int().min(10).max(64).optional(),
   padding: z.number().int().min(0).max(80).optional(),
 });
-const props = editableProps.extend({ rich: richText.optional() });
+export const unsplashReferral = "https://unsplash.com/?utm_source=authentik&utm_medium=referral";
+export const photoCreditSchema = z.object({
+  name: z.string().trim().min(1).max(160),
+  profileUrl: z.string().max(2048).url().regex(/^https:\/\/unsplash\.com\/@[\w.-]+(?:[/?].*)?$/),
+});
+const props = editableProps.extend({ rich: richText.optional(), photoCredit: photoCreditSchema.optional() });
 const block = z.object({ type: z.enum(blockTypes), props }).refine(
   b => (b.type === "ProductGrid") === !!b.props.products,
   "A product grid must contain exactly three products",

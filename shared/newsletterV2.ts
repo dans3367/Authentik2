@@ -1,10 +1,23 @@
 import { z } from "zod";
-import { insertBlock, template } from "./newsletterV1";
+import { insertBlock, photoCreditSchema, template } from "./newsletterV1";
 
 const copy = (max: number) => z.string().trim().min(1).max(max);
 const line = (max: number) => copy(max).regex(/^[^\r\n]+$/);
 
+// Slot zero is the cover. Positive slots follow the corresponding section.
+export const photoRequestSchema = z.object({
+  slot: z.number().int().min(0).max(5),
+  query: z.string().trim().min(2).max(80).regex(/^[a-zA-Z0-9 '&-]+$/),
+});
+export const photoSchema = photoRequestSchema.extend({
+  src: z.string().max(2048).url().regex(/^https:\/\/images\.unsplash\.com\//),
+  alt: copy(500),
+  credit: photoCreditSchema,
+});
+export type NewsletterPhoto = z.infer<typeof photoSchema>;
+
 export const letterSchema = z.object({
+  photos: z.array(photoSchema).max(3).optional(),
   kicker: line(48),
   headline: line(140),
   intro: copy(1200),
@@ -35,13 +48,19 @@ export const generationSchema = z.object({
 // conversion to the existing React Email renderer's validated block format.
 export function letterBlocks(letter: NewsletterV2) {
   let doc = template("Blank");
+  function addPhoto(slot: number) {
+    const photo = letter.photos?.find(item => item.slot === slot);
+    if (photo) doc = insertBlock(doc, "Image", { src: photo.src, alt: photo.alt, photoCredit: photo.credit });
+  }
   doc = insertBlock(doc, "Heading", { text: letter.kicker.toUpperCase(), size: 12, color: "#6846bf", padding: 8 });
   doc = insertBlock(doc, "Heading", { text: letter.headline, size: 34, padding: 6 });
+  addPhoto(0);
   doc = insertBlock(doc, "Text", { text: letter.intro, size: 17 });
-  for (const section of letter.sections) {
+  letter.sections.forEach((section, index) => {
     doc = insertBlock(doc, "Heading", { text: section.heading, size: 21, padding: 8 });
     doc = insertBlock(doc, "Text", { text: section.text, padding: 8 });
-  }
+    addPhoto(index + 1);
+  });
   if (letter.action) {
     doc = insertBlock(doc, "Button", { text: letter.action.label, href: letter.action.href, align: "left" });
   }
