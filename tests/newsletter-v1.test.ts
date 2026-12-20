@@ -119,3 +119,40 @@ test("OpenRouter uses the configured model and applies a validated edit", async 
   assert.equal(next.elements[next.order[0]].props.text, "Hello!");
   assert.deepEqual(next.order.slice(1), doc.order);
 });
+
+test("links imported from v3 stay inline and only accept safe destinations", async () => {
+  function linked(href: string) {
+    return insertBlock(template("Blank"), "Text", { text: "Read our news today", rich: {
+      type: "doc", content: [{ type: "paragraph", content: [
+        { type: "text", text: "Read " },
+        { type: "text", text: "our news", marks: [{ type: "link", attrs: { href } }, { type: "bold" }] },
+        { type: "text", text: " today" },
+      ] }],
+    } });
+  }
+  for (const href of ["https://example.com/news", "mailto:news@example.com", "tel:+123456789"]) {
+    const doc = linked(href);
+    assert.deepEqual(readEditorDocument(JSON.stringify(doc)), doc);
+    const html = await renderNewsletterV1(doc);
+    assert.ok(html.includes(`href="${href}"`));
+    assert.match(html, /Read .*our news.* today/s);
+  }
+  for (const href of ["javascript:alert(1)", "data:text/html,bad", "//example.com", ""]) {
+    assert.equal(documentSchema.safeParse(linked(href)).success, false);
+  }
+});
+
+test("imported designs keep their own markup between ordinary blocks and are sanitized on save", async () => {
+  const body = '<section style="display:flex" onclick="bad()"><p>Design</p><script>bad()</script></section>';
+  let doc = insertBlock(template("Blank"), "Heading", { text: "Before" });
+  doc = insertBlock(doc, "Design", { html: body });
+  doc = insertBlock(doc, "Text", { text: "After" });
+  const saved = readEditorDocument(JSON.stringify(doc));
+  assert.ok(saved?.editor === "v1");
+  assert.doesNotMatch(JSON.stringify(saved), /onclick|script|bad\(/);
+  const html = await renderNewsletterV1(doc);
+  assert.match(html, /Before.*<section style="display:flex"><p>Design<\/p><\/section>.*After/s);
+  assert.equal(html, await renderNewsletterV1(saved));
+  assert.throws(() => readEditorDocument(JSON.stringify(updateBlock(doc, doc.order[1], { html: "<script>bad()</script>" }))));
+  assert.throws(() => applyEdits(doc, { edits: [{ action: "remove", key: doc.order[1] }] }));
+});

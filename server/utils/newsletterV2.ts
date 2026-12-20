@@ -59,7 +59,7 @@ export async function resolveNewsletterPhotos({ current, requests }: z.infer<typ
   return photoIssue ? { ...draft, photosUnavailable: true, photoIssue } : draft;
 }
 
-export async function resolvePhotoSlots(slots: PhotoIssue["requests"], previous: NewsletterPhoto[] = []) {
+export async function resolvePhotoSlots(slots: PhotoIssue["requests"], previous: NewsletterPhoto[] = [], signal?: AbortSignal) {
   const used = new Set(previous.map(photo => photoKey(photo.src)));
   // Reserve exact matches before reusing a photo moved to a different section.
   const movable = previous.filter(photo => !slots.some(s => s.slot === photo.slot && s.query === photo.query));
@@ -75,6 +75,8 @@ export async function resolvePhotoSlots(slots: PhotoIssue["requests"], previous:
     }
   }));
 
+  // Searches are shared across drafts. Skip publishing for a cancelled draft.
+  signal?.throwIfAborted();
   // Reserve distinct results in reading order, then publish in parallel.
   const selections = await Promise.all(slots.map(async (request, index) => {
     const { query, slot } = request;

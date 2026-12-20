@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { v3GenerationSchema } from "../shared/newsletterV3";
+import { v3GenerationSchema, v3StreamType } from "../shared/newsletterV3";
+import { readDraft } from "../client/src/components/newsletter/editor-v3/readDraft";
 import { newsletterThemes } from "../shared/newsletterV2";
 import { safeV3Document } from "../server/utils/newsletterHtml";
 import { readEditorDocument } from "../server/utils/newsletterV1";
@@ -10,6 +11,43 @@ const meta = { title: "Bookshop update", subject: "New on the shelf" };
 const run = (input: unknown) => generateNewsletterV3(v3GenerationSchema.parse(input), "test-model", "test-key");
 const reply = (html: string, finish_reason = "stop") => Response.json({
   choices: [{ finish_reason, message: { content: JSON.stringify({ ...meta, html }) } }],
+});
+
+test("cancel aborts the model request before validation or photo search", async t => {
+  const controller = new AbortController();
+  const stages: string[] = [];
+  t.mock.method(globalThis, "fetch", (_url: string, init: RequestInit) => {
+    assert.ok(init.signal);
+    return new Promise((_resolve, reject) => {
+      init.signal!.addEventListener("abort", () => reject(init.signal!.reason));
+    });
+  });
+  const pending = generateNewsletterV3(v3GenerationSchema.parse({ prompt: "Show books" }), "model", "key", {
+    signal: controller.signal, report: stage => stages.push(stage),
+  });
+  controller.abort();
+  await assert.rejects(pending, { name: "AbortError" });
+  assert.deepEqual(stages, ["writing"]);
+});
+
+test("progress handles split UTF-8, provider errors, dropped streams and JSON fallback", async () => {
+  const draft = { ...meta, html: "<p>Café</p>" };
+  const stages: string[] = [];
+  function read(text: string) {
+    const bytes = new TextEncoder().encode(text);
+    const response = new Response(new ReadableStream({
+      start(controller) {
+        for (const byte of bytes) controller.enqueue(Uint8Array.of(byte));
+        controller.close();
+      },
+    }), { headers: { "Content-Type": v3StreamType } });
+    return readDraft(response, stage => stages.push(stage));
+  }
+  assert.deepEqual(await read('{"stage":"writing"}\n{"stage":"checking"}\n' + JSON.stringify({ draft })), draft);
+  assert.deepEqual(stages, ["writing", "checking"]);
+  await assert.rejects(read('{"message":"Try again."}\n'), /Try again/);
+  await assert.rejects(read('{"stage":"writing"}\n'), /Missing draft/);
+  assert.deepEqual(await readDraft(Response.json(draft), () => assert.fail()), draft);
 });
 
 test("each theme supplies its rendered HTML to the model on creation", async t => {
@@ -95,10 +133,16 @@ test("stock photo placeholders resolve once and persist through subsequent revis
       user: { name: "Books", links: { html: "https://unsplash.com/@books" } },
     }] });
   });
-  const first = await run({ prompt: "Show books" });
+  const stages: string[] = [];
+  const progress = { signal: new AbortController().signal, report: (stage: string) => stages.push(stage) };
+  const first = await generateNewsletterV3(v3GenerationSchema.parse({ prompt: "Show books" }), "model", "key", progress);
+  assert.deepEqual(stages, ["writing", "checking", "photos"]);
   assert.match(first.html, /src="https:\/\/images.unsplash.com\/photo-books\?a=1&amp;b=2"/);
   assert.match(first.html, /alt="Books &amp; shelves"/);
   assert.doesNotMatch(first.html, /data-photo/);
-  assert.equal((await run({ prompt: "Keep the photo", current: first })).html, first.html);
+  stages.length = 0;
+  const revision = v3GenerationSchema.parse({ prompt: "Keep the photo", current: first });
+  assert.equal((await generateNewsletterV3(revision, "model", "key", progress)).html, first.html);
+  assert.deepEqual(stages, ["writing", "checking"]);
   assert.equal(searches, 1);
 });

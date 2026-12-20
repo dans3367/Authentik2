@@ -50,7 +50,7 @@ export async function apiRequest(
   method: string,
   url: string,
   data?: unknown | undefined,
-  options?: { headers?: Record<string, string> },
+  options?: { headers?: Record<string, string>; signal?: AbortSignal },
 ): Promise<Response> {
   // Determine the base URL dynamically based on access method
   const getApiBaseURL = () => {
@@ -94,6 +94,7 @@ export async function apiRequest(
     const res = await fetch(fullUrl, {
       method,
       headers,
+      signal: options?.signal,
       body: multipart ? data : data ? JSON.stringify(data) : undefined,
       credentials: "include",
     });
@@ -101,6 +102,7 @@ export async function apiRequest(
     await throwIfResNotOk(res);
     return res;
   } catch (error) {
+    if (options?.signal?.aborted) throw error;
     console.error('❌ [API Request] Failed:', {
       error,
       message: error instanceof Error ? error.message : String(error),

@@ -24,9 +24,13 @@ function content(p: Props) {
 
 function RichText({ p, selected, change }: { p: Props; selected: boolean; change: (next: Props) => void }) {
   const editor = useEditor({
+    // The lazy editor can suspend during handoff. Create Tiptap after mount
+    // so it cannot expire while the block is waiting to appear.
+    immediatelyRender: false,
     extensions: [StarterKit.configure({
       blockquote: false, bulletList: false, orderedList: false, listItem: false, listKeymap: false,
-      codeBlock: false, code: false, heading: false, horizontalRule: false, link: false, undoRedo: false,
+      codeBlock: false, code: false, heading: false, horizontalRule: false, undoRedo: false,
+      link: { openOnClick: false, autolink: false, linkOnPaste: false, HTMLAttributes: { class: "underline" } },
     })],
     content: content(p),
     editorProps: { attributes: { "aria-label": "Paragraph text", role: "textbox" } },

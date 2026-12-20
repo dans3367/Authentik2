@@ -3,8 +3,8 @@ import { ZodError } from 'zod';
 import { safeV3Document } from '../utils/newsletterHtml';
 import { v2DocumentSchema } from '@shared/newsletterV2';
 import { renderNewsletterV2 } from '../utils/renderNewsletterV2';
-import { documentSchema, missingContent } from '@shared/newsletterV1';
-import { readEditorDocument, renderNewsletterV1 } from '../utils/newsletterV1';
+import { missingContent } from '@shared/newsletterV1';
+import { readEditorDocument, renderNewsletterV1, safeV1Document } from '../utils/newsletterV1';
 import { db } from '../db';
 import { sql, eq, ne, and, like, desc, inArray } from 'drizzle-orm';
 import { authenticateToken, requireTenant, requireRole, requirePermission } from '../middleware/auth-middleware';
@@ -430,8 +430,10 @@ newsletterRoutes.post("/send-preview", authenticateToken, requireTenant, require
     let snapshot;
     try { snapshot = readEditorDocument(serialized); }
     catch { return res.status(400).json({ message: "Check your newsletter before sending a preview." }); }
-    // Keep v3 layout and semantic tags intact using the same sanitizer as save.
-    const sanitizedHtml = snapshot?.editor === "v3" ? snapshot.html : sanitizeEmailHtml(html);
+    // Use the same canonical design as save for both v3 and its v1 copies.
+    const sanitizedHtml = snapshot?.editor === "v3" ? snapshot.html
+      : snapshot?.editor === "v1" && snapshot.order.some(key => snapshot.elements[key].type === "Design")
+        ? await renderNewsletterV1(snapshot) : sanitizeEmailHtml(html);
     const colorOverrides = extractPuckColorOverrides(serialized);
     const wrappedHtml = await wrapNewsletterContent(req.user.tenantId, sanitizedHtml, colorOverrides);
 
@@ -1172,7 +1174,7 @@ newsletterRoutes.get("/:id/recipients", authenticateToken, requireTenant, requir
 // continue supplying their own body HTML, including on metadata-only updates.
 newsletterRoutes.post(["/editor-v1/render", "/editor-v2/render", "/editor-v3/render"], authenticateToken, requireTenant, requirePermission('newsletters.create'), async (req, res) => {
   const schema = req.path.startsWith("/editor-v3/") ? safeV3Document
-    : req.path.startsWith("/editor-v2/") ? v2DocumentSchema : documentSchema;
+    : req.path.startsWith("/editor-v2/") ? v2DocumentSchema : safeV1Document;
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: "Invalid newsletter blocks." });
   try {

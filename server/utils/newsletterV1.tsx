@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { safeV3Document } from "./newsletterHtml";
 import { v2DocumentSchema } from "../../shared/newsletterV2";
 import React from "react";
@@ -16,7 +17,11 @@ function paragraphs(p: Props) {
     {i > 0 && <br />}
     {paragraph.content?.map((part, j) => {
       let value: React.ReactNode = part.type === "hardBreak" ? <br /> : part.text;
-      for (const mark of part.marks ?? []) value = React.createElement(tags[mark.type], null, value);
+      for (const mark of part.marks ?? []) {
+        value = mark.type === "link"
+          ? <Link href={mark.attrs.href} style={{ color: "inherit", textDecoration: "underline" }}>{value}</Link>
+          : React.createElement(tags[mark.type], null, value);
+      }
       return <React.Fragment key={j}>{value}</React.Fragment>;
     })}
   </React.Fragment>);
@@ -97,8 +102,44 @@ function EmailBlock({ element }: { element: Block }) {
 
 const registry = Object.fromEntries(blockTypes.map(type => [type, EmailBlock]));
 
+// Recheck the HTML at every server entry point, including direct API saves.
+export const safeV1Document = documentSchema.transform((doc, ctx) => {
+  for (const key of doc.order) {
+    const block = doc.elements[key];
+    if (block.type !== "Design") continue;
+    const body = safeV3Document.shape.html.safeParse(block.props.html);
+    if (!body.success) {
+      ctx.addIssue({ code: "custom", message: "Invalid imported newsletter design" });
+      return z.NEVER;
+    }
+    block.props.html = body.data;
+  }
+  return doc;
+});
+
 export async function renderNewsletterV1(input: NewsletterV1) {
-  const { order, elements } = documentSchema.parse(input);
+  const { order, elements } = safeV1Document.parse(input);
+  // Wrapping the design in a React Email Section changes widths and styles.
+  // Render adjacent native blocks in groups and keep the design in place.
+  const parts: string[] = [];
+  let group: NewsletterV1["order"] = [];
+  async function flush() {
+    if (!group.length && order.length) return;
+    parts.push(await renderBlocks(group, elements));
+    group = [];
+  }
+  for (const key of order) {
+    const block = elements[key];
+    if (block.type === "Design") {
+      await flush();
+      parts.push(block.props.html!);
+    } else group.push(key);
+  }
+  await flush();
+  return parts.join("");
+}
+
+async function renderBlocks(order: string[], elements: NewsletterV1["elements"]) {
   // The tenant wrapper owns the document, header, footer, and unsubscribe link.
   // Render a presentation table with inline styles so its body also works on the blog.
   const html = await renderToHtml({
@@ -114,5 +155,5 @@ export function readEditorDocument(data?: string) {
   try { parsed = JSON.parse(data); } catch { return; }
   if (parsed?.editor === "v3") return safeV3Document.parse(parsed);
   if (parsed?.editor === "v2") return v2DocumentSchema.parse(parsed);
-  if (parsed?.editor === "v1") return documentSchema.parse(parsed);
+  if (parsed?.editor === "v1") return safeV1Document.parse(parsed);
 }

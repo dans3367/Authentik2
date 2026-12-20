@@ -1,10 +1,10 @@
 import { Router } from 'express';
-import { v3GenerationSchema } from '@shared/newsletterV3';
-import { generateNewsletterV3 } from '../utils/newsletterV3';
+import { v3GenerationSchema, v3StreamType } from '@shared/newsletterV3';
+import { generateNewsletterV3, type DraftProgress } from '../utils/newsletterV3';
 import { generationSchema, photoRetrySchema } from '@shared/newsletterV2';
 import { generateNewsletter, resolveNewsletterPhotos } from '../utils/newsletterV2';
 import { NewsletterProviderError } from '../utils/newsletterOpenRouter';
-import { documentSchema } from '@shared/newsletterV1';
+import { safeV1Document } from '../utils/newsletterV1';
 import { editWithOpenRouter } from '../utils/newsletterV1Edits';
 import { createRateLimiter } from '../middleware/security';
 import { generateObject } from 'ai';
@@ -178,23 +178,46 @@ router.post('/editor-v2/photos', authenticateToken, requireTenant, requirePermis
 
 function registerDraftEditor<T>(
   version: string, schema: z.ZodType<T, z.ZodTypeDef, unknown>,
-  generate: (input: T, model: string, apiKey: string) => Promise<unknown>,
+  generate: (input: T, model: string, apiKey: string, progress?: DraftProgress) => Promise<unknown>,
 ) {
   router.post(`/editor-${version}`, authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req, res) => {
     const input = schema.safeParse(req.body);
     if (!input.success) return res.status(400).json({ message: "Check your draft and instructions." });
     const { VITE_OPEN_ROUTER: apiKey, NEWSLETTER_V1_MODEL: model } = process.env;
     if (!apiKey || !model) return res.status(503).json({ message: `Editor ${version} needs OpenRouter configuration.` });
+    // Only opt-in clients receive progress. Preserve the JSON endpoint and
+    // HTTP errors for existing clients and failures before the first event.
+    const streaming = version === "v3" && req.get("Accept") === v3StreamType;
+    const controller = new AbortController();
+    if (streaming) res.on("close", () => {
+      if (!res.writableEnded) controller.abort();
+    });
+    function fail(status: number, message: string) {
+      if (res.headersSent) return res.end(JSON.stringify({ message }) + "\n");
+      return res.status(status).json({ message });
+    }
     try {
-      res.json(await generate(input.data, model, apiKey));
+      const draft = await generate(input.data, model, apiKey, streaming ? {
+        signal: controller.signal,
+        report(stage) {
+          if (!res.headersSent) res.set({
+            "Content-Type": v3StreamType, "Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no",
+          });
+          res.write(JSON.stringify({ stage }) + "\n");
+        },
+      } : undefined);
+      if (controller.signal.aborted) return;
+      if (streaming) res.end(JSON.stringify({ draft }) + "\n");
+      else res.json(draft);
     } catch (error) {
+      if (controller.signal.aborted) return;
       if (error instanceof NewsletterProviderError) {
-        return res.status(error.status).json({ message: error.message });
+        return fail(error.status, error.message);
       }
       if (error instanceof Error && error.name === "TimeoutError") {
-        return res.status(504).json({ message: "OpenRouter took too long to respond. Please try again." });
+        return fail(504, "OpenRouter took too long to respond. Please try again.");
       }
-      res.status(502).json({ message: "Couldn’t get a valid draft from OpenRouter. Try again or adjust your instructions." });
+      fail(502, "Couldn’t get a valid draft from OpenRouter. Try again or adjust your instructions.");
     }
   });
 }
@@ -204,7 +227,7 @@ registerDraftEditor("v3", v3GenerationSchema, generateNewsletterV3);
 
 router.post('/editor-v1', authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req, res) => {
   const input = z.object({
-    document: documentSchema,
+    document: safeV1Document,
     prompt: z.string().trim().min(3).max(2000),
   }).safeParse(req.body);
   if (!input.success) return res.status(400).json({ message: "Check the prompt and block settings." });

@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from "react";
-import { ArrowUp, ArrowUpRight, SlidersHorizontal, CalendarDays, Dumbbell, Medal, UserRound, Loader2, Megaphone, Newspaper, Sparkles, Undo2, Tags, ShoppingBag, Gift } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { PanelsTopLeft, ArrowUp, ArrowUpRight, SlidersHorizontal, CalendarDays, Dumbbell, Medal, UserRound, Loader2, Megaphone, Newspaper, Sparkles, Undo2, Tags, ShoppingBag, Gift } from "lucide-react";
 import { newsletterLayouts } from "@shared/newsletterLayouts";
 import type { PhotoStyles } from "@shared/newsletterPhoto";
 import { draftSchema, newsletterThemes, type Draft, type NewsletterPhoto, type NewsletterTheme, type PhotoIssue } from "@shared/newsletterV2";
-import { v3DraftSchema, type DraftV3 } from "@shared/newsletterV3";
+import { v3StreamType, type DraftV3, type V3Stage } from "@shared/newsletterV3";
+import type { NewsletterV1 } from "@shared/newsletterV1";
+import { toV1 } from "../editor-v3/toV1";
 import { HtmlLetter } from "../editor-v3/HtmlLetter";
+import { BuildingNewsletter } from "../editor-v3/BuildingNewsletter";
+import { readDraft } from "../editor-v3/readDraft";
 import { apiRequest } from "@/lib/queryClient";
 import { DesignControls } from "./DesignControls";
 import "./editor.css";
@@ -122,6 +126,7 @@ type StudioDraft = Draft | DraftV3;
 
 interface Props {
   version: "v2" | "v3";
+  onCopyToV1: (doc: NewsletterV1) => void;
   draft?: StudioDraft;
   publisher?: string;
   onChange: (draft: StudioDraft) => void;
@@ -130,7 +135,7 @@ interface Props {
   disabled: boolean;
 }
 
-export default function NewsletterEditor({ version, draft, publisher, onChange, writing, onWriting, disabled }: Props) {
+export default function NewsletterEditor({ version, onCopyToV1, draft, publisher, onChange, writing, onWriting, disabled }: Props) {
   const [prompt, setPrompt] = useState("");
   const [history, setHistory] = useState<{ draft: StudioDraft; issue?: PhotoIssue; missingPhotos: boolean }[]>([]);
   const [missingPhotos, setMissingPhotos] = useState(false);
@@ -146,6 +151,34 @@ export default function NewsletterEditor({ version, draft, publisher, onChange, 
   const structured = draft && "letter" in draft ? draft : undefined;
   const theme = structured ? structured.letter.theme ?? "basic" : initialTheme;
   const isV3 = version === "v3";
+  const request = useRef<AbortController | null>(null);
+  const [stage, setStage] = useState<V3Stage>();
+  const [reveal, setReveal] = useState<"created" | "revised">();
+  const building = isV3 && writing;
+
+  useEffect(() => () => request.current?.abort(), []);
+
+  // Keep the outgoing illustration mounted until the reader settles. With
+  // reduced motion there is no animation to wait for.
+  useLayoutEffect(() => {
+    if (!reveal) return;
+    const entrance = reader.current?.getAnimations().find(a => a instanceof CSSAnimation && a.animationName === "nv-reveal");
+    if (!entrance) {
+      setReveal(undefined);
+      return;
+    }
+    let active = true;
+    const finish = () => { if (active) setReveal(undefined); };
+    entrance.finished.then(finish, finish);
+    return () => { active = false; };
+  }, [reveal]);
+
+  function cancel() {
+    request.current?.abort();
+    request.current = null;
+    onWriting(false);
+    requestAnimationFrame(() => input.current?.focus());
+  }
 
   const themePrompt = themePrompts[theme];
   const shortcut = navigator.platform.includes("Mac") ? "⌘ Enter" : "Ctrl Enter";
@@ -198,19 +231,27 @@ export default function NewsletterEditor({ version, draft, publisher, onChange, 
   }
 
   async function write(retryPhotos = false) {
-    if (busy || (retryPhotos ? !draft || !issue : prompt.trim().length < 3)) return;
+    if (busy || request.current || (retryPhotos ? !draft || !issue : prompt.trim().length < 3)) return;
+    const controller = isV3 ? new AbortController() : null;
+    request.current = controller;
+    setReveal(undefined);
+    setStage(undefined);
     onWriting(true);
     setRetrying(retryPhotos);
     setError("");
     try {
-      if (isV3) {
+      if (controller) {
+        const { signal } = controller;
         const response = await apiRequest("POST", "/api/newsletters/ai/editor-v3", {
           prompt, current: draft, ...(!draft && { theme, edition: editionFor(theme) }),
+        }, { signal, headers: { Accept: v3StreamType } });
+        const { photosUnavailable, ...result } = await readDraft(response, next => {
+          if (!signal.aborted) setStage(next);
         });
-        const data = await response.json();
-        const result = v3DraftSchema.parse(data);
+        if (signal.aborted) return;
         remember();
-        setMissingPhotos(!!data.photosUnavailable);
+        setMissingPhotos(!!photosUnavailable);
+        setReveal(draft ? "revised" : "created");
         applyDraft(result);
         setPrompt("");
         return;
@@ -226,6 +267,7 @@ export default function NewsletterEditor({ version, draft, publisher, onChange, 
       applyDraft(result);
       if (!retryPhotos) setPrompt("");
     } catch (e) {
+      if (controller?.signal.aborted) return;
       const { status, data } = e as { status?: number; data?: { message?: unknown } };
       const message = typeof data?.message === "string" ? data.message :
         status === 429 ? "Please wait a minute before trying again." :
@@ -235,8 +277,13 @@ export default function NewsletterEditor({ version, draft, publisher, onChange, 
         "Couldn’t read the draft. Please try again.";
       setError(message + (draft ? " Your draft is unchanged." : " Your idea is still here."));
     } finally {
-      setRetrying(false);
-      onWriting(false);
+      // Cancel releases the editor immediately. A late response must not
+      // clear the busy state of a subsequent request.
+      if (!controller?.signal.aborted) {
+        request.current = null;
+        setRetrying(false);
+        onWriting(false);
+      }
     }
   }
 
@@ -267,7 +314,9 @@ export default function NewsletterEditor({ version, draft, publisher, onChange, 
     </button>
   </form>;
 
-  return <div className="nv-studio">
+  return <div className="nv-studio" data-building={building || undefined} data-reveal={reveal}>
+    {(building || reveal) && <BuildingNewsletter revising={reveal ? reveal === "revised" : !!draft}
+      leaving={!!reveal} stage={stage} onCancel={cancel}/>}
     {!draft ? <div className="nv-start">
       <div className="nv-welcome">
         <PaperPlane/>
@@ -299,6 +348,10 @@ export default function NewsletterEditor({ version, draft, publisher, onChange, 
             setHistory(history.slice(0, -1));
             setError("");
           }}><Undo2 size={15}/> Undo revision</button>}
+          {"html" in draft && <button type="button" className="nv-customize" disabled={busy}
+            onClick={() => onCopyToV1(toV1(draft.html))}>
+            <PanelsTopLeft size={15}/>Edit in v1
+          </button>}
           {structured && <>
             <button type="button" className="nv-customize" disabled={busy} aria-expanded={customizing}
               aria-controls="nv-design" onClick={() => {

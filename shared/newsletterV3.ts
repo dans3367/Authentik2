@@ -13,6 +13,16 @@ export const v3DraftSchema = draftSchema.pick({ title: true, subject: true }).ex
 });
 export type DraftV3 = z.infer<typeof v3DraftSchema>;
 
+export const v3StreamType = "application/x-ndjson";
+const stageSchema = z.enum(["writing", "checking", "photos"]);
+export type V3Stage = z.infer<typeof stageSchema>;
+export const v3ResultSchema = v3DraftSchema.extend({ photosUnavailable: z.boolean().optional() });
+export const v3EventSchema = z.union([
+  z.object({ stage: stageSchema }),
+  z.object({ draft: v3ResultSchema }),
+  z.object({ message: z.string() }),
+]);
+
 export const v3GenerationSchema = z.object({
   prompt: generationSchema.shape.prompt,
   theme: z.enum(newsletterThemes).default("basic"),

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { z } from "zod";
 import { newsletterLayouts } from "../../shared/newsletterLayouts";
 import { photoRequestSchema } from "../../shared/newsletterV2";
-import { v3DraftSchema, type v3GenerationSchema } from "../../shared/newsletterV3";
+import { v3DraftSchema, type v3GenerationSchema, type V3Stage } from "../../shared/newsletterV3";
 import { requestNewsletterJson } from "./newsletterOpenRouter";
 import { cleanNewsletterHtml, newsletterBody } from "./newsletterHtml";
 import { resolvePhotoSlots } from "./newsletterV2";
@@ -36,7 +36,12 @@ To add or replace stock photos, insert up to 3 <img data-photo="coffee beans" st
 with a concrete 2-5 word English search in data-photo and no src. Never use personal information in searches.
 For unchanged images preserve the original src and alt, with no data-photo.`;
 
-export async function generateNewsletterV3(input: Request, model: string, apiKey: string) {
+export interface DraftProgress {
+  signal: AbortSignal;
+  report: (stage: V3Stage) => void;
+}
+
+export async function generateNewsletterV3(input: Request, model: string, apiKey: string, progress?: DraftProgress) {
   const { prompt, current } = input;
   const links = new Set(prompt.match(/(?:https?:\/\/|mailto:|tel:)[^\s<>"']+/gi) ?? []);
   for (const url of Array.from(links)) links.add(url.replace(/[.,!?:;)]+$/, ""));
@@ -47,8 +52,11 @@ export async function generateNewsletterV3(input: Request, model: string, apiKey
       if (tag === "img" && attrs.src) images.add(attrs.src);
     }) },
   } : { templateHtml: starter(input) };
+  progress?.report("writing");
   const response = await requestNewsletterJson(system, { prompt, ...source }, model, apiKey,
-    { maxTokens: 16000, timeoutMs: 120000 });
+    { maxTokens: 16000, timeoutMs: 120000, signal: progress?.signal });
+  progress?.signal.throwIfAborted();
+  progress?.report("checking");
   const draft = v3DraftSchema.parse(response);
   const requests: z.infer<typeof photoRequestSchema>[] = [];
   const initial = cleanNewsletterHtml(draft.html, (tag, attrs) => {
@@ -59,7 +67,9 @@ export async function generateNewsletterV3(input: Request, model: string, apiKey
     } else if (attrs.src && !images.has(attrs.src)) throw new Error("Unknown photo");
   });
   if (!requests.length) return { ...draft, html: newsletterBody.parse(initial) };
-  const { photos, photoIssue } = await resolvePhotoSlots(requests);
+  progress?.report("photos");
+  const { photos, photoIssue } = await resolvePhotoSlots(requests, [], progress?.signal);
+  progress?.signal.throwIfAborted();
   let slot = 0;
   const body = cleanNewsletterHtml(draft.html, (tag, attrs) => {
     if (tag !== "img" || !attrs["data-photo"]) return;

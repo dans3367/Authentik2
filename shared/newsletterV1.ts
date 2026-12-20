@@ -2,7 +2,9 @@ import { z } from "zod";
 import { nanoid } from "nanoid";
 
 export const blockTypes = ["Heading", "Text", "Button", "Image", "Columns", "Product", "ProductGrid", "Divider", "Spacer"] as const;
-export type BlockType = typeof blockTypes[number];
+// An imported layout can be edited, moved and duplicated, but is never
+// inserted by the block palette or by a structured AI edit.
+export type BlockType = typeof blockTypes[number] | "Design";
 export function blockLabel(type: BlockType) {
   return type === "ProductGrid" ? "Product Grid" : type;
 }
@@ -11,6 +13,12 @@ const color = z.string().regex(/^#[0-9a-f]{6}$/i);
 const id = z.string().regex(/^b_[\w-]{1,48}$/);
 const url = z.string().max(2048).url().regex(/^https?:\/\//i).or(z.literal(""));
 const text = z.string().max(20000);
+const linkMark = z.object({
+  type: z.literal("link"),
+  attrs: z.object({
+    href: z.string().max(2048).url().regex(/^(?:https?:\/\/|mailto:|tel:)\S+$/i),
+  }),
+});
 const richText = z.object({
   type: z.literal("doc"),
   content: z.array(z.object({
@@ -18,7 +26,7 @@ const richText = z.object({
     content: z.array(z.object({
       type: z.enum(["text", "hardBreak"]),
       text: text.optional(),
-      marks: z.array(z.object({ type: z.enum(["bold", "italic", "underline", "strike"]) })).max(4).optional(),
+      marks: z.array(z.object({ type: z.enum(["bold", "italic", "underline", "strike"]) }).or(linkMark)).max(5).optional(),
     })).optional(),
   })),
 });
@@ -42,8 +50,10 @@ export const photoCreditSchema = z.object({
   name: z.string().trim().min(1).max(160),
   profileUrl: z.string().max(2048).url().regex(/^https:\/\/unsplash\.com\/@[\w.-]+(?:[/?].*)?$/),
 });
-const props = editableProps.extend({ rich: richText.optional(), photoCredit: photoCreditSchema.optional() });
-const block = z.object({ type: z.enum(blockTypes), props }).refine(
+const props = editableProps.extend({ html: z.string().trim().min(1).max(64_000).optional(), rich: richText.optional(), photoCredit: photoCreditSchema.optional() });
+const block = z.object({ type: z.enum([...blockTypes, "Design"]), props }).refine(
+  b => (b.type === "Design") === !!b.props.html, "Only an imported design can contain HTML",
+).refine(
   b => (b.type === "ProductGrid") === !!b.props.products,
   "A product grid must contain exactly three products",
 );
@@ -59,6 +69,7 @@ export const documentSchema = z.object({
 export type NewsletterV1 = z.infer<typeof documentSchema>;
 
 export const defaults: Record<BlockType, Props> = {
+  Design: {},
   Heading: { text: "Your headline", size: 32, color: "#202133", padding: 12 },
   Text: { text: "Write your story here.", size: 16, color: "#47495c", padding: 10 },
   Button: { text: "Learn more", href: "", color: "#ffffff", fill: "#6644ca", padding: 16, size: 15, align: "center" },
@@ -123,6 +134,7 @@ export function template(kind: "Blank" | "Letter" | "Showcase" = "Letter"): News
 export function missingContent(doc: NewsletterV1) {
   if (!doc.order.some(key => {
     const { type, props } = doc.elements[key];
+    if (type === "Design") return !!props.html;
     if (type === "ProductGrid") return props.products?.some(item => item.text?.trim());
     return type === "Image" ? props.src : props.text?.trim() || props.detail?.trim();
   })) return "Add content before sending.";

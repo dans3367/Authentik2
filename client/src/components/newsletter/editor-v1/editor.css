@@ -184,3 +184,11 @@
   .ev-product-item .ev-image span { font-size: 10px; gap: 3px }
   .ev-product-item .ev-image svg { width: 18px; height: 18px }
 }
+
+/* A transferred body owns its own gutters, just as it did in v3. */
+.ev-paper:has([data-block="Design"]) { width: min(100%, 712px); padding: 0; min-height: 0 }
+.ev-paper[data-mobile=true]:has([data-block="Design"]) { width: min(100%,360px) }
+.ev-block[data-block="Design"] .ev-grip { top: 22px }
+.ev-block[data-block="Design"] iframe { display: block; border: 0; width: 100% }
+.ev-controls > p { color: var(--nl-muted); font-size: 13px; line-height: 1.6 }
+.ev[data-dragging="true"] iframe { pointer-events: none }

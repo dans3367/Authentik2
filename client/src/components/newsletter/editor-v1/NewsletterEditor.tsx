@@ -16,11 +16,13 @@ import {
   blockLabel, blockTypes, documentSchema, insertBlock, updateBlock, moveBlock, removeBlock, template,
   type NewsletterV1, type GridProduct, type Props, type BlockType,
 } from "@shared/newsletterV1";
+import { v3DraftSchema } from "@shared/newsletterV3";
+import { Design, DesignProperties, type DesignSelection } from "./Design";
 import { InlineBlock } from "./InlineBlock";
 import { Inspector } from "./Inspector";
 import "./editor.css";
 
-const icons = { Heading, Text: LetterText, Button: MousePointerClick, Image, Columns: Columns2, Product: ShoppingBag, ProductGrid: Columns3, Divider: Minus, Spacer: MoveVertical };
+const icons = { Design: PanelsTopLeft, Heading, Text: LetterText, Button: MousePointerClick, Image, Columns: Columns2, Product: ShoppingBag, ProductGrid: Columns3, Divider: Minus, Spacer: MoveVertical };
 
 function Tile({ type, add }: { type: BlockType; add: () => void }) {
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: "new-" + type, data: { type } });
@@ -63,7 +65,8 @@ interface EditorProps {
 }
 
 export default function NewsletterEditor({ document: doc, onChange, title, subject, titleError, onTitle, onSubject }: EditorProps) {
-  const [selected, select] = useState(doc.order[1] ?? doc.order[0]);
+  const [selected, select] = useState(doc.order.find(key => doc.elements[key].type === "Design") ?? doc.order[1] ?? doc.order[0]);
+  const [designTarget, setDesignTarget] = useState<{ key: string; selection: DesignSelection }>();
   const [panel, setPanel] = useState<"blocks" | "styles" | null>(null);
   const [mobile, setMobile] = useState(false);
   const [templates, setTemplates] = useState(false);
@@ -71,7 +74,7 @@ export default function NewsletterEditor({ document: doc, onChange, title, subje
   const [prompt, setPrompt] = useState("");
   const [busy, setBusy] = useState<"upload" | "ai" | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const imageTarget = useRef<{ key: string; card?: number }>({ key: "" });
+  const imageTarget = useRef<{ key: string; card?: number; replace?: (url: string) => void }>({ key: "" });
   const [activeCard, setActiveCard] = useState({ key: "", index: 0 });
   const cardIndex = activeCard.key === selected ? activeCard.index : 0;
   const current = useRef(doc);
@@ -148,14 +151,14 @@ export default function NewsletterEditor({ document: doc, onChange, title, subje
     commit(updateBlock(current.current, key, { products: changes }), key, key + card + Object.keys(patch)[0]);
   }
 
-  function chooseImage(key: string, card?: number) {
+  function chooseImage(key: string, card?: number, replace?: (url: string) => void) {
     if (busy) return;
-    imageTarget.current = { key, card };
+    imageTarget.current = { key, card, replace };
     fileInput.current?.click();
   }
 
   async function upload(file: File) {
-    const { key, card } = imageTarget.current;
+    const { key, card, replace } = imageTarget.current;
     const body = new FormData();
     body.append("file", file);
     setBusy("upload");
@@ -163,7 +166,8 @@ export default function NewsletterEditor({ document: doc, onChange, title, subje
       const response = await apiRequest("POST", "/api/newsletter-images/upload", body);
       const { url } = await response.json();
       if (!url || !current.current.elements[key]) return;
-      if (card === undefined) change(key, { src: url });
+      if (replace) replace(url);
+      else if (card === undefined) change(key, { src: url });
       else changeProduct(key, card, { src: url });
     } catch (error) {
       toast({ title: "Upload failed", description: (error as Error).message, variant: "destructive" });
@@ -176,8 +180,17 @@ export default function NewsletterEditor({ document: doc, onChange, title, subje
     try {
       const original = documentSchema.safeParse(doc);
       if (!original.success) throw new Error("Check your links and image URLs before using AI.");
-      const response = await apiRequest("POST", "/api/newsletters/ai/editor-v1", { document: original.data, prompt });
-      const next = documentSchema.parse((await response.json()).document);
+      let next: NewsletterV1;
+      if (block?.type === "Design") {
+        const response = await apiRequest("POST", "/api/newsletters/ai/editor-v3", {
+          prompt, current: { html: block.props.html, title, subject },
+        });
+        const { html } = v3DraftSchema.parse(await response.json());
+        next = updateBlock(doc, selected, { html });
+      } else {
+        const response = await apiRequest("POST", "/api/newsletters/ai/editor-v1", { document: original.data, prompt });
+        next = documentSchema.parse((await response.json()).document);
+      }
       if (current.current !== doc) throw new Error("Your draft changed while AI was working. Try again to keep those edits.");
       // Compare normalized props so key order alone never changes the selection.
       const changed = next.order.find(k => JSON.stringify(next.elements[k]) !== JSON.stringify(original.data.elements[k]));
@@ -190,7 +203,7 @@ export default function NewsletterEditor({ document: doc, onChange, title, subje
     } finally { setBusy(null); }
   }
 
-  return <div className="ev" data-panel={panel} onKeyDown={e => {
+  return <div className="ev" data-panel={panel} data-dragging={!!dragging} onKeyDown={e => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !(e.target as Element).closest("input,textarea")) {
       e.preventDefault();
       history(e.shiftKey);
@@ -232,7 +245,7 @@ export default function NewsletterEditor({ document: doc, onChange, title, subje
         <div className="ev-ai">
           <strong><Sparkles size={16} /> Ask AI</strong>
           <textarea aria-label="Ask AI" value={prompt} disabled={busy === "ai"} maxLength={2000}
-            onChange={e => setPrompt(e.target.value)} placeholder="Describe a new email or ask for an edit…"
+            onChange={e => setPrompt(e.target.value)} placeholder={block?.type === "Design" ? "Describe a change to this design…" : "Describe a new email or ask for an edit…"}
             onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void generate(); }} />
           <button disabled={!!busy || prompt.trim().length < 3} onClick={generate}>
             {busy === "ai" ? <Loader2 className="animate-spin" size={15} /> : <ArrowUp size={15} />}
@@ -262,10 +275,18 @@ export default function NewsletterEditor({ document: doc, onChange, title, subje
           </div>
           <Paper order={doc.order} mobile={mobile}>
             {doc.order.map(key => <SortableBlock key={key} id={key} type={doc.elements[key].type} selected={selected === key} select={() => select(key)}>
-              <InlineBlock block={doc.elements[key]} selected={selected === key} change={p => change(key, p)}
+              {doc.elements[key].type === "Design" ? <Design html={doc.elements[key].props.html!} history={history}
+                onSelect={selection => {
+                  if (selection) {
+                    select(key);
+                    setDesignTarget({ key, selection });
+                  } else setDesignTarget(previous => previous?.key === key ? undefined : previous);
+                }}
+                onChange={(html, group) => commit(updateBlock(current.current, key, { html }), key, group && key + group)}
+              /> : <InlineBlock block={doc.elements[key]} selected={selected === key} change={p => change(key, p)}
                 chooseImage={card => chooseImage(key, card)}
                 cardIndex={cardIndex} selectCard={index => setActiveCard({ key, index })}
-                changeProduct={(card, patch) => changeProduct(key, card, patch)} />
+                changeProduct={(card, patch) => changeProduct(key, card, patch)} />}
             </SortableBlock>)}
           </Paper>
         </div>
@@ -281,7 +302,11 @@ export default function NewsletterEditor({ document: doc, onChange, title, subje
           changeProduct={patch => changeProduct(selected, cardIndex, patch)}
           move={at => commit(moveBlock(doc, selected, at))}
           duplicate={() => add(block.type, index + 1, block.props)}
-          remove={() => commit(removeBlock(doc, selected), doc.order[index + 1] ?? doc.order[index - 1])} />
+          remove={() => commit(removeBlock(doc, selected), doc.order[index + 1] ?? doc.order[index - 1])}>
+          {block.type === "Design" && <DesignProperties
+            selection={designTarget?.key === selected ? designTarget.selection : undefined}
+            chooseImage={replace => chooseImage(selected, undefined, replace)} />}
+        </Inspector>
           : <p>Select a block to edit its appearance.</p>}
       </aside>
       <DragOverlay dropAnimation={null}>{dragging && <div className="ev-drag"><GripVertical size={16} />{blockLabel(dragging)}</div>}</DragOverlay>

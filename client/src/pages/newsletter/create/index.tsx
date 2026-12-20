@@ -446,6 +446,8 @@ export default function NewsletterCreatePage() {
 
   const [editorDoc, setEditorDoc] = useState<NewsletterV1 | NewsletterV2 | NewsletterV3>(() => template());
   const documentRef = useRef(editorDoc);
+  const [v1Copy, setV1Copy] = useState<NewsletterV1>();
+  const [copying, setCopying] = useState(false);
   const [documentError, setDocumentError] = useState(false);
   const [writing, setWriting] = useState(false);
   const [rendering, setRendering] = useState(false);
@@ -878,6 +880,30 @@ export default function NewsletterCreatePage() {
     }
   }, [reactionsEnabled, publishToBlog, toast, queryClient, editorType, notionHtmlContent, emailType, usesRenderer]);
 
+  async function openV1Copy() {
+    if (!v1Copy || saving.current || copying || writing || rendering) return;
+    setCopying(true);
+    try {
+      // Keep the original v3 draft separate from the editable copy.
+      if (hasUnsavedChanges || !newsletterIdRef.current) {
+        if (!await saveToDatabase("draft")) return;
+      }
+      const response = await apiRequest("POST", "/api/newsletters", {
+        title: titleRef.current.trim(), subject: subjectRef.current.trim(), emailType,
+        status: "draft", puckData: JSON.stringify(v1Copy),
+      });
+      const copy = await response.json();
+      queryClient.invalidateQueries({ queryKey: ["/api/newsletters"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/newsletter-stats"] });
+      setV1Copy(undefined);
+      setLocation(`${basePath}/create/${copy.id}`);
+    } catch (error) {
+      toast({ title: "Couldn’t open the v1 copy", description: (error as Error).message, variant: "destructive" });
+    } finally {
+      setCopying(false);
+    }
+  }
+
   const handleSaveDraft = useCallback(async () => {
     try {
       const result = await saveToDatabase('draft');
@@ -1138,6 +1164,7 @@ export default function NewsletterCreatePage() {
             {studio ? (
               <LazyNewsletterStudio
                 version={editorType}
+                onCopyToV1={setV1Copy}
                 draft={editorDoc.editor === "v3" ? { title, subject, html: editorDoc.html }
                   : editorDoc.editor === "v2" ? { title, subject, letter: editorDoc } : undefined}
                 publisher={String(emailDesign?.showCompanyName ?? true) === 'true' ? emailDesign?.companyName : undefined}
@@ -1457,6 +1484,26 @@ export default function NewsletterCreatePage() {
         itemLabel={emailType === 'advertise' ? 'Advertisement' : 'Newsletter'}
         returnPath={basePath}
       />
+      <AlertDialog open={!!v1Copy} onOpenChange={open => { if (!open && !copying) setV1Copy(undefined); }}>
+        <AlertDialogContent className="tasky-dialog">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Edit a copy in Editor v1?</AlertDialogTitle>
+            <AlertDialogDescription>
+              We’ll save your v3 draft and open a separate copy with the same layout.
+              Click text or images to edit them, or add blocks above and below the design.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={copying}>Cancel</AlertDialogCancel>
+            <AlertDialogAction disabled={copying || isSaving} onClick={event => {
+              event.preventDefault();
+              void openV1Copy();
+            }}>
+              {copying ? "Creating copy…" : "Open v1 copy"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {exitDialog}
     </>
   );

@@ -8,7 +8,8 @@ function Swatch({ label, value, change }: { label: string; value?: string; chang
   </label>;
 }
 
-export function Inspector({ block, index, count, change, move, duplicate, remove, chooseImage, cardIndex, selectCard, changeProduct }: {
+export function Inspector({ children, block, index, count, change, move, duplicate, remove, chooseImage, cardIndex, selectCard, changeProduct }: {
+  children?: React.ReactNode;
   cardIndex: number; selectCard: (i: number) => void; changeProduct: (patch: GridProduct) => void;
   block: Block; index: number; count: number; change: (props: Props) => void;
   move: (index: number) => void; duplicate: () => void; remove: () => void; chooseImage: () => void;
@@ -41,16 +42,17 @@ export function Inspector({ block, index, count, change, move, duplicate, remove
         <button aria-label="Duplicate block" title="Duplicate block" disabled={count >= 100} onClick={duplicate}><Copy /></button>
         <button aria-label="Delete block" title="Delete block" onClick={remove}><Trash2 /></button>
       </div>
-      {products && <div className="ev-product-picker">
-        <span>Product</span>
-        <div className="ev-buttons" role="group" aria-label="Select product">
-          {products.map((product, i) => <button key={i} aria-label={"Product " + (i + 1)} title={product.text}
-            aria-pressed={cardIndex === i} onClick={() => selectCard(i)}>{i + 1}</button>)}
-        </div>
-      </div>}
-      {(type === "Image" || type === "Product" || products) && <>
-        <button className="ev-upload" onClick={chooseImage}><Upload size={15} />Upload image</button>
-        {input("src", "Image URL")}{input("alt", "Alt text")}
+      {type === "Design" ? children : <>
+        {products && <div className="ev-product-picker">
+          <span>Product</span>
+          <div className="ev-buttons" role="group" aria-label="Select product">
+            {products.map((product, i) => <button key={i} aria-label={"Product " + (i + 1)} title={product.text}
+              aria-pressed={cardIndex === i} onClick={() => selectCard(i)}>{i + 1}</button>)}
+          </div>
+        </div>}
+        {(type === "Image" || type === "Product" || products) && <>
+          <button className="ev-upload" onClick={chooseImage}><Upload size={15} />Upload image</button>
+          {input("src", "Image URL")}{input("alt", "Alt text")}
       </>}
       {["Image", "Button", "Product", "ProductGrid"].includes(type) && input("href", type === "Button" ? "Button URL" : "Link URL")}
       {typography && <>
@@ -68,6 +70,7 @@ export function Inspector({ block, index, count, change, move, duplicate, remove
       {type === "Button" && <Swatch label="Button" value={p.fill} change={fill => change({ fill })} />}
       <Swatch label="Background" value={p.background} change={background => change({ background })} />
       {p.background && <button className="ev-clear" onClick={() => change({ background: undefined })}>Clear background</button>}
+      </>}
     </div>
   </>;
 }

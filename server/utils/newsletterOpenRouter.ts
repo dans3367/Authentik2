@@ -20,12 +20,15 @@ export class NewsletterProviderError extends Error {
 
 export async function requestNewsletterJson(
   system: string, input: unknown, model: string, apiKey: string,
-  { maxTokens = 6000, timeoutMs = 60000 } = {},
+  { maxTokens = 6000, timeoutMs = 60000, signal }: {
+    maxTokens?: number; timeoutMs?: number; signal?: AbortSignal;
+  } = {},
 ): Promise<unknown> {
+  const timeout = AbortSignal.timeout(timeoutMs);
   const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    signal: AbortSignal.timeout(timeoutMs),
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     body: JSON.stringify({
       model,
       response_format: { type: "json_object" },
