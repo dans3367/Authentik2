@@ -1,3 +1,4 @@
+import { photoSearchCache } from './photoSearchCache';
 import type { ImageCandidate, StockImageProvider } from './index';
 
 interface UnsplashPhoto {
@@ -16,7 +17,13 @@ interface UnsplashSearchResponse {
 }
 
 function accessKey(): string | undefined {
-  return process.env.UNSPLASH_ACCESS_KEY;
+  return process.env.UNSPLASH_ACCESS_KEY?.trim();
+}
+
+export class UnsplashSearchError extends Error {
+  constructor(readonly reason: 'rateLimited' | 'configuration' | 'unavailable', status?: number) {
+    super(`Unsplash search failed: ${status ?? reason}`);
+  }
 }
 
 function headers(key: string) {
@@ -55,7 +62,10 @@ async function searchPhotos(query: string, options: { page?: number; perPage?: n
   });
 
   if (!response.ok) {
-    throw new Error(`Unsplash search failed: ${response.status} ${response.statusText}`);
+    const limited = response.status === 429 ||
+      (response.status === 403 && response.headers.get('x-ratelimit-remaining') === '0');
+    throw new UnsplashSearchError(limited ? 'rateLimited' :
+      response.status === 401 || response.status === 403 ? 'configuration' : 'unavailable', response.status);
   }
 
   const data = (await response.json()) as UnsplashSearchResponse;
@@ -67,13 +77,41 @@ export async function searchUnsplash(query: string, options: { page?: number; pe
   return { results: results.map(photo => candidate(photo, query)), totalPages };
 }
 
-// Keep download locations server-side and register only photos actually selected.
+const newsletterSearch = photoSearchCache<UnsplashPhoto[]>(60 * 60_000);
+let limitedKey: string | undefined;
+let limitedUntil = 0;
+
+export function newsletterSearchDelay() {
+  return limitedKey === accessKey() ? Math.max(0, limitedUntil - Date.now()) : 0;
+}
+
 export async function newsletterPhotoChoices(query: string) {
-  const { results } = await searchPhotos(query, { perPage: 5 });
-  return results.map(photo => ({
-    ...candidate(photo, query),
-    register: () => registerDownload(photo.links.download_location),
-  }));
+  const key = accessKey();
+  if (!key) throw new UnsplashSearchError('configuration');
+  const results = await newsletterSearch(key, query, async () => {
+    if (newsletterSearchDelay()) throw new UnsplashSearchError('rateLimited');
+    try {
+      return (await searchPhotos(query, { perPage: 12 })).results;
+    } catch (error) {
+      if (error instanceof UnsplashSearchError && error.reason === 'rateLimited') {
+        limitedKey = key;
+        limitedUntil = Date.now() + 60_000;
+      }
+      throw error;
+    }
+  });
+  return results.flatMap(photo => {
+    const item = candidate(photo, query);
+    if (!item.attribution.profileUrl?.startsWith('https://unsplash.com/@')) return [];
+    const profileUrl = new URL(item.attribution.profileUrl);
+    profileUrl.searchParams.set('utm_source', 'authentik');
+    profileUrl.searchParams.set('utm_medium', 'referral');
+    return [{
+      ...item,
+      attribution: { ...item.attribution, profileUrl: profileUrl.href },
+      prepare: () => registerDownload(photo.links?.download_location),
+    }];
+  });
 }
 
 function registerDownload(location: string) {

@@ -10,9 +10,20 @@ export const photoRequestSchema = z.object({
   query: z.string().trim().min(2).max(80).regex(/^[a-zA-Z0-9 '&-]+$/),
 });
 export const photoSchema = photoRequestSchema.extend({
-  src: z.string().max(2048).url().regex(/^https:\/\/images\.unsplash\.com\//),
+  src: z.string().max(2048).url(),
   alt: copy(500),
-  credit: photoCreditSchema,
+  // Keep the source metadata for saved drafts, separate from visible content.
+  credit: photoCreditSchema.extend({
+    profileUrl: photoCreditSchema.shape.profileUrl.or(
+      z.string().max(2048).url().regex(/^https:\/\/pixabay\.com\/users\/[\w.%-]+-\d+\/$/),
+    ),
+  }),
+}).refine(({ src, credit }) => {
+  if (credit.profileUrl.startsWith("https://unsplash.com/")) return src.startsWith("https://images.unsplash.com/");
+  // Only accept published stock copies. The server pins the public origin on
+  // generation, save and render, without exposing the storage config to Vite.
+  const match = /^https:\/\/[\w.-]+(\/newsletter-stock\/pixabay\/\d+\.jpg)$/.exec(src);
+  return !!match && (typeof window !== "undefined" || src === process.env.R2_PUBLIC_URL?.replace(/\/$/, "") + match[1]);
 });
 export type NewsletterPhoto = z.infer<typeof photoSchema>;
 
@@ -56,11 +67,24 @@ export const draftSchema = z.object({
   letter: letterSchema,
 });
 export type Draft = z.infer<typeof draftSchema>;
+const photoRequests = z.array(photoRequestSchema).min(1).max(3);
 export const generationSchema = z.object({
   prompt: copy(4000).min(3),
   theme: z.enum(newsletterThemes).optional(),
   current: draftSchema.optional(),
+  pendingPhotos: photoRequests.optional(),
 });
+
+// Recovery data travels with the response only, never in the saved letter.
+export const photoRetrySchema = z.object({
+  current: draftSchema,
+  requests: photoRequests,
+});
+export type PhotoIssue = {
+  reason: "rateLimited" | "configuration" | "unavailable" | "noMatch";
+  requests: z.infer<typeof photoRetrySchema>["requests"];
+  retryAfterMs?: number;
+};
 
 // Keep class times and prices visible when switching to a narrative layout.
 export function sectionTitle(section: NewsletterV2["sections"][number]) {
@@ -72,7 +96,7 @@ export function letterBlocks(letter: NewsletterV2) {
   let doc = template("Blank");
   function addPhoto(slot: number) {
     const photo = letter.photos?.find(item => item.slot === slot);
-    if (photo) doc = insertBlock(doc, "Image", { src: photo.src, alt: photo.alt, photoCredit: photo.credit });
+    if (photo) doc = insertBlock(doc, "Image", { src: photo.src, alt: photo.alt });
   }
   doc = insertBlock(doc, "Heading", { text: letter.kicker.toUpperCase(), size: 12, color: "#6846bf", padding: 8 });
   doc = insertBlock(doc, "Heading", { text: letter.headline, size: 34, padding: 6 });

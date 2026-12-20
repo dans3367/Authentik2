@@ -8,16 +8,11 @@ const font = "'Helvetica Neue', Helvetica, Arial, sans-serif";
 const label: React.CSSProperties = {
   color: orange, fontSize: 12, lineHeight: "18px", fontWeight: 800, letterSpacing: "1.4px", textTransform: "uppercase",
 };
-const caption: React.CSSProperties = {
-  margin: "7px 0 0", color: "#b8bbc3", fontSize: 11, lineHeight: "16px", fontFamily: font, textAlign: "right",
-};
 const coverStyles: PhotoStyles = {
   image: { aspectRatio: "2 / 1", objectFit: "cover", borderBottom: "4px solid " + orange },
-  credit: { ...caption, padding: "0 6%" },
 };
 const classStyles: PhotoStyles = {
   image: { aspectRatio: "4 / 3", objectFit: "cover" },
-  credit: caption,
 };
 
 export function PulseLetter({ letter, renderPhoto = emailPhoto }: LetterLayoutProps) {

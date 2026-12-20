@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { generationSchema } from '@shared/newsletterV2';
-import { generateNewsletter } from '../utils/newsletterV2';
+import { generationSchema, photoRetrySchema } from '@shared/newsletterV2';
+import { generateNewsletter, resolveNewsletterPhotos } from '../utils/newsletterV2';
 import { NewsletterProviderError } from '../utils/newsletterOpenRouter';
 import { documentSchema } from '@shared/newsletterV1';
 import { editWithOpenRouter } from '../utils/newsletterV1Edits';
@@ -163,6 +163,16 @@ function transformToPuckData(structure: NewsletterStructure): { puckData: any; i
 }
 
 const editorAiLimit = createRateLimiter({ name: "newsletter-v1-ai", perUser: true, windowMs: 60_000, max: 12 });
+
+router.post('/editor-v2/photos', authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req, res) => {
+  const input = photoRetrySchema.safeParse(req.body);
+  if (!input.success) return res.status(400).json({ message: "Check the draft and photo searches." });
+  try {
+    res.json(await resolveNewsletterPhotos(input.data));
+  } catch {
+    res.status(502).json({ message: "Couldn’t retrieve photos. Try again later." });
+  }
+});
 
 router.post('/editor-v2', authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req, res) => {
   const input = generationSchema.safeParse(req.body);

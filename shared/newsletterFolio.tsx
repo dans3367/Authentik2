@@ -11,16 +11,11 @@ const finePrint: React.CSSProperties = {
   fontFamily: sans, fontSize: 10, lineHeight: "16px", fontWeight: 700,
   letterSpacing: "1.65px", textTransform: "uppercase",
 };
-const caption: React.CSSProperties = {
-  fontFamily: sans, fontSize: 11, lineHeight: "16px", color: "#625f57", textAlign: "right", margin: "6px 0 0",
-};
 const coverStyles: PhotoStyles = {
   image: { aspectRatio: "16 / 9", objectFit: "cover" },
-  credit: { ...caption, marginRight: "5%", marginLeft: "5%" },
 };
 const storyStyles: PhotoStyles = {
   image: { aspectRatio: "1 / 1", objectFit: "cover" },
-  credit: caption,
 };
 
 export function FolioLetter({ letter, renderPhoto = emailPhoto }: LetterLayoutProps) {

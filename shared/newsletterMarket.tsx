@@ -5,16 +5,11 @@ const ink = "#101b38";
 const blue = "#243fce";
 const lime = "#dcff68";
 const font = "'Helvetica Neue', Helvetica, Arial, sans-serif";
-const credit: React.CSSProperties = {
-  color: "#545967", fontFamily: font, fontSize: 11, lineHeight: "15px", margin: "6px 0 0", textAlign: "center",
-};
 const hero: PhotoStyles = {
   image: { aspectRatio: "4 / 5", objectFit: "cover", borderRadius: 12 },
-  credit,
 };
 const product: PhotoStyles = {
   image: { aspectRatio: "5 / 4", objectFit: "cover", borderRadius: 12 },
-  credit,
 };
 const button: React.CSSProperties = {
   display: "inline-block", padding: "14px 22px", borderRadius: 32, backgroundColor: lime,

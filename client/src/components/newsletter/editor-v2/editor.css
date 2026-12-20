@@ -141,12 +141,13 @@
 .nv-photo[data-state="loading"] img, .nv-photo [role="status"] { min-height: 140px; background: #f7f6fa }
 .nv-photo [role="status"] { display: grid; place-content: center; text-align: center; gap: 10px; padding: 18px; font-size: 14px }
 .nv-photo button { color: #6142ad; font-weight: bold; text-decoration: underline }
-.nv-photo figcaption { margin-top: 6px; color: #696b7e; font-size: 12px }
-.nv-photo figcaption a { text-decoration: underline; text-underline-offset: 2px }
 .nv-copy h1 + p, .nv-copy > figure + p { font-size: 17px }
 .nv-copy > a, .nv-copy section > a { width: fit-content; margin-top: 22px; background: #6644ca; color: white; padding: 10px 20px; border-radius: 8px; font-size: 15px; font-weight: 700 }
 .nv-closing { margin-top: 24px; padding-top: 22px; border-top: 1px solid #e1e3ea; font-size: 15px }
 .nv-dock { padding: 14px 0 22px; width: min(712px, 100% - 32px) }
+.nv-photo-notice { color: var(--nl-muted); margin: 0 0 10px; font-size: 13px }
+.nv-photo-notice button { margin-left: 6px; font-weight: 700; color: var(--nv-accent); text-decoration: underline }
+.nv-photo-notice button:disabled { opacity: .6; text-decoration: none }
 .nv-dock .nv-composer { padding: 10px; border-radius: 20px }
 .nv-dock textarea { height: 54px; padding: 14px 10px }
 .nv-dock .nv-submit { flex: none; width: 44px; height: 44px; padding: 0 }

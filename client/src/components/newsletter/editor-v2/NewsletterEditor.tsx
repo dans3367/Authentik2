@@ -1,9 +1,8 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUp, ArrowUpRight, CalendarDays, Dumbbell, Medal, UserRound, Loader2, Megaphone, Newspaper, Sparkles, Undo2, Tags, ShoppingBag, Gift } from "lucide-react";
-import { unsplashReferral } from "@shared/newsletterV1";
 import { newsletterLayouts } from "@shared/newsletterLayouts";
 import type { PhotoStyles } from "@shared/newsletterPhoto";
-import { draftSchema, newsletterThemes, sectionTitle, type Draft, type NewsletterPhoto, type NewsletterTheme } from "@shared/newsletterV2";
+import { draftSchema, newsletterThemes, sectionTitle, type Draft, type NewsletterPhoto, type NewsletterTheme, type PhotoIssue } from "@shared/newsletterV2";
 import { apiRequest } from "@/lib/queryClient";
 import "./editor.css";
 
@@ -84,10 +83,6 @@ function Photo({ photo, styles }: { photo: NewsletterPhoto; styles?: PhotoStyles
       <img src={photo.src} alt={photo.alt} width="100%" loading="eager" style={styles?.image}
         onLoad={() => setState("loaded")} onError={() => setState("failed")} />
     )}
-    <figcaption style={styles?.credit}>
-      Photo by <a href={photo.credit.profileUrl} target="_blank" rel="noopener noreferrer">{photo.credit.name}</a>
-      {" on "}<a href={unsplashReferral} target="_blank" rel="noopener noreferrer">Unsplash</a>
-    </figcaption>
   </figure>;
 }
 
@@ -119,6 +114,26 @@ function Letter({ draft }: { draft: Draft }) {
   </article>;
 }
 
+const photoMessages: Record<PhotoIssue["reason"], string> = {
+  rateLimited: "Unsplash has reached its search limit. You can keep editing and retry photos later.",
+  configuration: "Photo search needs an administrator to check the Unsplash access key.",
+  unavailable: "Photo search is temporarily unavailable. You can retry photos without changing the text.",
+  noMatch: "No matching photo was found for part of the draft. Try describing a different scene.",
+};
+
+function PhotoNotice({ issue, busy, retry }: { issue: PhotoIssue; busy: boolean; retry: () => void }) {
+  const [waiting, setWaiting] = useState(Boolean(issue.retryAfterMs));
+  useEffect(() => {
+    if (!issue.retryAfterMs) return;
+    const timer = window.setTimeout(() => setWaiting(false), issue.retryAfterMs);
+    return () => window.clearTimeout(timer);
+  }, [issue]);
+  return <p className="nv-photo-notice" role="status">
+    {photoMessages[issue.reason]}
+    {issue.reason !== "noMatch" && <button type="button" disabled={busy || waiting} onClick={retry}>Retry photos</button>}
+  </p>;
+}
+
 interface Props {
   draft?: Draft;
   publisher?: string;
@@ -130,7 +145,9 @@ interface Props {
 
 export default function NewsletterEditor({ draft, publisher, onChange, writing, onWriting, disabled }: Props) {
   const [prompt, setPrompt] = useState("");
-  const [history, setHistory] = useState<Draft[]>([]);
+  const [history, setHistory] = useState<{ draft: Draft; issue?: PhotoIssue }[]>([]);
+  const [issue, setIssue] = useState<PhotoIssue>();
+  const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
   const reader = useRef<HTMLDivElement>(null);
@@ -175,18 +192,22 @@ export default function NewsletterEditor({ draft, publisher, onChange, writing, 
     input.current?.focus();
   }
 
-  async function write() {
-    if (busy || prompt.trim().length < 3) return;
+  async function write(retryPhotos = false) {
+    if (busy || (retryPhotos ? !draft || !issue : prompt.trim().length < 3)) return;
     onWriting(true);
+    setRetrying(retryPhotos);
     setError("");
     try {
-      const response = await apiRequest("POST", "/api/newsletters/ai/editor-v2", { prompt, current: draft, theme });
+      const response = retryPhotos
+        ? await apiRequest("POST", "/api/newsletters/ai/editor-v2/photos", { current: draft, requests: issue?.requests })
+        : await apiRequest("POST", "/api/newsletters/ai/editor-v2", { prompt, current: draft, theme, pendingPhotos: issue?.requests });
       const data = await response.json();
       const result = draftSchema.parse(data);
-      if (data.photosUnavailable) setError("Some photos weren’t available. Ask for different photos to try again.");
-      if (draft) setHistory(previous => [...previous.slice(-9), draft]);
+      setIssue(data.photoIssue);
+      if (retryPhotos && JSON.stringify(result.letter.photos) === JSON.stringify(draft?.letter.photos)) return;
+      if (draft) setHistory(previous => [...previous.slice(-9), { draft, issue }]);
       applyDraft(result);
-      setPrompt("");
+      if (!retryPhotos) setPrompt("");
     } catch (e) {
       const { status, data } = e as { status?: number; data?: { message?: unknown } };
       const message = typeof data?.message === "string" ? data.message :
@@ -197,6 +218,7 @@ export default function NewsletterEditor({ draft, publisher, onChange, writing, 
         "Couldn’t read the draft. Please try again.";
       setError(message + (draft ? " Your draft is unchanged." : " Your idea is still here."));
     } finally {
+      setRetrying(false);
       onWriting(false);
     }
   }
@@ -249,10 +271,12 @@ export default function NewsletterEditor({ draft, publisher, onChange, writing, 
       <div key="draft" className="nv-reader" ref={reader}>
         <div className="nv-caption">
           <span className="nv-eyebrow">Editor v2</span>
-          <span aria-live="polite">{writing ? "Revising…" : "Draft"}</span>
+          <span aria-live="polite">{retrying ? "Finding photos…" : writing ? "Revising…" : "Draft"}</span>
           {themePicker}
           {history.length > 0 && <button className="nv-undo" disabled={busy} onClick={() => {
-            applyDraft(history[history.length - 1]);
+            const previous = history[history.length - 1];
+            applyDraft(previous.draft);
+            setIssue(previous.issue);
             setHistory(history.slice(0, -1));
             setError("");
           }}><Undo2 size={15}/> Undo revision</button>}
@@ -261,6 +285,7 @@ export default function NewsletterEditor({ draft, publisher, onChange, writing, 
       </div>
       <div className="nv-dock">
         {error && <p className="nv-error" role="alert">{error}</p>}
+        {issue && !writing && <PhotoNotice issue={issue} busy={busy} retry={() => void write(true)} />}
         <div className="nv-prompts">
           {["Make it shorter", draft.letter.photos?.length ? "Change the photos" : "Add photos", "Rewrite the subject"].map(label =>
             <button key={label} disabled={busy} onClick={() => fill(label)}>{label}</button>)}

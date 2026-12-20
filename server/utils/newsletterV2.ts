@@ -2,8 +2,10 @@ import { zodSchema } from "ai";
 import { z } from "zod";
 import {
   draftSchema, letterSchema, photoRequestSchema, photoSchema, type generationSchema, type NewsletterPhoto,
+  type PhotoIssue, type photoRetrySchema,
 } from "../../shared/newsletterV2";
-import { newsletterPhotoChoices } from "../services/imageProviders/unsplashProvider";
+import { newsletterPhotoChoices, newsletterSearchDelay, UnsplashSearchError } from "../services/imageProviders/unsplashProvider";
+import { pixabayPhotoChoices } from "../services/imageProviders/pixabayProvider";
 import { requestNewsletterJson } from "./newsletterOpenRouter";
 
 // The model only sees search terms. It cannot inject image sources, tracking
@@ -12,51 +14,75 @@ const planSchema = draftSchema.extend({
   letter: letterSchema.omit({ theme: true, edition: true }).extend({ photos: z.array(photoRequestSchema).max(3).optional() }),
 });
 
-type PhotoRequest = z.infer<typeof photoRequestSchema>;
 function photoKey(src: string) {
   return new URL(src).pathname;
 }
 
-async function choosePhotos(requests: PhotoRequest[], previous: NewsletterPhoto[]) {
+async function searchPhotos(query: string) {
+  try {
+    return await newsletterPhotoChoices(query);
+  } catch (error) {
+    if (!(error instanceof UnsplashSearchError) || error.reason !== "rateLimited") throw error;
+    const fallback = await pixabayPhotoChoices(query);
+    if (!fallback) throw error;
+    return fallback;
+  }
+}
+
+export async function resolveNewsletterPhotos({ current, requests }: z.infer<typeof photoRetrySchema>) {
+  const { photos: previous = [], ...letter } = current.letter;
+  const slots = requests.filter(({ slot }, i, all) =>
+    slot <= letter.sections.length && all.findIndex(item => item.slot === slot) === i)
+    .map(({ slot, query }) => ({ slot, query }));
   const used = new Set(previous.map(photo => photoKey(photo.src)));
-  const photos: NewsletterPhoto[] = [];
-  const choices = await Promise.all(requests.map(async ({ query }) => {
-    if (previous.some(photo => photo.query === query)) return [];
-    return newsletterPhotoChoices(query).catch(() => []);
+  // Reserve exact matches before reusing a photo moved to a different section.
+  const movable = previous.filter(photo => !slots.some(s => s.slot === photo.slot && s.query === photo.query));
+  const choices = await Promise.all(slots.map(async ({ query, slot }) => {
+    const moved = movable.findIndex(photo => photo.query === query);
+    const existing = previous.find(photo => photo.query === query && photo.slot === slot)
+      ?? (moved >= 0 ? movable.splice(moved, 1)[0] : undefined);
+    if (existing) return { existing, candidates: [] };
+    try {
+      return { candidates: await searchPhotos(query) };
+    } catch (error) {
+      return { candidates: [], reason: error instanceof UnsplashSearchError ? error.reason : "unavailable" as const };
+    }
   }));
 
-  // Resolve in reading order so overlapping searches get distinct photos.
-  let incomplete = false;
-  for (const [index, request] of requests.entries()) {
+  // Reserve distinct results in reading order, then publish in parallel.
+  const selections = await Promise.all(slots.map(async (request, index) => {
     const { query, slot } = request;
-    let selected = previous.find(photo => photo.query === query);
-    if (!selected) {
-      for (const candidate of choices[index]) {
-        const profile = candidate.attribution.profileUrl;
-        if (!profile?.startsWith("https://unsplash.com/@")) continue;
-        const profileUrl = new URL(profile);
-        profileUrl.searchParams.set("utm_source", "authentik");
-        profileUrl.searchParams.set("utm_medium", "referral");
-        const parsed = photoSchema.safeParse({
-          ...request, src: candidate.url, alt: candidate.alt.trim().slice(0, 500) || query,
-          credit: { name: candidate.attribution.name, profileUrl: profileUrl.href },
-        });
-        if (!parsed.success || used.has(photoKey(parsed.data.src))) continue;
-        selected = parsed.data;
-        candidate.register();
-        break;
+    const choice = choices[index];
+    if (choice.existing) return { photo: { ...choice.existing, slot } };
+    const prior = previous.find(photo => photo.slot === slot);
+    for (const candidate of choice.candidates) {
+      const parsed = photoSchema.safeParse({
+        ...request, src: candidate.url, alt: candidate.alt.trim().slice(0, 500) || query,
+        credit: candidate.attribution,
+      });
+      if (!parsed.success || used.has(photoKey(parsed.data.src))) continue;
+      used.add(photoKey(parsed.data.src));
+      try {
+        await candidate.prepare();
+        return { photo: parsed.data };
+      } catch {
+        return { photo: prior, reason: "unavailable" as const };
       }
     }
-    if (!selected) {
-      incomplete = true;
-      selected = previous.find(photo => photo.slot === slot);
-    }
-    if (selected && !photos.some(photo => photoKey(photo.src) === photoKey(selected.src))) {
-      used.add(photoKey(selected.src));
-      photos.push({ ...selected, slot });
-    }
+    return { photo: prior, reason: choice.reason ?? "noMatch" as const };
+  }));
+  const photos: NewsletterPhoto[] = [];
+  let reason: PhotoIssue["reason"] | undefined;
+  for (const selection of selections) {
+    if (selection.reason && (!reason || reason === "noMatch")) reason = selection.reason;
+    const photo = selection.photo;
+    if (photo && !photos.some(p => photoKey(p.src) === photoKey(photo.src))) photos.push(photo);
   }
-  return { photos, incomplete };
+  const draft = draftSchema.parse({ ...current, letter: { ...letter, ...(photos.length && { photos }) } });
+  if (!reason) return draft;
+  const photoIssue: PhotoIssue = { reason, requests: slots };
+  if (reason === "rateLimited") photoIssue.retryAfterMs = newsletterSearchDelay();
+  return { ...draft, photosUnavailable: true, photoIssue };
 }
 
 // A partial match such as "$4" in "$42" must not become a product price.
@@ -106,6 +132,8 @@ or new pictures are requested. Change the query to replace a photo. Return photo
 If only the subject changes, keep the entire letter identical.`;
   const previous = input.current?.letter.photos ?? [];
   const current = input.current && planSchema.parse(input.current);
+  // Keep unfilled slots in the plan across copy edits without saving them in the email.
+  if (current && input.pendingPhotos) current.letter.photos = input.pendingPhotos;
   const result = await requestNewsletterJson(system, { prompt: input.prompt, current }, model, apiKey);
   const plan = planSchema.parse(result);
   const { photos: requests, ...letter } = plan.letter;
@@ -124,15 +152,12 @@ If only the subject changes, keep the entire letter identical.`;
     }
   }
 
-  const slots = (requests ?? previous).filter(({ slot }, i, all) =>
-    slot <= letter.sections.length && all.findIndex(item => item.slot === slot) === i);
-  const { photos, incomplete } = await choosePhotos(slots, previous);
   // The model edits copy and photos only. The chosen presentation survives revisions.
-  const draft = draftSchema.parse({ ...plan, letter: {
+  const currentDraft = { ...plan, letter: {
     ...letter,
-    ...(photos.length && { photos }),
+    photos: previous,
     ...(input.current?.letter.theme && { theme: input.current.letter.theme }),
     ...(input.current?.letter.edition && { edition: input.current.letter.edition }),
-  } });
-  return incomplete ? { ...draft, photosUnavailable: true } : draft;
+  } };
+  return resolveNewsletterPhotos({ current: currentDraft, requests: requests ?? current?.letter.photos ?? [] });
 }
