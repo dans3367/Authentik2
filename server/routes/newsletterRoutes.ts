@@ -1,5 +1,6 @@
 import { Router, type RequestHandler } from 'express';
-import { ZodError } from 'zod';
+import { z, ZodError } from 'zod';
+import { readNewsletterPromotion } from '../utils/newsletterPromotion';
 import { safeV3Document } from '../utils/newsletterHtml';
 import { v2DocumentSchema } from '@shared/newsletterV2';
 import { renderNewsletterV2 } from '../utils/renderNewsletterV2';
@@ -10,9 +11,10 @@ import { sql, eq, ne, and, like, desc, inArray } from 'drizzle-orm';
 import { authenticateToken, requireTenant, requireRole, requirePermission } from '../middleware/auth-middleware';
 import { createRateLimiter } from '../middleware/security';
 import { authenticateInternalService } from '../middleware/internal-service-auth';
-import { createNewsletterSchema, updateNewsletterSchema, insertNewsletterSchema, newsletters, newsletterTaskStatus, newsletterReviewerSettings, newsletterSendConfirmation, betterAuthUser, betterAuthAccount, emailContacts, contactTagAssignments, bouncedEmails, unsubscribeTokens, masterEmailDesign, companies } from '@shared/schema';
+import { createNewsletterSchema, updateNewsletterSchema, insertNewsletterSchema, newsletters, newsletterTaskStatus, newsletterReviewerSettings, newsletterSendConfirmation, betterAuthUser, betterAuthAccount, emailContacts, contactTagAssignments, bouncedEmails, unsubscribeTokens, masterEmailDesign, companies, activityLogs } from '@shared/schema';
 import { sanitizeString } from '../utils/sanitization';
 import { moderateContent } from '@shared/contentModeration';
+import { previewSendPermission } from '@shared/previewSendPermission';
 import { sanitizeEmailHtml } from './email';
 import { emailService, enhancedEmailService } from '../emailService';
 import { wrapNewsletterContent, extractPuckColorOverrides } from '../utils/newsletterEmailWrapper';
@@ -24,6 +26,16 @@ import { buildReactionButtonsHtml } from '../utils/newsletterReactionHtml';
 import crypto from 'crypto';
 
 export const newsletterRoutes = Router();
+
+// Previews can go to any address typed in, so cap them per user.
+const previewSendRateLimiter = createRateLimiter({
+  name: 'newsletter-preview-send',
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 20,
+  perUser: true,
+  message: "Too many preview sends. Please wait a few minutes and try again.",
+});
+const previewEmail = z.string().email().max(254);
 
 // Rate limiter for newsletter list endpoint (refresh button)
 const newsletterListRateLimiter = createRateLimiter({
@@ -402,9 +414,9 @@ newsletterRoutes.get("/:id/moderation-check", authenticateToken, requireTenant, 
 });
 
 // Send preview email via Trigger.dev + Resend (supports up to 5 recipients)
-newsletterRoutes.post("/send-preview", authenticateToken, requireTenant, requirePermission('newsletters.send'), async (req: any, res) => {
+newsletterRoutes.post("/send-preview", authenticateToken, previewSendRateLimiter, requireTenant, requirePermission('newsletters.send'), async (req: any, res) => {
   try {
-    const { to, subject, html, puckData } = req.body;
+    const { to, subject, html, puckData, sendPermission } = req.body;
 
     if (!to || !subject || !html) {
       return res.status(400).json({ message: 'Missing required fields: to, subject, html' });
@@ -412,9 +424,13 @@ newsletterRoutes.post("/send-preview", authenticateToken, requireTenant, require
 
     // Normalize to always be an array (backward-compatible with single string)
     const MAX_PREVIEW_RECIPIENTS = 5;
-    const recipients: string[] = (Array.isArray(to) ? to : [to])
+    const recipients: string[] = Array.from(new Set((Array.isArray(to) ? to : [to])
       .map((email: any) => String(email).trim().toLowerCase())
-      .filter(Boolean);
+      .filter(Boolean)));
+    const invalid = recipients.filter((email) => !previewEmail.safeParse(email).success);
+    if (invalid.length > 0) {
+      return res.status(400).json({ message: `Invalid email address: ${invalid.join(', ')}` });
+    }
 
     if (recipients.length === 0) {
       return res.status(400).json({ message: 'At least one recipient is required.' });
@@ -423,17 +439,62 @@ newsletterRoutes.post("/send-preview", authenticateToken, requireTenant, require
       return res.status(400).json({ message: `Maximum ${MAX_PREVIEW_RECIPIENTS} preview recipients allowed.` });
     }
 
+    // Addresses outside the team need the sender to confirm they may email them.
+    const team = await db
+      .select({ email: betterAuthUser.email })
+      .from(betterAuthUser)
+      .where(and(
+        eq(betterAuthUser.tenantId, req.user.tenantId),
+        inArray(sql`lower(${betterAuthUser.email})`, recipients),
+      ));
+    const teamEmails = new Set(team.map((u) => u.email.toLowerCase()));
+    const outside = recipients.filter((email) => !teamEmails.has(email));
+    if (outside.length > 0 && sendPermission?.version !== previewSendPermission.version) {
+      return res.status(400).json({
+        code: 'SEND_PERMISSION_REQUIRED',
+        message: 'Confirm you have permission to email these addresses before sending.',
+        recipients: outside,
+      });
+    }
+
+    // Keep a record of the agreement before anything is sent. Unlike logActivity,
+    // a failure here stops the send: no record, no email.
+    if (outside.length > 0) {
+      await db.insert(activityLogs).values({
+        tenantId: req.user.tenantId,
+        userId: req.user.id,
+        entityType: 'newsletter',
+        entityName: subject,
+        activityType: 'send_permission_confirmed',
+        description: `Confirmed permission to email ${outside.join(', ')}`,
+        metadata: JSON.stringify({
+          purpose: 'newsletter_preview',
+          recipients: outside,
+          agreementVersion: previewSendPermission.version,
+          agreementText: previewSendPermission.text,
+          acceptedBy: req.user.email,
+          acceptedAt: new Date().toISOString(),
+        }),
+        ipAddress: req.ip || req.headers['x-forwarded-for']?.toString() || null,
+        userAgent: req.headers['user-agent'] || null,
+      });
+    }
+
     // Trigger one preview task per recipient
     const { sendNewsletterPreviewTask } = await import('../../src/trigger/newsletterPreview');
 
     const serialized = typeof puckData === 'string' ? puckData : JSON.stringify(puckData);
-    let snapshot;
-    try { snapshot = readEditorDocument(serialized); }
+    let snapshot, promotion;
+    try {
+      snapshot = readEditorDocument(serialized);
+      promotion = readNewsletterPromotion(serialized);
+    }
     catch { return res.status(400).json({ message: "Check your newsletter before sending a preview." }); }
     // Use the same canonical design as save for both v3 and its v1 copies.
-    const sanitizedHtml = snapshot?.editor === "v3" ? snapshot.html
+    const bodyHtml = snapshot?.editor === "v3" ? snapshot.html
       : snapshot?.editor === "v1" && snapshot.order.some(key => snapshot.elements[key].type === "Design")
         ? await renderNewsletterV1(snapshot) : sanitizeEmailHtml(html);
+    const sanitizedHtml = bodyHtml + (promotion?.html ?? "");
     const colorOverrides = extractPuckColorOverrides(serialized);
     const wrappedHtml = await wrapNewsletterContent(req.user.tenantId, sanitizedHtml, colorOverrides);
 
@@ -1192,6 +1253,7 @@ function renderDocument(doc: NonNullable<ReturnType<typeof readEditorDocument>>)
 const renderEditorDocument: RequestHandler = async (req, res, next) => {
   try {
     const doc = readEditorDocument(req.body?.puckData);
+    const attachedPromotion = readNewsletterPromotion(req.body?.puckData);
     if (doc) {
       const issue = doc.editor === "v1" && missingContent(doc);
       if (req.body.status === "ready_to_send" && issue) {
@@ -1199,7 +1261,13 @@ const renderEditorDocument: RequestHandler = async (req, res, next) => {
         return;
       }
       req.body.content = await renderDocument(doc);
-      req.body.puckData = JSON.stringify(doc);
+      req.body.puckData = JSON.stringify({ ...doc, attachedPromotion });
+    } else if (attachedPromotion) {
+      // The legacy editor keeps its body in notionHtml, outside the versioned schema.
+      req.body.puckData = JSON.stringify({ ...JSON.parse(req.body.puckData), attachedPromotion });
+    }
+    if (attachedPromotion && typeof req.body.content === "string") {
+      req.body.content += attachedPromotion.html;
     }
     next();
   } catch (error) {

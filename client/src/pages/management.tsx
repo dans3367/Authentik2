@@ -174,10 +174,10 @@ function RefreshQueries({ keys }: { keys: Set<string> }) {
 export default function ManagementPage() {
   const { t, i18n } = useTranslation();
   const [params, setParams] = useSearchParams();
-  const { canViewShops, canViewUsers, canManagePlan } = useManagementAccess();
+  const { shopsTab, usersTab, canManagePlan } = useManagementAccess();
   const visibleTabs = tabOrder.filter((tab) => {
-    if (tab === "shops" || tab === "tags") return canViewShops;
-    if (tab === "users") return canViewUsers;
+    if (tab === "shops" || tab === "tags") return shopsTab;
+    if (tab === "users") return usersTab;
     return true;
   });
   const requested = managementTab(params);

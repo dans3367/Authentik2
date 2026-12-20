@@ -4,7 +4,8 @@ import { v3GenerationSchema, v3StreamType } from "../shared/newsletterV3";
 import { readDraft } from "../client/src/components/newsletter/editor-v3/readDraft";
 import { newsletterThemes } from "../shared/newsletterV2";
 import { safeV3Document } from "../server/utils/newsletterHtml";
-import { readEditorDocument } from "../server/utils/newsletterV1";
+import { readEditorDocument, renderNewsletterV1 } from "../server/utils/newsletterV1";
+import { toV1 } from "../client/src/components/newsletter/editor-v3/toV1";
 import { generateNewsletterV3 } from "../server/utils/newsletterV3";
 
 const meta = { title: "Bookshop update", subject: "New on the shelf" };
@@ -59,6 +60,8 @@ test("each theme supplies its rendered HTML to the model on creation", async t =
     assert.equal(request.current, undefined);
     assert.match(request.templateHtml, /^<table role="presentation"/);
     assert.match(request.templateHtml, /\[Headline\]/);
+    assert.match(request.templateHtml, /data-photo="\[Cover photo\]"/);
+    assert.doesNotMatch(request.templateHtml, /newsletter-themes|\.webp|<link\b/);
     templates.add(request.templateHtml);
     return reply("<p>Books</p>");
   });
@@ -83,6 +86,53 @@ test("each revision receives the latest full HTML, including after a save and re
   const next = { prompt: "Give each item its own column", current: { ...meta, html: second } };
   assert.equal((await run({ ...next, current: { ...meta, ...saved } })).html, third);
   assert.deepEqual(requests, [edit, next]);
+});
+
+test("a button requested with a bare domain survives preview, save and transfer to v1", async t => {
+  const prompt = "add button which links to google.com at the bottom";
+  const current = { ...meta, html: "<p>Original</p>" };
+  let href = "";
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    const { messages } = JSON.parse(String(init.body));
+    assert.deepEqual(JSON.parse(messages[1].content), { prompt, current, webLinks: ["https://google.com"] });
+    return reply(current.html + `<div><a href="${href}" style="display:inline-block;background-color:navy;color:white;padding:12px 20px">Visit Google</a></div>`);
+  });
+  for (href of ["https://google.com/", "google.com", "https://www.google.com/"]) {
+    const { html } = await run({ prompt, current });
+    assert.ok(html.startsWith(current.html));
+    assert.match(html, /href="https:\/\/google\.com\/?"/);
+    assert.match(html, /display:inline-block;background-color:navy;color:white;padding:12px 20px/);
+    assert.match(html, /Visit Google<\/a><\/div>$/);
+    const saved = readEditorDocument(JSON.stringify({ editor: "v3", html }));
+    assert.ok(saved?.editor === "v3");
+    assert.equal(saved.html, html);
+    assert.equal(await renderNewsletterV1(toV1(saved.html)), html);
+  }
+});
+
+test("adding a button keeps existing links and accepts explicit URLs with punctuation", async t => {
+  const existing = '<p><a href="mailto:shop@example.org">Email</a><a href="tel:+15550100">Call</a><a href="https://example.org">Store</a></p>';
+  const current = { ...meta, html: existing };
+  t.mock.method(globalThis, "fetch", async () =>
+    reply(existing + '<a href="https://example.org/sale">Sale</a><a href="www.example.com/new">New</a>'));
+  const { html } = await run({ prompt: "Add two buttons [Sale](https://example.org/sale) and www.example.com/new.", current });
+  for (const url of ["mailto:shop@example.org", "tel:+15550100", "https://example.org", "https://example.org/sale", "https://www.example.com/new"]) {
+    assert.ok(html.includes(`href="${url}"`));
+  }
+});
+
+test("button destinations cannot be invented or extracted from email addresses", async t => {
+  let href = "";
+  t.mock.method(globalThis, "fetch", async () => reply(`<a href="${href}">Visit</a>`));
+  for (href of ["https://google.com.evil.test", "https://evil.google.com", "https://google.com/other",
+    "https://google.com/?track=1", "http://google.com", "javascript:alert(1)", "https://google.com@evil.test"]) {
+    await assert.rejects(run({ prompt: "Add a button to google.com." }), /destination/);
+  }
+  href = "https://google.com";
+  await assert.rejects(run({ prompt: "Contact info@google.com" }), /destination/);
+  href = "https://shop.example.org/sale?a=1&amp;b=2#gear";
+  const { html } = await run({ prompt: "Add a button (shop.example.org/sale?a=1&b=2#gear)." });
+  assert.ok(html.includes(href));
 });
 
 test("save and preview strip active content and retain email markup and inline design", () => {
@@ -124,7 +174,7 @@ test("stock photo placeholders resolve once and persist through subsequent revis
   t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
     if (new URL(url).hostname === "openrouter.ai") {
       const { current } = JSON.parse(JSON.parse(String(init.body)).messages[1].content);
-      return reply(current?.html ?? '<p>Books</p><img data-photo="book shelves" style="width:100%">');
+      return reply(current?.html ?? '<p>Books</p><img data-photo="book shelves" style="width:100%"><a href="example.org">Shop</a>');
     }
     searches++;
     return Response.json({ results: [{
@@ -135,8 +185,9 @@ test("stock photo placeholders resolve once and persist through subsequent revis
   });
   const stages: string[] = [];
   const progress = { signal: new AbortController().signal, report: (stage: string) => stages.push(stage) };
-  const first = await generateNewsletterV3(v3GenerationSchema.parse({ prompt: "Show books" }), "model", "key", progress);
+  const first = await generateNewsletterV3(v3GenerationSchema.parse({ prompt: "Show books and link to example.org" }), "model", "key", progress);
   assert.deepEqual(stages, ["writing", "checking", "photos"]);
+  assert.match(first.html, /href="https:\/\/example.org"/);
   assert.match(first.html, /src="https:\/\/images.unsplash.com\/photo-books\?a=1&amp;b=2"/);
   assert.match(first.html, /alt="Books &amp; shelves"/);
   assert.doesNotMatch(first.html, /data-photo/);

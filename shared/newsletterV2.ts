@@ -27,7 +27,10 @@ export const photoSchema = photoRequestSchema.extend({
 });
 export type NewsletterPhoto = z.infer<typeof photoSchema>;
 
-export const newsletterThemes = ["basic", "spectrum", "folio", "market", "pulse"] as const;
+export const newsletterThemes = [
+  "basic", "spectrum", "folio", "market", "pulse",
+  "supper", "roast", "habitat", "postcard", "still", "muse", "orbit", "gather", "primer", "encore",
+] as const;
 export type NewsletterTheme = typeof newsletterThemes[number];
 
 export const designColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);

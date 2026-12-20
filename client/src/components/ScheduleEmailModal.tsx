@@ -343,6 +343,7 @@ export default function ScheduleEmailModal({
               <Label htmlFor="schedule-content">Content</Label>
               <div id="schedule-content" aria-disabled={scheduleMutation.isPending}>
                 <RichTextEditor
+                  allowPromotions
                   value={content}
                   onChange={setContent}
                   placeholder="Write your email..."

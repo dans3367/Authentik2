@@ -2426,19 +2426,23 @@ export const promotionRelations = relations(promotions, ({ one }) => ({
 }));
 
 // Promotion schemas
+const promotionDate = z.union([z.date(), z.string().datetime().pipe(z.coerce.date())]);
+
 export const createPromotionSchema = z.object({
-  title: z.string().min(1, "Title is required"),
+  title: z.string().trim().min(1, "Title is required"),
   description: z.string().optional(),
   content: z.string().min(1, "Content is required"),
   termsContent: z.string().optional(),
   type: z.enum(['newsletter', 'survey', 'birthday', 'announcement', 'sale', 'event']).default('newsletter'),
   targetAudience: z.enum(['all', 'subscribers', 'customers', 'prospects', 'vip']).default('all'),
   isActive: z.boolean().default(true),
-  maxUses: z.number().int().positive().optional(),
-  validFrom: z.date().optional(),
-  validTo: z.date().optional(),
+  maxUses: z.number().int().positive().max(2147483647).optional(),
+  validFrom: promotionDate.optional(),
+  validTo: promotionDate.optional(),
   promotionalCodes: z.array(z.string()).optional(),
   metadata: z.string().optional(),
+}).refine(data => !data.validFrom || !data.validTo || data.validFrom <= data.validTo, {
+  path: ['validTo'], message: "End date must be on or after the start date",
 });
 
 export const updatePromotionSchema = z.object({
@@ -2449,9 +2453,9 @@ export const updatePromotionSchema = z.object({
   type: z.enum(['newsletter', 'survey', 'birthday', 'announcement', 'sale', 'event']).optional(),
   targetAudience: z.enum(['all', 'subscribers', 'customers', 'prospects', 'vip']).optional(),
   isActive: z.boolean().optional(),
-  maxUses: z.number().int().positive().optional(),
-  validFrom: z.date().optional(),
-  validTo: z.date().optional(),
+  maxUses: z.number().int().positive().max(2147483647).nullish(),
+  validFrom: promotionDate.nullish(),
+  validTo: promotionDate.nullish(),
   promotionalCodes: z.array(z.string()).optional(),
   metadata: z.string().optional(),
 });

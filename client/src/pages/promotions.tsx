@@ -127,9 +127,7 @@ export default function PromotionsPage() {
 
   const wrappedPreviewHtml = useMemo(() => {
     if (!previewPromotion) return '';
-    // Preview always shows the Terms link so admins can see the final layout and
-    // click through to verify the legal page renders correctly.
-    const termsUrl = tenantSlug
+    const termsUrl = tenantSlug && previewPromotion.termsContent?.trim()
       ? `${window.location.origin}/p/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(previewPromotion.id)}/terms`
       : null;
     const themedBody = renderPromotionEmailWrapper({
@@ -138,6 +136,7 @@ export default function PromotionsPage() {
       description: previewPromotion.description || '',
       contentHtml: previewPromotion.content || '',
       termsUrl,
+      code: previewPromotion.promotionalCodes?.length === 1 ? previewPromotion.promotionalCodes[0] : undefined,
     });
     return wrapInEmailPreview(themedBody, {
       companyName: emailDesign?.companyName || '',

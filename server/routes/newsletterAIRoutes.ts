@@ -4,6 +4,7 @@ import { generateNewsletterV3, type DraftProgress } from '../utils/newsletterV3'
 import { generationSchema, photoRetrySchema } from '@shared/newsletterV2';
 import { generateNewsletter, resolveNewsletterPhotos } from '../utils/newsletterV2';
 import { NewsletterProviderError } from '../utils/newsletterOpenRouter';
+import { NewsletterDestinationError } from '../utils/newsletterLinks';
 import { safeV1Document } from '../utils/newsletterV1';
 import { editWithOpenRouter } from '../utils/newsletterV1Edits';
 import { createRateLimiter } from '../middleware/security';
@@ -213,6 +214,9 @@ function registerDraftEditor<T>(
       if (controller.signal.aborted) return;
       if (error instanceof NewsletterProviderError) {
         return fail(error.status, error.message);
+      }
+      if (error instanceof NewsletterDestinationError) {
+        return fail(502, "The AI used a link that wasn’t in your instructions or draft. Try again with the exact URL.");
       }
       if (error instanceof Error && error.name === "TimeoutError") {
         return fail(504, "OpenRouter took too long to respond. Please try again.");

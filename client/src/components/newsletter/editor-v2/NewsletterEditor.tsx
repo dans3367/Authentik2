@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PanelsTopLeft, ArrowUp, ArrowUpRight, SlidersHorizontal, CalendarDays, Dumbbell, Medal, UserRound, Loader2, Megaphone, Newspaper, Sparkles, Undo2, Tags, ShoppingBag, Gift } from "lucide-react";
 import { newsletterLayouts } from "@shared/newsletterLayouts";
 import type { PhotoStyles } from "@shared/newsletterPhoto";
-import { draftSchema, newsletterThemes, type Draft, type NewsletterPhoto, type NewsletterTheme, type PhotoIssue } from "@shared/newsletterV2";
+import { draftSchema, type Draft, type NewsletterPhoto, type NewsletterTheme, type PhotoIssue } from "@shared/newsletterV2";
 import { v3StreamType, type DraftV3, type V3Stage } from "@shared/newsletterV3";
 import type { NewsletterV1 } from "@shared/newsletterV1";
 import { toV1 } from "../editor-v3/toV1";
@@ -11,8 +11,11 @@ import { BuildingNewsletter } from "../editor-v3/BuildingNewsletter";
 import { readDraft } from "../editor-v3/readDraft";
 import { apiRequest } from "@/lib/queryClient";
 import { DesignControls } from "./DesignControls";
+import { ThemePicker } from "./ThemePicker";
+import { themeSamples } from "./themeSamples";
 import "./editor.css";
 
+const buttonPrompt = "Add a button at the bottom that links to ";
 const starters = [
   {
     icon: Megaphone, name: "Product launch", hint: "Introduce something new",
@@ -137,6 +140,7 @@ interface Props {
 
 export default function NewsletterEditor({ version, onCopyToV1, draft, publisher, onChange, writing, onWriting, disabled }: Props) {
   const [prompt, setPrompt] = useState("");
+  const canSubmit = prompt.trim().length >= 3 && prompt.trim() !== buttonPrompt.trim();
   const [history, setHistory] = useState<{ draft: StudioDraft; issue?: PhotoIssue; missingPhotos: boolean }[]>([]);
   const [missingPhotos, setMissingPhotos] = useState(false);
   const [issue, setIssue] = useState<PhotoIssue>();
@@ -181,6 +185,15 @@ export default function NewsletterEditor({ version, onCopyToV1, draft, publisher
   }
 
   const themePrompt = themePrompts[theme];
+  const sample = themeSamples[theme];
+  const examples = themePrompt?.examples ?? (theme === "basic" ? starters : [
+    { icon: Newspaper, name: sample.kicker, hint: "Try the featured example",
+      prompt: [sample.headline, sample.intro, ...sample.stories.flat(), sample.closing].join("\n") },
+    ...sample.stories.map(([name, text], index) => ({
+      icon: index ? Megaphone : Sparkles, name, hint: index ? "Write an announcement" : "Spotlight a story",
+      prompt: (index ? "Write a short announcement" : "Write a newsletter feature") + " about “" + name + "”. " + text,
+    })),
+  ]);
   const shortcut = navigator.platform.includes("Mac") ? "⌘ Enter" : "Ctrl Enter";
 
   // Group the many intermediate values emitted while dragging a color picker.
@@ -210,19 +223,10 @@ export default function NewsletterEditor({ version, onCopyToV1, draft, publisher
     reader.current?.scrollTo(0, 0);
   }
 
-  const themePicker = <div className="nv-themes" role="group" aria-label="Newsletter theme">
-    {newsletterThemes.map(name => (
-      <button key={name} type="button" aria-pressed={theme === name} disabled={busy}
-        onClick={() => {
-          if (name === theme) return;
-          if (structured) applyDraft(structured, name);
-          else setInitialTheme(name);
-        }}>
-        <span aria-hidden="true" data-swatch={name} />
-        {newsletterLayouts[name].label}
-      </button>
-    ))}
-  </div>;
+  const themePicker = <ThemePicker theme={theme} disabled={busy} onSelect={name => {
+    if (structured) applyDraft(structured, name);
+    else setInitialTheme(name);
+  }}/>;
 
   function fill(text: string) {
     setPrompt(text);
@@ -231,7 +235,7 @@ export default function NewsletterEditor({ version, onCopyToV1, draft, publisher
   }
 
   async function write(retryPhotos = false) {
-    if (busy || request.current || (retryPhotos ? !draft || !issue : prompt.trim().length < 3)) return;
+    if (busy || request.current || (retryPhotos ? !draft || !issue : !canSubmit)) return;
     const controller = isV3 ? new AbortController() : null;
     request.current = controller;
     setReveal(undefined);
@@ -307,7 +311,7 @@ export default function NewsletterEditor({ version, onCopyToV1, draft, publisher
     />
     {!draft && themePicker}
     {prompt.length > 3500 && !draft && <span className="nv-count">{prompt.length} / 4000</span>}
-    <button className="nv-submit" type="submit" title={shortcut} aria-keyshortcuts="Meta+Enter Control+Enter" disabled={busy || prompt.trim().length < 3}
+    <button className="nv-submit" type="submit" title={shortcut} aria-keyshortcuts="Meta+Enter Control+Enter" disabled={busy || !canSubmit}
       aria-label={draft ? "Apply changes" : "Create newsletter"}>
       {writing ? <Loader2 size={18} className="animate-spin"/> : draft ? <ArrowUp size={21}/> : <Sparkles size={17}/>}
       {!draft && (writing ? "Writing and finding photos…" : "Create newsletter")}
@@ -328,7 +332,7 @@ export default function NewsletterEditor({ version, onCopyToV1, draft, publisher
         {error && <p className="nv-error" role="alert">{error}</p>}
         <h2>Try an example</h2>
         <div className="nv-starters">
-          {(themePrompt?.examples ?? starters).map(({ icon: Icon, name, hint, prompt }) =>
+          {examples.map(({ icon: Icon, name, hint, prompt }) =>
             <button key={name} disabled={busy} onClick={() => fill(prompt)}>
               <span><Icon size={19}/></span><ArrowUpRight size={16}/>
               <strong>{name}</strong>{hint}
@@ -377,6 +381,7 @@ export default function NewsletterEditor({ version, onCopyToV1, draft, publisher
         </p>}
         {issue && !writing && <PhotoNotice issue={issue} busy={busy} retry={() => void write(true)} />}
         <div className="nv-prompts">
+          <button type="button" disabled={busy} onClick={() => fill(buttonPrompt)}>Add button</button>
           {("html" in draft ? ["Use asterisks", "Two columns", "Shorten", "New subject"] :
             ["Shorten", draft.letter.design?.layout === "paragraphs" ? "Use bullets" : "Use paragraphs",
             draft.letter.photos?.length ? "Swap photos" : "Add photos", "New subject"]).map(label =>

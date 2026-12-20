@@ -6,11 +6,13 @@ import {
   promotions,
   tenants,
   createPromotionSchema,
-  updatePromotionSchema,
-  type Promotion
+  updatePromotionSchema
 } from '@shared/schema';
 import { sanitizeString } from '../utils/sanitization';
-import { storage } from '../storage';
+import { renderPromotionEmailWrapper } from '@shared/promotionTypeTheme';
+import { getPromotionTermsUrl, hasPromotionTerms } from '../utils/promotionTerms';
+import { cleanNewsletterHtml } from '../utils/newsletterHtml';
+import { promotionAvailable, storage } from '../storage';
 
 export const promotionRoutes = Router();
 
@@ -20,6 +22,15 @@ async function getTenantSlug(tenantId: string): Promise<string | null> {
     columns: { slug: true },
   });
   return row?.slug ?? null;
+}
+
+function readCodes(raw: string | null): string[] {
+  try {
+    const parsed = JSON.parse(raw || '[]');
+    return Array.isArray(parsed) ? parsed.filter(code => typeof code === 'string') : [];
+  } catch {
+    return [];
+  }
 }
 
 // Get all promotions
@@ -46,6 +57,9 @@ promotionRoutes.get("/", authenticateToken, requireTenant, async (req: any, res)
       whereClause = sql`${whereClause} AND ${promotions.isActive} = ${isActive === 'true'}`;
     }
 
+    const available = req.query.available === 'true';
+    if (available) whereClause = sql`${whereClause} AND ${promotionAvailable()}`;
+
     const tenantPromotions = await db.query.promotions.findMany({
       where: whereClause,
       orderBy: sql`${promotions.createdAt} DESC`,
@@ -60,7 +74,10 @@ promotionRoutes.get("/", authenticateToken, requireTenant, async (req: any, res)
     const tenantSlug = await getTenantSlug(req.user.tenantId);
 
     res.json({
-      promotions: tenantPromotions,
+      promotions: tenantPromotions.map(promotion => available
+        ? { id: promotion.id, title: promotion.title, type: promotion.type,
+            remaining: promotion.maxUses === null ? null : promotion.maxUses - (promotion.usageCount ?? 0) }
+        : { ...promotion, promotionalCodes: readCodes(promotion.promotionalCodes) }),
       tenantSlug,
       pagination: {
         page: Number(page),
@@ -146,6 +163,12 @@ promotionRoutes.patch("/:id", authenticateToken, requireTenant, async (req: any,
       return res.status(404).json({ message: 'Promotion not found' });
     }
 
+    const start = validatedData.validFrom === undefined ? existingPromotion.validFrom : validatedData.validFrom;
+    const end = validatedData.validTo === undefined ? existingPromotion.validTo : validatedData.validTo;
+    if (start && end && start > end) {
+      return res.status(400).json({ message: 'End date must be on or after the start date' });
+    }
+
     const updatedPromotion = await storage.updatePromotion(
       id,
       validatedData,
@@ -198,18 +221,19 @@ promotionRoutes.post("/:id/use", authenticateToken, requireTenant, async (req: a
   try {
     const { id } = req.params;
 
-    const existingPromotion = await storage.getPromotion(id, req.user.tenantId);
-    if (!existingPromotion) {
-      return res.status(404).json({ message: 'Promotion not found' });
-    }
+    const tenantSlug = await getTenantSlug(req.user.tenantId);
+    const offer = await storage.incrementPromotionUsage(id, req.user.tenantId);
+    if (!offer) return res.status(409).json({ message: 'Promotion is no longer available' });
 
-    if (!existingPromotion.isActive) {
-      return res.status(400).json({ message: 'Promotion is not active' });
-    }
-
-    await storage.incrementPromotionUsage(id, req.user.tenantId);
-
-    res.json({ message: 'Promotion usage recorded' });
+    // Only a single shared code belongs in a public message.
+    const codes = readCodes(offer.promotionalCodes);
+    const html = renderPromotionEmailWrapper({
+      title: offer.title, type: offer.type, description: offer.description,
+      contentHtml: cleanNewsletterHtml(offer.content),
+      code: codes.length === 1 ? codes[0] : undefined,
+      termsUrl: tenantSlug && hasPromotionTerms(offer) ? getPromotionTermsUrl(tenantSlug, id) : null,
+    });
+    res.json({ message: 'Promotion usage recorded', promotion: { title: offer.title, html } });
   } catch (error) {
     console.error('Increment promotion usage error:', error);
     res.status(500).json({ message: 'Failed to record promotion usage' });

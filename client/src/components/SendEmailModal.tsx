@@ -583,6 +583,7 @@ export default function SendEmailModal({
               <Label htmlFor="content">Content</Label>
               <div id="content" aria-disabled={sendEmailMutation.isPending}>
                 <RichTextEditor
+                  allowPromotions
                   value={content}
                   onChange={setContent}
                   placeholder="Write your email..."

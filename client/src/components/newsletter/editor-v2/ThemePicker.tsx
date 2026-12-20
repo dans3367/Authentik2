@@ -1,0 +1,163 @@
+import { useLayoutEffect, useRef, useState } from "react";
+import {
+  ArrowLeft, BriefcaseBusiness, Check, ChevronDown, ChevronLeft, ChevronRight, Expand, HeartPulse,
+  LayoutGrid, Newspaper, Plane, Search, ShoppingBag, Users, Utensils, X,
+} from "lucide-react";
+import { newsletterLayouts } from "@shared/newsletterLayouts";
+import { coverPlaceholder } from "@shared/newsletterPhoto";
+import { newsletterThemes, type NewsletterTheme } from "@shared/newsletterV2";
+import { themeSamples } from "./themeSamples";
+import "./themes.css";
+
+const categories = {
+  "All themes": LayoutGrid, Editorial: Newspaper, Business: BriefcaseBusiness, Retail: ShoppingBag,
+  "Food & drink": Utensils, Wellness: HeartPulse, "Travel & events": Plane, Community: Users,
+};
+
+function Sample({ theme }: { theme: NewsletterTheme }) {
+  const { Layout } = newsletterLayouts[theme];
+  const { kicker, headline, intro, stories, closing, action } = themeSamples[theme];
+  return <div inert className="nt-sample">
+    <Layout letter={{
+      theme, kicker, headline, intro, closing, sections: stories.map(([heading, text]) => ({ heading, text })),
+      photos: [coverPlaceholder("/images/newsletter-themes/" + theme + ".webp")],
+      action: { label: action, href: "#" },
+    }}/>
+  </div>;
+}
+
+function Thumbnail({ theme }: { theme: NewsletterTheme }) {
+  const frame = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = frame.current!;
+    const observer = new ResizeObserver(([entry]) => {
+      box.style.setProperty("--scale", String(entry.contentRect.width / 600));
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
+  return <div ref={frame} className="nt-thumb" aria-hidden="true"><Sample theme={theme}/></div>;
+}
+
+interface Props {
+  theme: NewsletterTheme;
+  disabled: boolean;
+  onSelect: (theme: NewsletterTheme) => void;
+}
+
+export function ThemePicker({ theme, disabled, onSelect }: Props) {
+  const [open, setOpen] = useState(false);
+  return <>
+    <button className="nt-trigger" type="button" title={`Browse all ${newsletterThemes.length} themes`} aria-haspopup="dialog" aria-expanded={open}
+      disabled={disabled} onClick={() => setOpen(true)}>
+      <img key={theme} src={"/images/newsletter-themes/" + theme + ".webp"} alt=""/>
+      <span>Theme <strong>{newsletterLayouts[theme].label}</strong></span>
+      <ChevronDown size={16}/>
+    </button>
+    {open && <Gallery theme={theme} onSelect={onSelect} onClose={() => setOpen(false)} />}
+  </>;
+}
+
+function Gallery({ theme, onSelect, onClose }: Omit<Props, "disabled"> & { onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [category, setCategory] = useState("All themes");
+  const [query, setQuery] = useState("");
+  const [preview, setPreview] = useState<NewsletterTheme>();
+  const lastPreview = useRef<HTMLButtonElement | null>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  const matches = newsletterThemes.filter(name => {
+    const { category, industry, keywords } = themeSamples[name];
+    const text = [name, category, industry, keywords].join(" ").toLowerCase();
+    return query.trim().toLowerCase().split(/\s+/).every(term => text.includes(term));
+  });
+  const inCategory = (key: string) => matches.filter(name => key === "All themes" || themeSamples[name].category === key);
+  const results = inCategory(category);
+
+  useLayoutEffect(() => {
+    const modal = dialog.current!;
+    modal.showModal();
+    modal.querySelector('[aria-pressed="true"].nt-select')?.scrollIntoView({ block: "nearest" });
+    return () => modal.close();
+  }, []);
+  const inspecting = !!preview;
+  useLayoutEffect(() => {
+    if (inspecting) back.current?.focus();
+    else lastPreview.current?.focus();
+  }, [inspecting]);
+
+  function choose(name: NewsletterTheme) {
+    onClose();
+    if (name !== theme) onSelect(name);
+  }
+  function step(by: number) {
+    if (preview) setPreview(results[(results.indexOf(preview) + by + results.length) % results.length]);
+  }
+  const close = <button type="button" aria-label="Close theme gallery" className="nt-icon" onClick={onClose}><X size={19}/></button>;
+
+  return <dialog ref={dialog} className="nt-gallery" aria-label="Choose a theme"
+    onClick={e => { if (e.target === dialog.current) onClose(); }}
+    onCancel={event => { event.preventDefault(); if (preview) setPreview(undefined); else onClose(); }}
+    onKeyDown={event => {
+      if (preview && event.key === "ArrowLeft") step(-1);
+      if (preview && event.key === "ArrowRight") step(1);
+    }}>
+    <div className="nt-browser" hidden={!!preview}>
+      <div className="nt-toolbar">
+        <div className="nt-heading" role="heading" aria-level={2} tabIndex={-1}>Choose a theme</div>
+        <label className="nt-search"><Search size={17}/>
+          <input type="search" aria-label="Search themes" placeholder="Search themes or industries" value={query}
+            onChange={event => { setQuery(event.target.value); setCategory("All themes"); }}
+            onKeyDown={event => { if (event.key === "Enter") event.preventDefault(); }}/>
+        </label>
+        {close}
+      </div>
+      <div className="nt-content">
+        <div className="nt-categories" role="group" aria-label="Categories">
+          {Object.entries(categories).map(([name, Icon]) =>
+            <button type="button" key={name} aria-pressed={name === category} onClick={() => setCategory(name)}>
+              <Icon size={17}/>{name}<span>{inCategory(name).length}</span>
+            </button>)}
+        </div>
+        <select aria-label="Category" className="nt-mobile" value={category} onChange={event => setCategory(event.target.value)}>
+          {Object.keys(categories).map(name => <option key={name} value={name}>{name} ({inCategory(name).length})</option>)}
+        </select>
+        <div className="nt-results" key={category + query}>
+          <span className="sr-only" role="status">{results.length} themes</span>
+          {results.map(name => {
+            const label = newsletterLayouts[name].label;
+            return <div className="nt-card" key={name}>
+              <Thumbnail theme={name}/>
+              <div className="nt-label">
+                <div><strong>{label}</strong>{themeSamples[name].industry}</div>
+                <button type="button" aria-label={"Preview " + label} title="Preview full newsletter" className="nt-icon"
+                  onClick={event => { lastPreview.current = event.currentTarget; setPreview(name); }}><Expand size={16}/></button>
+              </div>
+              <button type="button" className="nt-select" aria-label={"Choose " + label + " · " + themeSamples[name].industry}
+                aria-pressed={name === theme} onClick={() => choose(name)}>
+                {name === theme && <span><Check size={15} strokeWidth={3}/></span>}
+              </button>
+            </div>;
+          })}
+          {!results.length && <div className="nt-empty">
+            <Search size={26}/><strong>No themes found</strong>
+            <button type="button" onClick={() => { setCategory("All themes"); setQuery(""); }}>Show all themes</button>
+          </div>}
+        </div>
+      </div>
+    </div>
+    {preview && <div className="nt-detail">
+      <div className="nt-toolbar">
+        <button type="button" className="nt-icon" aria-label="Back to themes" ref={back} onClick={() => setPreview(undefined)}><ArrowLeft size={20}/></button>
+        <div className="nt-heading" aria-live="polite">{newsletterLayouts[preview].label}</div>
+        {close}
+      </div>
+      <div className="nt-sheet" key={preview} tabIndex={0} aria-label="Newsletter preview"><Sample theme={preview}/></div>
+      <div className="nt-footer">
+        <button className="nt-icon" type="button" disabled={results.length < 2} aria-label="Previous theme" onClick={() => step(-1)}><ChevronLeft size={19}/></button>
+        {results.indexOf(preview) + 1} / {results.length}
+        <button className="nt-icon" type="button" disabled={results.length < 2} aria-label="Next theme" onClick={() => step(1)}><ChevronRight size={19}/></button>
+        <button className="nt-apply" type="button" onClick={() => choose(preview)}>Use {newsletterLayouts[preview].label}</button>
+      </div>
+    </div>}
+  </dialog>;
+}

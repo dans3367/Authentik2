@@ -8,6 +8,16 @@ const defaults = {
   folio:    { background: "#faf7ee", text: "#172e28", accent: "#ba3926" },
   market:   { background: "#ffffff", text: "#101b38", accent: "#dcff68" },
   pulse:    { background: "#111215", text: "#fafafa", accent: "#ff7039" },
+  supper:   { background: "#fff6e4", text: "#421812", accent: "#a12918" },
+  roast:    { background: "#f8e5bd", text: "#382014", accent: "#753719" },
+  habitat:  { background: "#f6f5ef", text: "#233a34", accent: "#38594d" },
+  postcard: { background: "#fff9ec", text: "#083e55", accent: "#c63e25" },
+  still:    { background: "#edf1e5", text: "#2b4333", accent: "#466043" },
+  muse:     { background: "#fce2e5", text: "#48172e", accent: "#982251" },
+  orbit:    { background: "#10132c", text: "#ffffff", accent: "#84f0db" },
+  gather:   { background: "#fffaf0", text: "#193e36", accent: "#ffcd4a" },
+  primer:   { background: "#f5f7ff", text: "#14285b", accent: "#334bc3" },
+  encore:   { background: "#211831", text: "#ffffff", accent: "#c0a2ff" },
 };
 
 function luminance(hex: string) {

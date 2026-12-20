@@ -9,6 +9,8 @@ const LazyNotionEditor = lazy(() => import("@/components/NotionLikeEditor"));
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { DEFAULT_NEWSLETTER_EDITOR, NEWSLETTER_EDITORS, resolveNewsletterEditor, type NewsletterEditorType } from "@shared/newsletterEditors";
 import { Monitor, Smartphone, Mail, Save, Loader2, X, Rocket, Eye, Sparkles, ChevronDown, RefreshCw, Type, ArrowLeftToLine, Check } from "lucide-react";
+import { PromotionPicker } from "@/components/promotions/PromotionPicker";
+import type { AttachedPromotion } from "@shared/promotionTypeTheme";
 import { SendPreviewDialog } from "@/components/SendPreviewDialog";
 import { SendNewsletterWizardModal } from "@/components/SendNewsletterWizardModal";
 import { wrapInEmailPreview } from "@/utils/email-preview-wrapper";
@@ -444,6 +446,7 @@ export default function NewsletterCreatePage() {
   const emailType = window.location.pathname.startsWith('/advertise') ? 'advertise' : 'newsletter';
   const basePath = emailType === 'advertise' ? '/advertise' : '/newsletter';
 
+  const [attachedPromotion, setAttachedPromotion] = useState<AttachedPromotion>();
   const [editorDoc, setEditorDoc] = useState<NewsletterV1 | NewsletterV2 | NewsletterV3>(() => template());
   const documentRef = useRef(editorDoc);
   const [v1Copy, setV1Copy] = useState<NewsletterV1>();
@@ -578,9 +581,12 @@ export default function NewsletterCreatePage() {
       setTitle(nl.title || "");
       setSubject(nl.subject || "");
       setNewsletterId(nl.id);
+      setAttachedPromotion(undefined);
       if (nl.puckData) {
         try {
           const parsed = JSON.parse(nl.puckData);
+          const offer = parsed?.attachedPromotion;
+          if (typeof offer?.title === "string" && typeof offer?.html === "string") setAttachedPromotion(offer);
           // Detect which editor created this newsletter and always reopen with that editor
           if (parsed?.editor === 'v1' || parsed?.editor === 'v2' || parsed?.editor === 'v3') {
             const schema = parsed.editor === 'v3' ? v3DocumentSchema
@@ -692,7 +698,7 @@ export default function NewsletterCreatePage() {
   }, [emailDesign?.socialLinks]);
 
   const buildEmailClientPreviewHtml = useCallback(() => {
-    const bodyHtml = getHtmlContent();
+    const bodyHtml = getHtmlContent() + (attachedPromotion?.html ?? "");
 
     return wrapInEmailPreview(bodyHtml, {
       companyName: emailDesign?.companyName || '',
@@ -708,7 +714,7 @@ export default function NewsletterCreatePage() {
       fontFamily: emailDesign?.fontFamily,
       socialLinks: parsedSocialLinks,
     });
-  }, [emailDesign, getHtmlContent, parsedSocialLinks]);
+  }, [emailDesign, getHtmlContent, parsedSocialLinks, attachedPromotion]);
 
   const previewDocument = async (send: boolean) => {
     const snapshot = documentRef.current;
@@ -823,7 +829,7 @@ export default function NewsletterCreatePage() {
     }
     // The server renders the email from this exact snapshot before persisting.
     const htmlContent = usesRenderer ? undefined : normalizedNotionHtml;
-    const puckDataJson = JSON.stringify(usesRenderer ? snapshot : { notionHtml: normalizedNotionHtml });
+    const puckDataJson = JSON.stringify({ ...(usesRenderer ? snapshot : { notionHtml: normalizedNotionHtml }), attachedPromotion });
     const currentTitle = titleRef.current.trim();
     if (!currentTitle) {
       if (!silent) {
@@ -878,7 +884,7 @@ export default function NewsletterCreatePage() {
       saving.current = false;
       setIsSaving(false);
     }
-  }, [reactionsEnabled, publishToBlog, toast, queryClient, editorType, notionHtmlContent, emailType, usesRenderer]);
+  }, [reactionsEnabled, publishToBlog, toast, queryClient, editorType, notionHtmlContent, emailType, usesRenderer, attachedPromotion]);
 
   async function openV1Copy() {
     if (!v1Copy || saving.current || copying || writing || rendering) return;
@@ -890,7 +896,7 @@ export default function NewsletterCreatePage() {
       }
       const response = await apiRequest("POST", "/api/newsletters", {
         title: titleRef.current.trim(), subject: subjectRef.current.trim(), emailType,
-        status: "draft", puckData: JSON.stringify(v1Copy),
+        status: "draft", puckData: JSON.stringify({ ...v1Copy, attachedPromotion }),
       });
       const copy = await response.json();
       queryClient.invalidateQueries({ queryKey: ["/api/newsletters"] });
@@ -1111,6 +1117,12 @@ export default function NewsletterCreatePage() {
     </header>
   );
 
+  const changePromotion = (offer?: AttachedPromotion) => {
+    setAttachedPromotion(offer);
+    setJustSaved(false);
+    setHasUnsavedChanges(true);
+  };
+
   const exitDialog = (
     <AlertDialog open={showExitDialog} onOpenChange={setShowExitDialog}>
       <AlertDialogContent className="tasky-dialog">
@@ -1136,6 +1148,13 @@ export default function NewsletterCreatePage() {
             <span className="nc-status" role="status" data-state={saveState}>
               {isSaving ? t("newsletter.create.saving", "Saving...") : justSaved ? t("newsletter.create.saved", "Saved") : hasUnsavedChanges ? t("newsletter.create.unsavedChanges", "Unsaved changes") : ""}
             </span>
+            <PromotionPicker
+              className={attachedPromotion ? "nc-btn nc-green" : "nc-btn"}
+              current={attachedPromotion}
+              onSelect={changePromotion}
+              onRemove={() => changePromotion()}
+              disabled={isSaving || rendering || writing}
+            />
             <button type="button" className="nc-btn" disabled={rendering || writing} onClick={() => usesRenderer ? previewDocument(false) : openEmailClientPreview()} title={t("newsletter.create.preview", "Preview")} data-testid="button-preview">
               <Eye size={15} />
               <span className="nc-label">{t("newsletter.create.preview", "Preview")}</span>
@@ -1463,7 +1482,7 @@ export default function NewsletterCreatePage() {
         onOpenChange={setPreviewOpen}
         getHtmlContent={getHtmlContent}
         subject={subject || title || "Newsletter Preview"}
-        getPuckData={() => JSON.stringify(usesRenderer ? documentRef.current : { notionHtml: normalizeAiHtml(notionHtmlContent) })}
+        getPuckData={() => JSON.stringify({ ...(usesRenderer ? documentRef.current : { notionHtml: normalizeAiHtml(notionHtmlContent) }), attachedPromotion })}
       />
       <SendNewsletterWizardModal
         isOpen={showSendWizard}

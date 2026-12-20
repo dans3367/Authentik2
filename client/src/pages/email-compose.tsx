@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { nanoid } from "nanoid";
 import { useQuery } from "@tanstack/react-query";
 import type { Editor } from "@tiptap/react";
+import { insertPromotion, PromotionPicker } from "@/components/promotions/PromotionPicker";
 import { ComposeEditor } from "@/components/ComposeEditor";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
 import { useAppSelector } from "@/store";
@@ -562,6 +563,11 @@ function Composer({ scope, options, initial }: { scope: string; options: Compose
                 <label htmlFor="content" onClick={() => editor.current?.commands.focus()}>
                   {t("message")}
                 </label>
+                <PromotionPicker
+                  className="ml-auto inline-flex items-center gap-1.5 font-semibold text-sm"
+                  disabled={blocked}
+                  onSelect={offer => insertPromotion(editor.current, offer)}
+                />
                 <Select value={draft.template} onValueChange={applyTemplate} disabled={blocked}>
                   <SelectTrigger className="ec-template" aria-label={t("template")}>
                     <FileText size={16} />

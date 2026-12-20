@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Send, Mail, Search, Loader2, User, Users, X, Check } from "lucide-react";
+import { Send, Mail, Search, Loader2, User, Users, X, Check, Plus, AtSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,8 +11,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { previewSendPermission } from "@shared/previewSendPermission";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 interface PreviewRecipient {
   id: string;
@@ -41,6 +45,8 @@ export function SendPreviewDialog({
   const [search, setSearch] = useState("");
   const [selectedEmails, setSelectedEmails] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
+  const [customEmail, setCustomEmail] = useState("");
+  const [agreed, setAgreed] = useState(false);
 
   const MAX_RECIPIENTS = 5;
 
@@ -49,6 +55,8 @@ export function SendPreviewDialog({
       setSearch("");
       setSelectedEmails([]);
       setSending(false);
+      setCustomEmail("");
+      setAgreed(false);
     }
   }, [open]);
 
@@ -79,6 +87,29 @@ export function SendPreviewDialog({
   });
 
   const recipients = data?.recipients || [];
+  const teamEmails = useMemo(() => new Set(recipients.map((r) => r.email.toLowerCase())), [recipients]);
+  // Addresses outside the team need the sender to confirm they may email them.
+  const outsideEmails = selectedEmails.filter((email) => !teamEmails.has(email.toLowerCase()));
+  const needsAgreement = outsideEmails.length > 0;
+
+  const addCustomEmails = () => {
+    const typed = customEmail.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean);
+    if (typed.length === 0) return;
+    const invalid = typed.filter((e) => !EMAIL_PATTERN.test(e));
+    if (invalid.length > 0) {
+      toast({ title: "Invalid email", description: `Check ${invalid.join(", ")} and try again.`, variant: "destructive" });
+      return;
+    }
+    const fresh = typed.filter((e) => !selectedEmails.some((s) => s.toLowerCase() === e));
+    if (selectedEmails.length + fresh.length > MAX_RECIPIENTS) {
+      toast({ title: "Limit reached", description: `You can select up to ${MAX_RECIPIENTS} recipients.`, variant: "destructive" });
+      return;
+    }
+    // A new address outside the team asks for the agreement again.
+    if (fresh.some((e) => !teamEmails.has(e))) setAgreed(false);
+    setSelectedEmails((prev) => [...prev, ...fresh]);
+    setCustomEmail("");
+  };
   const filtered = recipients.filter(
     (r) =>
       r.email.toLowerCase().includes(search.toLowerCase()) ||
@@ -88,6 +119,11 @@ export function SendPreviewDialog({
   const handleSend = async () => {
     if (selectedEmails.length === 0) {
       toast({ title: "Select a recipient", description: "Please select at least one email address to send the preview to.", variant: "destructive" });
+      return;
+    }
+
+    if (needsAgreement && !agreed) {
+      toast({ title: "Confirm permission", description: "Confirm you have permission to email the addresses you added.", variant: "destructive" });
       return;
     }
 
@@ -104,6 +140,7 @@ export function SendPreviewDialog({
         subject,
         html,
         puckData: getPuckData?.(),
+        ...(needsAgreement ? { sendPermission: { version: previewSendPermission.version } } : {}),
       });
       const count = selectedEmails.length;
       toast({ title: "Preview sent", description: `Preview email sent to ${count} recipient${count > 1 ? "s" : ""}` });
@@ -126,7 +163,7 @@ export function SendPreviewDialog({
             Send Preview Email
           </DialogTitle>
           <DialogDescription>
-            Select up to {MAX_RECIPIENTS} recipients to send a preview of your newsletter.
+            Pick team members or type any email address, up to {MAX_RECIPIENTS} recipients.
           </DialogDescription>
         </DialogHeader>
 
@@ -140,6 +177,33 @@ export function SendPreviewDialog({
               className="pl-9"
             />
           </div>
+
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              addCustomEmails();
+            }}
+          >
+            <div className="relative flex-1">
+              <AtSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                type="text"
+                inputMode="email"
+                autoComplete="email"
+                placeholder="Send to another email address..."
+                value={customEmail}
+                onChange={(e) => setCustomEmail(e.target.value)}
+                className="pl-9"
+                aria-label="Custom email address"
+                data-testid="input-preview-custom-email"
+              />
+            </div>
+            <Button type="submit" variant="outline" disabled={!customEmail.trim()} data-testid="button-add-preview-email">
+              <Plus className="h-4 w-4 mr-1" />
+              Add
+            </Button>
+          </form>
 
           <div className="border rounded-md max-h-60 overflow-y-auto">
             {isLoading ? (
@@ -206,13 +270,34 @@ export function SendPreviewDialog({
               </div>
             </div>
           )}
+
+          {needsAgreement && (
+            <label
+              className="flex items-start gap-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100 cursor-pointer"
+              data-testid="preview-send-permission"
+            >
+              <Checkbox
+                checked={agreed}
+                onCheckedChange={(value) => setAgreed(value === true)}
+                className="mt-0.5"
+                aria-describedby="preview-send-permission-recipients"
+                data-testid="checkbox-preview-send-permission"
+              />
+              <span>
+                {previewSendPermission.text}
+                <span id="preview-send-permission-recipients" className="mt-1 block text-xs opacity-80 break-all">
+                  {outsideEmails.join(", ")}
+                </span>
+              </span>
+            </label>
+          )}
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={handleSend} disabled={selectedEmails.length === 0 || sending}>
+          <Button onClick={handleSend} disabled={selectedEmails.length === 0 || sending || (needsAgreement && !agreed)}>
             {sending ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />

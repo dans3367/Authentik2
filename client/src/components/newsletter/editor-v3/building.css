@@ -22,39 +22,35 @@
   border-color: var(--nv-border);
   box-shadow: 0 3px 8px #462e840a;
 }
-.nv-sketch {
-  display: block;
-  width: min(100%, 420px, 48dvh);
+.nv-artist {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 510px, 62dvh);
+  aspect-ratio: 5 / 3;
   margin: auto;
-  --cycle: 6s ease-in-out infinite;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 22% 4% at 28% 95%, #50207932, transparent),
+    radial-gradient(ellipse 26% 3.5% at 76% 94%, #50207926, transparent);
 }
-.nv-stack { filter: drop-shadow(0 9px 9px #56379821) }
-.nv-pencil {
-  transform: translate(265px, 237px) rotate(-42deg);
-  filter: drop-shadow(-3px 5px 2px #35204e26);
+.nv-artist::before {
+  content: "";
+  position: absolute;
+  inset: 0 -16px;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse 29% 48% at 29% 49%, #dc9aff57, transparent),
+    radial-gradient(ellipse 31% 48% at 69% 48%, #ffb78c50, transparent);
 }
+.dark .nv-artist::before { opacity: .6 }
+.nv-artist :is(video, img) { display: block; width: 100%; height: 100% }
+.nv-artist svg { position: absolute; width: 4.8%; height: auto; top: 19%; left: 7%; color: #d391f5 }
+.nv-artist svg:last-child { top: 46%; left: 92%; color: #ffac50 }
 @media (prefers-reduced-motion: no-preference) {
   .nv-studio[data-reveal] > .nv-building { animation: nv-leave 240ms ease-in-out both }
   .nv-studio[data-reveal] > .nv-reader { animation: nv-reveal 440ms 155ms cubic-bezier(.2,.75,.2,1) both }
   .nv-studio[data-reveal] > .nv-dock { animation: nv-reveal 320ms 255ms ease-out both }
   .nc-editor:has(.nv-studio[data-reveal="created"]) .nc-actions { animation: nv-actions 300ms 160ms ease-out both }
-
-  .nv-flight { animation: nv-float 3s ease-in-out infinite alternate }
-  .nv-glint { transform-origin: center; transform-box: fill-box; animation: nv-glow 2s ease-in-out infinite alternate }
-  .nv-glint + .nv-glint { animation-delay: -2s }
-  .nv-pencil { animation: nv-write var(--cycle) }
-  .nv-print { animation: nv-clear var(--cycle) }
-  .nv-line { transform-origin: left; transform-box: fill-box; animation: nv-title var(--cycle) }
-  .nv-copy .nv-line:first-child { animation-name: nv-first }
-  .nv-copy .nv-line:nth-child(2) { animation-name: nv-second }
-  .nv-copy .nv-line:nth-child(3) { animation-name: nv-third }
-  .nv-landscape, .nv-cta {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: nv-picture var(--cycle);
-  }
-  .nv-sun { animation: nv-rise var(--cycle) }
-  .nv-cta { animation-name: nv-button }
 }
 
 /* On phones, the new toolbar takes a second row. Ease it open and
@@ -78,39 +74,3 @@
   to { opacity: 1; transform: none }
 }
 @keyframes nv-actions { from { opacity: 0 } }
-
-@keyframes nv-float { to { transform: translate(6px, -9px) rotate(3deg) } }
-@keyframes nv-glow { from { transform: scale(.7) rotate(-12deg) } to { transform: scale(1.1) rotate(12deg) } }
-@keyframes nv-clear {
-  0%, 100% { opacity: 0; transform: translateY(-6px) }
-  4%, 91% { opacity: 1; transform: none }
-}
-@keyframes nv-picture {
-  0%, 16% { transform: translateY(12px) scale(.9); opacity: 0 }
-  27% { transform: scale(1.035); opacity: 1 }
-  32%, 100% { transform: none }
-}
-@keyframes nv-rise { 0%, 20% { transform: translateY(33px) } 41%, 100% { transform: none } }
-@keyframes nv-button {
-  0%, 76% { transform: scale(0) }
-  83% { transform: scale(1.1) }
-  88%, 100% { transform: none }
-}
-
-/* Each pen stroke starts and ends with its corresponding line. */
-@keyframes nv-title  { 0%,  3% { transform: scaleX(0) } 16%, 100% { transform: none } }
-@keyframes nv-first  { 0%, 36% { transform: scaleX(0) } 47%, 100% { transform: none } }
-@keyframes nv-second { 0%, 52% { transform: scaleX(0) } 62%, 100% { transform: none } }
-@keyframes nv-third  { 0%, 67% { transform: scaleX(0) } 75%, 100% { transform: none } }
-@keyframes nv-write {
-  0%, 3%, 100% { transform: translate(146px, 89px) rotate(-34deg) }
-  16% { transform: translate(275px, 89px) rotate(-29deg) }
-  26% { transform: translate(306px, 157px) rotate(-39deg) }
-  36% { transform: translate(146px, 204px) rotate(-43deg) }
-  47% { transform: translate(294px, 204px) rotate(-37deg) }
-  52% { transform: translate(146px, 217px) rotate(-43deg) }
-  62% { transform: translate(274px, 217px) rotate(-37deg) }
-  67% { transform: translate(146px, 230px) rotate(-43deg) }
-  75% { transform: translate(236px, 230px) rotate(-37deg) }
-  83%, 91% { transform: translate(265px, 237px) rotate(-42deg) }
-}

@@ -327,7 +327,7 @@ export interface IStorage {
     monthlyUsage: number;
     totalReach: number;
   }>;
-  incrementPromotionUsage(id: string, tenantId: string): Promise<void>;
+  incrementPromotionUsage(id: string, tenantId: string): Promise<Promotion | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2058,17 +2058,24 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async incrementPromotionUsage(id: string, tenantId: string): Promise<void> {
-    await db.update(promotions)
-      .set({
-        usageCount: sql`${promotions.usageCount} + 1`,
-        updatedAt: new Date(),
-      })
-      .where(and(
-        eq(promotions.id, id),
-        eq(promotions.tenantId, tenantId)
-      ));
+  async incrementPromotionUsage(id: string, tenantId: string): Promise<Promotion | undefined> {
+    const [offer] = await db.update(promotions)
+      .set({ usageCount: sql`coalesce(${promotions.usageCount}, 0) + 1`, updatedAt: new Date() })
+      .where(and(eq(promotions.id, id), eq(promotions.tenantId, tenantId), promotionAvailable()))
+      .returning();
+    return offer;
   }
+}
+
+// Check availability again in the same update that records an insertion.
+// Two editors can be looking at the last available copy at once.
+export function promotionAvailable(now = new Date()) {
+  return and(
+    eq(promotions.isActive, true),
+    or(isNull(promotions.validFrom), lte(promotions.validFrom, now)),
+    or(isNull(promotions.validTo), gte(promotions.validTo, now)),
+    or(isNull(promotions.maxUses), sql`coalesce(${promotions.usageCount}, 0) < ${promotions.maxUses}`),
+  );
 }
 
 export const storage = new DatabaseStorage();

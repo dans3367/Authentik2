@@ -1,3 +1,4 @@
+import { sanitizeHtmlForPreview } from "@/utils/sanitize-html";
 import { useState, useRef, useCallback, useMemo } from "react";
 import { useParams, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -32,15 +33,6 @@ function getFileIcon(type: string) {
   if (type.includes("spreadsheet") || type.includes("excel") || type === "text/csv") return FileSpreadsheet;
   if (type.includes("pdf") || type.includes("word") || type.includes("document") || type === "text/plain") return FileText;
   return File;
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/\"/g, "&quot;")
-    .replace(/'/g, "&#39;");
 }
 
 export default function ScheduleContactEmailPage() {
@@ -164,12 +156,7 @@ export default function ScheduleContactEmailPage() {
   }, [masterDesign]);
 
   const previewHtml = useMemo(() => {
-    const formattedContent = isUsingTemplate
-      ? (content || "<p style='color:#94a3b8;'>No content yet...</p>")
-      : (content
-        ? `<div style="white-space:pre-wrap;">${escapeHtml(content)}</div>`
-        : "<p style='color:#94a3b8;'>No content yet...</p>");
-
+    const formattedContent = content ? sanitizeHtmlForPreview(content) : "<p style='color:#94a3b8;'>No content yet...</p>";
     const bodyContent = `
       <div style="padding:64px 48px;min-height:200px;">
         <div style="font-size:16px;line-height:1.625;color:#334155;">
@@ -192,7 +179,7 @@ export default function ScheduleContactEmailPage() {
       fontFamily: (masterDesign as any)?.fontFamily,
       socialLinks: parsedSocialLinks,
     });
-  }, [content, isUsingTemplate, masterDesign, parsedSocialLinks]);
+  }, [content, masterDesign, parsedSocialLinks]);
 
   const isBounced = contact?.status === "bounced" || !!bouncedCheck?.isBounced;
   let suppressedTitle = "Suppressed Contact";
@@ -381,6 +368,7 @@ export default function ScheduleContactEmailPage() {
               ) : (
                 <div className="mt-2">
                   <RichTextEditor
+                    allowPromotions
                     value={content}
                     onChange={setContent}
                     placeholder="Write your email..."

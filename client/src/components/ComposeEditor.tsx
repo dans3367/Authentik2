@@ -1,3 +1,5 @@
+import { PromotionBlock } from "@/extensions/PromotionBlock";
+import { useEditorLink } from "@/hooks/useEditorLink";
 import { useRef } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
@@ -37,10 +39,12 @@ type Tool = [LucideIcon, () => void, boolean?, boolean?];
 export function ComposeEditor({ initialContent, onReady, onChange, onUploading }: Props) {
   const { t } = useTranslation(undefined, { keyPrefix: "emailCompose" });
   const { toast } = useToast();
+  const editLink = useEditorLink();
   const picker = useRef<HTMLInputElement>(null);
   const uploading = useRef(false);
   const editor = useEditor({
     extensions: [
+      PromotionBlock,
       StarterKit.configure({ link: { openOnClick: false, defaultProtocol: "https" } }),
       TextAlign.configure({ types: ["heading", "paragraph"] }),
       TiptapImage.configure({ HTMLAttributes: { style: "max-width: 100%; height: auto;" } }),
@@ -109,26 +113,6 @@ export function ComposeEditor({ initialContent, onReady, onChange, onUploading }
 
   if (!editor) return null;
   const chain = () => editor.chain().focus();
-  function editLink() {
-    if (!editor) return;
-    const current = editor.getAttributes("link").href ?? "";
-    const value = window.prompt(t("linkPrompt"), current)?.trim();
-    if (value === undefined) return;
-    if (!value) return chain().extendMarkRange("link").unsetLink().run();
-    const href = /^[\w+.-]+:/.test(value) ? value : "https://" + value;
-    if (!/^(https?:\/\/|mailto:|tel:)\S+$/i.test(href) || !URL.canParse(href)) {
-      toast({ title: t("linkError"), variant: "destructive" });
-      return;
-    }
-    if (!current && editor.state.selection.empty) {
-      chain()
-        .insertContent({ type: "text", text: value, marks: [{ type: "link", attrs: { href } }] })
-        .run();
-    } else {
-      chain().extendMarkRange("link").setLink({ href }).run();
-    }
-  }
-
   const tools: Tool[][] = [
     [
       [Bold, () => chain().toggleBold().run(), editor.isActive("bold")],
@@ -145,7 +129,7 @@ export function ComposeEditor({ initialContent, onReady, onChange, onUploading }
       [ListOrdered, () => chain().toggleOrderedList().run(), editor.isActive("orderedList")],
     ],
     [
-      [Link, editLink, editor.isActive("link")],
+      [Link, () => editLink(editor), editor.isActive("link")],
       [Image, () => picker.current?.click()],
       [Code, () => chain().toggleCode().run(), editor.isActive("code")],
     ],

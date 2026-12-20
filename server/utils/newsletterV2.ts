@@ -8,6 +8,7 @@ import { newsletterPhotoChoices, newsletterSearchDelay, UnsplashSearchError } fr
 import { pixabayPhotoChoices } from "../services/imageProviders/pixabayProvider";
 import { newsletterColors } from "../../shared/newsletterDesign";
 import { requestNewsletterJson } from "./newsletterOpenRouter";
+import { newsletterLinks } from "./newsletterLinks";
 
 // The model only sees search terms. It cannot inject image sources, tracking
 // URLs, credits or alt text into an email.
@@ -148,6 +149,7 @@ Give it a concise internal title and a specific inbox subject. Write a short top
 a direct opening, zero to five useful sections with distinct headings, and a natural closing or invitation to reply.
 Use plain text without HTML, markdown, placeholders, header, footer or unsubscribe text. Do not invent facts,
 offers, names, dates or links. Use action only for an exact HTTP(S) destination provided by the author, otherwise null.
+For a button at the bottom use the main action. For bare domains use the exact HTTPS destinations in webLinks.
 Use section.price and section.action only for products or classes with explicit prices or destinations.
 Use section.schedule only for a class or event with a supplied day, time or duration. Preserve it on edits.
 ${theme === "pulse" ? `For this gym newsletter use a brief topical kicker and a punchy headline of 3 to 6 words.
@@ -177,25 +179,30 @@ If only the subject changes, keep the entire letter identical.`;
   const current = input.current && planSchema.parse(input.current);
   // Keep unfilled slots in the plan across copy edits without saving them in the email.
   if (current && input.pendingPhotos) current.letter.photos = input.pendingPhotos;
-  const result = await requestNewsletterJson(system, { prompt: input.prompt, current, currentDesign: priorDesign }, model, apiKey);
+  const links = newsletterLinks(input.prompt);
+  const result = await requestNewsletterJson(system, {
+    prompt: input.prompt, webLinks: links.webLinks, current, currentDesign: priorDesign,
+  }, model, apiKey);
   const styleEdit = designOnlySchema.safeParse(result);
   if (input.current && styleEdit.success) {
     const design = updateDesign(priorDesign, styleEdit.data.designChanges);
     const { design: _, ...letter } = input.current.letter;
     return { ...input.current, letter: { ...letter, ...(design && { design }) }, designOnly: true };
   }
-  const { designChanges: changes, ...plan } = responseSchema.parse(result);
+  const priorSections = input.current?.letter.sections ?? [];
+  for (const href of [input.current?.letter.action?.href, ...priorSections.map(s => s.action?.href)]) {
+    if (href) links.add(href);
+  }
+  // Resolve bare domains before the normal HTTP(S) validation. Keep the
+  // document schema strict for saves and for the schema sent to the model.
+  const action = letterSchema.shape.action.unwrap();
+  const modelAction = action.extend({ href: z.string().max(2048).transform(links.resolve).pipe(action.shape.href) });
+  const sections = letterSchema.shape.sections.element.extend({ action: modelAction.nullish() });
+  const { designChanges: changes, ...plan } = responseSchema.extend({
+    letter: planSchema.shape.letter.extend({ action: modelAction.nullable(), sections: z.array(sections).max(5) }),
+  }).parse(result);
   const design = updateDesign(priorDesign, changes);
   const { photos: requests, ...letter } = plan.letter;
-  const priorSections = input.current?.letter.sections ?? [];
-  const knownLinks = [input.current?.letter.action?.href, ...priorSections.map(s => s.action?.href)];
-  const links = input.prompt.match(/https?:\/\/[^\s<>"']+/gi) ?? [];
-  for (const action of [letter.action, ...letter.sections.map(s => s.action)]) {
-    if (!action || knownLinks.includes(action.href)) continue;
-    if (!links.some(link => link === action.href || link.replace(/[.,!?:;)]+$/, "") === action.href)) {
-      throw new Error("Unknown newsletter destination");
-    }
-  }
   for (const { price } of letter.sections) {
     if (price && !priorSections.some(s => s.price === price) && !suppliedPrice(input.prompt, price)) {
       throw new Error("Unknown product price");

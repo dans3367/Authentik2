@@ -14,7 +14,7 @@ import {
   Trash2,
   Send,
   FileText,
-  Ellipsis, List, Columns3, LayoutGrid, ArrowDownWideNarrow,
+  Ellipsis, List, Columns3, LayoutGrid,
   Pencil,
   Loader2,
   UserCog,
@@ -34,6 +34,7 @@ import { useReduxAuth } from "@/hooks/useReduxAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useRealtimeNewsletters } from "@/hooks/useRealtimeNewsletters";
 import { ShopSelector } from "@/components/ShopSelector";
+import { NewsletterList, NewsletterRow, LibrarySortPicker, compareNewsletters, type LibrarySort } from "@/components/newsletter/NewsletterList";
 import { NewsletterTile } from "@/components/newsletter/NewsletterTile";
 import { report, rate, uniqueOpens, type LibraryItem } from "@/utils/newsletter-report";
 import { NewsletterInsights, NewsletterSummary, ReportControls } from "@/components/newsletter/NewsletterInsights";
@@ -108,6 +109,9 @@ const getStatusBadge = (status: string, t: any) => {
 const getStatusAccent = (status: string) =>
   STATUS_STYLES[status]?.accent ?? 'bg-muted-foreground';
 
+type LibraryView = "cards" | "list" | "board";
+const viewKey = "newsletter-library-view";
+
 export default function NewsletterPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -131,10 +135,13 @@ export default function NewsletterPage() {
   const canSend = hasPermission('newsletters.send');
   const dateFnsLocale = currentLanguage === 'es' ? { locale: esLocale } : {};
 
-  const [view, setView] = useState<"cards" | "list" | "board">("cards");
+  const [view, setView] = useState<LibraryView>(() => {
+    const saved = localStorage.getItem(viewKey);
+    return saved === "list" || saved === "board" ? saved : "cards";
+  });
   const board = view === "board";
   const [days, setDays] = useState(0);
-  const [sort, setSort] = useState("recentFirst");
+  const [sort, setSort] = useState<LibrarySort>({ column: "date", ascending: false });
   const [statusFilter, setStatusFilter] = useState("all");
 
   const { data: pageData, isLoading, error, refetch } = useQuery({
@@ -389,15 +396,11 @@ export default function NewsletterPage() {
   const analytics = useMemo(() => report(newsletters, days), [newsletters, days]);
 
   const filteredNewsletters = useMemo(() => {
-    const when = (n: LibraryItem) => new Date(n.sentAt ?? n.scheduledAt ?? n.updatedAt ?? n.createdAt ?? 0).getTime();
-    const q = searchQuery.toLowerCase();
-    return newsletters.filter((n) =>
-      (n.title ?? "").toLowerCase().includes(q) || (n.subject ?? "").toLowerCase().includes(q)
-    ).sort((a,b) => {
-      if (sort === "opens") return uniqueOpens(b) - uniqueOpens(a);
-      if (sort === "oldest") return when(a) - when(b);
-      return when(b) - when(a);
-    });
+    const q = searchQuery.trim().toLowerCase();
+    return newsletters.filter((n) => !q ||
+      [n.title, n.subject, n.shop?.name, [n.user?.firstName, n.user?.lastName].join(" ")]
+        .some(value => value?.toLowerCase().includes(q))
+    ).sort((a,b) => compareNewsletters(a, b, sort));
   }, [newsletters, searchQuery, sort]);
 
   const kanbanColumns = useMemo(() => {
@@ -491,8 +494,7 @@ export default function NewsletterPage() {
     );
   }
 
-  const renderNewsletterCard = (newsletter: LibraryItem) => {
-    const openRate = rate(uniqueOpens(newsletter), newsletter.delivered);
+  const renderNewsletter = (newsletter: LibraryItem) => {
     const isDraft = newsletter.status === 'draft';
     const isSent = newsletter.status === 'sent';
     const isReadyToSend = newsletter.status === 'ready_to_send';
@@ -507,6 +509,13 @@ export default function NewsletterPage() {
     const isSubmittingForReview = submitForReviewMutation.isPending && submitForReviewMutation.variables === newsletter.id;
     const isCancellingSchedule = cancelScheduleMutation.isPending && cancelScheduleMutation.variables === newsletter.id;
 
+    if (isDeleting && view === "list") {
+      return (
+        <tr key={newsletter.id}>
+          <td colSpan={7} className="text-center" role="status">{t("newsletter.card.deleting")}</td>
+        </tr>
+      );
+    }
     if (isDeleting) {
       return (
         <div key={newsletter.id} className="flex flex-col items-center justify-center rounded-md border border-dashed border-border/40 bg-card/50 animate-pulse py-8">
@@ -516,10 +525,13 @@ export default function NewsletterPage() {
       );
     }
 
+    // modal={false}: a modal menu that closes while a dialog opens (or while its row
+    // re-renders/moves after a mutation) can leave `pointer-events: none` stuck on <body>,
+    // freezing the whole page.
     const actions = (
-      <DropdownMenu>
+      <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-          <Button variant="ghost" size="icon" aria-label={t("newsletter.ui.actions", { title: newsletter.title })} className="relative z-10 h-8 w-8 rounded-full text-muted-foreground hover:text-foreground">
+          <Button variant="ghost" size="icon" aria-label={t("newsletter.ui.actions", { title: newsletter.title || t("newsletter.ui.untitled") })} className="relative z-10 h-8 w-8 rounded-full text-muted-foreground hover:text-foreground">
             <Ellipsis />
           </Button>
         </DropdownMenuTrigger>
@@ -589,44 +601,12 @@ export default function NewsletterPage() {
       return <NewsletterTile key={newsletter.id} item={newsletter} actions={actions}
         badge={getStatusBadge(newsletter.status, t)} preview={() => setPreviewNewsletter(newsletter)} />;
     }
-    if (!board) {
-      const when = (isScheduled && newsletter.scheduledAt) || newsletter.sentAt || newsletter.updatedAt || newsletter.createdAt;
-      const author = [newsletter.user?.firstName, newsletter.user?.lastName].filter(Boolean).join(" ");
-      const color = Array.from(newsletter.id).reduce((v, c) => v + c.charCodeAt(0), 0) % 5;
-      return (
-        <div className="nl-row" key={newsletter.id}>
-          <Link className="nl-content" href={url}>
-            <div className="nl-topic">
-              <span aria-hidden className={`nl-stamp tone-${color}`}><Mail /></span>
-              <div className="min-w-0">
-                <strong>{newsletter.title || t("newsletter.ui.untitled")}</strong>
-                <small>{newsletter.subject}</small>
-                {newsletter.shop?.name && <small>{newsletter.shop.name}</small>}
-                {newsletter.reviewStatus === "rejected" && newsletter.reviewNotes && (
-                  <small className="text-red-600" title={newsletter.reviewNotes}>{t("newsletter.card.rejected", "Rejected by reviewer")} · {newsletter.reviewNotes}</small>
-                )}
-              </div>
-            </div>
-            <div className="nl-state">{getStatusBadge(newsletter.status,t)}</div>
-            <div className="nl-date">
-              {when ? format(new Date(when), "MMM d, yyyy", dateFnsLocale) : "—"}
-              <small>{isScheduled && when ? format(new Date(when), "p", dateFnsLocale) : author}</small>
-            </div>
-            <div className="nl-reach"><span className="sr-only">{t("newsletter.archived.recipients")} </span>{newsletter.recipientCount?.toLocaleString(currentLanguage) ?? "—"}</div>
-            <div className="nl-rate">
-              <b className="sr-only">{t("newsletter.ui.rate")} </b>
-              {isSent && openRate != null ? <>
-                <span><i style={{width:`${Math.min(100, openRate * 100)}%`}}/></span>
-                {openRate.toLocaleString(currentLanguage, { style: "percent", maximumFractionDigits: 1 })}
-              </> : "—"}
-            </div>
-          </Link>
-          {actions}
-        </div>
-      );
+    if (view === "list") {
+      return <NewsletterRow key={newsletter.id} item={newsletter} href={url} actions={actions}
+        badge={getStatusBadge(newsletter.status, t)} preview={() => setPreviewNewsletter(newsletter)} />;
     }
 
-
+    const openRate = rate(uniqueOpens(newsletter), newsletter.delivered);
     return (
       <div
         key={newsletter.id}
@@ -764,7 +744,7 @@ export default function NewsletterPage() {
         {!showArchived && Number(pageData?.activeCount) > newsletters.length &&
           <p className="nl-caption mb-4">{t("newsletter.ui.limited",{count:newsletters.length})}</p>}
         {!showArchived && (
-          <div className={board ? "nl-board" : "nl-layout"}>
+          <div className={board ? "nl-board" : view === "list" ? "nl-list-layout" : "nl-layout"}>
             <section className="nl-panel nl-library">
               <div className="nl-toolbar">
                 <h2>{t("newsletter.ui.library")}</h2>
@@ -772,16 +752,11 @@ export default function NewsletterPage() {
                   <Search size={17}/>
                   <input aria-label={t("newsletter.searchPlaceholder")} type="search" placeholder={t("newsletter.searchPlaceholder")} value={searchQuery} onChange={e=>setSearchQuery(e.target.value)} />
                 </div>
-                <label className="nl-sort">
-                  <ArrowDownWideNarrow size={18}/>
-                  <select aria-label={t("newsletter.ui.sort")} value={sort} onChange={e=>setSort(e.target.value)}>
-                    {["recentFirst","oldest","opens"].map(key => <option key={key} value={key}>{t("newsletter.ui."+key)}</option>)}
-                  </select>
-                </label>
+                <LibrarySortPicker sort={sort} onSort={setSort} />
                 <div className="nl-switch">
                   {([{key:"list",Icon:List},{key:"cards",Icon:LayoutGrid},{key:"board",Icon:Columns3}] as const).map(({key,Icon})=>
                     <button key={key} aria-label={t("newsletter.ui."+key)} title={t("newsletter.ui."+key)}
-                      aria-pressed={view === key} onClick={()=>setView(key)}><Icon size={18}/></button>)}
+                      aria-pressed={view === key} onClick={() => { setView(key); localStorage.setItem(viewKey, key); }}><Icon size={18}/></button>)}
                 </div>
               </div>
               {!board && <>
@@ -823,20 +798,11 @@ export default function NewsletterPage() {
                   <button className="nl-btn" onClick={() => {setSearchQuery("");setStatusFilter("all")}}>{t("newsletter.clearFilters")}</button>
                 </div>
               ) : view === "cards" ? (
-                <div className="nl-cards">{visible.map(renderNewsletterCard)}</div>
+                <div className="nl-cards">{visible.map(renderNewsletter)}</div>
               ) : !board ? (
-                <>
-                  <div className="nl-row nl-head" aria-hidden>
-                    <div className="nl-content">
-                      <span>{t("newsletter.ui.name")}</span>
-                      <span>{t("newsletter.ui.status")}</span>
-                      <span>{t("newsletter.ui.date")}</span>
-                      <span className="nl-reach">{t("newsletter.archived.recipients")}</span>
-                      <span>{t("newsletter.ui.rate")}</span>
-                    </div>
-                  </div>
-                  {visible.map(renderNewsletterCard)}
-                </>
+                <NewsletterList sort={sort} onSort={setSort}>
+                  {visible.map(renderNewsletter)}
+                </NewsletterList>
               ) : (
 
                 <div className="grid grid-cols-1 gap-y-8 md:grid-cols-2 md:gap-x-8 xl:grid-cols-4 xl:gap-x-6">
@@ -864,7 +830,7 @@ export default function NewsletterPage() {
                             </p>
                           </div>
                         ) : (
-                          column.items.map((newsletter) => renderNewsletterCard(newsletter))
+                          column.items.map((newsletter) => renderNewsletter(newsletter))
                         )}
                       </div>
                     </div>

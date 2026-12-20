@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { format } from 'date-fns';
 import { useLocation, useRoute } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -91,6 +92,7 @@ export default function EditPromotionPage() {
     targetAudience: 'all',
     isActive: true,
     maxUses: '',
+    validFrom: '',
     validTo: '',
     promotionalCodes: [] as string[],
     codesEnabled: true,
@@ -153,7 +155,8 @@ export default function EditPromotionPage() {
   useEffect(() => {
     if (promotion) {
       const promotionData = promotion as any;
-      const validTo = promotionData.validTo ? new Date(promotionData.validTo).toISOString().split('T')[0] : '';
+      const validFrom = promotionData.validFrom ? format(new Date(promotionData.validFrom), 'yyyy-MM-dd') : '';
+      const validTo = promotionData.validTo ? format(new Date(promotionData.validTo), 'yyyy-MM-dd') : '';
 
       let parsedMetadata: any = {};
       try {
@@ -173,6 +176,7 @@ export default function EditPromotionPage() {
         targetAudience: promotionData.targetAudience || 'all',
         isActive: promotionData.isActive ?? true,
         maxUses: promotionData.maxUses ? String(promotionData.maxUses) : '',
+        validFrom,
         validTo,
         promotionalCodes: promotionData.promotionalCodes || [],
         codesEnabled: parsedMetadata.codesEnabled ?? (promotionData.promotionalCodes?.length > 0),
@@ -318,6 +322,12 @@ export default function EditPromotionPage() {
       return;
     }
 
+    if (formData.validFrom && formData.validTo && formData.validFrom > formData.validTo) {
+      toast({ title: t('promotionsPage.validation.dateRangeInvalid'), variant: "destructive" });
+      setCurrentStep('details');
+      return;
+    }
+
     if (formData.codesEnabled && formData.promotionalCodes.length > 0) {
       const validation = validatePromotionalCodes(formData.promotionalCodes);
       if (validation.errors.length > 0) {
@@ -340,9 +350,10 @@ export default function EditPromotionPage() {
     const { codesEnabled: _codesEnabled, ...formDataForSubmit } = formData;
     const submitData = {
       ...formDataForSubmit,
-      maxUses: formData.maxUses ? parseInt(formData.maxUses) : undefined,
-      validTo: formData.validTo ? new Date(formData.validTo + 'T23:59:59') : undefined,
-      promotionalCodes: formData.codesEnabled && formData.promotionalCodes.length > 0 ? formData.promotionalCodes : undefined,
+      maxUses: formData.maxUses ? Number(formData.maxUses) : null,
+      validFrom: formData.validFrom ? new Date(formData.validFrom + 'T00:00:00') : null,
+      validTo: formData.validTo ? new Date(formData.validTo + 'T23:59:59.999') : null,
+      promotionalCodes: formData.codesEnabled ? formData.promotionalCodes : [],
       termsContent: trimmedTerms ? formData.termsContent : null,
       metadata: JSON.stringify(metadataObj),
     };
@@ -666,6 +677,14 @@ export default function EditPromotionPage() {
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
+                      <Label htmlFor="validFrom" className="text-sm font-medium">
+                        {t('promotionsPage.createPage.validFrom')}
+                      </Label>
+                      <Input id="validFrom" type="date" value={formData.validFrom}
+                        onChange={(e) => updateField('validFrom', e.target.value)} className="h-11" />
+                      <p className="text-xs text-muted-foreground">{t('promotionsPage.createPage.validFromHelp')}</p>
+                    </div>
+                    <div className="space-y-2">
                       <Label htmlFor="validTo" className="text-sm font-medium">
                         {t('promotionsPage.createPage.validTo')}
                       </Label>
@@ -673,7 +692,7 @@ export default function EditPromotionPage() {
                         id="validTo"
                         type="date"
                         value={formData.validTo}
-                        min={new Date().toISOString().split('T')[0]}
+                        min={formData.validFrom || undefined}
                         onChange={(e) => updateField('validTo', e.target.value)}
                         className="h-11"
                       />
@@ -697,7 +716,7 @@ export default function EditPromotionPage() {
                       className="h-11"
                     />
                     <p className="text-xs text-muted-foreground">
-                      {t('promotionsPage.createPage.maxUsesHelp')}
+                      {t('promotionsPage.builder.limitHelp')}
                     </p>
                   </div>
                 </CardContent>
@@ -721,6 +740,7 @@ export default function EditPromotionPage() {
                     {t('promotionsPage.createPage.content')} <span className="text-destructive">*</span>
                   </Label>
                   <RichTextEditor
+                    allowPromotions
                     value={formData.content}
                     onChange={(html) => updateField('content', html)}
                     placeholder={t('promotionsPage.createPage.contentPlaceholder')}

@@ -1,5 +1,7 @@
 "use client"
 
+import { PromotionBlock } from "@/extensions/PromotionBlock";
+import { useEditorLink } from "@/hooks/useEditorLink";
 import { useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
@@ -10,7 +12,7 @@ import { Placeholder } from "@tiptap/extension-placeholder";
 import { Image } from "@tiptap/extension-image";
 import { HandlebarVariable } from "@/extensions/HandlebarVariable";
 import { Button } from "@/components/ui/button";
-import { Bold, Italic, Underline, Strikethrough, AlignLeft, AlignCenter, AlignRight, Droplet, User, Sparkles, Wand2, PartyPopper, ArrowRightFromLine, ArrowLeftToLine, Tag, Undo, Redo, Languages, List, ListOrdered, Heading1, Heading2, Link as LinkIcon, Minus, Mail, Phone, MapPin, Clock, CreditCard, Smile } from "lucide-react";
+import { Ellipsis, Bold, Italic, Underline, Strikethrough, AlignLeft, AlignCenter, AlignRight, Droplet, User, Sparkles, Wand2, PartyPopper, ArrowRightFromLine, ArrowLeftToLine, Tag, Undo, Redo, Languages, List, ListOrdered, Heading1, Heading2, Link as LinkIcon, Minus, Mail, Phone, MapPin, Clock, CreditCard, Smile } from "lucide-react";
 import { generateBirthdayMessage, improveText, emojifyText, expandText, shortenText, makeMoreCasualText, makeMoreFormalText, translateText } from "@/lib/aiApi";
 import { useTranslation } from "react-i18next";
 import {
@@ -23,6 +25,7 @@ import {
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { insertPromotion, PromotionPicker } from "@/components/promotions/PromotionPicker";
 import { EmojiPicker } from "@/components/EmojiPicker";
 
 interface RichTextEditorProps {
@@ -30,6 +33,8 @@ interface RichTextEditorProps {
   onChange: (html: string) => void;
   placeholder?: string;
   ariaLabel?: string;
+  compact?: boolean;
+  allowPromotions?: boolean;
   className?: string;
   customerInfo?: {
     firstName?: string;
@@ -41,8 +46,11 @@ interface RichTextEditorProps {
   onEditorReady?: (editor: any) => void;
 }
 
-export default function RichTextEditor({ value, onChange, ariaLabel, placeholder = "Start typing your message...", className = "", customerInfo, businessName, occasionType, defaultTitle, onEditorReady }: RichTextEditorProps) {
+export default function RichTextEditor({ value, onChange, compact, allowPromotions, ariaLabel, placeholder = "Start typing your message...", className = "", customerInfo, businessName, occasionType, defaultTitle, onEditorReady }: RichTextEditorProps) {
   const { t } = useTranslation();
+  const [moreTools, setMoreTools] = useState(false);
+  const editLink = useEditorLink();
+  const fullToolbar = !compact || moreTools;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const editorReadyCalledRef = useRef(false);
   // Keep a stable ref to the latest onEditorReady callback so the
@@ -307,6 +315,7 @@ export default function RichTextEditor({ value, onChange, ariaLabel, placeholder
 
   const editor = useEditor({
     extensions: [
+      PromotionBlock,
       StarterKit,
       TextStyle,
       Color.configure({
@@ -483,6 +492,7 @@ export default function RichTextEditor({ value, onChange, ariaLabel, placeholder
     <div ref={containerRef} className="relative min-h-[150px] border dark:border-border rounded-md bg-white dark:bg-background">
       {/* Permanent top toolbar */}
       <div data-editor-toolbar className="bg-neutral-900 dark:bg-background text-white rounded-t-md shadow-lg px-2 py-1 flex flex-wrap items-center gap-1 border-b dark:border-border overflow-x-auto">
+        {fullToolbar && <>
         <Button
           type="button"
           variant="ghost"
@@ -506,6 +516,7 @@ export default function RichTextEditor({ value, onChange, ariaLabel, placeholder
           <Redo className="w-4 h-4" />
         </Button>
         <div data-divider="format" className="w-px h-6 bg-gray-600" />
+        </>}
         <Button
           type="button"
           variant="ghost"
@@ -539,6 +550,7 @@ export default function RichTextEditor({ value, onChange, ariaLabel, placeholder
         >
           <Underline className="w-4 h-4" />
         </Button>
+        {fullToolbar && <>
         <Button
           type="button"
           variant="ghost"
@@ -573,6 +585,7 @@ export default function RichTextEditor({ value, onChange, ariaLabel, placeholder
         >
           <Heading2 className="w-4 h-4" />
         </Button>
+        </>}
         <div data-divider="lists" className="w-px h-6 bg-gray-600" />
         <Button
           type="button"
@@ -596,6 +609,7 @@ export default function RichTextEditor({ value, onChange, ariaLabel, placeholder
         >
           <ListOrdered className="w-4 h-4" />
         </Button>
+        {fullToolbar && <>
         <Button
           type="button"
           variant="ghost"
@@ -658,6 +672,7 @@ export default function RichTextEditor({ value, onChange, ariaLabel, placeholder
             <Droplet className="w-4 h-4" />
           </div>
         </div>
+        </>}
         <Popover open={isEmojiPickerOpen} onOpenChange={setIsEmojiPickerOpen}>
           <PopoverTrigger asChild>
             <Button
@@ -688,7 +703,17 @@ export default function RichTextEditor({ value, onChange, ariaLabel, placeholder
           </PopoverContent>
         </Popover>
 
-        {/* Generate Message button */}
+        {allowPromotions && <PromotionPicker
+          className="inline-flex items-center gap-1.5 px-2 text-xs font-semibold"
+          disabled={!editor}
+          onSelect={offer => insertPromotion(editor, offer)}
+        />}
+        {compact ? (
+          <Button type="button" variant="ghost" size="icon" className="h-8 w-8"
+            title={t("emailCompose.tools.3.0")} onClick={() => editLink(editor)}>
+            <LinkIcon />
+          </Button>
+        ) : <>
         <div data-divider="generate" className="w-px h-6 bg-gray-600 mx-1" />
         <Button
           type="button"
@@ -703,7 +728,7 @@ export default function RichTextEditor({ value, onChange, ariaLabel, placeholder
           <Sparkles className={`w-3 h-3 mr-1 ${isGenerating ? 'animate-pulse' : ''}`} />
           {isGenerating ? t('ecards.editor.generating') : t('ecards.editor.generate')}
         </Button>
-
+        </>}
         {/* Tags dropdown */}
         <div data-divider="variables" className="w-px h-6 bg-gray-600 mx-1" />
         <DropdownMenu>
@@ -779,6 +804,10 @@ export default function RichTextEditor({ value, onChange, ariaLabel, placeholder
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        {compact && <Button type="button" variant="ghost" size="icon" className="h-8 w-8"
+          title={t("promotionsPage.builder.moreTools")} aria-expanded={moreTools} onClick={() => setMoreTools(!moreTools)}>
+          <Ellipsis />
+        </Button>}
       </div>
       
       {/* Editor content with permanent top padding */}

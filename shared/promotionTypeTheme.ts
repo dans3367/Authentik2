@@ -18,8 +18,17 @@ const THEMES: Record<PromotionType, PromotionTypeTheme> = {
   event:      { border: '#a5b4fc', bgStart: '#eef2ff', bgEnd: '#e0e7ff', accent: '#4f46e5', titleColor: '#312e81', bodyColor: '#3730a3' },
 };
 
+export function promotionType(value: string | null | undefined): PromotionType {
+  return value && Object.hasOwn(THEMES, value) ? value as PromotionType : 'newsletter';
+}
+
+export function promotionStyle(type: PromotionType) {
+  const theme = THEMES[type];
+  return `max-width:600px;overflow-wrap:anywhere;margin:20px auto;padding:32px 24px;background:linear-gradient(135deg, ${theme.bgStart} 0%, ${theme.bgEnd} 100%);border:2px solid ${theme.border};border-radius:12px;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;color:${theme.bodyColor};`;
+}
+
 export function getPromotionTypeTheme(type: string | null | undefined): PromotionTypeTheme {
-  return THEMES[(type as PromotionType)] ?? THEMES.newsletter;
+  return THEMES[promotionType(type)];
 }
 
 /**
@@ -33,10 +42,17 @@ export function renderPromotionEmailWrapper(params: {
   description?: string | null;
   contentHtml: string;
   termsUrl?: string | null;
+  code?: string;
   footerNote?: string;
 }): string {
   const theme = getPromotionTypeTheme(params.type);
-  const { title, description, contentHtml, termsUrl, footerNote } = params;
+  const { contentHtml, termsUrl, footerNote } = params;
+  const escapeText = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const title = escapeText(params.title);
+  const description = params.description && escapeText(params.description);
+  const codeBlock = params.code
+    ? `<p style="margin:20px 0 0;"><strong style="display:inline-block;padding:8px 18px;border:1px dashed ${theme.accent};border-radius:8px;background:#fff;color:${theme.titleColor};font:700 16px monospace;letter-spacing:1px;">${escapeText(params.code)}</strong></p>`
+    : '';
   const termsBlock = termsUrl
     ? `<div style="margin-top:24px;padding-top:16px;border-top:1px solid ${theme.border};text-align:center;font-size:12px;line-height:1.5;color:${theme.bodyColor};">
         <a href="${termsUrl}" target="_blank" rel="noopener noreferrer" style="color:${theme.accent};text-decoration:underline;">Terms and Conditions</a>
@@ -50,11 +66,19 @@ export function renderPromotionEmailWrapper(params: {
     ? `<p style="margin:0 0 20px;color:${theme.bodyColor};font-size:1rem;line-height:1.5;">${description}</p>`
     : '';
 
-  return `<div style="max-width:600px;margin:20px auto;padding:32px 24px;background:linear-gradient(135deg, ${theme.bgStart} 0%, ${theme.bgEnd} 100%);border:2px solid ${theme.border};border-radius:12px;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;">
+  const type = promotionType(params.type);
+  return `<div data-promotion-type="${type}" style="${promotionStyle(type)}">
     <h2 style="font-size:1.5rem;font-weight:700;margin:0 0 16px;color:${theme.titleColor};">${title}</h2>
     ${descBlock}
     <div style="color:${theme.bodyColor};font-size:1rem;line-height:1.6;">${contentHtml}</div>
+    ${codeBlock}
     ${termsBlock}
     ${footerBlock}
   </div>`;
+}
+
+// A copy travels with the draft so edits to the library cannot change an approved message.
+export interface AttachedPromotion {
+  title: string;
+  html: string;
 }

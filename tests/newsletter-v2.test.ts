@@ -77,6 +77,20 @@ test("OpenRouter creates and revises a complete draft with the configured model 
   assert.equal(current.subject, sample.subject);
 });
 
+test("v2 can add a main button for a bare domain in a revision", async t => {
+  const current = { ...sample, letter: { ...sample.letter, action: null } };
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    const { messages } = JSON.parse(String(init.body));
+    assert.deepEqual(JSON.parse(messages[1].content).webLinks, ["https://google.com"]);
+    const letter = { ...sample.letter, action: { label: "Visit Google", href: "google.com" } };
+    return Response.json({ choices: [{ message: { content: JSON.stringify({ ...sample, letter }) } }] });
+  });
+  const prompt = "add button which links to google.com at the bottom";
+  const { letter } = await generateNewsletter({ prompt, current }, "model", "key");
+  assert.deepEqual(letter.action, { label: "Visit Google", href: "https://google.com" });
+  assert.ok((await renderNewsletterV2({ editor: "v2", ...letter })).includes('href="https://google.com"'));
+});
+
 test("invalid model output and invented destinations cannot replace a draft", async t => {
   let answer: unknown = sample;
   t.mock.method(globalThis, "fetch", async () =>
