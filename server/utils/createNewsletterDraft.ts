@@ -12,7 +12,7 @@ export interface CreateNewsletterDraftInput {
   title: string;
   subject: string;
   content?: string | null;
-  /** Either a JSON string (as posted by the Puck editor) or a plain object that will be stringified. */
+  /** Editor data: either a JSON string (as posted by the editor) or a plain object that will be stringified. */
   puckData?: unknown | null;
   scheduledAt?: Date | null;
   emailType?: 'newsletter' | 'advertise';

@@ -1,0 +1,130 @@
+.nv-studio {
+  --nv-accent: #6542bf;
+  --nv-border: color-mix(in srgb, var(--nl-line) 80%, #ab97da);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse at 18% 30%, #ac8cff1f, transparent 53%),
+    radial-gradient(ellipse at 90% 85%, #fdb98d21, transparent 51%),
+    color-mix(in srgb, var(--nl-surface) 65%, var(--nl-panel));
+}
+.dark .nv-studio { --nv-accent: #c6a9ff }
+.nv-studio button { cursor: pointer; transition: background .18s, border-color .18s, box-shadow .18s }
+.nv-studio button:disabled { cursor: default }
+.nv-start, .nv-reader { flex: 1; overflow: auto; padding: 32px 22px }
+.nv-start { display: flex }
+.nv-welcome { width: min(100%, 740px); margin: auto; text-align: center; padding-bottom: 4vh }
+.nv-plane { display: block; margin: 0 auto 1px; width: 194px }
+.nv-eyebrow { text-transform: uppercase; color: var(--nv-accent); font-weight: 800; font-size: 11px; letter-spacing: .15em }
+.nv-welcome h1 { font: 600 clamp(38px, 6vw, 64px)/1.12 'Inter Tight', system-ui, sans-serif; letter-spacing: -.05em; margin: 8px 0 12px }
+.nv-welcome em { font: italic 1.08em/1 Georgia, serif; color: var(--nv-accent) }
+.nv-welcome > p { color: var(--nl-muted); font-size: 15px; line-height: 1.65 }
+.nv-composer {
+  background: var(--nl-panel);
+  border: 1px solid var(--nv-border);
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  padding: 16px;
+  gap: 12px;
+  box-shadow: 0 12px 36px -12px #462e842b, 0 3px 6px #462e8409;
+}
+.nv-composer:focus-within { border-color: #9572e6; box-shadow: 0 0 0 3px #966df524, 0 12px 38px -12px #462e8433 }
+.nv-welcome .nv-composer { flex-wrap: wrap; margin: 30px 0 0 }
+.nv-composer textarea {
+  width: 100%;
+  background: transparent;
+  resize: none;
+  outline: none;
+  border: none;
+  box-shadow: none;
+  color: inherit;
+  font: 500 16px/1.6 Jakarta, sans-serif;
+  letter-spacing: -.015em;
+  height: 110px;
+  padding: 5px 8px;
+}
+.nv-composer textarea::placeholder { color: var(--nl-muted); opacity: .86 }
+.nv-shortcut, .nv-submit, .nv-caption, .nv-caption button, .nv-prompts, .nv-copy a { display: flex; align-items: center; gap: 8px }
+.nv-shortcut { font-size: 12px; color: var(--nl-muted); padding-left: 9px; gap: 5px }
+.nv-submit {
+  margin-left: auto;
+  background: #6741c0;
+  color: white;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 30px;
+  padding: 0 21px;
+  height: 46px;
+  justify-content: center;
+}
+.nv-submit:disabled { background: #8268bf }
+.nv-submit:hover:enabled { background: #5532ae; box-shadow: 0 4px 12px #7553c243 }
+.nv-welcome h2 { margin: 32px 0 14px; text-align: left; font-size: 14px; font-weight: 700 }
+.nv-starters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px }
+.nv-starters button, .nv-prompts button {
+  background: color-mix(in srgb,var(--nl-panel) 80%,transparent);
+  border: 1px solid var(--nl-line);
+  border-radius: 17px;
+  padding: 16px;
+  color: var(--nl-muted);
+  font-size: 12px;
+  text-align: left;
+}
+.nv-starters button:hover:enabled, .nv-prompts button:hover:enabled { background: var(--nl-panel); border-color: #ab93e1; box-shadow: 0 5px 16px #462e8412 }
+.nv-starters span { display: inline-grid; place-items: center; height: 36px; width: 36px; background: #eee5ff; color: #6a44b2; border-radius: 11px }
+.nv-starters button:nth-child(2) span { background: #ffead4; color: #ac551e }
+.nv-starters button:nth-child(3) span { background: #daf5ed; color: #17705c }
+.nv-starters button > svg { float: right; margin-top: 3px }
+.nv-starters strong { display: block; margin: 14px 0 3px; font-size: 14px; color: var(--nl-ink) }
+.nv-studio .nv-error { color: #b83535; font-size: 13px; margin: 12px 0; text-align: center }
+.dark .nv-studio .nv-error { color: #ffabab }
+
+.nv-caption, .nv-paper, .nv-dock { width: min(100%, 712px); margin: auto }
+.nv-caption { gap: 14px; margin-bottom: 14px; font-size: 13px; color: var(--nl-muted); min-height: 26px }
+.nv-caption button { margin-left: auto; color: var(--nv-accent); font-weight: 700 }
+.nv-caption button:hover { text-decoration: underline }
+.nv-paper { background: white; color: #202133; overflow-wrap: anywhere; border-radius: 20px; box-shadow: 0 8px 32px #3423440d, 0 0 0 1px #30204d14 }
+.nv-envelope { padding: 20px 7%; display: flex; gap: 18px; align-items: baseline; border-bottom: 1px solid #e6e5ef; font-size: 16px }
+.nv-envelope span { color: #6c687a; font-size: 13px }
+.nv-copy { padding: 6% 7%; font: 16px/1.6 Arial, sans-serif; letter-spacing: normal }
+.nv-copy small { font-size: 12px; font-weight: 700; color: #6846bf; letter-spacing: .1em; text-transform: uppercase }
+.nv-copy h1 { font: 700 clamp(27px,4vw,34px)/1.19 Arial,sans-serif; margin: 12px 0 18px; letter-spacing: -.03em }
+.nv-copy h2 { font: 700 21px/1.25 Arial,sans-serif; margin: 24px 0 8px }
+.nv-copy p { white-space: pre-line; color: #47495c }
+.nv-copy h1 + p { font-size: 17px }
+.nv-copy a { width: fit-content; margin-top: 22px; background: #6644ca; color: white; padding: 10px 20px; border-radius: 8px; font-size: 15px; font-weight: 700 }
+.nv-closing { margin-top: 24px; padding-top: 22px; border-top: 1px solid #e1e3ea; font-size: 15px }
+.nv-dock { padding: 14px 0 22px; width: min(712px, 100% - 32px) }
+.nv-dock .nv-composer { padding: 10px; border-radius: 20px }
+.nv-dock textarea { height: 54px; padding: 14px 10px }
+.nv-dock .nv-submit { flex: none; width: 44px; height: 44px; padding: 0 }
+.nv-prompts { margin-bottom: 10px; overflow: auto }
+.nv-prompts button { border-radius: 20px; white-space: nowrap; padding: 7px 12px; font-weight: 600 }
+
+@media (max-width: 620px) {
+  .nv-start, .nv-reader { padding: 20px 14px }
+  .nv-plane { width: 138px }
+  .nv-welcome > p { font-size: 14px; padding: 0 10px }
+  .nv-welcome .nv-composer { padding: 12px; margin-top: 20px }
+  .nv-welcome textarea { height: 126px }
+  .nv-shortcut { display: none }
+  .nv-welcome .nv-submit { width: 100% }
+  .nv-welcome h2 { margin: 22px 0 10px }
+  .nv-starters { grid-template-columns: 1fr; gap: 8px }
+  .nv-starters button { padding: 12px }
+  .nv-starters span { float: left; margin-right: 12px }
+  .nv-starters strong { margin: 0 }
+  .nv-dock { padding: 10px 0 }
+  .nv-dock textarea { padding: 3px 6px }
+  .nv-envelope { display: grid; gap: 3px }
+}
+@media (max-width: 440px) {
+  .nc-editor[data-editor="v2"] .nc-actions { gap: 6px }
+  .nc-editor[data-editor="v2"] .nc-status { max-width: calc(100% - 244px); white-space: normal; font-size: 11px; line-height: 1.15; height: auto; padding: 6px 9px }
+  .nc-editor[data-editor="v2"] .nc-status::before { flex: none }
+  .nc-editor[data-editor="v2"] .nc-btn { padding-inline: 10px }
+  .nv-prompts { gap: 6px }
+  .nv-prompts button { padding: 6px 8px; font-size: 11px }
+}

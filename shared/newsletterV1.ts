@@ -1,0 +1,130 @@
+import { z } from "zod";
+import { nanoid } from "nanoid";
+
+export const blockTypes = ["Heading", "Text", "Button", "Image", "Columns", "Product", "ProductGrid", "Divider", "Spacer"] as const;
+export type BlockType = typeof blockTypes[number];
+export function blockLabel(type: BlockType) {
+  return type === "ProductGrid" ? "Product Grid" : type;
+}
+
+const color = z.string().regex(/^#[0-9a-f]{6}$/i);
+const id = z.string().regex(/^b_[\w-]{1,48}$/);
+const url = z.string().max(2048).url().regex(/^https?:\/\//i).or(z.literal(""));
+const text = z.string().max(20000);
+const richText = z.object({
+  type: z.literal("doc"),
+  content: z.array(z.object({
+    type: z.literal("paragraph"),
+    content: z.array(z.object({
+      type: z.enum(["text", "hardBreak"]),
+      text: text.optional(),
+      marks: z.array(z.object({ type: z.enum(["bold", "italic", "underline", "strike"]) })).max(4).optional(),
+    })).optional(),
+  })),
+});
+
+// Only the properties below can reach email components. Never accept arbitrary
+// styles, HTML, nesting, bindings or json-render directives from an AI response.
+const product = z.object({
+  text: text.optional(), detail: text.optional(), price: z.string().max(120).optional(),
+  src: url.optional(), alt: z.string().max(500).optional(), href: url.optional(),
+});
+export type GridProduct = z.infer<typeof product>;
+export const editableProps = product.extend({
+  products: z.array(product).length(3).optional(),
+  align: z.enum(["left", "center", "right"]).optional(),
+  color: color.optional(), background: color.optional(), fill: color.optional(),
+  size: z.number().int().min(10).max(64).optional(),
+  padding: z.number().int().min(0).max(80).optional(),
+});
+const props = editableProps.extend({ rich: richText.optional() });
+const block = z.object({ type: z.enum(blockTypes), props }).refine(
+  b => (b.type === "ProductGrid") === !!b.props.products,
+  "A product grid must contain exactly three products",
+);
+export type Block = z.infer<typeof block>;
+export type Props = Block["props"];
+export const documentSchema = z.object({
+  editor: z.literal("v1"),
+  order: z.array(id).max(100),
+  elements: z.record(id, block),
+}).refine(doc => new Set(doc.order).size === doc.order.length &&
+  doc.order.length === Object.keys(doc.elements).length &&
+  doc.order.every(key => Object.hasOwn(doc.elements, key)), "Invalid block order");
+export type NewsletterV1 = z.infer<typeof documentSchema>;
+
+export const defaults: Record<BlockType, Props> = {
+  Heading: { text: "Your headline", size: 32, color: "#202133", padding: 12 },
+  Text: { text: "Write your story here.", size: 16, color: "#47495c", padding: 10 },
+  Button: { text: "Learn more", href: "", color: "#ffffff", fill: "#6644ca", padding: 16, size: 15, align: "center" },
+  Image: { src: "", alt: "", padding: 10 },
+  Columns: { text: "First column", detail: "Second column", padding: 14, size: 16 },
+  Product: { text: "Product name", detail: "Describe your product.", price: "$29", src: "", href: "", padding: 18, size: 20 },
+  ProductGrid: {
+    products: ["$29", "$39", "$49"].map((price, i) => ({ text: "Product " + (i + 1), detail: "Short description", price })),
+    padding: 16, size: 15, color: "#202133", align: "left",
+  },
+  Divider: { color: "#e1e3ea", padding: 16 },
+  Spacer: { padding: 24 },
+};
+
+export function insertBlock(doc: NewsletterV1, type: BlockType, values: Props = {}, index = doc.order.length): NewsletterV1 {
+  const key = "b_" + nanoid(12);
+  const order = [...doc.order];
+  order.splice(index, 0, key);
+  return { ...doc, order, elements: { ...doc.elements, [key]: { type, props: { ...defaults[type], ...values } } } };
+}
+
+export function updateBlock(doc: NewsletterV1, key: string, changes: Props): NewsletterV1 {
+  const current = doc.elements[key];
+  if (!current) return doc;
+  const next = { ...current.props, ...changes };
+  // AI can update a single card with a positional patch such as [{}, { price: "$25" }, {}].
+  if (changes.products && current.props.products) {
+    next.products = changes.products.map((item, i) => ({ ...current.props.products?.[i], ...item }));
+  }
+  if (changes.text !== undefined && changes.text !== current.props.text && !changes.rich) delete next.rich;
+  return { ...doc, elements: { ...doc.elements, [key]: { ...current, props: next } } };
+}
+
+export function removeBlock(doc: NewsletterV1, key: string): NewsletterV1 {
+  const elements = { ...doc.elements };
+  delete elements[key];
+  return { ...doc, order: doc.order.filter(k => k !== key), elements };
+}
+
+export function moveBlock(doc: NewsletterV1, key: string, index: number): NewsletterV1 {
+  if (!doc.elements[key] || index < 0 || index >= doc.order.length || doc.order[index] === key) return doc;
+  const order = doc.order.filter(k => k !== key);
+  order.splice(index, 0, key);
+  return { ...doc, order };
+}
+
+export function template(kind: "Blank" | "Letter" | "Showcase" = "Letter"): NewsletterV1 {
+  let doc: NewsletterV1 = { editor: "v1", order: [], elements: {} };
+  function add(type: BlockType, values: Props) { doc = insertBlock(doc, type, values); }
+  if (kind === "Blank") return doc;
+  const shop = kind === "Showcase";
+  add("Heading", { text: shop ? "JUST IN" : "THE MONTHLY EDIT", size: 12, align: "center", color: "#6845c6", padding: 16 });
+  add("Heading", { text: shop ? "Meet our new arrivals" : "A note from our team", size: 36, align: "center", padding: 8 });
+  add("Text", { text: shop ? "Explore our latest picks, chosen just for you." : "Thanks for being here. This month, we’re sharing what we’ve been working on and a look at what’s next.", align: "center" });
+  if (shop) add("Product", { background: "#f5f2ff" });
+  add("Button", { text: shop ? "Shop the collection" : "Read the story" });
+  add("Divider", {});
+  add("Text", { text: "Have a question? Reply to this email. We’d love to hear from you.", size: 14, color: "#696b7e", align: "center" });
+  return doc;
+}
+
+export function missingContent(doc: NewsletterV1) {
+  if (!doc.order.some(key => {
+    const { type, props } = doc.elements[key];
+    if (type === "ProductGrid") return props.products?.some(item => item.text?.trim());
+    return type === "Image" ? props.src : props.text?.trim() || props.detail?.trim();
+  })) return "Add content before sending.";
+  for (const key of doc.order) {
+    const { type, props } = doc.elements[key];
+    if (type === "ProductGrid" && props.products?.some(item => !item.text?.trim())) return "Give all three products a name.";
+    if (type === "Button" && (!props.href || !props.text?.trim())) return "Add a label and destination to each button.";
+    if (type === "Image" && !props.src) return "Choose an image for each image block.";
+  }
+}

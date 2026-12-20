@@ -141,7 +141,7 @@ function esc(str: string): string {
  * Add email-compatible inline styles to Tiptap-generated data tables.
  * Mirrors server-side styleTablesForEmail() in newsletterEmailWrapper.ts.
  *
- * Puck (classic editor) uses `<table role="presentation">` for layout;
+ * Email layouts (Editor v1, older Classic newsletters) use `<table role="presentation">`;
  * those must NOT receive borders/padding.  Only TipTap data tables
  * (which lack role="presentation") get styled.
  *
@@ -351,7 +351,7 @@ export function wrapInEmailPreview(
        media and long unbroken words from overflowing the email
        column on any viewport (the reported issue is the mobile
        preview, but this also protects the desktop frame). Layout
-       tables (role="presentation", emitted by the Puck editor) are
+       tables (role="presentation", from email layouts) are
        excluded so their column structure is preserved. */
     /* TipTap serializes data tables with an inline min-width (sum of column
        widths, e.g. "min-width: 347px") which beats max-width/width and forces

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'wouter';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -12,11 +12,14 @@ import {
     Sparkles,
     ArrowRight,
     ArrowLeft,
-    CheckCircle2,
     Loader2,
     LogOut,
     Check
 } from 'lucide-react';
+import logo from '@assets/logo.png';
+import '@/components/newsletter/newsletter.css';
+import '@/components/tasky-forms.css';
+import './onboarding.css';
 import { clearAllAuthState, setIntentionalLogout } from '@/lib/clearAuthState';
 import { writeCachedFlag, onboardingCacheKey } from '@/lib/protectedFlagCache';
 
@@ -122,6 +125,14 @@ export default function OnboardingPage() {
         return () => clearTimeout(timer);
     }, [step]);
 
+    // Move focus to the new step's heading, so keyboard and screen-reader users land on it.
+    const headingRef = useRef<HTMLHeadingElement>(null);
+    const firstRender = useRef(true);
+    useEffect(() => {
+        if (firstRender.current) { firstRender.current = false; return; }
+        headingRef.current?.focus();
+    }, [step, checkingStatus]);
+
     const validateStep1 = () => {
         const newErrors: Partial<Record<keyof OnboardingData, string>> = {};
         if (!formData.geographicalLocation) newErrors.geographicalLocation = 'Please select your region';
@@ -161,7 +172,7 @@ export default function OnboardingPage() {
                 const errorMessage = error?.message || 'Failed to complete onboarding';
                 if (errorMessage.toLowerCase().includes('onboarding already completed')) {
                     cacheOnboardingCompleted();
-                    toast({ title: 'Already Completed', description: 'Redirecting to dashboard...' });
+                    toast({ title: 'Already Completed', description: 'Taking you to plan selection...' });
                     redirectToPlanSelection(600);
                     return;
                 }
@@ -183,472 +194,227 @@ export default function OnboardingPage() {
         }
     };
 
-    // Shared shell
-    const Shell = ({ children }: { children: React.ReactNode }) => (
-        <>
-            <style>{fontImport}</style>
-            <style>{keyframes}</style>
-            <div style={{ minHeight: '100vh', background: '#09090B', fontFamily: "var(--ob-sans)", display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                {children}
-            </div>
-        </>
-    );
+    const handleLogout = async () => {
+        setIntentionalLogout(true);
+        await clearAllAuthState();
+        window.location.href = '/auth';
+    };
+
+    const region = REGIONS.find(r => r.value === formData.geographicalLocation);
+    const language = LANGUAGES.find(l => l.value === formData.language);
 
     if (checkingStatus) {
         return (
-            <Shell>
-                <div className="flex flex-col items-center gap-3">
-                    <Loader2 className="h-5 w-5 animate-spin" style={{ color: '#A78BFA' }} />
-                    <p className="text-sm" style={{ color: '#71717A' }}>Loading...</p>
+            <main className="newsletter-shell ob-shell">
+                <div className="ob-loading" role="status">
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    <p>Loading...</p>
                 </div>
-            </Shell>
+            </main>
         );
     }
 
     return (
-        <>
-            <style>{fontImport}</style>
-            <style>{keyframes}</style>
-            <div className="min-h-screen relative overflow-hidden" style={{ background: '#09090B', fontFamily: 'var(--ob-sans)' }}>
-                {/* Ambient orbs */}
-                <div className="fixed inset-0 pointer-events-none overflow-hidden">
-                    <div style={{
-                        position: 'absolute', top: '-20%', left: '50%', transform: 'translateX(-50%)',
-                        width: '800px', height: '600px',
-                        background: 'radial-gradient(ellipse, rgba(139,92,246,0.1) 0%, rgba(99,102,241,0.05) 40%, transparent 70%)',
-                        filter: 'blur(40px)',
-                    }} />
-                    <div style={{
-                        position: 'absolute', bottom: '-10%', right: '10%',
-                        width: '400px', height: '400px',
-                        background: 'radial-gradient(circle, rgba(59,130,246,0.06) 0%, transparent 70%)',
-                        filter: 'blur(60px)',
-                    }} />
+        <main className="newsletter-shell ob-shell tasky-vars">
+            <header className="ob-header nl-width">
+                <span className="nl-brand">
+                    <span aria-hidden style={{ maskImage: `url(${logo})`, WebkitMaskImage: `url(${logo})` }} />
+                    Authentik
+                </span>
+                <div className="ob-header-tools">
+                    <span className="ob-count" data-testid="text-onboarding-step">Step {step} of {STEPS.length}</span>
+                    <button type="button" className="nl-btn ob-logout" onClick={handleLogout} data-testid="button-logout">
+                        <LogOut className="h-4 w-4" />
+                        Log out
+                    </button>
                 </div>
+            </header>
 
-                {/* Noise overlay */}
-                <div className="fixed inset-0 pointer-events-none" style={{ opacity: 0.4, mixBlendMode: 'soft-light', backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E")` }} />
+            <div className="ob-body">
+                {/* Step indicator */}
+                <ol className="ob-steps" aria-label="Setup steps">
+                    {STEPS.map((s) => {
+                        const Icon = s.icon;
+                        const state = step > s.id ? 'done' : step === s.id ? 'current' : 'next';
+                        return (
+                            <li key={s.id} data-state={state} aria-current={state === 'current' ? 'step' : undefined}>
+                                <span className="ob-step-icon">
+                                    {state === 'done' ? <Check className="h-4 w-4" strokeWidth={3} /> : <Icon className="h-4 w-4" />}
+                                </span>
+                                {s.title}
+                            </li>
+                        );
+                    })}
+                </ol>
 
-                {/* Header */}
-                <header className="relative z-10 flex items-center justify-between px-6 sm:px-10 py-5">
-                    <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #8B5CF6, #6366F1)', boxShadow: '0 0 20px rgba(139,92,246,0.3)' }}>
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                            </svg>
-                        </div>
-                        <span className="text-sm font-semibold tracking-tight" style={{ color: '#FAFAFA' }}>Zendwise</span>
-                    </div>
-                    <div className="flex items-center gap-4">
-                        <span className="text-xs" style={{ color: '#3F3F46' }}>
-                            Step {step}/{STEPS.length}
-                        </span>
-                        <button
-                            onClick={async () => {
-                                setIntentionalLogout(true);
-                                await clearAllAuthState();
-                                window.location.href = '/auth';
-                            }}
-                            className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg transition-all duration-200"
-                            style={{ color: '#52525B', border: '1px solid transparent' }}
-                            onMouseEnter={(e) => { e.currentTarget.style.color = '#A1A1AA'; e.currentTarget.style.borderColor = '#27272A'; }}
-                            onMouseLeave={(e) => { e.currentTarget.style.color = '#52525B'; e.currentTarget.style.borderColor = 'transparent'; }}
-                        >
-                            <LogOut className="w-3 h-3" />
-                            Log out
-                        </button>
-                    </div>
-                </header>
+                <section className={`ob-panel tasky-form${animateIn ? ' is-in' : ''}`}>
+                    {/* Step 1 */}
+                    {step === 1 && (
+                        <div className="ob-step">
+                            <div className="ob-intro">
+                                <h1 ref={headingRef} tabIndex={-1}>Where are you <mark>based?</mark></h1>
+                                <p>Help us personalize your experience.</p>
+                            </div>
 
-                {/* Main */}
-                <main className="relative z-10 flex flex-col items-center justify-center px-4 pb-16" style={{ minHeight: 'calc(100vh - 72px)' }}>
+                            <div className="ob-field">
+                                <Label htmlFor="location">
+                                    <Globe className="h-3.5 w-3.5" />
+                                    Region
+                                </Label>
+                                <Select
+                                    value={formData.geographicalLocation}
+                                    onValueChange={(value) => {
+                                        setFormData({ ...formData, geographicalLocation: value });
+                                        setErrors({ ...errors, geographicalLocation: undefined });
+                                    }}
+                                >
+                                    <SelectTrigger id="location" aria-invalid={!!errors.geographicalLocation || undefined} data-testid="select-region">
+                                        <SelectValue placeholder="Select your region" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {REGIONS.map((r) => (
+                                            <SelectItem key={r.value} value={r.value}>
+                                                <span className="flex items-center gap-2">
+                                                    <span>{r.emoji}</span>
+                                                    <span>{r.label}</span>
+                                                </span>
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                {errors.geographicalLocation && <p className="ob-error" role="alert">{errors.geographicalLocation}</p>}
+                            </div>
 
-                    {/* Step indicator */}
-                    <div className="flex items-center gap-0 mb-10" style={{ animation: 'ob-fadeUp 0.6s cubic-bezier(0.16,1,0.3,1) both' }}>
-                        {STEPS.map((s, index) => {
-                            const Icon = s.icon;
-                            const isCompleted = step > s.id;
-                            const isCurrent = step === s.id;
-
-                            return (
-                                <div key={s.id} className="flex items-center">
-                                    <div className="flex flex-col items-center">
-                                        <div
-                                            className="w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-500"
-                                            style={{
-                                                background: isCompleted
-                                                    ? 'rgba(52,211,153,0.15)'
-                                                    : isCurrent
-                                                        ? '#18181B'
-                                                        : '#111113',
-                                                border: `1px solid ${isCompleted ? 'rgba(52,211,153,0.25)' : isCurrent ? '#27272A' : '#1E1E22'}`,
-                                                boxShadow: isCurrent ? '0 0 20px rgba(139,92,246,0.1)' : 'none',
-                                            }}
-                                        >
-                                            {isCompleted ? (
-                                                <Check className="w-4 h-4" style={{ color: '#34D399' }} strokeWidth={3} />
-                                            ) : (
-                                                <Icon className="w-4 h-4" style={{ color: isCurrent ? '#A78BFA' : '#3F3F46' }} />
-                                            )}
-                                        </div>
-                                        <span
-                                            className="mt-2 text-[11px] font-medium transition-colors duration-300"
-                                            style={{ color: isCompleted ? '#34D399' : isCurrent ? '#A1A1AA' : '#3F3F46' }}
-                                        >
-                                            {s.title}
-                                        </span>
-                                    </div>
-                                    {index < STEPS.length - 1 && (
-                                        <div
-                                            className="w-12 h-px mx-3 mt-[-18px] rounded-full transition-colors duration-500"
-                                            style={{ background: step > s.id ? 'rgba(52,211,153,0.3)' : '#1E1E22' }}
-                                        />
-                                    )}
-                                </div>
-                            );
-                        })}
-                    </div>
-
-                    {/* Content card */}
-                    <div
-                        className="w-full max-w-lg"
-                        style={{
-                            opacity: animateIn ? 1 : 0,
-                            transform: animateIn ? 'translateY(0)' : 'translateY(12px)',
-                            transition: 'all 0.4s cubic-bezier(0.16,1,0.3,1)',
-                        }}
-                    >
-                        <div
-                            className="rounded-2xl overflow-hidden"
-                            style={{
-                                background: '#111113',
-                                border: '1px solid #1E1E22',
-                                boxShadow: '0 20px 60px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.02)',
-                            }}
-                        >
-                            <div className="p-7 sm:p-9">
-                                {/* Step 1 */}
-                                {step === 1 && (
-                                    <div className="space-y-6">
-                                        <div className="mb-8">
-                                            <h1
-                                                className="text-2xl sm:text-3xl font-medium mb-2"
-                                                style={{ fontFamily: 'var(--ob-display)', color: '#FAFAFA', letterSpacing: '-0.03em' }}
-                                            >
-                                                Where are you{' '}
-                                                <span style={{
-                                                    background: 'linear-gradient(135deg, #C4B5FD, #818CF8)',
-                                                    WebkitBackgroundClip: 'text',
-                                                    WebkitTextFillColor: 'transparent',
-                                                }}>based?</span>
-                                            </h1>
-                                            <p className="text-sm" style={{ color: '#52525B' }}>
-                                                Help us personalize your experience.
-                                            </p>
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <Label htmlFor="location" className="text-xs font-medium flex items-center gap-1.5" style={{ color: '#71717A' }}>
-                                                <Globe className="w-3.5 h-3.5" style={{ color: '#A78BFA' }} />
-                                                Region
-                                            </Label>
-                                            <Select
-                                                value={formData.geographicalLocation}
-                                                onValueChange={(value) => {
-                                                    setFormData({ ...formData, geographicalLocation: value });
-                                                    setErrors({ ...errors, geographicalLocation: undefined });
-                                                }}
-                                            >
-                                                <SelectTrigger
-                                                    id="location"
-                                                    className="h-11 rounded-xl text-sm"
-                                                    style={{
-                                                        background: '#18181B',
-                                                        border: '1px solid #27272A',
-                                                        color: formData.geographicalLocation ? '#FAFAFA' : '#52525B',
-                                                    }}
-                                                >
-                                                    <SelectValue placeholder="Select your region" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {REGIONS.map((region) => (
-                                                        <SelectItem key={region.value} value={region.value}>
-                                                            <span className="flex items-center gap-2">
-                                                                <span>{region.emoji}</span>
-                                                                <span>{region.label}</span>
-                                                            </span>
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                            {errors.geographicalLocation && (
-                                                <p className="text-xs" style={{ color: '#F87171' }}>{errors.geographicalLocation}</p>
-                                            )}
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <Label htmlFor="language" className="text-xs font-medium flex items-center gap-1.5" style={{ color: '#71717A' }}>
-                                                <Languages className="w-3.5 h-3.5" style={{ color: '#A78BFA' }} />
-                                                Preferred Language
-                                            </Label>
-                                            <Select
-                                                value={formData.language}
-                                                onValueChange={(value) => {
-                                                    setFormData({ ...formData, language: value });
-                                                    setErrors({ ...errors, language: undefined });
-                                                }}
-                                            >
-                                                <SelectTrigger
-                                                    id="language"
-                                                    className="h-11 rounded-xl text-sm"
-                                                    style={{
-                                                        background: '#18181B',
-                                                        border: '1px solid #27272A',
-                                                        color: formData.language ? '#FAFAFA' : '#52525B',
-                                                    }}
-                                                >
-                                                    <SelectValue placeholder="Select language" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {LANGUAGES.map((lang) => (
-                                                        <SelectItem key={lang.value} value={lang.value}>
-                                                            {lang.label}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                            {errors.language && (
-                                                <p className="text-xs" style={{ color: '#F87171' }}>{errors.language}</p>
-                                            )}
-                                            <p className="text-xs" style={{ color: '#3F3F46' }}>
-                                                Used for all outgoing emails and notifications.
-                                            </p>
-                                        </div>
-                                    </div>
-                                )}
-
-                                {/* Step 2 */}
-                                {step === 2 && (
-                                    <div className="space-y-6">
-                                        <div className="mb-8">
-                                            <h1
-                                                className="text-2xl sm:text-3xl font-medium mb-2"
-                                                style={{ fontFamily: 'var(--ob-display)', color: '#FAFAFA', letterSpacing: '-0.03em' }}
-                                            >
-                                                Tell us about your{' '}
-                                                <span style={{
-                                                    background: 'linear-gradient(135deg, #C4B5FD, #818CF8)',
-                                                    WebkitBackgroundClip: 'text',
-                                                    WebkitTextFillColor: 'transparent',
-                                                }}>business</span>
-                                            </h1>
-                                            <p className="text-sm" style={{ color: '#52525B' }}>
-                                                Helps us tailor communications and AI features for you.
-                                            </p>
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <Label htmlFor="description" className="text-xs font-medium flex items-center gap-1.5" style={{ color: '#71717A' }}>
-                                                <Building2 className="w-3.5 h-3.5" style={{ color: '#A78BFA' }} />
-                                                Business Description
-                                            </Label>
-                                            <Textarea
-                                                id="description"
-                                                placeholder="Describe your industry, services, products, or what you do..."
-                                                value={formData.businessDescription}
-                                                onChange={(e) => {
-                                                    setFormData({ ...formData, businessDescription: e.target.value });
-                                                    setErrors({ ...errors, businessDescription: undefined });
-                                                }}
-                                                rows={5}
-                                                className="resize-none rounded-xl text-sm"
-                                                style={{
-                                                    background: '#18181B',
-                                                    border: '1px solid #27272A',
-                                                    color: '#FAFAFA',
-                                                }}
-                                            />
-                                            {errors.businessDescription && (
-                                                <p className="text-xs" style={{ color: '#F87171' }}>{errors.businessDescription}</p>
-                                            )}
-                                            <p className="text-xs" style={{ color: '#3F3F46' }}>
-                                                This helps our AI provide better context-aware assistance.
-                                            </p>
-                                        </div>
-
-                                        {formData.language && (
-                                            <div
-                                                className="rounded-xl p-3.5 flex items-start gap-3"
-                                                style={{ background: 'rgba(139,92,246,0.06)', border: '1px solid rgba(139,92,246,0.12)' }}
-                                            >
-                                                <Languages className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: '#A78BFA' }} />
-                                                <p className="text-xs" style={{ color: '#71717A' }}>
-                                                    Your platform will be in{' '}
-                                                    <span style={{ color: '#A1A1AA', fontWeight: 600 }}>
-                                                        {LANGUAGES.find(l => l.value === formData.language)?.label}
-                                                    </span>
-                                                </p>
-                                            </div>
-                                        )}
-                                    </div>
-                                )}
-
-                                {/* Step 3 */}
-                                {step === 3 && (
-                                    <div className="space-y-6">
-                                        <div className="text-center mb-8">
-                                            <div
-                                                className="inline-flex items-center justify-center w-14 h-14 rounded-2xl mb-5"
-                                                style={{
-                                                    background: 'rgba(52,211,153,0.1)',
-                                                    border: '1px solid rgba(52,211,153,0.2)',
-                                                    boxShadow: '0 0 30px rgba(52,211,153,0.08)',
-                                                }}
-                                            >
-                                                <Sparkles className="w-6 h-6" style={{ color: '#34D399' }} />
-                                            </div>
-                                            <h1
-                                                className="text-2xl sm:text-3xl font-medium mb-2"
-                                                style={{ fontFamily: 'var(--ob-display)', color: '#FAFAFA', letterSpacing: '-0.03em' }}
-                                            >
-                                                You're all set
-                                            </h1>
-                                            <p className="text-sm" style={{ color: '#52525B' }}>
-                                                Review your details and complete setup.
-                                            </p>
-                                        </div>
-
-                                        <div className="space-y-3">
-                                            <ReviewItem
-                                                icon={<Globe className="w-3.5 h-3.5" />}
-                                                label="Location"
-                                                value={
-                                                    <>
-                                                        {REGIONS.find(r => r.value === formData.geographicalLocation)?.emoji}{' '}
-                                                        {REGIONS.find(r => r.value === formData.geographicalLocation)?.label}
-                                                    </>
-                                                }
-                                            />
-                                            <ReviewItem
-                                                icon={<Languages className="w-3.5 h-3.5" />}
-                                                label="Language"
-                                                value={LANGUAGES.find(l => l.value === formData.language)?.label || ''}
-                                            />
-                                            <ReviewItem
-                                                icon={<Building2 className="w-3.5 h-3.5" />}
-                                                label="Business"
-                                                value={formData.businessDescription}
-                                                multiline
-                                            />
-                                        </div>
-                                    </div>
-                                )}
-
-                                {/* Actions */}
-                                <div className="flex justify-between items-center mt-8 pt-6" style={{ borderTop: '1px solid #1E1E22' }}>
-                                    {step > 1 ? (
-                                        <button
-                                            onClick={handleBack}
-                                            disabled={loading}
-                                            className="flex items-center gap-1.5 text-sm font-medium px-3 py-2 rounded-xl transition-all duration-200"
-                                            style={{ color: '#71717A' }}
-                                            onMouseEnter={(e) => { e.currentTarget.style.color = '#A1A1AA'; e.currentTarget.style.background = '#18181B'; }}
-                                            onMouseLeave={(e) => { e.currentTarget.style.color = '#71717A'; e.currentTarget.style.background = 'transparent'; }}
-                                        >
-                                            <ArrowLeft className="w-3.5 h-3.5" />
-                                            Back
-                                        </button>
-                                    ) : (
-                                        <div />
-                                    )}
-
-                                    {step < 3 ? (
-                                        <button
-                                            onClick={handleNext}
-                                            disabled={loading}
-                                            className="relative flex items-center gap-2 text-sm font-semibold px-5 py-2.5 rounded-xl transition-all duration-300 overflow-hidden"
-                                            style={{
-                                                background: 'linear-gradient(135deg, #7C3AED, #6366F1)',
-                                                color: '#FAFAFA',
-                                                boxShadow: '0 0 24px rgba(124,58,237,0.25), inset 0 1px 0 rgba(255,255,255,0.1)',
-                                            }}
-                                            onMouseEnter={(e) => { e.currentTarget.style.boxShadow = '0 0 32px rgba(124,58,237,0.4), inset 0 1px 0 rgba(255,255,255,0.1)'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-                                            onMouseLeave={(e) => { e.currentTarget.style.boxShadow = '0 0 24px rgba(124,58,237,0.25), inset 0 1px 0 rgba(255,255,255,0.1)'; e.currentTarget.style.transform = 'translateY(0)'; }}
-                                        >
-                                            Continue
-                                            <ArrowRight className="w-3.5 h-3.5" />
-                                        </button>
-                                    ) : (
-                                        <button
-                                            onClick={handleSubmit}
-                                            disabled={loading}
-                                            className="relative flex items-center gap-2 text-sm font-semibold px-5 py-2.5 rounded-xl transition-all duration-300 overflow-hidden"
-                                            style={{
-                                                background: 'linear-gradient(135deg, #059669, #10B981)',
-                                                color: '#FAFAFA',
-                                                boxShadow: '0 0 24px rgba(16,185,129,0.2), inset 0 1px 0 rgba(255,255,255,0.1)',
-                                            }}
-                                            onMouseEnter={(e) => { e.currentTarget.style.boxShadow = '0 0 32px rgba(16,185,129,0.35), inset 0 1px 0 rgba(255,255,255,0.1)'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-                                            onMouseLeave={(e) => { e.currentTarget.style.boxShadow = '0 0 24px rgba(16,185,129,0.2), inset 0 1px 0 rgba(255,255,255,0.1)'; e.currentTarget.style.transform = 'translateY(0)'; }}
-                                        >
-                                            {loading ? (
-                                                <>
-                                                    <Loader2 className="w-4 h-4 animate-spin" />
-                                                    Completing...
-                                                </>
-                                            ) : (
-                                                <>
-                                                    Complete Setup
-                                                    <Sparkles className="w-3.5 h-3.5" />
-                                                </>
-                                            )}
-                                        </button>
-                                    )}
-                                </div>
+                            <div className="ob-field">
+                                <Label htmlFor="language">
+                                    <Languages className="h-3.5 w-3.5" />
+                                    Preferred Language
+                                </Label>
+                                <Select
+                                    value={formData.language}
+                                    onValueChange={(value) => {
+                                        setFormData({ ...formData, language: value });
+                                        setErrors({ ...errors, language: undefined });
+                                    }}
+                                >
+                                    <SelectTrigger id="language" aria-invalid={!!errors.language || undefined} data-testid="select-language">
+                                        <SelectValue placeholder="Select language" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {LANGUAGES.map((lang) => (
+                                            <SelectItem key={lang.value} value={lang.value}>
+                                                {lang.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                {errors.language && <p className="ob-error" role="alert">{errors.language}</p>}
+                                <p className="ob-hint">Used for all outgoing emails and notifications.</p>
                             </div>
                         </div>
+                    )}
 
-                        <p className="text-center text-xs mt-6" style={{ color: '#27272A' }}>
-                            This information helps personalize your experience and AI features.
-                        </p>
+                    {/* Step 2 */}
+                    {step === 2 && (
+                        <div className="ob-step">
+                            <div className="ob-intro">
+                                <h1 ref={headingRef} tabIndex={-1}>Tell us about your <mark>business</mark></h1>
+                                <p>Helps us tailor communications and AI features for you.</p>
+                            </div>
+
+                            <div className="ob-field">
+                                <Label htmlFor="description">
+                                    <Building2 className="h-3.5 w-3.5" />
+                                    Business Description
+                                </Label>
+                                <Textarea
+                                    id="description"
+                                    placeholder="Describe your industry, services, products, or what you do..."
+                                    value={formData.businessDescription}
+                                    onChange={(e) => {
+                                        setFormData({ ...formData, businessDescription: e.target.value });
+                                        setErrors({ ...errors, businessDescription: undefined });
+                                    }}
+                                    rows={5}
+                                    className="resize-none"
+                                    aria-invalid={!!errors.businessDescription || undefined}
+                                    data-testid="input-business-description"
+                                />
+                                {errors.businessDescription && <p className="ob-error" role="alert">{errors.businessDescription}</p>}
+                                <p className="ob-hint">This helps our AI provide better context-aware assistance.</p>
+                            </div>
+
+                            {language && (
+                                <div className="ob-note">
+                                    <Languages className="h-4 w-4" />
+                                    <p>Your platform will be in <strong>{language.label}</strong></p>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {/* Step 3 */}
+                    {step === 3 && (
+                        <div className="ob-step">
+                            <div className="ob-intro ob-intro-done">
+                                <span className="ob-done-icon"><Sparkles className="h-6 w-6" /></span>
+                                <h1 ref={headingRef} tabIndex={-1}>You're all <mark>set</mark></h1>
+                                <p>Review your details and complete setup.</p>
+                            </div>
+
+                            <dl className="ob-review">
+                                <ReviewItem tone="blue" icon={<Globe className="h-3.5 w-3.5" />} label="Location" value={<>{region?.emoji} {region?.label}</>} />
+                                <ReviewItem tone="lilac" icon={<Languages className="h-3.5 w-3.5" />} label="Language" value={language?.label || ''} />
+                                <ReviewItem tone="peach" icon={<Building2 className="h-3.5 w-3.5" />} label="Business" value={formData.businessDescription} />
+                            </dl>
+                        </div>
+                    )}
+
+                    {/* Actions */}
+                    <div className="ob-actions">
+                        {step > 1 ? (
+                            <button type="button" className="nl-btn" onClick={handleBack} disabled={loading} data-testid="button-back">
+                                <ArrowLeft className="h-4 w-4" />
+                                Back
+                            </button>
+                        ) : (
+                            <span />
+                        )}
+
+                        {step < 3 ? (
+                            <button type="button" className="nl-btn nl-primary" onClick={handleNext} disabled={loading} data-testid="button-continue">
+                                Continue
+                                <ArrowRight className="h-4 w-4" />
+                            </button>
+                        ) : (
+                            <button type="button" className="nl-btn nl-primary ob-complete" onClick={handleSubmit} disabled={loading} data-testid="button-complete-setup">
+                                {loading ? (
+                                    <>
+                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                        Completing...
+                                    </>
+                                ) : (
+                                    <>
+                                        Complete Setup
+                                        <Sparkles className="h-4 w-4" />
+                                    </>
+                                )}
+                            </button>
+                        )}
                     </div>
-                </main>
+                </section>
+
+                <p className="ob-footnote">This information helps personalize your experience and AI features.</p>
             </div>
-        </>
+        </main>
     );
 }
 
-function ReviewItem({ icon, label, value, multiline }: { icon: React.ReactNode; label: string; value: React.ReactNode; multiline?: boolean }) {
+function ReviewItem({ icon, label, value, tone }: { icon: React.ReactNode; label: string; value: React.ReactNode; tone: 'blue' | 'lilac' | 'peach' }) {
     return (
-        <div
-            className="rounded-xl p-4"
-            style={{ background: '#18181B', border: '1px solid #1E1E22' }}
-        >
-            <div className="flex items-center gap-2 mb-1.5">
-                <span style={{ color: '#A78BFA' }}>{icon}</span>
-                <span className="text-[11px] font-medium uppercase tracking-wider" style={{ color: '#52525B' }}>{label}</span>
-            </div>
-            <p
-                className={`text-sm font-medium leading-relaxed ${multiline ? '' : ''}`}
-                style={{ color: '#FAFAFA', paddingLeft: '1.375rem' }}
-            >
-                {value}
-            </p>
+        <div className="ob-review-item" data-tone={tone}>
+            <dt>{icon}{label}</dt>
+            <dd>{value}</dd>
         </div>
     );
 }
-
-const fontImport = `
-  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Instrument+Serif:ital@0;1&display=swap');
-  :root {
-    --ob-sans: 'DM Sans', -apple-system, sans-serif;
-    --ob-display: 'Instrument Serif', Georgia, serif;
-  }
-`;
-
-const keyframes = `
-  @keyframes ob-fadeUp {
-    from { opacity: 0; transform: translateY(20px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-`;

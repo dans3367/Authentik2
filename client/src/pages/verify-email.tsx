@@ -1,21 +1,18 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, type FormEvent } from "react";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { CheckCircle, XCircle, Mail, Loader2 } from "lucide-react";
+import { CheckCircle2, XCircle, Mail, Loader2, ArrowLeft, ArrowRight, MailCheck } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
-import { useAppDispatch } from "@/store";
-// Note: Auth status checking will be handled by better-auth
-// Note: Removed old JWT authentication imports - Better Auth handles authentication
+import { StandaloneShell, StatePanel } from "@/components/TaskyStandalone";
+
+const REDIRECT_SECONDS = 5;
 
 export default function VerifyEmailPage() {
-  const [location, setLocation] = useLocation();
+  const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { user, isAuthenticated } = useReduxAuth();
-  const dispatch = useAppDispatch();
   // Verification is a two-step UX now to avoid email-scanner / link-preview
   // services consuming the single-use token before the real user clicks:
   //   1. On mount we do a GET /api/auth/verify-email which only validates
@@ -27,24 +24,9 @@ export default function VerifyEmailPage() {
   const [isVerified, setIsVerified] = useState(false);
   const [error, setError] = useState("");
   const [isResending, setIsResending] = useState(false);
-  const [redirectCountdown, setRedirectCountdown] = useState(5); // 5 second countdown
+  const [resendEmail, setResendEmail] = useState(user?.email ?? "");
+  const [redirectCountdown, setRedirectCountdown] = useState(REDIRECT_SECONDS);
   const [token, setToken] = useState<string | null>(null);
-
-  // Force light theme on email verification page regardless of user preference
-  useEffect(() => {
-    const root = document.documentElement;
-    root.classList.remove('dark');
-    root.classList.add('light');
-    
-    // Cleanup: restore previous theme when leaving
-    const originalTheme = localStorage.getItem('theme');
-    return () => {
-      if (originalTheme === 'dark') {
-        root.classList.remove('light');
-        root.classList.add('dark');
-      }
-    };
-  }, []);
 
   // Step 1: on mount, GET the token — server validates signature only
   // and never consumes / never sets a session cookie.
@@ -107,22 +89,20 @@ export default function VerifyEmailPage() {
   // If user is already verified and authenticated, redirect to dashboard
   useEffect(() => {
     if (isAuthenticated && user?.emailVerified) {
-      console.log("🔍 [VerifyEmail] User already verified and authenticated, redirecting to dashboard");
       setLocation("/dashboard");
     }
   }, [isAuthenticated, user?.emailVerified, setLocation]);
 
-  // Function to handle redirect to login with cache refresh
+  // Pre-fill the resend address once the signed-in user is known.
+  useEffect(() => {
+    if (user?.email) setResendEmail((current) => current || user.email);
+  }, [user?.email]);
+
+  // Redirect to login with a clean auth cache.
   const handleRedirectToLogin = useCallback(async () => {
-    console.log("🔄 [VerifyEmail] Clearing auth cache before redirect to login");
-    
-    // Clear auth queries to ensure fresh login
     await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
     await queryClient.invalidateQueries({ queryKey: ["better-auth"] });
     queryClient.clear();
-    
-    // Force navigation to login page
-    console.log("🔍 [VerifyEmail] Redirecting to login page");
     window.location.href = "/auth"; // Force full page reload with clean state
   }, [queryClient]);
 
@@ -134,17 +114,17 @@ export default function VerifyEmailPage() {
       }, 1000);
       return () => clearTimeout(timer);
     } else if (isVerified && redirectCountdown === 0) {
-      console.log("🔍 [VerifyEmail] Auto-redirecting to login");
       handleRedirectToLogin();
     }
   }, [isVerified, redirectCountdown, handleRedirectToLogin]);
 
-  const handleResendVerification = async () => {
-    const email = prompt("Please enter your email address to resend verification:");
-    if (!email) return;
+  const handleResendVerification = async (event: FormEvent) => {
+    event.preventDefault();
+    const email = resendEmail.trim();
+    if (!email || isResending) return;
 
     setIsResending(true);
-    
+
     try {
       const response = await fetch("/api/auth/resend-verification", {
         method: "POST",
@@ -154,7 +134,7 @@ export default function VerifyEmailPage() {
         body: JSON.stringify({ email }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (response.ok) {
         toast({
@@ -179,121 +159,89 @@ export default function VerifyEmailPage() {
     }
   };
 
+  const backToLogin = (
+    <button type="button" className="nl-btn ts-ghost" onClick={() => setLocation("/auth")} data-testid="button-back-to-login">
+      <ArrowLeft className="h-4 w-4" />
+      Back to Login
+    </button>
+  );
+
+  let panel;
   if (tokenStatus === 'checking') {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
-        <Card className="w-full max-w-md">
-          <CardContent className="flex flex-col items-center justify-center py-8">
-            <Loader2 className="h-8 w-8 animate-spin text-blue-600 mb-4" />
-            <h2 className="text-xl font-semibold mb-2">Checking Verification Link</h2>
-            <p className="text-gray-600 dark:text-gray-400 text-center">
-              Please wait...
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+    panel = (
+      <StatePanel tone="lilac" icon={<Loader2 className="animate-spin" />} title="Checking verification link" text="Please wait..." testId="state-checking" />
     );
-  }
-
-  // Token is valid but not yet consumed — show explicit verify button so
-  // the single-use token is only burned by a real user click.
-  if (tokenStatus === 'valid' && !isVerified) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
-        <Card className="w-full max-w-md">
-          <CardHeader className="text-center">
-            <div className="flex justify-center mb-4">
-              <Mail className="h-16 w-16 text-blue-600" />
-            </div>
-            <CardTitle className="text-2xl">Verify your email</CardTitle>
-            <CardDescription>
-              Click the button below to confirm your email address.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="text-center space-y-3">
-            <Button onClick={handleConfirmVerification} disabled={isVerifying} className="w-full">
-              {isVerifying ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Verifying...
-                </>
-              ) : (
-                <>Verify my email</>
-              )}
-            </Button>
-            <Button onClick={() => setLocation("/auth")} variant="ghost" className="w-full">
-              Back to Login
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <div className="flex justify-center mb-4">
-            {isVerified ? (
-              <CheckCircle className="h-16 w-16 text-green-600" />
-            ) : (
-              <XCircle className="h-16 w-16 text-red-600" />
-            )}
-          </div>
-          <CardTitle className="text-2xl">
-            {isVerified ? "Email Verified!" : "Verification Failed"}
-          </CardTitle>
-          <CardDescription>
-            {isVerified
-              ? "Your account has been successfully verified."
-              : error || "There was an issue verifying your email."}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="text-center space-y-4">
-          {isVerified ? (
+  } else if (tokenStatus === 'valid' && !isVerified) {
+    // Token is valid but not yet consumed — show explicit verify button so
+    // the single-use token is only burned by a real user click.
+    panel = (
+      <StatePanel tone="blue" icon={<Mail />} title="Verify your email" text="Click the button below to confirm your email address." testId="state-verify">
+        <button type="button" className="nl-btn nl-primary" onClick={handleConfirmVerification} disabled={isVerifying} data-testid="button-verify-email">
+          {isVerifying ? (
             <>
-              <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                Redirecting to login in {redirectCountdown} second{redirectCountdown !== 1 ? 's' : ''}...
-              </p>
-              <Button
-                onClick={handleRedirectToLogin}
-                className="w-full"
-              >
-                Proceed to Login
-              </Button>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Verifying...
             </>
           ) : (
-            <div className="space-y-3">
-              <Button
-                onClick={handleResendVerification}
-                disabled={isResending}
-                className="w-full"
-                variant="outline"
-              >
-                {isResending ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Sending...
-                  </>
-                ) : (
-                  <>
-                    <Mail className="mr-2 h-4 w-4" />
-                    Resend Verification Email
-                  </>
-                )}
-              </Button>
-              <Button
-                onClick={() => setLocation("/auth")}
-                variant="ghost"
-                className="w-full"
-              >
-                Back to Login
-              </Button>
-            </div>
+            <>
+              <MailCheck className="h-4 w-4" />
+              Verify my email
+            </>
           )}
-        </CardContent>
-      </Card>
-    </div>
-  );
+        </button>
+        {backToLogin}
+      </StatePanel>
+    );
+  } else if (isVerified) {
+    panel = (
+      <StatePanel tone="green" icon={<CheckCircle2 />} title="Email verified!" text="Your account has been successfully verified." testId="state-verified">
+        <div className="ts-note" role="status" aria-live="polite">
+          Redirecting to login in {redirectCountdown} second{redirectCountdown !== 1 ? 's' : ''}...
+        </div>
+        <div className="ts-progress" aria-hidden>
+          <span style={{ width: `${(redirectCountdown / REDIRECT_SECONDS) * 100}%` }} />
+        </div>
+        <button type="button" className="nl-btn nl-primary" onClick={handleRedirectToLogin} data-testid="button-proceed-to-login">
+          Proceed to Login
+          <ArrowRight className="h-4 w-4" />
+        </button>
+      </StatePanel>
+    );
+  } else {
+    panel = (
+      <StatePanel tone="pink" icon={<XCircle />} title="Verification failed" text={error || "There was an issue verifying your email."} testId="state-failed">
+        <form onSubmit={handleResendVerification} className="ts-resend">
+          <div className="ts-field">
+            <label htmlFor="resend-email">Send a new link to</label>
+            <input
+              id="resend-email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              required
+              value={resendEmail}
+              onChange={(e) => setResendEmail(e.target.value)}
+              data-testid="input-resend-email"
+            />
+          </div>
+          <button type="submit" className="nl-btn nl-primary" disabled={isResending || !resendEmail.trim()} data-testid="button-resend-verification">
+            {isResending ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Sending...
+              </>
+            ) : (
+              <>
+                <Mail className="h-4 w-4" />
+                Resend Verification Email
+              </>
+            )}
+          </button>
+        </form>
+        {backToLogin}
+      </StatePanel>
+    );
+  }
+
+  return <StandaloneShell>{panel}</StandaloneShell>;
 }

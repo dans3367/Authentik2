@@ -1,0 +1,249 @@
+/* A shop's public site: the newsletter archive and issues (/n/...) and promotion
+   terms (/p/.../terms), all on PublicNewsletterShell.tsx.
+   main.newsletter-shell supplies the Tasky palette (newsletter.css); the shop's colour
+   arrives as --brand and is only ever used as a tint or an accent, so any brand
+   colour stays readable in both themes. */
+
+main.newsletter-shell.pn-shell {
+  --brand-soft: color-mix(in srgb, var(--brand) 13%, var(--nl-panel));
+  --brand-ink: color-mix(in srgb, var(--brand) 78%, var(--nl-ink));
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(64rem 30rem at 50% -10rem, color-mix(in srgb, var(--brand) 16%, transparent), transparent 70%),
+    var(--nl-surface);
+}
+.pn-width { width: min(100% - 32px, 1080px); margin-inline: auto }
+.pn-main { flex: 1; display: flex; flex-direction: column; gap: 22px; padding-bottom: 48px }
+
+/* ── Top bar ─────────────────────────────────────── */
+.pn-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 0 }
+.pn-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  color: var(--nl-ink);
+  font: 800 18px/1.2 var(--brand-font), Jakarta, system-ui, sans-serif;
+  letter-spacing: -.02em;
+  text-decoration: none;
+}
+.pn-brand > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.pn-logo { width: auto; max-width: 180px; object-fit: contain }
+.pn-initial {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 18px;
+  box-shadow: inset 0 0 0 1px #0000000f;
+}
+.pn-top-actions { display: flex; align-items: center; gap: 8px; flex: none }
+.newsletter-shell .pn-top-actions .nl-btn { min-height: 42px; padding-inline: 15px; font-size: 13px; text-decoration: none; color: var(--nl-ink) }
+.newsletter-shell .pn-top-actions .pn-theme { width: 42px; padding: 0; justify-content: center; border-radius: 50% }
+.newsletter-shell .pn-top-actions .nl-btn:hover { background: var(--nl-surface) }
+.pn-back b { font-weight: inherit }
+
+/* ── Archive hero ────────────────────────────────── */
+.pn-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 12px;
+  border-radius: 30px;
+  background: var(--brand-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 18%, transparent);
+}
+.pn-banner { display: block; width: 100%; max-height: 240px; object-fit: cover; border-radius: 22px }
+.pn-banner-wide { height: clamp(110px, 16vw, 180px); max-height: none; border-radius: 26px }
+.pn-hero-text { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 30px 26px 34px; text-align: center }
+.pn-hero[data-align="left"] .pn-hero-text { align-items: flex-start; text-align: left }
+.pn-hero[data-align="right"] .pn-hero-text { align-items: flex-end; text-align: right }
+.pn-kicker, .pn-count, .pn-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 99px;
+  background: var(--nl-panel);
+  color: var(--brand-ink);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.pn-hero h1 {
+  margin: 4px 0 0;
+  font: 800 clamp(32px, 5vw, 50px)/1.05 var(--brand-font), Jakarta, system-ui, sans-serif;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.pn-hero p { max-width: 560px; margin: 0; color: var(--nl-muted); font-size: 16px; line-height: 1.55; text-wrap: pretty }
+.pn-count { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 28%, transparent) }
+
+/* ── Issue grid ──────────────────────────────────── */
+.pn-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; transition: opacity .2s }
+.pn-grid[aria-busy="true"] { opacity: .55 }
+.pn-issue {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 20px;
+  border-radius: 24px;
+  background: var(--nl-panel);
+  color: var(--nl-ink);
+  text-decoration: none;
+  box-shadow: 0 0 0 1px var(--nl-line);
+  transition: transform .18s, box-shadow .18s;
+}
+.pn-issue:hover { transform: translateY(-2px); box-shadow: 0 22px 40px -28px #2c254066, 0 0 0 1px color-mix(in srgb, var(--brand) 40%, var(--nl-line)) }
+.pn-issue:focus-visible { outline: 3px solid var(--brand-ink); outline-offset: 3px }
+.pn-date {
+  --tile: var(--blue);
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 54px;
+  height: 58px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: var(--tile);
+  line-height: 1;
+}
+.pn-date[data-tone="green"] { --tile: var(--green) }
+.pn-date[data-tone="peach"] { --tile: var(--peach) }
+.pn-date[data-tone="lilac"] { --tile: var(--lilac) }
+.pn-date[data-tone="yellow"] { --tile: var(--yellow) }
+.pn-date[data-tone="pink"] { --tile: var(--pink) }
+.pn-date small { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; opacity: .7 }
+.pn-date b { margin-top: 3px; font-size: 22px; font-weight: 800 }
+.pn-issue time { color: var(--nl-muted); font-size: 12px; font-weight: 600 }
+.pn-issue h2 {
+  display: -webkit-box;
+  margin: 6px 0 0;
+  overflow: hidden;
+  font: 800 19px/1.25 var(--brand-font), Jakarta, system-ui, sans-serif;
+  letter-spacing: -.025em;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.pn-issue p {
+  display: -webkit-box;
+  margin: 7px 0 0;
+  overflow: hidden;
+  color: var(--nl-muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.pn-read { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 18px; color: var(--brand-ink); font-size: 13px; font-weight: 700 }
+.pn-read svg { transition: translate .18s }
+.pn-issue:hover .pn-read svg { translate: 3px 0 }
+
+.pn-pages { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 6px }
+.pn-pages > span { color: var(--nl-muted); font-size: 13px; font-weight: 600 }
+.newsletter-shell .pn-pages .nl-btn { min-height: 42px; font-size: 13px; color: var(--nl-ink) }
+.newsletter-shell .pn-pages .nl-btn:disabled { opacity: .4; cursor: not-allowed }
+
+.pn-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 56px 24px; border-radius: 26px; background: var(--nl-panel); text-align: center; box-shadow: 0 0 0 1px var(--nl-line) }
+.pn-empty > span { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 8px; border-radius: 18px; background: var(--brand-soft); color: var(--brand-ink) }
+.pn-empty h2 { margin: 0; font-size: 20px; font-weight: 800 }
+.pn-empty p { margin: 0; color: var(--nl-muted) }
+
+/* ── Single issue ────────────────────────────────── */
+.pn-article {
+  width: min(100%, 820px);
+  margin-inline: auto;
+  padding: clamp(24px, 5vw, 52px);
+  border-radius: 30px;
+  background: var(--nl-panel);
+  box-shadow: 0 30px 60px -40px #3b2a4a55, 0 0 0 1px var(--nl-line);
+}
+.pn-article-head { padding-bottom: 26px; margin-bottom: 30px; border-bottom: 1px solid var(--nl-line) }
+.pn-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px }
+.pn-chip { background: var(--brand-soft) }
+.pn-preview { background: var(--yellow); color: #7a5d00 }
+.dark .pn-preview { color: #f0d679 }
+.pn-article h1 {
+  margin: 0;
+  font: 800 clamp(28px, 4.4vw, 42px)/1.1 var(--brand-font), Jakarta, system-ui, sans-serif;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.pn-article-head p { margin: 12px 0 0; color: var(--nl-muted); font-size: 17px; line-height: 1.5 }
+.pn-chip-plain { background: var(--nl-surface); color: var(--nl-muted) }
+
+/* Promotion terms with nothing published yet. */
+.pn-pending { display: flex; align-items: flex-start; gap: 14px; padding: 18px; border-radius: 20px; background: var(--yellow) }
+.pn-pending > span { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 13px; background: var(--nl-panel); color: #8a6a00 }
+.dark .pn-pending > span { color: #f0d679 }
+.pn-pending p { margin: 2px 0 3px; font-weight: 800 }
+.pn-pending div > span { color: color-mix(in srgb, var(--nl-ink) 72%, transparent); font-size: 14px; line-height: 1.5 }
+
+.pn-after { display: flex; justify-content: center }
+.newsletter-shell .pn-after .nl-btn { color: var(--nl-ink); text-decoration: none }
+.newsletter-shell .pn-after .nl-btn:hover { background: var(--nl-surface) }
+
+/* The issue's own email HTML. */
+.pn-content {
+  overflow-x: auto;
+  color: #334155;
+  font: 400 16px/1.75 var(--brand-font), Jakarta, system-ui, sans-serif;
+  letter-spacing: 0;
+}
+.pn-content img { max-width: 100%; height: auto; border-radius: 8px }
+.pn-content a { color: var(--brand-ink); text-decoration: underline; text-underline-offset: 2px }
+.pn-content a:hover { opacity: .8 }
+.pn-content table { width: 100%; border-collapse: collapse }
+.pn-content td { vertical-align: top }
+.pn-content :is(h1, h2, h3) { margin: 1.5em 0 .5em; color: #1e293b !important; font-weight: 700 }
+/* Tailwind's reset makes headings body-sized; inline sizes from email HTML still win. */
+.pn-content h1 { font-size: 1.6em; line-height: 1.25 }
+.pn-content h2 { font-size: 1.3em; line-height: 1.3 }
+.pn-content h3 { font-size: 1.12em; line-height: 1.35 }
+.pn-content p { margin: 0 0 1em }
+/* Tailwind's reset strips list markers; rich text needs them back. */
+.pn-content ul { margin: 0 0 1em; padding-left: 1.5em; list-style: disc }
+.pn-content ol { margin: 0 0 1em; padding-left: 1.5em; list-style: decimal }
+.pn-content li { margin: .25em 0 }
+.pn-content li::marker { color: var(--brand-ink) }
+.pn-content > :first-child { margin-top: 0 }
+.pn-content blockquote { margin-left: 0; padding-left: 1em; border-left: 3px solid var(--brand); color: #64748b !important; font-style: italic }
+
+/* Dark: email HTML carries light inline colours, so override them. */
+.dark .pn-content :is(div, table, tbody, thead, tr, td, th, center, section, article),
+.dark .pn-content { background: transparent !important }
+.dark .pn-content,
+.dark .pn-content :is(p, span, li, td, th, div) { color: #cbd5e1 !important }
+.dark .pn-content :is(h1, h2, h3, h4, h5, h6) { color: #f1f5f9 !important }
+.dark .pn-content blockquote { color: #94a3b8 !important }
+.dark .pn-content a { color: var(--brand-ink) !important }
+.dark .pn-content :is(hr, table) { border-color: #374151 !important }
+.dark .pn-content img { opacity: .92 }
+
+/* ── Footer ──────────────────────────────────────── */
+/* index.css paints every footer in dark mode (.dark footer), hence the longer selector. */
+main.pn-shell footer.pn-footer { background: transparent }
+.pn-footer { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 26px 0 34px; border-top: 1px solid var(--nl-line); text-align: center }
+.pn-social { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px }
+.pn-social a { padding: 7px 13px; border-radius: 99px; background: var(--nl-panel); color: var(--nl-ink); font-size: 12.5px; font-weight: 700; text-decoration: none; box-shadow: 0 0 0 1px var(--nl-line) }
+.pn-social a:hover { box-shadow: 0 0 0 1px var(--brand-ink); color: var(--brand-ink) }
+.pn-footer p { margin: 0; color: var(--nl-muted); font-size: 12.5px }
+
+@media (max-width: 960px) {
+  .pn-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+@media (max-width: 620px) {
+  .pn-grid { grid-template-columns: 1fr }
+  .pn-top { padding: 14px 0 }
+  .pn-back b { display: none }
+  .newsletter-shell .pn-top-actions .pn-back { width: 42px; padding: 0; justify-content: center; border-radius: 50% }
+  .pn-hero-text { padding: 22px 14px 24px }
+  .pn-article { border-radius: 24px }
+  .pn-pages { gap: 8px }
+}

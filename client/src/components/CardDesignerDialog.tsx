@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useTranslation } from "react-i18next";
 import { useCardDesignerDraft } from "@/hooks/useCardDesignerDraft";
 import { BACKGROUND_PRESETS, birthdayArtwork, CARD_COVER_PIXELS, defaultThemeImages } from "@shared/cardEmail";
@@ -88,7 +87,6 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
   const [occasionType, setOccasionType] = useState(initialData?.occasionType ?? "");
   const [backgroundGradient, setBackgroundGradient] = useState(initialData?.backgroundGradient ?? "purple-haze");
   const { t } = useTranslation();
-  const [galleryOpen, setGalleryOpen] = useState(false);
   const [unsplashOpen, setUnsplashOpen] = useState(false);
 
   // Change tracking and confirmation dialog state
@@ -381,7 +379,6 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
     setImageUrl(url);
     setCustomImage(true);
     setImageError(false);
-    setGalleryOpen(false);
     setImagePosition({ x: 0, y: 0 });
     setImageScale(1);
   };
@@ -484,7 +481,7 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
           url: imageUrl, position: imagePosition, scale: imageScale,
           uploading, error: imageError, onError: setImageError,
           onUpload: handlePickImage, onBrowse: () => setUnsplashOpen(true),
-          onGallery: () => setGalleryOpen(true), galleryLabel: t("cards.ui.birthdayGallery"), onRemove: handleRemoveImage,
+          onRemove: handleRemoveImage,
           onZoomIn: handleZoomIn, onZoomOut: handleZoomOut, onResetPosition: handleResetPosition,
         }}
         background={{ presets: BACKGROUND_PRESETS, selected: backgroundGradient, onSelect: setBackgroundGradient }}
@@ -524,22 +521,6 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
         onSelect={selectCover}
       />
 
-      <Dialog open={galleryOpen} onOpenChange={setGalleryOpen}>
-        <DialogContent className="max-w-[95vw] sm:max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>{t("cards.ui.birthdayGallery")}</DialogTitle>
-            <DialogDescription>{t("cards.ui.chooseTheme")}</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-4 sm:grid-cols-3">
-            {Object.entries(defaultThemeImages).map(([id, url]) => (
-              <button type="button" key={id} onClick={() => selectCover(url)}>
-                <img className="mb-2 w-full rounded-lg" src={url} alt="" />
-                {t("cards.ui." + id)}
-              </button>
-            ))}
-          </div>
-        </DialogContent>
-      </Dialog>
 
     </>
   );

@@ -1,4 +1,8 @@
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
+import { ZodError } from 'zod';
+import { letterBlocks } from '@shared/newsletterV2';
+import { documentSchema, missingContent } from '@shared/newsletterV1';
+import { readEditorDocument, renderNewsletterV1 } from '../utils/newsletterV1';
 import { db } from '../db';
 import { sql, eq, ne, and, like, desc, inArray } from 'drizzle-orm';
 import { authenticateToken, requireTenant, requireRole, requirePermission } from '../middleware/auth-middleware';
@@ -1157,8 +1161,40 @@ newsletterRoutes.get("/:id/recipients", authenticateToken, requireTenant, requir
   }
 });
 
+// Render the same versioned document for preview and storage. Legacy editors
+// continue supplying their own body HTML, including on metadata-only updates.
+newsletterRoutes.post("/editor-v1/render", authenticateToken, requireTenant, requirePermission('newsletters.create'), async (req, res) => {
+  const parsed = documentSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ message: "Invalid newsletter blocks." });
+  try {
+    res.json({ html: await renderNewsletterV1(parsed.data) });
+  } catch {
+    res.status(500).json({ message: "Could not render this newsletter." });
+  }
+});
+
+const renderEditorDocument: RequestHandler = async (req, res, next) => {
+  try {
+    const doc = readEditorDocument(req.body?.puckData);
+    if (doc) {
+      const blocks = doc.editor === "v2" ? letterBlocks(doc) : doc;
+      const issue = missingContent(blocks);
+      if (req.body.status === "ready_to_send" && issue) {
+        res.status(400).json({ message: issue });
+        return;
+      }
+      req.body.content = await renderNewsletterV1(blocks);
+      req.body.puckData = JSON.stringify(doc);
+    }
+    next();
+  } catch (error) {
+    if (error instanceof ZodError) res.status(400).json({ message: "Check your newsletter blocks and URLs." });
+    else next(error);
+  }
+};
+
 // Create newsletter
-newsletterRoutes.post("/", authenticateToken, requireTenant, requirePermission('newsletters.create'), async (req: any, res) => {
+newsletterRoutes.post("/", authenticateToken, requireTenant, requirePermission('newsletters.create'), renderEditorDocument, async (req: any, res) => {
   try {
     const validatedData = createNewsletterSchema.parse(req.body);
     const { title, subject, content, puckData, scheduledAt } = validatedData;
@@ -1382,7 +1418,7 @@ newsletterRoutes.post("/:id/unarchive", authenticateToken, requireTenant, requir
 });
 
 // Update newsletter
-newsletterRoutes.put("/:id", authenticateToken, requireTenant, requirePermission('newsletters.create'), async (req: any, res) => {
+newsletterRoutes.put("/:id", authenticateToken, requireTenant, requirePermission('newsletters.create'), renderEditorDocument, async (req: any, res) => {
   try {
     const { id } = req.params;
     const validatedData = updateNewsletterSchema.parse(req.body);
@@ -1436,7 +1472,7 @@ newsletterRoutes.put("/:id", authenticateToken, requireTenant, requirePermission
     if (subject !== undefined || content !== undefined) {
       const checkSubject = subject !== undefined ? sanitizeString(subject) : newsletter.subject;
       const checkContent = content !== undefined ? content : newsletter.content;
-      const modResult = moderateContent(checkSubject, checkContent || '');
+      const modResult = moderateContent(checkSubject || '', checkContent || '');
       if (!modResult.passed) {
         return res.status(400).json({
           message: 'Content moderation failed',

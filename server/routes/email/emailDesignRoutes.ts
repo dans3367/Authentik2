@@ -7,6 +7,7 @@ import { authenticateInternalService, InternalServiceRequest } from '../../middl
 import { sanitizeString } from '../../utils/sanitization';
 import crypto from 'crypto';
 import { allowedActivityTypes } from '../../utils/activityLogger';
+import { DEFAULT_NEWSLETTER_EDITOR, NEWSLETTER_EDITORS, resolveNewsletterEditor } from '@shared/newsletterEditors';
 import { sendPromotionalEmailJob } from './emailUtils';
 import { ALLOWED_HEADER_MODES, ALLOWED_LOGO_SIZES, ALLOWED_LOGO_ALIGNMENTS, ALLOWED_FONT_FAMILIES, validateDesignColor, validateDesignUrl, sanitizeDesignText, validateSocialLinks } from './emailUtils';
 
@@ -246,7 +247,7 @@ emailDesignRoutes.get("/blog-design", authenticateToken, requireTenant, async (r
         headerText: null,
         footerText: company?.name ? `© ${new Date().getFullYear()} ${company.name}. All rights reserved.` : null,
         socialLinks: null,
-        newsletterEditorType: 'classic',
+        newsletterEditorType: DEFAULT_NEWSLETTER_EDITOR,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
@@ -254,7 +255,8 @@ emailDesignRoutes.get("/blog-design", authenticateToken, requireTenant, async (r
     }
 
     console.log('🎨 [Blog Design GET] Returning design:', { id: design.id });
-    res.json(design);
+    // Tenants still set to the retired Classic editor get the current default.
+    res.json({ ...design, newsletterEditorType: resolveNewsletterEditor(design.newsletterEditorType) });
   } catch (error) {
     console.error('Get blog design error:', error);
     res.status(500).json({ message: 'Failed to get blog design' });
@@ -356,9 +358,8 @@ emailDesignRoutes.put("/blog-design", authenticateToken, requireTenant, requireP
     }
 
     // Newsletter editor type
-    const ALLOWED_EDITOR_TYPES = ['classic', 'notion'] as const;
-    if (newsletterEditorType !== undefined && !ALLOWED_EDITOR_TYPES.includes(newsletterEditorType)) {
-      return res.status(400).json({ message: `Invalid newsletterEditorType. Must be one of: ${ALLOWED_EDITOR_TYPES.join(', ')}` });
+    if (newsletterEditorType !== undefined && !NEWSLETTER_EDITORS.includes(newsletterEditorType)) {
+      return res.status(400).json({ message: `Invalid newsletterEditorType. Must be one of: ${NEWSLETTER_EDITORS.join(', ')}` });
     }
 
     // ── Persist ──
@@ -416,7 +417,7 @@ emailDesignRoutes.put("/blog-design", authenticateToken, requireTenant, requireP
           headerText: safeHeaderText || null,
           footerText: safeFooterText || null,
           socialLinks: hasSocialLinks ? safeSocialLinksStr : null,
-          newsletterEditorType: newsletterEditorType || 'classic',
+          newsletterEditorType: newsletterEditorType || DEFAULT_NEWSLETTER_EDITOR,
         })
         .returning();
     }

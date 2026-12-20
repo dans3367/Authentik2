@@ -536,7 +536,7 @@ export const newsletters = pgTable("newsletters", {
   title: text("title").notNull(),
   subject: text("subject").notNull(),
   content: text("content").notNull(), // HTML content of the newsletter
-  puckData: text("puck_data"), // JSON string of Puck editor state for re-editing
+  puckData: text("puck_data"), // Editable JSON for Notion or Editor v1/v2 (legacy rows may hold retired Classic/Puck data)
   status: text("status").notNull().default('draft'), // draft, ready_to_send, pending_review, scheduled, sending, sent
   scheduledAt: timestamp("scheduled_at"),
   sentAt: timestamp("sent_at"),
@@ -3305,7 +3305,7 @@ export const blogDesign = pgTable("blog_design", {
   headerText: text("header_text"),
   footerText: text("footer_text"),
   socialLinks: text("social_links"), // JSON: { facebook, twitter, instagram, linkedin }
-  newsletterEditorType: text("newsletter_editor_type").default('classic'), // 'classic' (Puck) | 'notion' (TipTap)
+  newsletterEditorType: text("newsletter_editor_type").default('v1'), // 'v1' (json-render) | 'v2' (AI letter) | 'notion' (TipTap); legacy 'classic' rows read as the default
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

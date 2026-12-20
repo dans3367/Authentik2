@@ -348,7 +348,7 @@ ${text}`;
 });
 
 // POST /api/ai/transform-text
-// Generic text transformation endpoint for Puck editor
+// Generic text transformation endpoint (used by the AI text helpers)
 router.post("/transform-text", authenticateToken, requireTenant, async (req, res) => {
   try {
     const { text, prompt } = req.body;

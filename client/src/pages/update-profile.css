@@ -1,0 +1,129 @@
+/* /update-profile: the public "add your birthday" page reached from a birthday
+   invitation email. Built on TaskyStandalone (tasky-standalone.css). */
+
+.ts-panel h1 mark {
+  padding: 0 4px;
+  background: linear-gradient(transparent 60%, var(--pink) 60%);
+  color: inherit;
+}
+.dark .ts-panel h1 mark { background: linear-gradient(transparent 60%, #6b2f48 60%) }
+
+.up-reason { display: block; margin-bottom: 6px; color: var(--nl-ink); font-weight: 600 }
+
+.up-hello {
+  margin: 0;
+  padding: 13px 15px;
+  border-radius: 16px;
+  background: var(--nl-surface);
+  color: var(--nl-muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.up-hello strong { color: var(--nl-ink); overflow-wrap: anywhere }
+
+.up-form { display: flex; flex-direction: column; gap: 14px }
+
+/* The date field: looks like the page's inputs, opens the calendar. */
+.up-date {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--nl-line);
+  border-radius: 14px;
+  background: var(--nl-panel);
+  color: var(--nl-ink);
+  font: 600 14px/1 Jakarta, system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s, box-shadow .15s;
+}
+.up-date[data-empty] { color: var(--nl-muted); font-weight: 500 }
+.up-date > svg { flex: none; color: var(--tone-ink) }
+.up-date:hover { border-color: color-mix(in srgb, var(--nl-ink) 30%, transparent) }
+.up-date:focus-visible, .up-date[data-state="open"] { outline: none; border-color: var(--nl-ink); box-shadow: 0 0 0 3px var(--pink) }
+.dark .up-date:focus-visible, .dark .up-date[data-state="open"] { box-shadow: 0 0 0 3px #6b2f48 }
+.up-date[aria-invalid="true"] { border-color: #dc2626 }
+
+.up-error { margin: -4px 0 0; color: #dc2626; font-size: 12.5px; font-weight: 600 }
+.dark .up-error { color: #f87171 }
+
+.up-perks p { margin: 0 0 8px; font-size: 13px; font-weight: 700 }
+.up-perks ul { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; list-style: none }
+.up-perks li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 11px;
+  border-radius: 14px;
+  background: var(--nl-surface);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.up-perks li > span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--tile);
+  color: var(--tile-ink);
+}
+.up-perks li[data-tone="pink"] { --tile: var(--pink); --tile-ink: #c02c5b }
+.up-perks li[data-tone="peach"] { --tile: var(--peach); --tile-ink: #b85a1c }
+.up-perks li[data-tone="blue"] { --tile: var(--blue); --tile-ink: #2f5fb3 }
+.up-perks li[data-tone="lilac"] { --tile: var(--lilac); --tile-ink: #6040c4 }
+.dark .up-perks li[data-tone="pink"] { --tile-ink: #ff9fbf }
+.dark .up-perks li[data-tone="peach"] { --tile-ink: #ffb98a }
+.dark .up-perks li[data-tone="blue"] { --tile-ink: #9ec0ff }
+.dark .up-perks li[data-tone="lilac"] { --tile-ink: #cbb8ff }
+
+.up-privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 6px 0 0;
+  color: var(--nl-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.up-privacy > svg { flex: none; margin-top: 2px }
+
+.up-saved {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--green);
+  font-size: 14px;
+}
+.up-saved > svg { color: var(--tone-ink) }
+.up-saved span { color: color-mix(in srgb, var(--nl-ink) 70%, transparent) }
+.up-saved strong { margin-left: auto; color: var(--nl-ink) }
+
+/* The calendar is portaled outside the page, so it carries its own colours. */
+/* index.css paints every dark popover wrapper square; the calendar is its own rounded panel. */
+.dark [data-radix-popper-content-wrapper]:has(> .up-pop) { background: transparent; border: 0 }
+.up-calendar.up-calendar {
+  border: 0;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 24px 50px -20px #1b1a2a55, 0 0 0 1px #e8e6ef;
+  font-family: Jakarta, system-ui, sans-serif;
+}
+.up-calendar select { border-radius: 12px !important; font-weight: 700 !important }
+.up-calendar select:focus, .up-calendar button:focus-visible { --tw-ring-color: #b9a3f5 !important }
+.up-calendar button { border-radius: 10px }
+.up-calendar .grid > button:not(:disabled):hover { background: #f3f1f8 }
+.dark .up-calendar.up-calendar { background: #1c1b24; box-shadow: 0 24px 50px -20px #000c, 0 0 0 1px #2e2c3a }
+.dark .up-calendar .grid > button:not(:disabled):hover { background: #2a2834 }
+
+@media (max-width: 560px) {
+  .up-perks ul { grid-template-columns: 1fr }
+}

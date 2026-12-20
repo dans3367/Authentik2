@@ -1,0 +1,109 @@
+/* Standalone Tasky pages (TaskyStandalone.tsx): routes outside AppLayout such as
+   /verify-email. main.newsletter-shell supplies the palette (newsletter.css),
+   .tasky-form styles fields (tasky-forms.css). */
+
+main.newsletter-shell.ts-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(60rem 28rem at 50% -8rem, color-mix(in srgb, var(--lilac) 70%, transparent), transparent 70%),
+    var(--nl-surface);
+}
+
+.ts-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 0;
+}
+.ts-header-actions { display: flex; align-items: center; gap: 10px }
+.newsletter-shell .ts-header-actions .nl-btn { min-height: 40px; padding-inline: 15px; font-size: 13px }
+
+.ts-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: max(16px, 8vh) 16px 64px;
+}
+
+/* ── Message panel ─────────────────────────────────── */
+.ts-panel {
+  --tone: var(--blue);
+  --tone-ink: #2f5fb3;
+  width: min(100%, 460px);
+  padding: 38px 34px 30px;
+  border-radius: 28px;
+  background: var(--nl-panel);
+  box-shadow: 0 30px 60px -36px #3b2a4a55, 0 2px 6px -2px #22284312, 0 0 0 1px var(--nl-line);
+  text-align: center;
+}
+.dark .ts-panel { box-shadow: 0 30px 60px -30px #000a, inset 0 1px 0 #ffffff10, 0 0 0 1px var(--nl-line) }
+.ts-panel[data-tone="green"] { --tone: var(--green); --tone-ink: #23893f }
+.ts-panel[data-tone="peach"] { --tone: var(--peach); --tone-ink: #b85a1c }
+.ts-panel[data-tone="yellow"] { --tone: var(--yellow); --tone-ink: #8a6a00 }
+.ts-panel[data-tone="pink"] { --tone: var(--pink); --tone-ink: #c02c5b }
+.ts-panel[data-tone="lilac"] { --tone: var(--lilac); --tone-ink: #6040c4 }
+.dark .ts-panel { --tone-ink: #9ec0ff }
+.dark .ts-panel[data-tone="green"] { --tone-ink: #8fd9a0 }
+.dark .ts-panel[data-tone="peach"] { --tone-ink: #ffb98a }
+.dark .ts-panel[data-tone="yellow"] { --tone-ink: #f0d679 }
+.dark .ts-panel[data-tone="pink"] { --tone-ink: #ff9fbf }
+.dark .ts-panel[data-tone="lilac"] { --tone-ink: #cbb8ff }
+
+.ts-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 18px;
+  border-radius: 21px;
+  background: var(--tone);
+  color: var(--tone-ink);
+  rotate: -4deg;
+}
+.ts-icon svg { width: 28px; height: 28px }
+.ts-panel h1 {
+  margin: 0 0 8px;
+  font: 600 28px/1.18 'Inter Tight', system-ui, sans-serif;
+  letter-spacing: -.035em;
+  color: var(--nl-ink);
+  text-wrap: balance;
+}
+.ts-text { margin: 0 auto; max-width: 340px; color: var(--nl-muted); font-size: 14.5px; line-height: 1.55; text-wrap: pretty }
+
+.ts-content { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; text-align: left }
+.newsletter-shell .ts-content .nl-btn { width: 100%; min-height: 48px }
+.newsletter-shell .ts-content .ts-ghost { border-color: transparent; background: transparent; color: var(--nl-muted) }
+.newsletter-shell .ts-content .ts-ghost:hover { color: var(--nl-ink); background: var(--nl-surface) }
+
+.ts-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--tone);
+  color: var(--nl-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.ts-progress { height: 4px; border-radius: 99px; background: var(--nl-surface); overflow: hidden }
+.ts-progress span { display: block; height: 100%; background: var(--tone-ink); transition: width 1s linear }
+@media (prefers-reduced-motion: reduce) { .ts-progress span { transition: none } }
+
+.ts-resend { display: flex; flex-direction: column; gap: 10px }
+.ts-field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 2px }
+.ts-field label { font-size: 13px }
+.newsletter-shell .ts-field input { height: 46px; padding: 0 14px; border: 1px solid var(--nl-line); font-size: 14px }
+.ts-divider { height: 1px; margin: 6px 0; background: var(--nl-line) }
+
+@media (max-width: 560px) {
+  .ts-header { padding: 16px 0 }
+  .ts-body { padding-top: 12px }
+  .ts-panel { padding: 30px 22px 22px; border-radius: 24px }
+  .ts-panel h1 { font-size: 24px }
+}

@@ -1,13 +1,15 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Mail, Loader2, Clock, CheckCircle, Pencil, X, Lock } from "lucide-react";
+import { Mail, Loader2, Clock, Pencil, X, Lock, ArrowLeft, Inbox, MailCheck } from "lucide-react";
+import { StandaloneShell, StatePanel } from "@/components/TaskyStandalone";
+import "./pending-verification.css";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/queryClient";
 import { useQueryClient } from "@tanstack/react-query";
+
+/** Matches RESEND_VERIFICATION_COOLDOWN_MS in server/routes/loginRoutes.ts. */
+const RESEND_COOLDOWN_MS = 2 * 60 * 1000;
 
 export default function PendingVerificationPage() {
   const [, setLocation] = useLocation();
@@ -24,22 +26,6 @@ export default function PendingVerificationPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isSubmittingEmail, setIsSubmittingEmail] = useState(false);
   const [emailError, setEmailError] = useState("");
-
-  // Force light theme on verification page regardless of user preference
-  useEffect(() => {
-    const root = document.documentElement;
-    root.classList.remove('dark');
-    root.classList.add('light');
-
-    // Cleanup: restore previous theme when leaving
-    const originalTheme = localStorage.getItem('theme');
-    return () => {
-      if (originalTheme === 'dark') {
-        root.classList.remove('light');
-        root.classList.add('dark');
-      }
-    };
-  }, []);
 
   // Redirect if user is already verified
   useEffect(() => {
@@ -113,35 +99,38 @@ export default function PendingVerificationPage() {
           description: "Please check your inbox for the new verification email.",
         });
 
-        // Set the next allowed time for rate limiting
-        if (data.nextAllowedAt) {
-          setNextAllowedTime(new Date(data.nextAllowedAt));
-        }
-      } else {
-        toast({
-          title: "Error",
-          description: data.message || "Failed to send verification email",
-          variant: "destructive",
-        });
-
-        // Handle rate limiting response
-        if (response.status === 429 && data.retryAfter) {
-          const nextTime = new Date(Date.now() + (data.retryAfter * 60 * 1000));
-          setNextAllowedTime(nextTime);
-        }
+        // The server enforces a silent per-user cooldown and no longer says when it ends,
+        // so mirror it here; a nextAllowedAt from the server still wins if it is sent.
+        setNextAllowedTime(data.nextAllowedAt ? new Date(data.nextAllowedAt) : new Date(Date.now() + RESEND_COOLDOWN_MS));
       }
     } catch (error) {
+      // apiRequest throws on any non-2xx reply; the server's JSON body is on error.data.
+      const err = error as Error & { status?: number; data?: { message?: string; retryAfter?: number } };
       toast({
         title: "Error",
-        description: "An error occurred while sending the verification email",
+        description: err.data?.message || "An error occurred while sending the verification email",
         variant: "destructive",
       });
+
+      // Rate limited: start the countdown from the server's retry time (minutes).
+      if (err.status === 429 && err.data?.retryAfter) {
+        setNextAllowedTime(new Date(Date.now() + (err.data.retryAfter * 60 * 1000)));
+      }
     } finally {
       setIsResending(false);
     }
   };
 
-  const handleChangeEmail = async () => {
+  const closeChangeEmail = () => {
+    setIsChangingEmail(false);
+    setNewEmail("");
+    setConfirmPassword("");
+    setEmailError("");
+  };
+
+  const handleChangeEmail = async (event?: FormEvent) => {
+    event?.preventDefault();
+    if (isSubmittingEmail) return;
     setEmailError("");
 
     if (!newEmail.trim()) {
@@ -188,11 +177,11 @@ export default function PendingVerificationPage() {
         // Refresh session data to show the new email
         queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
         await queryClient.invalidateQueries({ queryKey: ["better-auth"] });
-      } else {
-        setEmailError(data.message || "Failed to change email");
       }
     } catch (error) {
-      setEmailError("An error occurred while changing your email");
+      // apiRequest throws on any non-2xx reply; show the server's reason (e.g. wrong password).
+      const err = error as Error & { data?: { message?: string } };
+      setEmailError(err.data?.message || "An error occurred while changing your email");
     } finally {
       setIsSubmittingEmail(false);
     }
@@ -205,152 +194,124 @@ export default function PendingVerificationPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <div className="flex justify-center mb-4">
-            <div className="w-16 h-16 bg-yellow-100 dark:bg-yellow-900/20 rounded-full flex items-center justify-center">
-              <Mail className="h-8 w-8 text-yellow-600 dark:text-yellow-400" />
-            </div>
+    <StandaloneShell>
+      <StatePanel
+        tone="yellow"
+        icon={<Mail />}
+        title="Verify your email"
+        text={<>We've sent a verification email to <strong className="pv-email" data-testid="text-pending-email">{user?.email}</strong>. Please check your inbox and click the verification link to continue.</>}
+        testId="state-pending-verification"
+      >
+        <div className="pv-tip">
+          <Inbox className="h-4 w-4" />
+          <div>
+            <p>Check your spam folder</p>
+            <span>Sometimes verification emails end up in spam or promotional folders.</span>
           </div>
-          <CardTitle className="text-2xl">Verify Your Email</CardTitle>
-          <CardDescription>
-            We've sent a verification email to <strong>{user?.email}</strong>.
-            Please check your inbox and click the verification link to continue.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-            <div className="flex items-start space-x-3">
-              <CheckCircle className="h-5 w-5 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
-              <div className="text-sm text-blue-800 dark:text-blue-200">
-                <p className="font-medium mb-1">Check your spam folder</p>
-                <p>Sometimes verification emails end up in spam or promotional folders.</p>
-              </div>
-            </div>
-          </div>
+        </div>
 
-          {/* Change Email Section */}
-          {isChangingEmail ? (
-            <div className="bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-lg p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Change Email Address</p>
-                <button
-                  onClick={() => {
-                    setIsChangingEmail(false);
-                    setNewEmail("");
-                    setConfirmPassword("");
-                    setEmailError("");
-                  }}
-                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
-                  aria-label="Cancel"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              <Input
-                type="email"
-                placeholder="Enter your new email address"
-                value={newEmail}
+        {/* Change email */}
+        {isChangingEmail ? (
+          <form className="pv-change" onSubmit={handleChangeEmail} noValidate data-testid="form-change-email">
+            <div className="pv-change-head">
+              <p>Change email address</p>
+              <button type="button" className="pv-close" onClick={closeChangeEmail} aria-label="Cancel changing email">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <input
+              type="email"
+              autoComplete="email"
+              aria-label="New email address"
+              placeholder="Enter your new email address"
+              value={newEmail}
+              onChange={(e) => {
+                setNewEmail(e.target.value);
+                if (emailError) setEmailError("");
+              }}
+              disabled={isSubmittingEmail}
+              aria-invalid={!!emailError || undefined}
+              autoFocus
+              data-testid="input-new-email"
+            />
+            <div className="pv-password">
+              <Lock className="h-4 w-4" aria-hidden />
+              <input
+                type="password"
+                autoComplete="current-password"
+                aria-label="Confirm your password"
+                placeholder="Confirm your password"
+                value={confirmPassword}
                 onChange={(e) => {
-                  setNewEmail(e.target.value);
+                  setConfirmPassword(e.target.value);
                   if (emailError) setEmailError("");
                 }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !isSubmittingEmail) {
-                    handleChangeEmail();
-                  }
-                }}
                 disabled={isSubmittingEmail}
-                className={emailError ? "border-red-400 focus-visible:ring-red-400" : ""}
+                aria-invalid={!!emailError || undefined}
+                data-testid="input-confirm-password"
               />
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                <Input
-                  type="password"
-                  placeholder="Confirm your password"
-                  value={confirmPassword}
-                  onChange={(e) => {
-                    setConfirmPassword(e.target.value);
-                    if (emailError) setEmailError("");
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !isSubmittingEmail) {
-                      handleChangeEmail();
-                    }
-                  }}
-                  disabled={isSubmittingEmail}
-                  className={`pl-9 ${emailError ? "border-red-400 focus-visible:ring-red-400" : ""}`}
-                />
-              </div>
-              {emailError && (
-                <p className="text-xs text-red-500">{emailError}</p>
-              )}
-              <Button
-                onClick={handleChangeEmail}
-                disabled={isSubmittingEmail || !newEmail.trim() || !confirmPassword}
-                className="w-full"
-                size="sm"
-              >
-                {isSubmittingEmail ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Updating...
-                  </>
-                ) : (
-                  "Update Email & Resend Verification"
-                )}
-              </Button>
             </div>
-          ) : (
+            {emailError && <p className="pv-error" role="alert">{emailError}</p>}
             <button
-              onClick={() => setIsChangingEmail(true)}
-              className="w-full flex items-center justify-center gap-2 text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors py-1"
+              type="submit"
+              className="nl-btn nl-primary"
+              disabled={isSubmittingEmail || !newEmail.trim() || !confirmPassword}
+              data-testid="button-update-email"
             >
-              <Pencil className="h-3.5 w-3.5" />
-              Wrong email? Change it
-            </button>
-          )}
-
-          <div className="space-y-3">
-            <Button
-              onClick={handleResendVerification}
-              disabled={isResending || timeRemaining > 0 || user?.emailVerified}
-              className="w-full"
-              variant="outline"
-            >
-              {isResending ? (
+              {isSubmittingEmail ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Sending...
-                </>
-              ) : timeRemaining > 0 ? (
-                <>
-                  <Clock className="mr-2 h-4 w-4" />
-                  Resend in {formatTime(timeRemaining)}
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Updating...
                 </>
               ) : (
                 <>
-                  <Mail className="mr-2 h-4 w-4" />
-                  Resend Verification Email
+                  <MailCheck className="h-4 w-4" />
+                  Update Email &amp; Resend Verification
                 </>
               )}
-            </Button>
+            </button>
+          </form>
+        ) : (
+          <button type="button" className="pv-link" onClick={() => setIsChangingEmail(true)} data-testid="button-change-email">
+            <Pencil className="h-3.5 w-3.5" />
+            Wrong email? Change it
+          </button>
+        )}
 
-            <Button
-              onClick={() => setLocation("/auth")}
-              variant="ghost"
-              className="w-full"
-            >
-              Back to Login
-            </Button>
-          </div>
+        <div className="ts-divider" />
 
-          <div className="text-center text-sm text-gray-600 dark:text-gray-400">
-            <p>Verification emails are sent every 5 minutes to prevent spam.</p>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+        <button
+          type="button"
+          className={`nl-btn${isChangingEmail ? "" : " nl-primary"}`}
+          onClick={handleResendVerification}
+          disabled={isResending || timeRemaining > 0 || user?.emailVerified}
+          data-testid="button-resend-verification"
+        >
+          {isResending ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Sending...
+            </>
+          ) : timeRemaining > 0 ? (
+            <>
+              <Clock className="h-4 w-4" />
+              Resend in {formatTime(timeRemaining)}
+            </>
+          ) : (
+            <>
+              <Mail className="h-4 w-4" />
+              Resend Verification Email
+            </>
+          )}
+        </button>
+
+        <button type="button" className="nl-btn ts-ghost" onClick={() => setLocation("/auth")} data-testid="button-back-to-login">
+          <ArrowLeft className="h-4 w-4" />
+          Back to Login
+        </button>
+
+        <p className="pv-footnote">A new verification email can be sent every 2 minutes to prevent spam.</p>
+      </StatePanel>
+    </StandaloneShell>
   );
 }

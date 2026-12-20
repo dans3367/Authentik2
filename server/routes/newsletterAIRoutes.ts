@@ -1,4 +1,10 @@
 import { Router } from 'express';
+import { generationSchema } from '@shared/newsletterV2';
+import { generateNewsletter } from '../utils/newsletterV2';
+import { NewsletterProviderError } from '../utils/newsletterOpenRouter';
+import { documentSchema } from '@shared/newsletterV1';
+import { editWithOpenRouter } from '../utils/newsletterV1Edits';
+import { createRateLimiter } from '../middleware/security';
 import { generateObject } from 'ai';
 import { z } from 'zod';
 import { authenticateToken, requireTenant, requirePermission } from '../middleware/auth-middleware';
@@ -155,6 +161,47 @@ function transformToPuckData(structure: NewsletterStructure): { puckData: any; i
 
   return { puckData, imageSlots };
 }
+
+const editorAiLimit = createRateLimiter({ name: "newsletter-v1-ai", perUser: true, windowMs: 60_000, max: 12 });
+
+router.post('/editor-v2', authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req, res) => {
+  const input = generationSchema.safeParse(req.body);
+  if (!input.success) return res.status(400).json({ message: "Check your draft and instructions." });
+  const { VITE_OPEN_ROUTER: apiKey, NEWSLETTER_V1_MODEL: model } = process.env;
+  if (!apiKey || !model) return res.status(503).json({ message: "Editor v2 needs OpenRouter configuration." });
+  try {
+    res.json(await generateNewsletter(input.data, model, apiKey));
+  } catch (error) {
+    if (error instanceof NewsletterProviderError) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    if (error instanceof Error && error.name === "TimeoutError") {
+      return res.status(504).json({ message: "OpenRouter took too long to respond. Please try again." });
+    }
+    res.status(502).json({ message: "Couldn’t get a valid draft from OpenRouter. Try again or adjust your instructions." });
+  }
+});
+
+router.post('/editor-v1', authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req, res) => {
+  const input = z.object({
+    document: documentSchema,
+    prompt: z.string().trim().min(3).max(2000),
+  }).safeParse(req.body);
+  if (!input.success) return res.status(400).json({ message: "Check the prompt and block settings." });
+  const apiKey = process.env.VITE_OPEN_ROUTER;
+  const model = process.env.NEWSLETTER_V1_MODEL;
+  if (!apiKey || !model) return res.status(503).json({ message: "Editor v1 needs OpenRouter configuration." });
+  const { document, prompt } = input.data;
+  try {
+    res.json({ document: await editWithOpenRouter(document, prompt, model, apiKey) });
+  } catch (error) {
+    if (error instanceof NewsletterProviderError) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    logSafe('[Editor v1] Generation failed', error);
+    res.status(502).json({ message: "Could not apply those changes. Try a more specific request." });
+  }
+});
 
 router.post('/generate-structure', authenticateToken, requireTenant, requirePermission('newsletters.create'), async (req: any, res) => {
   try {
@@ -334,7 +381,6 @@ const FinalizeBodySchema = z.object({
     content: z.array(z.any()),
   }),
   selections: z.array(SelectionSchema).min(1),
-  editor: z.enum(['classic', 'notion']).optional().default('classic'),
 });
 
 /**
@@ -456,16 +502,11 @@ router.post('/finalize', authenticateToken, requireTenant, requirePermission('ne
       return res.status(400).json({ success: false, error: parsed.error.errors[0]?.message || 'Invalid request' });
     }
 
-    const { title, subject, puckData, selections, editor } = parsed.data;
+    const { title, subject, puckData, selections } = parsed.data;
 
-    const isNotion = editor === 'notion';
-    const updatedPuckData = applySelectionsToPuckData(puckData, selections, {
-      includeCaption: !isNotion,
-    });
-
-    const rawNotionHtml = isNotion ? puckDataToNotionHtml(updatedPuckData) : '';
-    const notionHtml = isNotion ? stripPhotoCredits(rawNotionHtml) : '';
-    const storedPuckData = isNotion ? { notionHtml } : updatedPuckData;
+    // AI drafts always open in the Notion-like editor (the Classic editor was retired).
+    const updatedPuckData = applySelectionsToPuckData(puckData, selections, { includeCaption: false });
+    const notionHtml = stripPhotoCredits(puckDataToNotionHtml(updatedPuckData));
 
     const { newsletter } = await createNewsletterDraft({
       tenantId: req.user.tenantId,
@@ -473,8 +514,8 @@ router.post('/finalize', authenticateToken, requireTenant, requirePermission('ne
       shopId: req.shopId || null,
       title,
       subject,
-      puckData: storedPuckData,
-      content: isNotion ? notionHtml : '',
+      puckData: { notionHtml },
+      content: notionHtml,
       emailType: 'newsletter',
       req,
     });
@@ -482,7 +523,7 @@ router.post('/finalize', authenticateToken, requireTenant, requirePermission('ne
     res.status(201).json({
       success: true,
       newsletterId: newsletter.id,
-      editUrl: `/newsletter/create/${newsletter.id}?editor=${isNotion ? 'notion' : 'classic'}`,
+      editUrl: `/newsletter/create/${newsletter.id}?editor=notion`,
     });
   } catch (error: any) {
     logSafe('finalize error:', error);

@@ -1,15 +1,15 @@
 import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from "react";
-import type { UserData } from "@/config/puck/puck-shared";
 // Lazy load editor implementations to avoid loading both bundles
-const LazyClassicPuckEditor = lazy(() => import("@/components/puck/ClassicPuckEditor"));
+import { documentSchema, missingContent, template, type NewsletterV1 } from "@shared/newsletterV1";
+import { letterBlocks, v2DocumentSchema, type NewsletterV2 } from "@shared/newsletterV2";
+const LazyNewsletterV2 = lazy(() => import("@/components/newsletter/editor-v2/NewsletterEditor"));
+const LazyNewsletterV1 = lazy(() => import("@/components/newsletter/editor-v1/NewsletterEditor"));
 const LazyNotionEditor = lazy(() => import("@/components/NotionLikeEditor"));
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { initialData } from "@/config/puck/initial-data";
-import { rootFieldErrors } from "@/config/puck/root-field-errors";
-import { Monitor, Smartphone, ZoomIn, ZoomOut, Mail, Save, ArrowLeft, Loader2, X, Rocket, Eye, Sparkles, ChevronDown, RefreshCw, Type, ArrowLeftToLine, Check } from "lucide-react";
+import { DEFAULT_NEWSLETTER_EDITOR, NEWSLETTER_EDITORS, resolveNewsletterEditor, type NewsletterEditorType } from "@shared/newsletterEditors";
+import { Monitor, Smartphone, Mail, Save, Loader2, X, Rocket, Eye, Sparkles, ChevronDown, RefreshCw, Type, ArrowLeftToLine, Check } from "lucide-react";
 import { SendPreviewDialog } from "@/components/SendPreviewDialog";
 import { SendNewsletterWizardModal } from "@/components/SendNewsletterWizardModal";
-import { extractPuckEmailHtml } from "@/utils/puck-to-email-html";
 import { wrapInEmailPreview } from "@/utils/email-preview-wrapper";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -19,8 +19,11 @@ import { useToast } from "@/hooks/use-toast";
 import { transformTitleAndSubject, type NewsletterMetaTransformAction } from "@/lib/aiApi";
 import { normalizeAiHtml } from "@/lib/aiHtmlNormalization";
 import { useLanguage } from "@/hooks/useLanguage";
-import { useTheme } from "@/contexts/ThemeContext";
 import phoneMockup from "@assets/phone_14.svg";
+import logo from "@assets/logo.png";
+import "@/components/newsletter/newsletter.css";
+import "@/components/tasky-forms.css";
+import "./create.css";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -46,102 +49,6 @@ function stripNotionPhotoCredits(html: string): string {
   out = out.replace(/<p[^>]*>\s*Photo\s+by\s+[^<]*?<\/p>/gi, '');
   out = out.replace(/\s*(?:—|–|-|·|\|)?\s*Photo\s+by\s+[^<.]*?(?:\s+on\s+(?:Unsplash|Pexels))?\s*(?=<\/p>|<br\s*\/?>)/gi, '');
   return out;
-}
-
-/**
- * Self-updating save status indicator that reads from refs.
- * Polls refs every 300ms so puckOverrides stays referentially stable.
- */
-function SaveStatusIndicator({
-  justSavedRef,
-  isSavingRef,
-  hasUnsavedChangesRef,
-  t,
-}: {
-  justSavedRef: React.MutableRefObject<boolean>;
-  isSavingRef: React.MutableRefObject<boolean>;
-  hasUnsavedChangesRef: React.MutableRefObject<boolean>;
-  t: (key: string, fallback: string) => string;
-}) {
-  const [, tick] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => tick((n) => n + 1), 300);
-    return () => clearInterval(id);
-  }, []);
-
-  const js = justSavedRef.current;
-  const is = isSavingRef.current;
-  const hu = hasUnsavedChangesRef.current;
-
-  return (
-    <span
-      style={{
-        fontSize: "11px",
-        fontWeight: 500,
-        color: js ? "#22c55e" : is ? "#3b82f6" : "#9ca3af",
-        whiteSpace: "nowrap",
-        transition: "color 0.3s ease",
-      }}
-    >
-      {is
-        ? t("newsletter.create.saving", "Saving...")
-        : js
-        ? t("newsletter.create.saved", "Saved")
-        : hu
-        ? t("newsletter.create.unsavedChanges", "Unsaved changes")
-        : ""}
-    </span>
-  );
-}
-
-/**
- * Self-updating save draft button that reads from refs.
- */
-function SaveDraftButton({
-  isSavingRef,
-  handleSaveDraftRef,
-  t,
-}: {
-  isSavingRef: React.MutableRefObject<boolean>;
-  handleSaveDraftRef: React.MutableRefObject<() => Promise<void>>;
-  t: (key: string, fallback: string) => string;
-}) {
-  const [, tick] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => tick((n) => n + 1), 300);
-    return () => clearInterval(id);
-  }, []);
-
-  const saving = isSavingRef.current;
-
-  return (
-    <button
-      onClick={() => handleSaveDraftRef.current()}
-      disabled={saving}
-      style={{
-        padding: "4px 12px",
-        marginRight: "8px",
-        background: "#059669",
-        color: "white",
-        border: "1px solid #059669",
-        borderRadius: "4px",
-        cursor: saving ? "not-allowed" : "pointer",
-        display: "flex",
-        alignItems: "center",
-        gap: "4px",
-        fontSize: "12px",
-        fontWeight: 500,
-        height: "32px",
-        boxSizing: "border-box" as const,
-        whiteSpace: "nowrap" as const,
-        opacity: saving ? 0.7 : 1,
-      }}
-      data-testid="button-save-draft"
-    >
-      {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-      {t("newsletter.create.saveDraft", "Save Draft")}
-    </button>
-  );
 }
 
 function TitleSubjectAiMenu({
@@ -374,10 +281,11 @@ function NewsletterEmailClientPreviewDialog({
     }
 
     const resize = () => {
-      const body = previewIframeRef.current?.contentDocument?.body;
-      if (!body || !previewIframeRef.current) return;
+      if (previewIframeRef.current !== iframe || iframe.contentDocument !== doc) return;
+      const body = doc.body;
       const height = Math.max(body.scrollHeight, body.offsetHeight);
-      previewIframeRef.current.style.height = `${Math.max(height, minHeight)}px`;
+      const nextHeight = `${Math.max(height, minHeight)}px`;
+      if (iframe.style.height !== nextHeight) iframe.style.height = nextHeight;
     };
     resize();
 
@@ -387,13 +295,25 @@ function NewsletterEmailClientPreviewDialog({
 
     previewResizeObserverRef.current?.disconnect();
     if (typeof ResizeObserver !== "undefined") {
-      const observer = new ResizeObserver(resize);
+      const observer = new ResizeObserver(() => {
+        requestAnimationFrame(() => {
+          if (iframe.contentDocument === doc) resize();
+        });
+      });
       observer.observe(doc.body);
       previewResizeObserverRef.current = observer;
     }
   }, []);
 
-  useEffect(() => () => previewResizeObserverRef.current?.disconnect(), []);
+  // The dialog unmounts the iframe on close while the create page stays mounted.
+  // Stop observing that detached document before it can trigger more layout work.
+  useEffect(() => {
+    if (!open) return;
+    return () => {
+      previewResizeObserverRef.current?.disconnect();
+      previewResizeObserverRef.current = null;
+    };
+  }, [open]);
 
   const displayTitle = title.trim() || "Newsletter";
   const displaySubject = subject.trim() || displayTitle || "Newsletter Preview";
@@ -514,10 +434,6 @@ function NewsletterEmailClientPreviewDialog({
   );
 }
 
-/**
- * Preview wrapper that reads root colors via usePuck selector.
- * Only re-renders when colors change — isolates color updates from the blocks panel.
- */
 export default function NewsletterCreatePage() {
   const params = useParams<{ id?: string }>();
   const editId = params?.id;
@@ -527,14 +443,16 @@ export default function NewsletterCreatePage() {
   const emailType = window.location.pathname.startsWith('/advertise') ? 'advertise' : 'newsletter';
   const basePath = emailType === 'advertise' ? '/advertise' : '/newsletter';
 
-  const [data, setData] = useState<UserData>(initialData);
+  const [editorDoc, setEditorDoc] = useState<NewsletterV1 | NewsletterV2>(() => template());
+  const documentRef = useRef(editorDoc);
+  const [documentError, setDocumentError] = useState(false);
+  const [writing, setWriting] = useState(false);
+  const [rendering, setRendering] = useState(false);
+  const renderedHtml = useRef("");
+  const loadedId = useRef<string | null>(null);
+  const saving = useRef(false);
   const [isClient, setIsClient] = useState(false);
-  const [isEdit, setIsEdit] = useState(true);
-  const [viewport, setViewport] = useState<"mobile" | "desktop">("desktop");
-  const [zoom, setZoom] = useState(100);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [previewHtml, setPreviewHtml] = useState<string>("");
-  const [previewViewport, setPreviewViewport] = useState<"mobile" | "desktop">("desktop");
   const [emailClientPreviewOpen, setEmailClientPreviewOpen] = useState(false);
   const [emailClientPreviewMode, setEmailClientPreviewMode] = useState<"mobile" | "desktop">("desktop");
   const [emailClientPreviewHtml, setEmailClientPreviewHtml] = useState("");
@@ -542,7 +460,6 @@ export default function NewsletterCreatePage() {
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [showExitDialog, setShowExitDialog] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null);
-  const dataRef = useRef<UserData>(data);
   const [justSaved, setJustSaved] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [newsletterId, setNewsletterId] = useState<string | null>(editId || null);
@@ -567,76 +484,67 @@ export default function NewsletterCreatePage() {
   const [reactionsEnabled, setReactionsEnabled] = useState(true);
   const [publishToBlog, setPublishToBlog] = useState(true);
   const [titleError, _setTitleError] = useState(false);
-  const setTitleError = useCallback((v: boolean) => {
-    _setTitleError(v);
-    rootFieldErrors.title = v;
-  }, []);
+  const setTitleError = _setTitleError;
   const titleInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const { t } = useLanguage();
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
   const queryClient = useQueryClient();
+  // Editor chrome colours: the Tasky palette from newsletter.css, which follows the theme.
   const editorSurface = {
-    appBg: "var(--input)",
-    chromeBg: "var(--input)",
-    chromeHover: isDark ? "hsl(215, 20%, 18%)" : "#f3f4f6",
-    border: "var(--border)",
-    borderStrong: isDark ? "hsl(215, 20%, 28%)" : "#d1d5db",
-    text: isDark ? "#f3f4f6" : "#111827",
-    textSoft: isDark ? "#d1d5db" : "#374151",
-    textMuted: isDark ? "#9ca3af" : "#6b7280",
-    textSubtle: isDark ? "#64748b" : "#94a3b8",
-    cardBg: isDark ? "var(--card)" : "#ffffff",
-    cardBgAlt: isDark ? "var(--muted)" : "#f8fafc",
-    cardShadow: isDark
-      ? "0 0 0 1px var(--border), 0 18px 42px rgba(0,0,0,0.35)"
-      : "0 0 0 1px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.08)",
-    controlBg: isDark ? "hsl(215, 20%, 16%)" : "#ffffff",
-    controlBorder: isDark ? "hsl(215, 20%, 25%)" : "#e5e7eb",
-    previewFrameBg: isDark ? "hsl(215, 22%, 12%)" : "#ffffff",
+    appBg: "var(--nl-surface)",
+    chromeBg: "var(--nl-panel)",
+    chromeHover: "var(--nl-surface)",
+    border: "var(--nl-line)",
+    text: "var(--nl-ink)",
+    textSoft: "var(--nl-ink)",
+    textMuted: "var(--nl-muted)",
+    cardBg: "var(--nl-panel)",
+    controlBg: "var(--nl-panel)",
+    controlBorder: "var(--nl-line)",
   };
 
-  // Stable key for the Puck editor — locked at mount time so auto-save
+  // Stable key for the Notion editor — locked at mount time so auto-save
   // (which sets newsletterId from null → real id) never remounts the editor.
-  const puckKeyRef = useRef<string>(`${editId || 'new'}-loaded`);
+  const editorKeyRef = useRef<string>(`${editId || 'new'}-loaded`);
 
   // Fetch blog design to determine editor type
   const { data: blogDesignData } = useQuery<{ newsletterEditorType?: string }>({
     queryKey: ["/api/blog-design"],
     queryFn: async () => {
       const response = await fetch('/api/blog-design', { credentials: 'include' });
-      if (!response.ok) return { newsletterEditorType: 'classic' };
+      if (!response.ok) return { newsletterEditorType: DEFAULT_NEWSLETTER_EDITOR };
       return response.json();
     },
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   });
 
-  const managementEditorType = blogDesignData?.newsletterEditorType || 'classic';
+  const managementEditorType = resolveNewsletterEditor(blogDesignData?.newsletterEditorType);
 
   // Read ?editor= query param (set by the editor picker modal when creating a new newsletter)
   const queryEditorType = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
     const val = params.get('editor');
-    return val === 'classic' || val === 'notion' ? val : null;
+    return NEWSLETTER_EDITORS.includes(val as NewsletterEditorType) ? val as NewsletterEditorType : null;
   }, []);
 
   // When editing an existing newsletter, detect which editor it was originally created with
   // so we always reopen it in the correct editor regardless of the current management setting.
-  const [detectedEditorType, setDetectedEditorType] = useState<'classic' | 'notion' | null>(null);
+  const [detectedEditorType, setDetectedEditorType] = useState<NewsletterEditorType | null>(null);
 
   // Priority: existing newsletter detected type > query param from picker modal > management setting
-  const editorType = isEditMode && detectedEditorType
+  const editorType: NewsletterEditorType = isEditMode && detectedEditorType
     ? detectedEditorType
-    : queryEditorType || managementEditorType;
+    : isEditMode ? 'notion' : queryEditorType || managementEditorType;
+
+  const usesRenderer = editorType === 'v1' || editorType === 'v2';
+  const hasLetter = editorDoc.editor === 'v2';
 
   // State for notion editor HTML content
   const [notionHtmlContent, setNotionHtmlContent] = useState<string>("");
   // Whether the AI is rewriting the title + subject from the editor content
   const [metaAiAction, setMetaAiAction] = useState<NewsletterMetaTransformAction | null>(null);
   const generatingMeta = Boolean(metaAiAction);
-  // dataRef is updated directly in handleDataChange and handlePublish
 
   // Load existing newsletter when editing
   const { data: existingNewsletter, isLoading: isLoadingNewsletter } = useQuery({
@@ -648,10 +556,20 @@ export default function NewsletterCreatePage() {
     enabled: isEditMode,
   });
 
+  // Drafts from the retired Classic (Puck) editor, and older drafts with no editor
+  // data, open in the Notion-like editor from their last saved email HTML.
+  const openLegacyDraft = (html: unknown) => {
+    setDetectedEditorType('notion');
+    setNotionHtmlContent(typeof html === "string" ? normalizeAiHtml(stripNotionPhotoCredits(html)) : "");
+  };
+
   // Populate state from existing newsletter
   useEffect(() => {
     if (existingNewsletter?.newsletter) {
       const nl = existingNewsletter.newsletter;
+      // A save invalidates this query. Never reset the live editor from a background refetch.
+      if (loadedId.current === nl.id) return;
+      loadedId.current = nl.id;
       setTitle(nl.title || "");
       setSubject(nl.subject || "");
       setNewsletterId(nl.id);
@@ -659,29 +577,29 @@ export default function NewsletterCreatePage() {
         try {
           const parsed = JSON.parse(nl.puckData);
           // Detect which editor created this newsletter and always reopen with that editor
-          if (parsed.notionHtml) {
+          if (parsed?.editor === 'v1' || parsed?.editor === 'v2') {
+            const schema = parsed.editor === 'v2' ? v2DocumentSchema : documentSchema;
+            const restored = schema.safeParse(parsed);
+            if (!restored.success) {
+              setDocumentError(true);
+              return;
+            }
+            setDetectedEditorType(restored.data.editor);
+            documentRef.current = restored.data;
+            setEditorDoc(restored.data);
+          } else if (typeof parsed?.notionHtml === "string") {
             setDetectedEditorType('notion');
             setNotionHtmlContent(normalizeAiHtml(stripNotionPhotoCredits(parsed.notionHtml)));
           } else {
-            setDetectedEditorType('classic');
-            // Ensure root props include title/subject from DB for the Puck fields
-            if (parsed.root?.props) {
-              parsed.root.props.title = nl.title || parsed.root.props.title || "";
-              parsed.root.props.subject = nl.subject || parsed.root.props.subject || "";
-            }
-            setData(parsed);
-            // Keep dataRef in sync. Puck's onChange only fires after user edits,
-            // so without this the ref stays at initialData and the "Back to Editor"
-            // button from the preview pane wipes the content.
-            dataRef.current = parsed;
+            openLegacyDraft(nl.content);
           }
         } catch {
-          // puckData was invalid JSON, start fresh
-          setDetectedEditorType('classic');
+          // puckData was invalid JSON
+          openLegacyDraft(nl.content);
         }
       } else {
-        // No puckData at all — use management default
-        setDetectedEditorType(null);
+        // Historical drafts without an editor marker predate Editor v1.
+        openLegacyDraft(nl.content);
       }
       // Populate recipient data for the send wizard
       if (nl.recipientType) {
@@ -750,11 +668,9 @@ export default function NewsletterCreatePage() {
   });
 
   const getHtmlContent = useCallback(() => {
-    if (editorType === 'notion') {
-      return normalizeAiHtml(notionHtmlContent);
-    }
-    return extractPuckEmailHtml();
-  }, [editorType, notionHtmlContent]);
+    if (usesRenderer) return renderedHtml.current;
+    return normalizeAiHtml(notionHtmlContent);
+  }, [notionHtmlContent, usesRenderer]);
 
   const parsedSocialLinks = useMemo(() => {
     const raw = emailDesign?.socialLinks;
@@ -771,7 +687,6 @@ export default function NewsletterCreatePage() {
 
   const buildEmailClientPreviewHtml = useCallback(() => {
     const bodyHtml = getHtmlContent();
-    const currentRootProps = dataRef.current?.root?.props;
 
     return wrapInEmailPreview(bodyHtml, {
       companyName: emailDesign?.companyName || '',
@@ -786,11 +701,30 @@ export default function NewsletterCreatePage() {
       footerText: emailDesign?.footerText,
       fontFamily: emailDesign?.fontFamily,
       socialLinks: parsedSocialLinks,
-      contentBackgroundColor: currentRootProps?.backgroundColor,
-      bodyBackgroundColor: currentRootProps?.bodyBackgroundColor,
-      footerTextColor: currentRootProps?.footerTextColor,
     });
   }, [emailDesign, getHtmlContent, parsedSocialLinks]);
+
+  const previewDocument = async (send: boolean) => {
+    const snapshot = documentRef.current;
+    const blocks = snapshot.editor === "v2" ? letterBlocks(snapshot) : snapshot;
+    try {
+      if (send) {
+        const issue = missingContent(blocks);
+        if (issue) throw new Error(issue);
+      }
+      setRendering(true);
+      const response = await apiRequest("POST", "/api/newsletters/editor-v1/render", blocks);
+      const { html } = await response.json();
+      if (snapshot !== documentRef.current) throw new Error("The draft changed. Open the preview again.");
+      renderedHtml.current = html;
+      if (send) setPreviewOpen(true);
+      else openEmailClientPreview();
+    } catch (error) {
+      toast({ title: "Preview failed", description: (error as Error).message, variant: "destructive" });
+    } finally {
+      setRendering(false);
+    }
+  };
 
   const openEmailClientPreview = useCallback(() => {
     setEmailClientPreviewHtml(buildEmailClientPreviewHtml());
@@ -870,8 +804,21 @@ export default function NewsletterCreatePage() {
   // Returns true on success, false on validation failure. Throws on API error.
   const saveToDatabase = useCallback(async (status: 'draft' | 'ready_to_send' | 'scheduled' = 'draft', { silent = false }: { silent?: boolean } = {}) => {
     const normalizedNotionHtml = editorType === 'notion' ? normalizeAiHtml(notionHtmlContent) : "";
-    const htmlContent = editorType === 'notion' ? normalizedNotionHtml : extractPuckEmailHtml();
-    const puckDataJson = editorType === 'notion' ? JSON.stringify({ notionHtml: normalizedNotionHtml }) : JSON.stringify(dataRef.current);
+    if (saving.current) return false;
+    const snapshot = documentRef.current;
+    if (usesRenderer && snapshot.editor !== editorType) return false;
+    if (usesRenderer && snapshot.editor === "v1") {
+      const issue = !documentSchema.safeParse(snapshot).success
+        ? "Check image and button URLs. Use complete http or https links."
+        : status !== "draft" && missingContent(snapshot);
+      if (issue) {
+        toast({ title: "Check the newsletter", description: issue, variant: "destructive" });
+        return false;
+      }
+    }
+    // The server renders the email from this exact snapshot before persisting.
+    const htmlContent = usesRenderer ? undefined : normalizedNotionHtml;
+    const puckDataJson = JSON.stringify(usesRenderer ? snapshot : { notionHtml: normalizedNotionHtml });
     const currentTitle = titleRef.current.trim();
     if (!currentTitle) {
       if (!silent) {
@@ -887,46 +834,34 @@ export default function NewsletterCreatePage() {
     setTitleError(false);
     const currentSubject = subjectRef.current.trim() || currentTitle;
 
+    saving.current = true;
     setIsSaving(true);
+    const originalSubject = subjectRef.current;
     try {
       const currentId = newsletterIdRef.current;
-      if (currentId) {
-        // Update existing
-        const response = await apiRequest('PUT', `/api/newsletters/${currentId}`, {
-          title: currentTitle,
-          subject: currentSubject,
-          content: htmlContent,
-          puckData: puckDataJson,
-          status,
-          reactionsEnabled,
-          publishToBlog,
-        });
-        const result = await response.json();
-        setHasUnsavedChanges(false);
-        setJustSaved(true);
-        setTimeout(() => setJustSaved(false), 4000);
-        queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
-        queryClient.invalidateQueries({ queryKey: ['/api/newsletter-stats'] });
-        return result;
-      } else {
-        // Create new
-        const response = await apiRequest('POST', '/api/newsletters', {
-          title: currentTitle,
-          subject: currentSubject,
-          content: htmlContent,
-          puckData: puckDataJson,
-          status,
-          emailType,
-        });
-        const result = await response.json();
+      const response = await apiRequest(currentId ? 'PUT' : 'POST', currentId ? `/api/newsletters/${currentId}` : '/api/newsletters', {
+        title: currentTitle,
+        subject: currentSubject,
+        content: htmlContent,
+        puckData: puckDataJson,
+        status,
+        ...(currentId ? { reactionsEnabled, publishToBlog } : { emailType }),
+      });
+      const result = await response.json();
+      if (!currentId) {
+        newsletterIdRef.current = result.id;
         setNewsletterId(result.id);
-        setHasUnsavedChanges(false);
-        setJustSaved(true);
-        setTimeout(() => setJustSaved(false), 4000);
-        queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
-        queryClient.invalidateQueries({ queryKey: ['/api/newsletter-stats'] });
-        return result;
       }
+      queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/newsletter-stats'] });
+      if (usesRenderer && (snapshot !== documentRef.current || titleRef.current.trim() !== currentTitle || originalSubject !== subjectRef.current)) {
+        toast({ title: "Earlier changes saved", description: "Save your latest edits before continuing." });
+        return false;
+      }
+      setHasUnsavedChanges(false);
+      setJustSaved(true);
+      setTimeout(() => setJustSaved(false), 4000);
+      return result;
     } catch (error: any) {
       toast({
         title: t("newsletter.create.saveFailed", "Save Failed"),
@@ -935,36 +870,26 @@ export default function NewsletterCreatePage() {
       });
       throw error;
     } finally {
+      saving.current = false;
       setIsSaving(false);
     }
-  }, [reactionsEnabled, publishToBlog, toast, queryClient, editorType, notionHtmlContent]);
+  }, [reactionsEnabled, publishToBlog, toast, queryClient, editorType, notionHtmlContent, emailType, usesRenderer]);
 
   const handleSaveDraft = useCallback(async () => {
     try {
       const result = await saveToDatabase('draft');
-      if (result) {
+      // V2 shows the save state inline. A toast covers its mobile preview controls.
+      if (result && editorType !== "v2") {
         toast({ title: t("newsletter.create.draftSaved", "Draft Saved"), description: t("newsletter.create.draftSavedDesc", "Newsletter draft saved successfully.") });
       }
     } catch {
       // Error already handled in saveToDatabase
     }
-  }, [saveToDatabase, toast]);
+  }, [saveToDatabase, toast, editorType]);
 
   useEffect(() => {
     setIsClient(true);
   }, []);
-
-  useEffect(() => {
-    if (!isClient) {
-      return;
-    }
-
-    document.body.dataset.puckViewport = viewport;
-
-    return () => {
-      delete document.body.dataset.puckViewport;
-    };
-  }, [viewport, isClient]);
 
   // Auto-save to database periodically — only for existing newsletters.
   // New newsletters must be explicitly saved first (via "Save Draft") to avoid
@@ -1026,7 +951,7 @@ export default function NewsletterCreatePage() {
     return () => window.removeEventListener("popstate", handlePopState);
   }, [hasUnsavedChanges]);
 
-  const handlePublish = useCallback(async (publishData: UserData) => {
+  const handlePublish = useCallback(async () => {
     // Validate required fields
     const currentTitle = titleRef.current.trim();
     const currentSubject = subjectRef.current.trim();
@@ -1050,11 +975,9 @@ export default function NewsletterCreatePage() {
       });
       return;
     }
-    
-    setData(publishData);
-    dataRef.current = publishData;
+
     try {
-      await saveToDatabase('ready_to_send');
+      if (!await saveToDatabase('ready_to_send')) return;
       setHasUnsavedChanges(false);
       setShowSendWizard(true);
     } catch {
@@ -1089,28 +1012,9 @@ export default function NewsletterCreatePage() {
     }
   };
 
-  const handleDataChange = useCallback((newData: UserData) => {
-    dataRef.current = newData;
-    setHasUnsavedChanges(true);
-    const rootProps = newData?.root?.props;
-    if (rootProps?.title !== undefined) {
-      titleRef.current = rootProps.title;
-      if (rootProps.title.trim()) {
-        if (rootFieldErrors.title) rootFieldErrors.title = false;
-        if (titleError) {
-          _setTitleError(false);
-          // Sync data state so the Puck remount from key change has current data
-          setData(newData);
-        }
-      }
-    }
-    if (rootProps?.subject !== undefined) subjectRef.current = rootProps.subject;
-  }, [titleError]);
-
   const handleConfirmExit = useCallback(() => {
     setHasUnsavedChanges(false);
     setShowExitDialog(false);
-    rootFieldErrors.title = false;
     _setTitleError(false);
     const nav = pendingNavigation;
     setPendingNavigation(null);
@@ -1126,29 +1030,61 @@ export default function NewsletterCreatePage() {
     setPendingNavigation(null);
   }, []);
 
-  const handleZoomIn = useCallback(() => {
-    setZoom((prev) => Math.min(prev + 10, 100));
-  }, []);
-
-  const handleZoomOut = useCallback(() => {
-    setZoom((prev) => Math.max(prev - 10, 25));
-  }, []);
-
-  const handleZoomReset = useCallback(() => {
-    setZoom(100);
-  }, []);
+  if (documentError) return (
+    <main className="newsletter-shell nc-editor">
+      <div className="nc-loading flex-col gap-3" role="alert">
+        This newsletter draft could not be opened safely. Your saved newsletter is unchanged.
+        <button className="nc-btn" onClick={() => setLocation(basePath)}>Back to newsletters</button>
+      </div>
+    </main>
+  );
 
   if (!isClient || (isEditMode && isLoadingNewsletter)) {
     return (
-      <div style={{ height: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: editorSurface.appBg }}>
-        <Loader2 size={32} className="animate-spin text-blue-500" />
-      </div>
+      <main className="newsletter-shell nc-editor">
+        <div className="nc-loading">
+          <Loader2 size={32} className="animate-spin" />
+        </div>
+      </main>
     );
   }
 
+  const closeEditor = () => {
+    if (hasUnsavedChanges) {
+      setPendingNavigation(basePath);
+      setShowExitDialog(true);
+    } else {
+      setLocation(basePath);
+    }
+    _setTitleError(false);
+  };
+
+  const isAdvertise = emailType === 'advertise';
+  const saveState = isSaving ? "saving" : justSaved ? "saved" : hasUnsavedChanges ? "unsaved" : undefined;
+
+  /** The Tasky bar across the top of every editor state: where you are, the actions, and close. */
+  const topBar = (actions?: React.ReactNode) => (
+    <header className="nc-top">
+      <div className="nc-crumb">
+        <span className="nc-mark" aria-hidden style={{ maskImage: `url(${logo})`, WebkitMaskImage: `url(${logo})` }} />
+        <span className="nc-section">{isAdvertise ? t("newsletter.create.advertiseSection", "Advertise") : t("newsletter.create.newsletterSection", "Newsletters")}</span>
+        <span className="nc-sep" aria-hidden>/</span>
+        <strong data-testid="text-editor-title" title={title}>
+          {title.trim() || (isEditMode
+            ? (isAdvertise ? t("newsletter.create.editAdvertisement", "Edit advertisement") : t("newsletter.create.editNewsletter", "Edit newsletter"))
+            : (isAdvertise ? t("newsletter.create.newAdvertisement", "New advertisement") : t("newsletter.create.newNewsletter", "New newsletter")))}
+        </strong>
+      </div>
+      {actions && <div className="nc-actions">{actions}</div>}
+      <button type="button" className="nc-close" onClick={closeEditor} title="Close editor" aria-label="Close editor" data-testid="button-close">
+        <X size={18} />
+      </button>
+    </header>
+  );
+
   const exitDialog = (
     <AlertDialog open={showExitDialog} onOpenChange={setShowExitDialog}>
-      <AlertDialogContent>
+      <AlertDialogContent className="tasky-dialog">
         <AlertDialogHeader>
           <AlertDialogTitle>{t("newsletter.create.leavePage", "Leave Page?")}</AlertDialogTitle>
           <AlertDialogDescription>
@@ -1157,657 +1093,343 @@ export default function NewsletterCreatePage() {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel onClick={handleCancelExit}>{t("newsletter.create.stay", "Stay on Page")}</AlertDialogCancel>
-          <AlertDialogAction onClick={handleConfirmExit} className="bg-red-600 hover:bg-red-700">{t("newsletter.create.leaveDiscard", "Leave & Discard")}</AlertDialogAction>
+          <AlertDialogAction onClick={handleConfirmExit} className="bg-red-600 hover:bg-red-700 text-white">{t("newsletter.create.leaveDiscard", "Leave & Discard")}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
   );
 
-  if (isEdit) {
-    return (
-      <>
-        <div style={{ height: "100vh", display: "flex", flexDirection: "column", background: editorSurface.appBg, color: editorSurface.text }}>
-          {/* Top bar with close X */}
-          <div style={{
-            display: "flex",
-            alignItems: "center",
-            height: "40px",
-            padding: "0 12px",
-            borderBottom: `1px solid ${editorSurface.border}`,
-            background: editorSurface.chromeBg,
-            flexShrink: 0,
-            justifyContent: "flex-end",
-          }}>
-            <button
-              onClick={() => {
-                if (hasUnsavedChanges) {
-                  setPendingNavigation(basePath);
-                  setShowExitDialog(true);
-                } else {
-                  setLocation(basePath);
-                }
-                rootFieldErrors.title = false;
-                _setTitleError(false);
-              }}
-              style={{
-                padding: "4px",
-                background: "transparent",
-                border: "none",
-                borderRadius: "4px",
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                color: editorSurface.textMuted,
-              }}
-              title="Close editor"
-              data-testid="button-close"
-              onMouseEnter={(e) => { e.currentTarget.style.background = editorSurface.chromeHover; e.currentTarget.style.color = editorSurface.text; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = editorSurface.textMuted; }}
-            >
-              <X size={18} />
-            </button>
-          </div>
-
-          <div style={{ flex: 1, minHeight: 0 }}>
-            <Suspense fallback={
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', background: editorSurface.appBg }}>
-                <Loader2 className="h-8 w-8 animate-spin" style={{ color: editorSurface.textMuted }} />
-              </div>
-            }>
-              {editorType === 'notion' ? (
-                /* ─── Notion-like TipTap Editor ─── */
-                <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-                  {/* Notion editor toolbar */}
-                  <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    padding: '8px 16px',
-                    borderBottom: `1px solid ${editorSurface.border}`,
-                    background: editorSurface.chromeBg,
-                    flexShrink: 0,
-                  }}>
-                    <span
-                      style={{
-                        fontSize: '11px',
-                        fontWeight: 500,
-                        color: justSaved ? '#22c55e' : isSaving ? '#3b82f6' : '#9ca3af',
-                        whiteSpace: 'nowrap',
-                        transition: 'color 0.3s ease',
-                        minWidth: '80px',
-                        textAlign: 'center',
-                        marginRight: 'auto',
-                      }}
-                    >
-                      {isSaving ? t("newsletter.create.saving", "Saving...") : justSaved ? t("newsletter.create.saved", "Saved") : hasUnsavedChanges ? t("newsletter.create.unsavedChanges", "Unsaved changes") : ""}
-                    </span>
-                    <button
-                      onClick={openEmailClientPreview}
-                      style={{
-                        padding: '6px 12px',
-                        background: editorSurface.controlBg,
-                        color: editorSurface.textSoft,
-                        border: `1px solid ${editorSurface.controlBorder}`,
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        fontSize: '12px',
-                        fontWeight: 500,
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      <Eye size={14} />
-                      {t("newsletter.create.preview", "Preview")}
-                    </button>
-                    <button
-                      onClick={() => setPreviewOpen(true)}
-                      style={{
-                        padding: '6px 12px',
-                        background: '#7c3aed',
-                        color: 'white',
-                        border: 'none',
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        fontSize: '12px',
-                        fontWeight: 500,
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      <Mail size={14} />
-                      {t("newsletter.create.sendPreview", "Send Preview")}
-                    </button>
-                    <button
-                      onClick={handleSaveDraft}
-                      disabled={isSaving}
-                      style={{
-                        padding: '6px 12px',
-                        background: '#059669',
-                        color: 'white',
-                        border: 'none',
-                        borderRadius: '6px',
-                        cursor: isSaving ? 'not-allowed' : 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        fontSize: '12px',
-                        fontWeight: 500,
-                        whiteSpace: 'nowrap',
-                        opacity: isSaving ? 0.7 : 1,
-                      }}
-                    >
-                      {isSaving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-                      {t("newsletter.create.saveDraft", "Save Draft")}
-                    </button>
-                    <button
-                      onClick={() => handlePublish(dataRef.current)}
-                      style={{
-                        padding: '6px 16px',
-                        background: '#2563eb',
-                        color: 'white',
-                        border: 'none',
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        fontSize: '13px',
-                        fontWeight: 600,
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      <Rocket size={14} />
-                      {t("newsletter.create.ready", "Ready")}
-                    </button>
-                  </div>
-                  <div style={{ flex: 1, minHeight: 0, overflow: 'auto', background: editorSurface.appBg }}>
-                    {/* Email design chrome wrapper — mirrors the Puck preview override */}
-                    {(() => {
-                      const primaryColor = emailDesign?.primaryColor || '#3B82F6';
-                      const companyName = emailDesign?.companyName || '';
-                      const logoUrl = emailDesign?.logoUrl;
-                      const headerText = emailDesign?.headerText;
-                      const footerText = emailDesign?.footerText || '';
-                      const socialLinks = emailDesign?.socialLinks;
-                      const fontFamily = emailDesign?.fontFamily || 'Arial, Helvetica, sans-serif';
-                      const logoSizeMap: Record<string, string> = { small: '64px', medium: '96px', large: '128px', xlarge: '160px' };
-                      const logoHeight = logoSizeMap[emailDesign?.logoSize || 'medium'] || '48px';
-                      const showName = (emailDesign?.showCompanyName ?? 'true') === 'true';
-                      const headerMode = emailDesign?.headerMode || 'logo';
-                      const bannerUrl = emailDesign?.bannerUrl;
-                      const useBanner = headerMode === 'banner' && !!bannerUrl;
-                      const logoAlign = (emailDesign?.logoAlignment || 'center') as 'left' | 'center' | 'right';
-                      const logoML = logoAlign === 'center' ? 'auto' : logoAlign === 'right' ? 'auto' : '0';
-                      const logoMR = logoAlign === 'center' ? 'auto' : logoAlign === 'right' ? '0' : 'auto';
-
-                      // The email card mirrors the real sent email, so its surface
-                      // stays light regardless of the app's light/dark theme.
-                      const emailInk = {
-                        surface: '#ffffff',
-                        titleText: '#111827',
-                        metaText: '#6b7280',
-                        bodyText: '#334155',
-                        border: '#e2e8f0',
-                        footerText: '#64748b',
-                        footerSubtle: '#94a3b8',
-                        shadow: '0 0 0 1px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.08)',
-                      };
-
-                      return (
-                        <div style={{
-                          width: '100%',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'center',
-                          padding: '24px 20px',
-                          minHeight: '100%',
-                        }}>
-                          {/* Newsletter subject & internal title — separate from the email card */}
-                          <div style={{
-                            width: '100%',
-                            maxWidth: '620px',
-                            marginBottom: '10px',
-                            padding: '20px 24px 16px',
-                            background: emailInk.surface,
-                            borderRadius: '2px',
-                            boxShadow: emailInk.shadow,
-                            fontFamily,
-                          }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                              <input
-                                className="newsletter-create-title-input"
-                                type="text"
-                                value={title}
-                                onChange={(e) => { setTitle(e.target.value); setHasUnsavedChanges(true); if (titleError && e.target.value.trim()) setTitleError(false); }}
-                                placeholder="Newsletter Name *"
-                                style={{
-                                  flex: 1,
-                                  minWidth: 0,
-                                  border: 'none',
-                                  outline: 'none',
-                                  fontSize: '13px',
-                                  fontWeight: 500,
-                                  color: emailInk.metaText,
-                                  background: 'transparent',
-                                  padding: 0,
-                                  margin: 0,
-                                  fontFamily,
-                                  lineHeight: 1.35,
-                                }}
-                              />
-                              <TitleSubjectAiMenu
-                                processingAction={metaAiAction}
-                                onTransform={handleTransformMeta}
-                                t={t}
-                                surface={editorSurface}
-                              />
-                            </div>
-                            <input
-                              className="newsletter-create-subject-input"
-                              type="text"
-                              value={subject}
-                              onChange={(e) => { setSubject(e.target.value); setHasUnsavedChanges(true); }}
-                              placeholder="Email subject line..."
-                              style={{
-                                width: '100%',
-                                border: 'none',
-                                outline: 'none',
-                                fontSize: '26px',
-                                fontWeight: 700,
-                                color: emailInk.titleText,
-                                background: 'transparent',
-                                padding: 0,
-                                margin: '8px 0 0 0',
-                                fontFamily,
-                                lineHeight: 1.18,
-                              }}
-                            />
-                          </div>
-
-                          <div className="newsletter-email-canvas" style={{
-                            width: '100%',
-                            maxWidth: '620px',
-                            boxShadow: emailInk.shadow,
-                            background: emailInk.surface,
-                            margin: '0 auto',
-                            fontFamily,
-                            borderRadius: '2px',
-                          }}>
-                            {/* Branded email header */}
-                            {useBanner ? (
-                              <>
-                                <img
-                                  src={bannerUrl}
-                                  alt={companyName}
-                                  style={{ display: 'block', width: '100%', height: 'auto', border: 0 }}
-                                />
-                                {(showName && companyName || headerText) && (
-                                  <div style={{
-                                    padding: '16px 24px',
-                                    textAlign: 'center',
-                                    backgroundColor: primaryColor,
-                                    color: '#ffffff',
-                                  }}>
-                                    {companyName && showName && (
-                                      <h1 style={{
-                                        margin: '0 0 4px 0',
-                                        fontSize: '24px',
-                                        fontWeight: 'bold',
-                                        letterSpacing: '-0.025em',
-                                        color: '#ffffff',
-                                        fontFamily,
-                                      }}>
-                                        {companyName}
-                                      </h1>
-                                    )}
-                                    {headerText && (
-                                      <p style={{
-                                        margin: '0 auto',
-                                        fontSize: '16px',
-                                        opacity: 0.95,
-                                        maxWidth: '400px',
-                                        lineHeight: '1.5',
-                                        color: '#ffffff',
-                                      }}>
-                                        {headerText}
-                                      </p>
-                                    )}
-                                  </div>
-                                )}
-                              </>
-                            ) : (
-                              <div style={{
-                                padding: '40px 24px',
-                                textAlign: logoAlign,
-                                backgroundColor: primaryColor,
-                                color: '#ffffff',
-                              }}>
-                                {logoUrl ? (
-                                  <img
-                                    src={logoUrl}
-                                    alt={companyName}
-                                    style={{ height: logoHeight, width: 'auto', objectFit: 'contain', display: 'block', margin: `0 ${logoMR} 20px ${logoML}` }}
-                                  />
-                                ) : (companyName && showName) ? (
-                                  <div style={{
-                                    height: '48px',
-                                    width: '48px',
-                                    backgroundColor: 'rgba(255,255,255,0.2)',
-                                    borderRadius: '50%',
-                                    margin: `0 ${logoMR} 16px ${logoML}`,
-                                    lineHeight: '48px',
-                                    fontSize: '20px',
-                                    fontWeight: 'bold',
-                                    color: '#ffffff',
-                                    textAlign: 'center',
-                                  }}>
-                                    {companyName.charAt(0)}
-                                  </div>
-                                ) : null}
-                                {companyName && showName && (
-                                  <h1 style={{
-                                    margin: '0 0 10px 0',
-                                    fontSize: '24px',
-                                    fontWeight: 'bold',
-                                    letterSpacing: '-0.025em',
-                                    color: '#ffffff',
-                                    fontFamily,
-                                  }}>
-                                    {companyName}
-                                  </h1>
-                                )}
-                                {headerText && (
-                                  <p style={{
-                                    margin: `0 ${logoMR} 0 ${logoML}`,
-                                    fontSize: '16px',
-                                    opacity: 0.95,
-                                    maxWidth: '400px',
-                                    lineHeight: '1.5',
-                                    color: '#ffffff',
-                                  }}>
-                                    {headerText}
-                                  </p>
-                                )}
-                              </div>
-                            )}
-
-                            {/* Body content zone — editor lives here */}
-                            <div className="notion-editor-embedded" style={{ padding: '20px 24px 32px 24px', fontSize: '16px', lineHeight: '1.625', color: emailInk.bodyText }}>
-                              {dataReady ? (
-                                <LazyNotionEditor
-                                  key={puckKeyRef.current}
-                                  content={notionHtmlContent}
-                                  onChange={(html) => {
-                                    setNotionHtmlContent(normalizeAiHtml(html));
-                                    setHasUnsavedChanges(true);
-                                  }}
-                                  placeholder={undefined}
-                                  className="notion-editor-embedded"
-                                />
-                              ) : (
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}>
-                                  <Loader2 className="h-8 w-8 animate-spin" style={{ color: editorSurface.textMuted }} />
-                                </div>
-                              )}
-                            </div>
-
-                            {/* Branded email footer */}
-                            <div style={{
-                              backgroundColor: emailInk.surface,
-                              padding: '32px',
-                              textAlign: 'center',
-                              borderTop: `1px solid ${emailInk.border}`,
-                              color: emailInk.footerText,
-                            }}>
-                              {socialLinks && (socialLinks.facebook || socialLinks.twitter || socialLinks.instagram || socialLinks.linkedin) && (
-                                <div style={{ marginBottom: '24px' }}>
-                                  {[
-                                    socialLinks.facebook && 'Facebook',
-                                    socialLinks.twitter && 'Twitter',
-                                    socialLinks.instagram && 'Instagram',
-                                    socialLinks.linkedin && 'LinkedIn',
-                                  ].filter(Boolean).map((name, i, arr) => (
-                                    <span key={name} style={{ color: emailInk.footerText, fontSize: '13px', fontWeight: 500 }}>
-                                      {name}{i < arr.length - 1 ? ' | ' : ''}
-                                    </span>
-                                  ))}
-                                </div>
-                              )}
-                              {footerText && (
-                                <p style={{ margin: '0 0 16px 0', fontSize: '12px', lineHeight: '1.5', color: emailInk.footerText }}>
-                                  {footerText}
-                                </p>
-                              )}
-                              {companyName && showName && (
-                                <div style={{ fontSize: '12px', lineHeight: '1.5', color: emailInk.footerSubtle }}>
-                                  <p style={{ margin: 0 }}>Sent via {companyName}</p>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })()}
-                  </div>
-                </div>
-              ) : (
-                /* ─── Classic Puck Editor ─── */
-                dataReady ? (
-                  <LazyClassicPuckEditor
-                    key={puckKeyRef.current}
-                    data={data}
-                    onChange={handleDataChange}
-                    onPublish={handlePublish}
-                    emailDesign={emailDesign}
-                    viewport={viewport}
-                    zoom={zoom}
-                    isDark={isDark}
-                    t={t}
-                    justSaved={justSaved}
-                    isSaving={isSaving}
-                    hasUnsavedChanges={hasUnsavedChanges}
-                    onSetViewport={setViewport}
-                    onZoomIn={handleZoomIn}
-                    onZoomOut={handleZoomOut}
-                    onZoomReset={handleZoomReset}
-                    onOpenPreview={() => setPreviewOpen(true)}
-                    onSaveDraft={handleSaveDraft}
-                    onRenderPreview={() => {
-                      const bodyHtml = extractPuckEmailHtml();
-                      const currentRootProps = dataRef.current?.root?.props;
-                      const fullHtml = wrapInEmailPreview(bodyHtml, {
-                        companyName: emailDesign?.companyName || '',
-                        headerMode: emailDesign?.headerMode,
-                        primaryColor: emailDesign?.primaryColor,
-                        logoUrl: emailDesign?.logoUrl,
-                        logoSize: emailDesign?.logoSize,
-                        logoAlignment: emailDesign?.logoAlignment,
-                        bannerUrl: emailDesign?.bannerUrl,
-                        showCompanyName: emailDesign?.showCompanyName,
-                        headerText: emailDesign?.headerText,
-                        footerText: emailDesign?.footerText,
-                        fontFamily: emailDesign?.fontFamily,
-                        socialLinks: emailDesign?.socialLinks,
-                        contentBackgroundColor: currentRootProps?.backgroundColor,
-                        bodyBackgroundColor: currentRootProps?.bodyBackgroundColor,
-                        footerTextColor: currentRootProps?.footerTextColor,
-                      });
-                      setPreviewHtml(fullHtml);
-                      setIsEdit(false);
-                    }}
-                  />
-                ) : (
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', background: editorSurface.appBg }}>
-                    <Loader2 className="h-8 w-8 animate-spin" style={{ color: editorSurface.textMuted }} />
-                  </div>
-                )
-              )}
-            </Suspense>
-          </div>
-        </div>
-        <NewsletterEmailClientPreviewDialog
-          open={emailClientPreviewOpen}
-          onOpenChange={setEmailClientPreviewOpen}
-          previewMode={emailClientPreviewMode}
-          onPreviewModeChange={setEmailClientPreviewMode}
-          previewHtml={emailClientPreviewHtml}
-          title={title}
-          subject={subject}
-          senderName={emailDesign?.companyName || ""}
-        />
-        <SendPreviewDialog
-          open={previewOpen}
-          onOpenChange={setPreviewOpen}
-          getHtmlContent={getHtmlContent}
-          subject={subject || dataRef.current?.root?.props?.title || "Newsletter Preview"}
-          getPuckData={() => JSON.stringify(dataRef.current)}
-        />
-        <SendNewsletterWizardModal
-          isOpen={showSendWizard}
-          onClose={() => setShowSendWizard(false)}
-          onSuccess={() => { setHasUnsavedChanges(false); setLocation(basePath); }}
-          newsletterId={newsletterId}
-          newsletterTitle={titleRef.current || `Untitled ${emailType === 'advertise' ? 'Advertisement' : 'Newsletter'}`}
-          newsletterReviewStatus={existingNewsletter?.newsletter?.reviewStatus}
-          shopId={existingNewsletter?.newsletter?.shopId || null}
-          onSegmentSelected={handleSegmentSelected}
-          initialRecipientType={initialRecipientType}
-          initialSelectedContactIds={initialSelectedContactIds}
-          initialSelectedTagIds={initialSelectedTagIds}
-          reactionsEnabled={reactionsEnabled}
-          onReactionsEnabledChange={setReactionsEnabled}
-          publishToBlog={publishToBlog}
-          onPublishToBlogChange={setPublishToBlog}
-          itemLabel={emailType === 'advertise' ? 'Advertisement' : 'Newsletter'}
-          returnPath={basePath}
-        />
-        {exitDialog}
-      </>
-    );
-  }
-
-  // ── Preview mode: render email-safe HTML inside a sandboxed iframe ──
-  const previewViewportWidths: Record<string, string> = {
-    mobile: "360px",
-    desktop: "620px",
-  };
-
   return (
     <>
-      <div style={{ height: "100vh", display: "flex", flexDirection: "column", background: isDark ? editorSurface.appBg : (dataRef.current?.root?.props?.bodyBackgroundColor || "#f7fafc"), color: editorSurface.text }}>
-        {/* Toolbar */}
-        <div
-          style={{
-            background: editorSurface.chromeBg,
-            borderBottom: `1px solid ${editorSurface.border}`,
-            padding: "12px 16px",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexShrink: 0,
-          }}
-        >
-          <h1 style={{ margin: 0, fontSize: "18px", fontWeight: 600, color: editorSurface.text }}>
-            Email Preview
-          </h1>
-          <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-            {/* Viewport switcher */}
-            {(["mobile", "desktop"] as const).map((vp) => {
-              const Icon = vp === "mobile" ? Smartphone : Monitor;
-              const label = vp === "mobile" ? "360px" : "620px";
-              return (
-                <button
-                  key={vp}
-                  onClick={() => setPreviewViewport(vp)}
-                  style={{
-                    padding: "6px 10px",
-                    background: previewViewport === vp ? "#2563eb" : editorSurface.controlBg,
-                    color: previewViewport === vp ? "#fff" : editorSurface.textSoft,
-                    border: `1px solid ${previewViewport === vp ? "#2563eb" : editorSurface.controlBorder}`,
-                    borderRadius: "4px",
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "4px",
-                    fontSize: "12px",
-                  }}
-                >
-                  <Icon size={14} />
-                  {label}
-                </button>
-              );
-            })}
-            <button
-              onClick={() => { setData(dataRef.current); setIsEdit(true); }}
-              style={{
-                padding: "8px 16px",
-                background: "#2563eb",
-                color: "white",
-                border: "none",
-                borderRadius: "4px",
-                cursor: "pointer",
-                marginLeft: "8px",
-              }}
-              data-testid="button-edit"
-            >
-              Back to Editor
+      <main className="newsletter-shell nc-editor" data-editor={editorType}>
+        {topBar(editorType !== 'v2' || hasLetter ? (
+          <>
+            <span className="nc-status" role="status" data-state={saveState}>
+              {isSaving ? t("newsletter.create.saving", "Saving...") : justSaved ? t("newsletter.create.saved", "Saved") : hasUnsavedChanges ? t("newsletter.create.unsavedChanges", "Unsaved changes") : ""}
+            </span>
+            <button type="button" className="nc-btn" disabled={rendering || writing} onClick={() => usesRenderer ? previewDocument(false) : openEmailClientPreview()} title={t("newsletter.create.preview", "Preview")} data-testid="button-preview">
+              <Eye size={15} />
+              <span className="nc-label">{t("newsletter.create.preview", "Preview")}</span>
             </button>
-          </div>
-        </div>
+            <button type="button" className="nc-btn nc-lilac" disabled={rendering || writing} onClick={() => usesRenderer ? previewDocument(true) : setPreviewOpen(true)} title={t("newsletter.create.sendPreview", "Send Preview")} data-testid="button-send-preview">
+              <Mail size={15} />
+              <span className="nc-label">{t("newsletter.create.sendPreview", "Send Preview")}</span>
+            </button>
+            <button type="button" className="nc-btn nc-green" onClick={handleSaveDraft} disabled={isSaving || writing} title={t("newsletter.create.saveDraft", "Save Draft")} data-testid="button-save-draft">
+              {isSaving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+              <span className="nc-label">{t("newsletter.create.saveDraft", "Save Draft")}</span>
+            </button>
+            <button type="button" className="nc-btn nc-primary" disabled={isSaving || writing} onClick={handlePublish} data-testid="button-ready">
+              <Rocket size={15} />
+              {t("newsletter.create.ready", "Ready")}
+            </button>
+          </>
+        ) : undefined)}
 
-        {/* Email preview iframe */}
-        <div
-          style={{
-            flex: 1,
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "flex-start",
-            padding: "24px 0",
-            overflow: "auto",
-          }}
-        >
-          <div
-              style={{
-                width: previewViewportWidths[previewViewport],
-                maxWidth: "100%",
-              boxShadow: isDark ? "0 18px 48px rgba(0,0,0,0.38), 0 0 0 1px hsla(215, 20%, 28%, 0.9)" : "0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.06)",
-              borderRadius: "8px",
-              overflow: "hidden",
-              background: editorSurface.previewFrameBg,
-            }}
-          >
-            <iframe
-              srcDoc={previewHtml}
-              title="Email Preview"
-              sandbox="allow-same-origin"
-              style={{
-                width: "100%",
-                height: "100%",
-                minHeight: "600px",
-                border: "none",
-                display: "block",
-              }}
-              onLoad={(e) => {
-                // Auto-resize iframe to fit content
-                const iframe = e.currentTarget;
-                try {
-                  const doc = iframe.contentDocument;
-                  if (doc?.body) {
-                    iframe.style.height = doc.body.scrollHeight + "px";
-                  }
-                } catch {
-                  // sandbox may block access in some cases
-                }
-              }}
-            />
-          </div>
+        <div className="nc-body">
+          <Suspense fallback={
+            <div className="nc-loading">
+              <Loader2 className="h-8 w-8 animate-spin" />
+            </div>
+          }>
+            {editorType === 'v2' ? (
+              <LazyNewsletterV2
+                draft={editorDoc.editor === "v2" ? { title, subject, letter: editorDoc } : undefined}
+                writing={writing}
+                onWriting={setWriting}
+                disabled={isSaving || rendering}
+                onChange={draft => {
+                  const next = { ...draft.letter, editor: "v2" as const };
+                  documentRef.current = next;
+                  setEditorDoc(next);
+                  titleRef.current = draft.title;
+                  subjectRef.current = draft.subject;
+                  setTitle(draft.title);
+                  setSubject(draft.subject);
+                  setJustSaved(false);
+                  setHasUnsavedChanges(true);
+                }}
+              />
+            ) : editorType === 'v1' && editorDoc.editor === 'v1' ? (
+              <LazyNewsletterV1
+                document={editorDoc}
+                onChange={next => {
+                  documentRef.current = next;
+                  setEditorDoc(next);
+                  setJustSaved(false);
+                  setHasUnsavedChanges(true);
+                }}
+                title={title}
+                subject={subject}
+                titleError={titleError}
+                onTitle={value => {
+                  setTitle(value);
+                  if (value.trim()) setTitleError(false);
+                  setJustSaved(false);
+                  setHasUnsavedChanges(true);
+                }}
+                onSubject={value => {
+                  setSubject(value);
+                  setJustSaved(false);
+                  setHasUnsavedChanges(true);
+                }}
+              />
+            ) : editorType === 'notion' ? (
+              /* ─── Notion-like TipTap Editor ─── */
+              <div className="nc-notion">
+                <div className="nc-canvas">
+                  {/* Email design chrome wrapper — mirrors the sent email's header and footer */}
+                  {(() => {
+                    const primaryColor = emailDesign?.primaryColor || '#3B82F6';
+                    const companyName = emailDesign?.companyName || '';
+                    const logoUrl = emailDesign?.logoUrl;
+                    const headerText = emailDesign?.headerText;
+                    const footerText = emailDesign?.footerText || '';
+                    const socialLinks = parsedSocialLinks;
+                    const fontFamily = emailDesign?.fontFamily || 'Arial, Helvetica, sans-serif';
+                    const logoSizeMap: Record<string, string> = { small: '64px', medium: '96px', large: '128px', xlarge: '160px' };
+                    const logoHeight = logoSizeMap[emailDesign?.logoSize || 'medium'] || '48px';
+                    const showName = (emailDesign?.showCompanyName ?? 'true') === 'true';
+                    const headerMode = emailDesign?.headerMode || 'logo';
+                    const bannerUrl = emailDesign?.bannerUrl;
+                    const useBanner = headerMode === 'banner' && !!bannerUrl;
+                    const logoAlign = (emailDesign?.logoAlignment || 'center') as 'left' | 'center' | 'right';
+                    const logoML = logoAlign === 'center' ? 'auto' : logoAlign === 'right' ? 'auto' : '0';
+                    const logoMR = logoAlign === 'center' ? 'auto' : logoAlign === 'right' ? '0' : 'auto';
+
+                    // The email card mirrors the real sent email, so its surface
+                    // stays light regardless of the app's light/dark theme.
+                    const emailInk = {
+                      surface: '#ffffff',
+                      titleText: '#111827',
+                      metaText: '#6b7280',
+                      bodyText: '#334155',
+                      border: '#e2e8f0',
+                      footerText: '#64748b',
+                      footerSubtle: '#94a3b8',
+                      shadow: '0 0 0 1px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.08)',
+                    };
+
+                    return (
+                      <div className="nc-stage">
+                        {/* Newsletter subject & internal title — separate from the email card */}
+                        <div className="nc-meta">
+                          <div className="nc-meta-row">
+                            <input
+                              className="newsletter-create-title-input"
+                              type="text"
+                              value={title}
+                              onChange={(e) => { setTitle(e.target.value); setHasUnsavedChanges(true); if (titleError && e.target.value.trim()) setTitleError(false); }}
+                              placeholder="Newsletter Name *"
+                              aria-label="Newsletter name"
+                              aria-invalid={titleError || undefined}
+                              data-testid="input-newsletter-title"
+                            />
+                            <TitleSubjectAiMenu
+                              processingAction={metaAiAction}
+                              onTransform={handleTransformMeta}
+                              t={t}
+                              surface={editorSurface}
+                            />
+                          </div>
+                          <input
+                            className="newsletter-create-subject-input"
+                            type="text"
+                            value={subject}
+                            onChange={(e) => { setSubject(e.target.value); setHasUnsavedChanges(true); }}
+                            placeholder="Email subject line..."
+                            aria-label="Email subject line"
+                            data-testid="input-newsletter-subject"
+                          />
+                        </div>
+
+                        <div className="newsletter-email-canvas" style={{
+                          width: '100%',
+                          maxWidth: '620px',
+                          boxShadow: emailInk.shadow,
+                          background: emailInk.surface,
+                          margin: '0 auto',
+                          fontFamily,
+                          borderRadius: '2px',
+                        }}>
+                          {/* Branded email header */}
+                          {useBanner ? (
+                            <>
+                              <img
+                                src={bannerUrl}
+                                alt={companyName}
+                                style={{ display: 'block', width: '100%', height: 'auto', border: 0 }}
+                              />
+                              {(showName && companyName || headerText) && (
+                                <div style={{
+                                  padding: '16px 24px',
+                                  textAlign: 'center',
+                                  backgroundColor: primaryColor,
+                                  color: '#ffffff',
+                                }}>
+                                  {companyName && showName && (
+                                    <h1 style={{
+                                      margin: '0 0 4px 0',
+                                      fontSize: '24px',
+                                      fontWeight: 'bold',
+                                      letterSpacing: '-0.025em',
+                                      color: '#ffffff',
+                                      fontFamily,
+                                    }}>
+                                      {companyName}
+                                    </h1>
+                                  )}
+                                  {headerText && (
+                                    <p style={{
+                                      margin: '0 auto',
+                                      fontSize: '16px',
+                                      opacity: 0.95,
+                                      maxWidth: '400px',
+                                      lineHeight: '1.5',
+                                      color: '#ffffff',
+                                    }}>
+                                      {headerText}
+                                    </p>
+                                  )}
+                                </div>
+                              )}
+                            </>
+                          ) : (
+                            <div style={{
+                              padding: '40px 24px',
+                              textAlign: logoAlign,
+                              backgroundColor: primaryColor,
+                              color: '#ffffff',
+                            }}>
+                              {logoUrl ? (
+                                <img
+                                  src={logoUrl}
+                                  alt={companyName}
+                                  style={{ height: logoHeight, width: 'auto', objectFit: 'contain', display: 'block', margin: `0 ${logoMR} 20px ${logoML}` }}
+                                />
+                              ) : (companyName && showName) ? (
+                                <div style={{
+                                  height: '48px',
+                                  width: '48px',
+                                  backgroundColor: 'rgba(255,255,255,0.2)',
+                                  borderRadius: '50%',
+                                  margin: `0 ${logoMR} 16px ${logoML}`,
+                                  lineHeight: '48px',
+                                  fontSize: '20px',
+                                  fontWeight: 'bold',
+                                  color: '#ffffff',
+                                  textAlign: 'center',
+                                }}>
+                                  {companyName.charAt(0)}
+                                </div>
+                              ) : null}
+                              {companyName && showName && (
+                                <h1 style={{
+                                  margin: '0 0 10px 0',
+                                  fontSize: '24px',
+                                  fontWeight: 'bold',
+                                  letterSpacing: '-0.025em',
+                                  color: '#ffffff',
+                                  fontFamily,
+                                }}>
+                                  {companyName}
+                                </h1>
+                              )}
+                              {headerText && (
+                                <p style={{
+                                  margin: `0 ${logoMR} 0 ${logoML}`,
+                                  fontSize: '16px',
+                                  opacity: 0.95,
+                                  maxWidth: '400px',
+                                  lineHeight: '1.5',
+                                  color: '#ffffff',
+                                }}>
+                                  {headerText}
+                                </p>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Body content zone — editor lives here */}
+                          <div className="notion-editor-embedded" style={{ padding: '20px 24px 32px 24px', fontSize: '16px', lineHeight: '1.625', color: emailInk.bodyText }}>
+                            {dataReady ? (
+                              <LazyNotionEditor
+                                key={editorKeyRef.current}
+                                content={notionHtmlContent}
+                                onChange={(html) => {
+                                  setNotionHtmlContent(normalizeAiHtml(html));
+                                  setHasUnsavedChanges(true);
+                                }}
+                                placeholder={undefined}
+                                className="notion-editor-embedded"
+                              />
+                            ) : (
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}>
+                                <Loader2 className="h-8 w-8 animate-spin" style={{ color: editorSurface.textMuted }} />
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Branded email footer */}
+                          <div style={{
+                            backgroundColor: emailInk.surface,
+                            padding: '32px',
+                            textAlign: 'center',
+                            borderTop: `1px solid ${emailInk.border}`,
+                            color: emailInk.footerText,
+                          }}>
+                            {socialLinks && (socialLinks.facebook || socialLinks.twitter || socialLinks.instagram || socialLinks.linkedin) && (
+                              <div style={{ marginBottom: '24px' }}>
+                                {[
+                                  socialLinks.facebook && 'Facebook',
+                                  socialLinks.twitter && 'Twitter',
+                                  socialLinks.instagram && 'Instagram',
+                                  socialLinks.linkedin && 'LinkedIn',
+                                ].filter(Boolean).map((name, i, arr) => (
+                                  <span key={name} style={{ color: emailInk.footerText, fontSize: '13px', fontWeight: 500 }}>
+                                    {name}{i < arr.length - 1 ? ' | ' : ''}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                            {footerText && (
+                              <p style={{ margin: '0 0 16px 0', fontSize: '12px', lineHeight: '1.5', color: emailInk.footerText }}>
+                                {footerText}
+                              </p>
+                            )}
+                            {companyName && showName && (
+                              <div style={{ fontSize: '12px', lineHeight: '1.5', color: emailInk.footerSubtle }}>
+                                <p style={{ margin: 0 }}>Sent via {companyName}</p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              </div>
+            ) : null}
+          </Suspense>
         </div>
-      </div>
+      </main>
+      <NewsletterEmailClientPreviewDialog
+        open={emailClientPreviewOpen}
+        onOpenChange={setEmailClientPreviewOpen}
+        previewMode={emailClientPreviewMode}
+        onPreviewModeChange={setEmailClientPreviewMode}
+        previewHtml={emailClientPreviewHtml}
+        title={title}
+        subject={subject}
+        senderName={emailDesign?.companyName || ""}
+      />
+      <SendPreviewDialog
+        open={previewOpen}
+        onOpenChange={setPreviewOpen}
+        getHtmlContent={getHtmlContent}
+        subject={subject || title || "Newsletter Preview"}
+        getPuckData={() => JSON.stringify(usesRenderer ? documentRef.current : { notionHtml: normalizeAiHtml(notionHtmlContent) })}
+      />
       <SendNewsletterWizardModal
         isOpen={showSendWizard}
         onClose={() => setShowSendWizard(false)}
@@ -1822,6 +1444,8 @@ export default function NewsletterCreatePage() {
         initialSelectedTagIds={initialSelectedTagIds}
         reactionsEnabled={reactionsEnabled}
         onReactionsEnabledChange={setReactionsEnabled}
+        publishToBlog={publishToBlog}
+        onPublishToBlogChange={setPublishToBlog}
         itemLabel={emailType === 'advertise' ? 'Advertisement' : 'Newsletter'}
         returnPath={basePath}
       />

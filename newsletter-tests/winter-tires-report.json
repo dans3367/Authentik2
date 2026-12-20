@@ -1,0 +1,31 @@
+{
+  "model": "openai/gpt-6.1-terra",
+  "resolvedModel": "openai/gpt-6.1-terra",
+  "provider": "OpenAI",
+  "generationId": "gen-1797746074-x8j2IxZenazVC0UpwBC7",
+  "seconds": 3.199,
+  "subject": "Ready for winter roads? Let’s talk tires.",
+  "preheader": "See how winter tires help in the cold—and when to book your seasonal swap.",
+  "tokens": {
+    "prompt": 377,
+    "cachedPrompt": 0,
+    "completion": 2482,
+    "reasoning": 338,
+    "total": 2859
+  },
+  "pricingPerMillion": {
+    "prompt": 1,
+    "completion": 5,
+    "cacheRead": 0.049999999999999996
+  },
+  "costUSD": {
+    "reportedByOpenRouter": 0.012787,
+    "computedFromListPrice": 0.012787
+  },
+  "images": [
+    "winter-road: \"snowy road car\" → photo by Michael Heuser on Unsplash",
+    "winter-tire: \"winter tire tread\" → photo by Erik Mclean on Unsplash",
+    "tire-service: \"mechanic tire service\" → photo by Jimmy Nilsson Masth on Unsplash"
+  ],
+  "htmlBytes": 7372
+}

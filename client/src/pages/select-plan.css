@@ -1,0 +1,328 @@
+/* /select-plan: plan choice before checkout, as a standalone Tasky page.
+   Outside AppLayout, so it wears main.newsletter-shell itself (palette in newsletter.css)
+   and follows the light/dark theme. The agreement uses .tasky-dialog (tasky-forms.css). */
+
+main.newsletter-shell.sp-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(70rem 30rem at 50% -10rem, color-mix(in srgb, var(--lilac) 75%, transparent), transparent 70%),
+    var(--nl-surface);
+}
+
+.sp-loading {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: var(--nl-muted);
+  font-size: 14px;
+}
+
+/* ── Header ─────────────────────────────────────────── */
+.sp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 0;
+}
+.newsletter-shell .sp-logout { min-height: 40px; padding-inline: 15px; font-size: 13px }
+
+/* ── Hero and billing switch ───────────────────────── */
+.sp-body { padding: 10px 0 64px; display: flex; flex-direction: column; align-items: center }
+.sp-hero { max-width: 640px; text-align: center }
+.sp-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 99px;
+  background: var(--nl-panel);
+  box-shadow: 0 0 0 1px var(--nl-line);
+  font-size: 12px;
+  font-weight: 700;
+  color: #6040c4;
+}
+.dark .sp-kicker { color: #cbb8ff }
+.sp-hero h1 {
+  margin: 18px 0 12px;
+  font: 600 clamp(34px, 5vw, 50px)/1.06 'Inter Tight', system-ui, sans-serif;
+  letter-spacing: -.04em;
+  color: var(--nl-ink);
+  text-wrap: balance;
+}
+.sp-hero mark {
+  color: inherit;
+  background: linear-gradient(transparent 60%, var(--lilac) 60%);
+  padding: 0 3px;
+}
+.dark .sp-hero mark { background: linear-gradient(transparent 60%, #4a3a78 60%) }
+.sp-hero p { margin: 0 auto; max-width: 420px; color: var(--nl-muted); font-size: 14.5px; line-height: 1.55 }
+
+.sp-cycle {
+  display: inline-flex;
+  gap: 2px;
+  margin: 28px 0 34px;
+  padding: 4px;
+  border-radius: 99px;
+  background: var(--nl-panel);
+  box-shadow: 0 0 0 1px var(--nl-line);
+}
+.sp-cycle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--nl-muted);
+  font: 700 13.5px/1 Jakarta, system-ui, sans-serif;
+  cursor: pointer;
+  transition: background .2s, color .2s;
+}
+.sp-cycle button:hover { color: var(--nl-ink) }
+.sp-cycle button[aria-pressed="true"] { background: var(--nl-ink); color: var(--nl-panel) }
+.sp-save {
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--green);
+  color: #23893f;
+  font-size: 11px;
+}
+.dark .sp-save { color: #8fd9a0 }
+
+/* ── Plans ─────────────────────────────────────────── */
+.sp-plans {
+  width: 100%;
+  max-width: 1080px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  align-items: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-plan {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 26px 24px;
+  border-radius: 28px;
+  background: var(--nl-panel);
+  box-shadow: 0 24px 48px -32px #3b2a4a40, 0 0 0 1px var(--nl-line);
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+.sp-plan:hover { transform: translateY(-3px); box-shadow: 0 30px 60px -30px #3b2a4a55, 0 0 0 1px var(--nl-line) }
+.sp-plan[data-popular] { background: var(--lilac); box-shadow: 0 30px 60px -30px #6040c466, 0 0 0 2px var(--nl-ink) }
+.dark .sp-plan { box-shadow: 0 24px 48px -30px #000a, 0 0 0 1px var(--nl-line) }
+.dark .sp-plan[data-popular] { box-shadow: 0 30px 60px -30px #000c, 0 0 0 2px #9b80e6 }
+@media (prefers-reduced-motion: reduce) { .sp-plan, .sp-plan:hover { transition: none; transform: none } }
+
+.sp-popular {
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  translate: -50% 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 99px;
+  background: var(--nl-ink);
+  color: var(--nl-panel);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.sp-plan-head h2 { margin: 0 0 4px; font: 700 18px/1.3 'Inter Tight', system-ui, sans-serif; letter-spacing: -.02em }
+.sp-plan-head p { margin: 0; color: var(--nl-muted); font-size: 13px; line-height: 1.5 }
+.sp-plan[data-popular] .sp-plan-head p { color: color-mix(in srgb, var(--nl-ink) 68%, transparent) }
+
+.sp-price { margin: 20px 0 22px }
+.sp-price > div { display: flex; align-items: baseline; gap: 6px }
+.sp-price strong { font: 600 46px/1 'Inter Tight', system-ui, sans-serif; letter-spacing: -.045em }
+.sp-price span { color: var(--nl-muted); font-size: 13px; font-weight: 600 }
+.sp-price-note { margin: 8px 0 0; color: var(--nl-muted); font-size: 12.5px }
+.sp-price-note.is-save { color: #23893f; font-weight: 700 }
+.dark .sp-price-note.is-save { color: #8fd9a0 }
+
+.newsletter-shell .sp-cta { width: 100%; min-height: 48px }
+.newsletter-shell .sp-cta:disabled:not([aria-busy]) { opacity: .4 }
+.newsletter-shell .sp-cta[aria-busy] { opacity: 1; cursor: wait }
+
+.sp-features {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 22px 0 0;
+  padding: 20px 0 0;
+  border-top: 1px solid var(--nl-line);
+  list-style: none;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.sp-plan[data-popular] .sp-features,
+.sp-plan[data-popular] .sp-limits { border-color: color-mix(in srgb, var(--nl-ink) 14%, transparent) }
+.sp-features li { display: flex; align-items: flex-start; gap: 10px }
+.sp-tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-top: -1px;
+  border-radius: 50%;
+  background: var(--green);
+  color: #23893f;
+}
+.dark .sp-tick { color: #8fd9a0 }
+.sp-plan[data-popular] .sp-tick { background: var(--nl-ink); color: var(--nl-panel) }
+
+.sp-limits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--nl-line);
+}
+.sp-limit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--nl-surface);
+  color: var(--nl-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.sp-plan[data-popular] .sp-limit { background: var(--soft); color: var(--nl-ink) }
+
+.sp-footer { margin-top: 46px; text-align: center; color: var(--nl-muted); font-size: 12.5px }
+.sp-footer p { margin: 2px 0 }
+.sp-footer a { color: var(--nl-ink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px }
+
+/* ── Single-message states ─────────────────────────── */
+.sp-state {
+  --tone: var(--blue);
+  width: min(100% - 32px, 440px);
+  margin: auto;
+  margin-top: max(24px, 12vh);
+  padding: 36px 32px 32px;
+  border-radius: 28px;
+  background: var(--nl-panel);
+  box-shadow: 0 30px 60px -36px #3b2a4a55, 0 0 0 1px var(--nl-line);
+  text-align: center;
+}
+.sp-state[data-tone="green"] { --tone: var(--green) }
+.sp-state[data-tone="peach"] { --tone: var(--peach) }
+.sp-state[data-tone="yellow"] { --tone: var(--yellow) }
+.sp-state-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  margin-bottom: 18px;
+  border-radius: 20px;
+  background: var(--tone);
+  rotate: -4deg;
+}
+.sp-state h1 { margin: 0 0 8px; font: 600 26px/1.2 'Inter Tight', system-ui, sans-serif; letter-spacing: -.03em }
+.sp-state p { margin: 0; color: var(--nl-muted); font-size: 14px }
+.sp-state-actions { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 22px }
+.sp-state-link { color: var(--nl-ink); font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px }
+.sp-state-spinner { display: block; margin: 20px auto 0; color: var(--nl-muted) }
+.sp-pulse { animation: sp-pulse 2s ease-in-out infinite }
+@keyframes sp-pulse { 50% { opacity: .45 } }
+@media (prefers-reduced-motion: reduce) { .sp-pulse { animation: none } }
+
+/* ── Agreement dialog ──────────────────────────────── */
+.sp-agree.tasky-dialog { width: min(94vw, 540px); gap: 18px }
+.sp-agree-head { display: flex; flex-direction: row; align-items: center; gap: 12px; text-align: left }
+.sp-agree-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--lilac);
+  color: #6040c4;
+}
+.dark .sp-agree-icon { color: #cbb8ff }
+.sp-agree-head p { margin-top: 2px; font-size: 13px }
+.sp-agree-text { margin: 0; color: var(--muted-foreground); font-size: 13.5px; line-height: 1.65 }
+.sp-agree-text strong { color: var(--foreground) }
+.sp-agree-doc {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 14px 13px 16px;
+  border-radius: 16px;
+  background: var(--muted);
+}
+.sp-agree-doc p { margin: 0 0 2px; font-weight: 700; font-size: 13.5px }
+.sp-agree-doc span { color: var(--muted-foreground); font-size: 11.5px }
+.tasky-dialog .sp-agree-doc .nl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.sp-agree-check { display: flex; align-items: flex-start; gap: 11px; cursor: pointer; font-size: 13.5px; line-height: 1.55 }
+.sp-agree-check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--foreground);
+  cursor: pointer;
+}
+.sp-agree-check a { font-weight: 700; text-decoration: underline; text-underline-offset: 3px }
+.sp-agree-actions { display: flex; gap: 10px }
+.tasky-dialog .sp-agree-actions .nl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  font: 700 13.5px/1.2 Jakarta, system-ui, sans-serif;
+  cursor: pointer;
+}
+.tasky-dialog .sp-agree-actions .nl-btn:first-child { flex: 1 }
+.tasky-dialog .sp-agree-actions .nl-primary { flex: 2; background: var(--foreground); color: var(--background); border-color: transparent }
+.tasky-dialog .sp-agree-actions .nl-btn:disabled { opacity: .4; cursor: not-allowed }
+
+/* ── Small screens ─────────────────────────────────── */
+@media (max-width: 960px) {
+  .sp-plans { grid-template-columns: minmax(0, 1fr); max-width: 460px; gap: 26px }
+}
+@media (max-width: 560px) {
+  .sp-header { padding: 16px 0 }
+  .sp-cycle { margin: 22px 0 30px }
+  .sp-plan { padding: 26px 20px 20px; border-radius: 24px }
+  .sp-agree-actions { flex-direction: column-reverse }
+  .tasky-dialog .sp-agree-actions .nl-btn { flex: none; width: 100% }
+}

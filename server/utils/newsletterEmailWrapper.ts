@@ -163,7 +163,7 @@ function stripOuterHtmlWrapper(html: string): string {
 /**
  * Add email-compatible inline styles to Tiptap-generated data tables.
  *
- * Puck (classic editor) uses `<table role="presentation">` for layout;
+ * Email layouts (Editor v1, older Classic newsletters) use `<table role="presentation">`;
  * those must NOT receive borders/padding.  Only TipTap data tables
  * (which lack role="presentation") get styled.
  *

@@ -32,6 +32,7 @@ import { LiveIndicator } from "@/components/ui/live-indicator";
 import { useToast } from "@/hooks/use-toast";
 import { PanelSkeleton, PanelState } from "./management-panel-parts";
 import phoneMockup from "@assets/phone_14.svg";
+import { NEWSLETTER_EDITORS, resolveNewsletterEditor } from "@shared/newsletterEditors";
 import "./management-email-design.css";
 import "./management-blog-design.css";
 
@@ -452,15 +453,11 @@ function DesignSettings({
           value="editor"
           title={t("management.blogDesign.editor")}
           icon={PenTool}
-          detail={t(
-            draft.newsletterEditorType === "notion"
-              ? "management.blogDesign.notion"
-              : "management.blogDesign.classic",
-          )}
+          detail={t(`management.blogDesign.${resolveNewsletterEditor(draft.newsletterEditorType)}`)}
         >
           <p className="mp-sub">{t("management.blogDesign.editorHint")}</p>
-          {(["classic", "notion"] as const).map((editor) => {
-            const active = (draft.newsletterEditorType || "classic") === editor;
+          {NEWSLETTER_EDITORS.map((editor) => {
+            const active = resolveNewsletterEditor(draft.newsletterEditorType) === editor;
             return (
               <button
                 type="button"

@@ -26,19 +26,8 @@ import {
   Moon,
   Sun,
   UserPlus,
-  X,
 } from "lucide-react";
 import { Link } from "wouter";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { useTheme } from "@/contexts/ThemeContext";
 
 const pageClass = {
@@ -109,53 +98,6 @@ function AppHeader({ section, onAddContact }: { section?: TaskySection; onAddCon
   const { title, subtitle, breadcrumbs } = usePageTitle();
   const { isMobile } = useSidebar();
   const { t } = useLanguage();
-  const [location, setLocation] = useLocation();
-  const [showExitDialog, setShowExitDialog] = useState(false);
-  const hideHeader = location === '/newsletter/create' ||
-    location.startsWith('/newsletter/create/');
-
-  if (hideHeader) {
-    return (
-      <>
-        {/* Minimal header with exit button */}
-        <header className="flex h-16 shrink-0 items-center justify-end gap-2 border-b px-4 bg-background">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setShowExitDialog(true)}
-            title="Exit to Newsletters"
-            data-testid="button-exit-editor"
-          >
-            <X className="h-5 w-5 text-muted-foreground" />
-          </Button>
-        </header>
-
-        {/* Exit Confirmation Dialog */}
-        <AlertDialog open={showExitDialog} onOpenChange={setShowExitDialog}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Exit Editor?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Are you sure you want to exit? Any unsaved changes will be lost.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={() => {
-                  setShowExitDialog(false);
-                  setLocation('/newsletter');
-                }}
-              >
-                Exit
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </>
-    );
-  }
-
   const navigation = (
     <NewsletterHeader onAddContact={onAddContact} themeToggle={<ThemeToggle />} />
   );
@@ -423,13 +365,12 @@ export function AppLayout({ children }: AppLayoutProps) {
   // A single contact's view, edit, customer, schedule and scheduled pages.
   const contactDetail = /^\/contacts\/((edit|customer)\/[^/]+|view\/[^/]+(\/scheduled?)?)$/.test(path) ? "contactDetail" : undefined;
   // Pages still on the old frame. Any other path that matches no section is the 404 page, which uses the Tasky frame.
-  const legacy = /^\/(newsletter\/create|forms\/[^/]+(\/edit)?|birthdays|e-cards)(\/|$)/.test(path);
+  // (The newsletter and advertisement editors are routed outside AppLayout, in their own Tasky shell.)
+  const legacy = /^\/(forms\/[^/]+(\/edit)?|birthdays|e-cards)(\/|$)/.test(path);
   const known = newsletter ? "newsletter" : shops ?? library ?? contactDetail ?? routes[path];
   const section: TaskySection | undefined = known ?? (legacy ? undefined : "notFound");
   const formEditor = location.startsWith('/forms/') && location !== '/forms/';
-  const hideSidebar = location === '/newsletter/create' ||
-    location.startsWith('/newsletter/create/') ||
-    formEditor;
+  const hideSidebar = formEditor;
 
   return (
     <PageTitleProvider>

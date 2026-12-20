@@ -1,16 +1,24 @@
-"use client"
-
-import { useState, useEffect } from "react";
-import { useLocation } from "wouter";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { useState, useEffect, type FormEvent } from "react";
+import { format } from "date-fns";
+import { CalendarIcon, Gift, PartyPopper, Mail, Sparkles, CheckCircle2, Link2Off, Loader2, Cake, ShieldCheck } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon, Gift, CheckCircle } from "lucide-react";
-import { format } from "date-fns";
-import { cn } from "@/lib/utils";
+import { StandaloneShell, StatePanel } from "@/components/TaskyStandalone";
+import "./update-profile.css";
+
+/**
+ * /update-profile?token=…: the public page a contact reaches from a birthday invitation
+ * email. It needs no sign-in; the token names the contact and the shop.
+ */
+
+const PERKS = [
+  { icon: Gift, text: "Exclusive birthday discounts", tone: "pink" },
+  { icon: PartyPopper, text: "Special birthday promotions", tone: "peach" },
+  { icon: Mail, text: "Personalized birthday messages", tone: "blue" },
+  { icon: Sparkles, text: "Early access to birthday-themed content", tone: "lilac" },
+] as const;
+
+const EARLIEST_BIRTHDAY = new Date(1900, 0, 1);
 
 interface Contact {
   id: string;
@@ -27,7 +35,7 @@ export default function UpdateProfilePage() {
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [location] = useLocation();
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   // Extract token from URL
   const urlParams = new URLSearchParams(window.location.search);
@@ -45,7 +53,7 @@ export default function UpdateProfilePage() {
 
   const fetchContactInfo = async () => {
     try {
-      const response = await fetch(`/api/profile-form?token=${token}`);
+      const response = await fetch(`/api/profile-form?token=${encodeURIComponent(token ?? '')}`);
       const data = await response.json();
 
       if (!response.ok) {
@@ -65,7 +73,15 @@ export default function UpdateProfilePage() {
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const pickBirthday = (date: Date | undefined) => {
+    setBirthday(date);
+    if (date) {
+      setError(null);
+      setPickerOpen(false);
+    }
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     
     if (!birthday) {
@@ -106,157 +122,120 @@ export default function UpdateProfilePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-pink-50 to-white flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-pink-500 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading...</p>
-        </div>
-      </div>
+      <StandaloneShell>
+        <StatePanel tone="lilac" icon={<Loader2 className="animate-spin" />} title="Loading your invitation" text="Please wait..." testId="state-loading" />
+      </StandaloneShell>
     );
   }
 
   if (error && !contact) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-pink-50 to-white flex items-center justify-center">
-        <Card className="w-full max-w-md">
-          <CardContent className="pt-6">
-            <div className="text-center">
-              <div className="text-red-500 text-4xl mb-4">⚠️</div>
-              <h2 className="text-lg font-semibold text-gray-900 mb-2">Invalid Link</h2>
-              <p className="text-gray-600">{error}</p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <StandaloneShell>
+        <StatePanel tone="pink" icon={<Link2Off />} title="This link doesn't work" testId="state-invalid-link"
+          text={<><span className="up-reason" data-testid="text-link-error">{error}</span> Links in birthday invitations expire after a while: ask the sender for a new invitation.</>}
+        />
+      </StandaloneShell>
     );
   }
 
   if (success) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-pink-50 to-white flex items-center justify-center">
-        <Card className="w-full max-w-md">
-          <CardContent className="pt-6">
-            <div className="text-center">
-              <CheckCircle className="h-16 w-16 text-green-500 mx-auto mb-4" />
-              <h2 className="text-xl font-semibold text-gray-900 mb-2">🎉 Birthday Added!</h2>
-              <p className="text-gray-600 mb-4">
-                Thank you for adding your birthday! You'll now receive special offers and birthday surprises.
-              </p>
-              <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                <p className="text-sm text-green-800">
-                  <strong>Your birthday:</strong> {birthday && format(birthday, 'MMMM d, yyyy')}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <StandaloneShell>
+        <StatePanel tone="green" icon={<CheckCircle2 />} title="Birthday added!" testId="state-success"
+          text="Thank you! You'll now receive special offers and birthday surprises."
+        >
+          <p className="up-saved" data-testid="text-saved-birthday">
+            <Cake className="h-4 w-4" aria-hidden />
+            <span>Your birthday</span>
+            <strong>{birthday && format(birthday, "MMMM d, yyyy")}</strong>
+          </p>
+        </StatePanel>
+      </StandaloneShell>
     );
   }
 
+  const name = contact?.firstName
+    ? `${contact.firstName}${contact.lastName ? ` ${contact.lastName}` : ""}`
+    : contact?.email;
+
   return (
-    <div className="min-h-screen bg-gradient-to-b from-pink-50 to-white">
-      <div className="container mx-auto px-4 py-8">
-        <div className="max-w-md mx-auto">
-          <div className="text-center mb-6">
-            <div className="text-4xl mb-2">🎂</div>
-            <h1 className="text-2xl font-bold text-gray-900">Add Your Birthday</h1>
-            <p className="text-gray-600 mt-2">
-              Help us celebrate your special day with exclusive offers and surprises!
-            </p>
+    <StandaloneShell>
+      <StatePanel
+        tone="pink"
+        icon={<Cake />}
+        title={<>Add your <mark>birthday</mark></>}
+        text="Help us celebrate your special day with exclusive offers and surprises!"
+        testId="state-add-birthday"
+      >
+        {contact && (
+          <p className="up-hello" data-testid="text-contact-greeting">
+            Hi <strong>{name}</strong>! We'd love to send you special birthday offers and promotions.
+          </p>
+        )}
+
+        <form className="up-form" onSubmit={handleSubmit} noValidate>
+          <div className="ts-field">
+            <label id="birthday-label" htmlFor="birthday">Your birthday</label>
+            <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  id="birthday"
+                  type="button"
+                  className="up-date"
+                  data-empty={!birthday || undefined}
+                  aria-labelledby="birthday-label birthday"
+                  aria-invalid={!!error || undefined}
+                  data-testid="button-pick-birthday"
+                >
+                  <CalendarIcon className="h-4 w-4" aria-hidden />
+                  {birthday ? format(birthday, "PPP") : "Select your birthday"}
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="up-pop w-auto p-0 border-0 bg-transparent shadow-none" align="start" sideOffset={8}>
+                <Calendar
+                  className="up-calendar"
+                  selected={birthday}
+                  onSelect={pickBirthday}
+                  disabled={{ after: new Date(), before: EARLIEST_BIRTHDAY }}
+                />
+              </PopoverContent>
+            </Popover>
           </div>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Gift className="h-5 w-5 text-pink-500" />
-                Birthday Information
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {contact && (
-                <div className="mb-6">
-                  <p className="text-sm text-gray-600">
-                    Hi {contact.firstName ? `${contact.firstName}${contact.lastName ? ` ${contact.lastName}` : ''}` : contact.email}!
-                  </p>
-                  <p className="text-sm text-gray-500 mt-1">
-                    We'd love to send you special birthday offers and promotions.
-                  </p>
-                </div>
-              )}
+          {error && <p className="up-error" role="alert" data-testid="text-error">{error}</p>}
 
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <Label htmlFor="birthday">Your Birthday</Label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className={cn(
-                          "w-full justify-start text-left font-normal",
-                          !birthday && "text-muted-foreground"
-                        )}
-                      >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {birthday ? format(birthday, "PPP") : "Select your birthday"}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={birthday}
-                        onSelect={setBirthday}
-                        disabled={(date) =>
-                          date > new Date() || date < new Date("1900-01-01")
-                        }
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
-                </div>
+          <div className="up-perks">
+            <p>What you'll receive</p>
+            <ul>
+              {PERKS.map(({ icon: Icon, text, tone }) => (
+                <li key={text} data-tone={tone}>
+                  <span aria-hidden><Icon className="h-4 w-4" /></span>
+                  {text}
+                </li>
+              ))}
+            </ul>
+          </div>
 
-                {error && (
-                  <div className="bg-red-50 border border-red-200 rounded-lg p-3">
-                    <p className="text-sm text-red-800">{error}</p>
-                  </div>
-                )}
+          <button type="submit" className="nl-btn nl-primary" disabled={submitting || !birthday} aria-busy={submitting || undefined} data-testid="button-add-birthday">
+            {submitting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Adding birthday...
+              </>
+            ) : (
+              <>
+                <Cake className="h-4 w-4" />
+                Add my birthday
+              </>
+            )}
+          </button>
+        </form>
 
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                  <h4 className="font-medium text-blue-900 mb-2">What you'll receive:</h4>
-                  <ul className="text-sm text-blue-800 space-y-1">
-                    <li>🎁 Exclusive birthday discounts</li>
-                    <li>🎉 Special birthday promotions</li>
-                    <li>📧 Personalized birthday messages</li>
-                    <li>🌟 Early access to birthday-themed content</li>
-                  </ul>
-                </div>
-
-                <Button
-                  type="submit"
-                  className="w-full bg-gradient-to-r from-pink-500 to-pink-600 hover:from-pink-600 hover:to-pink-700"
-                  disabled={submitting || !birthday}
-                >
-                  {submitting ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                      Adding Birthday...
-                    </>
-                  ) : (
-                    <>
-                      🎂 Add My Birthday
-                    </>
-                  )}
-                </Button>
-              </form>
-
-              <div className="mt-4 text-xs text-gray-500 text-center">
-                <p>Your privacy is important to us. We'll only use your birthday to send you special offers and birthday wishes.</p>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
+        <p className="up-privacy">
+          <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
+          Your privacy is important to us. We'll only use your birthday to send you special offers and birthday wishes.
+        </p>
+      </StatePanel>
+    </StandaloneShell>
   );
 }
-

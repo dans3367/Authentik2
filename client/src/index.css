@@ -128,10 +128,11 @@
     @apply border-border;
   }
 
-  /* Puck editor layout tables use role="presentation" and must never show
+  /* Email layout tables use role="presentation" and must never show
      borders.  The global border-border rule above sets border-color on every
      element; combined with any inherited border-style/width this can cause
-     unwanted visible borders on Puck's table-based email layout. */
+     unwanted visible borders on table-based email layouts (Editor v1 output
+     and newsletters made with the retired Classic editor). */
   table[role="presentation"],
   table[role="presentation"] td,
   table[role="presentation"] th,

@@ -11,7 +11,6 @@ import {
   Gift,
   ImageOff,
   ImagePlus,
-  Images,
   Loader2,
   Palette,
   Pencil,
@@ -75,9 +74,6 @@ interface WorkspaceProps {
     onError: (error: boolean) => void;
     onUpload: () => void;
     onBrowse: () => void;
-    /** Optional built-in artwork, offered next to the Unsplash search. */
-    onGallery?: () => void;
-    galleryLabel?: string;
     onRemove: () => void;
     onZoomIn?: () => void;
     onZoomOut?: () => void;
@@ -239,18 +235,6 @@ function ImageControls({ image }: Pick<WorkspaceProps, "image">) {
       <Button variant="outline" disabled={image.uploading} onClick={image.onBrowse} title={t("browseUnsplash")}>
         <Search /> Unsplash
       </Button>
-      {image.onGallery && (
-        <Button
-          variant="outline"
-          size="icon"
-          disabled={image.uploading}
-          onClick={image.onGallery}
-          title={image.galleryLabel}
-          aria-label={image.galleryLabel}
-        >
-          <Images />
-        </Button>
-      )}
       {image.url && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

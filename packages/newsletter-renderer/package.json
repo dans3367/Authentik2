@@ -1,0 +1,11 @@
+{
+  "name": "@authentik/newsletter-renderer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./index.js",
+  "dependencies": {
+    "@json-render/react-email": "0.24.0",
+    "zod": "^4.0.0"
+  }
+}

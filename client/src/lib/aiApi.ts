@@ -438,7 +438,7 @@ interface TransformTextResponse {
 
 /**
  * Transform text using a custom prompt
- * Used for generic AI transformations in Puck editor
+ * Used for generic AI text transformations (e.g. the AI text helpers)
  */
 export async function transformText(
   params: TransformTextParams

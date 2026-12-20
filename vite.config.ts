@@ -30,6 +30,9 @@ const VENDOR_CHUNKS: Record<string, string> = Object.fromEntries(
 );
 
 export default defineConfig({
+  // The server also loads VITE_OPEN_ROUTER from .env. Only expose public
+  // client configuration, even when Vite is running inside Express.
+  envPrefix: ['VITE_API_PORT', 'VITE_BETTER_AUTH_URL', 'VITE_CONVEX_URL', 'VITE_FORMS_URL'],
   plugins: [
     react(),
   ],
@@ -80,7 +83,7 @@ export default defineConfig({
       }
     },
     // Most route chunks are well below 500 KB; large editor / chart
-    // chunks (ClassicPuckEditor, AreaChart) are knowingly lazy-loaded
+    // chunks (newsletter editors, AreaChart) are knowingly lazy-loaded
     // and don't affect cold start.
     chunkSizeWarningLimit: 1000
   },
