@@ -335,7 +335,7 @@ export function AccountUsage({
       <section aria-labelledby="mg-account-heading">
         <div className="mg-heading">
           <h2 id="mg-account-heading">{t("management.accountUsage.title")}</h2>
-          <span className="mg-badge" data-active={subscription.status === "active"}>
+          <span className="mg-badge" data-active={subscription.status === "active" || subscription.status === "trialing"}>
             <Crown size={16} /> {subscription.planName}
           </span>
           <p className="mg-period">

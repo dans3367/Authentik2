@@ -170,6 +170,20 @@ main.newsletter-shell {
 .newsletter-shell .nl-header nav>*{font-weight:600;padding:0 clamp(9px,1.1vw,17px);height:42px;gap:8px;color:inherit;font-size:13.5px;white-space:nowrap}
 .newsletter-shell .nl-header nav>:is(:hover,[data-state=open]){background:#ffffff20}
 .newsletter-shell .nl-header nav .is-current{background:white;color:#14151c}
+.newsletter-shell .nl-header nav .nl-management {
+  position:relative;
+  justify-content:center;
+  width:42px;
+  margin-left:10px;
+  padding:0;
+}
+.nl-management::before {
+  content:"";
+  position:absolute;
+  left:-6px;
+  height:20px;
+  border-left:1px solid #ffffff45;
+}
 .nl-header nav [data-state=open] .lucide-chevron-down{transform:rotate(180deg)}
 .dark [data-radix-popper-content-wrapper]:has(> :is(.nl-nav-menu,.nl-account-menu)) {
   background:transparent;
@@ -194,7 +208,7 @@ main.newsletter-shell {
   font-size:13px;
   font-weight:600;
 }
-.nl-nav-menu [aria-current=page] {
+.nl-nav-menu [role=menuitem]:is([aria-current=page],.is-current) {
   background:var(--nl-ink);
   color:var(--nl-panel);
 }
@@ -228,7 +242,7 @@ main.newsletter-shell {
 @media(min-width:1101px) and (max-width:1400px){
  .newsletter-shell .nl-header{gap:8px}
  .nd-shell .nl-tools>button:not([aria-haspopup=menu]){width:34px;height:34px}
- .nd-shell .nl-tools .lucide-chevron-right{display:none}
+ .nd-shell .nl-tools .lucide-chevron-down{display:none}
 }
 @media(max-width:1280px){
  .newsletter-shell .nl-width{width:94%}
@@ -294,7 +308,7 @@ main.newsletter-shell {
   left:auto;
   width:min(420px,calc(100% - 24px));
   display:grid;
-  grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-rows:auto minmax(0,1fr);
   border-radius:28px 0 0 28px;
   background:var(--nl-panel);
   color:var(--nl-ink);
@@ -323,93 +337,55 @@ main.newsletter-shell {
   overscroll-behavior:contain;
   padding:16px 14px 24px;
 }
-.nl-drawer nav a {
+.nl-drawer nav :is(a,button) {
   display:flex;
   align-items:center;
+  width:100%;
   min-height:52px;
   padding:8px;
-  gap:9px;
+  gap:10px;
   border-radius:16px;
+  text-align:start;
+  font-size:16px;
+  letter-spacing:-.025em;
 }
-.nl-drawer nav a span {
+.nl-drawer nav span {
   flex:none;
   display:grid;
   place-items:center;
   width:34px;
   height:34px;
   border-radius:50%;
-  background:var(--icon-bg,var(--nl-surface));
-  color:#14151c;
-}
-.nl-drawer .nl-drawer-main a {font-size:16px;letter-spacing:-.025em}
-.nl-drawer-main a>svg {margin-inline:auto 6px;opacity:.55}
-.nl-drawer .nl-drawer-main a span {color:var(--nl-ink)}
-.nl-drawer section {margin-top:20px}
-.nl-drawer section:nth-of-type(1) {--icon-bg:#d6f5d0}
-.nl-drawer section:nth-of-type(2) {--icon-bg:#eedcff}
-.nl-drawer section:nth-of-type(3) {--icon-bg:#cfe3ff}
-.nl-drawer h3 {
-  display:flex;
-  gap:12px;
-  align-items:center;
-  margin:0 8px 6px;
-  font-weight:700;
-  color:var(--nl-muted);
-  font-size:12px;
-  letter-spacing:.07em;
-  text-transform:uppercase;
-}
-.nl-drawer h3::after {content:"";flex:1;height:1px;background:var(--nl-line)}
-.nl-drawer section div,
-.nl-drawer-actions {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:4px;
-}
-.nl-drawer nav a:is(:hover,:active),.nl-drawer-head button:hover {background:var(--nl-surface)}
-.nl-drawer nav a[aria-current=page] {background:var(--nl-ink);color:var(--nl-panel)}
-.nl-drawer nav a[aria-current=page] span {background:color-mix(in srgb,currentColor 18%,transparent);color:inherit}
-.nl-drawer-actions {
-  border-top:1px solid var(--nl-line);
-  padding:14px 16px calc(14px + env(safe-area-inset-bottom));
-  gap:8px;
-}
-.nl-drawer-actions>* {
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  min-height:50px;
-  padding:8px;
-  gap:7px;
-  text-align:center;
   background:var(--nl-surface);
-  border-radius:26px;
-  font-size:13px;
-  font-weight:700;
 }
-.nl-drawer-actions svg {flex:none}
-.nl-drawer-actions a {background:var(--nl-ink);color:var(--nl-panel)}
-.nl-drawer-actions a[aria-current=page] {box-shadow:0 0 0 3px #8861e5}
-.nl-drawer-actions>*:active {opacity:.8}
-@media(max-width:380px){
-  .nl-tools [aria-haspopup=menu] .lucide-chevron-right {display:none}
+.nl-drawer nav>a:last-child {margin-top:12px;position:relative}
+.nl-drawer nav>a:last-child::before {
+  content:"";
+  position:absolute;
+  inset:-6px 8px auto;
+  border-top:1px solid var(--nl-line);
+}
+.nl-drawer nav button>svg {margin-inline:auto 6px;opacity:.65}
+.nl-drawer nav button[aria-expanded=true]>svg {transform:rotate(90deg)}
+.nl-drawer-children {
+  margin:4px 0 8px 24px;
+  padding-left:10px;
+  border-left:1px solid var(--nl-line);
+}
+.nl-drawer .nl-drawer-children :is(a,button) {font-size:14px;min-height:46px;padding-block:6px}
+.nl-drawer nav :is(a,button):hover,.nl-drawer-head button:hover {background:var(--nl-surface)}
+.nl-drawer nav button.is-current span {background:#d6f5d0;color:#14151c}
+.nl-drawer nav a[aria-current=page] {background:var(--nl-ink);color:var(--nl-panel)}
+.nl-drawer nav a[aria-current=page] span {background:color-mix(in srgb,currentColor 18%,transparent)}
+@media(max-width:420px){
+  .nl-tools [aria-haspopup=menu] .lucide-chevron-down {display:none}
   .nl-drawer nav {padding-inline:10px}
-  .nl-drawer nav a {gap:6px;font-size:13px;padding-inline:6px}
-  .nl-drawer .nl-drawer-main a {font-size:15px}
-  .nl-drawer nav a span {width:30px;height:30px}
-  .nl-drawer-actions {padding-inline:10px}
-}
-@media(max-width:355px){
-  .nl-drawer section div {grid-template-columns:1fr}
-  .nl-drawer-actions>* {flex-direction:column;gap:3px;font-size:12px;border-radius:18px}
+  .nl-drawer-children {margin-left:17px;padding-left:5px}
 }
 @media(max-height:790px){
   .nl-drawer-head {padding-block:calc(10px + env(safe-area-inset-top)) 10px}
   .nl-drawer nav {padding-block:10px}
-  .nl-drawer nav a {min-height:46px;padding-block:5px}
-  .nl-drawer section {margin-top:12px}
-  .nl-drawer h3 {margin-bottom:4px}
-  .nl-drawer-actions {padding-block:10px calc(10px + env(safe-area-inset-bottom))}
+  .nl-drawer nav :is(a,button) {min-height:46px;padding-block:5px}
 }
 @media(prefers-reduced-motion:no-preference){
   .nl-drawer[data-state=open] {animation:nl-drawer-in .23s ease-out}

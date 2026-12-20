@@ -1,12 +1,9 @@
 import { task, logger } from "@trigger.dev/sdk/v3";
-import { Resend } from "resend";
+import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
 import { createHmac } from "crypto";
 import { wrapInEmailDesign } from "./emailWrapper";
 import { DB_RETRY_CONFIG, dbConnectionCatchError } from "./retryStrategy";
-
-// Initialize Resend for email sending
-const resend = new Resend(process.env.RESEND_API_KEY || "re_placeholder");
 
 /**
  * Generate HMAC signature for internal service authentication
@@ -109,7 +106,7 @@ export const sendThankYouEmailTask = task({
     maxDuration: 60,
     retry: DB_RETRY_CONFIG,
     catchError: dbConnectionCatchError,
-    run: async (payload: ThankYouEmailPayload) => {
+    run: async (payload: ThankYouEmailPayload, { ctx }) => {
         const data = thankYouEmailPayloadSchema.parse(payload);
 
         logger.info("Sending thank-you email", {
@@ -121,7 +118,7 @@ export const sendThankYouEmailTask = task({
         const html = await generateThankYouEmailHtml(data);
 
         try {
-            const { data: emailData, error } = await resend.emails.send({
+            const { data: emailData, error } = await sendVerifiedEmail({
                 from: data.from || process.env.EMAIL_FROM || "admin@zendwise.com",
                 to: data.customerEmail,
                 subject,
@@ -132,7 +129,7 @@ export const sendThankYouEmailTask = task({
                     { name: "appointmentId", value: data.appointmentId },
                     { name: "tenantId", value: data.tenantId },
                 ],
-            });
+            }, ctx.run.id);
 
             if (error) {
                 logger.error("Failed to send thank-you email", { error });
@@ -210,7 +207,6 @@ export const sendThankYouEmailTask = task({
         }
     },
 });
-
 
 /**
  * Helper to escape HTML characters to prevent injection

@@ -1,0 +1,164 @@
+/* /company on the Tasky (nl-*) theme, on top of components/tasky-forms.css. */
+
+.cp-profile {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  padding: clamp(20px, 2.4vw, 30px);
+  margin-bottom: 20px;
+  border: 1px solid var(--nl-line);
+  border-radius: 26px;
+  background: var(--nl-panel);
+}
+.cp-profile > div {
+  min-width: 0;
+}
+.cp-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background: var(--nl-ink);
+  color: var(--nl-panel);
+  font-size: 28px;
+  font-weight: 800;
+}
+.cp-profile h2 {
+  font-size: clamp(22px, 2.2vw, 28px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.cp-profile p {
+  max-width: 760px;
+  margin-top: 14px;
+  color: var(--nl-muted);
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.cp-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.cp-badges span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  background: var(--nl-surface);
+  font-size: 12px;
+  font-weight: 700;
+}
+.cp-status::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #a3a7b7;
+}
+.cp-status[data-active="true"]::before {
+  background: #31b46c;
+}
+
+.cp-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+.cp-tile {
+  min-width: 0;
+  padding: 20px 22px 24px;
+  border-radius: 26px;
+  background: var(--blue);
+  overflow-wrap: anywhere;
+}
+.cp-tile[data-tone="green"] {
+  background: var(--green);
+}
+.cp-tile[data-tone="lilac"] {
+  background: var(--lilac);
+}
+.cp-tile[data-tone="peach"] {
+  background: var(--peach);
+}
+.cp-tile h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.cp-lead {
+  display: block;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.cp-tile p {
+  color: color-mix(in srgb, var(--nl-ink) 72%, transparent);
+  font-weight: 600;
+}
+.cp-tile > strong + p {
+  margin-top: 4px;
+}
+.cp-address {
+  white-space: pre-line;
+  line-height: 1.55;
+}
+.cp-tile dl {
+  display: grid;
+  gap: 12px;
+}
+.cp-tile dt {
+  color: color-mix(in srgb, var(--nl-ink) 65%, transparent);
+  font-size: 12px;
+  font-weight: 700;
+}
+.cp-tile dd {
+  font-weight: 700;
+}
+.cp-tile a {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--nl-ink) 30%, transparent);
+  text-underline-offset: 3px;
+}
+.cp-tile a:hover {
+  text-decoration-color: currentColor;
+}
+.cp-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-width: 1100px) {
+  .cp-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+@media (max-width: 600px) {
+  .cp-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cp-profile {
+    flex-direction: column;
+    gap: 14px;
+    border-radius: 22px;
+  }
+  .cp-avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    font-size: 22px;
+  }
+}

@@ -1,0 +1,154 @@
+/* /table-example: a lilac "about" panel, then one panel per DataTable variant. */
+
+.table-example .te-about,
+.table-example .te-panel {
+  margin-bottom: 20px;
+  border-radius: 26px;
+}
+
+.table-example .te-about {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: clamp(18px, 2.2vw, 26px);
+  background: var(--lilac);
+}
+
+.table-example .te-about .ct-icon {
+  flex: none;
+  background: var(--nl-panel);
+}
+
+.table-example .te-about h2,
+.table-example .te-panel h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.table-example .te-about p,
+.table-example .te-panel header p {
+  margin: 4px 0 0;
+  color: color-mix(in srgb, var(--nl-ink) 70%, transparent);
+  font-size: 14px;
+}
+
+.table-example .te-features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 14px 0 0;
+  list-style: none;
+}
+
+.table-example .te-features li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--nl-panel);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.table-example .te-panel {
+  padding: clamp(18px, 2.2vw, 26px);
+  border: 1px solid var(--nl-line);
+  background: var(--nl-panel);
+}
+
+.table-example .te-panel header p {
+  color: var(--nl-muted);
+}
+
+/* The DataTable toolbar sits right under the panel header. */
+.table-example .te-panel > div > .flex.items-center.justify-between:first-child {
+  padding-top: 14px;
+}
+
+.table-example .te-panel header + div > .rounded-lg.border.bg-card:first-child {
+  margin-top: 18px;
+}
+
+/* Table: soft header row, roomy cells, rounded frame. */
+.table-example .te-panel .rounded-lg.border.bg-card {
+  border-radius: 20px;
+  box-shadow: none;
+}
+
+.table-example .te-panel thead {
+  background: var(--nl-surface);
+}
+
+.table-example .te-panel th {
+  color: var(--nl-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.table-example .te-panel th button {
+  font-size: inherit;
+  text-transform: inherit;
+}
+
+/* TableRow carries hover:bg-muted/50, which the .tasky-form tint rule would paint on every row. */
+.table-example.tasky-form .te-panel tbody tr[class] {
+  border-color: var(--nl-line);
+  background: transparent;
+}
+
+.table-example.tasky-form .te-panel tbody tr[class]:hover {
+  background: var(--nl-surface);
+}
+
+.table-example.tasky-form .te-panel tbody tr[class][data-state="selected"] {
+  background: color-mix(in srgb, var(--lilac) 60%, transparent);
+}
+
+/* Pagination row */
+.table-example .te-panel .justify-end.space-x-2 {
+  padding-inline: 4px;
+}
+
+/* Status pills */
+.table-example .te-status {
+  display: inline-flex;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--soft);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.table-example .te-status[data-status="success"] {
+  background: var(--green);
+}
+
+.table-example .te-status[data-status="processing"] {
+  background: var(--blue);
+}
+
+.table-example .te-status[data-status="pending"] {
+  background: var(--yellow);
+}
+
+.table-example .te-status[data-status="failed"] {
+  background: var(--pink);
+}
+
+@media (max-width: 680px) {
+  .table-example .te-about,
+  .table-example .te-panel {
+    padding: 18px 16px;
+    border-radius: 22px;
+  }
+
+  .table-example .te-about {
+    flex-direction: column;
+  }
+}

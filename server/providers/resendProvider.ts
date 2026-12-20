@@ -1,15 +1,9 @@
-import { Resend } from 'resend';
-import { EmailProvider, EmailMessage, EmailSendResult, ProviderConfig, RateLimiter } from './types';
+import { randomUUID } from 'node:crypto';
+import { sendVerifiedEmail } from '../../shared/resendDelivery';
+import { EmailProvider, EmailMessage, EmailSendResult, RateLimiter } from './types';
 import { TokenBucketRateLimiter } from './rateLimiter';
 
 export class ResendProvider extends EmailProvider {
-  private client: Resend;
-
-  constructor(config: ProviderConfig) {
-    super(config);
-    this.client = new Resend(config.credentials.apiKey || 'dummy-key-for-development');
-  }
-
   protected createRateLimiter(): RateLimiter {
     const rateLimit = this.config.rateLimit || { requestsPerSecond: 2 };
     return new TokenBucketRateLimiter(
@@ -20,6 +14,7 @@ export class ResendProvider extends EmailProvider {
 
   async sendEmail(message: EmailMessage): Promise<EmailSendResult> {
     const startTime = Date.now();
+    const idempotencyKey = randomUUID();
     let attemptCount = 0;
     const maxRetries = this.config.retryPolicy?.maxRetries || 5;
 
@@ -46,6 +41,7 @@ export class ResendProvider extends EmailProvider {
           from: message.from,
           to: message.to,
           subject: message.subject,
+          replyTo: message.replyTo,
           html: message.html,
           ...(message.text && { text: message.text }),
           ...(message.headers && { headers: message.headers }),
@@ -53,8 +49,8 @@ export class ResendProvider extends EmailProvider {
           ...(message.attachments && { 
             attachments: message.attachments.map(att => ({
               filename: att.filename,
-              content: att.content,
-              content_type: att.contentType
+              content: Buffer.isBuffer(att.content) ? att.content.toString("base64") : att.content,
+              contentType: att.contentType
             }))
           })
         };
@@ -66,7 +62,7 @@ export class ResendProvider extends EmailProvider {
         });
 
         // Send the email
-        const result = await this.client.emails.send(emailPayload);
+        const result = await sendVerifiedEmail(emailPayload, idempotencyKey, this.config.credentials.apiKey);
 
         if (result.error) {
           throw new Error(`Resend API error: ${result.error.name} - ${result.error.message}`);
@@ -231,15 +227,7 @@ export class ResendProvider extends EmailProvider {
 
   // Health check method
   async healthCheck(): Promise<boolean> {
-    try {
-      // Resend doesn't have a dedicated health check endpoint,
-      // so we'll try to validate the API key by attempting to send a test email
-      // to a non-existent domain (which should fail gracefully)
-      return true; // For now, just return true if we can instantiate the client
-    } catch (error) {
-      console.error(`[ResendProvider] Health check failed:`, error);
-      return false;
-    }
+    return Boolean(this.config.credentials.apiKey);
   }
 
   // Get provider status and metrics

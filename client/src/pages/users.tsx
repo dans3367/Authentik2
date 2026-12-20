@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -17,7 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Users as UsersIcon, Gauge, Loader2, Plus, Search, Filter, Edit, Trash2, Shield, UserCheck, UserX, Calendar, Mail, MapPin, Eye, EyeOff, X, User as UserIcon, KeyRound, AlertTriangle, CheckCircle2, XCircle, Clock, Hash } from "lucide-react";
+import { Users as UsersIcon, Gauge, Loader2, RefreshCw, Plus, Search, Filter, Edit, Trash2, Shield, UserCheck, UserX, Calendar, Mail, MapPin, Eye, EyeOff, X, User as UserIcon, KeyRound, AlertTriangle, CheckCircle2, XCircle, Clock, Hash } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -27,6 +27,9 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { useTenantPlan } from "@/hooks/useTenantPlan";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useLocation, useRoute } from "wouter";
+import { useIsFetching } from "@tanstack/react-query";
+import { AudienceHeader } from "@/components/Audience";
+import { TeamIllustration } from "@/components/tasky-illustrations";
 import ManagementRolesPermissions from "@/pages/management-roles-permissions";
 import "./management-users.css";
 
@@ -172,8 +175,39 @@ function UserSummary({ stats, limits }: { stats?: UserStats; limits?: UserLimits
   );
 }
 
+/** The standalone /users route gets the Tasky page shell; inside /management the panel renders as is. */
+function UsersShell({ embedded, children }: { embedded: boolean; children: ReactNode }) {
+  const { t, i18n } = useTranslation();
+  const client = useQueryClient();
+  const filters = {
+    predicate: (query: { queryKey: readonly unknown[] }) => {
+      const key = String(query.queryKey[0]);
+      return key.startsWith("/api/users") || key === "/api/roles/users";
+    },
+  };
+  const busy = useIsFetching(filters) > 0;
+  if (embedded) return <>{children}</>;
+  return (
+    <div className="nl-width nl-page management-page users-page" lang={i18n.language}>
+      <AudienceHeader title={t("users.title")} titleTestId="text-users-title" illustration={<TeamIllustration />}>
+        <div className="nl-actions">
+          <button
+            className="nl-btn"
+            disabled={busy}
+            onClick={() => client.refetchQueries({ ...filters, type: "active" })}
+          >
+            <RefreshCw size={16} className={busy ? "animate-spin" : ""} />
+            {t("management.accountUsage.refresh")}
+          </button>
+        </div>
+      </AudienceHeader>
+      {children}
+    </div>
+  );
+}
+
 export default function UsersPage() {
-  const [management] = useRoute("/management");
+  const [embedded] = useRoute("/management");
   const { user, isLoading: authLoading } = useReduxAuth();
   const currentUser = user as ExtendedUser | null;
   const { toast } = useToast();
@@ -545,34 +579,16 @@ export default function UsersPage() {
     });
   }, [users, searchTerm, roleFilter, statusFilter, showInactive]);
 
-  const pageClass = management ? "mg-users" : "p-6 bg-background min-h-screen";
-  const dialogClass = management ? "mu-dialog sm:max-w-[425px]" : "sm:max-w-[425px]";
+  const dialogClass = "mu-dialog sm:max-w-[425px]";
+  const shell = (body: ReactNode) => <UsersShell embedded={embedded}>{body}</UsersShell>;
 
   // Check authentication first
   if (authLoading) {
-    return (
-      <div className={pageClass}>
-        <div className={management ? undefined : "max-w-7xl mx-auto"}>
-          <div className="space-y-6">
-            <div>
-              <h2 className="text-lg font-medium">
-                {t('users.title')}
-              </h2>
-              <p className="text-sm text-muted-foreground mt-1">
-                {t('users.loadingSubtitle')}
-              </p>
-            </div>
-            <div className="grid gap-4">
-              {[1, 2, 3].map((i) => (
-                <Card key={i} className="animate-pulse border border-border/60 bg-card">
-                  <CardContent className="p-6">
-                    <div className="h-4 bg-muted rounded w-1/3 mb-2"></div>
-                    <div className="h-3 bg-muted rounded w-1/2"></div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
+    return shell(
+      <div className="mg-users" aria-busy="true">
+        <div className="ct-empty" role="status">
+          <Loader2 className="animate-spin" />
+          {t('users.loadingSubtitle')}
         </div>
       </div>
     );
@@ -580,20 +596,12 @@ export default function UsersPage() {
 
   // Check if current user has permission to access this page
   if (!currentUser || !canViewUsers) {
-    return (
-      <div className={pageClass}>
-        <div className="max-w-4xl mx-auto">
-          <Card className="border border-border/60 bg-card">
-            <CardContent className="p-8">
-              <div className="text-center">
-                <Shield className="mx-auto h-12 w-12 text-red-500 dark:text-red-400 mb-4" />
-                <h2 className="mt-4 text-lg font-semibold text-foreground">{t('users.accessDenied')}</h2>
-                <p className="mt-2 text-muted-foreground">
-                  {t('users.accessDeniedMessage')}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+    return shell(
+      <div className="mg-users">
+        <div className="ct-empty" role="alert">
+          <Shield size={34} />
+          <h2>{t('users.accessDenied')}</h2>
+          <p>{t('users.accessDeniedMessage')}</p>
         </div>
       </div>
     );
@@ -601,31 +609,20 @@ export default function UsersPage() {
 
   // Check if plan allows user management
   if (!canManageUsers) {
-    return (
-      <div className={pageClass}>
-        <div className="max-w-4xl mx-auto">
-          <Card className="border border-border/60 bg-card">
-            <CardContent className="p-8">
-              <div className="text-center">
-                <UsersIcon className="mx-auto h-12 w-12 text-amber-500 dark:text-amber-400 mb-4" />
-                <h2 className="mt-4 text-lg font-semibold text-foreground">
-                  {t('users.upgradeRequired', 'Upgrade Required')}
-                </h2>
-                <p className="mt-2 text-muted-foreground">
-                  {t('users.upgradeDescription', {
-                    planName,
-                    defaultValue: 'Your current plan ({{planName}}) does not include user management. Upgrade to Plus or Pro to add team members and manage roles.'
-                  })}
-                </p>
-                <Button
-                  onClick={() => setLocation('/profile?tab=subscription')}
-                  className="mt-6 bg-indigo-600 hover:bg-indigo-700 text-white"
-                >
-                  {t('users.upgradePlan', 'Upgrade Plan')}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+    return shell(
+      <div className="mg-users">
+        <div className="ct-empty">
+          <UsersIcon size={34} />
+          <h2>{t('users.upgradeRequired', 'Upgrade Required')}</h2>
+          <p>
+            {t('users.upgradeDescription', {
+              planName,
+              defaultValue: 'Your current plan ({{planName}}) does not include user management. Upgrade to Plus or Pro to add team members and manage roles.'
+            })}
+          </p>
+          <button className="nl-btn nl-primary" onClick={() => setLocation('/profile?tab=subscription')}>
+            {t('users.upgradePlan', 'Upgrade Plan')}
+          </button>
         </div>
       </div>
     );
@@ -735,7 +732,7 @@ export default function UsersPage() {
                   {getUserInitials(user.firstName || undefined, user.lastName || undefined)}
                 </AvatarFallback>
               </Avatar>
-              {(!management || user.isActive) && <div className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-green-500 border-2 border-card" />}
+              {user.isActive && <div className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-green-500 border-2 border-card" />}
             </div>
             {isOwnerSelf ? (
               <Link href="/profile" className="group" onClick={(e) => e.stopPropagation()}>
@@ -959,45 +956,11 @@ export default function UsersPage() {
   ];
 
 
-  if (usersLoading && management) {
-    return (
+  if (usersLoading) {
+    return shell(
       <div className="mg-users" aria-busy="true">
         <UserSummary stats={statsData} limits={limitsData} />
         <div className="h-56 animate-pulse rounded-3xl bg-muted" />
-      </div>
-    );
-  }
-
-  if (usersLoading) {
-    return (
-      <div className={pageClass}>
-        <div className={management ? undefined : "max-w-7xl mx-auto"}>
-          <div className="space-y-6">
-            <div className="mb-8">
-              <div className="flex items-center space-x-4">
-                <UsersIcon className="text-blue-600 dark:text-blue-500 w-8 h-8" />
-                <div>
-                  <h1 className="text-3xl font-bold text-foreground">
-                    {t('users.title')}
-                  </h1>
-                  <p className="text-muted-foreground mt-1">
-                    {t('users.subtitle')}
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="grid gap-4">
-              {[1, 2, 3].map((i) => (
-                <Card key={i} className="animate-pulse border border-border/60 bg-card">
-                  <CardContent className="p-6">
-                    <div className="h-4 bg-muted rounded w-1/3 mb-2"></div>
-                    <div className="h-3 bg-muted rounded w-1/2"></div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </div>
       </div>
     );
   }
@@ -1077,7 +1040,7 @@ export default function UsersPage() {
                                 <SelectValue placeholder={t('users.createDialog.selectRole')} />
                               </SelectTrigger>
                             </FormControl>
-                            <SelectContent className={management ? 'ct-pop' : undefined}>
+                            <SelectContent className="ct-pop">
                               {assignableRoles.map((role) => (
                                 <SelectItem key={role} value={role}>
                                   {t(getRoleTranslationKey(role))}
@@ -1169,7 +1132,7 @@ export default function UsersPage() {
       <TabsTrigger value="users">
         <UsersIcon className="h-4 w-4 mr-2" />
         {t("users.title")}
-        {management && <span className="mu-count">{filteredUsers.length}</span>}
+        <span className="mu-count">{filteredUsers.length}</span>
       </TabsTrigger>
       {canManageRoles && (
         <TabsTrigger value="roles-permissions">
@@ -1180,89 +1143,18 @@ export default function UsersPage() {
     </TabsList>
   );
 
-  return (
-    <div className={pageClass}>
-      <div className={management ? undefined : "max-w-7xl mx-auto"}>
-        {management && <UserSummary stats={statsData} limits={limitsData} />}
+  return shell(
+    <div className="mg-users">
+      <div>
+        <UserSummary stats={statsData} limits={limitsData} />
         <Tabs value={userTab} onValueChange={setUserTab} className="w-full">
           <div className="mu-toolbar flex items-center justify-between mb-6">
             {userNavigation}
-            {management && userTab === "users" && addUser}
+            {userTab === "users" && addUser}
           </div>
 
           <TabsContent value="users">
         <div className="space-y-6">
-          {!management && (
-            <>
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-lg font-medium">{t('users.title')}</h2>
-                  <p className="text-sm text-muted-foreground mt-1">{t('users.subtitle')}</p>
-                </div>
-                {addUser}
-              </div>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-            <Card className="border border-border/60 bg-card transition-all duration-300">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">{t('users.stats.totalUsers')}</p>
-                    <p className="text-2xl font-bold text-foreground">{stats.totalUsers}</p>
-                  </div>
-                  <UsersIcon className="text-blue-500 w-8 h-8" />
-                </div>
-                <p className="text-xs text-muted-foreground mt-2">{t('users.stats.acrossAllRoles')}</p>
-              </CardContent>
-            </Card>
-
-            <Card className="border border-border/60 bg-card transition-all duration-300">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">{t('users.stats.activeUsers')}</p>
-                    <p className="text-2xl font-bold text-foreground">{stats.activeUsers}</p>
-                  </div>
-                  <UserCheck className="text-green-500 w-8 h-8" />
-                </div>
-                <p className="text-xs text-muted-foreground mt-2">
-                  {stats.totalUsers > 0 ? Math.round((stats.activeUsers / stats.totalUsers) * 100) : 0}% {t('users.stats.ofTotalUsers')}
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card className="border border-border/60 bg-card transition-all duration-300">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">{t('users.stats.roles')}</p>
-                    <p className="text-2xl font-bold text-foreground">{Object.keys(stats.usersByRole).length}</p>
-                  </div>
-                  <Shield className="text-purple-500 w-8 h-8" />
-                </div>
-                <p className="text-xs text-muted-foreground mt-2">{t('users.stats.differentRoles')}</p>
-              </CardContent>
-            </Card>
-
-            <Card className="border border-border/60 bg-card transition-all duration-300">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">{t('users.stats.planLimits')}</p>
-                    <p className="text-2xl font-bold text-foreground">
-                      {limits.currentUsers}{limits.maxUsers ? `/${limits.maxUsers}` : ''}
-                    </p>
-                  </div>
-                  <UsersIcon className="text-orange-500 w-8 h-8" />
-                </div>
-                <p className="text-xs text-muted-foreground mt-2">
-                  {limits.planName} {limits.maxUsers ? `(${limits.maxUsers - limits.currentUsers} ${t('users.stats.remaining')})` : `(${t('users.stats.unlimited')})`}
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-            </>
-          )}
-
           {/* Filters */}
           <div className="mu-filters flex flex-col sm:flex-row gap-4 mb-6">
             <div className="relative flex-1">
@@ -1274,7 +1166,7 @@ export default function UsersPage() {
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10 pr-10"
               />
-              {management && isSearching && !searchTerm && <Loader2 className="absolute right-4 top-3 h-4 w-4 animate-spin text-muted-foreground" />}
+              {isSearching && !searchTerm && <Loader2 className="absolute right-4 top-3 h-4 w-4 animate-spin text-muted-foreground" />}
               {searchTerm && (
                 <button
                   type="button"
@@ -1286,11 +1178,11 @@ export default function UsersPage() {
                 </button>
               )}
             </div>
-            <Select value={management ? roleFilter || "all" : roleFilter} onValueChange={(value) => setRoleFilter(value === "all" ? "" : value as UserRole)}>
+            <Select value={roleFilter || "all"} onValueChange={(value) => setRoleFilter(value === "all" ? "" : value as UserRole)}>
               <SelectTrigger className="w-full sm:w-[180px]" aria-label={t('users.filters.filterByRole')}>
                 <SelectValue placeholder={t('users.filters.filterByRole')} />
               </SelectTrigger>
-              <SelectContent className={management ? "ct-pop" : undefined}>
+              <SelectContent className="ct-pop">
                 <SelectItem value="all">{t('users.filters.allRoles')}</SelectItem>
                 {userRoles.map((role) => (
                   <SelectItem key={role} value={role}>
@@ -1299,14 +1191,14 @@ export default function UsersPage() {
                 ))}
               </SelectContent>
             </Select>
-            <Select value={management ? statusFilter || "all" : statusFilter} onValueChange={(value) => {
+            <Select value={statusFilter || "all"} onValueChange={(value) => {
               setStatusFilter(value === "all" ? "" : value as "active" | "inactive");
-              if (management && value === "inactive") setShowInactive(true);
+              if (value === "inactive") setShowInactive(true);
             }}>
               <SelectTrigger className="w-full sm:w-[180px]" aria-label={t('users.filters.filterByStatus')}>
                 <SelectValue placeholder={t('users.filters.filterByStatus')} />
               </SelectTrigger>
-              <SelectContent className={management ? "ct-pop" : undefined}>
+              <SelectContent className="ct-pop">
                 <SelectItem value="all">{t('users.filters.allStatus')}</SelectItem>
                 <SelectItem value="active">{t('users.filters.active')}</SelectItem>
                 <SelectItem value="inactive">{t('users.filters.inactive')}</SelectItem>
@@ -1318,7 +1210,7 @@ export default function UsersPage() {
                 checked={showInactive}
                 onCheckedChange={(checked) => {
                   setShowInactive(checked);
-                  if (management && !checked && statusFilter === "inactive") setStatusFilter("");
+                  if (!checked && statusFilter === "inactive") setStatusFilter("");
                 }}
               />
               <label htmlFor="show-inactive" className="text-sm font-medium">
@@ -1332,9 +1224,9 @@ export default function UsersPage() {
             {/* Table View for Large Screens */}
             <div className="mu-table hidden lg:block">
               <DataTable
-                columns={management ? columns.filter(column => !("accessorKey" in column) || column.accessorKey !== "location") : columns}
+                columns={columns.filter(column => !("accessorKey" in column) || column.accessorKey !== "location")}
                 data={filteredUsers}
-                showPagination={!management || filteredUsers.length > 10}
+                showPagination={filteredUsers.length > 10}
                 pageSize={10}
                 showColumnVisibility={false}
                 onRowClick={(user) => setPanelUser(user)}
@@ -1474,7 +1366,7 @@ export default function UsersPage() {
                                           <Trash2 className="h-4 w-4" />
                                         </Button>
                                       </AlertDialogTrigger>
-                                      <AlertDialogContent className={management ? "mu-dialog" : undefined}>
+                                      <AlertDialogContent className="mu-dialog">
                                         <AlertDialogHeader>
                                           <AlertDialogTitle>Delete User</AlertDialogTitle>
                                           <AlertDialogDescription>
@@ -1593,7 +1485,7 @@ export default function UsersPage() {
           </div>
 
           <Sheet open={!!panelUser} onOpenChange={(open) => !open && setPanelUser(null)}>
-            <SheetContent side="right" className={`${management ? "mu-sheet " : ""}w-full sm:max-w-md overflow-y-auto p-0 border-l border-border/40 shadow-2xl`}>
+            <SheetContent side="right" className={`mu-sheet w-full sm:max-w-md overflow-y-auto p-0 border-l border-border/40 shadow-2xl`}>
               {panelUser && (
                 <div className="flex flex-col h-full">
                   {/* Header Area with Subtle Gradient/Background */}
@@ -1948,7 +1840,7 @@ export default function UsersPage() {
                                 <SelectValue placeholder="Select a role" />
                               </SelectTrigger>
                             </FormControl>
-                            <SelectContent className={management ? "ct-pop" : undefined}>
+                            <SelectContent className="ct-pop">
                               {assignableRoles.map((role) => (
                                 <SelectItem key={role} value={role}>
                                   {t(getRoleTranslationKey(role))}
@@ -2112,7 +2004,7 @@ export default function UsersPage() {
 
           {/* Confirmation Dialog for Unsaved Changes */}
           <AlertDialog open={showEditConfirmDialog} onOpenChange={setShowEditConfirmDialog}>
-            <AlertDialogContent className={management ? "mu-dialog" : undefined}>
+            <AlertDialogContent className="mu-dialog">
               <AlertDialogHeader>
                 <AlertDialogTitle>Unsaved Changes</AlertDialogTitle>
                 <AlertDialogDescription>
@@ -2132,7 +2024,7 @@ export default function UsersPage() {
 
           {canManageRoles && (
             <TabsContent value="roles-permissions">
-              <ManagementRolesPermissions management={management} />
+              <ManagementRolesPermissions management />
             </TabsContent>
           )}
         </Tabs>

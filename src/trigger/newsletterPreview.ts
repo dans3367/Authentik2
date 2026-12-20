@@ -1,13 +1,8 @@
 import { task, logger } from "@trigger.dev/sdk/v3";
-import { Resend } from "resend";
-import { randomUUID } from "crypto";
+import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
 import { wrapInEmailDesign } from "./emailWrapper";
 import { DB_RETRY_CONFIG, dbConnectionCatchError } from "./retryStrategy";
-import { sendSESEmail } from "./ses";
-import { sendAhaEmail } from "./ahasend";
-
-const resend = new Resend(process.env.RESEND_API_KEY || "re_placeholder");
 
 const previewPayloadSchema = z.object({
   to: z.string().email(),
@@ -49,17 +44,13 @@ function injectPreviewBanner(wrappedHtml: string): string {
 
 /**
  * Send a newsletter preview email.
- * Uses the same provider fallback chain as the main newsletter send:
- *   1. Resend (primary)
- *   2. Amazon SES (first fallback)
- *   3. AhaSend (second fallback)
  */
 export const sendNewsletterPreviewTask = task({
   id: "send-newsletter-preview",
   maxDuration: 60,
   retry: DB_RETRY_CONFIG,
   catchError: dbConnectionCatchError,
-  run: async (payload: NewsletterPreviewPayload) => {
+  run: async (payload: NewsletterPreviewPayload, { ctx }) => {
     const data = previewPayloadSchema.parse(payload);
 
     logger.info("Sending newsletter preview email", {
@@ -73,129 +64,28 @@ export const sendNewsletterPreviewTask = task({
     const previewSubject = `[Preview] ${data.subject}`;
     const textContent = data.html.replace(/<[^>]*>/g, "");
     const fromEmail = process.env.EMAIL_FROM || "admin@zendwise.com";
-    const emailTrackingId = randomUUID();
+    const emailTrackingId = ctx.run.id;
     const tags = [
       { name: "type", value: "newsletter-preview" },
       { name: "tenantId", value: data.tenantId },
       { name: "trackingId", value: emailTrackingId },
     ];
 
-    // ── 1. Try Resend ──────────────────────────────────────────────────
-    try {
-      const { data: emailData, error: resendError } = await resend.emails.send({
-        from: fromEmail,
-        to: data.to,
-        subject: previewSubject,
-        html: finalHtml,
-        text: textContent,
-        tags,
-      });
-
-      if (!resendError) {
-        logger.info("Preview email sent via Resend", {
-          emailId: emailData?.id,
-          to: data.to,
-        });
-        return {
-          success: true,
-          provider: "resend",
-          emailId: emailData?.id,
-          to: data.to,
-          sentAt: new Date().toISOString(),
-        };
-      }
-
-      logger.warn("Resend failed for preview email, falling back to SES", {
-        error: resendError.message,
-        to: data.to,
-      });
-    } catch (resendErr) {
-      logger.warn("Resend threw an exception for preview email, falling back to SES", {
-        error: resendErr instanceof Error ? resendErr.message : String(resendErr),
-        to: data.to,
-      });
-    }
-
-    // ── 2. Try Amazon SES ──────────────────────────────────────────────
-    try {
-      const sesResult = await sendSESEmail({
-        from: { email: fromEmail },
-        recipients: [{ email: data.to }],
-        subject: previewSubject,
-        html_content: finalHtml,
-        text_content: textContent,
-        tags: {
-          type: "newsletter-preview",
-          tenantId: data.tenantId,
-          trackingId: emailTrackingId,
-        },
-      });
-
-      const sesMessages: any[] = sesResult?.data || [];
-      const sesMsg = sesMessages.find(
-        (m: any) => m?.recipient?.email?.toLowerCase() === data.to.toLowerCase()
-      );
-      const sesId = sesMsg?.id || "ses-preview-success";
-
-      logger.info("Preview email sent via SES", {
-        emailId: sesId,
-        to: data.to,
-      });
-
-      return {
-        success: true,
-        provider: "ses",
-        emailId: sesId,
-        to: data.to,
-        sentAt: new Date().toISOString(),
-      };
-    } catch (sesErr) {
-      logger.warn("SES failed for preview email, falling back to AhaSend", {
-        error: sesErr instanceof Error ? sesErr.message : String(sesErr),
-        to: data.to,
-      });
-    }
-
-    // ── 3. Try AhaSend ─────────────────────────────────────────────────
-    try {
-      const ahaResult = await sendAhaEmail({
-        from: { email: fromEmail },
-        recipients: [{ email: data.to }],
-        subject: previewSubject,
-        html_content: finalHtml,
-        text_content: textContent,
-      });
-
-      const ahaMessages: any[] = ahaResult?.data || [];
-      const ahaMsg = ahaMessages.find(
-        (m: any) => m?.recipient?.email?.toLowerCase() === data.to.toLowerCase()
-      );
-      const ahaId = ahaMsg?.id || ahaResult?.id || ahaResult?.message_id || "ahasend-preview-success";
-
-      logger.info("Preview email sent via AhaSend", {
-        emailId: ahaId,
-        to: data.to,
-      });
-
-      return {
-        success: true,
-        provider: "ahasend",
-        emailId: ahaId,
-        to: data.to,
-        sentAt: new Date().toISOString(),
-      };
-    } catch (ahaErr) {
-      const errorMessage = ahaErr instanceof Error ? ahaErr.message : String(ahaErr);
-      logger.error("All providers failed for preview email (Resend, SES, AhaSend)", {
-        error: errorMessage,
-        to: data.to,
-      });
-
-      return {
-        success: false,
-        to: data.to,
-        error: `All email providers failed. Last error: ${errorMessage}`,
-      };
-    }
+    const { data: emailData, error } = await sendVerifiedEmail({
+      from: fromEmail,
+      to: data.to,
+      subject: previewSubject,
+      html: finalHtml,
+      text: textContent,
+      tags,
+    }, emailTrackingId);
+    if (error) return { success: false, to: data.to, error: error.message };
+    return {
+      success: true,
+      provider: "resend",
+      emailId: emailData.id,
+      to: data.to,
+      sentAt: new Date().toISOString(),
+    };
   },
 });

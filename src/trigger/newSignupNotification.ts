@@ -1,7 +1,7 @@
 import { task, logger } from "@trigger.dev/sdk/v3";
 import { z } from "zod";
 import { EMAIL_RETRY_CONFIG, emailSendCatchError } from "./retryStrategy";
-import { sendSESEmail } from "./ses";
+import { sendAccountEmail } from "./accountEmail";
 
 // ─── Schema ──────────────────────────────────────────────────────────────────
 
@@ -31,12 +31,11 @@ export const sendNewSignupNotificationTask = task({
   maxDuration: 60,
   retry: EMAIL_RETRY_CONFIG,
   catchError: emailSendCatchError,
-  run: async (payload: NewSignupNotificationPayload) => {
+  run: async (payload: NewSignupNotificationPayload, { ctx }) => {
     const data = newSignupNotificationSchema.parse(payload);
 
     const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL || "dan@zendwise.com";
     const appName = process.env.APP_NAME || "Zendwise";
-    const fromEmail = process.env.EMAIL_FROM || "noreply@zendwise.com";
     const baseUrl = process.env.BASE_URL || "https://web.zendwise.work";
 
     const signupDate = new Date(data.signupDate).toLocaleString("en-US", {
@@ -60,19 +59,17 @@ export const sendNewSignupNotificationTask = task({
     const htmlContent = buildHtml(data, appName, baseUrl, signupDate, adminEmail);
     const textContent = buildPlainText(data, appName, baseUrl, signupDate);
 
-    const result = await sendSESEmail({
-      from: { email: fromEmail, name: `${appName} Notifications` },
-      recipients: [{ email: adminEmail }],
+    const messageId = await sendAccountEmail(ctx.run.id, {
+      senderName: `${appName} Notifications`,
+      to: adminEmail,
       subject,
-      html_content: htmlContent,
-      text_content: textContent,
-      tags: {
-        type: "admin-new-signup-notification",
-        plan: data.planName.replace(/[^a-zA-Z0-9_\-\.@]/g, "_"),
-      },
+      html: htmlContent,
+      text: textContent,
+      tags: [
+        { name: "type", value: "admin-new-signup-notification" },
+        { name: "plan", value: data.planName.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 256) || "unknown" },
+      ],
     });
-
-    const messageId = result.data?.[0]?.id || "unknown";
 
     logger.info("New signup notification sent", {
       messageId,

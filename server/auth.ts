@@ -32,6 +32,7 @@ import { betterAuthUser, betterAuthSession, betterAuthAccount, betterAuthVerific
 import { triggerTransactionalEmail } from "./lib/trigger";
 import { eq } from "drizzle-orm";
 import crypto from "crypto";
+import { issueEmailVerification } from './utils/emailVerification';
 import { cookiesShouldBeSecure } from "./utils/cookieSecurity";
 
 export function getAuthSecret(): string {
@@ -61,19 +62,21 @@ const authInstance = betterAuth({
   },
   emailVerification: {
     sendOnSignUp: true,
-    sendVerificationEmail: async ({ user, url, token }) => {
+    sendVerificationEmail: async ({ user }) => {
       try {
+        const { token, expiresAt } = issueEmailVerification(user.email, getAuthSecret());
         // Persist the token on the user row so the verify-email endpoint can
         // enforce single-use (cleared after consumption).
         await db.update(betterAuthUser)
           .set({
             emailVerificationToken: token,
-            emailVerificationExpires: new Date(Date.now() + 24 * 60 * 60 * 1000),
+            emailVerificationExpires: expiresAt,
+            lastVerificationEmailSent: new Date(),
             updatedAt: new Date(),
           })
           .where(eq(betterAuthUser.id, user.id));
 
-        console.log(`📧 [Auth] Dispatching verification email via Trigger.dev + SES for: ${user.email}`);
+        console.log("📧 [Auth] Dispatching verification email via Trigger.dev");
         const result = await triggerTransactionalEmail({
           type: "verification",
           recipientEmail: user.email,

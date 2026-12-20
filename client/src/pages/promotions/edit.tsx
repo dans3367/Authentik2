@@ -16,7 +16,7 @@ import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { generatePromotionalCodes, parseUserCodes, validatePromotionalCodes, formatCodesForDisplay, CODE_GENERATION_PRESETS, type CodeFormat } from '@/utils/codeGeneration';
-import { useSetBreadcrumbs } from '@/contexts/PageTitleContext';
+import { PromotionsShell } from '@/components/promotions/PromotionsShell';
 import RichTextEditor from '@/components/LazyRichTextEditor';
 import { cn } from '@/lib/utils';
 
@@ -78,11 +78,6 @@ export default function EditPromotionPage() {
 
   const promotionId = params?.id;
 
-  useSetBreadcrumbs([
-    { label: t('navigation.dashboard'), href: "/", icon: LayoutDashboard },
-    { label: t('promotionsPage.title'), href: "/promotions", icon: Megaphone },
-    { label: t('promotionsPage.editPage.title') }
-  ]);
 
   const [currentStep, setCurrentStep] = useState<StepId>('details');
   const [formData, setFormData] = useState({
@@ -385,62 +380,46 @@ export default function EditPromotionPage() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto p-4 lg:p-6 flex items-center justify-center min-h-[400px]">
-        <div className="text-center space-y-4">
-          <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
-          <p className="text-muted-foreground">Loading promotion...</p>
+      <PromotionsShell title={t('promotionsPage.editPage.title')} className="tasky-form">
+        <div className="ct-empty" role="status">
+          <Loader2 className="animate-spin" />
+          {t('promotionsPage.editPage.loading')}
         </div>
-      </div>
+      </PromotionsShell>
     );
   }
 
   if (error || !promotion) {
     return (
-      <div className="container mx-auto p-4 lg:p-6">
-        <Card>
-          <CardContent className="pt-6">
-            <div className="text-center space-y-4">
-              <p className="text-destructive">Failed to load promotion</p>
-              <Button onClick={handleCancel} variant="outline">
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back to Promotions
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <PromotionsShell title={t('promotionsPage.editPage.title')} className="tasky-form">
+        <div className="ct-empty" role="alert">
+          <AlertCircle />
+          <h2>{t('promotionsPage.editPage.loadError')}</h2>
+          <button className="nl-btn" onClick={handleCancel}>
+            <ArrowLeft size={16} />
+            {t('promotionsPage.editPage.backToPromotions')}
+          </button>
+        </div>
+      </PromotionsShell>
     );
   }
 
   const promotionData = promotion as any;
 
   return (
-    <>
-    <div className="container mx-auto p-4 lg:p-6">
-      {/* Header */}
-      <div className="flex items-center gap-4 mb-6">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleCancel}
-          className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
+    <PromotionsShell
+      title={t('promotionsPage.editPage.title')}
+      className="tasky-form"
+      intro={t('promotionsPage.editPage.subtitle')}
+      actions={
+        <button className="nl-btn" onClick={handleCancel}>
+          <ArrowLeft size={16} />
           {t('promotionsPage.createPage.backToPromotions')}
-        </Button>
-      </div>
-
-      <div className="mb-8">
-        <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-          {t('promotionsPage.editPage.title')}
-        </h1>
-        <p className="text-muted-foreground mt-0.5">
-          {t('promotionsPage.editPage.subtitle')}
-        </p>
-      </div>
-
+        </button>
+      }
+    >
       {/* Step Indicator */}
-      <div className="mb-8">
+      <div className="pr-steps">
         <div className="flex items-center justify-between">
           {STEPS.map((step, index) => {
             const StepIcon = step.icon;
@@ -505,7 +484,7 @@ export default function EditPromotionPage() {
                 <CardContent className="space-y-5">
                   <div className="space-y-2">
                     <Label htmlFor="title" className="text-sm font-medium">
-                      {t('promotionsPage.createPage.title')} <span className="text-destructive">*</span>
+                      {t('promotionsPage.createPage.promotionTitle').replace(/\s*\*$/, '')} <span className="text-destructive">*</span>
                     </Label>
                     <Input
                       id="title"
@@ -1315,10 +1294,9 @@ export default function EditPromotionPage() {
         </aside>
         )}
       </div>
-    </div>
 
     {/* Bottom Action Bar */}
-    <div className="sticky bottom-0 w-full px-4 lg:px-6 py-4 bg-background/95 backdrop-blur-sm border-t">
+    <div className="tasky-actionbar">
       <div className="flex items-center justify-between">
           <Button
             type="button"
@@ -1359,6 +1337,6 @@ export default function EditPromotionPage() {
         </div>
       </div>
     </div>
-    </>
+    </PromotionsShell>
   );
 }

@@ -1,10 +1,11 @@
-import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { DataTable, DataTableColumnHeader } from "@/components/ui/data-table";
 import { ColumnDef } from "@tanstack/react-table";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Table as TableIcon } from "lucide-react";
+import { ArrowUpDown, CheckSquare, Columns3, ListChecks, Rows3, Search, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { TaskyPage } from "@/components/TaskyPage";
+import { TableIllustration } from "@/components/tasky-illustrations";
+import "./table-example.css";
 
 // Example data type
 type Payment = {
@@ -147,17 +148,10 @@ const columns: ColumnDef<Payment>[] = [
     ),
     cell: ({ row }) => {
       const status = row.getValue("status") as string;
-      const variant = {
-        pending: "secondary",
-        processing: "default",
-        success: "success",
-        failed: "destructive",
-      }[status] as any;
-      
       return (
-        <Badge variant={variant}>
+        <span className="te-status" data-status={status}>
           {status}
-        </Badge>
+        </span>
       );
     },
   },
@@ -177,107 +171,83 @@ const columns: ColumnDef<Payment>[] = [
   },
 ];
 
+const features: { icon: LucideIcon; label: string; hint: string }[] = [
+  { icon: ArrowUpDown, label: "Column sorting", hint: "Click on column headers to sort" },
+  { icon: CheckSquare, label: "Row selection", hint: "Use checkboxes to select rows" },
+  { icon: Rows3, label: "Pagination", hint: "Navigate through pages of data" },
+  { icon: Columns3, label: "Column visibility", hint: "Hide/show columns using the dropdown" },
+  { icon: Search, label: "Filtering", hint: "Search the email column" },
+];
+
+function Example({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+  return (
+    <section className="te-panel">
+      <header>
+        <h2>{title}</h2>
+        <p>{description}</p>
+      </header>
+      {children}
+    </section>
+  );
+}
+
 export default function TableExamplePage() {
   return (
-    <div className="max-w-7xl mx-auto p-6">
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center space-x-4">
-            <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
-              <TableIcon className="text-white w-6 h-6" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-                TanStack Table Example
-              </h1>
-              <p className="text-gray-600 dark:text-gray-400">
-                A demonstration of TanStack Table with sorting, filtering, and selection
-              </p>
-            </div>
-          </div>
+    <TaskyPage
+      title="Table Example"
+      titleTestId="text-table-example-title"
+      illustration={<TableIllustration />}
+      intro="A demonstration of TanStack Table with sorting, filtering, and selection"
+      className="tasky-form table-example"
+    >
+      {/* About */}
+      <section className="te-about" aria-labelledby="te-about-title">
+        <span className="ct-icon">
+          <ListChecks size={21} />
+        </span>
+        <div>
+          <h2 id="te-about-title">About TanStack Table</h2>
+          <p>
+            TanStack Table (formerly React Table) is a powerful, lightweight, and extensible data grid library. This
+            example demonstrates the following features:
+          </p>
+          <ul className="te-features">
+            {features.map(({ icon: Icon, label, hint }) => (
+              <li key={label} title={hint}>
+                <Icon size={14} />
+                {label}
+              </li>
+            ))}
+          </ul>
         </div>
+      </section>
 
-        {/* Info Card */}
-        <Card>
-          <CardHeader>
-            <CardTitle>About TanStack Table</CardTitle>
-            <CardDescription>
-              TanStack Table (formerly React Table) is a powerful, lightweight, and extensible data grid library.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              This example demonstrates the following features:
-            </p>
-            <ul className="mt-2 space-y-1 text-sm text-muted-foreground list-disc list-inside">
-              <li>Column sorting - Click on column headers to sort</li>
-              <li>Row selection - Use checkboxes to select rows</li>
-              <li>Pagination - Navigate through pages of data</li>
-              <li>Column visibility - Hide/show columns using the dropdown</li>
-              <li>Global filtering - Search across all columns</li>
-            </ul>
-          </CardContent>
-        </Card>
+      <Example title="Basic Data Table" description="A simple table with basic features enabled">
+        <DataTable
+          columns={columns}
+          data={payments}
+          searchKey="email"
+          searchPlaceholder="Filter emails..."
+          showPagination={true}
+          pageSize={5}
+        />
+      </Example>
 
-        {/* Simple Table Example */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Basic Data Table</CardTitle>
-            <CardDescription>
-              A simple table with basic features enabled
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="p-0">
-            <DataTable
-              columns={columns}
-              data={payments}
-              searchKey="email"
-              searchPlaceholder="Filter emails..."
-              showPagination={true}
-              pageSize={5}
-            />
-          </CardContent>
-        </Card>
+      <Example title="Table without Column Visibility Toggle" description="Same data, but without the column visibility dropdown">
+        <DataTable
+          columns={columns}
+          data={payments}
+          searchKey="email"
+          searchPlaceholder="Search by email..."
+          showColumnVisibility={false}
+          showPagination={true}
+          pageSize={5}
+        />
+      </Example>
 
-        {/* Table without Column Visibility */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Table without Column Visibility Toggle</CardTitle>
-            <CardDescription>
-              Same data, but without the column visibility dropdown
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="p-0">
-            <DataTable
-              columns={columns}
-              data={payments}
-              searchKey="email"
-              searchPlaceholder="Search by email..."
-              showColumnVisibility={false}
-              showPagination={true}
-              pageSize={5}
-            />
-          </CardContent>
-        </Card>
-
-        {/* Table without Pagination */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Table without Pagination</CardTitle>
-            <CardDescription>
-              All data displayed at once
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="p-0">
-            <DataTable
-              columns={columns}
-              data={payments.slice(0, 5)}
-              showPagination={false}
-            />
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+      <Example title="Table without Pagination" description="All data displayed at once">
+        <DataTable columns={columns} data={payments.slice(0, 5)} showPagination={false} />
+      </Example>
+    </TaskyPage>
   );
 }

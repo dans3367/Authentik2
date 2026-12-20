@@ -6,6 +6,7 @@ import { z } from 'zod';
 import crypto from 'crypto';
 import rateLimit from 'express-rate-limit';
 import { verifyTurnstileToken } from '../utils/turnstile.js';
+import { sendVerifiedEmail } from '../../shared/resendDelivery.js';
 import { customerEmailSender } from '../../shared/customerEmailSender.js';
 
 const router = express.Router();
@@ -120,7 +121,7 @@ async function wrapInEmailDesign(tenantId: string, bodyContent: string, business
 }
 
 // ─── Helper: Send promotion email after successful email signup ──────────────
-async function sendPromotionEmailIfEnabled(formRecord: { id: string; tenantId: string; formData: string }, recipientEmail: string, firstName?: string | null) {
+async function sendPromotionEmailIfEnabled(formRecord: { id: string; tenantId: string; formData: string }, recipientEmail: string, responseId: string) {
   try {
     let formData: any;
     try {
@@ -150,13 +151,6 @@ async function sendPromotionEmailIfEnabled(formRecord: { id: string; tenantId: s
     }
 
     const promotion = promo[0];
-    const resendApiKey = process.env.RESEND_API_KEY;
-
-    if (!resendApiKey) {
-      console.warn('[Promotion] RESEND_API_KEY not set, skipping promotion email');
-      return;
-    }
-
     // Wrap promotion content in the tenant's branded email design
     const [company] = await db.select({ name: companies.name })
       .from(companies)
@@ -205,32 +199,19 @@ async function sendPromotionEmailIfEnabled(formRecord: { id: string; tenantId: s
       console.warn('[Promotion] Failed to generate unsubscribe token:', tokenErr);
     }
 
-    // Send via Resend HTTP API
     const emailHeaders: Record<string, string> = {};
     if (unsubscribeUrl) {
       emailHeaders['List-Unsubscribe'] = `<${unsubscribeUrl}>`;
       emailHeaders['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click';
     }
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${resendApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: sender.from,
-        to: [recipientEmail],
-        subject: promotion.title,
-        html: wrappedContent,
-        ...(Object.keys(emailHeaders).length > 0 && { headers: emailHeaders }),
-      }),
-    });
-
-    if (!res.ok) {
-      const errBody = await res.text();
-      console.error(`[Promotion] Resend API error: ${res.status} ${errBody}`);
-      return;
-    }
+    const { error } = await sendVerifiedEmail({
+      from: sender.from,
+      to: [recipientEmail],
+      subject: promotion.title,
+      html: wrappedContent,
+      headers: emailHeaders,
+    }, `form-promotion/${responseId}`);
+    if (error) throw new Error(error.message);
 
     // Increment promotion usage count
     await db.update(promotions)
@@ -462,7 +443,7 @@ router.post('/:id/submit', submitLimiter, validateUuidParam, async (req, res) =>
           ))
           .limit(1);
         if (existingEmail.length === 0) {
-          sendPromotionEmailIfEnabled(formRecord, submittedEmail);
+          sendPromotionEmailIfEnabled(formRecord, submittedEmail, newResponse[0].id);
         }
       }
     }
@@ -630,13 +611,13 @@ router.post('/google-signin', googleSignInLimiter, async (req, res) => {
       source: 'google_signin',
     });
 
-    await db.insert(formResponses).values({
+    const [response] = await db.insert(formResponses).values({
       tenantId: formRecord.tenantId,
       formId,
       responseData,
       ipAddress: clientIp,
       userAgent,
-    });
+    }).returning({ id: formResponses.id });
 
     // Update form response count
     await db.update(forms)
@@ -647,7 +628,7 @@ router.post('/google-signin', googleSignInLimiter, async (req, res) => {
       .where(eq(forms.id, formId));
 
     // Send promotion email if enabled for this form (non-blocking)
-    sendPromotionEmailIfEnabled(formRecord, tokenInfo.email, tokenInfo.given_name);
+    sendPromotionEmailIfEnabled(formRecord, tokenInfo.email, response.id);
 
     res.status(201).json({
       success: true,

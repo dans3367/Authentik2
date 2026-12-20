@@ -4,6 +4,7 @@ import { sql, eq, and } from 'drizzle-orm';
 import { forms, formResponses, masterEmailDesign, companies, emailContacts, promotions, unsubscribeTokens, templates, tenants } from '@shared/schema';
 import crypto from 'crypto';
 import { EmailService } from '../emailService';
+import { customerEmailSender } from '@shared/customerEmailSender';
 import { authenticateToken, requireRole, requireTenant, requirePermission } from '../middleware/auth-middleware';
 import { sanitizeString } from '../utils/sanitization';
 import { wrapNewsletterContent } from '../utils/newsletterEmailWrapper';
@@ -136,6 +137,7 @@ async function sendPromotionEmailIfEnabled(
       resolvedTitle,
       wrappedContent,
       {
+        from: customerEmailSender('offer', companyName).from,
         text: promotion.description ? replaceEmailPlaceholders(promotion.description, contactInfo, companyName) : undefined,
         headers: unsubscribeUrl ? {
           'List-Unsubscribe': `<${unsubscribeUrl}>`,

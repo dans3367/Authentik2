@@ -1,0 +1,405 @@
+/* Legal documents: a sticky "On this page" list beside the document panel.
+   Used inside the app frame and on the standalone agreement page. */
+
+.legal-page .lg-updated {
+  max-width: 720px;
+  margin: -22px 0 28px;
+  color: var(--nl-muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.legal-page .lg-layout {
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.legal-page .lg-layout > .lg-main:only-child {
+  grid-column: 1 / -1;
+}
+
+/* Table of contents */
+.legal-page .lg-toc {
+  position: sticky;
+  top: 24px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding: 18px;
+  border-radius: 24px;
+  background: var(--lilac);
+}
+
+.legal-page .lg-toc summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 10px 6px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  list-style: none;
+  text-transform: uppercase;
+}
+
+.legal-page .lg-toc summary::-webkit-details-marker {
+  display: none;
+}
+
+.legal-page .lg-toc summary span {
+  display: none;
+  color: color-mix(in srgb, var(--nl-ink) 60%, transparent);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Beside the document the list is always open, so its summary is a plain label. */
+@media (min-width: 1001px) {
+  .legal-page .lg-toc summary {
+    pointer-events: none;
+  }
+}
+
+.legal-page .lg-toc ol {
+  display: grid;
+  gap: 2px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.legal-page .lg-toc a {
+  display: block;
+  padding: 7px 10px;
+  border-radius: 12px;
+  color: color-mix(in srgb, var(--nl-ink) 78%, transparent);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.legal-page .lg-toc a:hover {
+  background: var(--soft);
+  color: var(--nl-ink);
+}
+
+.legal-page .lg-toc a[aria-current] {
+  background: var(--nl-panel);
+  color: var(--nl-ink);
+  box-shadow: 0 0 0 1px var(--nl-line);
+}
+
+/* Document */
+.legal-page .lg-doc {
+  padding: clamp(22px, 3.2vw, 44px);
+  border: 1px solid var(--nl-line);
+  border-radius: 28px;
+  background: var(--nl-panel);
+  color: color-mix(in srgb, var(--nl-ink) 82%, transparent);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.legal-page .lg-doc > section + section {
+  margin-top: 30px;
+  padding-top: 28px;
+  border-top: 1px solid var(--nl-line);
+}
+
+.legal-page .lg-doc h2 {
+  scroll-margin-top: 24px;
+  margin: 0 0 12px;
+  color: var(--nl-ink);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+
+.legal-page .lg-doc h3 {
+  margin: 18px 0 8px;
+  color: var(--nl-ink);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.legal-page .lg-doc p {
+  margin: 0;
+}
+
+.legal-page .lg-doc p + p,
+.legal-page .lg-doc p + ul,
+.legal-page .lg-doc ul + p {
+  margin-top: 12px;
+}
+
+.legal-page .lg-doc ul {
+  display: grid;
+  gap: 6px;
+  padding-left: 22px;
+  margin: 10px 0 0;
+  list-style: disc;
+}
+
+.legal-page .lg-doc li::marker {
+  color: var(--nl-muted);
+}
+
+.legal-page .lg-doc strong {
+  color: var(--nl-ink);
+  font-weight: 700;
+}
+
+.legal-page .lg-doc a {
+  color: var(--nl-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--nl-ink) 35%, transparent);
+  text-underline-offset: 3px;
+}
+
+/* A sub-section: an indented block with a left rule. */
+.legal-page .lg-doc .lg-sub {
+  margin-top: 14px;
+  padding-left: 16px;
+  border-left: 3px solid var(--lilac);
+}
+
+.legal-page .lg-doc .lg-sub h3 {
+  margin-top: 0;
+}
+
+.legal-page .lg-doc .lg-sub > p + p,
+.legal-page .lg-doc .lg-sub > p + ul {
+  margin-top: 8px;
+}
+
+/* The closing acknowledgement on the privacy statement. */
+.legal-page .lg-doc .lg-note {
+  padding: 18px 20px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--yellow);
+  color: var(--nl-ink);
+  font-size: 14px;
+}
+
+.legal-page .lg-doc > section.lg-note {
+  margin-top: 30px;
+}
+
+.legal-page .lg-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding: 18px 6px 0;
+  color: var(--nl-muted);
+  font-size: 12px;
+}
+
+/* The standalone agreement page (outside the app frame). */
+.legal-standalone .ct-hero {
+  margin-top: 8px;
+}
+
+@media (max-width: 1000px) {
+  .legal-page .lg-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .legal-page .lg-toc {
+    position: static;
+    max-height: none;
+    padding: 14px 18px;
+  }
+
+  .legal-page .lg-toc summary {
+    margin: 0;
+    padding: 4px 0;
+    cursor: pointer;
+  }
+
+  .legal-page .lg-toc summary span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .legal-page .lg-toc summary span::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin-top: -3px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    transition: transform 0.2s ease;
+  }
+
+  .legal-page .lg-toc[open] summary span::after {
+    margin-top: 3px;
+    transform: rotate(-135deg);
+  }
+
+  .legal-page .lg-toc[open] summary {
+    margin-bottom: 10px;
+  }
+
+  .legal-page .lg-toc ol {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .legal-page .lg-updated {
+    margin-top: -16px;
+    font-size: 14px;
+  }
+
+  .legal-page .lg-doc {
+    border-radius: 22px;
+    font-size: 14.5px;
+  }
+
+  .legal-page .lg-toc {
+    border-radius: 20px;
+  }
+
+  .legal-page .lg-toc ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .legal-page .ct-hero h1 {
+    font-size: clamp(28px, 8vw, 36px);
+  }
+}
+
+/* Print just the document. */
+@media print {
+  .legal-page .ct-hero .nl-actions,
+  .legal-page .lg-toc {
+    display: none;
+  }
+
+  .legal-page .lg-layout {
+    display: block;
+  }
+
+  .legal-page .lg-doc {
+    padding: 0;
+    border: 0;
+  }
+}
+
+/* /legal-agreements: one card per document, then a help panel. */
+.lg-index .lg-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.lg-index .lg-cards a {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  padding: 22px;
+  border-radius: 26px;
+  background: var(--tone, var(--nl-surface));
+  color: var(--nl-ink);
+  text-decoration: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lg-index .lg-cards a:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -16px color-mix(in srgb, var(--nl-ink) 50%, transparent);
+}
+
+.lg-index .lg-cards [data-tone="lilac"] { --tone: var(--lilac); }
+.lg-index .lg-cards [data-tone="blue"] { --tone: var(--blue); }
+.lg-index .lg-cards [data-tone="peach"] { --tone: var(--peach); }
+.lg-index .lg-cards [data-tone="green"] { --tone: var(--green); }
+.lg-index .lg-cards [data-tone="pink"] { --tone: var(--pink); }
+.lg-index .lg-cards [data-tone="yellow"] { --tone: var(--yellow); }
+
+.lg-index .lg-card-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--nl-panel);
+}
+
+.lg-index .lg-cards h2 {
+  margin: 8px 0 0;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.lg-index .lg-cards p {
+  flex: 1;
+  margin: 0;
+  color: color-mix(in srgb, var(--nl-ink) 72%, transparent);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.lg-index .lg-card-open {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--nl-panel);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.lg-index .lg-help {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 18px;
+  padding: 22px;
+  margin-top: 20px;
+  border: 1px solid var(--nl-line);
+  border-radius: 26px;
+  background: var(--nl-panel);
+}
+
+.lg-index .lg-help .lg-card-icon {
+  background: var(--nl-surface);
+}
+
+.lg-index .lg-help > div {
+  flex: 1 1 280px;
+}
+
+.lg-index .lg-help h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.lg-index .lg-help p {
+  margin: 4px 0 0;
+  color: var(--nl-muted);
+}
+
+.lg-index .lg-footer p {
+  margin: 0;
+}

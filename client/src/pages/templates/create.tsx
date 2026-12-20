@@ -7,7 +7,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useSetBreadcrumbs } from "@/contexts/PageTitleContext";
+import { TaskyPage, DeviceSwitch } from "@/components/TaskyPage";
+import { TemplatesIllustration } from "@/components/tasky-illustrations";
+import "../templates.css";
 import {
   Select,
   SelectContent,
@@ -15,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Copy, LayoutDashboard, Eye, X, Monitor, Smartphone, Tag, User, Mail, Phone, MapPin, Clock, CreditCard, Sparkles, CheckCircle } from "lucide-react";
+import { ArrowLeft, Eye, X, Tag, User, Mail, Phone, MapPin, Clock, CreditCard, Sparkles, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import RichTextEditor from "@/components/LazyRichTextEditor";
 import {
@@ -165,11 +167,6 @@ const createTemplate = async (templateData: CreateTemplatePayload) => {
 export default function CreateTemplatePage() {
   const { t } = useTranslation();
 
-  useSetBreadcrumbs([
-    { label: t('navigation.dashboard'), href: "/", icon: LayoutDashboard },
-    { label: t('templatesPage.title'), href: "/templates", icon: Copy },
-    { label: t('templatesPage.createTemplatePage.title') }
-  ]);
 
   const [, setLocation] = useLocation();
   const { toast } = useToast();
@@ -296,13 +293,18 @@ export default function CreateTemplatePage() {
   };
 
   return (
-    <div className="container mx-auto py-8 px-4 max-w-4xl">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">{t('templatesPage.createTemplatePage.title')}</h1>
-        <p className="text-gray-600 dark:text-gray-400">
-          {t('templatesPage.createTemplatePage.subtitle')}
-        </p>
-      </div>
+    <TaskyPage
+      title={t('templatesPage.createTemplatePage.title')}
+      illustration={<TemplatesIllustration />}
+      intro={t('templatesPage.createTemplatePage.subtitle')}
+      className="tasky-form templates-page tp-create"
+      actions={
+        <button className="nl-btn" onClick={() => setLocation('/templates')}>
+          <ArrowLeft size={16} />
+          {t('templatesPage.title')}
+        </button>
+      }
+    >
 
       <Card>
         <CardHeader>
@@ -513,7 +515,7 @@ export default function CreateTemplatePage() {
               </div>
             </div>
 
-            <div className="flex justify-end gap-4 pt-4 border-t">
+            <div className="tasky-actionbar tp-actions">
               <Button
                 type="button"
                 variant="outline"
@@ -541,7 +543,7 @@ export default function CreateTemplatePage() {
 
       {/* Preview Dialog */}
       <Dialog open={showPreview} onOpenChange={setShowPreview}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
+        <DialogContent className="tasky-dialog tp-preview">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Eye className="w-5 h-5" />
@@ -552,34 +554,7 @@ export default function CreateTemplatePage() {
             </DialogDescription>
           </DialogHeader>
 
-          {/* Device toggle */}
-          <div className="flex items-center justify-between px-1">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-muted-foreground">Preview:</span>
-              <div className="flex bg-muted/50 p-1 rounded-md">
-                <Button
-                  variant={previewDevice === "desktop" ? "secondary" : "ghost"}
-                  size="sm"
-                  className="h-7 px-3 text-xs"
-                  onClick={() => setPreviewDevice("desktop")}
-                  type="button"
-                >
-                  <Monitor className="w-3.5 h-3.5 mr-1.5" />
-                  Desktop
-                </Button>
-                <Button
-                  variant={previewDevice === "mobile" ? "secondary" : "ghost"}
-                  size="sm"
-                  className="h-7 px-3 text-xs"
-                  onClick={() => setPreviewDevice("mobile")}
-                  type="button"
-                >
-                  <Smartphone className="w-3.5 h-3.5 mr-1.5" />
-                  Mobile
-                </Button>
-              </div>
-            </div>
-          </div>
+          <DeviceSwitch value={previewDevice} onChange={setPreviewDevice} />
 
           {/* Email preview canvas */}
           <div className="flex-1 overflow-y-auto">
@@ -705,6 +680,6 @@ export default function CreateTemplatePage() {
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+    </TaskyPage>
   );
 }

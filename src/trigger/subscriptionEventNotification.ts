@@ -1,10 +1,7 @@
 import { task, logger } from "@trigger.dev/sdk/v3";
-import { Resend } from "resend";
+import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
 import { EMAIL_RETRY_CONFIG, emailSendCatchError } from "./retryStrategy";
-import { sendAhaEmail } from "./ahasend";
-
-const resend = new Resend(process.env.RESEND_API_KEY || "re_placeholder");
 
 // ─── Schema ──────────────────────────────────────────────────────────────────
 
@@ -36,7 +33,7 @@ export const sendSubscriptionEventNotificationTask = task({
   maxDuration: 60,
   retry: EMAIL_RETRY_CONFIG,
   catchError: emailSendCatchError,
-  run: async (payload: SubscriptionEventPayload) => {
+  run: async (payload: SubscriptionEventPayload, { ctx }) => {
     const data = subscriptionEventSchema.parse(payload);
 
     logger.info("Sending subscription event notification", {
@@ -59,10 +56,7 @@ export const sendSubscriptionEventNotificationTask = task({
     const fromEmail = process.env.EMAIL_FROM || "admin@zendwise.com";
 
     try {
-      let emailData: any = null;
-      let sendError: any = null;
-
-      const { data: resendData, error: resendError } = await resend.emails.send({
+      const { data: emailData, error: sendError } = await sendVerifiedEmail({
         from: fromEmail,
         to: data.ownerEmail,
         subject: config.subject,
@@ -72,34 +66,10 @@ export const sendSubscriptionEventNotificationTask = task({
           { name: "type", value: "subscription-event" },
           { name: "eventType", value: data.eventType },
         ],
-      });
-
-      emailData = resendData;
-      sendError = resendError;
+      }, ctx.run.id);
 
       if (sendError) {
-        logger.warn("Resend failed, falling back to AhaSend", { error: sendError.message });
-        try {
-          const ahaResult = await sendAhaEmail({
-            from: { email: fromEmail },
-            recipients: [{ email: data.ownerEmail }],
-            subject: config.subject,
-            html_content: fullHtml,
-            text_content: plainText,
-          });
-          const ahaMessages: any[] = ahaResult?.data || [];
-          emailData = { id: ahaMessages[0]?.id || ahaResult.id || "ahasend-sub-event" };
-          sendError = null;
-        } catch (ahaError) {
-          logger.error("AhaSend fallback also failed", {
-            error: ahaError instanceof Error ? ahaError.message : String(ahaError),
-          });
-          sendError = ahaError;
-        }
-      }
-
-      if (sendError) {
-        logger.error("Failed to send via both providers", { error: sendError });
+        logger.error("Failed to send via Resend", { error: sendError });
         return { success: false, ownerEmail: data.ownerEmail, eventType: data.eventType, error: sendError.message || String(sendError) };
       }
 

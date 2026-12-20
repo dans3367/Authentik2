@@ -1,11 +1,7 @@
 import { task, logger } from "@trigger.dev/sdk/v3";
-import { Resend } from "resend";
+import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
 import { EMAIL_RETRY_CONFIG, emailSendCatchError } from "./retryStrategy";
-import { sendAhaEmail } from "./ahasend";
-
-// Initialize Resend for email sending
-const resend = new Resend(process.env.RESEND_API_KEY || "re_placeholder");
 
 // Schema for the review notification payload
 const reviewNotificationSchema = z.object({
@@ -38,7 +34,7 @@ export const sendReviewNotificationTask = task({
   maxDuration: 60,
   retry: EMAIL_RETRY_CONFIG,
   catchError: emailSendCatchError,
-  run: async (payload: ReviewNotificationPayload) => {
+  run: async (payload: ReviewNotificationPayload, { ctx }) => {
     const data = reviewNotificationSchema.parse(payload);
 
     logger.info("Sending newsletter review notification", {
@@ -153,10 +149,7 @@ export const sendReviewNotificationTask = task({
     const subject = `📋 Review Requested: "${data.newsletterTitle}"`;
 
     try {
-      let emailData: any = null;
-      let sendError: any = null;
-
-      const { data: resendData, error: resendError } = await resend.emails.send({
+      const { data: emailData, error: sendError } = await sendVerifiedEmail({
         from: fromEmail,
         to: data.reviewerEmail,
         subject,
@@ -167,38 +160,10 @@ export const sendReviewNotificationTask = task({
           { name: "newsletterId", value: data.newsletterId },
           { name: "tenantId", value: data.tenantId },
         ],
-      });
-
-      emailData = resendData;
-      sendError = resendError;
+      }, ctx.run.id);
 
       if (sendError) {
-        logger.warn("Resend failed for review notification, falling back to AhaSend", {
-          error: sendError.message,
-          to: data.reviewerEmail,
-        });
-
-        try {
-          const ahaResult = await sendAhaEmail({
-            from: { email: fromEmail },
-            recipients: [{ email: data.reviewerEmail }],
-            subject,
-            html_content: fullHtml,
-            text_content: buildPlainText(data, reviewLink, submittedDate),
-          });
-          const ahaMessages: any[] = ahaResult?.data || [];
-          emailData = { id: ahaMessages[0]?.id || ahaResult.id || 'ahasend-review-notification' };
-          sendError = null;
-        } catch (ahaError) {
-          logger.error("AhaSend fallback also failed for review notification", {
-            error: ahaError instanceof Error ? ahaError.message : String(ahaError),
-          });
-          sendError = ahaError;
-        }
-      }
-
-      if (sendError) {
-        logger.error("Failed to send review notification via both providers", { error: sendError });
+        logger.error("Failed to send review notification via Resend", { error: sendError });
         return {
           success: false,
           newsletterId: data.newsletterId,

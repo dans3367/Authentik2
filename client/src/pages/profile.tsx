@@ -1,3 +1,4 @@
+import { SubscriptionRenewal } from "@/components/SubscriptionRenewal";
 import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -99,9 +100,8 @@ const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, i
   if (!subscription) return null;
 
   const currentPlan = subscription.plan;
-  const isTrialing = subscription.status === 'trialing';
+  const isTrialing = subscription.status === 'trialing' && !!subscription.trialEnd;
   const trialEndsAt = subscription.trialEnd ? new Date(subscription.trialEnd) : null;
-  const currentPeriodEnd = new Date(subscription.currentPeriodEnd);
   const daysLeft = trialEndsAt ? Math.ceil((trialEndsAt.getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : null;
 
   if (!currentPlan) {
@@ -139,7 +139,7 @@ const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, i
           </div>
         </div>
 
-        {isTrialing && daysLeft && (
+        {isTrialing && daysLeft !== null && daysLeft > 0 && (
           <div className="bg-yellow-100 dark:bg-yellow-900/50 border border-yellow-300 dark:border-yellow-700 rounded-md p-3 mb-4">
             <p className="text-yellow-800 dark:text-yellow-200 text-sm">
               <strong>{t('profile.subscription.trialActive')}:</strong> {daysLeft} {t('profile.subscription.daysRemaining')} {formatDate(trialEndsAt!)}
@@ -147,9 +147,7 @@ const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, i
           </div>
         )}
 
-        <div className="text-sm text-blue-600 dark:text-blue-400">
-          {isTrialing ? t('profile.subscription.trialEnds') : t('profile.subscription.nextBilling')}: {formatDate(isTrialing && trialEndsAt ? trialEndsAt : currentPeriodEnd)}
-        </div>
+        {canManage && <SubscriptionRenewal subscription={subscription} />}
       </div>
 
       {/* Upgrade Options */}
@@ -172,7 +170,9 @@ const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, i
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {plans?.map((plan) => {
-            const isCurrent = plan.id === currentPlan.id;
+            const isCurrent = plan.id === currentPlan.id && (Number(plan.price) === 0 ||
+              Boolean(subscription.isYearly) === (billingCycle === 'yearly'));
+            const trial = subscription.trialEligible && Number(plan.price) > 0 && plan.trialDays;
             const isSelected = plan.id === selectedPlan;
             const isUpgrade = parseFloat(plan.price) > parseFloat(currentPlan.price);
             const isDowngrade = parseFloat(plan.price) < parseFloat(currentPlan.price);
@@ -236,6 +236,10 @@ const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, i
                       </>
                     ) : isCurrent ? (
                       t('profile.subscription.currentPlanButton')
+                    ) : trial ? (
+                      `Start ${trial}-day free trial`
+                    ) : plan.id === currentPlan.id ? (
+                      `Switch to ${billingCycle}`
                     ) : isUpgrade ? (
                       t('profile.subscription.upgrade')
                     ) : (
@@ -466,7 +470,8 @@ export default function ProfilePage() {
         setIsCheckingDowngrade(false);
       }
     } else {
-      // Upgrade — server will create Stripe Checkout session and return URL
+      if (userSubscription?.subscription?.canManageRenewal && targetPlan &&
+          !window.confirm(`Switch to ${targetPlan.displayName} at $${billingCycle === 'yearly' ? targetPlan.yearlyPrice : targetPlan.price} per ${billingCycle === 'yearly' ? 'year' : 'month'}? ${userSubscription.subscription.status === 'trialing' ? 'Your trial end date stays the same.' : 'Prorated charges may apply immediately.'}`)) return;
       upgradeSubscriptionMutation.mutate({ planId, billingCycle });
     }
   };

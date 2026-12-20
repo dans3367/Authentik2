@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -3 162 132" fill="none" stroke="#17171d" stroke-width="2.85" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M6 101Q24 102 48 76M15 68l17-4" stroke-dasharray="4 6" stroke-width="2"/>
+  <g transform="rotate(-12 80 68)">
+    <path d="M48 78Q38 77 37 88Q34 104 21 109Q41 107 55 99Q68 91 64 86" fill="#ffb451"/>
+    <path d="M48 88Q42 93 41 99L55 92" stroke="none" fill="#fff29c"/>
+    <path d="M49 72Q66 34 38 39L20 53Q16 58 23 58L38 61Z" fill="#b592ff"/>
+    <path d="M68 89Q104 76 98 97L83 112Q79 115 78 110L77 98Z" fill="#b592ff"/>
+    <path d="M57 66L43 78Q46 89 62 94L73 83Z" fill="#7251c6"/>
+    <path d="M46 67Q79 15 136 12Q134 62 77 91Q54 86 46 67Z" fill="#fcfaff"/>
+    <path d="M64 85Q113 59 131 24Q123 64 77 90Q70 89 64 85Z" fill="#e2d4ff" stroke="none"/>
+    <path d="M98 20Q108 40 125 47Q135 28 136 12Q116 12 98 20Z" fill="#ad86fa"/>
+    <circle cx="91" cy="52" r="14" fill="#ceb7ff"/>
+    <circle cx="91" cy="52" r="9" fill="#7fc7fd"/>
+    <path d="M87 51l3-3" stroke="white" stroke-width="3"/>
+    <path d="M75 67Q59 64 40 91Q41 97 48 95Q74 79 75 67Z" fill="#bb97ff"/>
+  </g>
+  <path transform="translate(53,16) scale(0.89)" d="M0-10Q2-2 9 0Q2 2 0 10Q-2 2 -9 0Q-2 -2 0-10Z" fill="#ffdf68" vector-effect="non-scaling-stroke"/>
+  <path transform="translate(127,84) scale(0.81)" d="M0-10Q2-2 9 0Q2 2 0 10Q-2 2 -9 0Q-2 -2 0-10Z" fill="#fff" vector-effect="non-scaling-stroke"/>
+  <path transform="translate(18,40) scale(0.53)" d="M0-10Q2-2 9 0Q2 2 0 10Q-2 2 -9 0Q-2 -2 0-10Z" fill="#fff" vector-effect="non-scaling-stroke"/>
+  <path d="M23 81L8 87M108 98l-7 11M126 56l12-4"/>
+</svg>

@@ -4,6 +4,7 @@ import { sql } from 'drizzle-orm';
 import { emailSends, bouncedEmails, emailContacts, emailEvents, emailActivity } from '@shared/schema';
 import { authenticateToken, requireTenant } from '../middleware/auth-middleware';
 import { createHmac, timingSafeEqual } from 'crypto';
+import { isAwsSnsUrl, verifySnsMessage } from '../utils/snsVerify';
 import { getConvexClient, api } from '../utils/convexClient';
 
 export const webhookRoutes = Router();
@@ -466,13 +467,20 @@ webhookRoutes.post("/ses", async (req, res) => {
 
     console.log(`[SES/SNS] SNS message keys: ${Object.keys(snsMessage).join(', ')}`);
 
+    // Reject anything not signed by AWS SNS (and, if SES_SNS_TOPIC_ARNS is set,
+    // not from an allowed topic). The header must agree with the signed Type.
+    if (snsMessage.Type !== messageType || !(await verifySnsMessage(snsMessage))) {
+      console.warn(`[SES/SNS] 🚫 Rejected unverified SNS message (type: ${messageType || 'none'}, topic: ${snsMessage.TopicArn || 'none'})`);
+      return res.status(403).json({ message: 'Invalid SNS signature' });
+    }
+
     // Handle SNS Subscription Confirmation
     if (messageType === 'SubscriptionConfirmation') {
       const subscribeUrl = snsMessage.SubscribeURL;
       console.log(`[SES/SNS] 🔗 SubscriptionConfirmation received. TopicArn: ${snsMessage.TopicArn}, SubscribeURL present: ${!!subscribeUrl}`);
-      if (subscribeUrl) {
+      if (isAwsSnsUrl(subscribeUrl)) {
         try {
-          await fetch(subscribeUrl);
+          await fetch(subscribeUrl, { redirect: 'error', signal: AbortSignal.timeout(5000) });
           console.log('[SES/SNS] ✅ SNS subscription confirmed successfully');
         } catch (err) {
           console.error('[SES/SNS] ❌ Failed to confirm SNS subscription:', err);

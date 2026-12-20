@@ -1,6 +1,6 @@
 import { formStyles } from "@shared/form-themes";
 import { useEffect, useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useSearchParams } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -153,7 +153,15 @@ export default function FormsPage() {
   const [shopPickerOpen, setShopPickerOpen] = useState(false);
   const [shopChoice, setShopChoice] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("all");
+  const [params, setParams] = useSearchParams();
+  const requested = params.get("category");
+  const category = requested && Object.hasOwn(categories, requested) ? requested : "all";
+  const setCategory = (value: string) => {
+    const next = new URLSearchParams(params);
+    if (value === "all") next.delete("category");
+    else next.set("category", value);
+    setParams(next);
+  };
 
   const { data, isLoading, isFetching, error, refetch } = useQuery({
     queryKey: ["/api/forms", selectedShopId],

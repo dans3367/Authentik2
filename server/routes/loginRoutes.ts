@@ -6,6 +6,7 @@ import { authenticator } from 'otplib';
 import { z } from 'zod';
 import { authenticateToken, requireTenant } from '../middleware/auth-middleware';
 import { getAuthSecret } from '../auth';
+import { issueEmailVerification, readVerificationEmail } from '../utils/emailVerification';
 // bcrypt removed — Better Auth uses scrypt via hashPassword
 import jwt from 'jsonwebtoken';
 import { triggerTransactionalEmail } from '../lib/trigger';
@@ -149,21 +150,7 @@ loginRoutes.post('/resend-verification', resendVerificationRateLimiter, async (r
     // All other paths (no user, already verified) do nothing but still
     // return the same shaped response after the same delay.
     if (user && !user.emailVerified) {
-      // Generate new verification token (JWT)
-      const secret = getAuthSecret();
-      const verificationToken = jwt.sign(
-        {
-          email: user.email,
-          // Typed-key discipline: BETTER_AUTH_SECRET is reused across email
-          // verification, password reset, etc. Stamping an explicit purpose
-          // claim (and enforcing it on the verify side) prevents a token
-          // minted for one flow from being replayed against another.
-          purpose: 'email-verification',
-          iat: Math.floor(Date.now() / 1000)
-        },
-        secret,
-        { expiresIn: '24h' }
-      );
+      const { token: verificationToken, expiresAt } = issueEmailVerification(user.email, getAuthSecret());
 
       console.log('✅ [Resend Verification] Generated token for user:', user.id);
 
@@ -174,13 +161,13 @@ loginRoutes.post('/resend-verification', resendVerificationRateLimiter, async (r
       await db.update(betterAuthUser)
         .set({
           emailVerificationToken: verificationToken,
-          emailVerificationExpires: new Date(Date.now() + 24 * 60 * 60 * 1000),
+          emailVerificationExpires: expiresAt,
           lastVerificationEmailSent: new Date(),
           updatedAt: new Date()
         })
         .where(and(eq(betterAuthUser.id, user.id), eq(betterAuthUser.tenantId, user.tenantId)));
 
-      // Dispatch verification email via Trigger.dev + SES
+      // Dispatch verification email via Trigger.dev
       // Failures are logged internally but never surfaced to the client to
       // prevent account-existence enumeration via differing error responses.
       try {
@@ -853,13 +840,7 @@ async function decodeVerificationToken(token: string): Promise<
   | { ok: false; status: number; message: string }
 > {
   try {
-    const jwtMod = await import('jsonwebtoken');
-    const secret = getAuthSecret();
-    const decoded = jwtMod.default.verify(token, secret, { algorithms: ['HS256'] }) as { email: string; purpose?: string };
-    if (decoded.purpose !== 'email-verification') {
-      return { ok: false, status: 400, message: 'Invalid or expired verification token' };
-    }
-    return { ok: true, email: decoded.email };
+    return { ok: true, email: readVerificationEmail(token, getAuthSecret()) };
   } catch (err: any) {
     return { ok: false, status: 400, message: 'Invalid or expired verification token' };
   }
@@ -1139,20 +1120,8 @@ loginRoutes.post('/change-email-unverified', authenticateToken, requireTenant, a
     //   (a) reject the freshly-emailed link (functional break), and
     //   (b) remain replayable against the new email record if the JWT
     //       lookup happens to resolve to this user later.
-    const secret = getAuthSecret();
-    const verificationToken = jwt.sign(
-      {
-        email: normalizedEmail,
-        // See /resend-verification — explicit purpose claim so this JWT can
-        // only be redeemed by /verify-email, never cross-used against
-        // another endpoint signing with the same secret.
-        purpose: 'email-verification',
-        iat: Math.floor(Date.now() / 1000),
-      },
-      secret,
-      { expiresIn: '24h' },
-    );
-    const verificationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const { token: verificationToken, expiresAt: verificationExpiresAt } =
+      issueEmailVerification(normalizedEmail, getAuthSecret());
     const verificationSentAt = new Date();
 
     // Atomically: change the email, clear the verified flag, and rotate the
@@ -1242,7 +1211,7 @@ loginRoutes.post('/change-email-unverified', authenticateToken, requireTenant, a
 // Timing-equalised: every code path (no user / inactive user / valid user)
 // returns the same JSON after the same minimum elapsed time. Token mint,
 // DB writes, and email dispatch happen AFTER the response is queued so
-// network latency to SES/Trigger cannot leak account existence. Mirrors
+// email delivery latency cannot leak account existence. Mirrors
 // /resend-verification's pattern.
 loginRoutes.post('/forgot-password', forgotPasswordRateLimiter, async (req, res) => {
   const MINIMUM_RESPONSE_MS = 250;

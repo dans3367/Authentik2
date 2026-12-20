@@ -25,28 +25,6 @@ export class EmailProviderConfig {
           apiKey: process.env.RESEND_API_KEY || ''
         }
       },
-      // Amazon SES as second-priority backup provider
-      {
-        id: 'ses-backup',
-        name: 'ses',
-        priority: 2,
-        enabled: !!(process.env.AWS_SES_ACCESS_KEY_ID && process.env.AWS_SES_SECRET_ACCESS_KEY),
-        rateLimit: {
-          requestsPerSecond: 14, // SES default sending rate
-          burstSize: 20
-        },
-        retryPolicy: {
-          maxRetries: 3,
-          initialDelayMs: 2000,
-          maxDelayMs: 10000,
-          backoffMultiplier: 2
-        },
-        credentials: {
-          accessKeyId: process.env.AWS_SES_ACCESS_KEY_ID || '',
-          secretAccessKey: process.env.AWS_SES_SECRET_ACCESS_KEY || '',
-          region: process.env.AWS_SES_REGION || 'us-east-1',
-        }
-      }
     ];
   }
 
@@ -132,16 +110,10 @@ export class EmailProviderConfig {
       }
 
       // Validate credentials based on provider type
-      if (config.name.toLowerCase() === 'resend') {
-        if (!config.credentials.apiKey) {
-          console.warn(`[EmailProviderConfig] Warning: Resend provider ${config.id} has no API key`);
-        }
-      }
-
-      if (config.name.toLowerCase() === 'ses') {
-        if (!config.credentials.accessKeyId || !config.credentials.secretAccessKey) {
-          console.warn(`[EmailProviderConfig] Warning: SES provider ${config.id} has missing AWS credentials`);
-        }
+      if (config.name.toLowerCase() !== 'resend') return false;
+      if (!config.credentials.apiKey) {
+        console.warn(`[EmailProviderConfig] Warning: Resend provider ${config.id} has no API key`);
+        return false;
       }
 
       return true;

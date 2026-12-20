@@ -1,3 +1,4 @@
+import { composeRoutes } from './composeRoutes';
 import { Router } from 'express';
 import { contactRoutes } from './contactRoutes';
 import { contactListRoutes } from './contactListRoutes';
@@ -13,6 +14,7 @@ export { sanitizeEmailHtml, renderBirthdayTemplate } from './emailUtils';
 // Combine all sub-routers into a single router
 export const emailManagementRoutes = Router();
 
+emailManagementRoutes.use("/email-compose", composeRoutes);
 emailManagementRoutes.use(contactRoutes);
 emailManagementRoutes.use(contactListRoutes);
 emailManagementRoutes.use(contactTagRoutes);

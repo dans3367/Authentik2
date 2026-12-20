@@ -30,7 +30,7 @@ export async function resolveBirthdayTestStatus(
     default: return "failed";
   }
 
-  // The task can complete with success=false if both providers reject the send.
+  // The task can complete with success=false if Resend rejects the send.
   const output = run.output;
   if (!output?.success || !output.emailId) return "failed";
   if (output.provider !== "resend") return "sent";

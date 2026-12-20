@@ -34,12 +34,24 @@
     "yes": "Yes",
     "no": "No",
     "at": "at",
-    "continue": "Continue"
+    "continue": "Continue",
+    "devices": {
+      "device": "Preview device",
+      "desktop": "Desktop",
+      "mobile": "Mobile"
+    }
   },
   "appError": {
     "title": "Something went wrong",
     "message": "Please try again later.",
     "reload": "Reload page"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "The page you're looking for doesn't exist or has moved.",
+    "requested": "Requested address",
+    "dashboard": "Go to Dashboard",
+    "back": "Go Back"
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -49,6 +61,7 @@
     "forms": "Forms",
     "intakeForms": "Intake Forms",
     "surveyForms": "Survey Forms",
+    "composeEmail": "Compose Email",
     "emailCampaigns": "Email Campaigns",
     "campaigns": "Campaigns",
     "emailTest": "Email Test",
@@ -86,7 +99,7 @@
     "list": "Select a contact list",
     "addRecipient": "Add recipient",
     "addTag": "Add tag",
-    "recipientPrompt": "Add an email address",
+    "recipientPrompt": "Add or paste email addresses",
     "tagPrompt": "Add a tag",
     "remove": "Remove {{item}}",
     "subject": "Subject line",
@@ -98,7 +111,6 @@
     "ai": "AI Write",
     "tags": "Tags",
     "previewPrompt": "Your message will appear here.",
-    "reason": "You received this email because you subscribed to our newsletter.",
     "unsubscribe": "Unsubscribe",
     "preferences": "Update preferences",
     "testTitle": "Send a test email",
@@ -107,6 +119,7 @@
     "sendTest": "Send test",
     "settings": "Campaign settings",
     "fromName": "From name",
+    "fromNameHint": "Your registered company name. Change it in your company profile.",
     "fromEmail": "From email",
     "replyTo": "Reply-to email",
     "schedule": "Schedule",
@@ -115,20 +128,12 @@
     "time": "Time",
     "attachments": "Attachments",
     "attach": "Add attachment",
-    "fileLimit": "Up to 10 MB",
-    "unavailable": "This action is unavailable",
-    "localOnly": "This composer is a preview. Changes only last while this page is open.",
+    "fileLimit": "Up to 10 files, 10 MB total",
     "lists": {
-      "all": "All contacts",
-      "premium": "Premium customers",
-      "leads": "Leads",
-      "trial": "Trial users"
+      "all": "All contacts"
     },
     "templates": {
-      "blank": "Blank template",
-      "newsletter": "Newsletter",
-      "promotional": "Promotion",
-      "welcome": "Welcome email"
+      "blank": "Blank template"
     },
     "tools": [
       [
@@ -154,7 +159,36 @@
         "Undo",
         "Redo"
       ]
-    ]
+    ],
+    "noList": "Manual addresses only",
+    "pasteHelp": "Separate addresses with commas, semicolons, spaces or line breaks.",
+    "invalidAddresses": "Check the addresses left in the field.",
+    "excluded": "{{count}} excluded due to contact status, preferences, suppression or shop.",
+    "noRecipients": "Add at least one eligible recipient.",
+    "future": "Choose a future date and time.",
+    "confirm": "Send “{{subject}}” to {{count}} recipients? Delivery is set for {{schedule}}.",
+    "tagLimit": "Use up to 50 tags of 100 characters each.",
+    "confirm_one": "Send “{{subject}}” to one recipient? Delivery is set for {{schedule}}.",
+    "consent_one": "This will add one new contact. By continuing, you confirm they agreed to receive marketing emails.",
+    "scheduled_one": "Campaign scheduled for one recipient.",
+    "queued_one": "Campaign queued for one recipient.",
+    "consent": "This will add {{count}} new contacts. By continuing, you confirm they agreed to receive marketing emails.",
+    "cancel": "Cancel",
+    "loading": "Loading composer…",
+    "retry": "Couldn’t load email data. Retry",
+    "replaceTemplate": "Replace the current subject and message?",
+    "saved": "Draft saved in this browser for the current shop selection.",
+    "saveError": "Couldn’t save the draft in this browser.",
+    "clearError": "The saved draft could not be removed. Don’t resend it.",
+    "queued": "Campaign queued for {{count}} recipients.",
+    "scheduled": "Campaign scheduled for {{count}} recipients.",
+    "testSent": "Test email sent to {{email}}.",
+    "sendError": "Couldn’t submit the message.",
+    "imageLimit": "Choose a JPEG, PNG or WebP image up to 5 MB.",
+    "imageError": "Couldn’t add the image.",
+    "uploading": "Uploading images…",
+    "linkPrompt": "Enter a link or leave blank to remove it.",
+    "linkError": "Enter a valid web, email or phone link."
   },
   "dashboard": {
     "welcomeBack": "Welcome back, {{name}}",
@@ -201,9 +235,9 @@
     },
     "quickActionsTitle": "Quick Actions",
     "quickActions": {
-      "newNewsletter": "New Newsletter",
+      "newNewsletter": "Newsletter",
       "sendEmail": "Send Email",
-      "addContact": "Add Contact",
+      "addContact": "Contact",
       "bookAppointment": "Book Appointment"
     },
     "highlights": {
@@ -408,7 +442,7 @@
       "updateError": "Update Error",
       "updateErrorDescription": "Failed to update subscription.",
       "chooseYourPlan": "Choose Your Plan",
-      "trialDescription": "Start your 14-day free trial. No credit card required.",
+      "trialDescription": "Try Plus or Pro free for 7 days. A card is required.",
       "settingUp": "Setting up...",
       "startYearlyPlan": "Start Yearly Plan",
       "startMonthlyPlan": "Start Monthly Plan",
@@ -430,7 +464,7 @@
       "downgradeCheckError": "Downgrade Check Failed",
       "downgradeCheckErrorDescription": "Unable to check downgrade eligibility. Please try again.",
       "effectiveDateLabel": "When does this take effect?",
-      "effectiveDateNote": "Your plan will change on {{date}}. You'll continue on your current plan (${{currentPrice}}) until then, after which you'll be billed ${{newPrice}}."
+      "effectiveDateNote": "Your plan changes immediately. Switching to Free ends recurring billing. Paid plan changes may incur prorated charges."
     },
     "profileTab": {
       "title": "Personal Information",
@@ -2152,7 +2186,8 @@
       "allCategories": "All categories",
       "favorites": "Favorites",
       "channel": "Channel",
-      "category": "Category"
+      "category": "Category",
+      "favoritesOnly": "Show favorites only"
     },
     "channels": {
       "individual": "Individual Email",
@@ -2179,7 +2214,9 @@
       "subjectLine": "Subject line",
       "preview": "Preview",
       "noPreview": "No preview available",
-      "useTemplate": "Use template"
+      "useTemplate": "Use template",
+      "sends_one": "send",
+      "sends_other": "sends"
     },
     "actions": {
       "edit": "Edit",
@@ -2331,7 +2368,8 @@
         "error": "Error",
         "createError": "Failed to create template. Please try again."
       }
-    }
+    },
+    "library": "Your Templates"
   },
   "promotionsPage": {
     "title": "Promotions",
@@ -2356,7 +2394,19 @@
       "target": "Target: {{target}}",
       "max": "Max: {{max}} uses",
       "from": "From: {{date}}",
-      "until": "Until: {{date}}"
+      "until": "Until: {{date}}",
+      "search": "Search promotions...",
+      "filter": "Filter by promotion type",
+      "allTypes": "All Types",
+      "noResults": "No matching promotions",
+      "resetFilters": "Reset filters",
+      "refresh": "Refresh",
+      "refreshed": "Refreshed {{time}}",
+      "codes_one": "{{count}} code",
+      "codes_other": "{{count}} codes",
+      "uses_one": "use",
+      "uses_other": "uses",
+      "usesOf": "of {{max}} uses"
     },
     "types": {
       "newsletter": "Newsletter",
@@ -2481,7 +2531,9 @@
       "created": "Created",
       "lastUpdated": "Last Updated",
       "timesUsed": "Times Used",
-      "maxUses": "Max Uses"
+      "maxUses": "Max Uses",
+      "loading": "Loading promotion...",
+      "loadError": "Failed to load promotion"
     },
     "validation": {
       "error": "Validation Error",
@@ -2659,7 +2711,7 @@
     "tabs": {
       "users": "Users",
       "shops": "Shops",
-      "tags": "Tags",
+      "tags": "Shop Tags",
       "rolesPermissions": "Roles & Permissions",
       "emailDesign": "Email Design",
       "activityLogs": "Activity Logs",
@@ -4395,10 +4447,11 @@
   },
   "advertise": {
     "title": "Advertise",
+    "library": "Promotional Emails",
     "subtitle": "Create and send promotional email campaigns to your contacts.",
     "createNew": "New Promotional Email",
     "createFirst": "Create First Campaign",
-    "searchPlaceholder": "Search promotional emails...",
+    "searchPlaceholder": "Search emails...",
     "noItemsYet": "No promotional emails yet",
     "noItemsDesc": "Create your first promotional email campaign to reach your audience.",
     "noResultsFound": "No results found",
@@ -4413,7 +4466,11 @@
       "readyToSend": "Ready to Send",
       "scheduled": "Scheduled",
       "sent": "Sent",
-      "empty": "Nothing here yet"
+      "empty": "Nothing here yet",
+      "emptyDrafts": "No drafts yet",
+      "emptyReady": "No emails ready to send",
+      "emptyScheduled": "No emails scheduled",
+      "emptySent": "No emails sent yet"
     },
     "archived": {
       "title": "Archived Promotional Emails",

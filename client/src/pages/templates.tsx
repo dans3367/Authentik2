@@ -3,12 +3,14 @@ import { useQuery } from "@tanstack/react-query";
 import { SINGLE_PURPOSE_PRESETS, type SinglePurposePreset } from "@/config/templatePresets";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useSetBreadcrumbs } from "@/contexts/PageTitleContext";
+import { TaskyPage, DeviceSwitch } from "@/components/TaskyPage";
+import { AudienceSummary, AudienceToolbar } from "@/components/Audience";
+import { TemplatesIllustration } from "@/components/tasky-illustrations";
+import "./templates.css";
 import {
   Dialog,
   DialogContent,
@@ -16,7 +18,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Select,
@@ -26,35 +27,28 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
+  AlertTriangle,
   CheckCircle,
   Clock,
   Copy,
   CreditCard,
   Eye,
-
+  FileText,
   Loader2,
   Mail,
   MapPin,
-  Monitor,
-  MoreVertical,
+  Megaphone,
+  Newspaper,
+  Pencil,
   Phone,
   Plus,
+  Receipt,
   Search,
-  Smartphone,
   Sparkles,
   Star,
-  StarOff,
   Tag,
   Trash2,
   User,
-  LayoutDashboard,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import RichTextEditor from "@/components/LazyRichTextEditor";
@@ -387,25 +381,16 @@ interface TemplateCardProps {
   isTogglingFavorite?: boolean;
 }
 
-function getChannelBadgeClasses(channel: string) {
-  switch (channel) {
-    case "individual":
-      return "bg-blue-100 text-blue-700 dark:bg-blue-900/20 dark:text-blue-300";
-    case "promotional":
-      return "bg-purple-100 text-purple-700 dark:bg-purple-900/20 dark:text-purple-300";
-    case "newsletter":
-      return "bg-green-100 text-green-700 dark:bg-green-900/20 dark:text-green-300";
-    case "transactional":
-      return "bg-amber-100 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300";
-    case "single-purpose":
-      return "bg-teal-100 text-teal-700 dark:bg-teal-900/20 dark:text-teal-300";
-    default:
-      return "bg-gray-100 text-gray-700 dark:bg-gray-800/40 dark:text-gray-300";
-  }
-}
+const channelIcons: Record<string, typeof Mail> = {
+  individual: User,
+  promotional: Megaphone,
+  newsletter: Newspaper,
+  transactional: Receipt,
+  "single-purpose": Sparkles,
+};
 
 function TemplateCard({ template, masterDesign, onToggleFavorite, onDuplicate, onDelete, onEdit, isDeleting, isTogglingFavorite }: TemplateCardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewDevice, setPreviewDevice] = useState<"desktop" | "mobile">("desktop");
 
@@ -443,111 +428,101 @@ function TemplateCard({ template, masterDesign, onToggleFavorite, onDuplicate, o
     }
   };
 
+  const channelKey = template.channel === "single-purpose" ? "singlePurpose" : template.channel;
+  const ChannelIcon = channelIcons[template.channel] ?? Mail;
+  const categoryLabel = t(`templatesPage.categories.${template.category}`, template.category.replace("_", " "));
   return (
-    <Card className={`h-full flex flex-col relative overflow-hidden transition-opacity duration-300 ${isDeleting ? 'opacity-60 pointer-events-none' : ''}`}>
+    <article
+      className="ct-entry tp-entry"
+      data-kind={template.channel}
+      aria-label={template.name}
+      aria-busy={isDeleting || undefined}
+      data-testid={`template-card-${template.id}`}
+    >
       {isDeleting && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/60 dark:bg-slate-900/60 backdrop-blur-[2px] rounded-lg">
-          <div className="flex flex-col items-center gap-2">
-            <Loader2 className="h-6 w-6 animate-spin text-red-500" />
-            <span className="text-xs font-medium text-red-600 dark:text-red-400">{t('templatesPage.actions.deleting', 'Deleting…')}</span>
-          </div>
+        <div className="tp-deleting" role="status">
+          <Loader2 className="animate-spin" size={22} />
+          {t('templatesPage.actions.deleting', 'Deleting…')}
         </div>
       )}
-      <CardHeader className="flex-1">
-        <div className="flex items-start justify-between gap-4">
-          <div className="space-y-2">
-            <CardTitle className="text-lg leading-tight text-gray-900 dark:text-gray-50 break-words">
-              {template.name}
-            </CardTitle>
-            <div className="flex flex-wrap items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
-              <Badge className={`${getChannelBadgeClasses(template.channel)} capitalize`}>
-                {template.channel}
-              </Badge>
-              <Badge variant="outline" className="capitalize">
-                {template.category.replace("_", " ")}
-              </Badge>
-              <span>{t('templatesPage.card.used', { count: template.usageCount })}</span>
-              {template.lastUsed && (
-                <span>{t('templatesPage.card.lastSent', { date: new Date(template.lastUsed).toLocaleDateString() })}</span>
-              )}
-            </div>
-          </div>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-9 w-9"
-              onClick={() => onToggleFavorite(template.id)}
-              disabled={isTogglingFavorite}
-            >
-              {isTogglingFavorite ? (
-                <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
-              ) : template.isFavorite ? (
-                <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
-              ) : (
-                <StarOff className="h-5 w-5 text-gray-400" />
-              )}
-              <span className="sr-only">{t('templatesPage.actions.toggleFavorite')}</span>
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-9 w-9">
-                  <MoreVertical className="h-4 w-4" />
-                  <span className="sr-only">Template actions</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem onClick={() => onEdit(template)}>{t('templatesPage.actions.edit')}</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setPreviewOpen(true)}>{t('templatesPage.actions.preview')}</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => onDuplicate(template)}>{t('templatesPage.actions.duplicate')}</DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  className="text-red-600"
-                  onClick={() => onDelete(template.id)}
-                >
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  {t('templatesPage.actions.delete')}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+      <div className="ct-entry-top">
+        <span className="ct-entry-badge">
+          <ChannelIcon size={15} />
+          {t(`templatesPage.channels.${channelKey}`, template.channel)}
+        </span>
+        <button
+          className="tp-favorite"
+          aria-pressed={template.isFavorite}
+          title={t('templatesPage.actions.toggleFavorite')}
+          aria-label={t('templatesPage.actions.toggleFavorite')}
+          onClick={() => onToggleFavorite(template.id)}
+          disabled={isTogglingFavorite}
+        >
+          {isTogglingFavorite ? <Loader2 size={17} className="animate-spin" /> : <Star size={17} />}
+        </button>
+      </div>
+      <h3 title={template.name}>{template.name}</h3>
+      <small>
+        {categoryLabel}
+        {template.lastUsed && ` · ${t('templatesPage.card.lastSent', { date: new Date(template.lastUsed).toLocaleDateString(i18n.language) })}`}
+      </small>
+      <div className="tp-subject">
+        <span>{t('templatesPage.card.subjectLine')}</span>
+        <strong title={template.subjectLine}>{template.subjectLine}</strong>
+      </div>
+      <div
+        className="tp-excerpt"
+        dangerouslySetInnerHTML={{ __html: template.preview || t('templatesPage.card.noPreview') }}
+      />
+      {template.tags.length > 0 && (
+        <div className="tp-tags">
+          {template.tags.map((tag) => (
+            <span key={tag}>{tag}</span>
+          ))}
         </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div>
-          <p className="text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{t('templatesPage.card.subjectLine')}</p>
-          <p className="text-sm font-mono bg-muted rounded-md px-3 py-2 text-foreground break-words">
-            {template.subjectLine}
-          </p>
+      )}
+      <div className="ct-entry-footer">
+        <span className="ct-entry-count">
+          <strong>{template.usageCount.toLocaleString(i18n.language)}</strong>
+          {t('templatesPage.card.sends', { count: template.usageCount })}
+        </span>
+        <div className="ct-entry-tools">
+          <button
+            title={t('templatesPage.actions.preview')}
+            aria-label={t('templatesPage.actions.preview')}
+            onClick={() => setPreviewOpen(true)}
+          >
+            <Eye size={16} />
+          </button>
+          <button
+            title={t('templatesPage.actions.duplicate')}
+            aria-label={t('templatesPage.actions.duplicate')}
+            onClick={() => onDuplicate(template)}
+          >
+            <Copy size={16} />
+          </button>
+          <button
+            className="ct-remove"
+            title={t('templatesPage.actions.delete')}
+            aria-label={t('templatesPage.actions.delete')}
+            onClick={() => onDelete(template.id)}
+          >
+            <Trash2 size={16} />
+          </button>
+          <button
+            className="nl-round"
+            title={t('templatesPage.actions.edit')}
+            aria-label={t('templatesPage.actions.edit')}
+            onClick={() => onEdit(template)}
+          >
+            <Pencil size={16} />
+          </button>
         </div>
-        <div>
-          <p className="text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{t('templatesPage.card.preview')}</p>
-          <div
-            className="text-sm text-gray-600 dark:text-gray-300 line-clamp-3"
-            dangerouslySetInnerHTML={{ __html: template.preview || t('templatesPage.card.noPreview') }}
-          />
-        </div>
-        {template.tags.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {template.tags.map((tag) => (
-              <Badge key={tag} variant="outline" className="text-xs uppercase tracking-wide">
-                {tag}
-              </Badge>
-            ))}
-          </div>
-        )}
-        <div className="flex items-center gap-2 pt-3 border-t border-gray-100 dark:border-gray-800">
+      </div>
           <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-            <DialogTrigger asChild>
-              <Button variant="outline" size="sm" className="flex-1">
-                <Eye className="mr-2 h-4 w-4" />
-                {t('templatesPage.card.preview')}
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
+            <DialogContent className="tasky-dialog tp-preview">
               <DialogHeader>
-                <DialogTitle className="flex items-center gap-2">
-                  <Eye className="w-5 h-5" />
+                <DialogTitle>
                   {template.name}
                 </DialogTitle>
                 <DialogDescription>
@@ -555,34 +530,7 @@ function TemplateCard({ template, masterDesign, onToggleFavorite, onDuplicate, o
                 </DialogDescription>
               </DialogHeader>
 
-              {/* Device toggle */}
-              <div className="flex items-center justify-between px-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-muted-foreground">Preview:</span>
-                  <div className="flex bg-muted/50 p-1 rounded-md">
-                    <Button
-                      variant={previewDevice === "desktop" ? "secondary" : "ghost"}
-                      size="sm"
-                      className="h-7 px-3 text-xs"
-                      onClick={() => setPreviewDevice("desktop")}
-                      type="button"
-                    >
-                      <Monitor className="w-3.5 h-3.5 mr-1.5" />
-                      Desktop
-                    </Button>
-                    <Button
-                      variant={previewDevice === "mobile" ? "secondary" : "ghost"}
-                      size="sm"
-                      className="h-7 px-3 text-xs"
-                      onClick={() => setPreviewDevice("mobile")}
-                      type="button"
-                    >
-                      <Smartphone className="w-3.5 h-3.5 mr-1.5" />
-                      Mobile
-                    </Button>
-                  </div>
-                </div>
-              </div>
+              <DeviceSwitch value={previewDevice} onChange={setPreviewDevice} />
 
               {/* Email preview canvas */}
               <div className="flex-1 overflow-y-auto">
@@ -774,9 +722,7 @@ function TemplateCard({ template, masterDesign, onToggleFavorite, onDuplicate, o
               </div>
             </DialogContent>
           </Dialog>
-        </div>
-      </CardContent>
-    </Card>
+    </article>
   );
 }
 
@@ -927,7 +873,7 @@ function EditTemplateDialog({ template, onSave, onCancel }: EditTemplateDialogPr
 
   return (
     <Dialog open={open} onOpenChange={handleCancel}>
-      <DialogContent className="sm:max-w-[650px] max-h-[85vh] overflow-y-auto">
+      <DialogContent className="tasky-dialog tasky-form tp-edit">
         <form onSubmit={handleSubmit} className="space-y-6 pb-2">
           <DialogHeader>
             <DialogTitle>{t('templatesPage.editDialog.title')}</DialogTitle>
@@ -1107,7 +1053,7 @@ function EditTemplateDialog({ template, onSave, onCancel }: EditTemplateDialogPr
 
       {/* Preview Dialog */}
       <Dialog open={showPreview} onOpenChange={setShowPreview}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
+        <DialogContent className="tasky-dialog tp-preview">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Eye className="w-5 h-5" />
@@ -1118,34 +1064,7 @@ function EditTemplateDialog({ template, onSave, onCancel }: EditTemplateDialogPr
             </DialogDescription>
           </DialogHeader>
 
-          {/* Device toggle */}
-          <div className="flex items-center justify-between px-1">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-muted-foreground">Preview:</span>
-              <div className="flex bg-muted/50 p-1 rounded-md">
-                <Button
-                  variant={previewDevice === "desktop" ? "secondary" : "ghost"}
-                  size="sm"
-                  className="h-7 px-3 text-xs"
-                  onClick={() => setPreviewDevice("desktop")}
-                  type="button"
-                >
-                  <Monitor className="w-3.5 h-3.5 mr-1.5" />
-                  Desktop
-                </Button>
-                <Button
-                  variant={previewDevice === "mobile" ? "secondary" : "ghost"}
-                  size="sm"
-                  className="h-7 px-3 text-xs"
-                  onClick={() => setPreviewDevice("mobile")}
-                  type="button"
-                >
-                  <Smartphone className="w-3.5 h-3.5 mr-1.5" />
-                  Mobile
-                </Button>
-              </div>
-            </div>
-          </div>
+          <DeviceSwitch value={previewDevice} onChange={setPreviewDevice} />
 
           {/* Email preview canvas */}
           <div className="flex-1 overflow-y-auto">
@@ -1287,11 +1206,6 @@ function EditTemplateDialog({ template, onSave, onCancel }: EditTemplateDialogPr
 export default function TemplatesPage() {
   const { t } = useTranslation();
 
-  // Set breadcrumbs in header
-  useSetBreadcrumbs([
-    { label: t('navigation.dashboard'), href: "/", icon: LayoutDashboard },
-    { label: t('templatesPage.title'), icon: Copy }
-  ]);
 
   const [templates, setTemplates] = useState<Template[]>([]);
   const [pagination, setPagination] = useState<TemplatePagination>({ page: 1, limit: 50, total: 0, pages: 0 });
@@ -1515,168 +1429,140 @@ export default function TemplatesPage() {
     }
   };
 
+  const filtering = Boolean(searchTerm || categoryFilter !== "all" || favoritesOnly);
+  const resetFilters = () => {
+    setSearchTerm("");
+    setCategoryFilter("all");
+    setFavoritesOnly(false);
+  };
+
   return (
-    <div className="min-h-screen">
-      <div className="max-w-7xl mx-auto p-6 space-y-8">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-50">{t('templatesPage.title')}</h1>
-            <p className="text-gray-600 dark:text-gray-300">
-              {t('templatesPage.subtitle')}
-            </p>
-          </div>
-          <Button
-            className="bg-indigo-600 hover:bg-indigo-700"
-            onClick={() => setLocation('/templates/create')}
+    <TaskyPage
+      title={t('templatesPage.title')}
+      titleTestId="text-templates-title"
+      illustration={<TemplatesIllustration />}
+      className="templates-page"
+      actions={
+        <button className="nl-btn nl-primary" onClick={() => setLocation('/templates/create')}>
+          <Plus size={18} />
+          {t('templatesPage.createTemplate')}
+        </button>
+      }
+    >
+      <AudienceSummary
+        items={[
+          {
+            icon: FileText,
+            label: t('templatesPage.stats.totalTemplates'),
+            value: stats?.totalTemplates,
+            testId: 'templates-stat-total',
+          },
+          {
+            icon: Star,
+            label: t('templatesPage.filters.favorites'),
+            value: stats?.favoriteTemplates,
+            share: stats?.totalTemplates ? Math.round((stats.favoriteTemplates / stats.totalTemplates) * 100) : undefined,
+            testId: 'templates-stat-favorites',
+          },
+          {
+            icon: User,
+            label: t('templatesPage.stats.individual'),
+            value: stats?.individualTemplates,
+            hint: t('templatesPage.stats.templatesReady'),
+            testId: 'templates-stat-individual',
+          },
+          {
+            icon: Megaphone,
+            label: t('templatesPage.stats.promotional'),
+            value: stats?.promotionalTemplates,
+            hint: t('templatesPage.stats.templatesReady'),
+            testId: 'templates-stat-promotional',
+          },
+        ]}
+      />
+      <AudienceToolbar
+        title={t('templatesPage.library')}
+        count={loading ? undefined : pagination.total}
+        search={searchTerm}
+        onSearch={setSearchTerm}
+        placeholder={t('templatesPage.filters.searchPlaceholder')}
+        busy={isSearching}
+        filterLabel={t('templatesPage.filters.category')}
+        filter={categoryFilter}
+        onFilter={(value) => setCategoryFilter(value as "all" | TemplateCategory)}
+        extra={
+          <button
+            type="button"
+            className="nl-btn tp-favorites"
+            aria-pressed={favoritesOnly}
+            title={t('templatesPage.filters.favoritesOnly')}
+            onClick={() => setFavoritesOnly((previous) => !previous)}
           >
-            <Plus className="mr-2 h-4 w-4" />
-            {t('templatesPage.createTemplate')}
-          </Button>
-        </header>
+            <Star size={16} />
+            {t('templatesPage.filters.favorites')}
+          </button>
+        }
+      >
+        <SelectItem value="all">{t('templatesPage.filters.allCategories')}</SelectItem>
+        {getCategoryOptions(t).map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </AudienceToolbar>
 
-        <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card>
-            <CardContent className="p-5 space-y-1">
-              <p className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('templatesPage.stats.totalTemplates')}</p>
-              <p className="text-3xl font-semibold text-gray-900 dark:text-gray-50">
-                {stats ? stats.totalTemplates : '...'}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {stats ? t('templatesPage.stats.favorited', { count: stats.favoriteTemplates }) : t('templatesPage.stats.loading')}
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-5 space-y-1">
-              <p className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('templatesPage.stats.individual')}</p>
-              <p className="text-3xl font-semibold text-gray-900 dark:text-gray-50">
-                {stats ? stats.individualTemplates : '...'}
-              </p>
-              <p className="text-xs text-muted-foreground">{t('templatesPage.stats.templatesReady')}</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-5 space-y-1">
-              <p className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('templatesPage.stats.promotional')}</p>
-              <p className="text-3xl font-semibold text-gray-900 dark:text-gray-50">
-                {stats ? stats.promotionalTemplates : '...'}
-              </p>
-              <p className="text-xs text-muted-foreground">{t('templatesPage.stats.templatesReady')}</p>
-            </CardContent>
-          </Card>
-        </section>
-
-        <section className="bg-card border border-border rounded-lg shadow-sm">
-          <div className="border-b border-border p-4 sm:p-6 space-y-3 sm:space-y-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-              <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                <Input
-                  placeholder={t('templatesPage.filters.searchPlaceholder')}
-                  value={searchTerm}
-                  onChange={(event) => setSearchTerm(event.target.value)}
-                  className="pl-9"
-                />
-              </div>
-              <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2 sm:gap-3">
-                <Select value={categoryFilter} onValueChange={(value: TemplateCategory | "all") => setCategoryFilter(value)}>
-                  <SelectTrigger className="w-full sm:w-[200px]">
-                    <SelectValue placeholder="Category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t('templatesPage.filters.allCategories')}</SelectItem>
-                    {categoryOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Button
-                  type="button"
-                  variant={favoritesOnly ? "default" : "outline"}
-                  onClick={() => setFavoritesOnly((previous) => !previous)}
-                  className="w-full sm:w-auto"
-                >
-                  {favoritesOnly ? <Star className="mr-2 h-4 w-4" /> : <StarOff className="mr-2 h-4 w-4" />}
-                  {t('templatesPage.filters.favorites')}
-                </Button>
-              </div>
-            </div>
-          </div>
-          <div className="p-6 relative" style={{ minHeight: '200px' }}>
-            {/* Subtle top-bar indicator for search/filter reloads */}
-            {isSearching && (
-              <div className="absolute top-0 left-0 right-0 h-0.5 overflow-hidden z-10">
-                <div className="h-full bg-blue-500 animate-pulse" />
-              </div>
-            )}
-            {loading ? (
-              <div className="flex items-center justify-center py-12">
-                <div className="text-center space-y-3">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
-                  <p className="text-sm text-muted-foreground">{t('templatesPage.loading.text')}</p>
-                </div>
-              </div>
-            ) : error ? (
-              <Card className="border-dashed border-red-200 bg-red-50 dark:bg-red-900/10 dark:border-red-800">
-                <CardContent className="py-12 text-center space-y-3">
-                  <h3 className="text-lg font-semibold text-red-900 dark:text-red-100">{t('templatesPage.error.title')}</h3>
-                  <p className="text-sm text-red-700 dark:text-red-300">
-                    {error}
-                  </p>
-                  <Button variant="outline" onClick={() => loadTemplates(true)}>
-                    {t('templatesPage.error.tryAgain')}
-                  </Button>
-                </CardContent>
-              </Card>
-            ) : filteredTemplates.length === 0 ? (
-              <Card className="border-dashed">
-                <CardContent className="py-12 text-center space-y-3">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{t('templatesPage.empty.noTemplates')}</h3>
-                  <p className="text-sm text-muted-foreground">
-                    {searchTerm || categoryFilter !== 'all' || favoritesOnly
-                      ? t('templatesPage.empty.adjustFilters')
-                      : t('templatesPage.empty.getStarted')}
-                  </p>
-                  <div className="space-x-2">
-                    {(searchTerm || categoryFilter !== 'all' || favoritesOnly) && (
-                      <Button variant="outline" onClick={() => {
-                        setSearchTerm("");
-                        setCategoryFilter("all");
-                        setFavoritesOnly(false);
-                      }}>
-                        {t('templatesPage.empty.resetFilters')}
-                      </Button>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className={`grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 transition-opacity duration-150 ${isSearching ? 'opacity-60' : 'opacity-100'}`}>
-                {filteredTemplates.map((template) => (
-                  <TemplateCard
-                    key={template.id}
-                    template={template}
-                    masterDesign={masterDesign}
-                    onToggleFavorite={handleToggleFavorite}
-                    onDuplicate={handleDuplicateTemplate}
-                    onDelete={handleDeleteTemplate}
-                    onEdit={handleEditTemplate}
-                    isDeleting={deletingId === template.id}
-                    isTogglingFavorite={togglingFavoriteId === template.id}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-        <EditTemplateDialog
-          template={editingTemplate}
-          onSave={handleSaveEdit}
-          onCancel={() => setEditingTemplate(null)}
-        />
-      </div>
-    </div>
+      {loading ? (
+        <div className="ct-empty" role="status">
+          <Loader2 className="animate-spin" />
+          {t('templatesPage.loading.text')}
+        </div>
+      ) : error ? (
+        <div className="ct-empty" role="alert">
+          <AlertTriangle />
+          <h2>{t('templatesPage.error.title')}</h2>
+          <p>{error}</p>
+          <button className="nl-btn" onClick={() => loadTemplates(true)}>
+            {t('templatesPage.error.tryAgain')}
+          </button>
+        </div>
+      ) : filteredTemplates.length === 0 ? (
+        <div className="ct-empty" role={filtering ? "status" : undefined}>
+          {filtering ? <Search size={30} /> : <FileText size={34} />}
+          <h2>{t('templatesPage.empty.noTemplates')}</h2>
+          <p>{filtering ? t('templatesPage.empty.adjustFilters') : t('templatesPage.empty.getStarted')}</p>
+          {filtering ? (
+            <button className="nl-btn" onClick={resetFilters}>
+              {t('templatesPage.empty.resetFilters')}
+            </button>
+          ) : (
+            <button className="nl-btn nl-primary" onClick={() => setLocation('/templates/create')}>
+              <Plus size={18} />
+              {t('templatesPage.createTemplate')}
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="ct-grid" data-busy={isSearching || undefined}>
+          {filteredTemplates.map((template) => (
+            <TemplateCard
+              key={template.id}
+              template={template}
+              masterDesign={masterDesign}
+              onToggleFavorite={handleToggleFavorite}
+              onDuplicate={handleDuplicateTemplate}
+              onDelete={handleDeleteTemplate}
+              onEdit={handleEditTemplate}
+              isDeleting={deletingId === template.id}
+              isTogglingFavorite={togglingFavoriteId === template.id}
+            />
+          ))}
+        </div>
+      )}
+      <EditTemplateDialog
+        template={editingTemplate}
+        onSave={handleSaveEdit}
+        onCancel={() => setEditingTemplate(null)}
+      />
+    </TaskyPage>
   );
 }

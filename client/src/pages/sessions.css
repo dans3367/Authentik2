@@ -1,0 +1,180 @@
+/* /sessions: the current device as a green hero row, then one row per other device. */
+
+.sessions-page .se-current,
+.sessions-page .se-row {
+  display: flex;
+  align-items: center;
+  gap: 16px 18px;
+  border: 1px solid var(--nl-line);
+  background: var(--nl-panel);
+}
+
+.sessions-page .se-current {
+  align-items: flex-start;
+  padding: clamp(18px, 2.2vw, 26px);
+  margin-bottom: 28px;
+  border-color: transparent;
+  border-radius: 26px;
+  background: var(--green);
+}
+
+.sessions-page .se-device {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--soft);
+  color: var(--nl-ink);
+}
+
+.sessions-page .se-current .se-device {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: var(--nl-ink);
+  color: var(--nl-panel);
+}
+
+.sessions-page .se-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.sessions-page .se-info small {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--nl-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sessions-page .se-info h2,
+.sessions-page .se-info h3 {
+  overflow: hidden;
+  margin: 0;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sessions-page .se-info h2 {
+  font-size: 22px;
+}
+
+.sessions-page .se-info h3 {
+  font-size: 16px;
+}
+
+.sessions-page .se-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 6px;
+  color: var(--nl-muted);
+  font-size: 13px;
+}
+
+.sessions-page .se-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sessions-page .se-current .se-meta,
+.sessions-page .se-current p {
+  color: color-mix(in srgb, var(--nl-ink) 72%, transparent);
+}
+
+.sessions-page .se-current p {
+  margin: 12px 0 0;
+  font-size: 13px;
+}
+
+.sessions-page .se-pill {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--nl-ink);
+  color: var(--nl-panel);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sessions-page .se-list {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.sessions-page .se-row {
+  padding: 14px 16px 14px 14px;
+  border-radius: 22px;
+  transition: border-color 0.2s ease;
+}
+
+.sessions-page .se-row:hover {
+  border-color: color-mix(in srgb, var(--nl-ink) 30%, transparent);
+}
+
+.sessions-page .se-row:nth-child(4n + 2) .se-device {
+  background: var(--blue);
+}
+
+.sessions-page .se-row:nth-child(4n + 3) .se-device {
+  background: var(--lilac);
+}
+
+.sessions-page .se-row:nth-child(4n + 4) .se-device {
+  background: var(--peach);
+}
+
+.nl-btn.se-danger {
+  color: #b51b48;
+}
+
+.nl-btn.se-danger:hover:not(:disabled) {
+  border-color: #b51b48;
+  background: var(--pink);
+}
+
+.dark .nl-btn.se-danger {
+  color: #ff97b0;
+}
+
+@media (max-width: 680px) {
+  .sessions-page .se-current {
+    flex-wrap: wrap;
+    border-radius: 22px;
+  }
+
+  .sessions-page .se-current .se-pill {
+    margin-left: auto;
+  }
+
+  .sessions-page .se-current .se-info {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .sessions-page .se-row {
+    flex-wrap: wrap;
+  }
+
+  .sessions-page .se-row .se-info {
+    flex-basis: calc(100% - 66px);
+  }
+
+  .sessions-page .se-row .nl-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

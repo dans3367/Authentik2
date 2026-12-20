@@ -3,9 +3,11 @@ import { db } from './db';
 import { subscriptionPlans } from '@shared/schema';
 import { eq } from 'drizzle-orm';
 
-// Detect test vs live mode based on Stripe secret key prefix
-const isTestMode = process.env.STRIPE_SECRET_KEY?.startsWith('sk_test_');
-console.log(`Stripe mode: ${isTestMode ? 'TEST' : 'LIVE'}`);
+// Resolve prices from this deployment. Test and live accounts have separate catalogs.
+const mode = process.env.STRIPE_SECRET_KEY?.startsWith('sk_live_') ? 'LIVE' : 'TEST';
+function priceId(plan: string, cycle: 'MONTHLY' | 'YEARLY') {
+  return process.env[`STRIPE_${mode}_${plan}_${cycle}_PRICE_ID`] || '';
+}
 
 // Subscription plans: Free, Plus, Pro
 const defaultPlans = [
@@ -15,8 +17,8 @@ const defaultPlans = [
     description: 'Get started with the essentials — single user, single login',
     price: '0.00',
     yearlyPrice: '0.00',
-    stripePriceId: isTestMode ? 'price_1T4VA5FJFJPRMbUMgSoqPTxe' : 'price_1T4SoXFKvavhLWPgjs4nq3fo',
-    stripeYearlyPriceId: isTestMode ? 'price_1T4VA5FJFJPRMbUM13OmlfVn' : 'price_1T4SoYFKvavhLWPgKeWHaD4f',
+    stripePriceId: priceId('FREE', 'MONTHLY'),
+    stripeYearlyPriceId: priceId('FREE', 'YEARLY'),
     features: [
       '1 user (Owner only)',
       '100 emails/month',
@@ -42,8 +44,8 @@ const defaultPlans = [
     description: 'For growing businesses — add team members and shops',
     price: '49.00',
     yearlyPrice: '470.40',
-    stripePriceId: isTestMode ? 'price_1T4VA6FJFJPRMbUMmEKEck4y' : 'price_1T4SoZFKvavhLWPgWl7TyAVh',
-    stripeYearlyPriceId: isTestMode ? 'price_1T4VA6FJFJPRMbUMwN6tYlyi' : 'price_1T4SoaFKvavhLWPg43rVgfgk',
+    stripePriceId: priceId('PLUS', 'MONTHLY'),
+    stripeYearlyPriceId: priceId('PLUS', 'YEARLY'),
     features: [
       'Up to 3 users',
       '500 emails/month',
@@ -59,7 +61,7 @@ const defaultPlans = [
     allowUsersManagement: true,
     allowRolesManagement: true,
     supportLevel: 'priority',
-    trialDays: 14,
+    trialDays: 7,
     isPopular: true,
     isActive: true,
     sortOrder: 2
@@ -70,8 +72,8 @@ const defaultPlans = [
     description: 'For established businesses — full power with more capacity',
     price: '79.00',
     yearlyPrice: '758.40',
-    stripePriceId: isTestMode ? 'price_1T4VA6FJFJPRMbUMEqhqbZbU' : 'price_1T4SobFKvavhLWPgbzKlSh7I',
-    stripeYearlyPriceId: isTestMode ? 'price_1T4VA7FJFJPRMbUMf4BLcsyp' : 'price_1T4SobFKvavhLWPgro2QTqQU',
+    stripePriceId: priceId('PRO', 'MONTHLY'),
+    stripeYearlyPriceId: priceId('PRO', 'YEARLY'),
     features: [
       'Up to 20 users',
       '1,000 emails/month',
@@ -88,7 +90,7 @@ const defaultPlans = [
     allowUsersManagement: true,
     allowRolesManagement: true,
     supportLevel: 'dedicated',
-    trialDays: 14,
+    trialDays: 7,
     isPopular: false,
     isActive: true,
     sortOrder: 3
@@ -112,7 +114,7 @@ async function setupSubscriptionPlans() {
       console.log('\n=== SQL to create subscription plans manually ===');
       for (const plan of defaultPlans) {
         const features = plan.features.map(f => `"${f}"`).join(', ');
-        console.log(`INSERT INTO subscription_plans (name, display_name, description, price, yearly_price, stripe_price_id, stripe_yearly_price_id, features, max_users, max_projects, max_shops, storage_limit, monthly_email_limit, support_level, trial_days, is_popular, is_active, sort_order) VALUES ('${plan.name}', '${plan.displayName}', '${plan.description}', ${plan.price}, ${plan.yearlyPrice}, '${plan.stripePriceId}', '${plan.stripeYearlyPriceId}', ARRAY[${features}], ${plan.maxUsers || 'NULL'}, ${plan.maxProjects || 'NULL'}, ${plan.maxShops}, ${plan.storageLimit}, ${plan.monthlyEmailLimit}, '${plan.supportLevel}', ${plan.trialDays}, ${plan.isPopular}, ${plan.isActive}, ${plan.sortOrder}) ON CONFLICT (name) DO UPDATE SET display_name = EXCLUDED.display_name, description = EXCLUDED.description, max_shops = EXCLUDED.max_shops, monthly_email_limit = EXCLUDED.monthly_email_limit;`);
+        console.log(`INSERT INTO subscription_plans (name, display_name, description, price, yearly_price, stripe_price_id, stripe_yearly_price_id, features, max_users, max_projects, max_shops, storage_limit, monthly_email_limit, support_level, trial_days, is_popular, is_active, sort_order) VALUES ('${plan.name}', '${plan.displayName}', '${plan.description}', ${plan.price}, ${plan.yearlyPrice}, '${plan.stripePriceId}', '${plan.stripeYearlyPriceId}', ARRAY[${features}], ${plan.maxUsers || 'NULL'}, ${plan.maxProjects || 'NULL'}, ${plan.maxShops}, ${plan.storageLimit}, ${plan.monthlyEmailLimit}, '${plan.supportLevel}', ${plan.trialDays}, ${plan.isPopular}, ${plan.isActive}, ${plan.sortOrder}) ON CONFLICT (name) DO UPDATE SET display_name = EXCLUDED.display_name, description = EXCLUDED.description, max_shops = EXCLUDED.max_shops, monthly_email_limit = EXCLUDED.monthly_email_limit, trial_days = EXCLUDED.trial_days;`);
       }
       console.log('=== End SQL ===\n');
       return;
@@ -133,8 +135,8 @@ async function setupSubscriptionPlans() {
             description: plan.description,
             price: plan.price,
             yearlyPrice: plan.yearlyPrice,
-            stripePriceId: plan.stripePriceId,
-            stripeYearlyPriceId: plan.stripeYearlyPriceId,
+            stripePriceId: plan.stripePriceId || existingPlan.stripePriceId,
+            stripeYearlyPriceId: plan.stripeYearlyPriceId || existingPlan.stripeYearlyPriceId,
             features: plan.features,
             maxUsers: plan.maxUsers,
             maxProjects: plan.maxProjects,

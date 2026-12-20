@@ -1,3 +1,4 @@
+import { hasAccess } from './services/stripeCheckout';
 import {
   betterAuthUser,
   betterAuthAccount,
@@ -695,7 +696,7 @@ export class DatabaseStorage implements IStorage {
 
     let result: { planName: string; maxUsers: number | null; maxShops: number | null; monthlyEmailLimit: number | null; allowUsersManagement: boolean; allowRolesManagement: boolean; subscriptionStatus: string | null };
 
-    if (subscription?.plan) {
+    if (subscription?.plan && hasAccess(subscription)) {
       result = {
         planName: subscription.plan.displayName || subscription.plan.name,
         maxUsers: subscription.plan.maxUsers,
@@ -753,7 +754,7 @@ export class DatabaseStorage implements IStorage {
     // Get tenant's subscription and plan limits
     const subscription = await this.getTenantSubscription(tenantId);
 
-    if (!subscription) {
+    if (!subscription || !hasAccess(subscription)) {
       // No subscription found - use Free plan limits as default
       const freePlan = await db
         .select()
@@ -980,7 +981,7 @@ export class DatabaseStorage implements IStorage {
     // Fall back to subscription plan limits
     const subscription = await this.getTenantSubscription(tenantId);
 
-    if (!subscription) {
+    if (!subscription || !hasAccess(subscription)) {
       return {
         canAddShop: false,
         currentShops,
@@ -1046,7 +1047,7 @@ export class DatabaseStorage implements IStorage {
     if (customLimit && customLimit.monthlyEmailLimit !== null && customLimit.monthlyEmailLimit !== undefined) {
       monthlyLimit = customLimit.monthlyEmailLimit;
       planName = 'Custom Limit';
-    } else if (subscription) {
+    } else if (subscription && hasAccess(subscription)) {
       monthlyLimit = subscription.plan.monthlyEmailLimit;
       planName = subscription.plan.displayName;
     } else {

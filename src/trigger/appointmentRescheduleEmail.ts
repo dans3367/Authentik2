@@ -1,12 +1,9 @@
 import { task, logger } from "@trigger.dev/sdk/v3";
-import { Resend } from "resend";
+import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
 import { createHmac } from "crypto";
 import { wrapInEmailDesign } from "./emailWrapper";
 import { DB_RETRY_CONFIG, dbConnectionCatchError } from "./retryStrategy";
-
-// Initialize Resend for email sending
-const resend = new Resend(process.env.RESEND_API_KEY || "re_placeholder");
 
 /**
  * Generate HMAC signature for internal service authentication
@@ -111,7 +108,7 @@ export const sendRescheduleEmailTask = task({
     maxDuration: 60,
     retry: DB_RETRY_CONFIG,
     catchError: dbConnectionCatchError,
-    run: async (payload: RescheduleEmailPayload) => {
+    run: async (payload: RescheduleEmailPayload, { ctx }) => {
         const data = rescheduleEmailPayloadSchema.parse(payload);
 
         logger.info("Sending reschedule invitation email", {
@@ -125,7 +122,7 @@ export const sendRescheduleEmailTask = task({
         const html = await generateRescheduleEmailHtml(data, statusText);
 
         try {
-            const { data: emailData, error } = await resend.emails.send({
+            const { data: emailData, error } = await sendVerifiedEmail({
                 from: data.from || process.env.EMAIL_FROM || "admin@zendwise.com",
                 to: data.customerEmail,
                 subject,
@@ -137,7 +134,7 @@ export const sendRescheduleEmailTask = task({
                     { name: "tenantId", value: data.tenantId },
                     { name: "originalStatus", value: data.status },
                 ],
-            });
+            }, ctx.run.id);
 
             if (error) {
                 logger.error("Failed to send reschedule email", { error });

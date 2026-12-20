@@ -1,3 +1,4 @@
+import { GreetingArt } from "@/components/GreetingArt";
 import "./dashboard.css";
 import { ShopSelector } from "@/components/ShopSelector";
 import { SummarySparkline } from "@/components/SummarySparkline";
@@ -15,6 +16,12 @@ import { UpcomingAppointmentsCard } from "@/components/ui/upcoming-appointments-
 import { UpcomingScheduledEmailsCard } from "@/components/ui/upcoming-scheduled-emails-card";
 import { NewsletterStatsCard } from "@/components/ui/newsletter-stats-card";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useSetBreadcrumbs } from "@/contexts/PageTitleContext";
 import {
   DndContext,
@@ -278,38 +285,6 @@ const DROP_ANIMATION: DropAnimation = {
     styles: { active: { opacity: "0.4" } },
   }),
 };
-
-function GreetingArt({ evening }: { evening: boolean }) {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 76 64"
-      fill="none"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth="2.5"
-    >
-      <g stroke="currentColor">
-        {evening ? (
-          <path d="M53 3v14m-7-7h14m7 10v7m-4-3h8M9 44v9m-5-4h10" />
-        ) : (
-          <path d="M35 2v5m0 50v5M5 32h5m50 0h6M14 11l4 4m34 34 4 4M14 53l4-4m34-34 4-4" />
-        )}
-      </g>
-      <g transform="rotate(12 35 32)" stroke="#14151c">
-        {evening ? (
-          <path fill="#d7baff" d="M30 7a25 25 0 1 0 30 31A27 27 0 0 1 30 7Z" />
-        ) : (
-          <circle cx="35" cy="32" r="20" fill="#ffdc62" />
-        )}
-        <g transform={evening ? "translate(-5 8)" : undefined}>
-          <path d="M29 27v3m12-3v3m-12 7q6 8 12 0" strokeWidth="3" />
-          <path d="M22 35h2m22 0h2" stroke="#ff907f" strokeWidth="4" />
-        </g>
-      </g>
-    </svg>
-  );
-}
 
 function getFormattedDate(locale: string = "en-US"): string {
   return new Date().toLocaleDateString(locale, {
@@ -578,7 +553,6 @@ export default function Dashboard() {
     label: string;
     icon: React.ElementType;
     onClick: () => void;
-    primary?: boolean;
     live?: boolean;
   }> = [
     {
@@ -587,20 +561,9 @@ export default function Dashboard() {
       onClick: () => setLocation("/email-compose"),
     },
     {
-      label: t("dashboard.quickActions.addContact"),
-      icon: UserPlus,
-      onClick: () => setLocation("/contacts?action=add"),
-    },
-    {
       label: t("dashboard.quickActions.bookAppointment"),
       icon: CalendarPlus,
       onClick: () => setLocation("/appointments"),
-    },
-    {
-      label: t("dashboard.quickActions.newNewsletter"),
-      icon: Plus,
-      onClick: () => setShowEditorPicker(true),
-      primary: true,
     },
     {
       label: t("dashboard.home.live"),
@@ -655,11 +618,11 @@ export default function Dashboard() {
             </p>
           </div>
           <div className="nl-actions" role="group" aria-label={t("dashboard.quickActionsTitle")}>
-            {quickActions.map(({ label, icon: Icon, onClick, primary, live }) => (
+            {quickActions.map(({ label, icon: Icon, onClick, live }) => (
               <button
                 key={label}
                 onClick={onClick}
-                className={primary ? "nl-btn nl-primary" : "nl-btn"}
+                className="nl-btn"
                 data-testid={`menu-quick-${label.toLowerCase().replace(/\s+/g, "-")}`}
                 title={live && livePaused ? t("dashboard.home.paused") : undefined}
               >
@@ -669,6 +632,32 @@ export default function Dashboard() {
                 {live && livePaused && <span className="sr-only">({t("dashboard.home.paused")})</span>}
               </button>
             ))}
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger
+                className="nl-round db-add"
+                aria-label={t("common.add")}
+                title={t("common.add")}
+                data-testid="menu-quick-add"
+              >
+                <Plus size={20} strokeWidth={2.5} aria-hidden />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" sideOffset={8} className="db-add-menu">
+                <DropdownMenuItem
+                  onSelect={() => setShowEditorPicker(true)}
+                  data-testid="menu-quick-newsletter"
+                >
+                  <Mail aria-hidden />
+                  {t("dashboard.quickActions.newNewsletter")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => setLocation("/contacts?action=add")}
+                  data-testid="menu-quick-contact"
+                >
+                  <UserPlus aria-hidden />
+                  {t("dashboard.quickActions.addContact")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
 

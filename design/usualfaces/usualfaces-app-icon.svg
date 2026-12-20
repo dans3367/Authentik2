@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" role="img" aria-label="UsualFaces">
+<rect width="200" height="200" rx="52" fill="#14151C"/><g transform="translate(17 39) scale(1.1)"><g stroke="#14151C" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="4.8">
+<g transform="translate(47 56) rotate(-11)">
+<path fill="#C7B2FF" d="M0 -40H7C30 -40 40 -30 40 -7V7C40 30 30 40 7 40H-7C-30 40 -40 30 -40 7V-7C-40 -30 -30 -40 -7 -40Z"/>
+<path stroke-width="7.5" d="M-17 -10v6M4 -10v6"/>
+<path stroke-width="5.2" d="M-22 7C-18 20 0 22 7 9"/>
+</g>
+<g transform="translate(104 67) rotate(9)">
+<path fill="#FFD9E6" d="M0 -40H7C30 -40 40 -30 40 -7V7C40 30 30 40 7 40H-7C-30 40 -40 30 -40 7V-7C-40 -30 -30 -40 -7 -40Z"/>
+<path stroke-width="7.5" d="M-13 -10v6"/>
+<path stroke-width="5.3" d="M4 -5Q9 -13 15 -6M-17 6C-12 20 7 21 14 6"/>
+</g>
+<path fill="#FFDA62" stroke-width="3.8" d="M95 -8Q97 3 107 5Q97 7 95 18Q93 7 83 5Q93 3 95 -8Z"/>
+</g></g>
+</svg>

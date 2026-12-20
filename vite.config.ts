@@ -72,10 +72,9 @@ export default defineConfig({
         //     tailwind-merge — were `ui-vendor` (~115 KB); lucide
         //     tree-shakes very well per icon set used per page.
         //   * @aws-sdk/* — server-only deps. Used by R2/S3 (avatars,
-        //     newsletter images, card images) and SES (transactional
-        //     email). Manualchunking them caused Vite to emit an
-        //     `aws-vendor` chunk and modulepreload it on every cold
-        //     load even though no client code imports them.
+        //     newsletter images, card images). Grouping them caused
+        //     Vite to preload an `aws-vendor` chunk on every cold load
+        //     even though no client code imports them.
         // recharts stays out so it ships only with /email-analytics
         // and /analytics (already lazy-loaded routes).
       }

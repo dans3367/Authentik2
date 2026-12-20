@@ -163,7 +163,7 @@ export const subscriptionPlans = pgTable("subscription_plans", {
     maxShops: integer("max_shops"), // null = unlimited
     storageLimit: integer("storage_limit"), // in GB, null = unlimited
     supportLevel: text("support_level").default('email'), // email, priority, dedicated
-    trialDays: integer("trial_days").default(14),
+    trialDays: integer("trial_days").default(7),
     isPopular: boolean("is_popular").default(false),
     isActive: boolean("is_active").default(true),
     sortOrder: integer("sort_order").default(0),

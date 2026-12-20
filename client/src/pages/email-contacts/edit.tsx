@@ -35,6 +35,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
+import { TaskyPage } from "@/components/TaskyPage";
+import { ContactIllustration } from "@/components/tasky-illustrations";
+import { Panel, StatusPill } from "./contact-ui";
 
 // Schema for the form
 const editContactSchema = z.object({
@@ -334,78 +337,55 @@ export default function EditEmailContact() {
     return null;
   }
 
+  const statePage = (icon: typeof ShieldAlert, title: string, message: string) => {
+    const Icon = icon;
+    return (
+      <TaskyPage title="Edit Contact" illustration={<ContactIllustration />} className="contact-page">
+        <div className="ct-empty" role="alert">
+          <Icon size={34} />
+          <h2>{title}</h2>
+          <p>{message}</p>
+          <button className="nl-btn" onClick={() => setLocation("/contacts")}>
+            <ArrowLeft size={16} />
+            Back to Contacts
+          </button>
+        </div>
+      </TaskyPage>
+    );
+  };
+
   if (permissionsLoading || isContactLoading) {
     return (
-      <div className="max-w-6xl mx-auto p-4">
-        <div className="flex items-center justify-center h-64">
-          <Loader2 className="h-8 w-8 animate-spin" />
+      <TaskyPage title="Edit Contact" illustration={<ContactIllustration />} className="contact-page">
+        <div className="ct-empty" role="status">
+          <Loader2 className="animate-spin" />
+          Loading contact...
         </div>
-      </div>
+      </TaskyPage>
     );
   }
 
   if (isEditPermissionDenied) {
-    return (
-      <div className="max-w-6xl mx-auto p-4">
-        <Card>
-          <CardContent className="py-12">
-            <div className="flex flex-col items-center gap-3 text-center">
-              <ShieldAlert className="h-12 w-12 text-orange-500" />
-              <h2 className="text-xl font-semibold">Permission Denied</h2>
-              <p className="text-muted-foreground text-sm max-w-md">
-                You do not have permission to edit contacts. Contact your administrator to request access.
-              </p>
-              <Button variant="outline" onClick={() => setLocation("/contacts")}>
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back to Contacts
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+    return statePage(
+      ShieldAlert,
+      "Permission Denied",
+      "You do not have permission to edit contacts. Contact your administrator to request access.",
     );
   }
 
   if (contactError || !(contactData as any)?.contact) {
     const is403 = contactError instanceof Error && contactError.message?.startsWith('403:');
     if (is403) {
-      return (
-        <div className="max-w-6xl mx-auto p-4">
-          <Card>
-            <CardContent className="py-12">
-              <div className="flex flex-col items-center gap-3 text-center">
-                <ShieldAlert className="h-12 w-12 text-orange-500" />
-                <h2 className="text-xl font-semibold">Permission Denied</h2>
-                <p className="text-muted-foreground text-sm max-w-md">
-                  You do not have permission to edit this contact. Contact your administrator to request access.
-                </p>
-                <Button variant="outline" onClick={() => setLocation("/contacts")}>
-                  <ArrowLeft className="h-4 w-4 mr-2" />
-                  Back to Contacts
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+      return statePage(
+        ShieldAlert,
+        "Permission Denied",
+        "You do not have permission to edit this contact. Contact your administrator to request access.",
       );
     }
-    return (
-      <div className="max-w-6xl mx-auto p-4">
-        <Card>
-          <CardContent className="pt-6">
-            <div className="text-center">
-              <h3 className="text-lg font-semibold mb-2">Contact not found</h3>
-              <p className="text-muted-foreground mb-4">
-                The contact you're looking for doesn't exist or has been deleted.
-              </p>
-              <Button onClick={() => setLocation("/contacts")}>
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back to Contacts
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+    return statePage(
+      AlertTriangle,
+      "Contact not found",
+      "The contact you're looking for doesn't exist or has been deleted.",
     );
   }
 
@@ -414,39 +394,36 @@ export default function EditEmailContact() {
   const availableLists = (listsData as any)?.lists || [];
 
   return (
-    <div className="max-w-6xl mx-auto p-4">
-      {/* Header */}
-      <div className="mb-8">
-        <Button
-          variant="ghost"
-          onClick={() => setLocation("/contacts")}
-          className="mb-6 group hover:bg-white/60 dark:hover:bg-slate-800/60 backdrop-blur-sm border border-white/20 dark:border-slate-700/50"
-        >
-          <ArrowLeft className="h-4 w-4 mr-2 transition-transform group-hover:-translate-x-0.5" />
-          Back to Contacts
-        </Button>
-
-        <div className="space-y-2">
-          <h1 className="text-4xl font-bold bg-gradient-to-r from-slate-900 via-blue-800 to-indigo-800 dark:from-slate-100 dark:via-blue-200 dark:to-indigo-200 bg-clip-text text-transparent">
-            Edit Contact
-          </h1>
-          <p className="text-lg text-slate-600 dark:text-slate-400">
-            Update contact information and manage their subscription status
-          </p>
-        </div>
-      </div>
-
-      <div className="grid gap-8 lg:grid-cols-3">
+    <TaskyPage
+      title="Edit Contact"
+      titleTestId="text-edit-contact-title"
+      illustration={<ContactIllustration />}
+      intro="Update contact information and manage their subscription status"
+      className="tasky-form contact-page"
+      actions={
+        <>
+          <button type="button" className="nl-btn" onClick={() => setLocation("/contacts")}>
+            <ArrowLeft size={16} />
+            Back to Contacts
+          </button>
+          <button type="button" className="nl-btn" onClick={() => setLocation(`/contacts/view/${contactId}`)}>
+            <UserCheck size={16} />
+            View Contact
+          </button>
+        </>
+      }
+    >
+      <div className="ce-layout">
         {/* Main Form */}
-        <div className="lg:col-span-2 space-y-6">
-          <Card className="border-0 bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl shadow-xl shadow-slate-200/20 dark:shadow-slate-900/20">
-            <CardHeader className="border-b border-slate-200/50 dark:border-slate-700/50 bg-gradient-to-r from-white/50 to-slate-50/50 dark:from-slate-800/50 dark:to-slate-900/50">
-              <CardTitle className="text-xl font-semibold text-slate-800 dark:text-slate-200">Contact Information</CardTitle>
-              <CardDescription className="text-slate-600 dark:text-slate-400">
+        <div className="min-w-0">
+          <Card>
+            <CardHeader>
+              <CardTitle>Contact Information</CardTitle>
+              <CardDescription>
                 Update the contact's details and subscription status
               </CardDescription>
             </CardHeader>
-            <CardContent className="p-6">
+            <CardContent>
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                   {/* Email */}
@@ -664,8 +641,8 @@ export default function EditEmailContact() {
                     {/* Email Preferences */}
                     <div className="space-y-4 border-t pt-6">
                       <div className="flex items-center gap-2 mb-4">
-                        <Mail className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                        <h3 className="text-lg font-medium text-slate-800 dark:text-slate-200">Email Preferences</h3>
+                        <Mail className="h-5 w-5" />
+                        <h3 className="text-lg font-medium">Email Preferences</h3>
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {([
@@ -738,8 +715,8 @@ export default function EditEmailContact() {
                   {customFieldDefs.length > 0 && (
                     <div className="space-y-4 border-t pt-6">
                       <div className="flex items-center gap-2 mb-4">
-                        <Settings2 className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-                        <h3 className="text-lg font-medium text-slate-800 dark:text-slate-200">Custom Fields</h3>
+                        <Settings2 className="h-5 w-5" />
+                        <h3 className="text-lg font-medium">Custom Fields</h3>
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -960,10 +937,10 @@ export default function EditEmailContact() {
                   )}
 
                   {/* Consent Information */}
-                  <div className="space-y-4 border-t border-slate-200/50 dark:border-slate-700/50 pt-6">
+                  <div className="space-y-4 border-t pt-6">
                     <div className="flex items-center gap-2 mb-4">
-                      <Shield className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                      <h3 className="text-lg font-medium text-slate-800 dark:text-slate-200">Consent Information</h3>
+                      <Shield className="h-5 w-5" />
+                      <h3 className="text-lg font-medium">Consent Information</h3>
                     </div>
 
                     {/* Consent Given */}
@@ -1101,32 +1078,23 @@ export default function EditEmailContact() {
                   </div>
 
                   {/* Form Actions */}
-                  <div className="flex justify-end gap-3 pt-6 border-t border-slate-200/50 dark:border-slate-700/50">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setLocation("/contacts")}
-                      className="border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800"
-                    >
+                  <div className="tasky-actionbar">
+                    <button type="button" className="nl-btn" onClick={() => setLocation("/contacts")}>
                       Cancel
-                    </Button>
-                    <Button
-                      type="submit"
-                      disabled={updateContactMutation.isPending}
-                      className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg"
-                    >
+                    </button>
+                    <button type="submit" className="nl-btn nl-primary" disabled={updateContactMutation.isPending}>
                       {updateContactMutation.isPending ? (
                         <>
-                          <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                          <Loader2 className="h-4 w-4 animate-spin" />
                           Saving...
                         </>
                       ) : (
                         <>
-                          <Save className="h-4 w-4 mr-2" />
+                          <Save className="h-4 w-4" />
                           Save Changes
                         </>
                       )}
-                    </Button>
+                    </button>
                   </div>
                 </form>
               </Form>
@@ -1135,238 +1103,107 @@ export default function EditEmailContact() {
         </div>
 
         {/* Sidebar */}
-        <div className="space-y-6">
-          {/* Contact Summary */}
-          <Card className="border-0 bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl shadow-xl shadow-slate-200/20 dark:shadow-slate-900/20">
-            <CardHeader className="border-b border-slate-200/50 dark:border-slate-700/50 bg-gradient-to-r from-white/50 to-slate-50/50 dark:from-slate-800/50 dark:to-slate-900/50">
-              <CardTitle className="text-lg text-slate-800 dark:text-slate-200">Contact Summary</CardTitle>
-              <CardDescription className="text-slate-600 dark:text-slate-400">
-                Current contact information
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-6 space-y-4">
-              <div className="space-y-3">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-900/30">
-                    <Mail className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-slate-800 dark:text-slate-200">{contact?.email}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Email Address</p>
-                  </div>
-                </div>
-
-                {(contact?.firstName || contact?.lastName) && (
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-green-100 dark:bg-green-900/30">
-                      <UserCheck className="h-4 w-4 text-green-600 dark:text-green-400" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
-                        {[contact?.firstName, contact?.lastName].filter(Boolean).join(' ')}
-                      </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">Full Name</p>
-                    </div>
-                  </div>
-                )}
-
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-purple-100 dark:bg-purple-900/30">
-                    <CheckCircle2 className="h-4 w-4 text-purple-600 dark:text-purple-400" />
-                  </div>
-                  <div>
-                    <Badge
-                      variant={contact?.status === 'active' ? 'default' : 'secondary'}
-                      className={
-                        contact?.status === 'active' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' :
-                          contact?.status === 'unsubscribed' ? 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400' :
-                            contact?.status === 'bounced' ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400' :
-                              contact?.status === 'pending' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400' : ''
-                      }
-                    >
-                      {contact?.status}
-                    </Badge>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Status</p>
-                  </div>
-                </div>
+        <aside className="cv-side">
+          <Panel icon={UserCheck} title="Contact Summary">
+            <dl className="cv-rows">
+              <div>
+                <dt>Email Address</dt>
+                <dd>{contact?.email}</dd>
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Tags Section */}
-          <Card className="border-0 bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl shadow-xl shadow-slate-200/20 dark:shadow-slate-900/20">
-            <CardHeader className="border-b border-slate-200/50 dark:border-slate-700/50 bg-gradient-to-r from-white/50 to-slate-50/50 dark:from-slate-800/50 dark:to-slate-900/50">
-              <CardTitle className="text-lg text-slate-800 dark:text-slate-200">Current Tags</CardTitle>
-              <CardDescription className="text-slate-600 dark:text-slate-400">
-                Tags assigned to this contact
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-6">
-              {Array.isArray(contact?.tags) && contact.tags.length > 0 ? (
-                <div className="flex flex-wrap gap-2">
-                  {contact.tags.map((tag: any) => (
-                    <Badge
-                      key={tag.id}
-                      variant="outline"
-                      style={{
-                        backgroundColor: `${tag.color}20`,
-                        borderColor: tag.color,
-                        color: tag.color
-                      }}
-                      className="border-2"
-                    >
-                      <Tag className="h-3 w-3 mr-1" />
-                      {tag.name}
-                    </Badge>
-                  ))}
+              {(contact?.firstName || contact?.lastName) && (
+                <div>
+                  <dt>Full Name</dt>
+                  <dd>{[contact?.firstName, contact?.lastName].filter(Boolean).join(' ')}</dd>
                 </div>
-              ) : (
-                <p className="text-sm text-slate-500 dark:text-slate-400">No tags assigned</p>
               )}
-            </CardContent>
-          </Card>
+              <div>
+                <dt>Status</dt>
+                <dd>
+                  <StatusPill status={contact?.status} />
+                </dd>
+              </div>
+            </dl>
+          </Panel>
 
-          {/* Lists Section */}
-          <Card className="border-0 bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl shadow-xl shadow-slate-200/20 dark:shadow-slate-900/20">
-            <CardHeader className="border-b border-slate-200/50 dark:border-slate-700/50 bg-gradient-to-r from-white/50 to-slate-50/50 dark:from-slate-800/50 dark:to-slate-900/50">
-              <CardTitle className="text-lg text-slate-800 dark:text-slate-200">Current Lists</CardTitle>
-              <CardDescription className="text-slate-600 dark:text-slate-400">
-                Email lists this contact belongs to
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-6">
-              {Array.isArray(contact?.lists) && contact.lists.length > 0 ? (
-                <div className="space-y-2">
-                  {contact.lists.map((list: any) => (
-                    <div key={list.id} className="flex items-center gap-3 p-2 rounded-lg bg-slate-50/50 dark:bg-slate-800/50">
-                      <div className="p-1 rounded bg-blue-100 dark:bg-blue-900/30">
-                        <Mail className="h-3 w-3 text-blue-600 dark:text-blue-400" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium text-slate-800 dark:text-slate-200">{list.name}</p>
-                        {list.description && (
-                          <p className="text-xs text-slate-500 dark:text-slate-400">{list.description}</p>
-                        )}
-                      </div>
-                    </div>
-                  ))}
+          <Panel icon={Tag} title="Current Tags" tone="lilac">
+            {Array.isArray(contact?.tags) && contact.tags.length > 0 ? (
+              <ul className="cv-tags">
+                {contact.tags.map((tag: any) => (
+                  <li key={tag.id}>
+                    <i style={{ background: tag.color }} />
+                    {tag.name}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="cv-muted">No tags assigned</p>
+            )}
+          </Panel>
+
+          <Panel icon={Mail} title="Current Lists" tone="blue">
+            {Array.isArray(contact?.lists) && contact.lists.length > 0 ? (
+              <ul className="cv-lists">
+                {contact.lists.map((list: any) => (
+                  <li key={list.id}>
+                    <strong>{list.name}</strong>
+                    {list.description && <span>{list.description}</span>}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="cv-muted">Not subscribed to any lists</p>
+            )}
+          </Panel>
+
+          <Panel icon={Calendar} title="Contact Details">
+            <dl className="cv-rows">
+              <div>
+                <dt>Date Added</dt>
+                <dd>{new Date(contact.createdAt).toLocaleDateString()}</dd>
+              </div>
+              {contact.consentDate && (
+                <div>
+                  <dt>Consent Date</dt>
+                  <dd>{new Date(contact.consentDate).toLocaleDateString()}</dd>
                 </div>
-              ) : (
-                <p className="text-sm text-slate-500 dark:text-slate-400">Not subscribed to any lists</p>
               )}
-            </CardContent>
-          </Card>
-
-          {/* Contact Details */}
-          <Card className="border-0 bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl shadow-xl shadow-slate-200/20 dark:shadow-slate-900/20">
-            <CardHeader className="border-b border-slate-200/50 dark:border-slate-700/50 bg-gradient-to-r from-white/50 to-slate-50/50 dark:from-slate-800/50 dark:to-slate-900/50">
-              <CardTitle className="text-lg text-slate-800 dark:text-slate-200">Contact Details</CardTitle>
-              <CardDescription className="text-slate-600 dark:text-slate-400">
-                Additional contact information
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-6 space-y-4">
-              <div className="space-y-3">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-indigo-100 dark:bg-indigo-900/30">
-                    <Calendar className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
-                      {new Date(contact.createdAt).toLocaleDateString()}
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Date Added</p>
-                  </div>
+              {contact.consentMethod && (
+                <div>
+                  <dt>Consent Method</dt>
+                  <dd className="cv-capitalize">{contact.consentMethod.replace(/_/g, ' ')}</dd>
                 </div>
+              )}
+            </dl>
+          </Panel>
 
-                {contact.consentDate && (
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-green-100 dark:bg-green-900/30">
-                      <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
-                        {new Date(contact.consentDate).toLocaleDateString()}
-                      </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">Consent Date</p>
-                    </div>
-                  </div>
-                )}
-
-                {contact.consentMethod && (
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-yellow-100 dark:bg-yellow-900/30">
-                      <CheckCircle2 className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-slate-800 dark:text-slate-200 capitalize">
-                        {contact.consentMethod.replace('_', ' ')}
-                      </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">Consent Method</p>
-                    </div>
-                  </div>
-                )}
+          <Panel icon={Shield} title="Consent Status" tone={contact.consentGiven ? "green" : "peach"}>
+            <dl className="cv-rows">
+              <div>
+                <dt>Marketing Permission</dt>
+                <dd className="cv-consent" data-on={!!contact.consentGiven}>
+                  <CheckCircle2 size={16} />
+                  {contact.consentGiven ? 'Consent Given' : 'No Consent'}
+                </dd>
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Consent Status */}
-          <Card className="border-0 bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl shadow-xl shadow-slate-200/20 dark:shadow-slate-900/20">
-            <CardHeader className="border-b border-slate-200/50 dark:border-slate-700/50 bg-gradient-to-r from-white/50 to-slate-50/50 dark:from-slate-800/50 dark:to-slate-900/50">
-              <CardTitle className="text-lg text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                <Shield className="h-4 w-4" />
-                Consent Status
-              </CardTitle>
-              <CardDescription className="text-slate-600 dark:text-slate-400">
-                Marketing consent and compliance information
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-6 space-y-4">
-              <div className="space-y-3">
-                <div className="flex items-center gap-3">
-                  <div className={`p-2 rounded-lg ${contact.consentGiven ? 'bg-green-100 dark:bg-green-900/30' : 'bg-red-100 dark:bg-red-900/30'}`}>
-                    <CheckCircle2 className={`h-4 w-4 ${contact.consentGiven ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`} />
-                  </div>
-                  <div>
-                    <p className={`text-sm font-medium ${contact.consentGiven ? 'text-green-800 dark:text-green-200' : 'text-red-800 dark:text-red-200'}`}>
-                      {contact.consentGiven ? 'Consent Given' : 'No Consent'}
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Marketing Permission</p>
-                  </div>
+              {contact.consentIpAddress && (
+                <div>
+                  <dt>Consent IP Address</dt>
+                  <dd className="cv-mono">{contact.consentIpAddress}</dd>
                 </div>
-
-                {contact.consentIpAddress && (
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-900/30">
-                      <Shield className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-slate-800 dark:text-slate-200 font-mono">
-                        {contact.consentIpAddress}
-                      </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">Consent IP Address</p>
-                    </div>
-                  </div>
-                )}
-
-                {!contact.consentGiven && (
-                  <div className="flex items-start gap-3 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg">
-                    <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0" />
-                    <div>
-                      <p className="text-xs font-medium text-amber-800 dark:text-amber-200">
-                        Compliance Warning
-                      </p>
-                      <p className="text-xs text-amber-700 dark:text-amber-300 mt-1">
-                        This contact has not given consent for marketing emails. Sending marketing content may violate regulations.
-                      </p>
-                    </div>
-                  </div>
-                )}
+              )}
+            </dl>
+            {!contact.consentGiven && (
+              <div className="cv-alert ce-warning" role="note">
+                <AlertTriangle size={18} />
+                <div>
+                  <h3>Compliance Warning</h3>
+                  <p>This contact has not given consent for marketing emails. Sending marketing content may violate regulations.</p>
+                </div>
               </div>
-            </CardContent>
-          </Card>
-        </div>
+            )}
+          </Panel>
+        </aside>
       </div>
-    </div>
+    </TaskyPage>
   );
 }

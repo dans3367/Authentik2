@@ -1,42 +1,26 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, useLocation, useRoute } from "wouter";
-import {
-  CalendarDays,
-  ChartNoAxesColumn,
-  LayoutDashboard,
-  Mail,
-  Megaphone,
-  Users,
-  Ellipsis,
-  Bell,
-  ChevronDown,
-  ChevronRight,
-  X,
-  Menu,
-  Search,
-  UserPlus,
-  type LucideIcon,
-} from "lucide-react";
+import { Bell, ChevronDown, ChevronRight, Menu, Search, X } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
+import { useManagementAccess } from "@/hooks/useManagementAccess";
 import { useSidebar } from "@/components/ui/sidebar";
 import { prefetchOn } from "@/lib/routePrefetch";
 import { useTranslation } from "react-i18next";
-import { AccountMenu, useAppNavigation } from "@/components/AppSidebar";
+import { AccountMenu } from "@/components/AppSidebar";
 import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu";
+  NavigationDropdown,
+  navigationLinks,
+  useAppNavigation,
+  type NavItem,
+  type NavLink,
+} from "@/components/AppNavigation";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useNewsletterEvents } from "@/hooks/useNewsletterTracking";
 import { useQuery } from "@tanstack/react-query";
 import logo from "@assets/logo.png";
 import "./newsletter.css";
-
-type NavItem = { name: string; href: string; icon: LucideIcon; children?: NavItem[] };
 
 function RecentActivity({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
@@ -63,10 +47,23 @@ function RecentActivity({ id }: { id: string }) {
   );
 }
 
-function DetailTools({ id, links }: { id: string; links: NavItem[] }) {
+function DetailTools({ id, links }: { id: string; links: NavLink[] }) {
   const { t } = useTranslation();
   const [, navigate] = useLocation();
   const [open, setOpen] = useState(false);
+  const { canViewShops, canViewUsers } = useManagementAccess();
+  const destinations: Pick<NavLink, "name" | "href">[] = [
+    ...links,
+    { name: t("navigation.forms"), href: "/forms" },
+  ];
+  if (canViewShops) {
+    destinations.push(
+      { name: t("navigation.shops"), href: "/shops" },
+      { name: t("management.tabs.tags"), href: "/shops/tags" },
+    );
+  }
+  if (canViewUsers) destinations.push({ name: t("navigation.users"), href: "/users" });
+
   // Only offer campaign events after the detail request has succeeded.
   const { isSuccess } = useQuery({ queryKey: ["/api/newsletters", id], enabled: false });
   return (
@@ -80,7 +77,7 @@ function DetailTools({ id, links }: { id: string; links: NavItem[] }) {
             <CommandInput placeholder={t("newsletter.detail.search")} />
             <CommandList>
               <CommandEmpty>{t("newsletter.detail.noResults")}</CommandEmpty>
-              {links.map((item) => (
+              {destinations.map((item) => (
                 <CommandItem
                   key={item.href}
                   value={item.name}
@@ -110,32 +107,47 @@ function DetailTools({ id, links }: { id: string; links: NavItem[] }) {
   );
 }
 
-const sectionLinks = {
-  dashboard: "/dashboard",
-  newsletter: "/newsletter",
-  compose: "/email-compose",
-  cards: "/cards",
-  contacts: "/contacts",
-  segmentation: "/segmentation",
-  forms: "/forms",
-  management: "/management",
-  shops: "/shops",
-  shopTags: "/shops/tags",
-  appointments: "/appointments",
-  profile: "/profile",
-  analytics: "/analytics",
-};
-export type TaskySection = keyof typeof sectionLinks;
+function DrawerItems({ items }: { items: NavItem[] }) {
+  return items.map((item) => {
+    const label = (
+      <>
+        <span>
+          <item.icon size={19} />
+        </span>
+        {item.name}
+      </>
+    );
+    if ("children" in item) {
+      return (
+        <Collapsible key={item.name} defaultOpen={item.active}>
+          <CollapsibleTrigger className={item.active ? "is-current" : undefined}>
+            {label}
+            <ChevronRight size={17} />
+          </CollapsibleTrigger>
+          <CollapsibleContent className="nl-drawer-children">
+            <DrawerItems items={item.children} />
+          </CollapsibleContent>
+        </Collapsible>
+      );
+    }
+    if ("onSelect" in item) {
+      return (
+        <Dialog.Close key={item.name} onClick={item.onSelect} data-testid="button-add-contact">
+          {label}
+        </Dialog.Close>
+      );
+    }
+    return (
+      <Dialog.Close key={item.href} asChild>
+        <Link href={item.href} aria-current={item.active ? "page" : undefined} {...prefetchOn(item.href)}>
+          {label}
+        </Link>
+      </Dialog.Close>
+    );
+  });
+}
 
-function MobileNavigation({
-  direct, groups, compose, activeHref, onAddContact,
-}: {
-  direct: NavItem[];
-  groups: { title: string; items: NavItem[] }[];
-  compose: NavItem;
-  activeHref?: string;
-  onAddContact: () => void;
-}) {
+function MobileNavigation({ items }: { items: NavItem[] }) {
   const { t } = useTranslation();
   const { openMobile, setOpenMobile } = useSidebar();
   const [location] = useLocation();
@@ -152,16 +164,6 @@ function MobileNavigation({
     };
   }, [location, setOpenMobile]);
 
-  const link = (item: NavItem, primary = false) => (
-    <Dialog.Close key={item.href} asChild>
-      <Link href={item.href} aria-current={item.href === activeHref ? "page" : undefined} {...prefetchOn(item.href)}>
-        <span><item.icon size={19} /></span>
-        {item.name}
-        {primary && <ChevronRight size={17} />}
-      </Link>
-    </Dialog.Close>
-  );
-
   return (
     <Dialog.Root open={openMobile} onOpenChange={setOpenMobile}>
       <Dialog.Trigger className="nl-mobile" aria-label={title}>
@@ -175,29 +177,13 @@ function MobileNavigation({
               <span style={{ maskImage: `url(${logo})` }} />
               Authentik<span className="sr-only"> {title}</span>
             </Dialog.Title>
-            <Dialog.Close aria-label={t("common.close")}><X size={21} /></Dialog.Close>
+            <Dialog.Close aria-label={t("common.close")}>
+              <X size={21} />
+            </Dialog.Close>
           </div>
           <nav aria-label={title}>
-            <div className="nl-drawer-main">
-              {direct.map((item) => link(item, true))}
-            </div>
-            {groups.map(({ title, items }) => (
-              <section key={title}>
-                <h3>{title}</h3>
-                <div>{items.map((item) => link(item))}</div>
-              </section>
-            ))}
+            <DrawerItems items={items} />
           </nav>
-          <div className="nl-drawer-actions">
-            <Dialog.Close onClick={onAddContact} data-testid="button-add-contact">
-              <UserPlus size={18} /> {t("emailContacts.addContact")}
-            </Dialog.Close>
-            <Dialog.Close asChild>
-              <Link href={compose.href} aria-current={compose.href === activeHref ? "page" : undefined}>
-                <Mail size={18} /> {compose.name}
-              </Link>
-            </Dialog.Close>
-          </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -205,120 +191,62 @@ function MobileNavigation({
 }
 
 export function NewsletterHeader({
-  section,
   onAddContact,
   themeToggle,
 }: {
-  section?: TaskySection;
   onAddContact: () => void;
   themeToggle: ReactNode;
 }) {
   const { t } = useTranslation();
   const [detail, params] = useRoute("/newsletters/:id");
-  const dashboard = section === "dashboard";
-  const [location] = useLocation();
-  const compose = { name: t("emailCompose.title"), href: "/email-compose", icon: Mail };
-  const navigation: NavItem[] = useAppNavigation();
-  const all = [
-    // Forms and its categories share one destination in the flat menu.
-    ...navigation.flatMap((item) => [
-      item,
-      ...(item.children ?? []).filter((child) => child.href !== item.href),
-    ]),
-    compose,
-  ];
-  const activeHref = section ? sectionLinks[section] : all
-    .filter(({ href }) => location === href || location.startsWith(href + "/"))
-    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
-  const links = (...routes: string[]) => all.filter((item) => routes.includes(item.href));
-  const audience = links("/contacts", "/segmentation");
-  const campaigns = links("/newsletter", "/promotions", "/advertise", "/cards", "/email-compose");
-  const direct = links("/dashboard", "/appointments", "/analytics");
-  const more = all.filter((item) => ![...direct, ...campaigns, ...audience].includes(item));
-  const menu = (title: string, items: NavItem[]) => (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger
-        className={items.some((item) => item.href === activeHref) ? "is-current" : ""}
-        aria-label={title}
-      >
-        {items === audience ? <Users size={17} /> : items === campaigns ? <Megaphone size={17} /> : <Ellipsis size={17} />}
-        {title} {items !== more && <ChevronDown size={14} />}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        className="nl-nav-menu rounded-2xl p-1.5 w-56 overscroll-contain shadow-lg"
-        align={items === more ? "end" : "center"}
-        sideOffset={14}
-        collisionPadding={12}
-      >
-        {items.map((item) => (
-          <DropdownMenuItem key={item.href} asChild>
-            <Link href={item.href} aria-current={item.href === activeHref ? "page" : undefined}>
-              <item.icon />
+  const { primary, management } = useAppNavigation(onAddContact);
+  const navigation = [...primary, management];
+  return (
+    <header className="nl-header nl-width">
+      <Link className="nl-brand" href="/">
+        <span style={{ maskImage: `url(${logo})` }} />
+        Authentik
+      </Link>
+      <nav aria-label={t("newsletter.ui.menu")}>
+        {primary.map((item) =>
+          "children" in item ? (
+            <NavigationDropdown key={item.name} group={item}>
+              <button type="button" className={item.active ? "is-current" : undefined}>
+                <item.icon size={17} />
+                {item.name}
+                <ChevronDown size={14} />
+              </button>
+            </NavigationDropdown>
+          ) : (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={item.active ? "is-current" : undefined}
+              aria-current={item.active ? "page" : undefined}
+              {...prefetchOn(item.href)}
+            >
+              <item.icon size={17} />
               {item.name}
             </Link>
-          </DropdownMenuItem>
-        ))}
-        {items === audience && (
-          <>
-            <DropdownMenuSeparator className="mx-1 bg-border" />
-            <DropdownMenuItem onSelect={onAddContact} data-testid="button-add-contact">
-              <UserPlus />
-              {t("emailContacts.addContact")}
-            </DropdownMenuItem>
-          </>
+          ),
         )}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-  return (
-    <>
-      <header className="nl-header nl-width">
-        <Link className="nl-brand" href="/">
-          <span style={{ maskImage: `url(${logo})` }} />
-          Authentik
+        <Link
+          href={management.href}
+          title={management.name}
+          aria-label={management.name}
+          aria-current={management.active ? "page" : undefined}
+          className={management.active ? "nl-management is-current" : "nl-management"}
+          {...prefetchOn(management.href)}
+        >
+          <management.icon size={19} />
         </Link>
-        <nav>
-          <Link href="/" className={dashboard ? "is-current" : undefined} aria-current={dashboard ? "page" : undefined}>
-            <LayoutDashboard size={17} />
-            {t("navigation.dashboard")}
-          </Link>
-          {menu(t("newsletter.ui.audience"), audience)}
-          {menu(t("newsletter.ui.campaigns"), campaigns)}
-          <Link
-            href="/appointments"
-            className={section === "appointments" ? "is-current" : undefined}
-            aria-current={section === "appointments" ? "page" : undefined}
-          >
-            <CalendarDays size={17} />
-            {t("navigation.reminders")}
-          </Link>
-          <Link
-            href="/analytics"
-            className={section === "analytics" ? "is-current" : undefined}
-            aria-current={section === "analytics" ? "page" : undefined}
-          >
-            <ChartNoAxesColumn size={17} />
-            {t("navigation.analytics")}
-          </Link>
-          {menu(t("newsletter.ui.more"), more)}
-        </nav>
-        <div className="nl-tools">
-          {detail && <DetailTools id={params.id} links={all} />}
-          {themeToggle}
-          <AccountMenu compact />
-          <MobileNavigation
-            direct={direct}
-            groups={[
-              { title: t("newsletter.ui.audience"), items: audience },
-              { title: t("newsletter.ui.campaigns"), items: campaigns.filter((item) => item !== compose) },
-              { title: t("newsletter.ui.more"), items: more },
-            ]}
-            compose={compose}
-            activeHref={activeHref}
-            onAddContact={onAddContact}
-          />
-        </div>
-      </header>
-    </>
+      </nav>
+      <div className="nl-tools">
+        {detail && <DetailTools id={params.id} links={navigationLinks(navigation)} />}
+        {themeToggle}
+        <AccountMenu />
+        <MobileNavigation items={navigation} />
+      </div>
+    </header>
   );
 }

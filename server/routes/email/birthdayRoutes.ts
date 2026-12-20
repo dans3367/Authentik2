@@ -9,6 +9,7 @@ import { sql, eq, and } from 'drizzle-orm';
 import { emailContacts, emailLists, bouncedEmails, birthdaySettings, eCardSettings, emailActivity, tenants, emailSends, emailContent, companies, unsubscribeTokens } from '@shared/schema';
 import { deleteImageFromR2 } from '../../config/r2';
 import { authenticateToken, requireTenant, requirePermission } from '../../middleware/auth-middleware';
+import { authenticateInternalService } from '../../middleware/internal-service-auth';
 import { storage } from '../../storage';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
@@ -890,8 +891,10 @@ birthdayRoutes.get("/profile-form", async (req: any, res) => {
   }
 });
 
-// Internal birthday invitation endpoint for server-node (no auth required)
-birthdayRoutes.post("/internal/birthday-invitation", async (req: any, res) => {
+// Internal birthday invitation endpoint for server-node.
+// Sends caller-supplied HTML, so it must only accept HMAC-signed internal
+// service requests (same scheme as /api/internal/*).
+birthdayRoutes.post("/internal/birthday-invitation", authenticateInternalService, async (req: any, res) => {
   try {
     const { contactId, contactEmail, htmlContent } = req.body;
 
@@ -1213,6 +1216,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
             }
           );
 
+          if (!birthdayResult.success) throw new Error(birthdayResult.error || 'Birthday delivery failed');
           console.log(`✅ [SPLIT FLOW] Birthday card sent to ${contact.email}`);
 
           // Log birthday card to database
@@ -1313,23 +1317,13 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
             console.warn(`⚠️ [SPLIT FLOW] Promotional email queue failed: ${queueResult.error}`);
           }
 
-          // Record both emails as success
-          if (typeof birthdayResult === 'string' || (birthdayResult && birthdayResult.success)) {
-            results.push({
-              contactId: contact.id,
-              email: contact.email,
-              success: true,
-              messageId: typeof birthdayResult === 'string' ? birthdayResult : birthdayResult.messageId,
-              note: 'Split email: Birthday sent, promotion queued',
-            });
-          } else {
-            results.push({
-              contactId: contact.id,
-              email: contact.email,
-              success: false,
-              error: birthdayResult.error || 'Unknown error',
-            });
-          }
+          results.push({
+            contactId: contact.id,
+            email: contact.email,
+            success: true,
+            messageId: birthdayResult.messageId,
+            note: queueResult.success ? 'Birthday sent, promotion queued' : 'Birthday sent, promotion queue failed',
+          });
 
           continue; // Skip to next contact
         }

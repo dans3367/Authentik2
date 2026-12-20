@@ -15,7 +15,7 @@ import { AudienceHeader } from "@/components/Audience";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { AccountUsage, useAccountUsage } from "@/components/ui/account-usage-card";
-import { usePermissions } from "@/hooks/usePermissions";
+import { useManagementAccess } from "@/hooks/useManagementAccess";
 import UsersPage from "@/pages/users";
 import ShopsPage from "@/pages/shops";
 import NewShopPage from "@/pages/shops/new";
@@ -106,7 +106,7 @@ function useSlideDirection(position: number) {
 
 // Keeps the highlight pill under the active tab, measured from the DOM so it
 // can glide between tabs of different widths.
-function useTabPill(active: ManagementTab) {
+function useTabPill(active: ManagementTab, tabCount: number) {
   const list = useRef<HTMLDivElement>(null);
   const pill = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
@@ -124,7 +124,7 @@ function useTabPill(active: ManagementTab) {
     const observer = new ResizeObserver(place);
     observer.observe(host);
     return () => observer.disconnect();
-  }, [active]);
+  }, [active, tabCount]);
   return { list, pill };
 }
 
@@ -174,13 +174,18 @@ function RefreshQueries({ keys }: { keys: Set<string> }) {
 export default function ManagementPage() {
   const { t, i18n } = useTranslation();
   const [params, setParams] = useSearchParams();
-  const active = managementTab(params);
+  const { canViewShops, canViewUsers, canManagePlan } = useManagementAccess();
+  const visibleTabs = tabOrder.filter((tab) => {
+    if (tab === "shops" || tab === "tags") return canViewShops;
+    if (tab === "users") return canViewUsers;
+    return true;
+  });
+  const requested = managementTab(params);
+  const active = visibleTabs.includes(requested) ? requested : "account-usage";
   const usage = useAccountUsage(active === "account-usage");
-  const { permissions } = usePermissions();
-  const canManagePlan = permissions["billing.view"] === true && permissions["billing.manage_subscription"] === true;
-  const sections = Object.entries(managementTabs).map(([value, key]) => ({
+  const sections = visibleTabs.map((value) => ({
     value,
-    label: t(`management.tabs.${key}`),
+    label: t(`management.tabs.${managementTabs[value]}`),
   }));
   const selectSection = (value: string) => {
     const next = new URLSearchParams(params);
@@ -197,7 +202,7 @@ export default function ManagementPage() {
   const depth = subView ? shopViewDepth(subView) : design ? designSections.indexOf(design) : 0;
   const slideDir = useSlideDirection(tabOrder.indexOf(active) * 10 + depth);
   const panelKey = subView ? `${active}:${subView.page}:${"id" in subView ? subView.id : ""}` : active;
-  const { list, pill } = useTabPill(active);
+  const { list, pill } = useTabPill(active, visibleTabs.length);
   const Panel = active === "account-usage" ? null : panels[active];
 
   return (

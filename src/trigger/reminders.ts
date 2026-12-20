@@ -1,12 +1,9 @@
 import { task, wait, logger } from "@trigger.dev/sdk/v3";
-import { Resend } from "resend";
+import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { createHmac } from "crypto";
 import { z } from "zod";
 import { wrapInEmailDesign } from "./emailWrapper";
 import { DB_RETRY_CONFIG, dbConnectionCatchError } from "./retryStrategy";
-
-// Initialize Resend for email sending
-const resend = new Resend(process.env.RESEND_API_KEY || "re_placeholder");
 
 /**
  * Update reminder status via authenticated internal endpoint.
@@ -84,7 +81,7 @@ export const sendReminderTask = task({
   maxDuration: 60,
   retry: DB_RETRY_CONFIG,
   catchError: dbConnectionCatchError,
-  run: async (payload: ReminderPayload) => {
+  run: async (payload: ReminderPayload, { ctx }) => {
     const data = reminderPayloadSchema.parse(payload);
 
     logger.info("Sending appointment reminder", {
@@ -105,7 +102,7 @@ export const sendReminderTask = task({
     const html = await generateReminderEmailHtml(data);
 
     try {
-      const { data: emailData, error } = await resend.emails.send({
+      const { data: emailData, error } = await sendVerifiedEmail({
         from: data.from || process.env.EMAIL_FROM || "admin@zendwise.com",
         to: data.customerEmail,
         subject,
@@ -117,7 +114,7 @@ export const sendReminderTask = task({
           { name: "reminderId", value: data.reminderId },
           { name: "tenantId", value: data.tenantId },
         ],
-      });
+      }, ctx.run.id);
 
       if (error) {
         logger.error("Failed to send reminder email", { error });
@@ -162,7 +159,7 @@ export const scheduleReminderTask = task({
   maxDuration: 86400, // 24 hours max (reminders can be scheduled up to a day in advance)
   retry: DB_RETRY_CONFIG,
   catchError: dbConnectionCatchError,
-  run: async (payload: ReminderPayload) => {
+  run: async (payload: ReminderPayload, { ctx }) => {
     const data = reminderPayloadSchema.parse(payload);
 
     if (!data.scheduledFor) {
@@ -197,7 +194,7 @@ export const scheduleReminderTask = task({
     const html = await generateReminderEmailHtml(data);
 
     try {
-      const { data: emailData, error } = await resend.emails.send({
+      const { data: emailData, error } = await sendVerifiedEmail({
         from: data.from || process.env.EMAIL_FROM || "admin@zendwise.com",
         to: data.customerEmail,
         subject,
@@ -209,7 +206,7 @@ export const scheduleReminderTask = task({
           { name: "reminderId", value: data.reminderId },
           { name: "tenantId", value: data.tenantId },
         ],
-      });
+      }, ctx.run.id);
 
       if (error) {
         logger.error("Failed to send scheduled reminder email", { error });
@@ -255,7 +252,7 @@ export const sendBulkRemindersTask = task({
   maxDuration: 300, // 5 minutes for bulk operations
   retry: DB_RETRY_CONFIG,
   catchError: dbConnectionCatchError,
-  run: async (payload: { reminders: ReminderPayload[] }) => {
+  run: async (payload: { reminders: ReminderPayload[] }, { ctx }) => {
     const reminders = z.array(reminderPayloadSchema).parse(payload.reminders);
     const results: { appointmentId: string; success: boolean; id?: string; error?: string }[] = [];
 
@@ -277,7 +274,7 @@ export const sendBulkRemindersTask = task({
       const html = await generateReminderEmailHtml(reminder);
 
       try {
-        const { data: emailData, error } = await resend.emails.send({
+        const { data: emailData, error } = await sendVerifiedEmail({
           from: reminder.from || process.env.EMAIL_FROM || "admin@zendwise.com",
           to: reminder.customerEmail,
           subject,
@@ -288,7 +285,7 @@ export const sendBulkRemindersTask = task({
             { name: "appointmentId", value: reminder.appointmentId },
             { name: "tenantId", value: reminder.tenantId },
           ],
-        });
+        }, `${ctx.run.id}/${i}`);
 
         if (error) {
           results.push({

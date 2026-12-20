@@ -14,7 +14,10 @@ import {
   buildCampaignId,
 } from '../utils/convexEmailTracker';
 
+import { composeDelivery } from './email/composeDelivery';
+
 const router = Router();
+router.use('/compose', composeDelivery);
 
 /**
  * Internal endpoint for sending promotional emails

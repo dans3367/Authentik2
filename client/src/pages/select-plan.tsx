@@ -27,6 +27,7 @@ interface SubscriptionPlan {
   monthlyEmailLimit: number | null;
   storageLimit: number | null;
   supportLevel: string;
+  trialDays: number;
   isPopular: boolean;
   isActive: boolean;
 }
@@ -56,10 +57,16 @@ export default function SelectPlanPage() {
     staleTime: 5 * 60 * 1000,
   });
 
-  const { data: subCheck, isLoading: subCheckLoading } = useQuery<{ hasSubscription: boolean; status: string | null }>({
+  const { data: subCheck, isLoading: subCheckLoading } = useQuery<{ hasSubscription: boolean; accessUntil?: string; trialEligible: boolean; status: string | null }>({
     queryKey: ["/api/subscription/check-subscription"],
     enabled: isAuthenticated && isInitialized,
     staleTime: 10 * 1000,
+  });
+
+  const paymentRecovery = useMutation({
+    mutationFn: async () => (await apiRequest("POST", "/api/subscription/create-portal-session", {})).json(),
+    onSuccess: ({ url }) => window.location.assign(url),
+    onError: () => toast({ title: "Ask the workspace owner to check billing or try again later.", variant: "destructive" }),
   });
 
   const checkoutMutation = useMutation({
@@ -99,10 +106,10 @@ export default function SelectPlanPage() {
   });
 
   useEffect(() => {
-    if (isSuccess && sessionId && !confirmMutation.isPending && !confirmMutation.isSuccess) {
+    if (isInitialized && isAuthenticated && isSuccess && sessionId && !confirmMutation.isPending && !confirmMutation.isSuccess) {
       confirmMutation.mutate({ sessionId });
     }
-  }, [isSuccess, sessionId]);
+  }, [isSuccess, sessionId, isInitialized, isAuthenticated]);
 
   useEffect(() => {
     if (isCanceled) {
@@ -112,11 +119,11 @@ export default function SelectPlanPage() {
   }, [isCanceled]);
 
   useEffect(() => {
-    if (subCheck?.hasSubscription && subCheck?.status === "active") {
-      if (user?.id) writeCachedFlag(subscriptionCacheKey(user.id));
+    if (subCheck?.hasSubscription && !isSuccess) {
+      if (user?.id) writeCachedFlag(subscriptionCacheKey(user.id), subCheck.accessUntil);
       window.location.href = "/dashboard";
     }
-  }, [subCheck]);
+  }, [subCheck, isSuccess]);
 
   if (isInitialized && !isAuthenticated) {
     setLocation("/auth");
@@ -147,6 +154,22 @@ export default function SelectPlanPage() {
     </>
   );
 
+  const selected = plans?.find(plan => plan.id === pendingCheckout?.planId);
+  const showTrial = (plan: SubscriptionPlan) => subCheck?.trialEligible && Number(plan.price) > 0 && plan.trialDays > 0;
+
+  if (isSuccess && sessionId && confirmMutation.isError) {
+    return (
+      <Shell>
+        <div className="max-w-sm text-center text-white">
+          <h2 className="text-xl font-medium">We couldn’t confirm checkout</h2>
+          <p className="mt-2 text-sm text-zinc-400">Retry confirmation before starting another checkout.</p>
+          <button className="mt-5 rounded-lg bg-white px-4 py-2 text-black" onClick={() => confirmMutation.mutate({ sessionId })}>Retry confirmation</button>
+          <a className="block mt-4 underline" href="/select-plan">Check subscription status</a>
+        </div>
+      </Shell>
+    );
+  }
+
   if (isSuccess && sessionId) {
     return (
       <Shell>
@@ -162,6 +185,24 @@ export default function SelectPlanPage() {
         </div>
       </Shell>
     );
+  }
+
+  if (subCheck?.status === 'past_due' || subCheck?.status === 'unpaid') {
+    return (
+      <Shell>
+        <div className="max-w-sm text-center text-white">
+          <h2 className="text-xl font-medium">Your payment needs attention</h2>
+          <p className="mt-2 text-sm text-zinc-400">Update the card on file or pay an open invoice to restore access.</p>
+          <button className="mt-5 rounded-lg bg-white px-4 py-2 text-black" disabled={paymentRecovery.isPending}
+            onClick={() => paymentRecovery.mutate()}>Open Stripe billing</button>
+          <button className="block mx-auto mt-4 underline" onClick={() => logout()}>Log out</button>
+        </div>
+      </Shell>
+    );
+  }
+
+  if (!plansLoading && !subCheckLoading && isAuthenticated && (!plans?.length || !subCheck)) {
+    return <Shell><button className="text-white underline" onClick={() => window.location.reload()}>Plans unavailable. Retry</button></Shell>;
   }
 
   if (plansLoading || subCheckLoading || !isInitialized) {
@@ -260,7 +301,7 @@ export default function SelectPlanPage() {
               </span>
             </h1>
             <p className="text-sm leading-relaxed mx-auto" style={{ color: '#71717A', maxWidth: '340px' }}>
-              Start free or unlock more. Upgrade, downgrade, or cancel anytime. All plans require a card on file.
+              {subCheck?.trialEligible ? "Try Plus or Pro free for 7 days. Cancel before the trial ends to avoid a charge." : "Choose a plan to continue."} All plans require a card.
             </p>
           </div>
 
@@ -304,7 +345,7 @@ export default function SelectPlanPage() {
             {plans?.map((plan, index) => {
               const isFree = parseFloat(plan.price) === 0;
               const monthlyEquivalent = billingCycle === "yearly" && plan.yearlyPrice
-                ? (parseFloat(plan.yearlyPrice) / 12).toFixed(0) : null;
+                ? (parseFloat(plan.yearlyPrice) / 12).toFixed(2) : null;
               const isProcessing = checkoutMutation.isPending && selectedPlanId === plan.id;
               const displayPrice = billingCycle === "yearly" && monthlyEquivalent ? monthlyEquivalent : plan.price;
               const isPopular = plan.isPopular;
@@ -464,7 +505,7 @@ export default function SelectPlanPage() {
                           </>
                         ) : (
                           <>
-                            Get {plan.displayName}
+                            {showTrial(plan) ? `Start ${plan.trialDays}-day free trial` : `Get ${plan.displayName}`}
                             <ArrowRight className="h-3.5 w-3.5" />
                           </>
                         )}
@@ -545,7 +586,7 @@ export default function SelectPlanPage() {
           onClick={(e) => { if (e.target === e.currentTarget) { setShowAgreements(false); } }}
         >
           <div
-            className="relative w-full max-w-lg rounded-2xl overflow-hidden"
+            className="relative w-full max-w-lg rounded-2xl max-h-[90vh] overflow-y-auto"
             style={{ background: '#111113', border: '1px solid #27272A', boxShadow: '0 32px 80px rgba(0,0,0,0.6)' }}
           >
             {/* Modal header */}
@@ -565,7 +606,10 @@ export default function SelectPlanPage() {
                     Service Agreement
                   </h2>
                   <p style={{ color: '#52525B', fontSize: '12px', margin: '2px 0 0' }}>
-                    One last step before checkout
+                    {selected && Number(selected.price) === 0 ? 'Free plan · Card verification only' : selected && <span style={{ color: '#D4D4D8' }}>
+                      {selected.displayName} · {showTrial(selected) && `$0 today, ${selected.trialDays} days free, then `}
+                      ${billingCycle === 'yearly' ? selected.yearlyPrice : selected.price}/{billingCycle === 'yearly' ? 'year' : 'month'} until canceled.
+                    </span>}
                   </p>
                 </div>
               </div>

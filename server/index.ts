@@ -11,7 +11,8 @@ import {
   generalRateLimiter,
   mongoSanitizer,
   sanitizeMiddleware,
-  requestSizeLimiter
+  requestSizeLimiter,
+  signupRateLimiter
 } from "./middleware/security";
 import { auth } from "./auth";
 import { toNodeHandler } from "better-auth/node";
@@ -110,6 +111,10 @@ app.use((req, res, next) => {
   sanitizeMiddleware(req, res, next);
 });
 
+// Better Auth's handler runs before registerRoutes(), so the /api limiters
+// there never see sign-up. Rate-limit it here, ahead of the handler.
+app.post("/api/auth/sign-up/email", signupRateLimiter);
+
 // Better Auth middleware for authentication
 // Note: better-auth uses toNodeHandler for Express integration
 // Only handle standard better-auth routes, exclude our custom routes
@@ -127,9 +132,14 @@ app.all("/api/auth/*", (req, res, next) => {
   // - change-email, delete-user: bypass our custom flows
   // - revoke-*: bypass cache invalidation
   // - request-password-reset: bypass our forgot-password rate limiting
-  const blockedRoutes = ['sign-in/email', 'update-user', 'change-password', 'change-email', 'delete-user', 'delete-user/callback', 'revoke-session', 'revoke-sessions', 'revoke-other-sessions', 'set-password', 'request-password-reset'];
+  // - send-verification-email: unauthenticated mailer that bypasses
+  //   /resend-verification's cooldown and anti-enumeration timing
+  // - verify-password: unused, unthrottled password oracle for any session
+  const blockedRoutes = ['sign-in/email', 'update-user', 'change-password', 'change-email', 'delete-user', 'delete-user/callback', 'revoke-session', 'revoke-sessions', 'revoke-other-sessions', 'set-password', 'request-password-reset', 'send-verification-email', 'verify-password'];
 
-  const path = req.path.replace('/api/auth/', '');
+  // Normalize so '/update-user/' or '/Update-User' can't slip past the blocklist
+  // while still being routed by Better Auth.
+  const path = req.path.replace(/^\/api\/auth\//i, '').replace(/\/+$/, '').toLowerCase();
 
   if (customRoutes.includes(path)) {
     return next();
@@ -168,7 +178,7 @@ app.use((req, res, next) => {
     const duration = Date.now() - start;
     if (path.startsWith("/api")) {
       let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
+      if (capturedJsonResponse && !path.startsWith('/api/subscription/')) {
         logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
       }
 
@@ -230,8 +240,14 @@ app.use((req, res, next) => {
   // this serves both the API and the client.
   // It is the only port that is not firewalled.
   const port = parseInt(process.env.PORT || "5002", 10);
+  const localStripe = new AbortController();
   server.listen(port, "0.0.0.0", () => {
     log(`Server is running on http://localhost:${port} (API + Frontend)`);
+    if (process.env.NODE_ENV === 'development' && process.env.STRIPE_LOCAL_LISTEN === 'true') {
+      import('./services/stripeLocalListener')
+        .then(({ startStripeLocalListener }) => startStripeLocalListener(port, localStripe.signal))
+        .catch(() => console.warn('Stripe sandbox listener failed to start. Check local settings.'));
+    }
     startSessionCleanupWorker();
     startAppointmentAutoReminderWorker();
     startTenantPurgeWorker();
@@ -239,6 +255,7 @@ app.use((req, res, next) => {
 
   // Graceful shutdown
   const shutdown = () => {
+    localStripe.abort();
     stopSessionCleanupWorker();
     stopAppointmentAutoReminderWorker();
     stopTenantPurgeWorker();

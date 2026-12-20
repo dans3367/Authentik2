@@ -1,6 +1,5 @@
 import { EmailProvider, EmailMessage, EmailSendResult, ProviderConfig } from './types';
 import { ResendProvider } from './resendProvider';
-import { SESProvider } from './sesProvider';
 
 export class EmailProviderManager {
   private providers: Map<string, EmailProvider> = new Map();
@@ -11,19 +10,10 @@ export class EmailProviderManager {
 
   // Register a provider
   registerProvider(config: ProviderConfig): void {
-    let provider: EmailProvider;
-
-    switch (config.name.toLowerCase()) {
-      case 'resend':
-        provider = new ResendProvider(config);
-        break;
-      case 'ses':
-        provider = new SESProvider(config);
-        break;
-      default:
-        throw new Error(`Unsupported provider: ${config.name}`);
+    if (config.name.toLowerCase() !== 'resend') {
+      throw new Error(`Unsupported provider: ${config.name}`);
     }
-
+    const provider = new ResendProvider(config);
     this.providers.set(config.id, provider);
     console.log(`[ProviderManager] Registered provider: ${config.name} (${config.id})`);
   }
@@ -55,65 +45,14 @@ export class EmailProviderManager {
       preferredProvider: preferredProviderId
     });
 
-    // If a specific provider is requested, try it first
-    if (preferredProviderId) {
-      const provider = this.providers.get(preferredProviderId);
-      if (provider && provider.isEnabled()) {
-        try {
-          const result = await this.attemptSend(provider, message);
-          if (result.success) {
-            return result;
-          }
-          console.log(`[ProviderManager] Preferred provider failed, trying others`);
-        } catch (error) {
-          console.error(`[ProviderManager] Preferred provider error:`, error);
-        }
-      } else {
-        console.warn(`[ProviderManager] Preferred provider ${preferredProviderId} not available`);
-      }
+    // Only one authenticated transport. Let its retry policy handle transient failures.
+    const enabled = this.getProviders();
+    const provider = enabled.find(item => item.getId() === preferredProviderId) ?? enabled[0];
+    if (!provider) {
+      return { success: false, providerId: 'none', timestamp: new Date(), error: 'No email provider available' };
     }
-
-    // Try providers in priority order
-    const providers = this.getProviders();
-
-    if (providers.length === 0) {
-      return {
-        success: false,
-        providerId: 'none',
-        timestamp: new Date(),
-        error: 'No email providers available'
-      };
-    }
-
-    let lastError = '';
-
-    for (const provider of providers) {
-      try {
-        console.log(`[ProviderManager] Trying provider: ${provider.getName()} (${provider.getId()})`);
-
-        const result = await this.attemptSend(provider, message);
-        if (result.success) {
-          console.log(`[ProviderManager] Email sent successfully via ${provider.getName()}`);
-          return result;
-        }
-
-        lastError = result.error || 'Unknown error';
-        console.log(`[ProviderManager] Provider ${provider.getName()} failed: ${lastError}`);
-
-      } catch (error) {
-        lastError = error instanceof Error ? error.message : 'Unknown error';
-        console.error(`[ProviderManager] Provider ${provider.getName()} error:`, error);
-      }
-    }
-
-    return {
-      success: false,
-      providerId: 'failed',
-      timestamp: new Date(),
-      error: `All providers failed. Last error: ${lastError}`
-    };
+    return this.attemptSend(provider, message);
   }
-
 
   // Attempt to send email with a specific provider
   private async attemptSend(provider: EmailProvider, message: EmailMessage): Promise<EmailSendResult> {

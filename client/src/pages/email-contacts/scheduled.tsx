@@ -2,17 +2,19 @@ import { useState } from "react";
 import { useParams, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, Clock, Send, Calendar, Mail } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CalendarClock, Clock, Loader2, Mail, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { TemplateSelector } from "@/components/TemplateSelector";
 import { useToast } from "@/hooks/use-toast";
+import { TaskyPage } from "@/components/TaskyPage";
+import { ContactIllustration } from "@/components/tasky-illustrations";
+import "./contact.css";
+
+const pad = (n: number) => String(n).padStart(2, "0");
 
 interface ScheduledEmail {
   id: string;
@@ -56,9 +58,10 @@ export default function ScheduledEmailsTimelinePage() {
   const scheduled = data?.scheduled || [];
 
   const openEdit = (item: ScheduledEmail) => {
+    // Local date and time: the save below reads them back as local time.
     const dt = new Date(item.scheduledAt);
-    const yyyy = dt.toISOString().slice(0, 10);
-    const hhmm = dt.toISOString().slice(11, 16);
+    const yyyy = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+    const hhmm = `${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
     setForm({ queueId: item.id, subject: item.subject || "", content: item.html || "", date: yyyy, time: hhmm });
     setEditOpen(true);
   };
@@ -102,150 +105,177 @@ export default function ScheduledEmailsTimelinePage() {
       setDeleteOpen(null);
       refetch();
     },
+    onError: (error: any) => {
+      toast({
+        title: "Delete Failed",
+        description: error?.message || "Failed to delete scheduled email. Please try again.",
+        variant: "destructive",
+      });
+    },
   });
 
   const handleTemplateSelect = (template: { subject: string; content: string }) => {
     setForm({ ...form, subject: template.subject, content: template.content });
   };
 
+  const backToContact = () => navigate(`/contacts/view/${id}`);
+  const sorted = [...scheduled].sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
+
   return (
-    <div className="p-6">
-      <div className="max-w-4xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <Button variant="ghost" onClick={() => navigate(`/contacts/view/${id}`)} className="mb-2">
-              <ArrowLeft className="w-4 h-4 mr-2" /> Back to Contact
-            </Button>
-            <h1 className="text-2xl font-bold">Scheduled Emails</h1>
-            <p className="text-gray-600 dark:text-gray-400">Upcoming scheduled sends for this contact</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>Refresh</Button>
-            <Button onClick={() => navigate(`/contacts/view/${id}/schedule`)}>
-              <Clock className="w-4 h-4 mr-2" /> New Scheduled Email
-            </Button>
-          </div>
+    <TaskyPage
+      title="Scheduled Emails"
+      titleTestId="text-scheduled-emails-title"
+      illustration={<ContactIllustration />}
+      intro="Upcoming scheduled sends for this contact"
+      className="contact-page"
+      actions={
+        <>
+          <button className="nl-btn" onClick={backToContact}>
+            <ArrowLeft size={16} />
+            Back to Contact
+          </button>
+          <button className="nl-btn" onClick={() => refetch()} disabled={isFetching}>
+            <RefreshCw size={16} className={isFetching ? "animate-spin" : undefined} />
+            Refresh
+          </button>
+          <button className="nl-btn nl-primary" onClick={() => navigate(`/contacts/view/${id}/schedule`)}>
+            <Clock size={16} />
+            New Scheduled Email
+          </button>
+        </>
+      }
+    >
+      <div className="ct-toolbar">
+        <h2>
+          Timeline
+          {!isLoading && !error && <span>{scheduled.length}</span>}
+        </h2>
+      </div>
+
+      {isLoading ? (
+        <div className="ct-empty" role="status">
+          <Loader2 className="animate-spin" />
+          Loading scheduled emails...
         </div>
-
-        {/* Loading/Error */}
-        {isLoading && (
-          <div className="flex items-center justify-center min-h-[200px]">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-          </div>
-        )}
-        {error && (
-          <Card>
-            <CardContent className="text-red-600 dark:text-red-400 p-6">Failed to load scheduled emails.</CardContent>
-          </Card>
-        )}
-
-        {/* Timeline */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Calendar className="h-5 w-5" /> Timeline
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {scheduled.length === 0 ? (
-              <div className="text-center text-gray-500 dark:text-gray-400 py-10">
-                No scheduled emails for this contact.
-              </div>
-            ) : (
-              <div className="space-y-6">
-                {scheduled.map((item, idx) => (
-                  <div key={item.id} className="relative pl-8">
-                    {/* Line */}
-                    {idx !== scheduled.length - 1 && (
-                      <div className="absolute left-3 top-5 bottom-[-12px] w-px bg-gray-200 dark:bg-gray-700" />
-                    )}
-                    {/* Dot */}
-                    <div className="absolute left-1.5 top-1.5 h-3 w-3 rounded-full bg-blue-600" />
-                    <div className="bg-white dark:bg-slate-800 border dark:border-slate-700 rounded-lg p-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <Badge variant="outline">{new Date(item.scheduledAt).toLocaleString()}</Badge>
-                            <Badge variant="secondary">{item.status === 'retrying' ? 'Scheduled' : item.status}</Badge>
-                          </div>
-                          <div className="mt-2 font-medium truncate">{item.subject}</div>
-                          <div className="text-sm text-gray-500 dark:text-gray-400 flex items-center gap-2 mt-1">
-                            <Mail className="h-4 w-4" /> to {item.to?.[0] || "(unknown)"}
-                          </div>
-                        </div>
-                        <div className="flex flex-col items-end gap-2">
-                          <div className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">Created {new Date(item.createdAt).toLocaleString()}</div>
-                          <div className="flex items-center gap-2">
-                            <Button variant="outline" size="sm" onClick={() => openEdit(item)}>Edit</Button>
-                            <Button variant="outline" size="sm" className="text-red-600 dark:text-red-400" onClick={() => setDeleteOpen(item.id)}>Delete</Button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
+      ) : error ? (
+        <div className="ct-empty" role="alert">
+          <AlertTriangle size={34} />
+          <h2>Failed to load scheduled emails.</h2>
+          <button className="nl-btn" onClick={() => refetch()}>
+            Try again
+          </button>
+        </div>
+      ) : sorted.length === 0 ? (
+        <div className="ct-empty">
+          <CalendarClock size={34} />
+          <h2>No scheduled emails for this contact.</h2>
+          <button className="nl-btn nl-primary" onClick={() => navigate(`/contacts/view/${id}/schedule`)}>
+            <Clock size={16} />
+            New Scheduled Email
+          </button>
+        </div>
+      ) : (
+        <ol className="cs-timeline">
+          {sorted.map((item) => {
+            const when = new Date(item.scheduledAt);
+            const state = item.status === "retrying" ? "scheduled" : item.status;
+            return (
+              <li key={item.id} className="cs-item">
+                <time className="cs-date" dateTime={item.scheduledAt}>
+                  <small>{when.toLocaleDateString(undefined, { month: "short" })}</small>
+                  <strong>{when.getDate()}</strong>
+                </time>
+                <div className="cs-body">
+                  <div className="cs-chips">
+                    <span>
+                      <Clock size={13} />
+                      {when.toLocaleString(undefined, { weekday: "short", year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                    </span>
+                    <span className="cs-state" data-state={state}>{state}</span>
                   </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                  <h3 title={item.subject}>{item.subject || "(no subject)"}</h3>
+                  <div className="cs-meta">
+                    <span>
+                      <Mail size={13} />
+                      to {item.to?.[0] || "(unknown)"}
+                    </span>
+                    <span>Created {new Date(item.createdAt).toLocaleString()}</span>
+                  </div>
+                </div>
+                <div className="ct-entry-tools">
+                  <button title="Edit" aria-label={`Edit ${item.subject || "scheduled email"}`} onClick={() => openEdit(item)}>
+                    <Pencil size={16} />
+                  </button>
+                  <button
+                    className="ct-remove"
+                    title="Delete"
+                    aria-label={`Delete ${item.subject || "scheduled email"}`}
+                    onClick={() => setDeleteOpen(item.id)}
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
 
-        {/* Edit Dialog */}
-        <Dialog open={editOpen} onOpenChange={setEditOpen}>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>Edit Scheduled Email</DialogTitle>
-              <DialogDescription>Update subject, content, or schedule time.</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <Label>Message Content</Label>
-                <TemplateSelector onSelect={handleTemplateSelect} />
+      {/* Edit Dialog */}
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent className="tasky-dialog tasky-form cs-edit">
+          <DialogHeader>
+            <DialogTitle>Edit Scheduled Email</DialogTitle>
+            <DialogDescription>Update subject, content, or schedule time.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <Label>Message Content</Label>
+              <TemplateSelector onSelect={handleTemplateSelect} />
+            </div>
+            <div>
+              <Label>Subject</Label>
+              <Input className="mt-2" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
+            </div>
+            <div>
+              <Label>Content</Label>
+              <Textarea className="mt-2 min-h-[140px]" value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <Label>Date</Label>
+                <Input type="date" className="mt-2" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
               </div>
               <div>
-                <Label>Subject</Label>
-                <Input className="mt-2" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
-              </div>
-              <div>
-                <Label>Content</Label>
-                <Textarea className="mt-2 min-h-[140px]" value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <Label>Date</Label>
-                  <Input type="date" className="mt-2" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
-                </div>
-                <div>
-                  <Label>Time</Label>
-                  <Input type="time" className="mt-2" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} />
-                </div>
-              </div>
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <Button variant="outline" onClick={() => setEditOpen(false)}>Cancel</Button>
-                <Button onClick={() => updateMutation.mutate()} disabled={updateMutation.isPending}>
-                  {updateMutation.isPending ? "Saving..." : "Save Changes"}
-                </Button>
+                <Label>Time</Label>
+                <Input type="time" className="mt-2" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} />
               </div>
             </div>
-          </DialogContent>
-        </Dialog>
-
-        {/* Delete Confirmation */}
-        <Dialog open={!!deleteOpen} onOpenChange={(o) => { if (!o) setDeleteOpen(null); }}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Delete Scheduled Email</DialogTitle>
-              <DialogDescription>This will remove the scheduled email from the queue.</DialogDescription>
-            </DialogHeader>
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <Button variant="outline" onClick={() => setDeleteOpen(null)}>Cancel</Button>
-              <Button className="bg-red-600 hover:bg-red-700" onClick={() => deleteOpen && deleteMutation.mutate(deleteOpen)} disabled={deleteMutation.isPending}>
-                {deleteMutation.isPending ? "Deleting..." : "Delete"}
+            <div className="cs-dialog-actions">
+              <Button variant="outline" onClick={() => setEditOpen(false)}>Cancel</Button>
+              <Button onClick={() => updateMutation.mutate()} disabled={updateMutation.isPending}>
+                {updateMutation.isPending ? "Saving..." : "Save Changes"}
               </Button>
             </div>
-          </DialogContent>
-        </Dialog>
-      </div>
-    </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation */}
+      <Dialog open={!!deleteOpen} onOpenChange={(o) => { if (!o) setDeleteOpen(null); }}>
+        <DialogContent className="tasky-dialog">
+          <DialogHeader>
+            <DialogTitle>Delete Scheduled Email</DialogTitle>
+            <DialogDescription>This will remove the scheduled email from the queue.</DialogDescription>
+          </DialogHeader>
+          <div className="cs-dialog-actions">
+            <Button variant="outline" onClick={() => setDeleteOpen(null)}>Cancel</Button>
+            <Button variant="destructive" onClick={() => deleteOpen && deleteMutation.mutate(deleteOpen)} disabled={deleteMutation.isPending}>
+              {deleteMutation.isPending ? "Deleting..." : "Delete"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </TaskyPage>
   );
 }

@@ -3,7 +3,7 @@ import { useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, ArrowRight, Loader2, Calendar, Megaphone, Save, Upload, Wand2, Code, Copy, Check, CheckCircle2, Mail, FileText, Gift, TrendingUp, Trash2, LayoutDashboard, Eye, AlertCircle, Ticket, ScrollText, Palette } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Loader2, Calendar, Megaphone, Save, Upload, Wand2, Code, Copy, Check, CheckCircle2, Mail, FileText, Gift, TrendingUp, Trash2, Eye, AlertCircle, Ticket, ScrollText, Palette } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
@@ -17,7 +17,7 @@ import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { generatePromotionalCodes, parseUserCodes, validatePromotionalCodes, formatCodesForDisplay, CODE_GENERATION_PRESETS, type CodeFormat } from '@/utils/codeGeneration';
-import { useSetBreadcrumbs } from '@/contexts/PageTitleContext';
+import { PromotionsShell } from '@/components/promotions/PromotionsShell';
 import RichTextEditor from '@/components/LazyRichTextEditor';
 import { cn } from '@/lib/utils';
 
@@ -84,11 +84,6 @@ export default function CreatePromotionPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
-  useSetBreadcrumbs([
-    { label: t('navigation.dashboard'), href: "/", icon: LayoutDashboard },
-    { label: t('promotionsPage.title'), href: "/promotions", icon: Megaphone },
-    { label: t('promotionsPage.createPage.title') }
-  ]);
 
   const [currentStep, setCurrentStep] = useState<StepId>('details');
   const [formData, setFormData] = useState({
@@ -324,31 +319,19 @@ export default function CreatePromotionPage() {
   const TypeIcon = promotionTypeIcons[formData.type] || Megaphone;
 
   return (
-    <div className="container mx-auto p-4 lg:p-6 max-w-5xl">
-      {/* Header */}
-      <div className="flex items-center gap-4 mb-6">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleCancel}
-          className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
+    <PromotionsShell
+      title={t('promotionsPage.createPage.title')}
+      className="tasky-form"
+      intro={t('promotionsPage.createPage.subtitle')}
+      actions={
+        <button className="nl-btn" onClick={handleCancel}>
+          <ArrowLeft size={16} />
           {t('promotionsPage.createPage.backToPromotions')}
-        </Button>
-      </div>
-
-      <div className="mb-8">
-        <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-          {t('promotionsPage.createPage.title')}
-        </h1>
-        <p className="text-muted-foreground mt-1">
-          {t('promotionsPage.createPage.subtitle')}
-        </p>
-      </div>
-
+        </button>
+      }
+    >
       {/* Step Indicator */}
-      <div className="mb-8">
+      <div className="pr-steps">
         <div className="flex items-center justify-between">
           {STEPS.map((step, index) => {
             const StepIcon = step.icon;
@@ -413,7 +396,7 @@ export default function CreatePromotionPage() {
                 <CardContent className="space-y-5">
                   <div className="space-y-2">
                     <Label htmlFor="title" className="text-sm font-medium">
-                      {t('promotionsPage.createPage.title')} <span className="text-destructive">*</span>
+                      {t('promotionsPage.createPage.promotionTitle').replace(/\s*\*$/, '')} <span className="text-destructive">*</span>
                     </Label>
                     <Input
                       id="title"
@@ -1285,8 +1268,8 @@ export default function CreatePromotionPage() {
       </div>
 
       {/* Bottom Action Bar */}
-      <div className="sticky bottom-0 mt-8 -mx-4 px-4 py-4 bg-background/95 backdrop-blur-sm border-t lg:-mx-6 lg:px-6">
-        <div className="flex items-center justify-between max-w-5xl mx-auto">
+      <div className="tasky-actionbar">
+        <div className="flex items-center justify-between">
           <Button
             type="button"
             variant="ghost"
@@ -1326,6 +1309,6 @@ export default function CreatePromotionPage() {
           </div>
         </div>
       </div>
-    </div>
+    </PromotionsShell>
   );
 }

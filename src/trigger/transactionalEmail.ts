@@ -2,7 +2,7 @@ import { task, logger } from "@trigger.dev/sdk/v3";
 import { z } from "zod";
 import { createHash } from "crypto";
 import { EMAIL_RETRY_CONFIG, emailSendCatchError } from "./retryStrategy";
-import { sendSESEmail } from "./ses";
+import { sendAccountEmail } from "./accountEmail";
 
 function hashEmail(email: string): string {
   return createHash("sha256").update(email.toLowerCase().trim()).digest("hex").slice(0, 16);
@@ -36,28 +36,23 @@ const transactionalEmailSchema = z.object({
 export type TransactionalEmailPayload = z.infer<typeof transactionalEmailSchema>;
 
 /**
- * Send transactional emails (verification, welcome) via Amazon SES.
- *
- * This task is dispatched from the auth signup flow and resend-verification
- * endpoint instead of sending emails synchronously in the request.
- * All transactional emails use the existing Amazon SES configuration.
+ * Send account verification, welcome, and password reset messages via Resend.
  */
 export const sendTransactionalEmailTask = task({
   id: "send-transactional-email",
   maxDuration: 60,
   retry: EMAIL_RETRY_CONFIG,
   catchError: emailSendCatchError,
-  run: async (payload: TransactionalEmailPayload) => {
+  run: async (payload: TransactionalEmailPayload, { ctx }) => {
     const data = transactionalEmailSchema.parse(payload);
 
     const baseUrl = data.baseUrl || process.env.BASE_URL || "http://localhost:5002";
     const appName = data.appName || process.env.APP_NAME || "Zendwise";
-    const fromEmail = "noreply@zendwise.com";
     const displayName = data.recipientName ? ` ${data.recipientName}` : "";
 
     const recipientHash = hashEmail(data.recipientEmail);
 
-    logger.info("Sending transactional email via SES", {
+    logger.info("Sending transactional email via Resend", {
       type: data.type,
       recipientHash,
     });
@@ -108,30 +103,16 @@ export const sendTransactionalEmailTask = task({
         throw new Error(`Unknown transactional email type: ${data.type}`);
     }
 
-    let result;
-    try {
-      result = await sendSESEmail({
-        from: {
-          email: fromEmail,
-          name: appName,
-        },
-        recipients: [{ email: data.recipientEmail }],
-        subject,
-        html_content: htmlContent,
-        text_content: textContent,
-        tags: {
-          type: `transactional-${data.type}`,
-          recipient: data.recipientEmail,
-        },
-      });
-    } catch (error) {
-      logger.error("Failed to send email via SES", { error });
-      throw error; // Re-throw to trigger Trigger.dev retries
-    }
+    const messageId = await sendAccountEmail(ctx.run.id, {
+      senderName: appName,
+      to: data.recipientEmail,
+      subject,
+      html: htmlContent,
+      text: textContent,
+      tags: [{ name: "type", value: `transactional-${data.type}` }],
+    });
 
-    const messageId = result.data?.[0]?.id || "unknown";
-
-    logger.info("Transactional email sent via SES", {
+    logger.info("Transactional email sent via Resend", {
       type: data.type,
       messageId,
       to: maskEmail(data.recipientEmail),

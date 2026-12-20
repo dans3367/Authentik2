@@ -1,4 +1,5 @@
 const addresses = {
+  account: "noreply@zendwise.com",
   greeting: "greetings@zendwise.com",
   offer: "offers@zendwise.com",
 } as const;

@@ -1,0 +1,360 @@
+/* Shared Tasky (nl-*) styling for pages that keep their shadcn markup:
+   .tasky-vars maps the palette onto the shadcn variables, .tasky-form restyles
+   cards, fields, tabs and buttons in place, and .tasky-dialog does the same for
+   portaled dialogs. Used by /promotions, /templates and /company. */
+
+.tasky-vars {
+  --background: var(--nl-panel);
+  --foreground: var(--nl-ink);
+  --card: var(--nl-panel);
+  --card-foreground: var(--nl-ink);
+  --popover: var(--nl-panel);
+  --popover-foreground: var(--nl-ink);
+  --primary: var(--nl-ink);
+  --primary-foreground: var(--nl-panel);
+  --muted: var(--nl-surface);
+  --muted-foreground: var(--nl-muted);
+  --accent: var(--nl-surface);
+  --accent-foreground: var(--nl-ink);
+  --secondary: var(--nl-surface);
+  --secondary-foreground: var(--nl-ink);
+  --border: var(--nl-line);
+  --input: var(--nl-line);
+  --ring: #8861e5;
+}
+/* Dialogs are portaled outside the page, so they carry their own copy. */
+.tasky-dialog {
+  --foreground: #14151c;
+  --background: #fff;
+  --muted: #f6f7fa;
+  --muted-foreground: #5b6075;
+  --border: #e1e3ea;
+  --input: var(--border);
+  --ring: #8861e5;
+  --card: var(--background);
+  --card-foreground: var(--foreground);
+  --popover: var(--background);
+  --popover-foreground: var(--foreground);
+  --accent: var(--muted);
+  --accent-foreground: var(--foreground);
+  --nl-ink: var(--foreground);
+  --nl-panel: var(--background);
+  --nl-surface: var(--muted);
+  --nl-muted: var(--muted-foreground);
+  --nl-line: var(--border);
+  --blue: #cfe3ff;
+  --green: #d6f5d0;
+  --peach: #ffe8ce;
+  --yellow: #fff0b3;
+  --pink: #ffd9e6;
+  --lilac: #eedcff;
+}
+.dark .tasky-dialog {
+  --blue: #24324d;
+  --green: #1e3527;
+  --peach: #473027;
+  --yellow: #3a3319;
+  --pink: #41253a;
+  --lilac: #30264a;
+  --background: #111218;
+  --foreground: #f2f3f7;
+  --muted: #1a1c24;
+  --muted-foreground: #b4b8c8;
+  --border: #323644;
+  --input: var(--muted);
+  --card: var(--muted);
+}
+
+.tasky-dialog:is([role="dialog"], [role="alertdialog"]) {
+  width: min(94vw, 520px);
+  max-height: 92dvh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+  border-radius: 26px;
+  background: var(--background);
+  color: var(--foreground);
+  font:
+    500 14px/1.5 Jakarta,
+    sans-serif;
+  letter-spacing: -0.015em;
+}
+.tasky-dialog h2 {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  padding-right: 16px;
+}
+.tasky-dialog :is(button.rounded-md:not([role]), .tasky-devices button) {
+  border-radius: 24px;
+  font-weight: 700;
+}
+.tasky-devices {
+  flex: none;
+  align-self: flex-start;
+  padding: 3px;
+  height: auto;
+}
+.tasky-dialog .tasky-devices button {
+  width: auto;
+  height: auto;
+  flex: none;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  font-size: 13px;
+}
+.tasky-dialog .tasky-devices [aria-pressed="true"] {
+  background: var(--foreground);
+  color: var(--background);
+  box-shadow: none;
+}
+
+
+/* Page intro under the hero. */
+.tasky-intro {
+  margin: -22px 0 28px;
+  max-width: 640px;
+  color: var(--nl-muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+/* Cards */
+.tasky-form .rounded-lg.border.bg-card {
+  border: 1px solid var(--nl-line);
+  border-radius: 26px;
+  background: var(--nl-panel);
+  box-shadow: none;
+}
+.tasky-form .rounded-lg.border.bg-card > .p-6 {
+  padding: 24px clamp(18px, 2vw, 26px);
+}
+.tasky-form .rounded-lg.border.bg-card > .p-6 + .p-6 {
+  padding-top: 0;
+}
+.tasky-form .rounded-lg.border.bg-card .font-semibold.tracking-tight {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--nl-ink);
+}
+.tasky-form .rounded-lg.border.bg-card .font-semibold.tracking-tight.text-base {
+  font-size: 17px;
+}
+.tasky-form .font-semibold.tracking-tight > svg {
+  color: var(--nl-ink);
+}
+.tasky-form :is(h3, h4):is(.font-semibold, .font-bold, .font-medium) {
+  letter-spacing: -0.03em;
+  font-weight: 800;
+}
+
+/* Choice tiles (type, design, border style): pastel when picked. */
+.tasky-form button.border-2:not([role]) {
+  border-width: 1px;
+  border-radius: 20px;
+  background: var(--nl-panel);
+}
+.tasky-form button.border-2:not([role]):hover {
+  background: var(--nl-surface);
+}
+.tasky-form button.border-2:not([role]).border-primary {
+  border-color: var(--nl-ink);
+  background: var(--lilac);
+  box-shadow: inset 0 0 0 1px var(--nl-ink);
+}
+.tasky-form button.border-2:not([role]) > .rounded-lg:not([class*="bg-"]),
+.tasky-form button.border-2:not([role]) > .rounded-lg.bg-muted {
+  border-radius: 50%;
+  background: var(--nl-surface);
+}
+.tasky-form button.border-2:not([role]).border-primary > .rounded-lg.bg-primary {
+  border-radius: 50%;
+}
+.tasky-form button.border-2:not([role]) > .absolute {
+  display: none;
+}
+
+/* Tinted boxes: the toggle row, notes and summaries become the Tasky pastels. */
+.tasky-form [class*="bg-muted/"][class]:not(button, .rounded-full, .flex-1),
+.tasky-form [class*="bg-gray-50"][class]:not(button, .rounded-full),
+.tasky-form [class*="bg-slate-50"][class]:not(button, .rounded-full) {
+  background: var(--nl-surface);
+  border-color: transparent;
+  border-radius: 18px;
+}
+.tasky-form [class*="bg-blue-50"][class]:not(button, .rounded-full) {
+  background: var(--blue);
+  border-color: transparent;
+  border-radius: 18px;
+}
+.tasky-form [class*="bg-green-50"][class]:not(button, .rounded-full) {
+  background: var(--green);
+  border-color: transparent;
+  border-radius: 18px;
+}
+.tasky-form [class*="bg-amber-50"][class]:not(button, .rounded-full),
+.tasky-form [class*="bg-yellow-50"][class]:not(button, .rounded-full) {
+  background: var(--peach);
+  border-color: transparent;
+  border-radius: 18px;
+}
+
+/* Fields */
+/* The chained :not()s outrank the global ".dark input" rule in index.css. */
+.tasky-form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="submit"]), textarea),
+.tasky-form button[role="combobox"]:not([disabled]):not([data-x]) {
+  border-radius: 14px;
+  border-color: var(--nl-line);
+  background: var(--nl-panel);
+  box-shadow: none;
+  color: var(--nl-ink);
+}
+.tasky-form :is(input, textarea):focus-visible,
+.tasky-form button[role="combobox"]:focus-visible {
+  outline: 2px solid #8861e5;
+  outline-offset: 0;
+  box-shadow: none;
+}
+.tasky-form label {
+  color: var(--nl-ink);
+  font-weight: 700;
+}
+.tasky-form [role="tablist"] {
+  height: auto;
+  padding: 4px;
+  border-radius: 24px;
+  background: var(--nl-surface);
+}
+.tasky-form [role="tab"] {
+  padding: 8px 12px;
+  border-radius: 20px;
+  font-weight: 700;
+  color: var(--nl-muted);
+}
+.tasky-form [role="tab"][data-state="active"] {
+  background: var(--nl-ink);
+  color: var(--nl-panel);
+  box-shadow: none;
+}
+
+/* Buttons: pills, with the primary actions in ink. */
+.tasky-form button.rounded-md:not([role]) {
+  border-radius: 24px;
+  font-weight: 700;
+  box-shadow: none;
+}
+.tasky-form button:is(.bg-indigo-600, .bg-primary):not([role]) {
+  background: var(--nl-ink);
+  color: var(--nl-panel);
+}
+.tasky-form button:is(.bg-indigo-600, .bg-primary):not([role]):hover:not(:disabled) {
+  opacity: 0.84;
+}
+
+/* An action bar (Back / Next, Cancel / Save) that stays at the bottom of the window. */
+.tasky-actionbar {
+  position: sticky;
+  bottom: 16px;
+  z-index: 10;
+  margin-top: 32px;
+  padding: 10px;
+  border: 1px solid var(--nl-line);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--nl-panel) 94%, transparent);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 30px -18px #29254b59;
+}
+.tasky-actionbar button.rounded-md {
+  min-height: 46px;
+  padding-inline: 20px;
+}
+
+@media (max-width: 640px) {
+  .tasky-intro {
+    margin-top: -14px;
+    font-size: 14px;
+  }
+  .tasky-form .rounded-lg.border.bg-card {
+    border-radius: 22px;
+  }
+  .tasky-actionbar {
+    bottom: 10px;
+    border-radius: 26px;
+  }
+  .tasky-actionbar button.rounded-md {
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 560px) {
+  .tasky-dialog[role="dialog"],
+  .tasky-dialog[role="alertdialog"] {
+    padding: 18px;
+  }
+  .tasky-dialog h2 {
+    font-size: 18px;
+  }
+}
+
+/* Email preview frame inside a .tasky-dialog: a tinted stage holding a white
+   message with a To/Subject header and the rendered body in an iframe. */
+.pr-stage {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: clamp(12px, 3vw, 24px);
+  border-radius: 20px;
+  background: var(--muted);
+}
+.pr-mail {
+  max-width: 600px;
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: #fff;
+  color: #14151c;
+  transition: max-width 0.3s;
+}
+.pr-mail[data-device="mobile"] {
+  max-width: 375px;
+}
+.pr-mail dl {
+  display: grid;
+  gap: 4px;
+  padding: 14px 18px;
+  border-bottom: 1px solid #e1e3ea;
+  background: #f6f7fa;
+  font-size: 13px;
+}
+.pr-mail dl div {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+}
+.pr-mail dt {
+  flex: none;
+  width: 88px;
+  color: #5b6075;
+  font-weight: 600;
+}
+.pr-mail dd {
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.pr-mail iframe {
+  display: block;
+  width: 100%;
+  min-height: 640px;
+  border: 0;
+  background: #fff;
+}
+@media (max-width: 560px) {
+  .pr-mail dt {
+    width: 72px;
+  }
+}

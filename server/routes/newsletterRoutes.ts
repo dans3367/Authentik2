@@ -687,6 +687,65 @@ newsletterRoutes.get("/", newsletterListRateLimiter, authenticateToken, requireT
   }
 });
 
+// List newsletters and advertise emails that went through reviewer approval,
+// for the Review & Approvals page. Recalled reviews (reviewStatus cleared) are left out.
+newsletterRoutes.get("/reviews", newsletterListRateLimiter, authenticateToken, requireTenant, requirePermission('newsletters.view'), async (req: any, res) => {
+  try {
+    let whereClause = sql`${newsletters.tenantId} = ${req.user.tenantId}
+      AND ${newsletters.deletedAt} IS NULL
+      AND ${newsletters.archivedAt} IS NULL
+      AND ${newsletters.requiresReviewerApproval} = true
+      AND ${newsletters.reviewStatus} IS NOT NULL`;
+    if (req.shopId) {
+      whereClause = sql`${whereClause} AND ${newsletters.shopId} = ${req.shopId}`;
+    }
+
+    const rows = await db.query.newsletters.findMany({
+      where: whereClause,
+      orderBy: desc(newsletters.updatedAt),
+      limit: 200,
+      columns: {
+        id: true,
+        title: true,
+        subject: true,
+        status: true,
+        emailType: true,
+        reviewerId: true,
+        reviewStatus: true,
+        reviewNotes: true,
+        reviewedAt: true,
+        scheduledAt: true,
+        sentAt: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+      with: {
+        user: { columns: { id: true, firstName: true, lastName: true, name: true, email: true } },
+      },
+    });
+
+    const reviewerIds = Array.from(new Set(rows.map((row) => row.reviewerId).filter((id): id is string => !!id)));
+    const reviewers = reviewerIds.length
+      ? await db.query.betterAuthUser.findMany({
+          where: and(inArray(betterAuthUser.id, reviewerIds), eq(betterAuthUser.tenantId, req.user.tenantId)),
+          columns: { id: true, firstName: true, lastName: true, name: true, email: true },
+        })
+      : [];
+    const reviewerById = new Map(reviewers.map((reviewer) => [reviewer.id, reviewer]));
+
+    res.json({
+      reviews: rows.map(({ user, reviewerId, ...row }) => ({
+        ...row,
+        submitter: user ?? null,
+        reviewer: reviewerId ? reviewerById.get(reviewerId) ?? { id: reviewerId } : null,
+      })),
+    });
+  } catch (error) {
+    console.error('Get newsletter reviews error:', error);
+    res.status(500).json({ message: 'Failed to get newsletter reviews' });
+  }
+});
+
 // ─── Newsletter Reviewer Settings Routes ────────────────────────────────────
 // IMPORTANT: These must be defined BEFORE /:id to avoid Express matching
 // "/reviewer-settings" as a newsletter ID parameter.
@@ -3090,7 +3149,7 @@ newsletterRoutes.post('/:id/send-single', authenticateInternalService, async (re
       to: recipient.email,
       subject: subject,
       html: finalHtml,
-      from: process.env.EMAIL_FROM || 'noreply@saas-app.com',
+      from: process.env.EMAIL_FROM || 'admin@zendwise.com',
       tags: [
         { name: 'type', value: 'newsletter' },
         { name: 'newsletterId', value: id },
@@ -3118,6 +3177,7 @@ newsletterRoutes.post('/:id/send-single', authenticateInternalService, async (re
         }
       );
 
+      if (!result.success) throw new Error(result.error || 'Newsletter delivery failed');
       console.log(`[Newsletter] Email sent successfully to ${recipient.email}:`, result);
 
       res.json({

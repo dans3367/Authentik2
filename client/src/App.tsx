@@ -143,9 +143,8 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boole
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, user, isInitialized } = useReduxAuth();
   const [location, setLocation] = useLocation();
-  const [onboardingChecked, setOnboardingChecked] = useState(false);
-  const [subscriptionChecked, setSubscriptionChecked] = useState(false);
-  const [needsOnboarding, setNeedsOnboarding] = useState(false);
+  const [accessChecked, setAccessChecked] = useState(false);
+  const [subscriptionError, setSubscriptionError] = useState(false);
 
   const isEmailVerified = user ? user.emailVerified : undefined;
 
@@ -173,13 +172,14 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     }
   }, [isAuthenticated, isEmailVerified, location, setLocation, isInitialized, user?.email]);
 
-  // Reset gating state on user transitions
+  const isOnSignupFlowPage = signupFlowPages.includes(location);
+  // A verified session can leave /auth without a full page load. Checks made
+  // on a signup page must never count as permission to render the dashboard.
   const userId = user?.id;
   useEffect(() => {
-    setOnboardingChecked(false);
-    setSubscriptionChecked(false);
-    setNeedsOnboarding(false);
-  }, [userId]);
+    setAccessChecked(false);
+    setSubscriptionError(false);
+  }, [userId, isOnSignupFlowPage]);
 
   // Check onboarding + subscription status in PARALLEL on first authenticated
   // load. Previously these two `/api/company` and `/api/subscription/check-
@@ -195,7 +195,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   // which let a canceled subscription stay accessible for the entire tab
   // lifetime — addressed here together with the parallelisation.
   useEffect(() => {
-    if (!isAuthenticated || !isInitialized || !userId || isEmailVerified !== true) {
+    if (!isAuthenticated || !isInitialized || !userId || isEmailVerified !== true || isOnSignupFlowPage) {
       return;
     }
 
@@ -207,12 +207,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
     // Fast path: both cached and still fresh → no network at all.
     if (onboardingCached && subscriptionCached) {
-      setOnboardingChecked(true);
-      setNeedsOnboarding(false);
-      setSubscriptionChecked(true);
-      if (location === '/onboarding') {
-        setLocation('/select-plan');
-      }
+      setAccessChecked(true);
       return;
     }
 
@@ -237,70 +232,53 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
       if (cancelled) return;
 
       // ---------- Onboarding / company resolution ----------
-      let resolvedNeedsOnboarding = false;
       if (companyRes === 'cached') {
         // Already known good — nothing to do.
       } else if (companyRes && companyRes.status === 404) {
         // No company yet — user hasn't paid. Skip onboarding, go to plan selection.
-        if (location !== '/select-plan' && !signupFlowPages.includes(location)) {
-          console.log('🔒 [ProtectedRoute] No company found (pre-payment), redirecting to /select-plan');
-          setLocation('/select-plan');
-        }
+        setLocation('/select-plan');
+        return;
       } else if (companyRes && companyRes.ok) {
         try {
           const company = await companyRes.json();
+          if (cancelled) return;
           if (company && !company.setupCompleted) {
-            resolvedNeedsOnboarding = true;
-            if (location !== '/onboarding' && location !== '/select-plan') {
-              setLocation('/onboarding');
-            }
+            setLocation('/onboarding');
+            return;
           } else {
             writeCachedFlag(onboardingCacheKey);
-            if (location === '/onboarding') {
-              setLocation('/select-plan');
-            }
           }
         } catch (jsonErr) {
           console.error('Failed to parse /api/company response:', jsonErr);
         }
       }
       if (cancelled) return;
-      setNeedsOnboarding(resolvedNeedsOnboarding);
-      setOnboardingChecked(true);
-
-      // ---------- Subscription resolution ----------
-      // We always SEND the request in parallel (no waterfall) but only ACT on
-      // it when onboarding is actually complete — otherwise the user belongs
-      // on /onboarding regardless of subscription state.
-      if (!resolvedNeedsOnboarding) {
-        if (subRes === 'cached') {
-          // Cached as active — nothing to do.
-        } else if (subRes && subRes.ok) {
-          try {
-            const data = await subRes.json();
-            if (data.hasSubscription && data.status === 'active') {
-              writeCachedFlag(subscriptionCacheKey);
-            } else if (!signupFlowPages.includes(location)) {
-              console.log('🔒 [ProtectedRoute] No active subscription, redirecting to /select-plan');
-              setLocation('/select-plan');
-            }
-          } catch (jsonErr) {
-            console.error('Failed to parse /api/subscription/check-subscription response:', jsonErr);
-          }
+      if (subRes !== 'cached') {
+        if (!subRes?.ok) {
+          setSubscriptionError(true);
+          return;
         }
-        // On network error we deliberately do NOT block the user; the next
-        // navigation will retry.
+        try {
+          const data = await subRes.json();
+          if (cancelled) return;
+          if (!data.hasSubscription) {
+            setLocation('/select-plan');
+            return;
+          }
+          writeCachedFlag(subscriptionCacheKey, data.accessUntil);
+        } catch (jsonErr) {
+          console.error('Failed to parse /api/subscription/check-subscription response:', jsonErr);
+          if (!cancelled) setSubscriptionError(true);
+          return;
+        }
       }
-      if (cancelled) return;
-      setSubscriptionChecked(true);
+      setAccessChecked(true);
     })();
 
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthenticated, isInitialized, userId, isEmailVerified]);
+  }, [isAuthenticated, isInitialized, userId, isEmailVerified, isOnSignupFlowPage, setLocation]);
 
   // Determine if we need to gate rendering behind signup checks
-  const isOnSignupFlowPage = signupFlowPages.includes(location);
   const isFullyAuthenticated = isAuthenticated && isEmailVerified === true && isInitialized;
 
   // Block dashboard/protected pages from rendering until both checks pass.
@@ -311,7 +289,13 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   // with. With the parallelised onboarding+subscription check this branch
   // is usually <300 ms on cold loads.
   if (isFullyAuthenticated && !isOnSignupFlowPage) {
-    if (!onboardingChecked || (!needsOnboarding && !subscriptionChecked)) {
+    if (subscriptionError) {
+      return <div role="alert" className="flex min-h-screen flex-col items-center justify-center gap-3">
+        <p>We couldn’t check your subscription.</p>
+        <button className="underline" onClick={() => window.location.reload()}>Try again</button>
+      </div>;
+    }
+    if (!accessChecked) {
       return <FullPageSkeleton />;
     }
   }

@@ -34,12 +34,24 @@
     "yes": "Sí",
     "no": "No",
     "at": "a las",
-    "continue": "Continuar"
+    "continue": "Continuar",
+    "devices": {
+      "device": "Dispositivo de vista previa",
+      "desktop": "Escritorio",
+      "mobile": "Móvil"
+    }
   },
   "appError": {
     "title": "Algo salió mal",
     "message": "Inténtalo de nuevo más tarde.",
     "reload": "Recargar página"
+  },
+  "notFound": {
+    "title": "Página no encontrada",
+    "description": "La página que buscas no existe o se ha movido.",
+    "requested": "Dirección solicitada",
+    "dashboard": "Ir al panel",
+    "back": "Volver"
   },
   "navigation": {
     "dashboard": "Panel de Control",
@@ -49,6 +61,7 @@
     "forms": "Formularios",
     "intakeForms": "Formularios de Admisión",
     "surveyForms": "Formularios de Encuesta",
+    "composeEmail": "Redactar correo",
     "emailCampaigns": "Campañas de Email",
     "campaigns": "Campañas",
     "emailTest": "Prueba de Email",
@@ -86,7 +99,7 @@
     "list": "Selecciona una lista",
     "addRecipient": "Añadir destinatario",
     "addTag": "Añadir etiqueta",
-    "recipientPrompt": "Añade un correo electrónico",
+    "recipientPrompt": "Añade o pega correos",
     "tagPrompt": "Añade una etiqueta",
     "remove": "Eliminar {{item}}",
     "subject": "Asunto",
@@ -98,7 +111,6 @@
     "ai": "Usar IA",
     "tags": "Etiquetas",
     "previewPrompt": "Tu mensaje aparecerá aquí.",
-    "reason": "Recibiste este correo porque te suscribiste a nuestro boletín.",
     "unsubscribe": "Cancelar suscripción",
     "preferences": "Actualizar preferencias",
     "testTitle": "Enviar un correo de prueba",
@@ -107,6 +119,7 @@
     "sendTest": "Enviar prueba",
     "settings": "Configuración de campaña",
     "fromName": "Nombre del remitente",
+    "fromNameHint": "El nombre registrado de tu empresa. Cámbialo en el perfil de la empresa.",
     "fromEmail": "Correo del remitente",
     "replyTo": "Correo de respuesta",
     "schedule": "Programación",
@@ -115,20 +128,12 @@
     "time": "Hora",
     "attachments": "Archivos adjuntos",
     "attach": "Adjuntar archivo",
-    "fileLimit": "Hasta 10 MB",
-    "unavailable": "Esta acción no está disponible",
-    "localOnly": "Este editor es una vista previa. Los cambios solo se mantienen mientras la página esté abierta.",
+    "fileLimit": "Hasta 10 archivos, 10 MB en total",
     "lists": {
-      "all": "Todos los contactos",
-      "premium": "Clientes premium",
-      "leads": "Clientes potenciales",
-      "trial": "Usuarios de prueba"
+      "all": "Todos los contactos"
     },
     "templates": {
-      "blank": "Plantilla en blanco",
-      "newsletter": "Boletín",
-      "promotional": "Promoción",
-      "welcome": "Bienvenida"
+      "blank": "Plantilla en blanco"
     },
     "tools": [
       [
@@ -154,7 +159,36 @@
         "Deshacer",
         "Rehacer"
       ]
-    ]
+    ],
+    "noList": "Solo direcciones manuales",
+    "pasteHelp": "Separa las direcciones con comas, punto y coma, espacios o saltos de línea.",
+    "invalidAddresses": "Revisa las direcciones que quedan en el campo.",
+    "excluded": "Se excluyeron {{count}} por estado, preferencias, bloqueo o tienda.",
+    "noRecipients": "Añade al menos un destinatario válido.",
+    "future": "Elige una fecha y hora futuras.",
+    "confirm": "¿Enviar «{{subject}}» a {{count}} destinatarios? Entrega prevista para {{schedule}}.",
+    "tagLimit": "Usa hasta 50 etiquetas de 100 caracteres cada una.",
+    "confirm_one": "¿Enviar «{{subject}}» a un destinatario? Entrega prevista para {{schedule}}.",
+    "consent_one": "Se añadirá un nuevo contacto. Al continuar, confirmas que aceptó recibir correos de marketing.",
+    "scheduled_one": "Campaña programada para un destinatario.",
+    "queued_one": "Campaña en cola para un destinatario.",
+    "consent": "Se añadirán {{count}} contactos nuevos. Al continuar, confirmas que aceptaron recibir correos de marketing.",
+    "cancel": "Cancelar",
+    "loading": "Cargando editor…",
+    "retry": "No se pudieron cargar los datos. Reintentar",
+    "replaceTemplate": "¿Reemplazar el asunto y el mensaje actuales?",
+    "saved": "Borrador guardado en este navegador para la selección de tiendas actual.",
+    "saveError": "No se pudo guardar el borrador en este navegador.",
+    "clearError": "No se pudo eliminar el borrador guardado. No lo vuelvas a enviar.",
+    "queued": "Campaña en cola para {{count}} destinatarios.",
+    "scheduled": "Campaña programada para {{count}} destinatarios.",
+    "testSent": "Correo de prueba enviado a {{email}}.",
+    "sendError": "No se pudo enviar el mensaje.",
+    "imageLimit": "Elige una imagen JPEG, PNG o WebP de hasta 5 MB.",
+    "imageError": "No se pudo añadir la imagen.",
+    "uploading": "Subiendo imágenes…",
+    "linkPrompt": "Introduce un enlace o deja el campo vacío para quitarlo.",
+    "linkError": "Introduce un enlace web, de correo o de teléfono válido."
   },
   "dashboard": {
     "welcomeBack": "Bienvenido de nuevo, {{name}}",
@@ -1834,7 +1868,7 @@
       "downgradeCheckError": "Error al Verificar Reducción",
       "downgradeCheckErrorDescription": "No se pudo verificar la elegibilidad de reducción. Por favor intenta de nuevo.",
       "effectiveDateLabel": "¿Cuándo entra en efecto?",
-      "effectiveDateNote": "Tu plan cambiará el {{date}}. Continuarás con tu plan actual (${{currentPrice}}) hasta entonces, después se te cobrará ${{newPrice}}."
+      "effectiveDateNote": "El cambio se aplica de inmediato. El plan gratuito cancela los cobros recurrentes. Los cambios entre planes de pago pueden generar cargos prorrateados."
     },
     "danger": {
       "title": "Zona de Peligro",
@@ -2098,7 +2132,8 @@
       "allCategories": "Todas las categorías",
       "favorites": "Favoritos",
       "channel": "Canal",
-      "category": "Categoría"
+      "category": "Categoría",
+      "favoritesOnly": "Mostrar solo favoritos"
     },
     "channels": {
       "individual": "Correo Individual",
@@ -2125,7 +2160,9 @@
       "subjectLine": "Línea de asunto",
       "preview": "Vista previa",
       "noPreview": "Vista previa no disponible",
-      "useTemplate": "Usar plantilla"
+      "useTemplate": "Usar plantilla",
+      "sends_one": "envío",
+      "sends_other": "envíos"
     },
     "actions": {
       "edit": "Editar",
@@ -2277,7 +2314,8 @@
         "error": "Error",
         "createError": "Error al crear plantilla. Por favor intenta de nuevo."
       }
-    }
+    },
+    "library": "Tus plantillas"
   },
   "promotionsPage": {
     "title": "Promociones",
@@ -2302,7 +2340,19 @@
       "target": "Objetivo: {{target}}",
       "max": "Max: {{max}} usos",
       "from": "Desde: {{date}}",
-      "until": "Hasta: {{date}}"
+      "until": "Hasta: {{date}}",
+      "search": "Buscar promociones...",
+      "filter": "Filtrar por tipo de promoción",
+      "allTypes": "Todos los tipos",
+      "noResults": "No hay promociones que coincidan",
+      "resetFilters": "Restablecer filtros",
+      "refresh": "Actualizar",
+      "refreshed": "Actualizado {{time}}",
+      "codes_one": "{{count}} código",
+      "codes_other": "{{count}} códigos",
+      "uses_one": "uso",
+      "uses_other": "usos",
+      "usesOf": "de {{max}} usos"
     },
     "types": {
       "newsletter": "Boletín",
@@ -2427,7 +2477,9 @@
       "created": "Creado",
       "lastUpdated": "Última Actualización",
       "timesUsed": "Veces Usado",
-      "maxUses": "Usos Máximos"
+      "maxUses": "Usos Máximos",
+      "loading": "Cargando promoción...",
+      "loadError": "No se pudo cargar la promoción"
     },
     "validation": {
       "error": "Error de Validación",
@@ -2606,7 +2658,7 @@
       "accountUsage": "Uso de Cuenta",
       "users": "Usuarios",
       "shops": "Tiendas",
-      "tags": "Etiquetas",
+      "tags": "Etiquetas de tienda",
       "rolesPermissions": "Roles y Permisos",
       "emailDesign": "Diseño de Correo",
       "blogDesign": "Diseño de Blog",
@@ -4311,10 +4363,11 @@
   },
   "advertise": {
     "title": "Publicidad",
+    "library": "Correos promocionales",
     "subtitle": "Crea y envía campañas de correo electrónico promocional a tus contactos.",
     "createNew": "Nuevo Correo Promocional",
     "createFirst": "Crear Primera Campaña",
-    "searchPlaceholder": "Buscar correos promocionales...",
+    "searchPlaceholder": "Buscar correos...",
     "noItemsYet": "No hay correos promocionales aún",
     "noItemsDesc": "Crea tu primera campaña de correo electrónico promocional para llegar a tu audiencia.",
     "noResultsFound": "No se encontraron resultados",
@@ -4329,7 +4382,11 @@
       "readyToSend": "Listos para Enviar",
       "scheduled": "Programados",
       "sent": "Enviados",
-      "empty": "Nada aquí aún"
+      "empty": "Nada aquí aún",
+      "emptyDrafts": "No hay borradores",
+      "emptyReady": "No hay correos listos para enviar",
+      "emptyScheduled": "No hay correos programados",
+      "emptySent": "Aún no se han enviado correos"
     },
     "archived": {
       "title": "Correos Promocionales Archivados",

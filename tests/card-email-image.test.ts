@@ -53,7 +53,9 @@ test("a saved upload is resized once, reused across sends, and cleaned up with i
   const meta = await sharp(uploaded).metadata();
   assert.deepEqual([meta.width, meta.height, meta.format], [720, 360, "jpeg"]);
   const html = renderBirthdayTemplate("default", { customThemeData: first });
-  assert.ok(html.includes('src="https://images.example.org/' + copy + '" width="360"'));
+  const cover = html.match(/<img\b[^>]*>/)?.[0] || "";
+  assert.ok(cover.includes('src="https://images.example.org/' + copy + '"'));
+  assert.match(cover, /\bwidth="360"/);
   assert.ok(html.includes("Birthday!"));
   assert.equal(theme.themes.default.imageUrl, src);
   await deleteImageFromR2(src);

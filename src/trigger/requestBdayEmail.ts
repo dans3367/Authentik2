@@ -1,13 +1,10 @@
 import { task, logger } from "@trigger.dev/sdk/v3";
-import { Resend } from "resend";
+import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { birthdayCardSender } from "../../shared/customerEmailSender";
 import { z } from "zod";
 import { createHmac } from "crypto";
 import { wrapInEmailDesign } from "./emailWrapper";
 import { DB_RETRY_CONFIG, dbConnectionCatchError } from "./retryStrategy";
-
-// Initialize Resend for email sending
-const resend = new Resend(process.env.RESEND_API_KEY || "re_placeholder");
 
 function escapeHtml(str: string): string {
   return str.replace(/[&<>"']/g, (char) => {
@@ -67,7 +64,7 @@ export const requestBdayEmailTask = task({
   maxDuration: 60,
   retry: DB_RETRY_CONFIG,
   catchError: dbConnectionCatchError,
-  run: async (payload: RequestBdayEmailPayload) => {
+  run: async (payload: RequestBdayEmailPayload, { ctx }) => {
     try {
       const data = requestBdayEmailPayloadSchema.parse(payload);
 
@@ -216,7 +213,7 @@ export const requestBdayEmailTask = task({
         tenantId: data.tenantId,
       });
 
-      const { data: emailData, error } = await resend.emails.send({
+      const { data: emailData, error } = await sendVerifiedEmail({
         from: data.fromEmail || birthdayCardSender(data.tenantName || "Zendwise").from,
         to: data.contactEmail,
         subject,
@@ -226,7 +223,7 @@ export const requestBdayEmailTask = task({
           { name: "contactId", value: data.contactId },
           { name: "tenantId", value: data.tenantId },
         ],
-      });
+      }, ctx.run.id);
 
       if (error) {
         logger.error("Failed to send birthday request email", { error });

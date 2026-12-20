@@ -193,7 +193,7 @@ export const subscriptionPlans = pgTable("subscription_plans", {
   maxShops: integer("max_shops"), // null = unlimited
   storageLimit: integer("storage_limit"), // in GB, null = unlimited
   supportLevel: text("support_level").default('email'), // email, priority, dedicated
-  trialDays: integer("trial_days").default(14),
+  trialDays: integer("trial_days").default(7),
   isPopular: boolean("is_popular").default(false),
   isActive: boolean("is_active").default(true),
   sortOrder: integer("sort_order").default(0),
@@ -1199,7 +1199,11 @@ export type InsertSubscription = typeof subscriptions.$inferInsert;
 
 // API Response types
 export interface UserSubscriptionResponse {
-  subscription: (Subscription & { plan: SubscriptionPlan }) | null;
+  subscription: (Subscription & {
+    plan: SubscriptionPlan;
+    trialEligible: boolean;
+    canManageRenewal: boolean;
+  }) | null;
 }
 
 // Subscription schemas

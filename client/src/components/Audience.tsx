@@ -79,6 +79,8 @@ interface ToolbarProps {
   filterLabel: string;
   filter: string;
   onFilter: (value: string) => void;
+  /** Extra controls after the filter, such as a toggle. */
+  extra?: ReactNode;
   children: ReactNode;
 }
 export function AudienceToolbar({
@@ -91,6 +93,7 @@ export function AudienceToolbar({
   filterLabel,
   filter,
   onFilter,
+  extra,
   children,
 }: ToolbarProps) {
   const { t, i18n } = useTranslation();
@@ -120,6 +123,7 @@ export function AudienceToolbar({
           </SelectTrigger>
           <SelectContent className="ct-pop">{children}</SelectContent>
         </Select>
+        {extra}
       </div>
     </div>
   );

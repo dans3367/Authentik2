@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { db } from '../db';
 import { appointments, emailContacts, masterEmailDesign } from '@shared/schema';
 import { eq, and } from 'drizzle-orm';
+import { publicTokenRateLimiter } from '../middleware/security';
 
 const router = Router();
 
@@ -96,7 +97,7 @@ function escapeHtml(text: string | null | undefined): string {
 
 // GET /api/appointments/:id/confirm - Confirm appointment attendance
 // Security: Requires valid confirmationToken query parameter
-router.get('/:id/confirm', async (req: Request, res: Response) => {
+router.get('/:id/confirm', publicTokenRateLimiter, async (req: Request, res: Response) => {
   try {
     const appointmentId = req.params.id;
     const token = req.query.token as string;
@@ -345,7 +346,7 @@ router.get('/:id/confirm', async (req: Request, res: Response) => {
 
 // GET /api/appointments/:id/decline - Show decline reason form
 // Security: Requires valid confirmationToken query parameter
-router.get('/:id/decline', async (req: Request, res: Response) => {
+router.get('/:id/decline', publicTokenRateLimiter, async (req: Request, res: Response) => {
   try {
     const appointmentId = req.params.id;
     const token = req.query.token as string;
@@ -672,7 +673,7 @@ router.get('/:id/decline', async (req: Request, res: Response) => {
 
 // POST /api/appointments/:id/decline - Submit decline with reason
 // Security: Requires valid confirmationToken in request body
-router.post('/:id/decline', async (req: Request, res: Response) => {
+router.post('/:id/decline', publicTokenRateLimiter, async (req: Request, res: Response) => {
   try {
     const appointmentId = req.params.id;
     const { token, reason } = req.body;

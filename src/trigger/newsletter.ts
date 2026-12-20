@@ -1,11 +1,9 @@
 import { task, wait, logger, metadata, retry } from "@trigger.dev/sdk/v3";
-import { Resend } from "resend";
-import { createHmac, randomUUID } from "crypto";
+import { sendVerifiedBatch, sendVerifiedEmail } from "../../shared/resendDelivery";
+import { createHmac } from "crypto";
 import { z } from "zod";
 import { ConvexHttpClient } from "convex/browser";
 import { DB_RETRY_CONFIG, dbConnectionCatchError } from "./retryStrategy";
-import { sendAhaEmail } from "./ahasend";
-import { sendSESEmail } from "./ses";
 import { buildReactionButtonsHtml } from "./newsletterReactionHtml";
 
 // Convex client for newsletter tracking (lazy init)
@@ -18,9 +16,6 @@ function getConvex(): ConvexHttpClient | null {
   return convexClient;
 }
 
-// Initialize Resend for email sending
-const resend = new Resend(process.env.RESEND_API_KEY || "re_placeholder");
-
 // Threshold: 5+ emails in a batch triggers bulk send via batch API
 const BULK_THRESHOLD = 5;
 
@@ -30,7 +25,7 @@ interface BulkSendResult {
   success: boolean;
   providerMessageId?: string;
   error?: string;
-  provider: 'resend' | 'ses' | 'ahasend';
+  provider: 'resend';
 }
 
 /**
@@ -76,10 +71,10 @@ function injectUnsubscribeLink(content: string, unsubscribeUrl: string): string 
 
 /**
  * Send a batch of emails using Resend batch API (up to 100 per call).
- * Falls back to SES, then AhaSend if Resend fails.
  * Returns per-recipient results with provider message IDs for tracking.
  */
 async function sendBulkEmails(opts: {
+  batchId: string;
   recipients: NewsletterRecipient[];
   subject: string;
   content: string;
@@ -92,11 +87,10 @@ async function sendBulkEmails(opts: {
   baseUrl?: string;
 }): Promise<BulkSendResult[]> {
   const { recipients, subject, content, from: fromEmail, replyTo, newsletterId, groupUUID, tenantId, reactionsEnabled, baseUrl } = opts;
-  const results: BulkSendResult[] = [];
 
   // Build Resend batch payload (max 100 per call)
-  const resendBatchPayload = recipients.map((r) => {
-    const emailTrackingId = randomUUID();
+  const resendBatchPayload = recipients.map((r, index) => {
+    const emailTrackingId = `${opts.batchId}-${index}`;
     // Substitute per-recipient template variables
     let recipientHtml = substituteVariables(content, r);
     // Inject per-recipient reaction bar if enabled
@@ -137,151 +131,24 @@ async function sendBulkEmails(opts: {
   });
 
   try {
-    logger.info(`Sending ${recipients.length} emails via Resend batch API`, {
-      newsletterId,
-      recipientCount: recipients.length,
-    });
-
-    const { data: batchData, error: batchError } = await resend.batch.send(resendBatchPayload);
-
-    if (batchError) {
-      throw new Error(batchError.message || String(batchError));
-    }
-
-    // batchData.data is an array of { id } in the same order as the input
-    const messageIds = batchData?.data || [];
-
-    for (let i = 0; i < recipients.length; i++) {
-      const msgId = messageIds[i]?.id;
-      results.push({
-        recipientEmail: recipients[i].email,
-        recipientId: recipients[i].id,
-        success: true,
-        providerMessageId: msgId,
-        provider: 'resend',
-      });
-    }
-
-    logger.info(`Resend batch send completed`, {
-      newsletterId,
-      sent: results.length,
-      messageIds: messageIds.map((m: any) => m.id),
-    });
-
-    return results;
-  } catch (resendErr) {
-    const resendErrMsg = resendErr instanceof Error ? resendErr.message : String(resendErr);
-    logger.warn(`Resend batch failed, falling back to SES for ${recipients.length} emails`, {
-      error: resendErrMsg,
-      newsletterId,
-    });
-
-    // 2nd fallback: Amazon SES (sends one email per recipient)
-    try {
-      // SES sends per-recipient internally, so we can inject unique reaction bars
-      for (const r of recipients) {
-        let recipientHtml = substituteVariables(content, r);
-        if (reactionsEnabled && baseUrl) {
-          recipientHtml = injectReactionBar(recipientHtml, baseUrl, newsletterId, r.id);
-        }
-        if (r.unsubscribeToken && baseUrl) {
-          const unsubscribeUrl = `${baseUrl}/api/email/unsubscribe?token=${encodeURIComponent(r.unsubscribeToken)}&type=newsletters`;
-          recipientHtml = injectUnsubscribeLink(recipientHtml, unsubscribeUrl);
-        }
-
-        const sesResult = await sendSESEmail({
-          from: { email: fromEmail },
-          recipients: [{ email: r.email }],
-          subject,
-          html_content: recipientHtml,
-          text_content: content.replace(/<[^>]*>/g, ""),
-          reply_to: replyTo,
-          tags: { type: "newsletter", newsletterId, groupUUID, tenantId },
-        });
-
-        const sesMsg = sesResult?.data?.[0];
-        results.push({
-          recipientEmail: r.email,
-          recipientId: r.id,
-          success: true,
-          providerMessageId: sesMsg?.id || 'ses-bulk-success',
-          provider: 'ses',
-        });
-      }
-
-      logger.info(`SES bulk fallback completed`, {
-        newsletterId,
-        sent: results.length,
-      });
-
-      return results;
-    } catch (sesErr) {
-      const sesErrMsg = sesErr instanceof Error ? sesErr.message : String(sesErr);
-      logger.warn(`SES batch also failed, falling back to AhaSend for ${recipients.length} emails`, {
-        resendError: resendErrMsg,
-        sesError: sesErrMsg,
-        newsletterId,
-      });
-
-      // 3rd fallback: AhaSend (send per-recipient for unique reaction bars)
-      try {
-        for (const r of recipients) {
-          let recipientHtml = substituteVariables(content, r);
-          if (reactionsEnabled && baseUrl) {
-            recipientHtml = injectReactionBar(recipientHtml, baseUrl, newsletterId, r.id);
-          }
-          if (r.unsubscribeToken && baseUrl) {
-            const unsubscribeUrl = `${baseUrl}/api/email/unsubscribe?token=${encodeURIComponent(r.unsubscribeToken)}&type=newsletters`;
-            recipientHtml = injectUnsubscribeLink(recipientHtml, unsubscribeUrl);
-          }
-
-          const ahaResult = await sendAhaEmail({
-            from: { email: fromEmail },
-            recipients: [{ email: r.email }],
-            subject,
-            html_content: recipientHtml,
-            text_content: content.replace(/<[^>]*>/g, ""),
-            reply_to: replyTo,
-          });
-
-          const ahaMsg = ahaResult?.data?.[0];
-          results.push({
-            recipientEmail: r.email,
-            recipientId: r.id,
-            success: true,
-            providerMessageId: ahaMsg?.id || 'ahasend-bulk-success',
-            provider: 'ahasend',
-          });
-        }
-
-        logger.info(`AhaSend bulk fallback completed`, {
-          newsletterId,
-          sent: results.length,
-        });
-
-        return results;
-      } catch (ahaErr) {
-        const ahaErrMsg = ahaErr instanceof Error ? ahaErr.message : String(ahaErr);
-        logger.error(`All providers failed (Resend, SES, AhaSend)`, {
-          resendError: resendErrMsg,
-          sesError: sesErrMsg,
-          ahasendError: ahaErrMsg,
-          newsletterId,
-        });
-
-        for (const r of recipients) {
-          results.push({
-            recipientEmail: r.email,
-            recipientId: r.id,
-            success: false,
-            error: `Resend: ${resendErrMsg}; SES: ${sesErrMsg}; AhaSend: ${ahaErrMsg}`,
-            provider: 'resend',
-          });
-        }
-
-        return results;
-      }
-    }
+    const ids = await sendVerifiedBatch(resendBatchPayload, opts.batchId);
+    return recipients.map((recipient, index) => ({
+      recipientEmail: recipient.email,
+      recipientId: recipient.id,
+      success: true,
+      providerMessageId: ids[index].id,
+      provider: 'resend',
+    }));
+  } catch (err) {
+    const error = err instanceof Error ? err.message : String(err);
+    logger.error("Resend batch failed", { newsletterId, error });
+    return recipients.map(recipient => ({
+      recipientEmail: recipient.email,
+      recipientId: recipient.id,
+      success: false,
+      error,
+      provider: 'resend',
+    }));
   }
 }
 
@@ -473,7 +340,7 @@ export const sendNewsletterEmailTask = task({
     content: string;
     from?: string;
     replyTo?: string;
-  }) => {
+  }, { ctx }) => {
     const { recipient, subject, content, newsletterId, groupUUID, tenantId, userId } = payload;
 
     logger.info("Sending newsletter email", {
@@ -482,13 +349,10 @@ export const sendNewsletterEmailTask = task({
     });
 
     try {
-      const emailTrackingId = randomUUID();
+      const emailTrackingId = ctx.run.id;
       const fromEmail = payload.from || process.env.EMAIL_FROM || "admin@zendwise.com";
 
-      let emailData: any = null;
-      let sendError: any = null;
-
-      const { data: resendData, error: resendError } = await resend.emails.send({
+      const { data: emailData, error: sendError } = await sendVerifiedEmail({
         from: fromEmail,
         to: recipient.email,
         subject,
@@ -503,50 +367,10 @@ export const sendNewsletterEmailTask = task({
           { name: "recipientId", value: recipient.id },
           { name: "trackingId", value: emailTrackingId },
         ],
-      });
-
-      emailData = resendData;
-      sendError = resendError;
+      }, emailTrackingId);
 
       if (sendError) {
-        logger.warn("Resend failed, falling back to SES", { error: sendError.message, to: recipient.email });
-        try {
-          const sesResult = await sendSESEmail({
-            from: { email: fromEmail },
-            recipients: [{ email: recipient.email }],
-            subject,
-            html_content: content,
-            text_content: content.replace(/<[^>]*>/g, ""),
-            reply_to: payload.replyTo,
-            tags: { type: "newsletter", newsletterId, groupUUID, tenantId, recipientId: recipient.id },
-          });
-          const sesMessages: any[] = sesResult?.data || [];
-          const sesMsg = sesMessages.find((m: any) => m?.recipient?.email?.toLowerCase() === recipient.email.toLowerCase());
-          emailData = { id: sesMsg?.id || 'ses-fallback-success' };
-          sendError = null;
-        } catch (sesError) {
-          logger.warn("SES also failed, falling back to AhaSend", { error: sesError instanceof Error ? sesError.message : String(sesError), to: recipient.email });
-          try {
-            const ahaResult = await sendAhaEmail({
-              from: { email: fromEmail },
-              recipients: [{ email: recipient.email }],
-              subject,
-              html_content: content,
-              text_content: content.replace(/<[^>]*>/g, ""),
-              reply_to: payload.replyTo,
-            });
-            const ahaMessages: any[] = ahaResult?.data || [];
-            const ahaMsg = ahaMessages.find((m: any) => m?.recipient?.email?.toLowerCase() === recipient.email.toLowerCase());
-            emailData = { id: ahaMsg?.id || ahaResult.id || ahaResult.message_id || 'ahasend-fallback-success' };
-            sendError = null;
-          } catch (ahaError) {
-            sendError = ahaError;
-          }
-        }
-      }
-
-      if (sendError) {
-        logger.error("Failed to send newsletter email via all providers (Resend, SES, AhaSend)", { error: sendError });
+        logger.error("Failed to send newsletter email via Resend", { error: sendError });
         return {
           success: false,
           recipientId: recipient.id,
@@ -602,7 +426,7 @@ export const processNewsletterBatchTask = task({
     replyTo?: string;
     reactionsEnabled?: boolean;
     baseUrl?: string;
-  }) => {
+  }, { ctx }) => {
     const { recipients, batchNumber, totalBatches, newsletterId } = payload;
 
     logger.info(`Processing newsletter batch ${batchNumber}/${totalBatches}`, {
@@ -618,14 +442,15 @@ export const processNewsletterBatchTask = task({
     const fromEmail = payload.from || process.env.EMAIL_FROM || "admin@zendwise.com";
 
     if (recipients.length >= BULK_THRESHOLD) {
-      // ── BULK SEND: use Resend batch API (or AhaSend fallback) ──
+      // ── BULK SEND: use Resend batch API ──
       const bulkChunks: NewsletterRecipient[][] = [];
       for (let c = 0; c < recipients.length; c += 100) {
         bulkChunks.push(recipients.slice(c, c + 100));
       }
 
-      for (const chunk of bulkChunks) {
+      for (const [chunkIndex, chunk] of bulkChunks.entries()) {
         const bulkResults = await sendBulkEmails({
+          batchId: `${ctx.run.id}-${chunkIndex}`,
           recipients: chunk,
           subject: payload.subject,
           content: payload.content,
@@ -653,17 +478,14 @@ export const processNewsletterBatchTask = task({
         const recipient = recipients[i];
 
         try {
-          const emailTrackingId = randomUUID();
-          let emailData: any = null;
-          let sendError: any = null;
-
+          const emailTrackingId = `${ctx.run.id}-${i}`;
           // Substitute variables and inject per-recipient reaction bar if enabled
           let recipientHtml = substituteVariables(payload.content, recipient);
           if (payload.reactionsEnabled && payload.baseUrl) {
             recipientHtml = injectReactionBar(recipientHtml, payload.baseUrl, payload.newsletterId, recipient.id);
           }
 
-          const { data: resendData, error: resendError } = await resend.emails.send({
+          const { data: emailData, error: sendError } = await sendVerifiedEmail({
             from: fromEmail,
             to: recipient.email,
             subject: payload.subject,
@@ -678,47 +500,7 @@ export const processNewsletterBatchTask = task({
               { name: "recipientId", value: recipient.id },
               { name: "trackingId", value: emailTrackingId },
             ],
-          });
-
-          emailData = resendData;
-          sendError = resendError;
-
-          if (sendError) {
-            logger.warn("Resend failed, falling back to SES", { error: sendError.message, to: recipient.email });
-            try {
-              const sesResult = await sendSESEmail({
-                from: { email: fromEmail },
-                recipients: [{ email: recipient.email }],
-                subject: payload.subject,
-                html_content: recipientHtml,
-                text_content: payload.content.replace(/<[^>]*>/g, ""),
-                reply_to: payload.replyTo,
-                tags: { type: "newsletter", newsletterId: payload.newsletterId, groupUUID: payload.groupUUID, tenantId: payload.tenantId, recipientId: recipient.id },
-              });
-              const sesMessages: any[] = sesResult?.data || [];
-              const sesMsg = sesMessages.find((m: any) => m?.recipient?.email?.toLowerCase() === recipient.email.toLowerCase());
-              emailData = { id: sesMsg?.id || 'ses-fallback-success' };
-              sendError = null;
-            } catch (sesError) {
-              logger.warn("SES also failed, falling back to AhaSend", { error: sesError instanceof Error ? sesError.message : String(sesError), to: recipient.email });
-              try {
-                const ahaResult = await sendAhaEmail({
-                  from: { email: fromEmail },
-                  recipients: [{ email: recipient.email }],
-                  subject: payload.subject,
-                  html_content: recipientHtml,
-                  text_content: payload.content.replace(/<[^>]*>/g, ""),
-                  reply_to: payload.replyTo,
-                });
-                const ahaMessages: any[] = ahaResult?.data || [];
-                const ahaMsg = ahaMessages.find((m: any) => m?.recipient?.email?.toLowerCase() === recipient.email.toLowerCase());
-                emailData = { id: ahaMsg?.id || ahaResult.id || ahaResult.message_id || 'ahasend-fallback-success' };
-                sendError = null;
-              } catch (ahaError) {
-                sendError = ahaError;
-              }
-            }
-          }
+          }, emailTrackingId);
 
           if (sendError) {
             results.push({ success: false, email: recipient.email, error: sendError.message || String(sendError) });
@@ -765,7 +547,7 @@ export const sendNewsletterTask = task({
   maxDuration: 3600, // 1 hour max for large newsletters
   retry: DB_RETRY_CONFIG,
   catchError: dbConnectionCatchError,
-  run: async (payload: NewsletterJobPayload) => {
+  run: async (payload: NewsletterJobPayload, { ctx }) => {
     const data = newsletterJobSchema.parse(payload);
 
     logger.info("Starting newsletter send", {
@@ -858,6 +640,7 @@ export const sendNewsletterTask = task({
     let totalFailed = 0;
     const errors: { email: string; error: string }[] = [];
 
+    let bulkIndex = 0;
     // Process batches sequentially
     for (let i = 0; i < batches.length; i++) {
       const batch = batches[i];
@@ -872,7 +655,7 @@ export const sendNewsletterTask = task({
       metadata.set("currentBatch", batchNumber);
 
       if (batch.length >= BULK_THRESHOLD) {
-        // ── BULK SEND: use Resend batch API (or AhaSend fallback) ──
+        // ── BULK SEND: use Resend batch API ──
         // Group recipients by language so each group gets the correct translated content
         const langGroups = new Map<string, NewsletterRecipient[]>();
         for (const r of batch) {
@@ -898,8 +681,9 @@ export const sendNewsletterTask = task({
             bulkChunks.push(langRecipients.slice(c, c + 100));
           }
 
-          for (const chunk of bulkChunks) {
+          for (const [chunkIndex, chunk] of bulkChunks.entries()) {
             const bulkResults = await sendBulkEmails({
+              batchId: `${ctx.run.id}-bulk-${bulkIndex++}`,
               recipients: chunk,
               subject: resolved.subject,
               content: resolved.content,
@@ -966,10 +750,7 @@ export const sendNewsletterTask = task({
           const recipient = batch[j];
 
           try {
-            const emailTrackingId = randomUUID();
-            let emailData: any = null;
-            let sendError: any = null;
-
+            const emailTrackingId = `${ctx.run.id}-${i}-${j}`;
             // Resolve translated content for this recipient's preferred language
             const resolved = resolveRecipientContent(
               recipient,
@@ -991,7 +772,7 @@ export const sendNewsletterTask = task({
               recipientHtml = injectUnsubscribeLink(recipientHtml, unsubscribeUrl);
             }
 
-            const { data: resendData, error: resendError } = await resend.emails.send({
+            const { data: emailData, error: sendError } = await sendVerifiedEmail({
               from: fromEmail,
               to: recipient.email,
               subject: resolved.subject,
@@ -1010,47 +791,7 @@ export const sendNewsletterTask = task({
                 { name: "recipientId", value: recipient.id },
                 { name: "trackingId", value: emailTrackingId },
               ],
-            });
-
-            emailData = resendData;
-            sendError = resendError;
-
-            if (sendError) {
-              logger.warn("Resend failed, falling back to SES", { error: sendError.message, to: recipient.email });
-              try {
-                const sesResult = await sendSESEmail({
-                  from: { email: fromEmail },
-                  recipients: [{ email: recipient.email }],
-                  subject: resolved.subject,
-                  html_content: recipientHtml,
-                  text_content: resolved.content.replace(/<[^>]*>/g, ""),
-                  reply_to: data.replyTo,
-                  tags: { type: "newsletter", newsletterId: data.newsletterId, groupUUID: data.groupUUID, tenantId: data.tenantId, recipientId: recipient.id },
-                });
-                const sesMessages: any[] = sesResult?.data || [];
-                const sesMsg = sesMessages.find((m: any) => m?.recipient?.email?.toLowerCase() === recipient.email.toLowerCase());
-                emailData = { id: sesMsg?.id || 'ses-fallback-success' };
-                sendError = null;
-              } catch (sesError) {
-                logger.warn("SES also failed, falling back to AhaSend", { error: sesError instanceof Error ? sesError.message : String(sesError), to: recipient.email });
-                try {
-                  const ahaResult = await sendAhaEmail({
-                    from: { email: fromEmail },
-                    recipients: [{ email: recipient.email }],
-                    subject: resolved.subject,
-                    html_content: recipientHtml,
-                    text_content: resolved.content.replace(/<[^>]*>/g, ""),
-                    reply_to: data.replyTo,
-                  });
-                  const ahaMessages: any[] = ahaResult?.data || [];
-                  const ahaMsg = ahaMessages.find((m: any) => m?.recipient?.email?.toLowerCase() === recipient.email.toLowerCase());
-                  emailData = { id: ahaMsg?.id || ahaResult.id || ahaResult.message_id || 'ahasend-fallback-success' };
-                  sendError = null;
-                } catch (ahaError) {
-                  sendError = ahaError;
-                }
-              }
-            }
+            }, emailTrackingId);
 
             if (sendError) {
               totalFailed++;

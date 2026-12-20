@@ -109,6 +109,7 @@ export class EnhancedEmailService {
     options: {
       text?: string;
       from?: string;
+      replyTo?: string;
       preferredProvider?: string;
       headers?: Record<string, string>;
       metadata?: Record<string, any>;
@@ -124,6 +125,7 @@ export class EnhancedEmailService {
       html,
       text: options.text,
       headers: options.headers,
+      replyTo: options.replyTo,
       tags: options.tags,
       metadata: {
         type: 'custom',

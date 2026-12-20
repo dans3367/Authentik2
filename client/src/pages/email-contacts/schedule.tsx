@@ -3,18 +3,19 @@ import { useParams, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import RichTextEditor from "@/components/RichTextEditor";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { ArrowLeft, Calendar, Clock, Mail, AlertTriangle, Eye, Paperclip, X, FileText, Image, FileSpreadsheet, File } from "lucide-react";
+import { ArrowLeft, Calendar, Clock, AlertTriangle, Eye, Paperclip, X, FileText, Image, FileSpreadsheet, File, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { TemplateSelector } from "@/components/TemplateSelector";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TIMEZONE_OPTIONS } from "@/utils/appointment-utils";
 import { useToast } from "@/hooks/use-toast";
 import { wrapInEmailPreview } from "@/utils/email-preview-wrapper";
+import { TaskyPage } from "@/components/TaskyPage";
+import { ContactIllustration } from "@/components/tasky-illustrations";
+import "./contact.css";
 
 // 40MB total limit (including base64 overhead ~33%)
 const MAX_TOTAL_RAW_SIZE = 30 * 1024 * 1024; // 30MB raw = ~40MB after base64
@@ -278,76 +279,82 @@ export default function ScheduleContactEmailPage() {
     }
   };
 
+  const backToContact = () => navigate(`/contacts/view/${id}`);
+
   if (contactLoading) {
     return (
-      <div className="p-6">
-        <div className="flex items-center justify-center min-h-[300px]">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      <TaskyPage title="Schedule Email" illustration={<ContactIllustration />} className="contact-page">
+        <div className="ct-empty" role="status">
+          <Loader2 className="animate-spin" />
+          Loading contact...
         </div>
-      </div>
+      </TaskyPage>
     );
   }
 
   if (contactError || !contact) {
     return (
-      <div className="p-6">
-        <div className="max-w-2xl mx-auto">
-          <Button variant="ghost" onClick={() => navigate(`/contacts/view/${id}`)} className="mb-4">
-            <ArrowLeft className="w-4 h-4 mr-2" /> Back to Contact
-          </Button>
-          <Alert>
-            <AlertTitle>Error</AlertTitle>
-            <AlertDescription>Failed to load contact.</AlertDescription>
-          </Alert>
+      <TaskyPage title="Schedule Email" illustration={<ContactIllustration />} className="contact-page">
+        <div className="ct-empty" role="alert">
+          <AlertTriangle size={34} />
+          <h2>Error</h2>
+          <p>Failed to load contact.</p>
+          <button className="nl-btn" onClick={backToContact}>
+            <ArrowLeft size={16} />
+            Back to Contact
+          </button>
         </div>
-      </div>
+      </TaskyPage>
     );
   }
 
+  const contactName = [contact.firstName, contact.lastName].filter(Boolean).join(" ");
+
   return (
-    <div className="p-6">
-      <div className="max-w-3xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="flex items-start justify-between gap-4">
+    <TaskyPage
+      title="Schedule Email"
+      titleTestId="text-schedule-email-title"
+      illustration={<ContactIllustration />}
+      intro={`Schedule a personalized email to ${contact.email} for the exact date and time you choose.`}
+      className="tasky-form contact-page cs-page"
+      actions={
+        <>
+          <button type="button" className="nl-btn" onClick={backToContact}>
+            <ArrowLeft size={16} />
+            Back to Contact
+          </button>
+          <button type="button" className="nl-btn" onClick={() => navigate(`/contacts/view/${id}/scheduled`)}>
+            <Calendar size={16} />
+            View Scheduled
+          </button>
+        </>
+      }
+    >
+      {(isEmailSuppressed || isUnsubscribed) && (
+        <div className="cv-alert" data-tone={isEmailSuppressed ? "danger" : "warning"} role={isEmailSuppressed ? "alert" : "status"}>
+          <AlertTriangle size={20} />
           <div>
-            <Button variant="ghost" onClick={() => navigate(`/contacts/view/${id}`)} className="mb-2">
-              <ArrowLeft className="w-4 h-4 mr-2" /> Back to Contact
-            </Button>
-            <h1 className="text-2xl font-bold">Schedule Email</h1>
-            <p className="text-gray-600 dark:text-gray-400">Schedule a personalized email to {contact.email} for the exact date and time you choose.</p>
+            <h3>{suppressedTitle}</h3>
+            <p>{scheduleWarningMessage}</p>
           </div>
         </div>
+      )}
 
-        {isEmailSuppressed && (
-          <Alert className="border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/30 dark:text-red-200">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertTitle className="text-sm font-semibold">{suppressedTitle}</AlertTitle>
-            <AlertDescription className="text-sm">{scheduleWarningMessage}</AlertDescription>
-          </Alert>
-        )}
-
-        {!isEmailSuppressed && isUnsubscribed && (
-          <Alert className="border-yellow-200 bg-yellow-50 text-yellow-800 dark:border-yellow-800 dark:bg-yellow-950/30 dark:text-yellow-200">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertTitle className="text-sm font-medium">{suppressedTitle}</AlertTitle>
-            <AlertDescription className="text-sm">{scheduleWarningMessage}</AlertDescription>
-          </Alert>
-        )}
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+      <div className="ce-layout">
+        <Card className="min-w-0">
+          <CardHeader className="cs-message-head">
             <CardTitle>Message</CardTitle>
-            <div className="flex gap-2">
+            <div className="cs-tools">
               {isUsingTemplate && (
-                <Button variant="outline" type="button" onClick={handleUseCustomMessage}>
+                <button type="button" className="nl-btn" onClick={handleUseCustomMessage}>
                   Use Custom Message
-                </Button>
+                </button>
               )}
               {(subject || content) && (
-                <Button variant="outline" type="button" onClick={() => setShowPreview(true)}>
-                  <Eye className="w-4 h-4 mr-2" />
+                <button type="button" className="nl-btn" onClick={() => setShowPreview(true)}>
+                  <Eye size={16} />
                   Preview
-                </Button>
+                </button>
               )}
               <TemplateSelector onSelect={handleTemplateSelect} />
             </div>
@@ -370,10 +377,7 @@ export default function ScheduleContactEmailPage() {
             <div>
               <Label>Content</Label>
               {isUsingTemplate ? (
-                <div
-                  className="mt-2 min-h-[220px] p-3 rounded-md border border-input bg-gray-50 dark:bg-gray-900 text-sm overflow-auto"
-                  dangerouslySetInnerHTML={{ __html: content }}
-                />
+                <div className="cs-template" dangerouslySetInnerHTML={{ __html: content }} />
               ) : (
                 <div className="mt-2">
                   <RichTextEditor
@@ -393,11 +397,8 @@ export default function ScheduleContactEmailPage() {
             <div>
               <Label>Attachments</Label>
               <div
-                className={`mt-2 border-2 border-dashed rounded-lg p-4 text-center cursor-pointer transition-colors ${
-                  isDragOver
-                    ? "border-blue-500 bg-blue-50 dark:bg-blue-950/20"
-                    : "border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500"
-                }`}
+                className="cs-drop"
+                data-active={isDragOver}
                 tabIndex={0}
                 role="button"
                 aria-label="Upload attachments. Drop files here or press Enter to browse"
@@ -412,13 +413,13 @@ export default function ScheduleContactEmailPage() {
                   }
                 }}
               >
-                <Paperclip className="w-5 h-5 mx-auto mb-1 text-gray-400" />
-                <p className="text-sm text-gray-500 dark:text-gray-400">
-                  Drop files here or <span className="text-blue-600 dark:text-blue-400 font-medium">browse</span>
+                <span className="ct-icon">
+                  <Paperclip size={18} />
+                </span>
+                <p>
+                  Drop files here or <b>browse</b>
                 </p>
-                <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
-                  Max {MAX_FILES} files, 40MB total (PDF, images, docs, spreadsheets, etc.)
-                </p>
+                <small>Max {MAX_FILES} files, 40MB total (PDF, images, docs, spreadsheets, etc.)</small>
               </div>
               <input
                 ref={fileInputRef}
@@ -433,29 +434,28 @@ export default function ScheduleContactEmailPage() {
               />
 
               {attachments.length > 0 && (
-                <div className="space-y-1.5 mt-2">
-                  {attachments.map((file, idx) => {
-                    const Icon = getFileIcon(file.type);
-                    return (
-                      <div
-                        key={`${file.name}-${idx}`}
-                        className="flex items-center gap-2 px-3 py-1.5 bg-gray-50 dark:bg-gray-800 rounded-md text-sm"
-                      >
-                        <Icon className="w-4 h-4 text-gray-500 flex-shrink-0" />
-                        <span className="truncate flex-1 text-gray-700 dark:text-gray-300">{file.name}</span>
-                        <span className="text-xs text-gray-400 flex-shrink-0">{formatFileSize(file.size)}</span>
-                        <button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); removeAttachment(idx); }}
-                          className="text-gray-400 hover:text-red-500 transition-colors flex-shrink-0"
-                          disabled={scheduleMutation.isPending}
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    );
-                  })}
-                  <p className="text-xs text-gray-400 dark:text-gray-500">
+                <div className="cs-files">
+                  <ul>
+                    {attachments.map((file, idx) => {
+                      const Icon = getFileIcon(file.type);
+                      return (
+                        <li key={`${file.name}-${idx}`}>
+                          <Icon size={16} />
+                          <span>{file.name}</span>
+                          <small>{formatFileSize(file.size)}</small>
+                          <button
+                            type="button"
+                            aria-label={`Remove ${file.name}`}
+                            onClick={(e) => { e.stopPropagation(); removeAttachment(idx); }}
+                            disabled={scheduleMutation.isPending}
+                          >
+                            <X size={14} />
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <p>
                     {attachments.length} file{attachments.length !== 1 ? "s" : ""} &middot; {formatFileSize(totalAttachmentSize)} raw &middot; ~{formatFileSize(estimatedBase64Size)} encoded
                   </p>
                 </div>
@@ -464,12 +464,12 @@ export default function ScheduleContactEmailPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Schedule</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <aside className="cv-side">
+          <Card>
+            <CardHeader>
+              <CardTitle>Schedule</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
               <div>
                 <Label>Date</Label>
                 <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="mt-2" />
@@ -478,86 +478,91 @@ export default function ScheduleContactEmailPage() {
                 <Label>Time</Label>
                 <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="mt-2" />
               </div>
-            </div>
-            <div>
-              <Label>Timezone</Label>
-              <Select value={timezone} onValueChange={setTimezone}>
-                <SelectTrigger className="mt-2">
-                  <SelectValue placeholder="Select timezone" />
-                </SelectTrigger>
-                <SelectContent className="max-h-[300px]">
-                  {TIMEZONE_OPTIONS.map(tz => (
-                    <SelectItem key={tz.value} value={tz.value}>{tz.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                The email will be sent at the scheduled time in this timezone
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+              <div>
+                <Label>Timezone</Label>
+                <Select value={timezone} onValueChange={setTimezone}>
+                  <SelectTrigger className="mt-2">
+                    <SelectValue placeholder="Select timezone" />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-[300px]">
+                    {TIMEZONE_OPTIONS.map(tz => (
+                      <SelectItem key={tz.value} value={tz.value}>{tz.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="cs-hint">The email will be sent at the scheduled time in this timezone</p>
+              </div>
+            </CardContent>
+          </Card>
 
-        <div className="flex items-center justify-end gap-3">
-          <Button variant="outline" onClick={() => navigate(`/contacts/view/${id}`)}>
-            Cancel
-          </Button>
-          <Button onClick={() => scheduleMutation.mutate()} disabled={!canSubmit || scheduleMutation.isPending} className="bg-indigo-600 hover:bg-indigo-700">
-            <Clock className="w-4 h-4 mr-2" /> {scheduleMutation.isPending ? "Scheduling..." : "Schedule Email"}
-          </Button>
-        </div>
+          <section className="cv-panel" data-tone="lilac" aria-label="Recipient">
+            <dl className="cv-rows">
+              <div>
+                <dt>Recipient</dt>
+                <dd>{contactName || contact.email}</dd>
+              </div>
+              {contactName && (
+                <div>
+                  <dt>Email</dt>
+                  <dd>{contact.email}</dd>
+                </div>
+              )}
+              <div>
+                <dt>Sends</dt>
+                <dd>{date ? `${date} · ${time || "00:00"}` : "Pick a date"}</dd>
+              </div>
+            </dl>
+          </section>
+        </aside>
+      </div>
+
+      <div className="tasky-actionbar">
+        <button type="button" className="nl-btn" onClick={backToContact}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="nl-btn nl-primary"
+          onClick={() => scheduleMutation.mutate()}
+          disabled={!canSubmit || scheduleMutation.isPending}
+        >
+          {scheduleMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <Clock size={16} />}
+          {scheduleMutation.isPending ? "Scheduling..." : "Schedule Email"}
+        </button>
       </div>
 
       {/* Email Preview Dialog */}
       <Dialog open={showPreview} onOpenChange={setShowPreview}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
+        <DialogContent className="tasky-dialog cs-preview">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Eye className="w-5 h-5" />
-              Email Preview
-            </DialogTitle>
+            <DialogTitle>Email Preview</DialogTitle>
             <DialogDescription>
               Preview of the email that will be sent to {contact?.email}
             </DialogDescription>
           </DialogHeader>
-
-          <div className="flex-1 overflow-y-auto">
-            <div className="mx-auto p-4 sm:p-6 bg-slate-200/50 dark:bg-slate-900/50 rounded-xl">
-              <div className="bg-white text-slate-900 shadow-2xl mx-auto rounded overflow-hidden max-w-[600px] w-full">
-
-                {/* Simulated email header */}
-                <div className="border-b bg-gray-50 dark:bg-neutral-800 p-4 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-                  <div className="flex gap-2 mb-1">
-                    <span className="font-semibold text-right w-14">To:</span>
-                    <span className="text-gray-900 dark:text-white">{contact?.email}</span>
-                  </div>
-                  <div className="flex gap-2">
-                    <span className="font-semibold text-right w-14">Subject:</span>
-                    <span className="text-gray-900 dark:text-white font-bold">{subject || "(no subject)"}</span>
-                  </div>
-                  {date && (
-                    <div className="flex gap-2 mt-1">
-                      <span className="font-semibold text-right w-14">Scheduled:</span>
-                      <span className="text-gray-900 dark:text-white">
-                        {`${date} ${time || "00:00"} (${timezone || Intl.DateTimeFormat().resolvedOptions().timeZone})`}
-                      </span>
-                    </div>
-                  )}
+          <div className="pr-stage">
+            <div className="pr-mail">
+              <dl>
+                <div>
+                  <dt>To</dt>
+                  <dd>{contact?.email}</dd>
                 </div>
-
-                <iframe
-                  srcDoc={previewHtml}
-                  title="Email body preview"
-                  sandbox="allow-same-origin"
-                  className="w-full border-0"
-                  style={{ minHeight: "640px", background: "#fff" }}
-                />
-
-              </div>
+                <div>
+                  <dt>Subject</dt>
+                  <dd>{subject || "(no subject)"}</dd>
+                </div>
+                {date && (
+                  <div>
+                    <dt>Scheduled</dt>
+                    <dd>{`${date} ${time || "00:00"} (${timezone || Intl.DateTimeFormat().resolvedOptions().timeZone})`}</dd>
+                  </div>
+                )}
+              </dl>
+              <iframe srcDoc={previewHtml} title="Email body preview" sandbox="allow-same-origin" />
             </div>
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+    </TaskyPage>
   );
 }

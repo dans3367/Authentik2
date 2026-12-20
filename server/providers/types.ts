@@ -8,6 +8,7 @@ export interface EmailMessage {
   text?: string;
   attachments?: EmailAttachment[];
   headers?: Record<string, string>;
+  replyTo?: string;
   metadata?: Record<string, any>;
   tags?: Array<{ name: string; value: string }>;
 }

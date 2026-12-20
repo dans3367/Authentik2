@@ -1,111 +1,43 @@
 import '../server/config';
 import Stripe from 'stripe';
+import { readFileSync, writeFileSync } from 'node:fs';
 
-const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY;
-if (!STRIPE_SECRET_KEY || !STRIPE_SECRET_KEY.includes('_test_')) {
-  console.error('❌ STRIPE_SECRET_KEY must be set and must be a test key (must include "_test_"). Aborting.');
-  process.exit(1);
+// Provision only the dedicated Zendwise sandbox. Never seed the login's
+// default sandbox or a live account, even if a different key is in .env.
+const key = process.env.STRIPE_SECRET_KEY;
+const expected = process.env.STRIPE_SANDBOX_ACCOUNT_ID;
+if (!key?.startsWith('sk_test_') || !expected?.startsWith('acct_')) {
+  throw new Error('Set the Zendwise sandbox secret and STRIPE_SANDBOX_ACCOUNT_ID first.');
 }
-const stripe = new Stripe(STRIPE_SECRET_KEY);
-
-async function createTestPrices() {
-  console.log('Creating test mode products and prices in Stripe...\n');
-
-  // 1. Free Plan - $0/mo, $0/yr
-  const freeProd = await stripe.products.create({
-    name: 'Free Plan',
-    description: 'Get started with the essentials — single user, single login',
-  }, { idempotencyKey: 'seed:product:free-plan' });
-  console.log(`✅ Free Product: ${freeProd.id}`);
-
-  const freeMonthly = await stripe.prices.create({
-    product: freeProd.id,
-    unit_amount: 0,
-    currency: 'usd',
-    recurring: { interval: 'month' },
-  }, { idempotencyKey: 'seed:price:free-plan:monthly' });
-  console.log(`   Monthly price: ${freeMonthly.id} ($0/mo)`);
-
-  const freeYearly = await stripe.prices.create({
-    product: freeProd.id,
-    unit_amount: 0,
-    currency: 'usd',
-    recurring: { interval: 'year' },
-  }, { idempotencyKey: 'seed:price:free-plan:yearly' });
-  console.log(`   Yearly price:  ${freeYearly.id} ($0/yr)\n`);
-
-  // 2. Plus Plan - $49/mo, $470.40/yr
-  const plusProd = await stripe.products.create({
-    name: 'Plus Plan',
-    description: 'For growing businesses — add team members and shops',
-  }, { idempotencyKey: 'seed:product:plus-plan' });
-  console.log(`✅ Plus Product: ${plusProd.id}`);
-
-  const plusMonthly = await stripe.prices.create({
-    product: plusProd.id,
-    unit_amount: 4900,
-    currency: 'usd',
-    recurring: { interval: 'month' },
-  }, { idempotencyKey: 'seed:price:plus-plan:monthly' });
-  console.log(`   Monthly price: ${plusMonthly.id} ($49/mo)`);
-
-  const plusYearly = await stripe.prices.create({
-    product: plusProd.id,
-    unit_amount: 47040,
-    currency: 'usd',
-    recurring: { interval: 'year' },
-  }, { idempotencyKey: 'seed:price:plus-plan:yearly' });
-  console.log(`   Yearly price:  ${plusYearly.id} ($470.40/yr)\n`);
-
-  // 3. Pro Plan - $79/mo, $758.40/yr
-  const proProd = await stripe.products.create({
-    name: 'Pro Plan',
-    description: 'For established businesses — full power with more capacity',
-  }, { idempotencyKey: 'seed:product:pro-plan' });
-  console.log(`✅ Pro Product: ${proProd.id}`);
-
-  const proMonthly = await stripe.prices.create({
-    product: proProd.id,
-    unit_amount: 7900,
-    currency: 'usd',
-    recurring: { interval: 'month' },
-  }, { idempotencyKey: 'seed:price:pro-plan:monthly' });
-  console.log(`   Monthly price: ${proMonthly.id} ($79/mo)`);
-
-  const proYearly = await stripe.prices.create({
-    product: proProd.id,
-    unit_amount: 75840,
-    currency: 'usd',
-    recurring: { interval: 'year' },
-  }, { idempotencyKey: 'seed:price:pro-plan:yearly' });
-  console.log(`   Yearly price:  ${proYearly.id} ($758.40/yr)\n`);
-
-  // Output the config block
-  console.log('='.repeat(60));
-  console.log('Copy these IDs into setup-subscription-plans.ts:');
-  console.log('='.repeat(60));
-  console.log(`
-// TEST MODE IDs
-Free:
-  stripePriceId: '${freeMonthly.id}',
-  stripeYearlyPriceId: '${freeYearly.id}',
-
-Plus:
-  stripePriceId: '${plusMonthly.id}',
-  stripeYearlyPriceId: '${plusYearly.id}',
-
-Pro:
-  stripePriceId: '${proMonthly.id}',
-  stripeYearlyPriceId: '${proYearly.id}',
-`);
+const stripe = new Stripe(key);
+const account = await stripe.accounts.retrieve();
+if (account.id !== expected || account.settings?.dashboard?.display_name?.toLowerCase() !== 'zendwise sandbox') {
+  throw new Error('The API key must belong to the designated Zendwise sandbox.');
 }
 
-createTestPrices()
-  .then(() => {
-    console.log('Done!');
-    process.exit(0);
-  })
-  .catch((err) => {
-    console.error('Failed:', err);
-    process.exit(1);
+let env = readFileSync('.env', 'utf8').trimEnd();
+for (const [name, month, year] of [['Free', 0, 0], ['Plus', 4900, 47040], ['Pro', 7900, 75840]] as const) {
+  const id = 'zendwise_' + name.toLowerCase();
+  const existing = await stripe.products.retrieve(id).catch(error => {
+    if (error.code !== 'resource_missing') throw error;
+    return null;
   });
+  const product = existing || await stripe.products.create({ id, name: 'Zendwise ' + name });
+  if (!product.active || product.livemode) throw new Error('Unexpected product: ' + id);
+  for (const interval of ['month', 'year'] as const) {
+    const amount = interval === 'month' ? month : year;
+    const lookup = [id, interval, amount].join('_');
+    const [found] = (await stripe.prices.list({ lookup_keys: [lookup] })).data;
+    const price = found || await stripe.prices.create({
+      product: id, unit_amount: amount, currency: 'usd', recurring: { interval }, lookup_key: lookup,
+    }, { idempotencyKey: lookup });
+    if (price.product !== id || price.unit_amount !== amount || !price.active || price.livemode ||
+        price.currency !== 'usd' || price.recurring?.interval !== interval) throw new Error('Price mismatch: ' + lookup);
+    const variable = 'STRIPE_TEST_' + name.toUpperCase() + '_' + interval.toUpperCase() + 'LY_PRICE_ID';
+    const line = variable + '=' + price.id;
+    const pattern = new RegExp('^' + variable + '=.*$', 'm');
+    env = pattern.test(env) ? env.replace(pattern, line) : env + '\n' + line;
+    console.log(name, interval, price.id, amount / 100, 'USD');
+  }
+}
+writeFileSync('.env', env + '\n', { mode: 0o600 });

@@ -1,0 +1,233 @@
+/* /email-analytics on the Tasky (nl-*) theme. Panels, legend and the donut
+   come from the /analytics styles via components/tasky-charts. */
+
+.email-analytics-page .nl-actions .ct-controls {
+  width: auto;
+}
+.ea-metrics {
+  margin-bottom: 26px;
+}
+.ea-change {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  font-size: 12px;
+  font-weight: 700;
+  color: #2c7a45;
+}
+.ea-change[data-up="false"] {
+  color: #b51b48;
+}
+.dark .ea-change {
+  color: #8fe0a8;
+}
+.dark .ea-change[data-up="false"] {
+  color: #ff97b0;
+}
+
+.ea-stack {
+  display: grid;
+  gap: 20px;
+}
+.ea-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.ea-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.ea-aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+}
+.ea-aside .ct-controls {
+  width: auto;
+}
+.ea-donut {
+  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+  gap: 18px 24px;
+}
+.ea-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--lilac);
+  font-size: 13px;
+}
+.ea-note svg {
+  flex: none;
+}
+
+/* Top campaigns */
+.ea-campaigns {
+  display: grid;
+}
+.ea-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) repeat(4, minmax(0, 1fr)) 112px;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  font-weight: 600;
+}
+.ea-row + .ea-row:not(.ea-head + .ea-row) {
+  border-top: 1px solid var(--nl-line);
+}
+.ea-head {
+  min-height: 38px;
+  padding-block: 0;
+  border-radius: 12px;
+  background: var(--nl-surface);
+  color: var(--nl-muted);
+  font-size: 12px;
+}
+.ea-row > span:last-child {
+  text-align: right;
+}
+.ea-row strong {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.ea-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: var(--blue);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.ea-pill[data-tone="green"] {
+  background: var(--green);
+}
+.ea-pill[data-tone="lilac"] {
+  background: var(--lilac);
+}
+.email-analytics-page .ea-details {
+  min-height: 36px;
+  padding-inline: 14px;
+  font-size: 12.5px;
+}
+
+/* Small summary lists */
+.ea-list {
+  display: grid;
+  gap: 4px;
+}
+.ea-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.ea-list li:nth-child(odd) {
+  background: var(--nl-surface);
+}
+.ea-list li span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ea-list b {
+  font-weight: 800;
+}
+.ea-list .ea-total {
+  margin-top: 6px;
+  background: none;
+  border-top: 1px solid var(--nl-line);
+  border-radius: 0;
+  padding-top: 14px;
+}
+.ea-ok {
+  color: #2c7a45;
+}
+.ea-warn {
+  color: #c27c0e;
+}
+.ea-bad {
+  color: #b51b48;
+}
+.dark .ea-ok {
+  color: #8fe0a8;
+}
+.dark .ea-warn {
+  color: #f5c46b;
+}
+.dark .ea-bad {
+  color: #ff97b0;
+}
+.ea-goals {
+  display: grid;
+  gap: 16px;
+}
+.ea-goals p {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ea-goals b {
+  font-weight: 800;
+}
+.ea-bar {
+  height: 9px;
+  border-radius: 9px;
+  background: var(--nl-surface);
+  overflow: hidden;
+}
+.ea-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+@media (max-width: 1100px) {
+  .ea-pair,
+  .ea-trio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .ea-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+  }
+  .ea-row > strong,
+  .ea-row > span:last-child {
+    grid-column: 1 / -1;
+  }
+  .ea-row > span:last-child {
+    text-align: left;
+  }
+  .ea-row > span[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--nl-muted);
+    font-size: 11.5px;
+  }
+  .ea-head {
+    display: none;
+  }
+  .ea-row + .ea-row:not(.ea-head + .ea-row),
+  .ea-head + .ea-row ~ .ea-row {
+    border-top: 1px solid var(--nl-line);
+  }
+  .ea-donut {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

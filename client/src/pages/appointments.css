@@ -25,13 +25,17 @@
   font-weight: 700;
   transition: background-color .15s, color .15s;
 }
+.ap-tabs[role="tablist"] {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
 .ap-tabs [role="tab"] {
-  flex: 1;
-  padding-block: 12px;
+  line-height: 1.45;
 }
 .ap-tabs svg {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
 }
 :is(.ap-tabs, .ap-views, .ap-quick) button:enabled:hover {
   background: var(--nl-panel);
@@ -334,7 +338,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .ap-tabs [role="tab"] {
-    padding: 10px 4px;
+    padding: 7px 12px;
     font-size: 12px;
   }
   .ap-tabs svg {

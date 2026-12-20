@@ -39,11 +39,13 @@ export function readCachedFlag(key: string): boolean {
   }
 }
 
-export function writeCachedFlag(key: string): void {
+export function writeCachedFlag(key: string, accessUntil?: string | null): void {
   try {
+    const ttl = Date.now() + PROTECTED_FLAG_TTL_MS;
+    const exp = accessUntil ? Math.min(ttl, Date.parse(accessUntil)) : ttl;
     localStorage.setItem(
       key,
-      JSON.stringify({ v: true, exp: Date.now() + PROTECTED_FLAG_TTL_MS }),
+      JSON.stringify({ v: true, exp }),
     );
   } catch {
     // Storage full / disabled — silent, we'll just re-check next time.

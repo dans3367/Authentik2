@@ -1,0 +1,77 @@
+/* /email-approvals on the Tasky (nl-*) theme. */
+
+/* The status badge takes a pastel per status. */
+.approvals-page [data-kind="awaiting"] {
+  --tone: var(--peach);
+}
+.approvals-page [data-kind="approved"] {
+  --tone: var(--blue);
+}
+.approvals-page [data-kind="sent"] {
+  --tone: var(--green);
+}
+.approvals-page [data-kind="rejected"] {
+  --tone: var(--pink);
+}
+.approvals-page [data-kind="other"] {
+  --tone: var(--nl-surface);
+}
+.approvals-page .ct-entry h3 {
+  margin-top: 18px;
+}
+.approvals-page .ap-subject {
+  margin: 4px 0 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  -webkit-line-clamp: 1;
+}
+.ap-notes {
+  margin: -8px 0 20px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--pink);
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.ap-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+.ap-meta {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 22px;
+  color: var(--nl-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.ap-meta span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ap-meta svg {
+  flex: none;
+}
+.approvals-page .ap-copy {
+  min-height: 38px;
+  padding-inline: 14px;
+  font-size: 13px;
+}
+@media (max-width: 680px) {
+  .approvals-page .ct-controls {
+    flex-wrap: wrap;
+  }
+  .approvals-page .ct-search {
+    min-width: min(170px, 100%);
+  }
+  .approvals-page .ct-filter {
+    max-width: 100%;
+    flex-grow: 1;
+  }
+}

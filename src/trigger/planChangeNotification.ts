@@ -1,11 +1,7 @@
 import { task, logger } from "@trigger.dev/sdk/v3";
-import { Resend } from "resend";
+import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
 import { EMAIL_RETRY_CONFIG, emailSendCatchError } from "./retryStrategy";
-import { sendAhaEmail } from "./ahasend";
-
-// Initialize Resend for email sending
-const resend = new Resend(process.env.RESEND_API_KEY || "re_placeholder");
 
 // ─── Schema ──────────────────────────────────────────────────────────────────
 
@@ -62,7 +58,7 @@ export const sendPlanChangeNotificationTask = task({
   maxDuration: 60,
   retry: EMAIL_RETRY_CONFIG,
   catchError: emailSendCatchError,
-  run: async (payload: PlanChangeNotificationPayload) => {
+  run: async (payload: PlanChangeNotificationPayload, { ctx }) => {
     const data = planChangeNotificationSchema.parse(payload);
 
     logger.info("Sending plan change notification", {
@@ -256,10 +252,7 @@ export const sendPlanChangeNotificationTask = task({
     const fromEmail = process.env.EMAIL_FROM || "admin@zendwise.com";
 
     try {
-      let emailData: any = null;
-      let sendError: any = null;
-
-      const { data: resendData, error: resendError } = await resend.emails.send({
+      const { data: emailData, error: sendError } = await sendVerifiedEmail({
         from: fromEmail,
         to: data.ownerEmail,
         subject,
@@ -270,38 +263,10 @@ export const sendPlanChangeNotificationTask = task({
           { name: "changeType", value: data.changeType },
           { name: "newPlan", value: sanitizeTag(data.newPlanName) },
         ],
-      });
-
-      emailData = resendData;
-      sendError = resendError;
+      }, ctx.run.id);
 
       if (sendError) {
-        logger.warn("Resend failed for plan change notification, falling back to AhaSend", {
-          error: sendError.message,
-          to: data.ownerEmail,
-        });
-
-        try {
-          const ahaResult = await sendAhaEmail({
-            from: { email: fromEmail },
-            recipients: [{ email: data.ownerEmail }],
-            subject,
-            html_content: fullHtml,
-            text_content: plainText,
-          });
-          const ahaMessages: any[] = ahaResult?.data || [];
-          emailData = { id: ahaMessages[0]?.id || ahaResult.id || "ahasend-plan-change-notification" };
-          sendError = null;
-        } catch (ahaError) {
-          logger.error("AhaSend fallback also failed for plan change notification", {
-            error: ahaError instanceof Error ? ahaError.message : String(ahaError),
-          });
-          sendError = ahaError;
-        }
-      }
-
-      if (sendError) {
-        logger.error("Failed to send plan change notification via both providers", { error: sendError });
+        logger.error("Failed to send plan change notification via Resend", { error: sendError });
         return {
           success: false,
           ownerEmail: data.ownerEmail,

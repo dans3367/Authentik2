@@ -1252,6 +1252,8 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
         { text: cardEmailText(htmlBirthday), from: cardSender.from, headers: emailHeaders, metadata: emailMetadata }
       );
 
+      if (!birthdayResult.success) throw new Error(birthdayResult.error || 'Birthday delivery failed');
+
       // Log birthday card
       try {
         const emailSendId = crypto.randomUUID();
@@ -1324,6 +1326,8 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
         htmlContent,
         { text: cardEmailText(htmlContent), from: cardSender.from, headers: emailHeaders, metadata: emailMetadata }
       );
+
+      if (!result.success) throw new Error(result.error || 'Birthday delivery failed');
 
       // Log combined card
       try {
@@ -2380,7 +2384,7 @@ contactRoutes.post("/email-contacts/:id/send-email", authenticateToken, requireT
       contact: typeof contacts[number];
       emailActivityId: string | null;
       providerMessageId: string | null;
-      providerName: 'resend' | 'ahasend';
+      providerName: 'resend';
       resolvedSubject: string;
     }> = [];
 
@@ -2470,7 +2474,7 @@ contactRoutes.post("/email-contacts/:id/send-email", authenticateToken, requireT
             ...(ccEmails.length > 0 && { cc: ccEmails }),
           },
           ...(base64Attachments.length > 0 && { attachments: base64Attachments }),
-        }, { updateTrackingStatus: false });
+        }, { updateTrackingStatus: false, idempotencyKey: `contact/${emailSendIds[0]}` });
 
         if (!sendResult.success) {
           console.error('[SendEmail] Direct send failed:', sendResult.error);

@@ -3,7 +3,7 @@
  *
  * Replaces template placeholders (e.g. {{first_name}}, {{company_name}})
  * with actual contact/company data. Handles both HTML body and subject lines.
- * All substituted values are HTML-escaped to prevent injection attacks.
+ * HTML escaping is enabled by default. Subjects can request plain text.
  */
 
 function escapeHtml(str: string): string {
@@ -51,28 +51,31 @@ export function replaceEmailPlaceholders(
     text: string,
     contact: EmailContactInfo,
     companyName?: string,
+    html = true,
+    business?: { phone?: string | null; address?: string | null; officeHours?: string; unsubscribeUrl?: string },
 ): string {
     // Omit the comma as well as the placeholder when the preset has no name.
     if (!contact.firstName?.trim() && /^Happy Birthday, \{\{\s*first_?name\s*\}\}!$/i.test(text)) {
         return birthdayCardSubject();
     }
 
-    // HTML-escape all values before substitution to prevent injection
-    const escapedFirstName = escapeHtml(contact.firstName || '');
-    const escapedLastName = escapeHtml(contact.lastName || '');
-    const escapedFullName = escapeHtml(`${contact.firstName || ''} ${contact.lastName || ''}`.trim());
-    const escapedEmail = escapeHtml(contact.email || '');
-    const escapedCompanyName = escapeHtml(companyName || '');
-
-    return text
-        .replace(/\{\{\s*first_name\s*\}\}/gi, escapedFirstName)
-        .replace(/\{\{\s*firstName\s*\}\}/gi, escapedFirstName)
-        .replace(/\{\{\s*last_name\s*\}\}/gi, escapedLastName)
-        .replace(/\{\{\s*lastName\s*\}\}/gi, escapedLastName)
-        .replace(/\{\{\s*full_name\s*\}\}/gi, escapedFullName)
-        .replace(/\{\{\s*fullName\s*\}\}/gi, escapedFullName)
-        .replace(/\{\{\s*email\s*\}\}/gi, escapedEmail)
-        .replace(/\{\{\s*company_name\s*\}\}/gi, escapedCompanyName)
-        .replace(/\{\{\s*companyName\s*\}\}/gi, escapedCompanyName)
-        .replace(/\{customer_name\}/gi, escapedFirstName);
+    const values: Record<string, string> = {
+        firstname: contact.firstName || '',
+        lastname: contact.lastName || '',
+        fullname: `${contact.firstName || ''} ${contact.lastName || ''}`.trim(),
+        email: contact.email || '',
+        companyname: companyName || '',
+    };
+    if (business) {
+        values.phone = business.phone || '';
+        values.address = business.address || '';
+        values.officehours = business.officeHours || '';
+        values.unsubscribeurl = business.unsubscribeUrl || '';
+    }
+    return text.replace(/\{\{\s*(first_?name|last_?name|full_?name|email|company_?name|phone|address|office_hours|unsubscribe_url)\s*\}\}|\{(?:customer_name|first_name)\}/gi,
+        (token, key?: string) => {
+            const value = values[key?.toLowerCase().replace('_', '') || 'firstname'];
+            if (value === undefined) return token;
+            return html ? escapeHtml(value) : value;
+        });
 }

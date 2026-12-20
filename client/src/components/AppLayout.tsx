@@ -12,8 +12,8 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
-import { NewsletterHeader, type TaskySection } from "@/components/newsletter/NewsletterHeader";
-import { AppSidebar } from "@/components/AppSidebar";
+import { NewsletterHeader } from "@/components/newsletter/NewsletterHeader";
+import { AccountMenu, AppSidebar } from "@/components/AppSidebar";
 import { AppFooter } from "@/components/AppFooter";
 import { useLanguage } from "@/hooks/useLanguage";
 import { PageTitleProvider, usePageTitle } from "@/contexts/PageTitleContext";
@@ -40,6 +40,36 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useTheme } from "@/contexts/ThemeContext";
+
+const pageClass = {
+  dashboard: "dashboard-home",
+  compose: "compose-home",
+  advertise: "advertise-home",
+  cards: "cards-home",
+  contacts: "contacts-home",
+  contactDetail: "contact-detail-home",
+  segmentation: "segmentation-home",
+  forms: "forms-home",
+  management: "management-home",
+  shops: "management-home",
+  shopTags: "management-home",
+  appointments: "appointments-home",
+  profile: "management-home",
+  subscribe: "management-home",
+  analytics: "analytics-home",
+  promotions: "promotions-home",
+  templates: "templates-home",
+  company: "company-home",
+  emailApprovals: "approvals-home",
+  emailAnalytics: "email-analytics-home",
+  sessions: "sessions-home",
+  users: "management-home",
+  tableExample: "table-example-home",
+  notFound: "not-found-home",
+  legal: "legal-home",
+  newsletter: "nl-home",
+};
+type TaskySection = keyof typeof pageClass;
 
 // Theme toggle button for the header
 function ThemeToggle() {
@@ -75,15 +105,12 @@ function ThemeToggle() {
 }
 
 // Header component that displays breadcrumbs or page title
-function AppHeader({ section }: { section?: TaskySection }) {
+function AppHeader({ section, onAddContact }: { section?: TaskySection; onAddContact: () => void }) {
   const { title, subtitle, breadcrumbs } = usePageTitle();
   const { isMobile } = useSidebar();
   const { t } = useLanguage();
   const [location, setLocation] = useLocation();
   const [showExitDialog, setShowExitDialog] = useState(false);
-  const [addContactOpen, setAddContactOpen] = useState(false);
-  const handleAddContactClick = useCallback(() => setAddContactOpen(true), []);
-
   const hideHeader = location === '/newsletter/create' ||
     location.startsWith('/newsletter/create/');
 
@@ -130,7 +157,7 @@ function AppHeader({ section }: { section?: TaskySection }) {
   }
 
   const navigation = (
-    <NewsletterHeader section={section} onAddContact={handleAddContactClick} themeToggle={<ThemeToggle />} />
+    <NewsletterHeader onAddContact={onAddContact} themeToggle={<ThemeToggle />} />
   );
 
   return (
@@ -199,7 +226,7 @@ function AppHeader({ section }: { section?: TaskySection }) {
                   variant="ghost"
                   size="icon"
                   title={t("emailContacts.addContact", "Add Contact")}
-                  onClick={handleAddContactClick}
+                  onClick={onAddContact}
                   data-testid="button-add-contact"
                 >
                   <UserPlus className="h-5 w-5 text-muted-foreground" />
@@ -218,11 +245,10 @@ function AppHeader({ section }: { section?: TaskySection }) {
               {/* Optional notification badge */}
               <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-destructive ring-2 ring-background" />
             </Button>
+            {!isMobile && <AccountMenu />}
           </div>
         </header>
       )}
-
-      <AddContactDialog open={addContactOpen} onOpenChange={setAddContactOpen} />
     </>
   );
 }
@@ -235,6 +261,9 @@ interface AppLayoutProps {
 
 export function AppLayout({ children }: AppLayoutProps) {
   const [location, setLocation] = useLocation();
+  const [addContactOpen, setAddContactOpen] = useState(false);
+  const handleAddContactClick = useCallback(() => setAddContactOpen(true), []);
+
   const { user, isInitialized } = useReduxAuth();
   // Initialize language from user preferences or localStorage across the app
   const { currentLanguage } = useLanguage();
@@ -363,34 +392,40 @@ export function AppLayout({ children }: AppLayoutProps) {
     "/dashboard": "dashboard",
     "/live-activity": "dashboard",
     "/email-compose": "compose",
+    "/advertise": "advertise",
     "/cards": "cards",
     "/contacts": "contacts",
     "/segmentation": "segmentation",
     "/forms": "forms",
     "/appointments": "appointments",
     "/profile": "profile",
+    "/subscribe": "subscribe",
     "/analytics": "analytics",
     "/management": "management",
+    "/company": "company",
+    "/email-approvals": "emailApprovals",
+    "/email-analytics": "emailAnalytics",
+    "/sessions": "sessions",
+    "/users": "users",
+    "/table-example": "tableExample",
+    "/privacy-security": "legal",
+    "/terms-of-service": "legal",
+    "/acceptable-use": "legal",
+    "/data-processing": "legal",
+    "/cookie-policy": "legal",
+    "/legal-agreements": "legal",
   };
   // Every /shops page (list, new, details, edit and tags) uses the Tasky frame.
   const path = location.replace(/\/$/, "");
   const shops = path === "/shops/tags" ? "shopTags" : /^\/shops(\/|$)/.test(path) ? "shops" : undefined;
-  const section = newsletter ? "newsletter" : shops ?? routes[path];
-  const pageClass = {
-    dashboard: "dashboard-home",
-    compose: "compose-home",
-    cards: "cards-home",
-    contacts: "contacts-home",
-    segmentation: "segmentation-home",
-    forms: "forms-home",
-    management: "management-home",
-    shops: "management-home",
-    shopTags: "management-home",
-    appointments: "appointments-home",
-    profile: "management-home",
-    analytics: "analytics-home",
-    newsletter: newsletterDetail ? "nd-shell" : "nl-home",
-  };
+  // The promotions and templates pages, including create and edit, all use the Tasky frame.
+  const library = /^\/promotions(\/|$)/.test(path) ? "promotions" : /^\/templates(\/|$)/.test(path) ? "templates" : undefined;
+  // A single contact's view, edit, customer, schedule and scheduled pages.
+  const contactDetail = /^\/contacts\/((edit|customer)\/[^/]+|view\/[^/]+(\/scheduled?)?)$/.test(path) ? "contactDetail" : undefined;
+  // Pages still on the old frame. Any other path that matches no section is the 404 page, which uses the Tasky frame.
+  const legacy = /^\/(newsletter\/create|forms\/[^/]+(\/edit)?|birthdays|e-cards)(\/|$)/.test(path);
+  const known = newsletter ? "newsletter" : shops ?? library ?? contactDetail ?? routes[path];
+  const section: TaskySection | undefined = known ?? (legacy ? undefined : "notFound");
   const formEditor = location.startsWith('/forms/') && location !== '/forms/';
   const hideSidebar = location === '/newsletter/create' ||
     location.startsWith('/newsletter/create/') ||
@@ -399,14 +434,15 @@ export function AppLayout({ children }: AppLayoutProps) {
   return (
     <PageTitleProvider>
       <SidebarProvider open={hideSidebar ? false : sidebarOpen} onOpenChange={handleSidebarOpenChange}>
-        {!hideSidebar && !section && <AppSidebar />}
-        <SidebarInset className={formEditor ? "newsletter-shell forms-editor" : section ? `newsletter-shell ${pageClass[section]}` : "max-md:min-w-0"}>
-          {!formEditor && <AppHeader section={section} />}
+        {!hideSidebar && !section && <AppSidebar onAddContact={handleAddContactClick} />}
+        <SidebarInset className={formEditor ? "newsletter-shell forms-editor" : section ? `newsletter-shell ${newsletterDetail ? "nd-shell" : pageClass[section]}` : "max-md:min-w-0"}>
+          {!formEditor && <AppHeader section={section} onAddContact={handleAddContactClick} />}
           <div className="flex flex-1 flex-col">
             {children}
           </div>
           {!hideSidebar && <AppFooter />}
         </SidebarInset>
+        {!hideSidebar && <AddContactDialog open={addContactOpen} onOpenChange={setAddContactOpen} />}
       </SidebarProvider>
     </PageTitleProvider>
   );

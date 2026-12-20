@@ -1,9 +1,8 @@
 import { task, wait, logger } from "@trigger.dev/sdk/v3";
-import { Resend } from "resend";
+import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
 import { DB_RETRY_CONFIG, dbConnectionCatchError } from "./retryStrategy";
 
-const resend = new Resend(process.env.RESEND_API_KEY || "re_placeholder");
 const MAX_SCHEDULE_DELAY_MS = 30 * 24 * 60 * 60 * 1000;
 
 const emailAttachmentSchema = z.object({
@@ -45,7 +44,7 @@ export const scheduleContactEmailTask = task({
   maxDuration: 2592000,
   retry: DB_RETRY_CONFIG,
   catchError: dbConnectionCatchError,
-  run: async (payload: ScheduleContactEmailPayload) => {
+  run: async (payload: ScheduleContactEmailPayload, { ctx }) => {
     const data = scheduleContactEmailPayloadSchema.parse(payload);
 
     const scheduledDate = new Date(data.scheduledForUTC);
@@ -114,14 +113,7 @@ export const scheduleContactEmailTask = task({
     await notifyBackend(data, 'sending');
 
     try {
-      // Build Resend attachments from base64 data
-      const resendAttachments = data.attachments?.map(att => ({
-        filename: att.filename,
-        content: Buffer.from(att.content, 'base64'),
-        content_type: att.contentType,
-      }));
-
-      const { data: emailData, error } = await resend.emails.send({
+      const { data: emailData, error } = await sendVerifiedEmail({
         from: data.from || process.env.EMAIL_FROM || "admin@zendwise.com",
         to: data.to,
         subject: data.subject,
@@ -133,8 +125,8 @@ export const scheduleContactEmailTask = task({
           { name: "contactId", value: data.contactId },
           { name: "tenantId", value: data.tenantId },
         ],
-        ...(resendAttachments && resendAttachments.length > 0 && { attachments: resendAttachments }),
-      });
+        attachments: data.attachments?.length ? data.attachments : undefined,
+      }, ctx.run.id);
 
       if (error) {
         logger.error("Resend API returned error", { error });

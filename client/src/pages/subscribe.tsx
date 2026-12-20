@@ -1,16 +1,114 @@
-import { useState, useEffect } from "react";
+import { SubscriptionRenewal } from "@/components/SubscriptionRenewal";
+import { useState, useEffect, type ReactNode } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation, useSearch } from "wouter";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Check, Star, Loader2, CreditCard, Calendar, Users, Settings, TrendingUp, Shield } from "lucide-react";
+import {
+  ArrowRight, Calendar, ChartNoAxesCombined, Check, CircleCheck, CreditCard,
+  Folder, HardDrive, Headphones, Loader2, Mail, Shield, Sparkles, Star, Store,
+  UserCog, Users, type LucideIcon,
+} from "lucide-react";
+import { AudienceHeader } from "@/components/Audience";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
 import { clearCachedFlag, subscriptionCacheKey } from "@/lib/protectedFlagCache";
 import type { SubscriptionPlan, UserSubscriptionResponse } from "@shared/schema";
+import "./subscribe.css";
+
+function SubscribeArt() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 96 72"
+      strokeWidth="2.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    >
+      <g stroke="#17171d" transform="rotate(-8 48 38)">
+        <rect x="12" y="16" width="70" height="44" rx="8" fill="#c7b2ff" />
+        <path d="M12 28h70" strokeWidth="6" />
+        <rect x="21" y="40" width="16" height="10" rx="2.5" fill="#ffdf72" />
+        <path d="M46 46h12M64 46h8" />
+      </g>
+      <path stroke="currentColor" d="M8 9v11M2.5 14.5h11M86 6l2-6m4 13 6-3M5 60l6-3" />
+      <path stroke="#17171d" d="m84 44 3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#a8edbf" />
+    </svg>
+  );
+}
+
+// Page frame shared by the management view and the loading/empty states.
+function SubscribeFrame({ children }: { children: ReactNode }) {
+  return (
+    <div className="nl-width nl-page subscribe-page">
+      <AudienceHeader title="Subscription" illustration={<SubscribeArt />}>
+        {null}
+      </AudienceHeader>
+      {children}
+    </div>
+  );
+}
+
+function SubscribeState({ title, children }: { title?: string; children: ReactNode }) {
+  return (
+    <SubscribeFrame>
+      <div className="sb-state">
+        {title && <h2>{title}</h2>}
+        {children}
+      </div>
+    </SubscribeFrame>
+  );
+}
+
+const planSummaries: Record<string, string> = {
+  Free: "For individuals",
+  Plus: "For growing teams",
+  Pro: "For larger teams",
+};
+
+function PlanLimit({ icon: Icon, label, value }: {
+  icon: LucideIcon;
+  label: string;
+  value: string | number | boolean | null;
+}) {
+  return (
+    <div>
+      <dt><Icon size={17} aria-hidden />{label}</dt>
+      <dd>
+        {value === true ? (
+          <span className="sb-included">
+            <Check size={14} strokeWidth={3} aria-hidden />
+            <span className="sr-only">Included</span>
+          </span>
+        ) : value === false || value === 0 ? (
+          <span className="sb-unavailable">
+            <span aria-hidden>—</span>
+            <span className="sr-only">Not included</span>
+          </span>
+        ) : value ?? "Unlimited"}
+      </dd>
+    </div>
+  );
+}
+
+function PlanLimits({ plan, showProjects }: { plan: SubscriptionPlan; showProjects: boolean }) {
+  const support = plan.supportLevel === "email" ? "Basic email"
+    : plan.supportLevel === "priority" ? "Priority email"
+    : plan.supportLevel === "dedicated" ? "Dedicated" : plan.supportLevel ?? false;
+
+  return (
+    <dl className="sb-limits">
+      <PlanLimit icon={Users} label="Users" value={plan.maxUsers === 1 && !plan.allowUsersManagement ? "1 owner" : plan.maxUsers} />
+      <PlanLimit icon={Store} label="Shops" value={plan.maxShops} />
+      {showProjects && <PlanLimit icon={Folder} label="Projects" value={plan.maxProjects} />}
+      <PlanLimit icon={Mail} label="Emails per month" value={plan.monthlyEmailLimit?.toLocaleString("en-US") ?? null} />
+      <PlanLimit icon={HardDrive} label="Storage" value={plan.storageLimit == null ? null : `${plan.storageLimit} GB`} />
+      <PlanLimit icon={Headphones} label="Support" value={support} />
+      <PlanLimit icon={UserCog} label="User & role management" value={!!(plan.allowUsersManagement && plan.allowRolesManagement)} />
+      <PlanLimit icon={ChartNoAxesCombined} label="Advanced analytics" value={plan.features.includes("Advanced analytics")} />
+    </dl>
+  );
+}
 
 interface SubscriptionManagementProps {
   subscription: UserSubscriptionResponse['subscription'];
@@ -28,7 +126,7 @@ const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, i
   if (!subscription) return null;
 
   const currentPlan = subscription.plan;
-  const isTrialing = subscription.status === 'trialing';
+  const isTrialing = subscription.status === 'trialing' && !!subscription.trialEnd;
   const trialEndsAt = subscription.trialEnd ? new Date(subscription.trialEnd) : null;
   const currentPeriodEnd = new Date(subscription.currentPeriodEnd);
   const daysLeft = trialEndsAt ? Math.ceil((trialEndsAt.getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : null;
@@ -36,11 +134,10 @@ const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, i
   // Handle case where plan might not be loaded
   if (!currentPlan) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold mb-4">Loading subscription details...</h1>
-        </div>
-      </div>
+      <SubscribeState>
+        <Loader2 className="h-7 w-7 animate-spin" />
+        <p>Loading subscription details...</p>
+      </SubscribeState>
     );
   }
 
@@ -52,223 +149,173 @@ const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, i
     });
   };
 
+  const isFree = Number(currentPlan.price) === 0;
+  const yearly = billingCycle === 'yearly';
+  const showProjects = plans.some(plan => plan.maxProjects != null);
+  const statusTone = isTrialing ? 'trial' : subscription.status === 'active' ? 'active' : 'alert';
+
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="max-w-6xl mx-auto">
-        {/* Current Subscription Overview */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Subscription Management</h1>
-          <p className="text-muted-foreground">Manage your subscription and billing settings</p>
-        </div>
-
-        {/* Current Plan Card */}
-        <Card className="mb-8 border-primary shadow-lg">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="text-2xl">{currentPlan.displayName}</CardTitle>
-                <CardDescription>{currentPlan.description}</CardDescription>
-              </div>
-              <div className="text-right">
-                <div className="text-3xl font-bold">
-                  ${subscription.isYearly ? currentPlan.yearlyPrice : currentPlan.price}
-                </div>
-                <div className="text-sm text-muted-foreground">
-                  per {subscription.isYearly ? 'year' : 'month'}
-                </div>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-              <div className="flex items-center space-x-3">
-                <div className="p-2 bg-primary/10 rounded-lg">
-                  <CreditCard className="h-5 w-5 text-primary" />
-                </div>
-                <div>
-                  <div className="font-semibold">Status</div>
-                  <div className="text-sm text-muted-foreground capitalize">
-                    <Badge variant={isTrialing ? "secondary" : subscription.status === 'active' ? "default" : "destructive"}>
-                      {isTrialing ? `Trial (${daysLeft} days left)` : subscription.status}
-                    </Badge>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-3">
-                <div className="p-2 bg-primary/10 rounded-lg">
-                  <Calendar className="h-5 w-5 text-primary" />
-                </div>
-                <div>
-                  <div className="font-semibold">
-                    {isTrialing ? 'Trial Ends' : 'Next Billing'}
-                  </div>
-                  <div className="text-sm text-muted-foreground">
-                    {formatDate(isTrialing && trialEndsAt ? trialEndsAt : currentPeriodEnd)}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-3">
-                <div className="p-2 bg-primary/10 rounded-lg">
-                  <Users className="h-5 w-5 text-primary" />
-                </div>
-                <div>
-                  <div className="font-semibold">Plan Features</div>
-                  <div className="text-sm text-muted-foreground">
-                    {currentPlan.maxUsers ? `${currentPlan.maxUsers} users` : 'Unlimited users'}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-              {currentPlan.features.slice(0, 4).map((feature, index) => (
-                <div key={index} className="flex items-center text-sm">
-                  <Check className="h-4 w-4 text-green-500 mr-2 flex-shrink-0" />
-                  {feature}
-                </div>
-              ))}
-            </div>
-
-            {isTrialing && (
-              <div className="bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800 rounded-lg p-4">
-                <div className="flex items-start space-x-3">
-                  <Settings className="h-5 w-5 text-orange-600 dark:text-orange-400 mt-0.5" />
-                  <div>
-                    <h4 className="font-semibold text-orange-800 dark:text-orange-200">Free Trial Active</h4>
-                    <p className="text-sm text-orange-700 dark:text-orange-300 mt-1">
-                      Your free trial ends on {formatDate(trialEndsAt!)}.
-                      Your subscription will automatically start after the trial period.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Upgrade Options */}
-        <div className="mb-8">
-          <h2 className="text-2xl font-bold mb-4 flex items-center">
-            <TrendingUp className="h-6 w-6 mr-2" />
-            Change Your Plan
-          </h2>
-          <p className="text-muted-foreground mb-6">
-            Unlock more features and capabilities with a higher-tier plan
-          </p>
-
-          <Tabs value={billingCycle} onValueChange={(value) => setBillingCycle(value as 'monthly' | 'yearly')}>
-            <TabsList className="grid w-full grid-cols-2 max-w-md mx-auto mb-8">
-              <TabsTrigger value="monthly">Monthly</TabsTrigger>
-              <TabsTrigger value="yearly">
-                Yearly
-                <Badge variant="secondary" className="ml-2">Save 20%</Badge>
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {plans.map((plan) => {
-              const isCurrent = plan.id === currentPlan.id;
-              const isUpgrade = parseFloat(plan.price) > parseFloat(currentPlan.price);
-
-              return (
-                <Card key={plan.id} className={`relative ${plan.isPopular ? 'border-primary shadow-lg' : ''} ${isCurrent ? 'bg-primary/10 border-primary border-2' : ''}`}>
-                  {plan.isPopular && !isCurrent && (
-                    <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
-                      <Badge className="bg-primary text-primary-foreground px-3 py-1">
-                        <Star className="w-3 h-3 mr-1" />
-                        Most Popular
-                      </Badge>
-                    </div>
-                  )}
-
-                  {isCurrent && (
-                    <div className="absolute -top-3 left-1/2 transform -translate-x-1/2 z-10">
-                      <Badge className="bg-green-600 text-white px-4 py-1">
-                        <Check className="w-3 h-3 mr-1" />
-                        Current Plan
-                      </Badge>
-                    </div>
-                  )}
-
-                  <CardHeader className="text-center pb-4">
-                    <CardTitle className="text-xl">{plan.displayName}</CardTitle>
-                    <CardDescription className="text-sm">{plan.description}</CardDescription>
-
-                    <div className="py-4">
-                      <div className="text-3xl font-bold">
-                        ${billingCycle === 'yearly' ? plan.yearlyPrice : plan.price}
-                      </div>
-                      <div className="text-sm text-muted-foreground">
-                        per {billingCycle === 'yearly' ? 'year' : 'month'}
-                      </div>
-                      {billingCycle === 'yearly' && plan.yearlyPrice && (
-                        <div className="text-xs text-green-600 mt-1">
-                          Save ${((parseFloat(plan.price) * 12) - parseFloat(plan.yearlyPrice)).toFixed(2)}/year
-                        </div>
-                      )}
-                    </div>
-                  </CardHeader>
-
-                  <CardContent className="pt-0">
-                    <Button
-                      className="w-full mb-4"
-                      variant={isCurrent ? "outline" : isUpgrade ? "default" : "ghost"}
-                      onClick={() => !isCurrent && onUpgrade(plan.id, billingCycle)}
-                      disabled={isCurrent || isUpgrading || isCheckingDowngrade}
-                    >
-                      {isCurrent ? (
-                        "Current Plan"
-                      ) : isUpgrading ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Redirecting to checkout...
-                        </>
-                      ) : !isUpgrade && isCheckingDowngrade ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Checking...
-                        </>
-                      ) : isUpgrade ? (
-                        "Upgrade to This Plan"
-                      ) : (
-                        "Downgrade to This Plan"
-                      )}
-                    </Button>
-
-                    <ul className="space-y-2">
-                      {plan.features.map((feature, index) => (
-                        <li key={index} className="flex items-center text-sm">
-                          <Check className="h-4 w-4 text-green-500 mr-2 flex-shrink-0" />
-                          {feature}
-                        </li>
-                      ))}
-                    </ul>
-
-                    <div className="mt-4 pt-4 border-t text-xs text-muted-foreground">
-                      <div className="space-y-1">
-                        {plan.maxUsers && <div>Up to {plan.maxUsers} users</div>}
-                        {plan.maxShops && <div>Up to {plan.maxShops} shops</div>}
-                        {plan.maxProjects && <div>Up to {plan.maxProjects} projects</div>}
-                        {plan.storageLimit && <div>{plan.storageLimit}GB storage</div>}
-                        {plan.monthlyEmailLimit && <div>{plan.monthlyEmailLimit} emails/month</div>}
-                        <div className="capitalize">{plan.supportLevel} support</div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
+    <SubscribeFrame>
+      {/* Current plan */}
+      <section className="sb-current" aria-label="Current plan">
+        <div className="sb-current-head">
+          <div>
+            <span className="sb-eyebrow">Current plan</span>
+            <h2>{currentPlan.displayName}</h2>
+            {currentPlan.description && <p className="nl-caption">{currentPlan.description}</p>}
+          </div>
+          <div className="sb-price">
+            <strong>${subscription.isYearly ? currentPlan.yearlyPrice : currentPlan.price}</strong>
+            <span>per {subscription.isYearly ? 'year' : 'month'}</span>
           </div>
         </div>
 
-        <div className="text-center text-sm text-muted-foreground">
-          <p>Need help choosing? <a href="mailto:support@zendwise.com" className="text-primary hover:underline">Contact our support team</a></p>
+        <div className="sb-stats">
+          <div>
+            <span className="ct-icon"><CreditCard size={20} /></span>
+            <div>
+              <h3>Status</h3>
+              <span className={`sb-status sb-status-${statusTone}`}>
+                {isTrialing ? `Trial · ${daysLeft} days left` : subscription.status}
+              </span>
+            </div>
+          </div>
+          <div>
+            <span className="ct-icon"><Calendar size={20} /></span>
+            <div>
+              <h3>{isFree ? 'Plan' : subscription.cancelAtPeriodEnd ? 'Access ends' : isTrialing ? 'Trial ends' : 'Next billing'}</h3>
+              <strong>{isFree ? 'Free · No recurring charge' : formatDate(isTrialing && trialEndsAt ? trialEndsAt : currentPeriodEnd)}</strong>
+            </div>
+          </div>
+          <div>
+            <span className="ct-icon"><Users size={20} /></span>
+            <div>
+              <h3>Seats</h3>
+              <strong>{currentPlan.maxUsers ? `${currentPlan.maxUsers} users` : 'Unlimited users'}</strong>
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
+
+        {currentPlan.features.length > 0 && (
+          <ul className="sb-chips">
+            {currentPlan.features.slice(0, 4).map((feature, index) => (
+              <li key={index}>
+                <Check size={14} />
+                {feature}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {isTrialing && (
+          <div className="sb-note">
+            <Sparkles size={18} />
+            <div>
+              <h4>Free trial active</h4>
+              <p>
+                Your free trial ends on {formatDate(trialEndsAt!)}.
+                {!subscription.cancelAtPeriodEnd && ' Cancel before then to avoid a charge.'}
+              </p>
+            </div>
+          </div>
+        )}
+        <div className="sb-renewal">
+          <SubscriptionRenewal subscription={subscription} />
+        </div>
+      </section>
+
+      {/* Compare plans */}
+      <section className="sb-change" aria-labelledby="sb-change-title">
+        <div className="sb-change-head">
+          <h2 id="sb-change-title">Compare plans</h2>
+          <div className="sb-cycle" role="group" aria-label="Billing cycle">
+            <button type="button" aria-pressed={billingCycle === 'monthly'} onClick={() => setBillingCycle('monthly')}>
+              Monthly
+            </button>
+            <button type="button" aria-pressed={billingCycle === 'yearly'} onClick={() => setBillingCycle('yearly')}>
+              Yearly
+              <span>Save 20%</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="sb-plans">
+          {plans.map((plan) => {
+            const samePlan = plan.id === currentPlan.id;
+            const monthly = Number(plan.price);
+            const isCurrent = samePlan && (monthly === 0 || Boolean(subscription.isYearly) === yearly);
+            const trial = subscription.trialEligible && monthly > 0 && plan.trialDays;
+            const isUpgrade = monthly > Number(currentPlan.price);
+            const annual = yearly && plan.yearlyPrice != null ? Number(plan.yearlyPrice) : null;
+            const yearlySaving = annual == null ? 0 : monthly * 12 - annual;
+            const unavailable = yearly && monthly > 0 && annual == null;
+            const price = annual == null ? monthly : annual / 12;
+            const title = plan.displayName.replace(/ Plan$/, "");
+            const summary = planSummaries[plan.name];
+
+            return (
+              <article
+                key={plan.id}
+                className="sb-plan"
+                data-plan={plan.name}
+                data-selected={samePlan || undefined}
+              >
+                <div className="sb-plan-top">
+                  <div className="sb-plan-heading">
+                    <h3>{title}</h3>
+                    {isCurrent ? (
+                      <span className="sb-badge sb-badge-current"><Check size={14} strokeWidth={3} />Current plan</span>
+                    ) : plan.isPopular ? (
+                      <span className="sb-badge"><Star size={13} fill="#ffdc64" />Most popular</span>
+                    ) : yearlySaving > 0 ? (
+                      <span className="sb-badge">Save ${yearlySaving.toFixed(2)}/year</span>
+                    ) : null}
+                  </div>
+                  <div className="sb-plan-price">
+                    <strong>${Number.isInteger(price) ? price : price.toFixed(2)}</strong>
+                    <span>/ month</span>
+                  </div>
+                  <p>
+                    {unavailable ? "Monthly billing only" : annual != null && annual > 0
+                      ? `$${annual.toFixed(2)} billed yearly`
+                      : summary ?? plan.description}
+                  </p>
+                  {summary && <img src={`/images/plan-${plan.name.toLowerCase()}.svg`} alt="" />}
+                </div>
+
+                <PlanLimits plan={plan} showProjects={showProjects} />
+
+                <button
+                  type="button"
+                  aria-current={isCurrent || undefined}
+                  className={`nl-btn sb-plan-action${!isCurrent && (isUpgrade || samePlan) ? ' nl-primary' : ''}`}
+                  onClick={() => onUpgrade(plan.id, billingCycle)}
+                  disabled={isCurrent || unavailable || isUpgrading || isCheckingDowngrade}
+                >
+                  {isCurrent ? (
+                    <><CircleCheck size={18} />Current plan</>
+                  ) : unavailable ? (
+                    "Unavailable yearly"
+                  ) : isUpgrading ? (
+                    <><Loader2 className="h-4 w-4 animate-spin" />Redirecting to checkout...</>
+                  ) : !isUpgrade && isCheckingDowngrade ? (
+                    <><Loader2 className="h-4 w-4 animate-spin" />Checking...</>
+                  ) : trial ? (
+                    `Start ${trial}-day free trial`
+                  ) : (
+                    <>Switch to {samePlan ? billingCycle : title}<ArrowRight size={17} /></>
+                  )}
+                </button>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <p className="sb-help">
+        Need help choosing? <a href="mailto:support@zendwise.com">Contact our support team</a>
+      </p>
+    </SubscribeFrame>
   );
 };
 
@@ -355,22 +402,18 @@ export default function Subscribe() {
     onError: (error: any) => {
       toast({
         title: "Confirmation Issue",
-        description: "Payment succeeded but we had trouble confirming. The page will refresh automatically.",
+        description: "We couldn’t verify this checkout. Refresh to retry confirmation.",
         variant: "destructive",
       });
-      // Still reload — the webhook will likely handle it
-      setTimeout(() => {
-        window.location.href = '/subscribe';
-      }, 2000);
     },
   });
 
   // Handle return from Stripe Checkout (upgrade flow)
   useEffect(() => {
-    if (checkoutSuccess && !confirmUpgradeMutation.isPending && !confirmUpgradeMutation.isSuccess) {
+    if (isInitialized && isAuthenticated && checkoutSuccess && !confirmUpgradeMutation.isPending && !confirmUpgradeMutation.isSuccess) {
       confirmUpgradeMutation.mutate({ sessionId: checkoutSuccess });
     }
-  }, [checkoutSuccess]);
+  }, [checkoutSuccess, isInitialized, isAuthenticated]);
 
   useEffect(() => {
     if (checkoutCanceled) {
@@ -390,6 +433,10 @@ export default function Subscribe() {
   }, [userSubscription, subscriptionLoading]);
 
   const handleUpgrade = (planId: string, billingCycle: 'monthly' | 'yearly') => {
+    const target = plans?.find(plan => plan.id === planId);
+    if (target && userSubscription?.subscription?.canManageRenewal &&
+      !window.confirm(Number(target.price) === 0 ? 'Switch to Free and end your paid subscription immediately?' :
+        `Switch to ${target.displayName} at $${billingCycle === 'yearly' ? target.yearlyPrice : target.price} per ${billingCycle === 'yearly' ? 'year' : 'month'}? ${userSubscription.subscription.status === 'trialing' ? 'Your trial end date stays the same.' : 'Prorated charges may apply immediately.'}`)) return;
     setSelectedPlanId(planId);
     upgradeSubscriptionMutation.mutate({ planId, billingCycle });
   };
@@ -403,81 +450,59 @@ export default function Subscribe() {
   // Show loading while authentication is being determined
   if (!isInitialized || authLoading) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex items-center justify-center min-h-[400px]">
-          <Loader2 className="h-8 w-8 animate-spin" />
-          <span className="ml-4">Authenticating...</span>
-        </div>
-      </div>
+      <SubscribeState>
+        <Loader2 className="h-7 w-7 animate-spin" />
+        <p>Authenticating...</p>
+      </SubscribeState>
     );
   }
 
   // Check if user has Owner role - only Owners can access subscription management
   if (user && user.role !== "Owner") {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="text-center max-w-md mx-auto">
-          <div className="mb-6">
-            <Shield className="mx-auto h-16 w-16 text-muted-foreground" />
-          </div>
-          <h1 className="text-2xl font-bold mb-4">Access Restricted</h1>
-          <p className="text-muted-foreground mb-6">
-            Only organization owners can access subscription management.
-            Please contact your organization owner to manage subscription plans.
-          </p>
-          <Button
-            onClick={() => setLocation('/dashboard')}
-            variant="outline"
-          >
-            Return to Dashboard
-          </Button>
-        </div>
-      </div>
+      <SubscribeState title="Access restricted">
+        <span className="ct-icon"><Shield size={22} /></span>
+        <p>
+          Only organization owners can access subscription management.
+          Please contact your organization owner to manage subscription plans.
+        </p>
+        <button type="button" className="nl-btn" onClick={() => setLocation('/dashboard')}>
+          Return to Dashboard
+        </button>
+      </SubscribeState>
     );
   }
 
   // Show loading state while data is loading
   if (plansLoading || subscriptionLoading) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex items-center justify-center min-h-[400px]">
-          <Loader2 className="h-8 w-8 animate-spin" />
-          <span className="ml-4">Loading subscription plans...</span>
-        </div>
-      </div>
+      <SubscribeState>
+        <Loader2 className="h-7 w-7 animate-spin" />
+        <p>Loading subscription plans...</p>
+      </SubscribeState>
     );
   }
 
   // Handle plans error state
   if (plansError) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="text-center">
-          <h1 className="text-3xl font-bold mb-4">Unable to Load Plans</h1>
-          <p className="text-muted-foreground mb-4">
-            We're having trouble loading subscription plans. Please try again.
-          </p>
-          <Button onClick={() => refetchPlans()} variant="outline">
-            Retry
-          </Button>
-        </div>
-      </div>
+      <SubscribeState title="Unable to load plans">
+        <p>We're having trouble loading subscription plans. Please try again.</p>
+        <button type="button" className="nl-btn" onClick={() => refetchPlans()}>
+          Retry
+        </button>
+      </SubscribeState>
     );
   }
 
   if (!plansLoading && (!plans || plans.length === 0)) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="text-center">
-          <h1 className="text-3xl font-bold mb-4">No Plans Available</h1>
-          <p className="text-muted-foreground mb-4">
-            Subscription plans are currently not available. Please check back later.
-          </p>
-          <Button onClick={() => refetchPlans()} variant="outline">
-            Refresh
-          </Button>
-        </div>
-      </div>
+      <SubscribeState title="No plans available">
+        <p>Subscription plans are currently not available. Please check back later.</p>
+        <button type="button" className="nl-btn" onClick={() => refetchPlans()}>
+          Refresh
+        </button>
+      </SubscribeState>
     );
   }
 

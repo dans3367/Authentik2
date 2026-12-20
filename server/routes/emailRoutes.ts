@@ -242,6 +242,7 @@ emailRoutes.post('/send', authenticateToken, requireTenant, requireRole(['Owner'
       }
     );
 
+    if (!result.success) throw new Error(result.error || 'Email delivery failed');
     res.json({
       status: 'success',
       result,

@@ -199,8 +199,7 @@
   height: 46px;
 }
 .ec-card input::placeholder,
-.ec-card textarea::placeholder,
-.ec-card [data-placeholder] {
+.ec-card [role="combobox"][data-placeholder] {
   color: var(--nl-muted);
   opacity: 1;
 }
@@ -285,6 +284,11 @@
 .ec-audience .ec-chips button {
   background: var(--blue);
 }
+.ec-audience .ec-chips button[data-excluded="true"] {
+  text-decoration: line-through;
+  background: var(--nl-surface);
+  color: var(--nl-muted);
+}
 .ec-token {
   background: var(--nl-surface);
   font-size: 11.5px;
@@ -341,15 +345,119 @@
   font-size: 12px;
   font-weight: 700;
 }
-.ec-body textarea {
+.ec-body .ec-rich {
   width: 100%;
   display: block;
   padding: 18px;
   background: transparent;
   outline: none;
   min-height: 290px;
-  resize: vertical;
+  overflow-wrap: anywhere;
   line-height: 1.7;
+}
+.ec-card input[hidden] {
+  display: none;
+}
+.ec-page button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.ec-settings input:read-only {
+  color: var(--nl-muted);
+}
+.ec-settings .ec-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--nl-muted);
+}
+.ec-tools button[aria-pressed="true"] {
+  background: var(--lilac);
+}
+.ec-rich p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--nl-muted);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+.ec-rich p {
+  min-height: 1.7em;
+}
+.ec-rich ul,
+.ec-rich ol {
+  padding-left: 1.6em;
+}
+.ec-rich ul {
+  list-style: disc;
+}
+.ec-rich ol {
+  list-style: decimal;
+}
+.ec-rich a {
+  color: #7855cc;
+  text-decoration: underline;
+}
+.ec-rich code {
+  padding: 2px 4px;
+  background: var(--nl-surface);
+  border-radius: 4px;
+}
+.ec-rich pre {
+  white-space: pre-wrap;
+}
+.ec-rich img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 8px 0;
+}
+.ec-rich img.ProseMirror-selectednode {
+  outline: 2px solid #9469df;
+}
+.ec-rich blockquote {
+  padding-left: 1em;
+  border-left: 3px solid var(--nl-line);
+}
+.ec-rich :is(h1, h2, h3) {
+  font-weight: 800;
+  line-height: 1.3;
+  margin-block: 0.5em;
+}
+.ec-rich h1 {
+  font-size: 2em;
+}
+.ec-rich h2 {
+  display: block;
+  font-size: 1.5em;
+}
+.ec-rich h3 {
+  font-size: 1.2em;
+}
+.ec-help {
+  grid-column: 1/-1;
+  color: var(--nl-muted);
+  font-size: 13px;
+  text-align: left;
+}
+.ec-help.ec-error {
+  color: #bf4343;
+}
+.ec-body .ec-help {
+  padding: 10px 18px 0;
+}
+.ec-audience .ec-chips {
+  max-height: 190px;
+  overflow: auto;
+}
+.ec-attachments .ec-file {
+  flex-direction: row;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+  padding: 10px;
+}
+.ec-file svg {
+  flex: none;
 }
 .ec-layout aside section {
   gap: 18px;
@@ -426,7 +534,6 @@
   overflow-wrap: anywhere;
 }
 .ec-preview article > div {
-  white-space: pre-wrap;
   margin: 24px 0;
   min-height: 200px;
   line-height: 1.7;
@@ -577,7 +684,7 @@
     display: none;
   }
   .ec-card input,
-  .ec-card textarea {
+  .ec-body .ec-rich {
     font-size: 16px;
   }
 }

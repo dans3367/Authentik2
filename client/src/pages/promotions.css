@@ -1,0 +1,146 @@
+/* /promotions and its create and edit pages, on top of components/tasky-forms.css. */
+
+/* Library cards: the badge takes the pastel of the promotion type. */
+.promotions-page [data-kind="newsletter"] {
+  --tone: var(--blue);
+}
+.promotions-page [data-kind="survey"] {
+  --tone: var(--green);
+}
+.promotions-page [data-kind="birthday"] {
+  --tone: var(--pink);
+}
+.promotions-page [data-kind="announcement"] {
+  --tone: var(--lilac);
+}
+.promotions-page [data-kind="sale"] {
+  --tone: var(--peach);
+}
+.promotions-page [data-kind="event"] {
+  --tone: var(--yellow);
+}
+.pr-heading,
+.pr-status,
+.pr-meta,
+.pr-meta span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pr-heading {
+  justify-content: space-between;
+  gap: 12px;
+  margin: 20px 0 9px;
+}
+.promotions-page .pr-heading h3 {
+  margin: 0;
+}
+.pr-status {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+}
+.pr-status::before {
+  content: "";
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  background: #a3a7b7;
+}
+.pr-status[data-active="true"]::before {
+  background: #31b46c;
+}
+.pr-meta {
+  color: var(--nl-muted);
+  font-size: 13px;
+  font-weight: 600;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-bottom: 22px;
+}
+.pr-meta span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pr-meta svg {
+  flex: none;
+}
+.promotions-page .ct-entry-count {
+  min-height: 36px;
+}
+.promotions-page button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 680px) {
+  .pr-heading {
+    margin-top: 16px;
+  }
+  .promotions-page .ct-entry-tools {
+    gap: 6px;
+  }
+  .promotions-page .ct-hero h1 {
+    font-size: clamp(28px, 8vw, 34px);
+  }
+  .promotions-page .ct-controls {
+    flex-wrap: wrap;
+  }
+  .promotions-page .ct-search {
+    min-width: min(170px, 100%);
+  }
+  .promotions-page .ct-filter {
+    max-width: 100%;
+    flex-grow: 1;
+  }
+}
+
+/* Email preview dialog. */
+.tasky-dialog.pr-preview[role="dialog"] {
+  width: min(94vw, 900px);
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+/* Wizard step indicator. */
+.pr-steps {
+  margin-bottom: 30px;
+  padding: 6px;
+  border-radius: 99px;
+  background: var(--nl-surface);
+}
+.pr-steps > div {
+  gap: 0;
+}
+.pr-steps button {
+  border-radius: 99px;
+  padding: 6px 16px 6px 6px;
+  font-weight: 700;
+}
+.pr-steps button.bg-primary {
+  box-shadow: none;
+}
+.pr-steps button:not(.bg-primary):not(:disabled):hover {
+  background: var(--nl-panel);
+}
+.pr-steps button > div {
+  width: 30px;
+  height: 30px;
+}
+.pr-steps button:not(.bg-primary) > div.bg-muted {
+  background: var(--nl-panel);
+}
+.pr-steps .h-0\.5 {
+  height: 2px;
+  margin-inline: 4px;
+  background: var(--nl-line);
+}
+.pr-steps .h-0\.5.bg-primary {
+  background: var(--nl-ink);
+}
+
+@media (max-width: 640px) {
+  .pr-steps button {
+    padding: 4px;
+  }
+}

@@ -1,11 +1,7 @@
 import { task, wait, logger } from "@trigger.dev/sdk/v3";
-import { Resend } from "resend";
+import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
 import { DB_RETRY_CONFIG, dbConnectionCatchError } from "./retryStrategy";
-import { ahaSender, sendAhaEmail } from "./ahasend";
-
-// Initialize Resend for email sending
-const resend = new Resend(process.env.RESEND_API_KEY || "re_placeholder");
 
 // Schema for email attachment (base64 encoded)
 const emailAttachmentSchema = z.object({
@@ -69,7 +65,7 @@ function buildResendTags(metadata: Record<string, any> | undefined) {
 
 export async function sendEmailNow(
   payload: EmailPayload,
-  options: { updateTrackingStatus?: boolean } = {}
+  options: { updateTrackingStatus?: boolean; idempotencyKey?: string } = {}
 ) {
   const data = emailPayloadSchema.parse(payload);
   const recipients = Array.isArray(data.to) ? data.to : [data.to];
@@ -126,18 +122,10 @@ export async function sendEmailNow(
   }
 
   try {
-    const resendAttachments = data.attachments?.map(att => ({
-      filename: att.filename,
-      content: Buffer.from(att.content, 'base64'),
-      content_type: att.contentType,
-    }));
-
-    let emailData: any = null;
-    let sendError: any = null;
-    let provider: 'resend' | 'ahasend' = 'resend';
+    const provider = 'resend' as const;
 
     const from = data.from || process.env.EMAIL_FROM || "admin@zendwise.com";
-    const { data: resendData, error: resendError } = await resend.emails.send({
+    const { data: emailData, error: sendError } = await sendVerifiedEmail({
       from,
       to: recipients,
       cc: ccRecipients,
@@ -147,41 +135,11 @@ export async function sendEmailNow(
       replyTo: data.replyTo,
       headers: data.headers,
       tags: buildResendTags(data.metadata),
-      ...(resendAttachments && resendAttachments.length > 0 && { attachments: resendAttachments }),
-    });
-
-    emailData = resendData;
-    sendError = resendError;
+      attachments: data.attachments?.length ? data.attachments : undefined,
+    }, options.idempotencyKey);
 
     if (sendError) {
-      logger.warn("Resend failed, falling back to AhaSend", { error: sendError.message, to: recipients });
-      try {
-        const ahaResult = await sendAhaEmail({
-          from: ahaSender(from),
-          recipients: recipients.map(r => ({ email: r })),
-          subject: data.subject,
-          html_content: data.html,
-          text_content: data.text,
-          reply_to: data.replyTo,
-          attachments: data.attachments?.map(att => ({
-            filename: att.filename,
-            content: att.content,
-            content_type: att.contentType,
-          })),
-        });
-        const ahaMessages: any[] = ahaResult?.data || [];
-        const firstMsg = ahaMessages[0];
-        emailData = { id: firstMsg?.id || ahaResult.id || ahaResult.message_id || 'ahasend-fallback-success' };
-        sendError = null;
-        provider = 'ahasend';
-      } catch (ahaError) {
-        logger.error("AhaSend fallback also failed", { error: ahaError instanceof Error ? ahaError.message : String(ahaError) });
-        sendError = ahaError;
-      }
-    }
-
-    if (sendError) {
-      logger.error("Failed to send email via both providers", { error: sendError });
+      logger.error("Failed to send email via Resend", { error: sendError });
 
       if (shouldUpdateTrackingStatus && data.metadata?.emailTrackingId) {
         try {
@@ -272,7 +230,7 @@ export const sendEmailTask = task({
   maxDuration: 60,
   retry: DB_RETRY_CONFIG,
   catchError: dbConnectionCatchError,
-  run: async (payload: EmailPayload) => {
+  run: async (payload: EmailPayload, { ctx }) => {
     const data = emailPayloadSchema.parse(payload);
 
     // If scheduled for later, wait until that time
@@ -283,7 +241,7 @@ export const sendEmailTask = task({
         await wait.until({ date: scheduledDate });
       }
     }
-    return await sendEmailNow(data);
+    return await sendEmailNow(data, { idempotencyKey: ctx.run.id });
   },
 });
 
@@ -295,7 +253,7 @@ export const sendBatchEmailsTask = task({
   maxDuration: 600, // 10 minutes for large batches
   retry: DB_RETRY_CONFIG,
   catchError: dbConnectionCatchError,
-  run: async (payload: BatchEmailPayload) => {
+  run: async (payload: BatchEmailPayload, { ctx }) => {
     const data = batchEmailPayloadSchema.parse(payload);
     const { emails, from, batchSize, delayBetweenBatches } = data;
 
@@ -312,43 +270,17 @@ export const sendBatchEmailsTask = task({
 
       logger.info(`Processing batch ${batchNumber}/${totalBatches}`, { batchSize: batch.length });
 
-      for (const emailItem of batch) {
+      for (const [index, emailItem] of batch.entries()) {
         try {
-          let emailData: any = null;
-          let sendError: any = null;
-
-          const { data: resendData, error: resendError } = await resend.emails.send({
+          const { data: emailData, error: sendError } = await sendVerifiedEmail({
             from: fromAddress,
             to: emailItem.to,
             subject: emailItem.subject,
             html: emailItem.html,
             text: emailItem.text,
             headers: emailItem.headers,
-            tags: emailItem.metadata ? Object.entries(emailItem.metadata).slice(0, 5).map(([name, value]) => ({
-              name,
-              value: String(value),
-            })) : undefined,
-          });
-
-          emailData = resendData;
-          sendError = resendError;
-
-          if (sendError) {
-            logger.warn("Resend batch item failed, falling back to AhaSend", { error: sendError.message, to: emailItem.to });
-            try {
-              const ahaResult = await sendAhaEmail({
-                from: ahaSender(fromAddress),
-                recipients: [{ email: emailItem.to }],
-                subject: emailItem.subject,
-                html_content: emailItem.html,
-                text_content: emailItem.text,
-              });
-              emailData = { id: ahaResult.id || ahaResult.message_id || 'ahasend-fallback-success' };
-              sendError = null;
-            } catch (ahaError) {
-              sendError = ahaError;
-            }
-          }
+            tags: buildResendTags(emailItem.metadata),
+          }, `${ctx.run.id}/${i + index}`);
 
           if (sendError) {
             results.push({ email: emailItem.to, success: false, error: sendError.message || String(sendError) });

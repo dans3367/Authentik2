@@ -473,6 +473,32 @@ export const requirePermission = (permission: string | string[]) => {
 };
 
 // Tenant isolation middleware - ensures tenant ID is present and valid
+/**
+ * Requires the signed-in user to have verified their email. The client routes
+ * unverified users to /pending-verification, but the server must enforce it
+ * too: otherwise anyone can sign up with an address they don't own, skip
+ * verification and provision a paid tenant under it. Reads the DB directly
+ * (not the 60s security cache) so a fresh verification is seen at once.
+ */
+export const requireVerifiedEmail = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  if (!req.user) {
+    return res.status(401).json({ message: 'Authentication required' });
+  }
+  try {
+    const user = await db.query.betterAuthUser.findFirst({
+      where: eq(betterAuthUser.id, req.user.id),
+      columns: { emailVerified: true },
+    });
+    if (!user?.emailVerified) {
+      return res.status(403).json({ message: 'Please verify your email address first.', code: 'EMAIL_NOT_VERIFIED' });
+    }
+    next();
+  } catch (error) {
+    console.error('requireVerifiedEmail error:', error);
+    res.status(500).json({ message: 'Failed to check email verification' });
+  }
+};
+
 export const requireTenant = (req: AuthRequest, res: Response, next: NextFunction) => {
   if (!req.user) {
     return res.status(401).json({ message: 'Authentication required' });

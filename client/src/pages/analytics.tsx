@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, type ReactNode } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
@@ -27,7 +27,6 @@ import {
   Bar,
   XAxis,
   YAxis,
-  CartesianGrid,
   Tooltip,
   ResponsiveContainer,
   Area,
@@ -37,6 +36,7 @@ import {
   Cell,
 } from "recharts";
 import { AudienceHeader } from "@/components/Audience";
+import { Legend, Panel, SERIES, PIE_COLORS, axisProps, tooltipProps, chartGrid } from "@/components/tasky-charts";
 import "./analytics.css";
 
 interface AnalyticsItem {
@@ -178,36 +178,6 @@ const PRESET_RANGES = [
   { label: "12 months", days: 365 },
 ] as const;
 
-// Series colours from the Tasky charts (newsletter insights and devices).
-const SERIES = {
-  sent: "#7faef0",
-  delivered: "#3f995a",
-  opened: "#9259db",
-  clicked: "#f28d46",
-  bounced: "#e5566f",
-  total: "#a0a5b8",
-};
-const PIE_COLORS = ["#9259db", "#7faef0", "#f28d46", "#3f995a", "#e5566f", "#d8a520"];
-
-const axisProps = {
-  axisLine: false,
-  tickLine: false,
-  tick: { fontSize: 12, fill: "var(--nl-muted)" },
-} as const;
-const tooltipProps = {
-  contentStyle: {
-    background: "var(--nl-ink)",
-    color: "var(--nl-panel)",
-    fontSize: 13,
-    border: 0,
-    borderRadius: 15,
-    boxShadow: "0 12px 28px -12px #14151c66",
-  },
-  itemStyle: { color: "var(--nl-panel)" },
-  cursor: { fill: "var(--nl-surface)" },
-};
-const grid = <CartesianGrid vertical={false} stroke="var(--nl-line)" strokeDasharray="4 5" />;
-
 function AnalyticsArt() {
   return (
     <svg
@@ -232,47 +202,6 @@ function AnalyticsArt() {
   );
 }
 
-function Legend({ items }: { items: { label: string; color: string }[] }) {
-  return (
-    <div className="an-legend">
-      {items.map(({ label, color }) => (
-        <span key={label}>
-          <i style={{ background: color }} />
-          {label}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-function Panel({
-  icon: Icon,
-  title,
-  aside,
-  children,
-}: {
-  icon?: LucideIcon;
-  title: string;
-  aside?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <section className="an-panel">
-      <div className="an-panel-head">
-        <h2>
-          {Icon && (
-            <span>
-              <Icon size={17} />
-            </span>
-          )}
-          {title}
-        </h2>
-        {aside}
-      </div>
-      {children}
-    </section>
-  );
-}
 
 function DateButton({
   date,
@@ -665,7 +594,7 @@ export default function AnalyticsPage() {
                           <stop offset="1" stopColor="#eedcff" stopOpacity=".08" />
                         </linearGradient>
                       </defs>
-                      {grid}
+                      {chartGrid}
                       <XAxis dataKey="date" {...axisProps} minTickGap={22} tickMargin={10} />
                       <YAxis {...axisProps} width={42} allowDecimals={false} />
                       <Tooltip {...tooltipProps} cursor={{ stroke: "var(--nl-line)" }} />
@@ -724,7 +653,7 @@ export default function AnalyticsPage() {
                           }))}
                           barGap={3}
                         >
-                          {grid}
+                          {chartGrid}
                           <XAxis dataKey="name" {...axisProps} tick={{ ...axisProps.tick, fontSize: 11 }} />
                           <YAxis {...axisProps} width={42} allowDecimals={false} />
                           <Tooltip {...tooltipProps} />
@@ -806,7 +735,7 @@ export default function AnalyticsPage() {
                           }))}
                           barGap={3}
                         >
-                          {grid}
+                          {chartGrid}
                           <XAxis dataKey="name" {...axisProps} tick={{ ...axisProps.tick, fontSize: 11 }} />
                           <YAxis {...axisProps} width={42} allowDecimals={false} />
                           <Tooltip {...tooltipProps} />

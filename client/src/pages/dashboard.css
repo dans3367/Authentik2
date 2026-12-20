@@ -57,6 +57,36 @@
 .db-hero .nl-btn svg {
   flex: none;
 }
+.db-hero .db-add {
+  width: 38px;
+  height: 38px;
+  cursor: pointer;
+}
+.db-hero .db-add[data-state="open"] svg {
+  transform: rotate(45deg);
+}
+.db-hero .db-add svg {
+  transition: transform 0.18s ease;
+}
+.db-add-menu[role="menu"] {
+  min-width: 190px;
+  border-radius: 18px;
+  font-family: Jakarta, sans-serif;
+  padding: 5px;
+}
+.db-add-menu [role="menuitem"] {
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 13px;
+  min-height: 38px;
+  padding-inline: 12px;
+  gap: 10px;
+  cursor: pointer;
+}
+.db-add-menu [role="menuitem"] svg {
+  width: 16px;
+  height: 16px;
+}
 .db-toolbar {
   margin-bottom: 20px;
 }
@@ -337,7 +367,13 @@
   .db-hero .nl-actions {
     display: grid;
     width: 100%;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  }
+  .db-hero .nl-actions .db-add {
+    grid-row: 1;
+    grid-column: 3;
+    width: 40px;
+    height: 40px;
   }
   .dashboard-home .db-hero .nl-btn,
   .dashboard-home .db-toolbar .nl-btn {
@@ -346,7 +382,7 @@
     padding: 5px 8px;
     gap: 5px;
   }
-  .db-hero .nl-actions .nl-btn:last-child {
+  .db-hero .nl-actions .nl-btn:nth-last-child(2) {
     grid-column: 1 / -1;
   }
   .db-slot {

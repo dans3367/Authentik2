@@ -1,9 +1,45 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { R2_CONFIG, r2Client } from "../server/config/r2";
 import { cardEmailText, renderCardEmail, BACKGROUND_PRESETS } from "../shared/cardEmail";
 import { birthdayRecipient, prepareBirthdayTheme, renderBirthdayTemplate } from "../server/utils/birthdayCardEmail";
 import { birthdayCardSubject, replaceEmailPlaceholders } from "../server/utils/emailPlaceholders";
+
+test("the shared template matches the strictly validated MJML source", () => {
+  execFileSync(process.execPath, [fileURLToPath(new URL("../scripts/build-card-email.mjs", import.meta.url)), "--check"]);
+});
+
+test("holiday cards put artwork above the personalized greeting and preserve readable text", () => {
+  const html = renderCardEmail({
+    title: "Happy New Year, {{first_name}}!",
+    recipientName: "Renée Cruz",
+    message: "<p>Wishing you a <strong>bright</strong> year.</p>",
+    imageUrl: "https://example.org/fireworks.jpg?a=1&b=2",
+    signature: "From {{company_name}}",
+    brandName: "Oak & Bloom",
+    backgroundGradient: "ocean-breeze",
+  });
+  assert.match(html, /<img[^>]+fireworks\.jpg\?a=1&amp;b=2[^>]*border-radius:\s*14px 14px 0 0[\s\S]*<h1[^>]*>Happy New Year, Renée!/);
+  assert.equal(html.match(/<img\b/g)?.length, 1);
+  assert.match(html, /<strong>bright<\/strong>/);
+  assert.doesNotMatch(html, /<mj-|__[A-Z]+__|<!-- if |<!-- endif |Manage preferences|Birthday/);
+  assert.equal(cardEmailText(html), "Happy New Year, Renée!\nWishing you a bright year.\nFrom Oak & Bloom");
+});
+
+test("card content cannot add MJML components or expand template slots", () => {
+  const html = renderCardEmail({
+    title: '"<Holiday>"',
+    message: '<mj-include path="secret" /><p>__SIGNATURE__ {{first_name}}</p>',
+    firstName: "__COVER__",
+    signature: "Sam",
+    imageUrl: "javascript:alert(1)",
+  });
+  assert.match(html, /aria-label="&quot;&lt;Holiday&gt;&quot;"/);
+  assert.match(html, /<p>__SIGNATURE__ __COVER__<\/p>/);
+  assert.doesNotMatch(html, /<img|javascript:|<mj-|secret/);
+});
 
 test("birthday subjects use the first name alone or a clean greeting without a name", () => {
   assert.equal(birthdayCardSubject("  Jules  "), "Happy Birthday, Jules!");
@@ -24,15 +60,20 @@ test("birthday themes render a fluid document with a fixed Outlook wrapper and r
     const customThemeData = await prepareBirthdayTheme("acme", theme, {});
     const html = renderBirthdayTemplate(theme, { recipientName: "Jules", brandName: "Acme", customThemeData });
     assert.match(html, /name="viewport" content="width=device-width/);
-    assert.match(html, /\[if mso\]><table[^>]*width="392"/);
-    assert.match(html, /width:100%;max-width:392px;table-layout:fixed/);
-    assert.match(html, /class="frame"[^>]*padding:16px/);
-    assert.match(html, /width:100%;max-width:360px;table-layout:fixed/);
-    assert.match(html, /<td[^>]*padding:0;[^>]*>\s*<img/);
-    assert.ok(html.includes(`src="https://images.example.org/birthday-covers/v1/${theme === "default" ? "cake" : theme}.jpg" width="360"`));
+    assert.match(html, /\[if mso \| IE\]><table[^>]*width="392"/);
+    assert.match(html, /class="frame"[^>]*max-width:392px[^>]*>\s*<table[^>]*table-layout:\s*fixed[^>]*width="100%"/);
+    assert.match(html, /<td[^>]*padding:\s*16px;/);
+    assert.match(html, /class="[^"]*paper"[^>]*>\s*<table[^>]*table-layout:\s*fixed[^>]*width="100%"/);
+    assert.match(html, /class="cover"[^>]*padding:0;/);
+    const cover = html.match(/<img\b[^>]*>/)?.[0] || "";
+    assert.ok(cover.includes(`src="https://images.example.org/birthday-covers/v1/${theme === "default" ? "cake" : theme}.jpg"`));
+    assert.match(cover, /\bwidth="360"/);
+    assert.match(cover, /border-radius:\s*0 0 14px 14px/);
     assert.doesNotMatch(html, /unsplash|picsum/);
     assert.match(html, /<h1[^>]*>Happy Birthday, Jules![\s\S]*We hope[\s\S]*Acme[\s\S]*<img/);
-    assert.match(html, /<img[^>]*width:100%;max-width:360px;height:auto/);
+    assert.match(cover, /width:\s*100%/);
+    assert.match(cover, /max-width:\s*360px/);
+    assert.match(cover, /height:\s*auto/);
     assert.doesNotMatch(html, /background-image:\s*url|display:\s*(grid|flex)|<script|<iframe/);
     assert.match(html, /Happy Birthday, Jules!/);
   }
@@ -47,8 +88,8 @@ test("narrow birthday cards keep long greetings and offers inside the frame with
     unsubscribeToken: "test",
   });
   assert.doesNotMatch(html, /<img|height="100%"/);
-  assert.match(html, /@media only screen and \(max-width:392px\)[\s\S]*?\.frame \{padding:10px!important/);
-  assert.match(html, /<h1[^>]*overflow-wrap:anywhere;[^>]*>Happy Birthday, Alexandra!<\/h1>/);
+  assert.match(html, /@media only screen and \(max-width:392px\)[\s\S]*?\.frame [^{]*\{\s*padding:10px!important/);
+  assert.match(html, /<h1[^>]*overflow-wrap:\s*anywhere;[^>]*>Happy Birthday, Alexandra!<\/h1>/);
   assert.match(html, /A birthday treat[\s\S]*Enjoy 20%[\s\S]*Oak &amp; Bloom[\s\S]*Manage preferences/);
   assert.equal(html.match(/<table\b/g)?.length, html.match(/<\/table>/g)?.length);
 });

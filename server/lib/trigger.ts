@@ -658,7 +658,7 @@ export async function triggerScheduleContactEmail(payload: ScheduleContactEmailP
 }
 
 /**
- * Trigger a new-signup admin notification email via Trigger.dev + SES.
+ * Queue a new-signup admin notification via Trigger.dev.
  * Sends plan details, username, tenant info etc. to the admin.
  */
 export async function triggerNewSignupNotification(payload: NewSignupNotificationPayload): Promise<{
@@ -709,7 +709,7 @@ export async function triggerNewSignupNotification(payload: NewSignupNotificatio
 }
 
 /**
- * Trigger a transactional email (verification or welcome) via Trigger.dev + SES.
+ * Queue a verification, welcome, or password reset email via Trigger.dev.
  * Replaces synchronous email sending in the auth signup and resend-verification flows.
  */
 export async function triggerTransactionalEmail(payload: TransactionalEmailPayload): Promise<{

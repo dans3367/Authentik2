@@ -1,4 +1,4 @@
-/* The Users and Shops tabs of /management opt in, and so do the standalone /shops pages (wrapped in .mg-shops). The standalone /users route keeps its layout. */
+/* The Users and Shops tabs of /management opt in, and so do the standalone /users page and /shops pages (wrapped in .mg-users and .mg-shops). */
 
 /* The Tasky (nl-*) palette mapped onto the shadcn variables, for /management, the standalone /shops pages and /profile. */
 :is(.management-page, .shops-page, .profile-page) {

@@ -84,8 +84,9 @@ export async function apiRequest(
     // Include selected shop ID header for shop-level filtering
     const selectedShopId = store.getState().shop?.selectedShopId;
 
+    const multipart = data instanceof FormData;
     const headers: Record<string, string> = {
-      ...(data ? { "Content-Type": "application/json" } : {}),
+      ...(data && !multipart ? { "Content-Type": "application/json" } : {}),
       ...(selectedShopId ? { "x-shop-id": selectedShopId } : {}),
       ...(options?.headers ?? {}),
     };
@@ -93,7 +94,7 @@ export async function apiRequest(
     const res = await fetch(fullUrl, {
       method,
       headers,
-      body: data ? JSON.stringify(data) : undefined,
+      body: multipart ? data : data ? JSON.stringify(data) : undefined,
       credentials: "include",
     });
 

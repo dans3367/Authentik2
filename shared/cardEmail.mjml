@@ -1,0 +1,58 @@
+<mjml lang="en">
+  <mj-head>
+    <mj-title>__TITLE__</mj-title>
+    <mj-raw><meta name="x-apple-disable-message-reformatting" /></mj-raw>
+    <mj-attributes>
+      <mj-all font-family="Arial, Helvetica, sans-serif" />
+      <mj-text align="center" color="#434b60" font-size="16px" line-height="25px" css-class="pad" />
+      <mj-image width="360px" padding="0" alt="" fluid-on-mobile="true" css-class="cover" />
+    </mj-attributes>
+    <mj-style inline="inline">
+      .gutter > div { padding:24px 12px; }
+      .frame > table, .paper > table { table-layout:fixed; }
+      .frame > table > tbody > tr > td { background:__BACKGROUND__; }
+      .paper > table { box-shadow:0 0 0 1px rgba(27,28,41,0.08); }
+      .cover table { width:100%; max-width:360px; }
+      .cover img { max-width:360px; }
+      .pad > div, .greeting { word-break:break-word; word-wrap:break-word; overflow-wrap:anywhere; }
+      .greeting { margin:0; font-size:26px; line-height:32px; letter-spacing:-0.6px; color:#1b1c29; text-wrap:balance; }
+    </mj-style>
+    <mj-style>
+      p { margin:0 0 12px; }
+      p:last-child { margin-bottom:0; }
+      img { max-width:100%; height:auto; }
+      @media only screen and (max-width:392px) {
+        .gutter > div { padding:12px 10px!important; }
+        .frame > table > tbody > tr > td { padding:10px!important; }
+        .pad { padding-left:18px!important; padding-right:18px!important; }
+        .greeting { font-size:24px!important; line-height:30px!important; }
+      }
+    </mj-style>
+  </mj-head>
+  <mj-body width="392px" css-class="gutter">
+    <mj-section css-class="frame" padding="16px" background-color="#f1eff9" border-radius="26px">
+      <mj-column css-class="paper" background-color="#ffffff" border-radius="14px">
+        <mj-raw><!-- if holidayCover --></mj-raw>
+        <mj-image src="__COVER__" border-radius="14px 14px 0 0" />
+        <mj-raw><!-- endif --></mj-raw>
+        <mj-text padding="24px 24px 12px"><h1 class="greeting">__TITLE__</h1></mj-text>
+        <mj-text padding="0 24px 20px">__MESSAGE__</mj-text>
+        <mj-raw><!-- if promotion --></mj-raw>
+        <mj-text padding="0 24px 22px" align="left">
+          <div style="background-color:#f3f5fa;border-left:4px solid #f1eff9;padding:14px;">__PROMOTION__</div>
+        </mj-text>
+        <mj-raw><!-- endif --></mj-raw>
+        <mj-divider css-class="pad" padding="0 24px" border-width="1px" border-color="#e5e8ef" />
+        <mj-text padding="16px 24px 22px" font-size="14px" line-height="21px" font-weight="bold">__SIGNATURE__</mj-text>
+        <mj-raw><!-- if unsubscribe --></mj-raw>
+        <mj-text padding="0 24px 20px" font-size="13px" line-height="19px">
+          Don't want to receive these emails? <a href="__UNSUBSCRIBE__" style="color:#4749aa;text-decoration:underline;">Manage preferences</a>
+        </mj-text>
+        <mj-raw><!-- endif --></mj-raw>
+        <mj-raw><!-- if birthdayCover --></mj-raw>
+        <mj-image src="__COVER__" border-radius="0 0 14px 14px" />
+        <mj-raw><!-- endif --></mj-raw>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

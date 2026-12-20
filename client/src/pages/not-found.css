@@ -1,0 +1,102 @@
+/* The 404 page: one centered panel inside the Tasky frame. */
+
+.nf-page {
+  display: grid;
+  place-items: center;
+  min-height: min(70vh, 640px);
+}
+
+.nf-panel {
+  display: grid;
+  justify-items: center;
+  width: min(100%, 560px);
+  padding: clamp(28px, 4vw, 44px) clamp(20px, 4vw, 44px);
+  border: 1px solid var(--nl-line);
+  border-radius: 32px;
+  background: var(--nl-panel);
+  text-align: center;
+}
+
+.nf-art {
+  display: grid;
+  place-items: center;
+  width: 150px;
+  height: 112px;
+  margin-bottom: 8px;
+  border-radius: 28px;
+  background: var(--lilac);
+  color: var(--nl-ink);
+}
+
+.nf-art svg {
+  width: 120px;
+  height: auto;
+}
+
+.nf-code {
+  margin-top: 6px;
+  color: var(--nl-muted);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+}
+
+.nf-panel h1 {
+  margin: 4px 0 0;
+  font-size: clamp(30px, 5vw, 44px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.nf-panel > p {
+  max-width: 380px;
+  margin: 12px 0 0;
+  color: var(--nl-muted);
+  font-size: 15px;
+}
+
+.nf-path {
+  display: grid;
+  gap: 4px;
+  max-width: 100%;
+  padding: 10px 16px;
+  margin: 20px 0 0;
+  border-radius: 16px;
+  background: var(--nl-surface);
+}
+
+.nf-path dt {
+  color: var(--nl-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.nf-path dd {
+  overflow-wrap: anywhere;
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+}
+
+.nf-panel .nl-actions {
+  justify-content: center;
+  margin-top: 24px;
+}
+
+@media (max-width: 680px) {
+  .nf-panel {
+    border-radius: 24px;
+  }
+
+  .nf-panel .nl-actions {
+    width: 100%;
+  }
+
+  .nf-panel .nl-actions .nl-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}

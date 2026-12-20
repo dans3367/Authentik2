@@ -1,5 +1,5 @@
 import helmet from "helmet";
-import rateLimit from "express-rate-limit";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import mongoSanitize from "express-mongo-sanitize";
 import { getRedisSync } from "../utils/redisClient";
 import xss from "xss";
@@ -123,6 +123,8 @@ export const createRateLimiter = (options: {
   message?: string;
   skipSuccessfulRequests?: boolean;
   name?: string;
+  /** Count per authenticated user instead of per IP (falls back to IP). */
+  perUser?: boolean;
 }) => {
   // Allow disabling rate limiting in development
   if (process.env.DISABLE_RATE_LIMITING === 'true') {
@@ -139,6 +141,12 @@ export const createRateLimiter = (options: {
     standardHeaders: true,
     legacyHeaders: false,
     skipSuccessfulRequests: options.skipSuccessfulRequests || false,
+    ...(options.perUser
+      ? {
+          keyGenerator: (req: any) =>
+            req.user?.id ? `user:${req.user.id}` : `ip:${ipKeyGenerator(req.ip || "")}`,
+        }
+      : {}),
     ...(store ? { store } : {}),
   });
 };
@@ -196,6 +204,44 @@ export const activityLogRateLimiter = createRateLimiter({
   windowMs: 1 * 60 * 1000, // 1 minute
   max: 60,
   message: "Too many activity log requests. Please try again shortly.",
+});
+
+// Account creation (Better Auth /sign-up/email). Each signup writes a user row
+// and sends a verification email, so cap per IP to stop mass account creation,
+// email bombing, and existing-account probing. Every attempt counts.
+export const signupRateLimiter = createRateLimiter({
+  name: 'signup',
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 5,
+  message: "Too many sign-up attempts. Please try again later.",
+});
+
+// Email compose: sending (and test sends to arbitrary addresses) is costly and
+// abusable, so cap it per user, not per IP, on top of the plan's send quota.
+export const composeSendRateLimiter = createRateLimiter({
+  name: 'compose-send',
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 20,
+  perUser: true,
+  message: "Too many sends. Please wait a few minutes and try again.",
+});
+
+// Email compose audience preview: runs tenant-wide contact queries.
+export const composeAudienceRateLimiter = createRateLimiter({
+  name: 'compose-audience',
+  windowMs: 1 * 60 * 1000, // 1 minute
+  max: 60,
+  perUser: true,
+  message: "Too many recipient checks. Please try again shortly.",
+});
+
+// Public token links (appointment confirm/decline). Blocks token guessing and
+// spamming of the decline notification without affecting normal customers.
+export const publicTokenRateLimiter = createRateLimiter({
+  name: 'public-token',
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 30,
+  message: "Too many requests. Please try again later.",
 });
 
 // Rate limiter for password reset REQUESTS (/forgot-password). Caps how

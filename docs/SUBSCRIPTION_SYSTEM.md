@@ -347,18 +347,40 @@ interface LimitDisplay {
 
 ## Stripe Integration
 
-### Webhook Handling
+### Checkout and renewal
 
-- Subscription created/updated events
-- Payment success/failure events
-- Subscription cancellation events
-- Trial period events
+Free verifies a card in Stripe setup mode without creating a recurring charge.
+A workspace gets one seven-day trial when it first selects Plus or Pro, including
+an upgrade from Free. Checkout collects a payment method upfront. A paid plan
+change updates the same subscription and keeps its trial deadline. Canceling
+renewal keeps access until the end of the period. Switching to Free immediately
+ends the paid subscription.
 
-### Price Management
+### Zendwise sandbox
 
-- Stripe Price IDs stored in subscription plans
-- Support for both monthly and yearly pricing
-- Automatic price updates from Stripe
+1. Use the Zendwise business and its own **Zendwise sandbox** in Stripe. Set
+   `STRIPE_SANDBOX_ACCOUNT_ID`, `STRIPE_SECRET_KEY` (test only), and `BASE_URL`
+   in the ignored root `.env`. For the combined local server use `http://localhost:5002`.
+2. Run `node --import tsx tools/create-test-stripe-prices.ts` to create or reuse
+   the three products and save the six test price IDs. Startup synchronizes the
+   database plans. Use a separate database for each Stripe environment.
+3. Enable payment method changes and invoice history in the Stripe billing portal.
+4. For local events, install the Stripe CLI. With `STRIPE_API_KEY` set securely to
+   the same sandbox key, use `stripe listen --print-secret` to obtain the
+   `STRIPE_WEBHOOK_SECRET`. Keep this value private. Set `STRIPE_LOCAL_LISTEN=true`
+   and start `npm run dev`. The server manages one local listener.
+5. Run `node --import tsx --test tests/stripe-checkout.test.ts`. Use a verified
+   development account on `/select-plan`, then manage renewal on `/subscribe`.
+
+### Hosted environments
+
+Use an HTTPS `BASE_URL`, leave the local listener off, and register
+`POST /api/subscription/webhook` with Stripe. Use the destination's own signing
+secret. Select `checkout.session.completed`, `customer.subscription.updated`,
+`customer.subscription.deleted`, `invoice.payment_succeeded`, and
+`invoice.payment_failed`. The redirect and webhook share the same transaction
+for fulfillment. A live deployment needs its own Zendwise live credentials and
+`STRIPE_LIVE_{FREE,PLUS,PRO}_{MONTHLY,YEARLY}_PRICE_ID` values.
 
 ## Security Considerations
 

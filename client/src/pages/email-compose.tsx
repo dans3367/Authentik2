@@ -1,59 +1,54 @@
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { nanoid } from "nanoid";
+import { useQuery } from "@tanstack/react-query";
+import type { Editor } from "@tiptap/react";
+import { ComposeEditor } from "@/components/ComposeEditor";
+import { useReduxAuth } from "@/hooks/useReduxAuth";
+import { useAppSelector } from "@/store";
+import { apiRequest } from "@/lib/queryClient";
+import { blankDraft, composeDraft, type ComposeDraft } from "@/lib/composeDraft";
+import {
+  attachmentBytes,
+  composeAddress,
+  parseRecipients,
+  type ComposeOptions,
+  type AudienceSummary,
+} from "@shared/emailCompose";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+} from "@/components/ui/alert-dialog";
 import { useTranslation } from "react-i18next";
 import {
-  AlignCenter,
-  AlignLeft,
-  AlignRight,
   ArrowUpRight,
-  Bold,
   CalendarClock,
   Clock,
-  Code,
   Eye,
   FileText,
   FlaskConical,
-  Image,
-  Italic,
   LetterText,
-  Link,
-  List,
-  ListOrdered,
   Mail,
   Paperclip,
   PenLine,
   Plus,
-  Redo,
   Save,
   Send,
-  Sparkles,
-  Underline,
-  Undo,
   UserRound,
   Users,
   X,
 } from "lucide-react";
 import { ShopSelector } from "@/components/ShopSelector";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import "./email-compose.css";
-
-const mockLists = [
-  { id: "all", count: 2847 },
-  { id: "premium", count: 342 },
-  { id: "leads", count: 1205 },
-  { id: "trial", count: 89 },
-];
-const mockTemplates = ["blank", "newsletter", "promotional", "welcome"];
-
-const toolGroups = [
-  [Bold, Italic, Underline],
-  [AlignLeft, AlignCenter, AlignRight],
-  [List, ListOrdered],
-  [Link, Image, Code],
-  [Undo, Redo],
-];
 
 function PencilArt() {
   return (
@@ -79,24 +74,30 @@ function PencilArt() {
 
 function ChipInput({
   id,
+  input,
   values,
   onChange,
+  excluded,
 }: {
   id: "recipients" | "tags";
+  input: string;
+  excluded?: Set<string>;
   values: string[];
-  onChange: (values: string[]) => void;
+  onChange: (values: string[], input: string) => void;
 }) {
   const { t } = useTranslation(undefined, { keyPrefix: "emailCompose" });
-  const [input, setInput] = useState("");
   const email = id === "recipients";
   const label = t(email ? "addRecipient" : "addTag");
-  const value = input.trim();
-  const canAdd = value && (!email || value.includes("@")) && !values.includes(value);
+  const [error, setError] = useState(false);
 
-  function add() {
-    if (!canAdd) return;
-    onChange([...values, value]);
-    setInput("");
+  function add(text: string) {
+    if (email) {
+      const { addresses, invalid } = parseRecipients(text, values);
+      onChange(addresses, invalid.join(", "));
+      setError(invalid.length > 0);
+    } else {
+      onChange(Array.from(new Set([...values, text.trim()].filter(Boolean))), "");
+    }
   }
 
   return (
@@ -106,24 +107,61 @@ function ChipInput({
           id={id}
           inputMode={email ? "email" : "text"}
           aria-label={label}
+          aria-invalid={error}
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          onChange={(e) => {
+            setError(false);
+            onChange(values, e.target.value);
+          }}
           placeholder={t(email ? "recipientPrompt" : "tagPrompt")}
+          onPaste={(e) => {
+            if (!email) return;
+            const pasted = e.clipboardData.getData("text/plain");
+            if (!pasted) return;
+            e.preventDefault();
+            const field = e.currentTarget;
+            add(
+              input.slice(0, field.selectionStart ?? input.length) +
+                pasted +
+                input.slice(field.selectionEnd ?? input.length),
+            );
+          }}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.nativeEvent.isComposing) add();
+            if (e.nativeEvent.isComposing) return;
+            if (e.key === "Enter" || (email && [",", ";"].includes(e.key))) {
+              e.preventDefault();
+              add(input);
+            }
           }}
         />
-        <button type="button" className="nl-round" onClick={add} disabled={!canAdd} aria-label={label}>
+        <button
+          type="button"
+          className="nl-round"
+          onClick={() => add(input)}
+          disabled={!input.trim()}
+          aria-label={label}
+        >
           <Plus size={19} />
         </button>
       </div>
+      {error && (
+        <p className="ec-help ec-error" role="alert">
+          {t("invalidAddresses")}
+        </p>
+      )}
       {values.length > 0 && (
         <div className="ec-chips">
           {values.map((item) => (
             <button
               type="button"
               key={item}
-              onClick={() => onChange(values.filter((v) => v !== item))}
+              data-excluded={excluded?.has(item)}
+              onClick={() =>
+                onChange(
+                  values.filter((v) => v !== item),
+                  input,
+                )
+              }
               aria-label={t("remove", { item })}
             >
               {item} <X size={14} />
@@ -136,31 +174,206 @@ function ChipInput({
 }
 
 export default function EmailCompose() {
+  const { user } = useReduxAuth();
+  const shop = useAppSelector((state) => state.shop.selectedShopId);
+  const { t } = useTranslation(undefined, { keyPrefix: "emailCompose" });
+  const scope = JSON.stringify([user?.tenantId, user?.id, shop]);
+  const setup = useQuery({
+    queryKey: ["email-compose", scope],
+    queryFn: async () => {
+      const [response, draft] = await Promise.all([
+        apiRequest("GET", "/api/email-compose"),
+        composeDraft(scope).catch(() => undefined),
+      ]);
+      const options: ComposeOptions = await response.json();
+      return { options, initial: draft ?? blankDraft(options) };
+    },
+    enabled: !!user,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+  if (setup.isError)
+    return (
+      <button className="nl-btn" onClick={() => setup.refetch()}>
+        {t("retry")}
+      </button>
+    );
+  if (!setup.data) return <p role="status">{t("loading")}</p>;
+  return <Composer key={scope} scope={scope} {...setup.data} />;
+}
+
+function Composer({ scope, options, initial }: { scope: string; options: ComposeOptions; initial: ComposeDraft }) {
   const { t, i18n } = useTranslation(undefined, { keyPrefix: "emailCompose" });
   const { toast } = useToast();
   const subject = useRef<HTMLInputElement>(null);
+  const editor = useRef<Editor | null>(null);
+  const filePicker = useRef<HTMLInputElement>(null);
   const [activeTab, setActiveTab] = useState("write");
-  const [isScheduled, setIsScheduled] = useState(false);
   const [testEmail, setTestEmail] = useState("");
-  const [draft, setDraft] = useState({
-    to: [] as string[],
-    list: "",
-    subject: "",
-    template: "",
-    content: "",
-    tags: [] as string[],
-    fromName: "Your Company",
-    fromEmail: "noreply@company.com",
-    replyTo: "support@company.com",
-    scheduleDate: "",
-    scheduleTime: "",
+  const [draft, setDraft] = useState(initial);
+  const [text, setText] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [requestId, setRequestId] = useState(() => nanoid());
+  const [editorVersion, setEditorVersion] = useState(0);
+  const isScheduled = draft.scheduled;
+  const recipients = useMemo(
+    () => parseRecipients(draft.recipientsInput, draft.to),
+    [draft.to, draft.recipientsInput],
+  );
+  const [checked, setChecked] = useState(recipients);
+  useEffect(() => {
+    const timer = setTimeout(() => setChecked(recipients), 250);
+    return () => clearTimeout(timer);
+  }, [recipients]);
+  const needsCheck = !!draft.list || !!checked.addresses.length;
+  const audienceQuery = useQuery<AudienceSummary>({
+    queryKey: ["compose-audience", scope, draft.list, checked.addresses],
+    queryFn: async () =>
+      (
+        await apiRequest("POST", "/api/email-compose/audience", { list: draft.list, to: checked.addresses })
+      ).json(),
+    enabled: needsCheck,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    retry: false,
   });
+  const audience =
+    needsCheck && checked === recipients && !audienceQuery.isFetching && !audienceQuery.isError
+      ? audienceQuery.data
+      : undefined;
+  const excluded = useMemo(() => new Set(audience?.excludedManual), [audience]);
+  const blocked = busy || uploading;
 
-  const audience = mockLists.find((list) => list.id === draft.list);
+  function change(fields: Partial<ComposeDraft>) {
+    setDraft((previous) => ({ ...previous, ...fields }));
+  }
+
+  function error(title: string, target?: string) {
+    toast({ title, variant: "destructive" });
+    if (target) focusField(target);
+  }
+
+  async function save() {
+    setBusy(true);
+    try {
+      await composeDraft(scope, draft);
+      toast({ title: t("saved") });
+    } catch {
+      error(t("saveError"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function applyTemplate(id: string) {
+    const template = options.templates.find((item) => item.id === id);
+    if (!editor.current || (!template && id !== "blank")) return;
+    if ((draft.subject || !editor.current.isEmpty) && !window.confirm(t("replaceTemplate"))) return;
+    let body = template?.body || "";
+    if (!/<[a-z][^>]*>/i.test(body)) {
+      const div = document.createElement("div");
+      div.textContent = body;
+      body = div.innerHTML.replace(/\r?\n/g, "<br>");
+    }
+    editor.current.commands.setContent(body);
+    change({ template: id, subject: template?.subjectLine || "" });
+  }
+
+  function validate(test: boolean) {
+    if (!draft.subject.trim()) return error(t("subjectPrompt"), "subject");
+    if (!text.trim() && !draft.content.includes("<img")) return error(t("messagePrompt"), "content");
+    if (
+      draft.tags.length + Number(!!draft.tagsInput.trim()) > 50 ||
+      [...draft.tags, draft.tagsInput].some((tag) => tag.length > 100)
+    )
+      return error(t("tagLimit"), "tags");
+    if (draft.replyTo.trim() && !composeAddress.safeParse(draft.replyTo).success)
+      return error(t("invalidAddresses"), "reply-to");
+    if (test) {
+      if (!composeAddress.safeParse(testEmail).success) return error(t("invalidAddresses"), "test-email");
+    } else {
+      if (recipients.invalid.length) return error(t("invalidAddresses"), "recipients");
+      if (!audience?.count) return error(t("noRecipients"), "recipients");
+      if (
+        isScheduled &&
+        (!draft.scheduleDate ||
+          !draft.scheduleTime ||
+          !(new Date(`${draft.scheduleDate}T${draft.scheduleTime}`).getTime() > Date.now()))
+      ) {
+        return error(t("future"), "schedule-date");
+      }
+    }
+    return true;
+  }
+
+  async function submit(test: boolean) {
+    if (blocked) return;
+    if (!validate(test)) {
+      setConfirming(false);
+      return;
+    }
+    setBusy(true);
+    const form = new FormData();
+    const tags = Array.from(new Set([...draft.tags, draft.tagsInput.trim()].filter(Boolean)));
+    form.append(
+      "message",
+      JSON.stringify({
+        subject: draft.subject,
+        content: draft.content,
+        fromEmail: options.fromEmail,
+        replyTo: draft.replyTo.trim(),
+        tags,
+        ...(test
+          ? { mode: "test", testEmail }
+          : {
+              mode: "campaign",
+              to: recipients.addresses,
+              list: draft.list,
+              revision: audience!.revision,
+              addContacts: !!audience!.newContacts,
+              requestId,
+              scheduledFor: isScheduled
+                ? new Date(`${draft.scheduleDate}T${draft.scheduleTime}`).toISOString()
+                : undefined,
+            }),
+      }),
+    );
+    draft.files.forEach((file) => form.append("attachments", file));
+    try {
+      const response = await apiRequest("POST", "/api/email-compose/send", form);
+      const { count } = await response.json();
+      if (test) {
+        toast({ title: t("testSent", { email: testEmail }) });
+      } else {
+        toast({ title: t(isScheduled ? "scheduled" : "queued", { count }) });
+        setRequestId(nanoid());
+        editor.current = null;
+        setEditorVersion((version) => version + 1);
+        setText("");
+        setDraft(blankDraft(options));
+        setActiveTab("write");
+        await composeDraft(scope, null).catch(() => error(t("clearError")));
+      }
+    } catch (err) {
+      error((err as Error).message || t("sendError"));
+      if (!test) {
+        if ((err as { status?: number }).status === 503) setRequestId(nanoid());
+        void audienceQuery.refetch();
+      }
+    } finally {
+      setBusy(false);
+      setConfirming(false);
+    }
+  }
+
   const number = new Intl.NumberFormat(i18n.language);
   const schedule =
     isScheduled && draft.scheduleDate && draft.scheduleTime
       ? new Date(`${draft.scheduleDate}T${draft.scheduleTime}`).toLocaleString(i18n.language, {
+          year: "numeric",
           month: "short",
           day: "numeric",
           hour: "numeric",
@@ -171,7 +384,13 @@ export default function EmailCompose() {
     {
       label: t("recipients"),
       icon: Users,
-      value: number.format((audience?.count ?? 0) + draft.to.length),
+      value: audience
+        ? number.format(audience.count)
+        : audienceQuery.isError
+          ? "—"
+          : needsCheck || recipients.addresses.length
+            ? "…"
+            : "0",
       target: "recipients",
     },
     {
@@ -183,24 +402,19 @@ export default function EmailCompose() {
     {
       label: t("words"),
       icon: FileText,
-      value: number.format(draft.content.match(/\S+/g)?.length ?? 0),
+      value: number.format(text.match(/\S+/g)?.length ?? 0),
       target: "content",
     },
     { label: t("delivery"), icon: Clock, value: schedule, target: "schedule-toggle" },
   ];
 
   function focusField(id: string) {
-    if (id !== "schedule-toggle") setActiveTab("write");
+    if (["recipients", "subject", "content", "tags"].includes(id)) setActiveTab("write");
     requestAnimationFrame(() => {
       const field = document.getElementById(id);
       field?.focus({ preventScroll: true });
       field?.scrollIntoView({ block: "center" });
     });
-  }
-
-  // These controls are placeholders in the existing composer. Never report a successful send or save.
-  function unavailable() {
-    toast({ title: t("unavailable"), description: t("localOnly") });
   }
 
   return (
@@ -217,11 +431,17 @@ export default function EmailCompose() {
           </h1>
         </div>
         <div className="nl-actions">
-          <button className="nl-btn" onClick={unavailable}>
+          <button className="nl-btn" disabled={blocked} onClick={save}>
             <Save size={18} />
             {t("save")}
           </button>
-          <button className="nl-btn nl-primary" onClick={unavailable}>
+          <button
+            className="nl-btn nl-primary"
+            disabled={blocked || checked !== recipients || audienceQuery.isFetching}
+            onClick={() => {
+              if (validate(false)) setConfirming(true);
+            }}
+          >
             {isScheduled ? <CalendarClock size={18} /> : <Send size={18} />}
             {t(isScheduled ? "scheduleCampaign" : "send")}
           </button>
@@ -269,20 +489,39 @@ export default function EmailCompose() {
             <div>
               <label htmlFor="recipients">{t("recipients")}</label>
               <div className="ec-audience">
-                <Select value={draft.list} onValueChange={(list) => setDraft({ ...draft, list })}>
+                <Select value={draft.list} onValueChange={(list) => change({ list: list === "none" ? "" : list })}>
                   <SelectTrigger aria-label={t("list")}>
                     <Users size={18} />
                     <SelectValue placeholder={t("list")} />
                   </SelectTrigger>
                   <SelectContent className="ec-options">
-                    {mockLists.map((list) => (
+                    <SelectItem value="none">{t("noList")}</SelectItem>
+                    <SelectItem value="all">{t("lists.all")}</SelectItem>
+                    {options.lists.map((list) => (
                       <SelectItem key={list.id} value={list.id}>
-                        {t("lists." + list.id)} ({number.format(list.count)})
+                        {list.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                <ChipInput id="recipients" values={draft.to} onChange={(to) => setDraft({ ...draft, to })} />
+                <ChipInput
+                  id="recipients"
+                  excluded={excluded}
+                  values={draft.to}
+                  input={draft.recipientsInput}
+                  onChange={(to, recipientsInput) => change({ to, recipientsInput })}
+                />
+                <p className="ec-help">{t("pasteHelp")}</p>
+                {!!audience?.excluded && (
+                  <p className="ec-help ec-error" role="status">
+                    {t("excluded", { count: audience.excluded })}
+                  </p>
+                )}
+                {audienceQuery.isError && (
+                  <button className="ec-help ec-error" onClick={() => audienceQuery.refetch()}>
+                    {t("retry")}
+                  </button>
+                )}
               </div>
             </div>
 
@@ -295,17 +534,17 @@ export default function EmailCompose() {
                     const input = subject.current;
                     if (!input) return;
                     input.setRangeText(
-                      "{first_name}",
+                      "{{first_name}}",
                       input.selectionStart ?? draft.subject.length,
                       input.selectionEnd ?? draft.subject.length,
                       "end",
                     );
-                    setDraft({ ...draft, subject: input.value });
+                    change({ subject: input.value });
                     input.focus();
                   }}
                 >
                   <Plus size={14} />
-                  {"{first_name}"}
+                  {"{{first_name}}"}
                 </button>
               </div>
               <input
@@ -313,57 +552,52 @@ export default function EmailCompose() {
                 id="subject"
                 placeholder={t("subjectPrompt")}
                 value={draft.subject}
+                maxLength={500}
                 onChange={(e) => setDraft({ ...draft, subject: e.target.value })}
               />
             </div>
 
             <div>
               <div className="ec-bar">
-                <label htmlFor="content">{t("message")}</label>
-                <Select value={draft.template} onValueChange={(template) => setDraft({ ...draft, template })}>
+                <label htmlFor="content" onClick={() => editor.current?.commands.focus()}>
+                  {t("message")}
+                </label>
+                <Select value={draft.template} onValueChange={applyTemplate} disabled={blocked}>
                   <SelectTrigger className="ec-template" aria-label={t("template")}>
                     <FileText size={16} />
                     <SelectValue placeholder={t("template")} />
                   </SelectTrigger>
                   <SelectContent className="ec-options">
-                    {mockTemplates.map((id) => (
-                      <SelectItem key={id} value={id}>
-                        {t("templates." + id)}
+                    <SelectItem value="blank">{t("templates.blank")}</SelectItem>
+                    {options.templates.map((item) => (
+                      <SelectItem key={item.id} value={item.id}>
+                        {item.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
-              <div className="ec-body">
-                <div className="ec-tools" role="group" aria-label={t("format")}>
-                  {toolGroups.map((group, i) => (
-                    <div key={i}>
-                      {group.map((Icon, j) => {
-                        const name = t(`tools.${i}.${j}`);
-                        return (
-                          <button key={name} onClick={unavailable} title={name} aria-label={name}>
-                            <Icon size={16} />
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ))}
-                  <button className="ec-ai" onClick={unavailable}>
-                    <Sparkles size={16} />
-                    {t("ai")}
-                  </button>
-                </div>
-                <textarea
-                  id="content"
-                  placeholder={t("messagePrompt")}
-                  value={draft.content}
-                  onChange={(e) => setDraft({ ...draft, content: e.target.value })}
-                />
-              </div>
+              <ComposeEditor
+                key={editorVersion}
+                initialContent={editorVersion ? "" : initial.content}
+                onReady={(instance) => {
+                  editor.current = instance;
+                }}
+                onChange={(content, plain) => {
+                  change({ content });
+                  setText(plain);
+                }}
+                onUploading={setUploading}
+              />
             </div>
             <div>
               <label htmlFor="tags">{t("tags")}</label>
-              <ChipInput id="tags" values={draft.tags} onChange={(tags) => setDraft({ ...draft, tags })} />
+              <ChipInput
+                id="tags"
+                values={draft.tags}
+                input={draft.tagsInput}
+                onChange={(tags, tagsInput) => change({ tags, tagsInput })}
+              />
             </div>
           </TabsContent>
 
@@ -371,11 +605,17 @@ export default function EmailCompose() {
             <article>
               <h2>{draft.subject || t("subjectPrompt")}</h2>
               <p>
-                {draft.fromName} &lt;{draft.fromEmail}&gt;
+                {options.fromName} &lt;{options.fromEmail}&gt;
               </p>
-              <div>{draft.content || t("previewPrompt")}</div>
+              {editor.current && (text.trim() || draft.content.includes("<img")) ? (
+                <div className="ec-rich" dangerouslySetInnerHTML={{ __html: editor.current.getHTML() }} />
+              ) : (
+                <div>{t("previewPrompt")}</div>
+              )}
+              {draft.files.map((file, i) => (
+                <p key={i}>{file.name}</p>
+              ))}
               <footer>
-                <p>{t("reason")}</p>
                 <span>{t("unsubscribe")}</span> · <span>{t("preferences")}</span>
               </footer>
             </article>
@@ -388,13 +628,14 @@ export default function EmailCompose() {
             <h2>{t("testTitle")}</h2>
             <p>{t("testHelp")}</p>
             <input
+              id="test-email"
               type="email"
               aria-label={t("testPrompt")}
               placeholder={t("testPrompt")}
               value={testEmail}
               onChange={(e) => setTestEmail(e.target.value)}
             />
-            <button className="nl-btn nl-primary" onClick={unavailable}>
+            <button className="nl-btn nl-primary" disabled={blocked} onClick={() => submit(true)}>
               <Send size={17} />
               {t("sendTest")}
             </button>
@@ -421,9 +662,17 @@ export default function EmailCompose() {
                 <input
                   id={id}
                   type={key === "fromName" ? "text" : "email"}
-                  value={draft[key]}
-                  onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
+                  maxLength={254}
+                  readOnly={key !== "replyTo"}
+                  aria-describedby={key === "fromName" ? "from-name-hint" : undefined}
+                  value={key === "replyTo" ? draft.replyTo : options[key]}
+                  onChange={(e) => key === "replyTo" && setDraft({ ...draft, replyTo: e.target.value })}
                 />
+                {key === "fromName" && (
+                  <small id="from-name-hint" className="ec-hint">
+                    {t("fromNameHint")}
+                  </small>
+                )}
               </div>
             ))}
           </section>
@@ -436,29 +685,36 @@ export default function EmailCompose() {
             </h2>
             <div className="ec-bar">
               <label htmlFor="schedule-toggle">{t("scheduleLater")}</label>
-              <Switch id="schedule-toggle" checked={isScheduled} onCheckedChange={setIsScheduled} />
+              <Switch
+                id="schedule-toggle"
+                checked={isScheduled}
+                onCheckedChange={(scheduled) => change({ scheduled })}
+              />
             </div>
             {isScheduled && (
-              <div className="ec-dates">
-                <div>
-                  <label htmlFor="schedule-date">{t("date")}</label>
-                  <input
-                    id="schedule-date"
-                    type="date"
-                    value={draft.scheduleDate}
-                    onChange={(e) => setDraft({ ...draft, scheduleDate: e.target.value })}
-                  />
+              <>
+                <div className="ec-dates">
+                  <div>
+                    <label htmlFor="schedule-date">{t("date")}</label>
+                    <input
+                      id="schedule-date"
+                      type="date"
+                      value={draft.scheduleDate}
+                      onChange={(e) => setDraft({ ...draft, scheduleDate: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="schedule-time">{t("time")}</label>
+                    <input
+                      id="schedule-time"
+                      type="time"
+                      value={draft.scheduleTime}
+                      onChange={(e) => setDraft({ ...draft, scheduleTime: e.target.value })}
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label htmlFor="schedule-time">{t("time")}</label>
-                  <input
-                    id="schedule-time"
-                    type="time"
-                    value={draft.scheduleTime}
-                    onChange={(e) => setDraft({ ...draft, scheduleTime: e.target.value })}
-                  />
-                </div>
-              </div>
+                <p className="ec-help">{Intl.DateTimeFormat().resolvedOptions().timeZone}</p>
+              </>
             )}
           </section>
           <section className="ec-card ec-attachments">
@@ -468,7 +724,31 @@ export default function EmailCompose() {
               </span>
               {t("attachments")}
             </h2>
-            <button onClick={unavailable}>
+            <input
+              hidden
+              type="file"
+              multiple
+              ref={filePicker}
+              accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.text,.csv,.jpg,.jpeg,.png,.gif,.webp,.zip,.json"
+              onChange={(event) => {
+                const files = [...draft.files, ...Array.from(event.target.files ?? [])];
+                event.target.value = "";
+                if (files.length > 10 || files.reduce((n, f) => n + f.size, 0) > attachmentBytes)
+                  return error(t("fileLimit"));
+                change({ files });
+              }}
+            />
+            {draft.files.map((file, index) => (
+              <button
+                className="ec-file"
+                key={index}
+                aria-label={t("remove", { item: file.name })}
+                onClick={() => change({ files: draft.files.filter((_, i) => i !== index) })}
+              >
+                {file.name} <X size={16} />
+              </button>
+            ))}
+            <button onClick={() => filePicker.current?.click()}>
               <Plus size={19} />
               {t("attach")}
               <small>{t("fileLimit")}</small>
@@ -476,6 +756,31 @@ export default function EmailCompose() {
           </section>
         </aside>
       </div>
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t(isScheduled ? "scheduleCampaign" : "send")}</AlertDialogTitle>
+            <AlertDialogDescription className="break-words">
+              {t("confirm", { count: audience?.count, schedule, subject: draft.subject })}
+              {draft.list && (
+                <span className="block mt-2 font-medium">
+                  {draft.list === "all" ? t("lists.all") : options.lists.find((l) => l.id === draft.list)?.name}
+                </span>
+              )}
+              {!!audience?.excluded && " " + t("excluded", { count: audience.excluded })}
+              {!!audience?.newContacts && (
+                <span className="block mt-2">{t("consent", { count: audience.newContacts })}</span>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>{t("cancel")}</AlertDialogCancel>
+            <Button className="ec-confirm" disabled={blocked || !audience?.count} onClick={() => submit(false)}>
+              {t(isScheduled ? "scheduleCampaign" : "send")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
