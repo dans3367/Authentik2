@@ -1,5 +1,6 @@
 import { Router, type RequestHandler } from 'express';
 import { ZodError } from 'zod';
+import { safeV3Document } from '../utils/newsletterHtml';
 import { v2DocumentSchema } from '@shared/newsletterV2';
 import { renderNewsletterV2 } from '../utils/renderNewsletterV2';
 import { documentSchema, missingContent } from '@shared/newsletterV1';
@@ -425,8 +426,13 @@ newsletterRoutes.post("/send-preview", authenticateToken, requireTenant, require
     // Trigger one preview task per recipient
     const { sendNewsletterPreviewTask } = await import('../../src/trigger/newsletterPreview');
 
-    const sanitizedHtml = sanitizeEmailHtml(html);
-    const colorOverrides = extractPuckColorOverrides(typeof puckData === 'string' ? puckData : JSON.stringify(puckData));
+    const serialized = typeof puckData === 'string' ? puckData : JSON.stringify(puckData);
+    let snapshot;
+    try { snapshot = readEditorDocument(serialized); }
+    catch { return res.status(400).json({ message: "Check your newsletter before sending a preview." }); }
+    // Keep v3 layout and semantic tags intact using the same sanitizer as save.
+    const sanitizedHtml = snapshot?.editor === "v3" ? snapshot.html : sanitizeEmailHtml(html);
+    const colorOverrides = extractPuckColorOverrides(serialized);
     const wrappedHtml = await wrapNewsletterContent(req.user.tenantId, sanitizedHtml, colorOverrides);
 
     const handles = await Promise.all(
@@ -1164,8 +1170,9 @@ newsletterRoutes.get("/:id/recipients", authenticateToken, requireTenant, requir
 
 // Render the same versioned document for preview and storage. Legacy editors
 // continue supplying their own body HTML, including on metadata-only updates.
-newsletterRoutes.post(["/editor-v1/render", "/editor-v2/render"], authenticateToken, requireTenant, requirePermission('newsletters.create'), async (req, res) => {
-  const schema = req.path.startsWith("/editor-v2/") ? v2DocumentSchema : documentSchema;
+newsletterRoutes.post(["/editor-v1/render", "/editor-v2/render", "/editor-v3/render"], authenticateToken, requireTenant, requirePermission('newsletters.create'), async (req, res) => {
+  const schema = req.path.startsWith("/editor-v3/") ? safeV3Document
+    : req.path.startsWith("/editor-v2/") ? v2DocumentSchema : documentSchema;
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: "Invalid newsletter blocks." });
   try {
@@ -1176,6 +1183,7 @@ newsletterRoutes.post(["/editor-v1/render", "/editor-v2/render"], authenticateTo
 });
 
 function renderDocument(doc: NonNullable<ReturnType<typeof readEditorDocument>>) {
+  if (doc.editor === "v3") return doc.html;
   return doc.editor === "v2" ? renderNewsletterV2(doc) : renderNewsletterV1(doc);
 }
 

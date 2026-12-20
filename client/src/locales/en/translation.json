@@ -4438,6 +4438,9 @@
     "editorPicker": {
       "title": "Choose Your Editor",
       "description": "Select which editor you'd like to use for this newsletter. You can change the default in Management > Blog Design.",
+      "v3": "Editor v3",
+      "v3Desc": "Ask AI to change any part of the newsletter, from list markers to the entire layout.",
+      "experimental": "Experimental",
       "v2": "Editor v2",
       "v2Desc": "Describe an idea. AI writes the whole newsletter, then you type any changes you want.",
       "v1": "Editor v1",

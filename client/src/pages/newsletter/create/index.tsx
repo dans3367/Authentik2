@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } fro
 // Lazy load editor implementations to avoid loading both bundles
 import { documentSchema, missingContent, template, type NewsletterV1 } from "@shared/newsletterV1";
 import { v2DocumentSchema, type NewsletterV2 } from "@shared/newsletterV2";
-const LazyNewsletterV2 = lazy(() => import("@/components/newsletter/editor-v2/NewsletterEditor"));
+import { v3DocumentSchema, type NewsletterV3 } from "@shared/newsletterV3";
+const LazyNewsletterStudio = lazy(() => import("@/components/newsletter/editor-v2/NewsletterEditor"));
 const LazyNewsletterV1 = lazy(() => import("@/components/newsletter/editor-v1/NewsletterEditor"));
 const LazyNotionEditor = lazy(() => import("@/components/NotionLikeEditor"));
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -443,7 +444,7 @@ export default function NewsletterCreatePage() {
   const emailType = window.location.pathname.startsWith('/advertise') ? 'advertise' : 'newsletter';
   const basePath = emailType === 'advertise' ? '/advertise' : '/newsletter';
 
-  const [editorDoc, setEditorDoc] = useState<NewsletterV1 | NewsletterV2>(() => template());
+  const [editorDoc, setEditorDoc] = useState<NewsletterV1 | NewsletterV2 | NewsletterV3>(() => template());
   const documentRef = useRef(editorDoc);
   const [documentError, setDocumentError] = useState(false);
   const [writing, setWriting] = useState(false);
@@ -525,20 +526,22 @@ export default function NewsletterCreatePage() {
   const queryEditorType = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
     const val = params.get('editor');
+    // The experimental HTML editor is opt-in, never a tenant default.
+    if (val === 'v3') return val;
     return NEWSLETTER_EDITORS.includes(val as NewsletterEditorType) ? val as NewsletterEditorType : null;
   }, []);
 
   // When editing an existing newsletter, detect which editor it was originally created with
   // so we always reopen it in the correct editor regardless of the current management setting.
-  const [detectedEditorType, setDetectedEditorType] = useState<NewsletterEditorType | null>(null);
+  const [detectedEditorType, setDetectedEditorType] = useState<NewsletterEditorType | "v3" | null>(null);
 
   // Priority: existing newsletter detected type > query param from picker modal > management setting
-  const editorType: NewsletterEditorType = isEditMode && detectedEditorType
+  const editorType = isEditMode && detectedEditorType
     ? detectedEditorType
     : isEditMode ? 'notion' : queryEditorType || managementEditorType;
 
-  const usesRenderer = editorType === 'v1' || editorType === 'v2';
-  const hasLetter = editorDoc.editor === 'v2';
+  const studio = editorType === 'v2' || editorType === 'v3';
+  const usesRenderer = editorType === 'v1' || studio;
 
   // State for notion editor HTML content
   const [notionHtmlContent, setNotionHtmlContent] = useState<string>("");
@@ -577,8 +580,9 @@ export default function NewsletterCreatePage() {
         try {
           const parsed = JSON.parse(nl.puckData);
           // Detect which editor created this newsletter and always reopen with that editor
-          if (parsed?.editor === 'v1' || parsed?.editor === 'v2') {
-            const schema = parsed.editor === 'v2' ? v2DocumentSchema : documentSchema;
+          if (parsed?.editor === 'v1' || parsed?.editor === 'v2' || parsed?.editor === 'v3') {
+            const schema = parsed.editor === 'v3' ? v3DocumentSchema
+              : parsed.editor === 'v2' ? v2DocumentSchema : documentSchema;
             const restored = schema.safeParse(parsed);
             if (!restored.success) {
               setDocumentError(true);
@@ -877,14 +881,14 @@ export default function NewsletterCreatePage() {
   const handleSaveDraft = useCallback(async () => {
     try {
       const result = await saveToDatabase('draft');
-      // V2 shows the save state inline. A toast covers its mobile preview controls.
-      if (result && editorType !== "v2") {
+      // The studio shows the save state inline. A toast covers its mobile preview controls.
+      if (result && !studio) {
         toast({ title: t("newsletter.create.draftSaved", "Draft Saved"), description: t("newsletter.create.draftSavedDesc", "Newsletter draft saved successfully.") });
       }
     } catch {
       // Error already handled in saveToDatabase
     }
-  }, [saveToDatabase, toast, editorType]);
+  }, [saveToDatabase, toast, studio]);
 
   useEffect(() => {
     setIsClient(true);
@@ -1101,7 +1105,7 @@ export default function NewsletterCreatePage() {
   return (
     <>
       <main className="newsletter-shell nc-editor" data-editor={editorType}>
-        {topBar(editorType !== 'v2' || hasLetter ? (
+        {topBar(!studio || editorDoc.editor === editorType ? (
           <>
             <span className="nc-status" role="status" data-state={saveState}>
               {isSaving ? t("newsletter.create.saving", "Saving...") : justSaved ? t("newsletter.create.saved", "Saved") : hasUnsavedChanges ? t("newsletter.create.unsavedChanges", "Unsaved changes") : ""}
@@ -1131,15 +1135,19 @@ export default function NewsletterCreatePage() {
               <Loader2 className="h-8 w-8 animate-spin" />
             </div>
           }>
-            {editorType === 'v2' ? (
-              <LazyNewsletterV2
-                draft={editorDoc.editor === "v2" ? { title, subject, letter: editorDoc } : undefined}
+            {studio ? (
+              <LazyNewsletterStudio
+                version={editorType}
+                draft={editorDoc.editor === "v3" ? { title, subject, html: editorDoc.html }
+                  : editorDoc.editor === "v2" ? { title, subject, letter: editorDoc } : undefined}
                 publisher={String(emailDesign?.showCompanyName ?? true) === 'true' ? emailDesign?.companyName : undefined}
                 writing={writing}
                 onWriting={setWriting}
                 disabled={isSaving || rendering}
                 onChange={draft => {
-                  const next = { ...draft.letter, editor: "v2" as const };
+                  const next = "html" in draft
+                    ? { editor: "v3" as const, html: draft.html }
+                    : { ...draft.letter, editor: "v2" as const };
                   documentRef.current = next;
                   setEditorDoc(next);
                   titleRef.current = draft.title;

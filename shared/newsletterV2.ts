@@ -30,6 +30,16 @@ export type NewsletterPhoto = z.infer<typeof photoSchema>;
 export const newsletterThemes = ["basic", "spectrum", "folio", "market", "pulse"] as const;
 export type NewsletterTheme = typeof newsletterThemes[number];
 
+export const designColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+export const sectionLayout = z.enum(["paragraphs", "bullets", "numbered"]);
+export const designSchema = z.object({
+  layout: sectionLayout.optional(),
+  accent: designColor.optional(),
+  background: designColor.optional(),
+  text: designColor.optional(),
+}).strict();
+export type NewsletterDesign = z.infer<typeof designSchema>;
+
 const actionSchema = z.object({
   label: line(60),
   href: z.string().max(2048).url().regex(/^https?:\/\//i),
@@ -38,6 +48,7 @@ const actionSchema = z.object({
 export const letterSchema = z.object({
   // Older v2 drafts have no presentation metadata and use Basic.
   theme: z.enum(newsletterThemes).optional(),
+  design: designSchema.optional(),
   edition: z.object({
     date: z.string().date(),
     publisher: line(160).optional(),

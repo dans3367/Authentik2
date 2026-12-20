@@ -46,7 +46,7 @@
   padding: 5px 8px;
 }
 .nv-composer textarea::placeholder { color: var(--nl-muted); opacity: .86 }
-.nv-submit, .nv-caption, .nv-caption button, .nv-prompts, .nv-copy > a, .nv-copy section > a { display: flex; align-items: center; gap: 8px }
+.nv-submit, .nv-caption, .nv-caption button, .nv-prompts { display: flex; align-items: center; gap: 8px }
 .nv-count { width: 100%; order: 1; font-size: 12px; color: var(--nl-muted); text-align: right }
 .nv-themes { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--nv-border); background: var(--nl-surface); border-radius: 14px }
 .nv-themes button { display: flex; align-items: center; gap: 7px; padding: 7px 12px; color: var(--nl-muted); font-size: 13px; font-weight: 600; border-radius: 10px }
@@ -81,7 +81,30 @@
     linear-gradient(#ff7039 0 0) bottom / 100% 2px, #111215;
   background-repeat: no-repeat;
 }
-.nv-caption .nv-themes { margin-left: auto }
+.nv-caption .nv-themes { width: 100% }
+.nv-caption .nv-themes button { flex: 1; justify-content: center }
+.nv-stage { margin-right: auto }
+.nv-customize { border-radius: 10px; padding: 7px 10px; font-weight: 700; color: var(--nv-accent); border: 1px solid var(--nv-border); background: var(--nl-panel) }
+.nv-customize[aria-expanded="true"] { border-color: var(--nv-accent); background: color-mix(in srgb,var(--nv-accent) 8%,var(--nl-panel)) }
+.nv-design {
+  width: 100%; min-width: 0; border: 1px solid var(--nv-border); background: var(--nl-panel);
+  border-radius: 16px; padding: 15px 17px 17px; color: var(--nl-ink); font-size: 13px; font-weight: 650;
+}
+.nv-design-heading { display: flex; align-items: center; justify-content: space-between }
+.nv-design-heading button { color: var(--nv-accent); font-size: 12px; gap: 5px }
+.nv-design-heading button:disabled { color: var(--nl-muted); opacity: .55 }
+.nv-formats, .nv-colors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px }
+.nv-formats button { justify-content: center; color: var(--nl-muted); font-weight: 600; border: 1px solid var(--nl-line); border-radius: 9px; padding: 9px 0 }
+.nv-formats button:hover, .nv-color > div:focus-within { border-color: var(--nv-accent) }
+.nv-formats button[aria-pressed="true"] { color: var(--nv-accent); background: color-mix(in srgb,var(--nv-accent) 8%,var(--nl-panel)); border-color: var(--nv-accent) }
+.nv-colors { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 15px }
+.nv-color > div { margin-top: 6px; display: flex; gap: 8px; align-items: center; background: var(--nl-surface); border: 1px solid var(--nl-line); border-radius: 9px; padding: 6px 8px }
+.nv-color input[type="color"] { height: 24px; width: 24px; flex: none; padding: 0; background: transparent; border: 0; cursor: pointer }
+.nv-color input::-webkit-color-swatch-wrapper { padding: 0 }
+.nv-color input::-webkit-color-swatch { border-radius: 6px; border: 1px solid #81808d55 }
+.nv-color input::-moz-color-swatch { border-radius: 6px; border: 1px solid #81808d55 }
+.nv-color input[type="text"] { background: transparent; color: var(--nl-ink); width: 100%; min-width: 0; border: 0; outline: none; font: 500 13px/1.5 ui-monospace, monospace }
+.nv-design p { font-size: 12px; color: var(--nl-muted); margin: 10px 0 0 }
 .nv-welcome .nv-themes button { padding-inline: 9px }
 .nv-submit {
   margin-left: auto;
@@ -120,7 +143,7 @@
 .nv-caption { flex-wrap: wrap; gap: 12px; margin-bottom: 14px; font-size: 13px; color: var(--nl-muted); min-height: 26px }
 .nv-caption .nv-undo { color: var(--nv-accent); font-weight: 700 }
 .nv-caption .nv-undo:hover { text-decoration: underline }
-.nv-paper { background: white; color: #202133; overflow-wrap: anywhere; border-radius: 20px; box-shadow: 0 8px 32px #3423440d, 0 0 0 1px #30204d14 }
+.nv-paper { overflow: hidden; background: white; color: #202133; overflow-wrap: anywhere; border-radius: 20px; box-shadow: 0 8px 32px #3423440d, 0 0 0 1px #30204d14 }
 .nv-paper[data-theme="spectrum"] { max-width: 600px; overflow: hidden; border-radius: 10px }
 .nv-caption:has(+ [data-theme="spectrum"]) { max-width: 600px }
 .nv-paper[data-theme="folio"] { max-width: 640px; overflow: hidden; border-radius: 8px }
@@ -129,21 +152,11 @@
 .nv-caption:has(+ :is([data-theme="market"], [data-theme="pulse"])) { max-width: 660px }
 .nv-envelope { padding: 20px 7%; display: flex; gap: 18px; align-items: baseline; border-bottom: 1px solid #e6e5ef; font-size: 16px }
 .nv-envelope span { color: #6c687a; font-size: 13px }
-.nv-copy { padding: 6% 7%; font: 16px/1.6 Arial, sans-serif; letter-spacing: normal }
-.nv-copy small { font-size: 12px; font-weight: 700; color: #6846bf; letter-spacing: .1em; text-transform: uppercase }
-.nv-copy h1 { font: 700 clamp(27px,4vw,34px)/1.19 Arial,sans-serif; margin: 12px 0 18px; letter-spacing: -.03em }
-.nv-copy h2 { font: 700 21px/1.25 Arial,sans-serif; margin: 24px 0 8px }
-.nv-copy p { white-space: pre-line; color: #47495c }
-.nv-copy figure { margin: 18px 0 }
 .nv-photo { margin: 0 }
 .nv-photo img { display: block; width: 100%; height: auto }
-.nv-copy .nv-photo img { border-radius: 10px }
 .nv-photo[data-state="loading"] img, .nv-photo [role="status"] { min-height: 140px; background: #f7f6fa }
 .nv-photo [role="status"] { display: grid; place-content: center; text-align: center; gap: 10px; padding: 18px; font-size: 14px }
 .nv-photo button { color: #6142ad; font-weight: bold; text-decoration: underline }
-.nv-copy h1 + p, .nv-copy > figure + p { font-size: 17px }
-.nv-copy > a, .nv-copy section > a { width: fit-content; margin-top: 22px; background: #6644ca; color: white; padding: 10px 20px; border-radius: 8px; font-size: 15px; font-weight: 700 }
-.nv-closing { margin-top: 24px; padding-top: 22px; border-top: 1px solid #e1e3ea; font-size: 15px }
 .nv-dock { padding: 14px 0 22px; width: min(712px, 100% - 32px) }
 .nv-photo-notice { color: var(--nl-muted); margin: 0 0 10px; font-size: 13px }
 .nv-photo-notice button { margin-left: 6px; font-weight: 700; color: var(--nv-accent); text-decoration: underline }
@@ -151,12 +164,10 @@
 .nv-dock .nv-composer { padding: 10px; border-radius: 20px }
 .nv-dock textarea { height: 54px; padding: 14px 10px }
 .nv-dock .nv-submit { flex: none; width: 44px; height: 44px; padding: 0 }
-.nv-prompts { margin-bottom: 10px; overflow: auto }
+.nv-prompts { margin-bottom: 10px; flex-wrap: wrap }
 .nv-prompts button { border-radius: 20px; white-space: nowrap; padding: 7px 12px; font-weight: 600 }
 
-.nv-caption:has(.nv-undo) .nv-themes button { padding-inline: 7px }
 @media (min-width: 691px) {
-  .nv-caption:has(.nv-undo) .nv-themes [data-swatch] { display: none }
   .nv-welcome .nv-submit { padding-inline: 16px }
 }
 @media (min-width: 691px) and (max-width: 755px) {
@@ -169,9 +180,8 @@
   .nv-welcome .nv-composer { padding: 12px; margin-top: 20px }
   .nv-welcome textarea { height: 126px }
   .nv-welcome .nv-themes { margin: auto }
-  .nv-caption .nv-themes { order: 1; width: 100% }
-  .nv-caption .nv-themes button { flex: 1; justify-content: center }
-  .nv-caption .nv-undo { margin-left: auto }
+  .nv-caption { gap: 9px }
+  .nv-caption .nv-themes button { padding-inline: 4px }
   .nv-paper[data-theme="spectrum"] h1 { font-size: 28px !important }
   .nv-paper[data-theme="folio"] h2 { font-size: 25px !important }
   .nv-welcome .nv-submit { width: 100% }
@@ -185,15 +195,24 @@
   .nv-envelope { display: grid; gap: 3px }
 }
 @media (max-width: 440px) {
-  .nc-editor[data-editor="v2"] .nc-actions { gap: 6px }
-  .nc-editor[data-editor="v2"] .nc-status { max-width: calc(100% - 244px); white-space: normal; font-size: 11px; line-height: 1.15; height: auto; padding: 6px 9px }
-  .nc-editor[data-editor="v2"] .nc-status::before { flex: none }
-  .nc-editor[data-editor="v2"] .nc-btn { padding-inline: 10px }
+  .nc-editor:is([data-editor="v2"], [data-editor="v3"]) .nc-actions { gap: 6px }
+  .nc-editor:is([data-editor="v2"], [data-editor="v3"]) .nc-status { max-width: calc(100% - 244px); white-space: normal; font-size: 11px; line-height: 1.15; height: auto; padding: 6px 9px }
+  .nc-editor:is([data-editor="v2"], [data-editor="v3"]) .nc-status::before { flex: none }
+  .nc-editor:is([data-editor="v2"], [data-editor="v3"]) .nc-btn { padding-inline: 10px }
   .nv-prompts { gap: 6px }
   .nv-prompts button { padding: 6px 8px; font-size: 11px }
 }
 
 @media (max-width: 545px) {
+  .nv-caption:has(.nv-undo) .nv-eyebrow { display: none }
+  .nv-customize, .nv-caption .nv-undo { font-size: 12px; gap: 5px }
+  .nv-design { padding: 12px; font-size: 12px }
+  .nv-formats, .nv-colors { gap: 5px }
+  .nv-formats button { flex-direction: column; gap: 5px; font-size: 11px }
+  .nv-color > div { padding: 6px 4px; gap: 4px }
+  .nv-color input[type="color"] { width: 18px; height: 21px }
+  .nv-color input[type="text"] { font-size: 11px }
+  .nv-paper[data-theme="basic"] h1 { font-size: 28px !important }
   .nv-welcome .nv-themes { width: 100% }
   .nv-studio .nv-themes button { flex: 1 0 auto; justify-content: center; flex-direction: column; gap: 5px; padding: 6px 3px; font-size: 12px }
 }

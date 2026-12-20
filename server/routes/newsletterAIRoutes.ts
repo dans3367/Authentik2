@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { v3GenerationSchema } from '@shared/newsletterV3';
+import { generateNewsletterV3 } from '../utils/newsletterV3';
 import { generationSchema, photoRetrySchema } from '@shared/newsletterV2';
 import { generateNewsletter, resolveNewsletterPhotos } from '../utils/newsletterV2';
 import { NewsletterProviderError } from '../utils/newsletterOpenRouter';
@@ -174,23 +176,31 @@ router.post('/editor-v2/photos', authenticateToken, requireTenant, requirePermis
   }
 });
 
-router.post('/editor-v2', authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req, res) => {
-  const input = generationSchema.safeParse(req.body);
-  if (!input.success) return res.status(400).json({ message: "Check your draft and instructions." });
-  const { VITE_OPEN_ROUTER: apiKey, NEWSLETTER_V1_MODEL: model } = process.env;
-  if (!apiKey || !model) return res.status(503).json({ message: "Editor v2 needs OpenRouter configuration." });
-  try {
-    res.json(await generateNewsletter(input.data, model, apiKey));
-  } catch (error) {
-    if (error instanceof NewsletterProviderError) {
-      return res.status(error.status).json({ message: error.message });
+function registerDraftEditor<T>(
+  version: string, schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  generate: (input: T, model: string, apiKey: string) => Promise<unknown>,
+) {
+  router.post(`/editor-${version}`, authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req, res) => {
+    const input = schema.safeParse(req.body);
+    if (!input.success) return res.status(400).json({ message: "Check your draft and instructions." });
+    const { VITE_OPEN_ROUTER: apiKey, NEWSLETTER_V1_MODEL: model } = process.env;
+    if (!apiKey || !model) return res.status(503).json({ message: `Editor ${version} needs OpenRouter configuration.` });
+    try {
+      res.json(await generate(input.data, model, apiKey));
+    } catch (error) {
+      if (error instanceof NewsletterProviderError) {
+        return res.status(error.status).json({ message: error.message });
+      }
+      if (error instanceof Error && error.name === "TimeoutError") {
+        return res.status(504).json({ message: "OpenRouter took too long to respond. Please try again." });
+      }
+      res.status(502).json({ message: "Couldn’t get a valid draft from OpenRouter. Try again or adjust your instructions." });
     }
-    if (error instanceof Error && error.name === "TimeoutError") {
-      return res.status(504).json({ message: "OpenRouter took too long to respond. Please try again." });
-    }
-    res.status(502).json({ message: "Couldn’t get a valid draft from OpenRouter. Try again or adjust your instructions." });
-  }
-});
+  });
+}
+
+registerDraftEditor("v2", generationSchema, generateNewsletter);
+registerDraftEditor("v3", v3GenerationSchema, generateNewsletterV3);
 
 router.post('/editor-v1', authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req, res) => {
   const input = z.object({

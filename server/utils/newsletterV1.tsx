@@ -1,3 +1,4 @@
+import { safeV3Document } from "./newsletterHtml";
 import { v2DocumentSchema } from "../../shared/newsletterV2";
 import React from "react";
 import { Button, Column, Heading, Hr, Img, Link, Row, Section, Text } from "@react-email/components";
@@ -111,6 +112,7 @@ export function readEditorDocument(data?: string) {
   if (!data) return;
   let parsed;
   try { parsed = JSON.parse(data); } catch { return; }
+  if (parsed?.editor === "v3") return safeV3Document.parse(parsed);
   if (parsed?.editor === "v2") return v2DocumentSchema.parse(parsed);
   if (parsed?.editor === "v1") return documentSchema.parse(parsed);
 }

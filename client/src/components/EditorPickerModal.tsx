@@ -71,7 +71,7 @@ export function EditorPickerModal({ open, onOpenChange, createBasePath = '/newsl
   });
 
   const preferredEditor = resolveNewsletterEditor(blogDesignData?.newsletterEditorType);
-  const [selected, setSelected] = useState<NewsletterEditorType | 'ai-notion'>(preferredEditor);
+  const [selected, setSelected] = useState<NewsletterEditorType | 'v3' | 'ai-notion'>(preferredEditor);
   const [aiWizardOpen, setAiWizardOpen] = useState(false);
 
   // Sync selection when preference loads
@@ -166,33 +166,47 @@ export function EditorPickerModal({ open, onOpenChange, createBasePath = '/newsl
             </DialogHeader>
 
             <div className="px-6 py-4 space-y-3 overflow-y-auto">
-              <button
-                type="button"
-                data-testid="editor-picker-v2"
-                aria-pressed={selected === 'v2'}
-                onClick={() => setSelected('v2')}
-                className={`relative w-full flex items-start gap-4 p-4 rounded-xl border-2 transition-all text-left ${
-                  selected === 'v2'
-                    ? 'border-purple-500 bg-purple-50/50 dark:bg-purple-950/20 shadow-md ring-1 ring-purple-500/20'
-                    : 'border-border bg-background hover:border-muted-foreground/30 hover:bg-muted/50'
-                }`}
-              >
-                <span className="shrink-0 w-11 h-11 rounded-lg flex items-center justify-center bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-300">
-                  <Sparkles size={20} />
-                </span>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-sm">{t("newsletter.editorPicker.v2", "Editor v2")}</span>
-                    <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300">
-                      {preferredEditor === 'v2' ? t("newsletter.editorPicker.default", "Default") : t("newsletter.editorPicker.new", "New")}
-                    </span>
+              {([
+                {
+                  version: "v3", label: t("newsletter.editorPicker.v3", "Editor v3"),
+                  badge: t("newsletter.editorPicker.experimental", "Experimental"),
+                  description: t("newsletter.editorPicker.v3Desc", "Ask AI to change any part of the newsletter, from list markers to the entire layout."),
+                },
+                {
+                  version: "v2", label: t("newsletter.editorPicker.v2", "Editor v2"),
+                  badge: preferredEditor === 'v2' ? t("newsletter.editorPicker.default", "Default") : t("newsletter.editorPicker.new", "New"),
+                  description: t("newsletter.editorPicker.v2Desc", "Describe an idea. AI writes the whole newsletter, then you type any changes you want."),
+                },
+              ] as const).map(({ version, label, badge, description }) => (
+                <button
+                  type="button"
+                  key={version}
+                  data-testid={`editor-picker-${version}`}
+                  aria-pressed={selected === version}
+                  onClick={() => setSelected(version)}
+                  className={`relative w-full flex items-start gap-4 p-4 rounded-xl border-2 transition-all text-left ${
+                    selected === version
+                      ? 'border-purple-500 bg-purple-50/50 dark:bg-purple-950/20 shadow-md ring-1 ring-purple-500/20'
+                      : 'border-border bg-background hover:border-muted-foreground/30 hover:bg-muted/50'
+                  }`}
+                >
+                  <span className="shrink-0 w-11 h-11 rounded-lg flex items-center justify-center bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-300">
+                    <Sparkles size={20} />
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-sm">{label}</span>
+                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300">
+                        {badge}
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                      {description}
+                    </p>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                    {t("newsletter.editorPicker.v2Desc", "Describe an idea. AI writes the whole newsletter, then you type any changes you want.")}
-                  </p>
-                </div>
-                {selected === 'v2' && <Check className="absolute top-3 right-3 w-5 h-5 rounded-full bg-purple-500 p-1 text-white" />}
-              </button>
+                  {selected === version && <Check className="absolute top-3 right-3 w-5 h-5 rounded-full bg-purple-500 p-1 text-white" />}
+                </button>
+              ))}
 
               <button
                 type="button"

@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, ArrowUpRight, CalendarDays, Dumbbell, Medal, UserRound, Loader2, Megaphone, Newspaper, Sparkles, Undo2, Tags, ShoppingBag, Gift } from "lucide-react";
+import { ArrowUp, ArrowUpRight, SlidersHorizontal, CalendarDays, Dumbbell, Medal, UserRound, Loader2, Megaphone, Newspaper, Sparkles, Undo2, Tags, ShoppingBag, Gift } from "lucide-react";
 import { newsletterLayouts } from "@shared/newsletterLayouts";
 import type { PhotoStyles } from "@shared/newsletterPhoto";
-import { draftSchema, newsletterThemes, sectionTitle, type Draft, type NewsletterPhoto, type NewsletterTheme, type PhotoIssue } from "@shared/newsletterV2";
+import { draftSchema, newsletterThemes, type Draft, type NewsletterPhoto, type NewsletterTheme, type PhotoIssue } from "@shared/newsletterV2";
+import { v3DraftSchema, type DraftV3 } from "@shared/newsletterV3";
+import { HtmlLetter } from "../editor-v3/HtmlLetter";
 import { apiRequest } from "@/lib/queryClient";
+import { DesignControls } from "./DesignControls";
 import "./editor.css";
 
 const starters = [
@@ -89,28 +92,9 @@ function Photo({ photo, styles }: { photo: NewsletterPhoto; styles?: PhotoStyles
 function Letter({ draft }: { draft: Draft }) {
   const { letter } = draft;
   const { Layout } = newsletterLayouts[letter.theme ?? "basic"];
-  function photoAt(slot: number) {
-    const photo = letter.photos?.find(item => item.slot === slot);
-    return photo && <Photo key={photo.src} photo={photo} />;
-  }
   return <article className="nv-paper" data-theme={letter.theme ?? "basic"} aria-label="Newsletter draft">
     <div className="nv-envelope"><span>Subject</span><strong>{draft.subject}</strong></div>
-    {Layout ? (
-      <Layout letter={letter} renderPhoto={(photo, styles) => <Photo key={photo.src} photo={photo} styles={styles} />} />
-    ) : <div className="nv-copy">
-      <small>{letter.kicker}</small>
-      <h1>{letter.headline}</h1>
-      {photoAt(0)}
-      <p>{letter.intro}</p>
-      {letter.sections.map((section, i) => <section key={i}>
-        <h2>{sectionTitle(section)}</h2>
-        <p>{section.text}</p>
-        {photoAt(i + 1)}
-        {section.action && <a href={section.action.href} target="_blank" rel="noopener noreferrer">{section.action.label}<ArrowUpRight size={15}/></a>}
-      </section>)}
-      {letter.action && <a href={letter.action.href} target="_blank" rel="noopener noreferrer">{letter.action.label}<ArrowUpRight size={15}/></a>}
-      <p className="nv-closing">{letter.closing}</p>
-    </div>}
+    <Layout letter={letter} renderPhoto={(photo, styles) => <Photo key={photo.src} photo={photo} styles={styles} />} />
   </article>;
 }
 
@@ -134,18 +118,22 @@ function PhotoNotice({ issue, busy, retry }: { issue: PhotoIssue; busy: boolean;
   </p>;
 }
 
+type StudioDraft = Draft | DraftV3;
+
 interface Props {
-  draft?: Draft;
+  version: "v2" | "v3";
+  draft?: StudioDraft;
   publisher?: string;
-  onChange: (draft: Draft) => void;
+  onChange: (draft: StudioDraft) => void;
   writing: boolean;
   onWriting: (writing: boolean) => void;
   disabled: boolean;
 }
 
-export default function NewsletterEditor({ draft, publisher, onChange, writing, onWriting, disabled }: Props) {
+export default function NewsletterEditor({ version, draft, publisher, onChange, writing, onWriting, disabled }: Props) {
   const [prompt, setPrompt] = useState("");
-  const [history, setHistory] = useState<{ draft: Draft; issue?: PhotoIssue }[]>([]);
+  const [history, setHistory] = useState<{ draft: StudioDraft; issue?: PhotoIssue; missingPhotos: boolean }[]>([]);
+  const [missingPhotos, setMissingPhotos] = useState(false);
   const [issue, setIssue] = useState<PhotoIssue>();
   const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState("");
@@ -153,22 +141,39 @@ export default function NewsletterEditor({ draft, publisher, onChange, writing, 
   const reader = useRef<HTMLDivElement>(null);
   const busy = writing || disabled;
   const [initialTheme, setInitialTheme] = useState<NewsletterTheme>("basic");
-  const theme = draft ? draft.letter.theme ?? "basic" : initialTheme;
+  const [customizing, setCustomizing] = useState(false);
+  const colorGroup = useRef<string | undefined>(undefined);
+  const structured = draft && "letter" in draft ? draft : undefined;
+  const theme = structured ? structured.letter.theme ?? "basic" : initialTheme;
+  const isV3 = version === "v3";
 
   const themePrompt = themePrompts[theme];
   const shortcut = navigator.platform.includes("Mac") ? "⌘ Enter" : "Ctrl Enter";
 
-  // Theme changes are local. Undo restores the copy without rolling back the design.
-  function applyDraft(next: Draft, selected = theme) {
-    const letter = { ...next.letter, theme: selected, edition: draft?.letter.edition };
-    if ((selected === "spectrum" || selected === "folio") && !letter.edition) {
-      const now = new Date();
-      letter.edition = {
-        date: new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10),
-        publisher: publisher?.trim().replace(/\s+/g, " ").slice(0, 160) || undefined,
-      };
+  // Group the many intermediate values emitted while dragging a color picker.
+  function remember(group?: string) {
+    if (draft && (!group || colorGroup.current !== group)) {
+      setHistory(previous => [...previous.slice(-9), { draft, issue, missingPhotos }]);
     }
-    onChange({ ...next, letter });
+    colorGroup.current = group;
+  }
+
+  function editionFor(selected: NewsletterTheme) {
+    if (structured?.letter.edition) return structured.letter.edition;
+    if (selected !== "spectrum" && selected !== "folio") return;
+    const now = new Date();
+    return {
+      date: new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10),
+      publisher: publisher?.trim().replace(/\s+/g, " ").slice(0, 160) || undefined,
+    };
+  }
+
+  // V2 theme switches are independent of copy and design revisions.
+  // V3 revisions and undo always restore the complete HTML snapshot.
+  function applyDraft(next: StudioDraft, selected = theme) {
+    colorGroup.current = undefined;
+    if ("html" in next) onChange(next);
+    else onChange({ ...next, letter: { ...next.letter, theme: selected, edition: editionFor(selected) } });
     reader.current?.scrollTo(0, 0);
   }
 
@@ -177,7 +182,7 @@ export default function NewsletterEditor({ draft, publisher, onChange, writing, 
       <button key={name} type="button" aria-pressed={theme === name} disabled={busy}
         onClick={() => {
           if (name === theme) return;
-          if (draft) applyDraft(draft, name);
+          if (structured) applyDraft(structured, name);
           else setInitialTheme(name);
         }}>
         <span aria-hidden="true" data-swatch={name} />
@@ -198,14 +203,26 @@ export default function NewsletterEditor({ draft, publisher, onChange, writing, 
     setRetrying(retryPhotos);
     setError("");
     try {
+      if (isV3) {
+        const response = await apiRequest("POST", "/api/newsletters/ai/editor-v3", {
+          prompt, current: draft, ...(!draft && { theme, edition: editionFor(theme) }),
+        });
+        const data = await response.json();
+        const result = v3DraftSchema.parse(data);
+        remember();
+        setMissingPhotos(!!data.photosUnavailable);
+        applyDraft(result);
+        setPrompt("");
+        return;
+      }
       const response = retryPhotos
         ? await apiRequest("POST", "/api/newsletters/ai/editor-v2/photos", { current: draft, requests: issue?.requests })
         : await apiRequest("POST", "/api/newsletters/ai/editor-v2", { prompt, current: draft, theme, pendingPhotos: issue?.requests });
       const data = await response.json();
       const result = draftSchema.parse(data);
-      setIssue(data.photoIssue);
-      if (retryPhotos && JSON.stringify(result.letter.photos) === JSON.stringify(draft?.letter.photos)) return;
-      if (draft) setHistory(previous => [...previous.slice(-9), { draft, issue }]);
+      if (!data.designOnly) setIssue(data.photoIssue);
+      if (retryPhotos && JSON.stringify(result.letter.photos) === JSON.stringify(structured?.letter.photos)) return;
+      remember();
       applyDraft(result);
       if (!retryPhotos) setPrompt("");
     } catch (e) {
@@ -227,7 +244,8 @@ export default function NewsletterEditor({ draft, publisher, onChange, writing, 
     <textarea
       ref={input}
       aria-label={draft ? "Revision instructions" : "Newsletter idea"}
-      placeholder={draft ? "What would you like to change?" :
+      placeholder={draft ? (isV3 ? "Try “Replace bullets with asterisks” or “Use two columns”"
+        : "Ask for edits, like “Use bullet points and a navy background”") :
         themePrompt?.placeholder ?? "Tell me what’s happening, who it’s for and what you’d like them to do…"}
       value={prompt}
       maxLength={4000}
@@ -253,9 +271,10 @@ export default function NewsletterEditor({ draft, publisher, onChange, writing, 
     {!draft ? <div className="nv-start">
       <div className="nv-welcome">
         <PaperPlane/>
-        <div className="nv-eyebrow">Editor v2</div>
+        <div className="nv-eyebrow">Editor {version}</div>
         <h1>What’s the <em>story?</em></h1>
-        <p>Share your idea and AI will write the newsletter and find matching photos.</p>
+        <p>{isV3 ? "Describe your story and how it should look. You can change any detail as you go."
+          : "Share your idea and AI will write the newsletter and find matching photos."}</p>
         {composer}
         {error && <p className="nv-error" role="alert">{error}</p>}
         <h2>Try an example</h2>
@@ -270,24 +289,44 @@ export default function NewsletterEditor({ draft, publisher, onChange, writing, 
     </div> : <>
       <div key="draft" className="nv-reader" ref={reader}>
         <div className="nv-caption">
-          <span className="nv-eyebrow">Editor v2</span>
-          <span aria-live="polite">{retrying ? "Finding photos…" : writing ? "Revising…" : "Draft"}</span>
-          {themePicker}
+          <span className="nv-eyebrow">Editor {version}</span>
+          <span className="nv-stage" aria-live="polite">{retrying ? "Finding photos…" : writing ? "Revising…" : "Draft"}</span>
           {history.length > 0 && <button className="nv-undo" disabled={busy} onClick={() => {
             const previous = history[history.length - 1];
             applyDraft(previous.draft);
             setIssue(previous.issue);
+            setMissingPhotos(previous.missingPhotos);
             setHistory(history.slice(0, -1));
             setError("");
           }}><Undo2 size={15}/> Undo revision</button>}
+          {structured && <>
+            <button type="button" className="nv-customize" disabled={busy} aria-expanded={customizing}
+              aria-controls="nv-design" onClick={() => {
+                colorGroup.current = undefined;
+                setCustomizing(!customizing);
+              }}>
+              <SlidersHorizontal size={15}/>Customize
+            </button>
+            {themePicker}
+            {customizing && <DesignControls theme={theme} design={structured.letter.design} disabled={busy}
+              onChange={(design, group) => {
+                remember(group);
+                onChange({ ...structured, letter: { ...structured.letter, design } });
+              }} />}
+          </>}
         </div>
-        <Letter draft={draft}/>
+        {"html" in draft ? <HtmlLetter draft={draft}/> : <Letter draft={draft}/>}
       </div>
       <div className="nv-dock">
         {error && <p className="nv-error" role="alert">{error}</p>}
+        {missingPhotos && !writing && <p className="nv-photo-notice" role="status">
+          Some photos were unavailable. Ask for photos again or describe a different scene.
+        </p>}
         {issue && !writing && <PhotoNotice issue={issue} busy={busy} retry={() => void write(true)} />}
         <div className="nv-prompts">
-          {["Make it shorter", draft.letter.photos?.length ? "Change the photos" : "Add photos", "Rewrite the subject"].map(label =>
+          {("html" in draft ? ["Use asterisks", "Two columns", "Shorten", "New subject"] :
+            ["Shorten", draft.letter.design?.layout === "paragraphs" ? "Use bullets" : "Use paragraphs",
+            draft.letter.photos?.length ? "Swap photos" : "Add photos", "New subject"]).map(label =>
             <button key={label} disabled={busy} onClick={() => fill(label)}>{label}</button>)}
         </div>
         {composer}

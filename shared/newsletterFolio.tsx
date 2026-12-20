@@ -1,10 +1,8 @@
 import React from "react";
+import { newsletterColors, SectionFlow } from "./newsletterDesign";
 import { sectionTitle } from "./newsletterV2";
 import { emailPhoto, type LetterLayoutProps, type PhotoStyles } from "./newsletterPhoto";
 
-const paper = "#faf7ee";
-const ink = "#172e28";
-const vermilion = "#ba3926";
 const serif = "Georgia, 'Times New Roman', serif";
 const sans = "'Helvetica Neue', Helvetica, Arial, sans-serif";
 const finePrint: React.CSSProperties = {
@@ -19,6 +17,8 @@ const storyStyles: PhotoStyles = {
 };
 
 export function FolioLetter({ letter, renderPhoto = emailPhoto }: LetterLayoutProps) {
+  const { background: paper, text: ink, accent, accentText } = newsletterColors("folio", letter.design);
+  const body = letter.design?.background || letter.design?.text ? ink : "#323c36";
   const { edition, photos = [], sections, action } = letter;
   // Give the first available image the cover if the cover search came up empty.
   const cover = photos.find(photo => photo.slot === 0) ?? photos[0];
@@ -36,7 +36,7 @@ export function FolioLetter({ letter, renderPhoto = emailPhoto }: LetterLayoutPr
           <tbody><tr>
             <td style={{ fontFamily: serif, fontSize: 26, lineHeight: 1.1, fontWeight: 700, fontStyle: "italic", letterSpacing: "-0.8px", color: ink }}>
               <span style={{ fontSize: "clamp(18px, 5vw, 26px)" }}>
-                <span aria-hidden="true" style={{ color: vermilion, paddingRight: 6 }}>✦</span>{letter.kicker}
+                <span aria-hidden="true" style={{ color: accent, paddingRight: 6 }}>✦</span>{letter.kicker}
               </span>
             </td>
             {month && <td style={{ ...finePrint, width: 68, textAlign: "right", verticalAlign: "middle", color: ink }}>{month}</td>}
@@ -45,15 +45,15 @@ export function FolioLetter({ letter, renderPhoto = emailPhoto }: LetterLayoutPr
       </td></tr>
       {cover && <tr><td>{renderPhoto(cover, coverStyles)}</td></tr>}
       <tr><td style={{ padding: cover ? "4% 7% 7%" : "8% 7%", textAlign: "center" }}>
-        {edition?.publisher && <p style={{ ...finePrint, color: vermilion, margin: "0 0 12px" }}>{edition.publisher}</p>}
+        {edition?.publisher && <p style={{ ...finePrint, color: accentText, margin: "0 0 12px" }}>{edition.publisher}</p>}
         <h1 style={{
           margin: 0, fontFamily: serif, fontSize: 47, lineHeight: 1.04, fontWeight: 400,
           letterSpacing: "-0.04em", color: ink, textWrap: "balance",
         }}><span style={{ fontSize: "clamp(28px, 8vw, 47px)" }}>{letter.headline}</span></h1>
-        <div aria-hidden="true" style={{ margin: "22px auto", width: 48, borderTop: "3px solid " + vermilion }} />
+        <div aria-hidden="true" style={{ margin: "22px auto", width: 48, borderTop: "3px solid " + accent }} />
         <p style={{ margin: 0, fontFamily: serif, fontSize: 20, lineHeight: 1.48, fontStyle: "italic", whiteSpace: "pre-line" }}>{letter.intro}</p>
       </td></tr>
-      {sections.map((section, index) => {
+      {letter.design?.layout ? <SectionFlow letter={letter} renderPhoto={renderPhoto} coverSlot={cover?.slot} /> : sections.map((section, index) => {
         const photo = photos.find(item => item.slot === index + 1 && item !== cover);
         // Without flex support the photo and story naturally stack in reading order.
         return <tr key={index}><td style={{ padding: "0 6%" }}>
@@ -65,13 +65,13 @@ export function FolioLetter({ letter, renderPhoto = emailPhoto }: LetterLayoutPr
               {renderPhoto(photo, storyStyles)}
             </div>}
             <div style={{ flex: "5 1 210px", minWidth: 0, marginTop: 16 }}>
-              <p style={{ margin: "0 0 10px", fontFamily: serif, fontStyle: "italic", fontSize: 21, lineHeight: 1, color: vermilion }}>
+              <p style={{ margin: "0 0 10px", fontFamily: serif, fontStyle: "italic", fontSize: 21, lineHeight: 1, color: accentText }}>
                 {String(index + 1).padStart(2, "0")}
               </p>
               <h2 style={{ margin: "0 0 12px", fontFamily: serif, fontWeight: 400, fontSize: 28, lineHeight: 1.12, letterSpacing: "-0.025em", color: ink }}>{sectionTitle(section)}</h2>
-              <p style={{ margin: 0, color: "#323c36", fontFamily: sans, fontSize: 16, lineHeight: "25px", whiteSpace: "pre-line" }}>{section.text}</p>
+              <p style={{ margin: 0, color: body, fontFamily: sans, fontSize: 16, lineHeight: "25px", whiteSpace: "pre-line" }}>{section.text}</p>
               {section.action && <a href={section.action.href} target="_blank" rel="noopener noreferrer" style={{
-                display: "inline-block", color: vermilion, fontWeight: 700, marginTop: 12, textDecoration: "underline",
+                display: "inline-block", color: accentText, fontWeight: 700, marginTop: 12, textDecoration: "underline",
               }}>{section.action.label} →</a>}
             </div>
           </div>

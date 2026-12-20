@@ -77,11 +77,11 @@ export function FormWizard({ editMode = false, formData: existingFormData }: For
   const params = new URLSearchParams(window.location.search);
   const queryShopId = params.get('shopId');
   const [chosenShopId, setChosenShopId] = useState<string | null>(queryShopId || null);
-  const [shopPickerOpen, setShopPickerOpen] = useState(!editMode && !selectedShopId && !queryShopId);
+  const [shopPickerOpen, setShopPickerOpen] = useState(false);
   const [shopPickerSelection, setShopPickerSelection] = useState<string | null>(null);
 
   const requireShopSelection = !editMode && !selectedShopId && !chosenShopId;
-  const { data: shopsData } = useQuery<{ shops: Array<{ id: string; name: string; status: string }> }>({
+  const { data: shopsData, isSuccess: shopsLoaded } = useQuery<{ shops: Array<{ id: string; name: string; status: string }> }>({
     queryKey: ['/api/shops', { limit: 100 }],
     queryFn: async () => {
       const response = await apiRequest('GET', '/api/shops?limit=100');
@@ -90,7 +90,17 @@ export function FormWizard({ editMode = false, formData: existingFormData }: For
     enabled: isInitialized && isAuthenticated && !authLoading && requireShopSelection,
     staleTime: 5 * 60 * 1000,
   });
-  const allShops = shopsData?.shops || [];
+  const activeShops = (shopsData?.shops || []).filter((shop) => shop.status === 'active');
+  const onlyShopId = activeShops.length === 1 ? activeShops[0].id : null;
+
+  // Ask for a shop only when there is a real choice, as the forms page does.
+  // With one shop use it; with none (or a plan without shops, where the list
+  // request is refused) the server falls back to the tenant's default shop.
+  useEffect(() => {
+    if (!requireShopSelection || !shopsLoaded) return;
+    if (onlyShopId) setChosenShopId(onlyShopId);
+    else if (activeShops.length > 1) setShopPickerOpen(true);
+  }, [requireShopSelection, shopsLoaded, onlyShopId, activeShops.length]);
 
   const {
     wizardState,
@@ -431,20 +441,18 @@ export function FormWizard({ editMode = false, formData: existingFormData }: For
             <DialogDescription>{t('formsPage.chooseShopHint')}</DialogDescription>
           </DialogHeader>
           <div className="forms-shops">
-            {allShops
-              .filter((shop) => shop.status === 'active')
-              .map((shop) => (
-                <button
-                  key={shop.id}
-                  type="button"
-                  onClick={() => setShopPickerSelection(shop.id)}
-                  aria-pressed={shopPickerSelection === shop.id}
-                >
-                  <Store size={17} />
-                  {shop.name}
-                  {shopPickerSelection === shop.id && <Check size={16} className="ml-auto" />}
-                </button>
-              ))}
+            {activeShops.map((shop) => (
+              <button
+                key={shop.id}
+                type="button"
+                onClick={() => setShopPickerSelection(shop.id)}
+                aria-pressed={shopPickerSelection === shop.id}
+              >
+                <Store size={17} />
+                {shop.name}
+                {shopPickerSelection === shop.id && <Check size={16} className="ml-auto" />}
+              </button>
+            ))}
           </div>
           <div className="forms-buttons">
             <button onClick={() => setLocation('/forms')}>{t('common.cancel')}</button>

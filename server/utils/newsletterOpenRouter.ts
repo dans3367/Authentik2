@@ -18,15 +18,18 @@ export class NewsletterProviderError extends Error {
   }
 }
 
-export async function requestNewsletterJson(system: string, input: unknown, model: string, apiKey: string): Promise<unknown> {
+export async function requestNewsletterJson(
+  system: string, input: unknown, model: string, apiKey: string,
+  { maxTokens = 6000, timeoutMs = 60000 } = {},
+): Promise<unknown> {
   const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    signal: AbortSignal.timeout(60000),
+    signal: AbortSignal.timeout(timeoutMs),
     body: JSON.stringify({
       model,
       response_format: { type: "json_object" },
-      max_tokens: 6000,
+      max_tokens: maxTokens,
       messages: [
         { role: "system", content: system },
         { role: "user", content: JSON.stringify(input) },
@@ -39,5 +42,7 @@ export async function requestNewsletterJson(system: string, input: unknown, mode
   }
   const result = await response.json();
   if (result.error) throw new NewsletterProviderError(Number(result.error.code));
-  return JSON.parse(result.choices[0].message.content);
+  const choice = result.choices[0];
+  if (choice.finish_reason === "length") throw new Error("Incomplete newsletter response");
+  return JSON.parse(choice.message.content);
 }

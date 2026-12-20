@@ -617,3 +617,94 @@ test("Pulse generates a class lineup and preserves its schedule on a subject rev
   const revised = await generateNewsletter({ current: gym, prompt: "Rewrite the subject" }, "model", "key");
   assert.deepEqual(revised, { ...gym, subject: "This week at the club" });
 });
+
+test("each V2 theme saves and renders custom section formats without dropping content", async () => {
+  for (const theme of newsletterThemes) {
+    for (const layout of ["paragraphs", "bullets", "numbered"] as const) {
+      const design = { layout, accent: "#fa824c", background: "#0c193a", text: "#efefef" };
+      const saved = readEditorDocument(JSON.stringify({
+        ...gym.letter, editor: "v2", theme, design, photos: [0, 1, 2].map(folioPhoto),
+      }));
+      assert.ok(saved?.editor === "v2");
+      assert.deepEqual(saved.design, design);
+      const html = await renderNewsletterV2(saved);
+      for (const color of [design.accent, design.background, design.text]) assert.ok(html.includes(color), theme);
+      assert.match(html, /Strength Club.*Monday 6 pm · 45 min.*Join the barbell group.*Reserve a bar.*Boxing Basics.*Wednesday 7 am.*\$15.*Bags &amp; gloves provided/s);
+      assert.match(html, /href="https:\/\/example.com\/strength"/);
+      assert.match(html, /href="https:\/\/example.com\/classes"/);
+      for (const slot of [0, 1, 2]) assert.equal(html.split("photo-" + slot).length, 2);
+      assert.doesNotMatch(html, /<h2\b|>01<|>02<|<link\b|undefined/);
+      if (layout === "paragraphs") assert.doesNotMatch(html, /<(ul|ol|li)\b|•/);
+      else {
+        assert.match(html, layout === "bullets" ? /<ul\b.*list-style-type:disc/ : /<ol\b.*list-style-type:decimal/);
+        assert.equal(html.match(/<li\b/g)?.length, 2);
+      }
+    }
+  }
+});
+
+test("color overrides alone preserve native layouts and choose a readable default text color", async () => {
+  for (const theme of newsletterThemes) {
+    const html = await renderNewsletterV2({ ...gym.letter, editor: "v2", theme,
+      design: { background: "#020304", accent: "#77ffcc" },
+    });
+    assert.match(html, /background-color:#020304/);
+    assert.match(html, /#77ffcc/);
+    assert.match(html, /color:#(?:ffffff|fafafa)/);
+    assert.match(html, /<h2\b/);
+    if (theme === "pulse") assert.match(html, />01<.*>02</s);
+  }
+  const folio = await renderNewsletterV2({ ...sample.letter, editor: "v2", theme: "folio",
+    photos: [folioPhoto(1)], design: { layout: "paragraphs" },
+  });
+  assert.equal(folio.match(/<img /g)?.length, 1);
+});
+
+test("a design-only AI response keeps copy, photos and edition intact and can reset individual fields", async t => {
+  const current: Draft = { ...gym, letter: { ...gym.letter, photos: [folioPhoto(0)],
+    edition: { date: "2026-04-05", publisher: "Club" }, design: { background: "#110033", layout: "numbered" },
+  }};
+  let changes: unknown = { layout: "paragraphs", accent: "#Fa7733" };
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    calls++;
+    assert.equal(new URL(url).hostname, "openrouter.ai");
+    const body = JSON.parse(String(init.body));
+    assert.match(body.messages[0].content, /designOnly.*designChanges/s);
+    const request = JSON.parse(body.messages[1].content);
+    assert.deepEqual(request.currentDesign, current.letter.design);
+    assert.equal(request.current.letter.photos[0].src, undefined);
+    const answer = { designOnly: true, designChanges: changes, subject: "Ignore", letter: { sections: [] } };
+    return Response.json({ choices: [{ message: { content: JSON.stringify(answer) } }] });
+  });
+  const run = () => generateNewsletter({ current, prompt: "Use paragraphs and orange accents" }, "model", "key");
+  const styled = await run();
+  assert.deepEqual(draftSchema.parse(styled), { ...current, letter: { ...current.letter,
+    design: { layout: "paragraphs", accent: "#Fa7733", background: "#110033" },
+  }});
+  assert.equal(calls, 1);
+  changes = { layout: "default" };
+  assert.deepEqual((await run()).letter.design, { background: "#110033" });
+  changes = { background: "default", layout: "default" };
+  assert.equal((await run()).letter.design, undefined);
+  for (changes of [{ layout: "cards" }, { background: "url(https://example.com)" }, { text: "#123" }, { css: "display:none" }]) {
+    await assert.rejects(run());
+    assert.throws(() => draftSchema.parse({ ...gym, letter: { ...gym.letter, design: changes } }));
+  }
+});
+
+test("AI creation and copy edits merge only the requested design changes", async t => {
+  let answer: unknown = { ...sample, designChanges: { accent: "#008080", layout: "bullets" } };
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ choices: [{ message: { content: JSON.stringify(answer) } }] }));
+  const first = await generateNewsletter({ prompt: "Invite readers to https://example.com/events in teal with bullets" }, "model", "key");
+  assert.deepEqual(first.letter.design, { accent: "#008080", layout: "bullets" });
+  answer = { ...sample, subject: "New subject", letter: { ...sample.letter, design: { layout: "paragraphs" } } };
+  const next = await generateNewsletter({ prompt: "Rewrite the subject", current: first }, "model", "key");
+  assert.equal(next.subject, "New subject");
+  assert.deepEqual(next.letter.design, first.letter.design);
+  answer = { ...sample, subject: "Join us", designChanges: { accent: "#1077ad" } };
+  const mixed = await generateNewsletter({ prompt: "Use blue and shorten the subject", current: next }, "model", "key");
+  assert.equal(mixed.subject, "Join us");
+  assert.deepEqual(mixed.letter.design, { accent: "#1077ad", layout: "bullets" });
+});
