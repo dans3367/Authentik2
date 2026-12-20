@@ -1,7 +1,9 @@
 import { useRef, useState } from "react";
-import { ArrowUp, ArrowUpRight, CalendarDays, CornerDownLeft, Loader2, Megaphone, Newspaper, Sparkles, Undo2 } from "lucide-react";
+import { ArrowUp, ArrowUpRight, CalendarDays, Dumbbell, Medal, UserRound, Loader2, Megaphone, Newspaper, Sparkles, Undo2, Tags, ShoppingBag, Gift } from "lucide-react";
 import { unsplashReferral } from "@shared/newsletterV1";
-import { draftSchema, type Draft, type NewsletterPhoto } from "@shared/newsletterV2";
+import { newsletterLayouts } from "@shared/newsletterLayouts";
+import type { PhotoStyles } from "@shared/newsletterPhoto";
+import { draftSchema, newsletterThemes, sectionTitle, type Draft, type NewsletterPhoto, type NewsletterTheme } from "@shared/newsletterV2";
 import { apiRequest } from "@/lib/queryClient";
 import "./editor.css";
 
@@ -20,6 +22,41 @@ const starters = [
   },
 ];
 
+const marketStarters = [
+  {
+    icon: Tags, name: "Weekend sale", hint: "Promote a discount code",
+    prompt: "Run a weekend sale on coffee gear. Use code BREW20 for 20% off through Sunday. Feature a French press ($42, https://example.com/press) and a coffee grinder ($65, https://example.com/grinder). Show the listed prices. Link the main Shop the sale button to https://example.com/coffee.",
+  },
+  {
+    icon: ShoppingBag, name: "New arrivals", hint: "Show off a collection",
+    prompt: "Launch our new everyday bags. Introduce a canvas tote for $38 and a black backpack for $75. Use a product photo for each. Invite people to explore the collection at https://example.com/bags.",
+  },
+  {
+    icon: Gift, name: "Gift guide", hint: "Pair products by occasion",
+    prompt: "Create a housewarming gift guide for a friend who loves hosting. Feature our olive wood serving board ($48) and linen napkin set ($32). Invite readers to reply for help choosing a gift.",
+  },
+];
+
+const pulseStarters = [
+  {
+    icon: Dumbbell, name: "Class lineup", hint: "Share this week’s schedule",
+    prompt: "Announce our weekly gym lineup. Strength Club meets Monday at 6 pm for 45 minutes with barbells. Boxing Basics is Wednesday at 7 am for 30 minutes with bags and gloves. Welcome first-timers and link Book a class to https://example.com/classes.",
+  },
+  {
+    icon: Medal, name: "Gym challenge", hint: "Invite members to join in",
+    prompt: "Invite members to our four-week attendance challenge starting next Monday. They can pick any two classes each week and collect a stamp at reception after each visit. Ask them to reply to join. Keep it friendly and team-focused.",
+  },
+  {
+    icon: UserRound, name: "Coach spotlight", hint: "Introduce a new trainer",
+    prompt: "Introduce Alex, our new strength coach who loves making the weights room feel welcoming. Invite beginners to a free studio tour this Saturday at 10 am. Ask members to reply with questions for Alex.",
+  },
+];
+
+const themePrompts: Partial<Record<NewsletterTheme, { examples: typeof starters; placeholder: string }>> = {
+  market: { examples: marketStarters, placeholder: "Share the offer, product names, prices and shop links you want to feature…" },
+  pulse: { examples: pulseStarters, placeholder: "Share your classes, coaches, session times and booking link…" },
+};
+
 function PaperPlane() {
   return <svg className="nv-plane" viewBox="0 0 220 100" fill="none" aria-hidden="true">
     <path d="M4 63C21 36 73 41 72 68C71 90 40 85 51 64C60 46 80 79 106 58" stroke="#9976DC" strokeWidth="1.8" strokeLinecap="round" strokeDasharray="4 6"/>
@@ -35,7 +72,7 @@ function PaperPlane() {
   </svg>;
 }
 
-function Photo({ photo }: { photo: NewsletterPhoto }) {
+function Photo({ photo, styles }: { photo: NewsletterPhoto; styles?: PhotoStyles }) {
   const [state, setState] = useState<"loading" | "loaded" | "failed">("loading");
   return <figure className="nv-photo" data-state={state}>
     {state === "failed" ? (
@@ -44,10 +81,10 @@ function Photo({ photo }: { photo: NewsletterPhoto }) {
         <button type="button" onClick={() => setState("loading")}>Retry photo</button>
       </div>
     ) : (
-      <img src={photo.src} alt={photo.alt} width="100%" loading="eager"
+      <img src={photo.src} alt={photo.alt} width="100%" loading="eager" style={styles?.image}
         onLoad={() => setState("loaded")} onError={() => setState("failed")} />
     )}
-    <figcaption>
+    <figcaption style={styles?.credit}>
       Photo by <a href={photo.credit.profileUrl} target="_blank" rel="noopener noreferrer">{photo.credit.name}</a>
       {" on "}<a href={unsplashReferral} target="_blank" rel="noopener noreferrer">Unsplash</a>
     </figcaption>
@@ -56,43 +93,81 @@ function Photo({ photo }: { photo: NewsletterPhoto }) {
 
 function Letter({ draft }: { draft: Draft }) {
   const { letter } = draft;
+  const { Layout } = newsletterLayouts[letter.theme ?? "basic"];
   function photoAt(slot: number) {
     const photo = letter.photos?.find(item => item.slot === slot);
     return photo && <Photo key={photo.src} photo={photo} />;
   }
-  return <article className="nv-paper" aria-label="Newsletter draft">
+  return <article className="nv-paper" data-theme={letter.theme ?? "basic"} aria-label="Newsletter draft">
     <div className="nv-envelope"><span>Subject</span><strong>{draft.subject}</strong></div>
-    <div className="nv-copy">
+    {Layout ? (
+      <Layout letter={letter} renderPhoto={(photo, styles) => <Photo key={photo.src} photo={photo} styles={styles} />} />
+    ) : <div className="nv-copy">
       <small>{letter.kicker}</small>
       <h1>{letter.headline}</h1>
       {photoAt(0)}
       <p>{letter.intro}</p>
-      {letter.sections.map(({ heading, text }, i) => <section key={i}>
-        <h2>{heading}</h2>
-        <p>{text}</p>
+      {letter.sections.map((section, i) => <section key={i}>
+        <h2>{sectionTitle(section)}</h2>
+        <p>{section.text}</p>
         {photoAt(i + 1)}
+        {section.action && <a href={section.action.href} target="_blank" rel="noopener noreferrer">{section.action.label}<ArrowUpRight size={15}/></a>}
       </section>)}
       {letter.action && <a href={letter.action.href} target="_blank" rel="noopener noreferrer">{letter.action.label}<ArrowUpRight size={15}/></a>}
       <p className="nv-closing">{letter.closing}</p>
-    </div>
+    </div>}
   </article>;
 }
 
 interface Props {
   draft?: Draft;
+  publisher?: string;
   onChange: (draft: Draft) => void;
   writing: boolean;
   onWriting: (writing: boolean) => void;
   disabled: boolean;
 }
 
-export default function NewsletterEditor({ draft, onChange, writing, onWriting, disabled }: Props) {
+export default function NewsletterEditor({ draft, publisher, onChange, writing, onWriting, disabled }: Props) {
   const [prompt, setPrompt] = useState("");
   const [history, setHistory] = useState<Draft[]>([]);
   const [error, setError] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
   const reader = useRef<HTMLDivElement>(null);
   const busy = writing || disabled;
+  const [initialTheme, setInitialTheme] = useState<NewsletterTheme>("basic");
+  const theme = draft ? draft.letter.theme ?? "basic" : initialTheme;
+
+  const themePrompt = themePrompts[theme];
+  const shortcut = navigator.platform.includes("Mac") ? "⌘ Enter" : "Ctrl Enter";
+
+  // Theme changes are local. Undo restores the copy without rolling back the design.
+  function applyDraft(next: Draft, selected = theme) {
+    const letter = { ...next.letter, theme: selected, edition: draft?.letter.edition };
+    if ((selected === "spectrum" || selected === "folio") && !letter.edition) {
+      const now = new Date();
+      letter.edition = {
+        date: new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10),
+        publisher: publisher?.trim().replace(/\s+/g, " ").slice(0, 160) || undefined,
+      };
+    }
+    onChange({ ...next, letter });
+    reader.current?.scrollTo(0, 0);
+  }
+
+  const themePicker = <div className="nv-themes" role="group" aria-label="Newsletter theme">
+    {newsletterThemes.map(name => (
+      <button key={name} type="button" aria-pressed={theme === name} disabled={busy}
+        onClick={() => {
+          if (name === theme) return;
+          if (draft) applyDraft(draft, name);
+          else setInitialTheme(name);
+        }}>
+        <span aria-hidden="true" data-swatch={name} />
+        {newsletterLayouts[name].label}
+      </button>
+    ))}
+  </div>;
 
   function fill(text: string) {
     setPrompt(text);
@@ -105,14 +180,13 @@ export default function NewsletterEditor({ draft, onChange, writing, onWriting, 
     onWriting(true);
     setError("");
     try {
-      const response = await apiRequest("POST", "/api/newsletters/ai/editor-v2", { prompt, current: draft });
+      const response = await apiRequest("POST", "/api/newsletters/ai/editor-v2", { prompt, current: draft, theme });
       const data = await response.json();
       const result = draftSchema.parse(data);
       if (data.photosUnavailable) setError("Some photos weren’t available. Ask for different photos to try again.");
       if (draft) setHistory(previous => [...previous.slice(-9), draft]);
-      onChange(result);
+      applyDraft(result);
       setPrompt("");
-      reader.current?.scrollTo(0, 0);
     } catch (e) {
       const { status, data } = e as { status?: number; data?: { message?: unknown } };
       const message = typeof data?.message === "string" ? data.message :
@@ -131,7 +205,8 @@ export default function NewsletterEditor({ draft, onChange, writing, onWriting, 
     <textarea
       ref={input}
       aria-label={draft ? "Revision instructions" : "Newsletter idea"}
-      placeholder={draft ? "What would you like to change?" : "Tell me what’s happening, who it’s for and what you’d like them to do…"}
+      placeholder={draft ? "What would you like to change?" :
+        themePrompt?.placeholder ?? "Tell me what’s happening, who it’s for and what you’d like them to do…"}
       value={prompt}
       maxLength={4000}
       disabled={writing}
@@ -143,8 +218,9 @@ export default function NewsletterEditor({ draft, onChange, writing, onWriting, 
         }
       }}
     />
-    {!draft && <span className="nv-shortcut">{prompt.length > 3500 ? prompt.length + " / 4000" : <>{navigator.platform.includes("Mac") ? "⌘" : "Ctrl"} <CornerDownLeft size={14}/> to generate</>}</span>}
-    <button className="nv-submit" type="submit" disabled={busy || prompt.trim().length < 3}
+    {!draft && themePicker}
+    {prompt.length > 3500 && !draft && <span className="nv-count">{prompt.length} / 4000</span>}
+    <button className="nv-submit" type="submit" title={shortcut} aria-keyshortcuts="Meta+Enter Control+Enter" disabled={busy || prompt.trim().length < 3}
       aria-label={draft ? "Apply changes" : "Create newsletter"}>
       {writing ? <Loader2 size={18} className="animate-spin"/> : draft ? <ArrowUp size={21}/> : <Sparkles size={17}/>}
       {!draft && (writing ? "Writing and finding photos…" : "Create newsletter")}
@@ -162,7 +238,7 @@ export default function NewsletterEditor({ draft, onChange, writing, onWriting, 
         {error && <p className="nv-error" role="alert">{error}</p>}
         <h2>Try an example</h2>
         <div className="nv-starters">
-          {starters.map(({ icon: Icon, name, hint, prompt }) =>
+          {(themePrompt?.examples ?? starters).map(({ icon: Icon, name, hint, prompt }) =>
             <button key={name} disabled={busy} onClick={() => fill(prompt)}>
               <span><Icon size={19}/></span><ArrowUpRight size={16}/>
               <strong>{name}</strong>{hint}
@@ -170,15 +246,15 @@ export default function NewsletterEditor({ draft, onChange, writing, onWriting, 
         </div>
       </div>
     </div> : <>
-      <div className="nv-reader" ref={reader}>
+      <div key="draft" className="nv-reader" ref={reader}>
         <div className="nv-caption">
           <span className="nv-eyebrow">Editor v2</span>
           <span aria-live="polite">{writing ? "Revising…" : "Draft"}</span>
-          {history.length > 0 && <button disabled={busy} onClick={() => {
-            onChange(history[history.length - 1]);
+          {themePicker}
+          {history.length > 0 && <button className="nv-undo" disabled={busy} onClick={() => {
+            applyDraft(history[history.length - 1]);
             setHistory(history.slice(0, -1));
             setError("");
-            reader.current?.scrollTo(0, 0);
           }}><Undo2 size={15}/> Undo revision</button>}
         </div>
         <Letter draft={draft}/>

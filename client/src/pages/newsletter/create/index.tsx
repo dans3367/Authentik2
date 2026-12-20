@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from "react";
 // Lazy load editor implementations to avoid loading both bundles
 import { documentSchema, missingContent, template, type NewsletterV1 } from "@shared/newsletterV1";
-import { letterBlocks, v2DocumentSchema, type NewsletterV2 } from "@shared/newsletterV2";
+import { v2DocumentSchema, type NewsletterV2 } from "@shared/newsletterV2";
 const LazyNewsletterV2 = lazy(() => import("@/components/newsletter/editor-v2/NewsletterEditor"));
 const LazyNewsletterV1 = lazy(() => import("@/components/newsletter/editor-v1/NewsletterEditor"));
 const LazyNotionEditor = lazy(() => import("@/components/NotionLikeEditor"));
@@ -706,14 +706,13 @@ export default function NewsletterCreatePage() {
 
   const previewDocument = async (send: boolean) => {
     const snapshot = documentRef.current;
-    const blocks = snapshot.editor === "v2" ? letterBlocks(snapshot) : snapshot;
     try {
-      if (send) {
-        const issue = missingContent(blocks);
+      if (send && snapshot.editor === "v1") {
+        const issue = missingContent(snapshot);
         if (issue) throw new Error(issue);
       }
       setRendering(true);
-      const response = await apiRequest("POST", "/api/newsletters/editor-v1/render", blocks);
+      const response = await apiRequest("POST", `/api/newsletters/editor-${snapshot.editor}/render`, snapshot);
       const { html } = await response.json();
       if (snapshot !== documentRef.current) throw new Error("The draft changed. Open the preview again.");
       renderedHtml.current = html;
@@ -1135,6 +1134,7 @@ export default function NewsletterCreatePage() {
             {editorType === 'v2' ? (
               <LazyNewsletterV2
                 draft={editorDoc.editor === "v2" ? { title, subject, letter: editorDoc } : undefined}
+                publisher={String(emailDesign?.showCompanyName ?? true) === 'true' ? emailDesign?.companyName : undefined}
                 writing={writing}
                 onWriting={setWriting}
                 disabled={isSaving || rendering}

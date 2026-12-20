@@ -41,9 +41,64 @@
   letter-spacing: -0.06em;
   overflow-wrap: anywhere;
 }
-.db-hero h1 svg {
-  width: 1.38em;
-  flex: none;
+.db-welcome {
+  display: grid;
+  grid-template-columns: max(53%, 624px) 33% 1fr;
+  margin: -8px 0 14px;
+  gap: 32px 0;
+}
+.db-greeting {
+  min-width: 0;
+  align-self: end;
+}
+.db-welcome h1 {
+  display: block;
+  font-size: clamp(34px, 3.8vw, 60px);
+  text-wrap: balance;
+}
+.db-welcome .nl-actions {
+  grid-area: 2 / 1;
+  align-self: start;
+}
+.db-zippy {
+  grid-area: 1 / 2 / 3 / 3;
+  justify-self: center;
+  position: relative;
+  isolation: isolate;
+  width: min(74%, 348px);
+  pointer-events: none;
+}
+.db-zippy::before,
+.db-zippy::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+}
+.dark .db-zippy::before {
+  opacity: 0.6;
+}
+.db-zippy::before {
+  inset: 0 -30%;
+  background:
+    radial-gradient(ellipse 35% 48% at 34% 48%, #dc9aff66, transparent),
+    radial-gradient(ellipse 35% 48% at 66% 48%, #ffb78c66, transparent);
+}
+.db-zippy::after {
+  inset: 90% 4% -1%;
+  background: radial-gradient(ellipse, #59378859, transparent 70%);
+}
+.db-zippy svg {
+  position: absolute;
+  width: 7%;
+  height: auto;
+  top: 14%;
+  left: 18%;
+  color: #d391f5;
+}
+.db-zippy svg:last-child {
+  top: 55%;
+  left: 96%;
+  color: #ffac50;
 }
 .dashboard-home .db-hero .nl-actions {
   gap: 8px;
@@ -61,6 +116,42 @@
   width: 38px;
   height: 38px;
   cursor: pointer;
+}
+@media (min-width: 1181px) {
+  .db-greeting .nl-subtitle {
+    font-size: 16px;
+  }
+  .dashboard-home .db-welcome .nl-actions {
+    gap: 14px;
+  }
+  .dashboard-home .db-welcome .nl-btn,
+  .db-welcome .db-add {
+    min-height: 46px;
+    font-size: 16px;
+  }
+  .dashboard-home .db-welcome .nl-btn {
+    padding-inline: 17px;
+    gap: 8px;
+  }
+  .db-welcome .nl-btn svg {
+    width: 19px;
+    height: 19px;
+  }
+  .db-welcome .db-add {
+    width: 46px;
+  }
+}
+@media (min-width: 761px) and (max-width: 1180px) {
+  .db-welcome {
+    grid-template-columns: max(53%, 480px) 33% 1fr;
+    margin-block: 12px 24px;
+  }
+  .dashboard-home .db-welcome .nl-btn {
+    padding-inline: 10px;
+  }
+  .db-zippy::before {
+    inset-inline: -15%;
+  }
 }
 .db-hero .db-add[data-state="open"] svg {
   transform: rotate(45deg);
@@ -364,7 +455,22 @@
     font-size: clamp(26px, 7.25vw, 36px);
     gap: 6px;
   }
+  .db-welcome {
+    grid-template-columns: minmax(0, 1fr) 32%;
+    column-gap: 8px;
+  }
+  .db-greeting {
+    align-self: center;
+  }
+  .db-zippy {
+    grid-row: 1;
+    width: 90%;
+  }
+  .db-zippy::before {
+    inset-inline: -15%;
+  }
   .db-hero .nl-actions {
+    grid-column: 1 / -1;
     display: grid;
     width: 100%;
     grid-template-columns: repeat(2, minmax(0, 1fr)) auto;

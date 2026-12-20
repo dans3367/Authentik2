@@ -1,4 +1,3 @@
-import { GreetingArt } from "@/components/GreetingArt";
 import "./dashboard.css";
 import { ShopSelector } from "@/components/ShopSelector";
 import { SummarySparkline } from "@/components/SummarySparkline";
@@ -47,6 +46,7 @@ import { CSS } from "@dnd-kit/utilities";
 import {
   LayoutDashboard,
   Activity,
+  Sparkle,
   Sparkles,
   Mail,
   Users,
@@ -601,21 +601,23 @@ export default function Dashboard() {
           </div>
         )}
 
-        <div className="db-hero">
-          <div className="min-w-0">
+        <div className="db-hero db-welcome">
+          <div className="db-greeting">
             <div className="nl-subtitle">
               {getFormattedDate(i18n.language)}
               <ShopSelector />
             </div>
             <h1 data-testid="text-dashboard-title">
-              <span>
-                {greeting}, {firstName}
-              </span>
-              <GreetingArt evening={hour >= 17} />
+              {greeting}, {firstName}
             </h1>
             <p className="sr-only" data-testid="text-dashboard-welcome">
               {t("dashboard.welcomeMessage")}
             </p>
+          </div>
+          <div className="db-zippy" aria-hidden="true">
+            <img src="/images/zippy.webp" alt="" width="720" height="720" />
+            <Sparkle fill="currentColor" strokeWidth={0} />
+            <Sparkle fill="currentColor" strokeWidth={0} />
           </div>
           <div className="nl-actions" role="group" aria-label={t("dashboard.quickActionsTitle")}>
             {quickActions.map(({ label, icon: Icon, onClick, live }) => (

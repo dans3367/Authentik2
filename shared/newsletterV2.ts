@@ -16,16 +16,33 @@ export const photoSchema = photoRequestSchema.extend({
 });
 export type NewsletterPhoto = z.infer<typeof photoSchema>;
 
+export const newsletterThemes = ["basic", "spectrum", "folio", "market", "pulse"] as const;
+export type NewsletterTheme = typeof newsletterThemes[number];
+
+const actionSchema = z.object({
+  label: line(60),
+  href: z.string().max(2048).url().regex(/^https?:\/\//i),
+});
+
 export const letterSchema = z.object({
+  // Older v2 drafts have no presentation metadata and use Basic.
+  theme: z.enum(newsletterThemes).optional(),
+  edition: z.object({
+    date: z.string().date(),
+    publisher: line(160).optional(),
+  }).optional(),
   photos: z.array(photoSchema).max(3).optional(),
   kicker: line(48),
   headline: line(140),
   intro: copy(1200),
-  sections: z.array(z.object({ heading: line(100), text: copy(1800) })).max(5),
-  action: z.object({
-    label: line(60),
-    href: z.string().max(2048).url().regex(/^https?:\/\//i),
-  }).nullable(),
+  sections: z.array(z.object({
+    heading: line(100),
+    text: copy(1800),
+    schedule: line(80).nullish(),
+    price: line(48).nullish(),
+    action: actionSchema.nullish(),
+  })).max(5),
+  action: actionSchema.nullable(),
   closing: copy(600),
 });
 
@@ -41,11 +58,16 @@ export const draftSchema = z.object({
 export type Draft = z.infer<typeof draftSchema>;
 export const generationSchema = z.object({
   prompt: copy(4000).min(3),
+  theme: z.enum(newsletterThemes).optional(),
   current: draftSchema.optional(),
 });
 
-// Keep styling out of the model output. Preview and storage use the same
-// conversion to the existing React Email renderer's validated block format.
+// Keep class times and prices visible when switching to a narrative layout.
+export function sectionTitle(section: NewsletterV2["sections"][number]) {
+  return [section.heading, section.schedule, section.price].filter(Boolean).join(" · ");
+}
+
+// Basic uses the existing React Email block layout.
 export function letterBlocks(letter: NewsletterV2) {
   let doc = template("Blank");
   function addPhoto(slot: number) {
@@ -57,9 +79,12 @@ export function letterBlocks(letter: NewsletterV2) {
   addPhoto(0);
   doc = insertBlock(doc, "Text", { text: letter.intro, size: 17 });
   letter.sections.forEach((section, index) => {
-    doc = insertBlock(doc, "Heading", { text: section.heading, size: 21, padding: 8 });
+    doc = insertBlock(doc, "Heading", { text: sectionTitle(section), size: 21, padding: 8 });
     doc = insertBlock(doc, "Text", { text: section.text, padding: 8 });
     addPhoto(index + 1);
+    if (section.action) {
+      doc = insertBlock(doc, "Button", { text: section.action.label, href: section.action.href, align: "left" });
+    }
   });
   if (letter.action) {
     doc = insertBlock(doc, "Button", { text: letter.action.label, href: letter.action.href, align: "left" });

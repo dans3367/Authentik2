@@ -1,6 +1,7 @@
 import { Router, type RequestHandler } from 'express';
 import { ZodError } from 'zod';
-import { letterBlocks } from '@shared/newsletterV2';
+import { v2DocumentSchema } from '@shared/newsletterV2';
+import { renderNewsletterV2 } from '../utils/renderNewsletterV2';
 import { documentSchema, missingContent } from '@shared/newsletterV1';
 import { readEditorDocument, renderNewsletterV1 } from '../utils/newsletterV1';
 import { db } from '../db';
@@ -1163,27 +1164,31 @@ newsletterRoutes.get("/:id/recipients", authenticateToken, requireTenant, requir
 
 // Render the same versioned document for preview and storage. Legacy editors
 // continue supplying their own body HTML, including on metadata-only updates.
-newsletterRoutes.post("/editor-v1/render", authenticateToken, requireTenant, requirePermission('newsletters.create'), async (req, res) => {
-  const parsed = documentSchema.safeParse(req.body);
+newsletterRoutes.post(["/editor-v1/render", "/editor-v2/render"], authenticateToken, requireTenant, requirePermission('newsletters.create'), async (req, res) => {
+  const schema = req.path.startsWith("/editor-v2/") ? v2DocumentSchema : documentSchema;
+  const parsed = schema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: "Invalid newsletter blocks." });
   try {
-    res.json({ html: await renderNewsletterV1(parsed.data) });
+    res.json({ html: await renderDocument(parsed.data) });
   } catch {
     res.status(500).json({ message: "Could not render this newsletter." });
   }
 });
 
+function renderDocument(doc: NonNullable<ReturnType<typeof readEditorDocument>>) {
+  return doc.editor === "v2" ? renderNewsletterV2(doc) : renderNewsletterV1(doc);
+}
+
 const renderEditorDocument: RequestHandler = async (req, res, next) => {
   try {
     const doc = readEditorDocument(req.body?.puckData);
     if (doc) {
-      const blocks = doc.editor === "v2" ? letterBlocks(doc) : doc;
-      const issue = missingContent(blocks);
+      const issue = doc.editor === "v1" && missingContent(doc);
       if (req.body.status === "ready_to_send" && issue) {
         res.status(400).json({ message: issue });
         return;
       }
-      req.body.content = await renderNewsletterV1(blocks);
+      req.body.content = await renderDocument(doc);
       req.body.puckData = JSON.stringify(doc);
     }
     next();
