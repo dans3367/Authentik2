@@ -1,0 +1,17 @@
+import { z } from "zod";
+
+const title = z.string().trim().min(1).max(100);
+export const ideaRequestSchema = z.object({
+  timeZone: z.string().max(80).optional(),
+  exclude: z.array(title).max(53).default([]),
+}).strict();
+
+export const ideaBatchSchema = z.object({
+  ideas: z.array(z.object({
+    kind: z.enum(["newsletter", "promotion"]),
+    title,
+    hook: z.string().trim().min(1).max(240),
+    prompt: z.string().trim().min(10).max(1000),
+  })).length(5),
+}).refine(({ ideas }) => new Set(ideas.map(idea => idea.kind)).size === 2);
+export type NewsletterIdea = z.infer<typeof ideaBatchSchema>["ideas"][number];

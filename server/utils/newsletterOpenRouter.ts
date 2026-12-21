@@ -27,8 +27,9 @@ function logProviderError(status: unknown, model: string, body: string, apiKey: 
 
 export async function requestNewsletterJson(
   system: string, input: unknown, model: string, apiKey: string,
-  { maxTokens = 6000, timeoutMs = 60000, signal }: {
+  { maxTokens = 6000, timeoutMs = 60000, signal, reasoningEffort, usageLabel }: {
     maxTokens?: number; timeoutMs?: number; signal?: AbortSignal;
+    reasoningEffort?: "low"; usageLabel?: string;
   } = {},
 ): Promise<unknown> {
   const timeout = AbortSignal.timeout(timeoutMs);
@@ -40,6 +41,7 @@ export async function requestNewsletterJson(
       model,
       response_format: { type: "json_object" },
       max_tokens: maxTokens,
+      ...(reasoningEffort && { reasoning: { effort: reasoningEffort } }),
       messages: [
         { role: "system", content: system },
         { role: "user", content: JSON.stringify(input) },
@@ -54,6 +56,17 @@ export async function requestNewsletterJson(
     throw new NewsletterProviderError(response.status, /expired/i.test(reason?.error?.message ?? ""));
   }
   const result = await response.json();
+  // Log before validation because rejected and cut-off responses are billed too.
+  if (usageLabel && result.usage) {
+    console.log(`[OpenRouter] ${usageLabel} usage`, {
+      model, provider: result.provider,
+      inputTokens: result.usage.prompt_tokens,
+      outputTokens: result.usage.completion_tokens,
+      reasoningTokens: result.usage.completion_tokens_details?.reasoning_tokens,
+      costUsd: result.usage.cost,
+      finishReason: result.choices?.[0]?.finish_reason,
+    });
+  }
   // Upstream failures can arrive with HTTP 200, on the result or on the choice.
   const error = result.error ?? result.choices?.[0]?.error;
   if (error) {

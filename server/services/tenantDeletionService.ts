@@ -6,16 +6,17 @@
  *   1. requestTenantDeletion  – Owner initiates deletion. Marks tenant pending,
  *      cancels Stripe subscription at period end, invalidates all sessions.
  *   2. cancelTenantDeletion   – Owner cancels deletion during the grace period.
+ *      Resumes the subscription if step 1 was what ended it.
  *   3. purgeTenant            – Called by the scheduled worker once the grace
- *      period expires. Hard-deletes the tenant (DB cascade) and wipes R2
- *      assets. Non-cascaded records are anonymized (not deleted) to preserve
+ *      period expires. Ends Stripe billing, hard-deletes the tenant and its
+ *      users, and wipes R2 assets. Non-cascaded records are anonymized (not deleted) to preserve
  *      bounce protection and audit history for other tenants.
  *
  * All three functions are designed to be idempotent and safe to retry.
  */
 
 import Stripe from 'stripe';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, or, lte, inArray } from 'drizzle-orm';
 import { db } from '../db';
 import {
   tenants,
@@ -25,6 +26,8 @@ import {
   shops,
   masterEmailDesign,
   bouncedEmails,
+  campaigns,
+  newsletters,
   rolePermissions,
   convexNewsletterSends,
   convexNewsletterEvents,
@@ -43,9 +46,19 @@ import { escapeHtml, renderTaskyEmail, taskyButton, taskyDetails, taskyNote } fr
 const GRACE_PERIOD_DAYS = 30;
 const GRACE_PERIOD_MS = GRACE_PERIOD_DAYS * 24 * 60 * 60 * 1000;
 
-const stripe = process.env.STRIPE_SECRET_KEY
+export const stripe = process.env.STRIPE_SECRET_KEY
   ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2024-06-20' as any })
   : null;
+
+// Marks a subscription that account deletion set to end, so that cancelling the deletion
+// resumes it but leaves alone one the Owner had already chosen to end.
+const STRIPE_DELETION_FLAG = 'ended_by_account_deletion';
+
+/** The tenant's real Stripe subscriptions, leaving out locally created placeholder ids. */
+async function stripeSubscriptions(tenantId: string) {
+  const rows = await db.select().from(subscriptions).where(eq(subscriptions.tenantId, tenantId));
+  return rows.filter((sub) => sub.stripeSubscriptionId.startsWith('sub_'));
+}
 
 export interface RequestTenantDeletionParams {
   tenantId: string;
@@ -107,31 +120,24 @@ export async function requestTenantDeletion(
       .where(eq(tenants.id, tenantId));
   });
 
-  // 2. Cancel Stripe subscription at period end (best-effort — log but don't fail).
+  // 2. Cancel Stripe subscription at period end (best-effort — the purge cancels it for good).
   try {
-    const tenantSubscriptions = await db
-      .select()
-      .from(subscriptions)
-      .where(eq(subscriptions.tenantId, tenantId));
-
-    if (stripe) {
-      for (const sub of tenantSubscriptions) {
-        if (sub.stripeSubscriptionId) {
-          try {
-            await stripe.subscriptions.update(sub.stripeSubscriptionId, {
-              cancel_at_period_end: true,
-            });
-            await db
-              .update(subscriptions)
-              .set({ cancelAtPeriodEnd: true, updatedAt: now })
-              .where(eq(subscriptions.id, sub.id));
-          } catch (err) {
-            console.error(
-              `[TenantDeletion] Failed to cancel Stripe subscription ${sub.stripeSubscriptionId}:`,
-              err,
-            );
-          }
-        }
+    for (const sub of stripe ? await stripeSubscriptions(tenantId) : []) {
+      if (sub.cancelAtPeriodEnd || sub.status === 'canceled') continue;
+      try {
+        await stripe!.subscriptions.update(sub.stripeSubscriptionId, {
+          cancel_at_period_end: true,
+          metadata: { [STRIPE_DELETION_FLAG]: 'true' },
+        });
+        await db
+          .update(subscriptions)
+          .set({ cancelAtPeriodEnd: true, updatedAt: now })
+          .where(eq(subscriptions.id, sub.id));
+      } catch (err) {
+        console.error(
+          `[TenantDeletion] Failed to cancel Stripe subscription ${sub.stripeSubscriptionId}:`,
+          err,
+        );
       }
     }
   } catch (err) {
@@ -199,6 +205,43 @@ export async function requestTenantDeletion(
   };
 }
 
+// ─── Stripe helpers ─────────────────────────────────────────────────────────
+
+/** Resume the subscriptions that requesting deletion had set to end. */
+async function resumeStripeSubscriptions(tenantId: string): Promise<void> {
+  if (!stripe) return;
+  for (const sub of await stripeSubscriptions(tenantId)) {
+    try {
+      const current = await stripe.subscriptions.retrieve(sub.stripeSubscriptionId);
+      if (!current.metadata?.[STRIPE_DELETION_FLAG] || current.status === 'canceled') continue;
+      await stripe.subscriptions.update(current.id, {
+        cancel_at_period_end: false,
+        metadata: { [STRIPE_DELETION_FLAG]: '' },
+      });
+      await db
+        .update(subscriptions)
+        .set({ cancelAtPeriodEnd: false, updatedAt: new Date() })
+        .where(eq(subscriptions.id, sub.id));
+    } catch (err) {
+      console.error(`[TenantDeletion] Failed to resume Stripe subscription ${sub.stripeSubscriptionId}:`, err);
+    }
+  }
+}
+
+/** End billing immediately. Throws unless every subscription is known to have ended. */
+async function cancelStripeSubscriptionsNow(tenantId: string): Promise<void> {
+  for (const sub of await stripeSubscriptions(tenantId)) {
+    if (!stripe) throw new Error('Stripe is not configured');
+    try {
+      const current = await stripe.subscriptions.retrieve(sub.stripeSubscriptionId);
+      if (current.status === 'canceled' || current.status === 'incomplete_expired') continue;
+      await stripe.subscriptions.cancel(current.id);
+    } catch (err: any) {
+      if (err?.code !== 'resource_missing') throw err;
+    }
+  }
+}
+
 // ─── Cancel deletion ────────────────────────────────────────────────────────
 
 export async function cancelTenantDeletion(tenantId: string): Promise<DeletionStatus> {
@@ -235,6 +278,8 @@ export async function cancelTenantDeletion(tenantId: string): Promise<DeletionSt
       updatedAt: now,
     })
     .where(eq(tenants.id, tenantId));
+
+  await resumeStripeSubscriptions(tenantId);
 
   invalidateTenantSecurity(tenantId);
   invalidateTenantPlanCache(tenantId);
@@ -288,100 +333,123 @@ export async function cancelTenantDeletion(tenantId: string): Promise<DeletionSt
  * Called by the scheduled purge worker after the grace period expires.
  *
  * Steps:
- *   1. Send final "account deleted" email to the Owner (while we still have the email).
- *   2. Best-effort R2 cleanup: known URLs first, then tenant-scoped prefixes.
- *   3. Anonymize non-cascaded rows (activity_logs, bounced_emails, Convex mirrors).
- *   4. DELETE FROM tenants → DB fans out via FK cascade to ~40 tables.
- *   5. Return cleanup stats for logging/monitoring.
+ *   1. Stop Stripe billing. If that fails we keep the tenant and retry on the next
+ *      run: without our record of the subscription nobody could stop the charges.
+ *   2. Delete all database rows in one transaction, but only if the tenant is still due.
+ *   3. Best-effort R2 cleanup, then the final email. Both wait for the delete, so a
+ *      failed or cancelled purge never loses files or claims to have finished.
  */
 export async function purgeTenant(tenantId: string): Promise<{
   success: boolean;
   r2Deleted: number;
   r2Errors: number;
 }> {
+  const notPurged = { success: false, r2Deleted: 0, r2Errors: 0 };
+  const isDue = and(eq(tenants.id, tenantId), lte(tenants.deletionScheduledAt, new Date()));
+
+  const tenant = await db.query.tenants.findFirst({ where: isDue });
+  if (!tenant) {
+    console.warn(`[TenantDeletion] Tenant ${tenantId} is not due for purge, skipping`);
+    return notPurged;
+  }
   console.log(`[TenantDeletion] Starting purge for tenant ${tenantId}`);
 
-  // ── 1. Final email (before we lose the Owner's email address) ──────────────
-  let ownerEmail: string | undefined;
+  // ── 1. Stop billing ────────────────────────────────────────────────────────
   try {
-    const tenantInfo = await db.query.tenants.findFirst({
-      where: eq(tenants.id, tenantId),
-      columns: { name: true, deletionRequestedByUserId: true },
-    });
-
-    if (tenantInfo?.deletionRequestedByUserId) {
-      const owner = await db.query.betterAuthUser.findFirst({
-        where: eq(betterAuthUser.id, tenantInfo.deletionRequestedByUserId),
-        columns: { email: true },
-      });
-      ownerEmail = owner?.email;
-    }
-    if (!ownerEmail) {
-      // Fall back to any Owner in the tenant.
-      const anyOwner = await db
-        .select({ email: betterAuthUser.email })
-        .from(betterAuthUser)
-        .where(and(eq(betterAuthUser.tenantId, tenantId), eq(betterAuthUser.role, 'Owner')))
-        .limit(1);
-      ownerEmail = anyOwner[0]?.email;
-    }
-
-    if (ownerEmail) {
-      try {
-        await enhancedEmailService.sendCustomEmail(
-          ownerEmail,
-          'Your account has been permanently deleted',
-          buildDeletionCompletedEmailHtml(tenantInfo?.name || 'your account'),
-          { metadata: { type: 'account_deletion_completed', tenantId } },
-        );
-      } catch (err) {
-        console.error('[TenantDeletion] Failed to send final deletion email:', err);
-      }
-    }
+    await cancelStripeSubscriptionsNow(tenantId);
   } catch (err) {
-    console.error('[TenantDeletion] Final email lookup failed:', err);
+    console.error(`[TenantDeletion] Could not stop billing for tenant ${tenantId}, will retry:`, err);
+    return notPurged;
   }
 
-  // ── 2. R2 cleanup ──────────────────────────────────────────────────────────
-  let r2Deleted = 0;
-  let r2Errors = 0;
-
-  try {
-    // 2a. Known, directly-stored image URLs (shops, master_email_design).
-    const tenantShops = await db
+  // ── 2. Delete the data ─────────────────────────────────────────────────────
+  // Read what the later steps need while the rows still exist.
+  const tenantUsers = await db
+    .select({
+      id: betterAuthUser.id,
+      email: betterAuthUser.email,
+      role: betterAuthUser.role,
+      avatarUrl: betterAuthUser.avatarUrl,
+    })
+    .from(betterAuthUser)
+    .where(eq(betterAuthUser.tenantId, tenantId));
+  const images = [
+    ...(await db
       .select({ logoUrl: shops.logoUrl, bannerUrl: shops.bannerUrl })
       .from(shops)
-      .where(eq(shops.tenantId, tenantId));
-
-    for (const shop of tenantShops) {
-      if (shop.logoUrl) {
-        await deleteImageFromR2(shop.logoUrl);
-        r2Deleted++;
-      }
-      if (shop.bannerUrl) {
-        await deleteImageFromR2(shop.bannerUrl);
-        r2Deleted++;
-      }
-    }
-
-    const designs = await db
+      .where(eq(shops.tenantId, tenantId))),
+    ...(await db
       .select({ logoUrl: masterEmailDesign.logoUrl, bannerUrl: masterEmailDesign.bannerUrl })
       .from(masterEmailDesign)
-      .where(eq(masterEmailDesign.tenantId, tenantId));
+      .where(eq(masterEmailDesign.tenantId, tenantId))),
+  ];
 
-    for (const design of designs) {
-      if (design.logoUrl) {
-        await deleteImageFromR2(design.logoUrl);
-        r2Deleted++;
-      }
-      if (design.bannerUrl) {
-        await deleteImageFromR2(design.bannerUrl);
-        r2Deleted++;
-      }
+  try {
+    const deleted = await db.transaction(async (tx) => {
+      // Lock the row and check again, in case the Owner cancelled a moment ago.
+      const [due] = await tx.select({ id: tenants.id }).from(tenants).where(isDue).for('update');
+      if (!due) return false;
+
+      // Keep bounced addresses, which protect every tenant, but forget where they came
+      // from. A bounce can point at this tenant's newsletter or campaign alone.
+      await tx
+        .update(bouncedEmails)
+        .set({ sourceTenantId: null, sourceNewsletterId: null, sourceCampaignId: null })
+        .where(
+          or(
+            eq(bouncedEmails.sourceTenantId, tenantId),
+            inArray(
+              bouncedEmails.sourceNewsletterId,
+              tx.select({ id: newsletters.id }).from(newsletters).where(eq(newsletters.tenantId, tenantId)),
+            ),
+            inArray(
+              bouncedEmails.sourceCampaignId,
+              tx.select({ id: campaigns.id }).from(campaigns).where(eq(campaigns.tenantId, tenantId)),
+            ),
+          ),
+        );
+
+      // These tables have a tenant_id but no foreign key, so nothing cascades to them.
+      await tx.delete(rolePermissions).where(eq(rolePermissions.tenantId, tenantId));
+      await tx.delete(convexNewsletterSends).where(eq(convexNewsletterSends.tenantId, tenantId));
+      await tx.delete(convexNewsletterEvents).where(eq(convexNewsletterEvents.tenantId, tenantId));
+      await tx.delete(convexNewsletterStats).where(eq(convexNewsletterStats.tenantId, tenantId));
+
+      // Cascades to every table that references tenants.
+      await tx.delete(tenants).where(eq(tenants.id, tenantId));
+      // Users have no foreign key to tenants either. They go last, once the contacts and
+      // newsletters pointing at them are gone. Cascades to their sessions and passwords.
+      await tx.delete(betterAuthUser).where(eq(betterAuthUser.tenantId, tenantId));
+      return true;
+    });
+    if (!deleted) {
+      console.log(`[TenantDeletion] Tenant ${tenantId} was cancelled before the purge ran, skipping`);
+      return notPurged;
+    }
+  } catch (err) {
+    console.error(`[TenantDeletion] Hard delete failed for tenant ${tenantId}:`, err);
+    return notPurged;
+  }
+
+  for (const user of tenantUsers) invalidateUserSecurity(user.id, 'user_deleted', { tenantId });
+  invalidateTenantSecurity(tenantId);
+  invalidateTenantPlanCache(tenantId);
+
+  // ── 3. R2 cleanup and final email ──────────────────────────────────────────
+  let r2Deleted = 0;
+  let r2Errors = 0;
+  try {
+    const urls = [
+      ...images.flatMap((image) => [image.logoUrl, image.bannerUrl]),
+      // Avatars are keyed by user, so the tenant prefixes below miss them.
+      ...tenantUsers.map((user) => user.avatarUrl),
+    ];
+    for (const url of urls) {
+      if (!url) continue;
+      await deleteImageFromR2(url);
+      r2Deleted++;
     }
 
-    // 2b. Tenant-scoped prefixes — catches card images, newsletter images,
-    //     newsletter logos, and newsletter asset rehosts.
     const prefixes = [
       `card-images/${tenantId}/`,
       `form-headers/${tenantId}/`,
@@ -394,74 +462,27 @@ export async function purgeTenant(tenantId: string): Promise<{
       r2Deleted += result.deleted;
       r2Errors += result.errors;
     }
-
-    // 2c. User avatars — keyed by userId, not tenantId. Delete each user's avatar individually.
-    const tenantUsers = await db
-      .select({ avatarUrl: betterAuthUser.avatarUrl })
-      .from(betterAuthUser)
-      .where(eq(betterAuthUser.tenantId, tenantId));
-
-    for (const user of tenantUsers) {
-      if (user.avatarUrl) {
-        await deleteImageFromR2(user.avatarUrl);
-        r2Deleted++;
-      }
-    }
   } catch (err) {
     console.error(`[TenantDeletion] R2 cleanup error for tenant ${tenantId}:`, err);
     r2Errors++;
   }
 
-  // ── 3. Handle non-cascaded records ─────────────────────────────────────────
-  // Note: activity_logs.tenantId is NOT NULL with FK CASCADE, so those rows
-  // will be wiped automatically by the tenant delete (step 4). Preserving
-  // them across tenant deletion would require making tenantId nullable.
-  //
-  // bounced_emails: the FK has no ON DELETE action, so we MUST null these
-  // refs before deleting the tenant or the delete will fail. Keeping the
-  // rows preserves the global bounce suppression list for other tenants.
-  try {
-    await db
-      .update(bouncedEmails)
-      .set({
-        sourceTenantId: null,
-        sourceNewsletterId: null,
-        sourceCampaignId: null,
-      })
-      .where(eq(bouncedEmails.sourceTenantId, tenantId));
-  } catch (err) {
-    console.error('[TenantDeletion] bounced_emails anonymize error:', err);
+  const owner =
+    tenantUsers.find((user) => user.id === tenant.deletionRequestedByUserId) ||
+    tenantUsers.find((user) => user.role === 'Owner');
+  if (owner) {
+    try {
+      await enhancedEmailService.sendCustomEmail(
+        owner.email,
+        'Your account has been permanently deleted',
+        buildDeletionCompletedEmailHtml(tenant.name || 'your account'),
+        { metadata: { type: 'account_deletion_completed', tenantId } },
+      );
+    } catch (err) {
+      console.error('[TenantDeletion] Failed to send final deletion email:', err);
+    }
   }
 
-  // role_permissions: no FK, delete outright (tenant-specific config)
-  try {
-    await db.delete(rolePermissions).where(eq(rolePermissions.tenantId, tenantId));
-  } catch (err) {
-    console.error('[TenantDeletion] role_permissions cleanup error:', err);
-  }
-
-  // Convex mirror tables: no FK, manual cascade
-  try {
-    await db.delete(convexNewsletterSends).where(eq(convexNewsletterSends.tenantId, tenantId));
-    await db.delete(convexNewsletterEvents).where(eq(convexNewsletterEvents.tenantId, tenantId));
-    await db.delete(convexNewsletterStats).where(eq(convexNewsletterStats.tenantId, tenantId));
-  } catch (err) {
-    console.error('[TenantDeletion] Convex mirror cleanup error:', err);
-  }
-
-  // ── 4. Hard delete the tenant row ──────────────────────────────────────────
-  // DB FK cascade fans this out to shops, contacts, newsletters, forms, etc.
-  try {
-    await db.delete(tenants).where(eq(tenants.id, tenantId));
-  } catch (err) {
-    console.error(`[TenantDeletion] Hard delete failed for tenant ${tenantId}:`, err);
-    return { success: false, r2Deleted, r2Errors };
-  }
-
-  invalidateTenantSecurity(tenantId);
-  invalidateTenantPlanCache(tenantId);
-
-  // ── 5. Final audit log (anonymous — tenant is gone, so no tenantId/userId) ──
   console.log(
     `[TenantDeletion] Purge complete for tenant ${tenantId} — r2Deleted: ${r2Deleted}, r2Errors: ${r2Errors}`,
   );
@@ -497,7 +518,7 @@ function buildDeletionRequestedEmailHtml(scheduledPurgeAt: Date): string {
       taskyNote(
         'yellow',
         `Changed your mind? You have ${GRACE_PERIOD_DAYS} days.`,
-        'Sign back in and choose <strong>Cancel deletion</strong> under Profile &rarr; Danger Zone.',
+        'Sign back in and choose <strong>Cancel deletion</strong>.',
       ),
       '<div style="height:8px;line-height:8px;font-size:0;">&nbsp;</div>',
       taskyButton('Sign in to cancel', `${baseUrl}/auth`),

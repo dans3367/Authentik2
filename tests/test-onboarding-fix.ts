@@ -1,5 +1,5 @@
-import "./server/config";
-import { db } from "./server/db";
+import "../server/config";
+import { db } from "../server/db";
 import { betterAuthUser, tenants, companies } from "@shared/schema";
 import { sql } from "drizzle-orm";
 
@@ -17,19 +17,19 @@ async function testOnboardingFix() {
       SELECT column_name, data_type, column_default
       FROM information_schema.columns
       WHERE table_name = 'companies'
-      AND column_name IN ('setup_completed', 'geographical_location', 'language', 'business_description')
+      AND column_name IN ('setup_completed', 'geographical_location', 'language', 'business_type', 'business_description')
       ORDER BY column_name;
     `);
 
     const schemaRows = Array.isArray(schemaCheck) ? schemaCheck : (schemaCheck.rows || []);
     
-    if (schemaRows.length === 4) {
+    if (schemaRows.length === 5) {
       console.log("✅ All onboarding fields exist in companies table:");
       schemaRows.forEach((row: any) => {
         console.log(`   - ${row.column_name} (${row.data_type})`);
       });
     } else {
-      console.log("❌ Missing onboarding fields! Found:", schemaRows.length, "of 4");
+      console.log("❌ Missing onboarding fields! Found:", schemaRows.length, "of 5");
       console.log("💡 Run: npm run db:push");
       return;
     }
@@ -114,7 +114,7 @@ async function testOnboardingFix() {
     console.log("=" + "=".repeat(60));
     console.log("\n✅ Test complete!\n");
     
-    if (usersWithoutCompany === 0 && schemaRows.length === 4) {
+    if (usersWithoutCompany === 0 && schemaRows.length === 5) {
       console.log("🎉 Everything looks good! The onboarding fix should be working.\n");
     } else {
       console.log("⚠️  Some issues found. Please review the output above.\n");

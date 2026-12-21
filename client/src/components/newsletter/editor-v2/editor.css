@@ -84,6 +84,7 @@
 .nv-submit:disabled { background: #8268bf }
 .nv-submit:hover:enabled { background: #5532ae; box-shadow: 0 4px 12px #7553c243 }
 .nv-welcome h2 { margin: 32px 0 14px; text-align: left; font-size: 14px; font-weight: 700 }
+.nv-welcome h2 span, .nv-starters p { color: var(--nl-muted); font-weight: 500; overflow-wrap: anywhere }
 .nv-starters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px }
 .nv-starters button, .nv-prompts button {
   background: color-mix(in srgb,var(--nl-panel) 80%,transparent);
@@ -94,6 +95,7 @@
   font-size: 12px;
   text-align: left;
 }
+.nv-starters button { overflow-wrap: anywhere }
 .nv-starters button:hover:enabled, .nv-prompts button:hover:enabled { background: var(--nl-panel); border-color: #ab93e1; box-shadow: 0 5px 16px #462e8412 }
 .nv-starters span { display: inline-grid; place-items: center; height: 36px; width: 36px; background: #eee5ff; color: #6a44b2; border-radius: 11px }
 .nv-starters button:nth-child(2) span { background: #ffead4; color: #ac551e }

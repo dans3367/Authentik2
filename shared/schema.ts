@@ -4,6 +4,7 @@ import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { DEFAULT_BLOG_TEMPLATE, type BlogTemplate } from "./blogTemplates";
+import { createCompanySchema, updateCompanySchema, completeOnboardingSchema } from "./companySchemas";
 import type { PlanFeatureSet } from "./planFeatures";
 
 // Better Auth Tables
@@ -402,7 +403,7 @@ export const emailContacts = pgTable("email_contacts", {
   consentMethod: text("consent_method"), // 'manual_add', 'form_submission', 'import', 'api'
   consentIpAddress: text("consent_ip_address"),
   consentUserAgent: text("consent_user_agent"),
-  addedByUserId: varchar("added_by_user_id").references(() => betterAuthUser.id),
+  addedByUserId: varchar("added_by_user_id").references(() => betterAuthUser.id, { onDelete: 'set null' }),
   // Address fields
   address: text("address"),
   city: text("city"),
@@ -493,6 +494,7 @@ export const companies = pgTable("companies", {
   setupCompleted: boolean("setup_completed").default(false),
   geographicalLocation: text("geographical_location"),
   language: text("language").default('en'), // Language for outgoing communications
+  businessType: text("business_type"),
   businessDescription: text("business_description"), // AI context for platform personalization
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
@@ -553,7 +555,7 @@ export const newsletters = pgTable("newsletters", {
   clickCount: integer("click_count").default(0),
   // Reviewer approval fields
   requiresReviewerApproval: boolean("requires_reviewer_approval").default(false),
-  reviewerId: varchar("reviewer_id").references(() => betterAuthUser.id),
+  reviewerId: varchar("reviewer_id").references(() => betterAuthUser.id, { onDelete: 'set null' }),
   reviewStatus: text("review_status").default('pending'), // pending, approved, rejected
   reviewedAt: timestamp("reviewed_at"),
   reviewNotes: text("review_notes"),
@@ -669,7 +671,7 @@ export const campaigns = pgTable("campaigns", {
   spent: decimal("spent", { precision: 10, scale: 2 }).default('0'),
   // Reviewer approval fields
   requiresReviewerApproval: boolean("requires_reviewer_approval").default(false),
-  reviewerId: varchar("reviewer_id").references(() => betterAuthUser.id),
+  reviewerId: varchar("reviewer_id").references(() => betterAuthUser.id, { onDelete: 'set null' }),
   reviewStatus: text("review_status").default('pending'), // pending, approved, rejected
   reviewedAt: timestamp("reviewed_at"),
   reviewNotes: text("review_notes"),
@@ -748,9 +750,9 @@ export const bouncedEmails = pgTable("bounced_emails", {
   lastBouncedAt: timestamp("last_bounced_at").notNull(), // Most recent bounce
   bounceCount: integer("bounce_count").default(1), // Number of times this email has bounced
   // Source information
-  sourceTenantId: varchar("source_tenant_id").references(() => tenants.id), // Tenant where first bounce occurred
-  sourceNewsletterId: varchar("source_newsletter_id").references(() => newsletters.id), // Newsletter that caused first bounce
-  sourceCampaignId: varchar("source_campaign_id").references(() => campaigns.id), // Campaign that caused first bounce
+  sourceTenantId: varchar("source_tenant_id").references(() => tenants.id, { onDelete: 'set null' }), // Tenant where first bounce occurred
+  sourceNewsletterId: varchar("source_newsletter_id").references(() => newsletters.id, { onDelete: 'set null' }), // Newsletter that caused first bounce
+  sourceCampaignId: varchar("source_campaign_id").references(() => campaigns.id, { onDelete: 'set null' }), // Campaign that caused first bounce
   // Webhook information
   webhookId: text("webhook_id"), // Resend webhook event ID that triggered this
   webhookData: text("webhook_data"), // Full webhook payload for debugging
@@ -1278,37 +1280,7 @@ export const insertCompanySchema = createInsertSchema(companies).omit({
   updatedAt: true,
 });
 
-export const updateCompanySchema = z.object({
-  name: z.string().min(1, "Company name is required"),
-  address: z.string().optional(),
-  companyType: z.string().optional(),
-  companyEmail: z.string().email("Please enter a valid email address").optional().or(z.literal("")),
-  phone: z.string().optional(),
-  website: z.string().url("Please enter a valid website URL").optional().or(z.literal("")),
-  description: z.string().optional(),
-  setupCompleted: z.boolean().optional(),
-  geographicalLocation: z.string().optional(),
-  language: z.string().optional(),
-  businessDescription: z.string().optional(),
-  isActive: z.boolean().default(true),
-});
-
-export const createCompanySchema = z.object({
-  name: z.string().min(1, "Company name is required"),
-  address: z.string().optional(),
-  companyType: z.string().optional(),
-  companyEmail: z.string().email("Please enter a valid email address").optional().or(z.literal("")),
-  phone: z.string().optional(),
-  website: z.string().url("Please enter a valid website URL").optional().or(z.literal("")),
-  description: z.string().optional(),
-});
-
-// Onboarding wizard schemas
-export const completeOnboardingSchema = z.object({
-  geographicalLocation: z.string().min(1, "Geographical location is required"),
-  language: z.string().min(1, "Language is required"),
-  businessDescription: z.string().min(10, "Please provide at least 10 characters describing your business"),
-});
+export { createCompanySchema, updateCompanySchema, completeOnboardingSchema };
 
 // Company types
 export type Company = typeof companies.$inferSelect;

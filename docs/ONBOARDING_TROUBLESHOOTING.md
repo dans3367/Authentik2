@@ -89,6 +89,7 @@ curl -X POST http://localhost:5000/api/company/complete-onboarding \
   -d '{
     "geographicalLocation": "north-america",
     "language": "en",
+    "businessType": "Donut shop",
     "businessDescription": "Test business with more than 10 characters"
   }' \
   -w "\nStatus: %{http_code}\n"
@@ -101,7 +102,7 @@ Verify the columns exist:
 SELECT column_name, data_type 
 FROM information_schema.columns 
 WHERE table_name = 'companies' 
-AND column_name IN ('setup_completed', 'geographical_location', 'language', 'business_description');
+AND column_name IN ('setup_completed', 'geographical_location', 'language', 'business_type', 'business_description');
 ```
 
 ### Step 5: Check Company Status

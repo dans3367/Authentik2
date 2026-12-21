@@ -26,7 +26,7 @@ import {
   appointments,
   campaigns,
 } from '@shared/schema';
-import { authenticateToken, requireTenant, requirePermission } from '../middleware/auth-middleware';
+import { authenticateToken, requireTenant, requirePermission, getEffectivePermissions } from '../middleware/auth-middleware';
 import {
   requestTenantDeletion,
   cancelTenantDeletion,
@@ -45,7 +45,9 @@ accountRoutes.get('/deletion-status', authenticateToken, requireTenant, async (r
     }
 
     const status = await getDeletionStatus(tenantId);
-    res.json(status);
+    // /api/me/permissions is blocked while deletion is pending, so answer it here.
+    const permissions = await getEffectivePermissions(req.user.role, tenantId);
+    res.json({ ...status, canCancel: permissions['billing.delete_account'] === true });
   } catch (err) {
     console.error('[Account] deletion-status error:', err);
     res.status(500).json({ message: 'Failed to fetch deletion status' });
@@ -152,6 +154,7 @@ accountRoutes.post(
       const tenantId = req.user.tenantId;
 
       // Re-verify the Owner's password against their Better Auth credential account.
+      // Not a 401: the client reads that as an expired session and signs the user out.
       const [credentialAccount] = await db
         .select()
         .from(betterAuthAccount)
@@ -164,7 +167,7 @@ accountRoutes.post(
         .limit(1);
 
       if (!credentialAccount?.password) {
-        return res.status(401).json({ message: 'Invalid password' });
+        return res.status(400).json({ message: 'Invalid password' });
       }
 
       const { verifyPassword } = await import('better-auth/crypto');
@@ -174,7 +177,7 @@ accountRoutes.post(
       });
 
       if (!passwordValid) {
-        return res.status(401).json({ message: 'Invalid password' });
+        return res.status(400).json({ message: 'Invalid password' });
       }
 
       // Already pending? Return the existing schedule (idempotent).

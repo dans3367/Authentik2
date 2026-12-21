@@ -52,6 +52,17 @@
     "message": "Please try again later.",
     "reload": "Reload page"
   },
+  "pendingDeletion": {
+    "title": "This account is scheduled for deletion",
+    "message": "The account and all its data will be permanently deleted on {{date}}.",
+    "canCancel": "Until then you can cancel and pick up where you left off.",
+    "askOwner": "To keep it, ask the account owner to sign in and cancel the deletion.",
+    "cancel": "Cancel deletion",
+    "cancelling": "Cancelling…",
+    "export": "Download my data",
+    "exporting": "Exporting…",
+    "logout": "Sign out"
+  },
   "notFound": {
     "title": "Page not found",
     "description": "The page you're looking for doesn't exist or has moved.",

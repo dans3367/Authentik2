@@ -1320,13 +1320,18 @@ app.delete('/admin-api/tenants/:id', authenticateAdmin, async (req, res) => {
     const [tenant] = await db.select().from(tenants).where(eq(tenants.id, tenantId));
     if (!tenant) return res.status(404).json({ error: 'Tenant not found' });
 
-    // Step 1: delete all users belonging to this tenant.
-    // betterAuthUser.tenantId has no FK → tenants so the DB won't cascade it automatically.
-    // Deleting users DOES cascade their betterAuthSession + betterAuthAccount rows (FK cascade).
-    await db.delete(betterAuthUser).where(eq(betterAuthUser.tenantId, tenantId));
-
-    // Step 2: delete the tenant — the DB cascades all 30+ tables that reference tenants.id.
-    await db.delete(tenants).where(eq(tenants.id, tenantId));
+    // One transaction, so a failure can't leave a tenant without its users.
+    await db.transaction(async (tx) => {
+      // These tables have a tenant_id but no FK → tenants, so the DB won't cascade to them.
+      for (const table of ['role_permissions', 'convex_newsletter_sends', 'convex_newsletter_events', 'convex_newsletter_stats']) {
+        await tx.execute(sql`delete from ${sql.identifier(table)} where tenant_id = ${tenantId}`);
+      }
+      // The DB cascades all 30+ tables that reference tenants.id.
+      await tx.delete(tenants).where(eq(tenants.id, tenantId));
+      // Users have no FK → tenants either. They go after the contacts and newsletters that
+      // point at them. Cascades to their betterAuthSession + betterAuthAccount rows.
+      await tx.delete(betterAuthUser).where(eq(betterAuthUser.tenantId, tenantId));
+    });
 
     return res.json({ success: true, deleted: tenant });
   } catch (err) {

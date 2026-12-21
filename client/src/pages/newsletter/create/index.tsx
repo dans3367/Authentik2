@@ -21,6 +21,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { transformTitleAndSubject, type NewsletterMetaTransformAction } from "@/lib/aiApi";
 import { normalizeAiHtml } from "@/lib/aiHtmlNormalization";
+import { useAppSelector } from "@/store";
+import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/hooks/useLanguage";
 import phoneMockup from "@assets/phone_14.svg";
 import logo from "@assets/logo.png";
@@ -534,6 +536,19 @@ export default function NewsletterCreatePage() {
 
   const studio = editorType === 'v2' || editorType === 'v3';
   const usesRenderer = editorType === 'v1' || studio;
+
+  const { user } = useAuth();
+  const selectedShop = useAppSelector(state => state.shop.selectedShopId);
+  const { data: businessType, isLoading: loadingBusinessType } = useQuery({
+    queryKey: ["/api/company", "business-type", user?.tenantId ?? user?.id],
+    enabled: !!user && editorType === "v3" && !isEditMode && editorDoc.editor !== "v3",
+    queryFn: async ({ signal }): Promise<string | null> => {
+      const response = await apiRequest("GET", "/api/company", undefined, { signal });
+      const company = await response.json();
+      return company.businessType?.trim() || null;
+    },
+    retry: false,
+  });
 
   // State for notion editor HTML content
   const [notionHtmlContent, setNotionHtmlContent] = useState<string>("");
@@ -1196,6 +1211,9 @@ export default function NewsletterCreatePage() {
             {studio ? (
               <LazyNewsletterStudio
                 version={editorType}
+                businessType={businessType}
+                loadingBusinessType={loadingBusinessType}
+                suggestionScope={JSON.stringify([user?.id, user?.tenantId, selectedShop, businessType])}
                 onCopyToV1={setV1Copy}
                 draft={editorDoc.editor === "v3" ? { title, subject, html: editorDoc.html }
                   : editorDoc.editor === "v2" ? { title, subject, letter: editorDoc } : undefined}

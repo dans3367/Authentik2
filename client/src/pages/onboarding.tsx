@@ -1,3 +1,5 @@
+import { BusinessTypeField } from '@/components/BusinessTypeField';
+import { businessTypeSchema } from '@shared/companySchemas';
 import { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'wouter';
 import { Label } from '@/components/ui/label';
@@ -26,6 +28,7 @@ import { writeCachedFlag, onboardingCacheKey } from '@/lib/protectedFlagCache';
 interface OnboardingData {
     geographicalLocation: string;
     language: string;
+    businessType: string;
     businessDescription: string;
 }
 
@@ -70,6 +73,7 @@ export default function OnboardingPage() {
     const [formData, setFormData] = useState<OnboardingData>({
         geographicalLocation: '',
         language: '',
+        businessType: '',
         businessDescription: '',
     });
 
@@ -100,6 +104,9 @@ export default function OnboardingPage() {
                 const response = await fetch('/api/company', { credentials: 'include' });
                 if (response.ok) {
                     const company = await response.json();
+                    if (company?.businessType) {
+                        setFormData(data => ({ ...data, businessType: company.businessType }));
+                    }
                     if (company && company.setupCompleted) {
                         cacheOnboardingCompleted();
                         redirectToPlanSelection();
@@ -143,6 +150,8 @@ export default function OnboardingPage() {
 
     const validateStep2 = () => {
         const newErrors: Partial<Record<keyof OnboardingData, string>> = {};
+        const type = businessTypeSchema.safeParse(formData.businessType);
+        if (!type.success) newErrors.businessType = type.error.issues[0].message;
         if (!formData.businessDescription || formData.businessDescription.trim().length < 10) {
             newErrors.businessDescription = 'Please provide at least 10 characters';
         }
@@ -323,6 +332,17 @@ export default function OnboardingPage() {
                             </div>
 
                             <div className="ob-field">
+                                <BusinessTypeField
+                                    value={formData.businessType}
+                                    onChange={businessType => {
+                                        setFormData({ ...formData, businessType });
+                                        setErrors({ ...errors, businessType: undefined });
+                                    }}
+                                    error={errors.businessType}
+                                />
+                            </div>
+
+                            <div className="ob-field">
                                 <Label htmlFor="description">
                                     <Building2 className="h-3.5 w-3.5" />
                                     Business Description
@@ -335,7 +355,7 @@ export default function OnboardingPage() {
                                         setFormData({ ...formData, businessDescription: e.target.value });
                                         setErrors({ ...errors, businessDescription: undefined });
                                     }}
-                                    rows={5}
+                                    rows={4}
                                     className="resize-none"
                                     aria-invalid={!!errors.businessDescription || undefined}
                                     data-testid="input-business-description"
@@ -365,7 +385,8 @@ export default function OnboardingPage() {
                             <dl className="ob-review">
                                 <ReviewItem tone="blue" icon={<Globe className="h-3.5 w-3.5" />} label="Location" value={<>{region?.emoji} {region?.label}</>} />
                                 <ReviewItem tone="lilac" icon={<Languages className="h-3.5 w-3.5" />} label="Language" value={language?.label || ''} />
-                                <ReviewItem tone="peach" icon={<Building2 className="h-3.5 w-3.5" />} label="Business" value={formData.businessDescription} />
+                                <ReviewItem tone="peach" icon={<Building2 className="h-3.5 w-3.5" />} label="Business Type" value={formData.businessType.trim()} />
+                                <ReviewItem tone="peach" icon={<Building2 className="h-3.5 w-3.5" />} label="Business Description" value={formData.businessDescription} />
                             </dl>
                         </div>
                     )}

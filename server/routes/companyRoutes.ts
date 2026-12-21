@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { ZodError } from 'zod';
 import { db } from '../db';
 import { sql } from 'drizzle-orm';
 import { betterAuthUser, tenants, shops, stores, companies, forms, formResponses } from '@shared/schema';
@@ -42,7 +43,7 @@ companyRoutes.get("/", authenticateToken, requireTenant, async (req: any, res) =
 companyRoutes.post("/", authenticateToken, requireTenant, requireRole(["Owner", "Administrator"]), async (req: any, res) => {
   try {
     const validatedData = createCompanySchema.parse(req.body);
-    const { name, description, website, address, companyType, companyEmail, phone } = validatedData;
+    const { name, description, website, address, companyType, businessType, companyEmail, phone } = validatedData;
 
     const sanitizedName = sanitizeString(name) ?? name.trim();
     const sanitizedDescription = description ? sanitizeString(description) : null;
@@ -68,6 +69,7 @@ companyRoutes.post("/", authenticateToken, requireTenant, requireRole(["Owner", 
       website: sanitizedWebsite,
       address: sanitizedAddress,
       companyType: sanitizedCompanyType,
+      businessType: businessType || null,
       companyEmail: sanitizedCompanyEmail,
       phone: sanitizedPhone,
       ownerId: req.user.id,
@@ -76,6 +78,7 @@ companyRoutes.post("/", authenticateToken, requireTenant, requireRole(["Owner", 
 
     res.status(201).json(newCompany[0]);
   } catch (error) {
+    if (error instanceof ZodError) return res.status(400).json({ message: error.issues[0].message });
     console.error('Create company error:', error);
     res.status(500).json({ message: 'Failed to create company' });
   }
@@ -85,7 +88,7 @@ companyRoutes.post("/", authenticateToken, requireTenant, requireRole(["Owner", 
 companyRoutes.patch("/", authenticateToken, requireTenant, requireRole(["Owner", "Administrator"]), async (req: any, res) => {
   try {
     const validatedData = updateCompanySchema.parse(req.body);
-    const { name, description, website, address, companyType, companyEmail, phone, isActive } = validatedData;
+    const { name, description, website, address, companyType, businessType, companyEmail, phone, isActive } = validatedData;
 
     const company = await db.query.companies.findFirst({
       where: sql`${companies.tenantId} = ${req.user.tenantId}`,
@@ -130,6 +133,10 @@ companyRoutes.patch("/", authenticateToken, requireTenant, requireRole(["Owner",
       updateData.companyType = companyType ? sanitizeString(companyType) : null;
     }
 
+    if (businessType !== undefined) {
+      updateData.businessType = businessType || null;
+    }
+
     if (companyEmail !== undefined) {
       updateData.companyEmail = companyEmail ? sanitizeString(companyEmail) : null;
     }
@@ -142,8 +149,6 @@ companyRoutes.patch("/", authenticateToken, requireTenant, requireRole(["Owner",
       updateData.isActive = isActive;
     }
 
-    // No 'industry' field in schema
-
     const updatedCompany = await db.update(companies)
       .set(updateData)
       .where(sql`${companies.tenantId} = ${req.user.tenantId}`)
@@ -151,6 +156,7 @@ companyRoutes.patch("/", authenticateToken, requireTenant, requireRole(["Owner",
 
     res.json(updatedCompany[0]);
   } catch (error) {
+    if (error instanceof ZodError) return res.status(400).json({ message: error.issues[0].message });
     console.error('Update company error:', error);
     res.status(500).json({ message: 'Failed to update company information' });
   }
@@ -375,7 +381,7 @@ companyRoutes.post("/complete-onboarding", authenticateToken, requireTenant, asy
       });
     }
 
-    const { geographicalLocation, language, businessDescription } = validatedData;
+    const { geographicalLocation, language, businessType, businessDescription } = validatedData;
 
     const company = await db.query.companies.findFirst({
       where: sql`${companies.tenantId} = ${req.user.tenantId}`,
@@ -405,6 +411,7 @@ companyRoutes.post("/complete-onboarding", authenticateToken, requireTenant, asy
       .set({
         geographicalLocation: sanitizedLocation,
         language: sanitizedLanguage,
+        businessType,
         businessDescription: sanitizedDescription,
         setupCompleted: true,
         updatedAt: new Date(),

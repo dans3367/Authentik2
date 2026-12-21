@@ -1,0 +1,58 @@
+.nv-ideas { margin: 28px 0 14px; scroll-margin: 16px }
+.nv-ideas-heading, .nv-idea-nav, .nv-idea-nav div, .nv-idea-nav button, .nv-suggest, .nv-idea-list span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.nv-ideas-heading, .nv-idea-nav { justify-content: space-between; gap: 14px }
+.nv-welcome .nv-ideas-heading h2 { margin: 0; min-width: 0 }
+.nv-suggest, .nv-idea-nav button {
+  border: 1px solid var(--nv-border);
+  background: var(--nl-panel);
+  color: var(--nv-accent);
+  border-radius: 24px;
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 36px;
+  padding: 0 14px;
+}
+.nv-ideas button:hover:enabled { border-color: var(--nv-accent); box-shadow: 0 4px 12px #462e8412 }
+.nv-idea-nav { margin: 8px 0 10px; color: var(--nl-muted); font-size: 12px; text-align: left }
+.nv-idea-nav div { white-space: nowrap }
+.nv-idea-nav button { padding: 0 7px; min-height: 32px }
+.nv-idea-nav button:disabled { opacity: .4 }
+.nv-idea-list { display: grid; gap: 7px; margin-bottom: 16px }
+.nv-idea-list button {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 3px 14px;
+  padding: 13px 16px;
+  border: 1px solid var(--nl-line);
+  background: var(--nl-panel);
+  border-radius: 15px;
+  text-align: left;
+  color: var(--nl-muted);
+  overflow-wrap: anywhere;
+}
+.nv-idea-list span {
+  grid-row: 1 / 3;
+  border-radius: 9px;
+  padding: 7px 9px;
+  background: #eee5ff;
+  color: #6a44b2;
+  font-size: 12px;
+  font-weight: 700;
+}
+.nv-idea-list span[data-kind="promotion"] { background: #daf5ed; color: #176749 }
+.nv-idea-list strong { color: var(--nl-ink); font-size: 14px }
+.nv-idea-list small { grid-column: 2; font-size: 12.5px; line-height: 1.5 }
+.nv-idea-list button > svg { grid-column: 3; grid-row: 1 / 3 }
+@media (max-width: 600px) {
+  .nv-ideas { margin-top: 20px }
+  .nv-idea-list button { grid-template-columns: minmax(0, 1fr) 16px; padding: 12px; gap: 4px }
+  .nv-idea-list span { grid-row: 1; justify-self: start; font-size: 11px; padding: 4px 7px }
+  .nv-idea-list button > svg { grid-column: 2; grid-row: 1 }
+  .nv-idea-list strong, .nv-idea-list small { grid-column: 1 / -1 }
+}

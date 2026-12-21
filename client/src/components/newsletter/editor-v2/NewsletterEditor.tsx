@@ -10,6 +10,8 @@ import { HtmlLetter, type ImageTarget } from "../editor-v3/HtmlLetter";
 import { ChangeImage } from "../editor-v3/ChangeImage";
 import { buttonPrompt, QuickEdits } from "../editor-v3/QuickEdits";
 import { BuildingNewsletter } from "../editor-v3/BuildingNewsletter";
+import { SuggestIdeas } from "../editor-v3/SuggestIdeas";
+import { businessExamples } from "../editor-v3/businessExamples";
 import { readDraft } from "../editor-v3/readDraft";
 import { apiRequest } from "@/lib/queryClient";
 import { DesignControls } from "./DesignControls";
@@ -66,6 +68,21 @@ const themePrompts: Partial<Record<NewsletterTheme, { examples: typeof starters;
   market: { examples: marketStarters, placeholder: "Share the offer, product names, prices and shop links you want to feature…" },
   pulse: { examples: pulseStarters, placeholder: "Share your classes, coaches, session times and booking link…" },
 };
+
+function themeIdeas(theme: NewsletterTheme): { examples: typeof starters; placeholder?: string } {
+  const preset = themePrompts[theme];
+  if (preset) return preset;
+  if (theme === "basic") return { examples: starters };
+  const sample = themeSamples[theme];
+  return { examples: [
+    { icon: Newspaper, name: sample.kicker, hint: "Try the featured example",
+      prompt: [sample.headline, sample.intro, ...sample.stories.flat(), sample.closing].join("\n") },
+    ...sample.stories.map(([name, text], index) => ({
+      icon: index ? Megaphone : Sparkles, name, hint: index ? "Write an announcement" : "Spotlight a story",
+      prompt: (index ? "Write a short announcement" : "Write a newsletter feature") + " about “" + name + "”. " + text,
+    })),
+  ] };
+}
 
 function PaperPlane() {
   return <svg className="nv-plane" viewBox="0 0 220 100" fill="none" aria-hidden="true">
@@ -133,6 +150,9 @@ interface Props {
   onCopyToV1: (doc: NewsletterV1) => void;
   draft?: StudioDraft;
   publisher?: string;
+  businessType?: string | null;
+  loadingBusinessType?: boolean;
+  suggestionScope?: string;
   onChange: (draft: StudioDraft) => void;
   writing: boolean;
   onWriting: (writing: boolean) => void;
@@ -140,7 +160,7 @@ interface Props {
   disabled: boolean;
 }
 
-export default function NewsletterEditor({ version, onCopyToV1, draft, publisher, onChange, writing, onWriting, onPromptPending, disabled }: Props) {
+export default function NewsletterEditor({ version, onCopyToV1, draft, publisher, businessType, loadingBusinessType, suggestionScope, onChange, writing, onWriting, onPromptPending, disabled }: Props) {
   const [prompt, setPrompt] = useState("");
   const hasPrompt = prompt.trim().length > 0;
   useLayoutEffect(() => {
@@ -194,16 +214,9 @@ export default function NewsletterEditor({ version, onCopyToV1, draft, publisher
     requestAnimationFrame(() => input.current?.focus());
   }
 
-  const themePrompt = themePrompts[theme];
-  const sample = themeSamples[theme];
-  const examples = themePrompt?.examples ?? (theme === "basic" ? starters : [
-    { icon: Newspaper, name: sample.kicker, hint: "Try the featured example",
-      prompt: [sample.headline, sample.intro, ...sample.stories.flat(), sample.closing].join("\n") },
-    ...sample.stories.map(([name, text], index) => ({
-      icon: index ? Megaphone : Sparkles, name, hint: index ? "Write an announcement" : "Spotlight a story",
-      prompt: (index ? "Write a short announcement" : "Write a newsletter feature") + " about “" + name + "”. " + text,
-    })),
-  ]);
+  const { examples, placeholder } = isV3
+    ? { examples: businessExamples(businessType), placeholder: undefined }
+    : themeIdeas(theme);
   const shortcut = navigator.platform.includes("Mac") ? "⌘ Enter" : "Ctrl Enter";
 
   // Group the many intermediate values emitted while dragging a color picker.
@@ -307,7 +320,7 @@ export default function NewsletterEditor({ version, onCopyToV1, draft, publisher
       aria-label={draft ? "Revision instructions" : "Newsletter idea"}
       placeholder={draft ? (isV3 ? "What would you like to change?"
         : "Ask for edits, like “Use bullet points and a navy background”") :
-        themePrompt?.placeholder ?? "Tell me what’s happening, who it’s for and what you’d like them to do…"}
+        placeholder ?? "Tell me what’s happening, who it’s for and what you’d like them to do…"}
       value={prompt}
       maxLength={4000}
       disabled={writing}
@@ -340,9 +353,11 @@ export default function NewsletterEditor({ version, onCopyToV1, draft, publisher
           : "Share your idea and AI will write the newsletter and find matching photos."}</p>
         {composer}
         {error && <p className="nv-error" role="alert">{error}</p>}
-        <h2>Try an example</h2>
-        <div className="nv-starters">
-          {examples.map(({ icon: Icon, name, hint, prompt }) =>
+        {isV3 ? <SuggestIdeas key={suggestionScope} businessType={businessType}
+          starterTitles={examples.map(example => example.name)} disabled={busy || !!loadingBusinessType} onPick={fill}/>
+          : <h2>Try an example</h2>}
+        <div className="nv-starters" aria-busy={loadingBusinessType}>
+          {loadingBusinessType ? <p role="status">Loading examples…</p> : examples.map(({ icon: Icon, name, hint, prompt }) =>
             <button key={name} disabled={busy} onClick={() => fill(prompt)}>
               <span><Icon size={19}/></span><ArrowUpRight size={16}/>
               <strong>{name}</strong>{hint}

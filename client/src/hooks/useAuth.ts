@@ -313,6 +313,8 @@ export interface DeletionStatus {
   scheduledPurgeAt: string | null;
   requestedByUserId: string | null;
   reason: string | null;
+  /** Whether this user may cancel. Only the status endpoint sends it. */
+  canCancel?: boolean;
 }
 
 /**

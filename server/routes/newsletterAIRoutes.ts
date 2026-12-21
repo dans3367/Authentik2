@@ -9,7 +9,11 @@ import { safeV1Document } from '../utils/newsletterV1';
 import { editWithOpenRouter } from '../utils/newsletterV1Edits';
 import { createRateLimiter } from '../middleware/security';
 import { z } from 'zod';
-import { authenticateToken, requireTenant, requirePermission } from '../middleware/auth-middleware';
+import { authenticateToken, requireTenant, requirePermission, getEffectivePermissions } from '../middleware/auth-middleware';
+import type { ShopFilteredRequest } from '../middleware/shop-filter';
+import { ideaRequestSchema } from '@shared/newsletterIdeas';
+import { newsletterIdeaContext } from '../services/newsletterIdeaContext';
+import { localDate, suggestNewsletterIdeas } from '../utils/newsletterIdeas';
 import { unsplashProvider } from '../services/imageProviders';
 
 const router = Router();
@@ -37,6 +41,28 @@ function logSafe(label: string, error: unknown): void {
 }
 
 const editorAiLimit = createRateLimiter({ name: "newsletter-v1-ai", perUser: true, windowMs: 60_000, max: 12 });
+
+router.post('/editor-v3/ideas', authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req: ShopFilteredRequest, res) => {
+  const input = ideaRequestSchema.safeParse(req.body);
+  if (!input.success) return res.status(400).json({ message: "Check the suggestion request." });
+  const { VITE_OPEN_ROUTER: apiKey, NEWSLETTER_V1_MODEL: model } = process.env;
+  if (!apiKey || !model) return res.status(503).json({ message: "Suggestions need OpenRouter configuration." });
+  const controller = new AbortController();
+  res.on("close", () => { if (!res.writableEnded) controller.abort(); });
+  try {
+    const { tenantId, role } = req.user!;
+    const permissions = await getEffectivePermissions(role, tenantId);
+    const context = await newsletterIdeaContext(tenantId, req.shopId ?? null, permissions);
+    const { timeZone, exclude } = input.data;
+    const result = await suggestNewsletterIdeas(context, localDate(timeZone), exclude, model, apiKey, controller.signal);
+    if (!controller.signal.aborted) res.set("Cache-Control", "no-store").json(result);
+  } catch (error) {
+    if (controller.signal.aborted) return;
+    if (error instanceof NewsletterProviderError) return res.status(error.status).json({ message: error.message });
+    console.error("[Editor v3] Suggestions failed", error instanceof Error ? error.name : "Unknown error");
+    res.status(502).json({ message: "Couldn’t get five new ideas. Please try again." });
+  }
+});
 
 router.post('/editor-v2/photos', authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req, res) => {
   const input = photoRetrySchema.safeParse(req.body);

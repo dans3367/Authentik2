@@ -11,6 +11,8 @@ import { useReduxAuth } from "@/hooks/useReduxAuth";
 import { AppLayout } from "@/components/AppLayout";
 import { LightPlanGate } from "@/components/LightPlanGate";
 import { AppErrorPage } from "@/components/AppErrorPage";
+import { PendingDeletionPage } from "@/components/PendingDeletionPage";
+import { useDeletionStatus } from "@/hooks/useAuth";
 import { setGlobalNavigate } from "@/lib/authErrorHandler";
 import { lazy, Suspense, useEffect, useState, Component, ReactNode, type ErrorInfo } from "react";
 import { useAuthErrorHandler, setGlobalAuthErrorHandler } from "@/hooks/useAuthErrorHandler";
@@ -282,6 +284,11 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   // Determine if we need to gate rendering behind signup checks
   const isFullyAuthenticated = isAuthenticated && isEmailVerified === true && isInitialized;
 
+  // Asked separately from the checks above, which fail while deletion is pending and
+  // are skipped when cached.
+  const { data: deletionStatus, isLoading: deletionStatusLoading } =
+    useDeletionStatus(isFullyAuthenticated && !isOnSignupFlowPage);
+
   // Block dashboard/protected pages from rendering until both checks pass.
   // Don't block signup flow pages — they manage their own state.
   //
@@ -290,6 +297,12 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   // with. With the parallelised onboarding+subscription check this branch
   // is usually <300 ms on cold loads.
   if (isFullyAuthenticated && !isOnSignupFlowPage) {
+    if (deletionStatus?.pending) {
+      return <PendingDeletionPage status={deletionStatus} />;
+    }
+    if (subscriptionError && deletionStatusLoading) {
+      return <FullPageSkeleton />;
+    }
     if (subscriptionError) {
       return <div role="alert" className="flex min-h-screen flex-col items-center justify-center gap-3">
         <p>We couldn’t check your subscription.</p>

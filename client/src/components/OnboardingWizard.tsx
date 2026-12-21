@@ -1,7 +1,8 @@
+import { BusinessTypeField } from '@/components/BusinessTypeField';
+import { businessTypeSchema } from '@shared/companySchemas';
 import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -16,6 +17,7 @@ interface OnboardingWizardProps {
 interface OnboardingData {
   geographicalLocation: string;
   language: string;
+  businessType: string;
   businessDescription: string;
 }
 
@@ -51,6 +53,7 @@ export function OnboardingWizard({ open, onComplete }: OnboardingWizardProps) {
   const [formData, setFormData] = useState<OnboardingData>({
     geographicalLocation: '',
     language: 'en',
+    businessType: '',
     businessDescription: '',
   });
 
@@ -81,6 +84,8 @@ export function OnboardingWizard({ open, onComplete }: OnboardingWizardProps) {
   const validateStep2 = () => {
     const newErrors: Partial<Record<keyof OnboardingData, string>> = {};
     
+    const type = businessTypeSchema.safeParse(formData.businessType);
+    if (!type.success) newErrors.businessType = type.error.issues[0].message;
     if (!formData.businessDescription || formData.businessDescription.trim().length < 10) {
       newErrors.businessDescription = 'Please provide at least 10 characters describing your business';
     }
@@ -220,6 +225,17 @@ export function OnboardingWizard({ open, onComplete }: OnboardingWizardProps) {
 
           {step === 2 && (
             <div className="space-y-4">
+              <div className="space-y-2">
+                <BusinessTypeField
+                  value={formData.businessType}
+                  onChange={businessType => {
+                    setFormData({ ...formData, businessType });
+                    setErrors({ ...errors, businessType: undefined });
+                  }}
+                  error={errors.businessType}
+                />
+              </div>
+
               <div className="space-y-2">
                 <Label htmlFor="description">
                   Business Description <span className="text-red-500">*</span>

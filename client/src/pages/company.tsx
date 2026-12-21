@@ -32,7 +32,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
 import type { Company, CreateCompanyData, UpdateCompanyData } from "@shared/schema";
-import { createCompanySchema, updateCompanySchema } from "@shared/schema";
+import { businessTypeLimit, createCompanySchema, updateCompanySchema } from "@shared/companySchemas";
 
 interface CompanyWithOwner extends Company {
   owner: {
@@ -53,7 +53,7 @@ export default function CompanyPage() {
 
   // Fetch user's company
   const { data: company, isLoading } = useQuery({
-    queryKey: ["/api/company"],
+    queryKey: ["/api/company", user?.tenantId ?? user?.id],
     queryFn: async () => {
       const response = await apiRequest("GET", "/api/company");
       if (!response.ok) {
@@ -121,6 +121,7 @@ export default function CompanyPage() {
       name: "",
       address: "",
       companyType: "",
+      businessType: "",
       companyEmail: "",
       phone: "",
       website: "",
@@ -136,6 +137,7 @@ export default function CompanyPage() {
         name: company.name,
         address: company.address || "",
         companyType: company.companyType || "",
+        businessType: company.businessType || "",
         companyEmail: company.companyEmail || "",
         phone: company.phone || "",
         website: company.website || "",
@@ -161,6 +163,7 @@ export default function CompanyPage() {
         name: company.name,
         address: company.address || "",
         companyType: company.companyType || "",
+        businessType: company.businessType || "",
         companyEmail: company.companyEmail || "",
         phone: company.phone || "",
         website: company.website || "",
@@ -247,10 +250,24 @@ export default function CompanyPage() {
 
                     <FormField
                       control={form.control}
+                      name="businessType"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Business Type</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g. Donut shop" maxLength={businessTypeLimit} {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
                       name="companyType"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Company Type</FormLabel>
+                          <FormLabel>Legal Structure</FormLabel>
                           <Select onValueChange={field.onChange} value={field.value || ""}>
                             <FormControl>
                               <SelectTrigger>
@@ -413,6 +430,7 @@ export default function CompanyPage() {
         <div>
           <h2 id="company-name">{company.name}</h2>
           <div className="cp-badges">
+            {company.businessType && <span className="break-all">{company.businessType}</span>}
             {company.companyType && <span>{company.companyType}</span>}
             <span className="cp-status" data-active={company.isActive}>
               {company.isActive ? "Active" : "Inactive"}
