@@ -14,7 +14,6 @@ import type { ShopFilteredRequest } from '../middleware/shop-filter';
 import { ideaRequestSchema } from '@shared/newsletterIdeas';
 import { newsletterIdeaContext } from '../services/newsletterIdeaContext';
 import { localDate, suggestNewsletterIdeas } from '../utils/newsletterIdeas';
-import { unsplashProvider } from '../services/imageProviders';
 
 const router = Router();
 
@@ -53,8 +52,8 @@ router.post('/editor-v3/ideas', authenticateToken, requireTenant, requirePermiss
     const { tenantId, role } = req.user!;
     const permissions = await getEffectivePermissions(role, tenantId);
     const context = await newsletterIdeaContext(tenantId, req.shopId ?? null, permissions);
-    const { timeZone, exclude } = input.data;
-    const result = await suggestNewsletterIdeas(context, localDate(timeZone), exclude, model, apiKey, controller.signal);
+    const { kind, timeZone, exclude } = input.data;
+    const result = await suggestNewsletterIdeas(context, kind, localDate(timeZone), exclude, model, apiKey, controller.signal);
     if (!controller.signal.aborted) res.set("Cache-Control", "no-store").json(result);
   } catch (error) {
     if (controller.signal.aborted) return;
@@ -145,31 +144,6 @@ router.post('/editor-v1', authenticateToken, requireTenant, requirePermission('n
     }
     logSafe('[Editor v1] Generation failed', error);
     res.status(502).json({ message: "Could not apply those changes. Try a more specific request." });
-  }
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Direct Unsplash search (replaces client-side VITE_ACCESS_KEY usage)
-// ─────────────────────────────────────────────────────────────────────────────
-
-router.get('/unsplash-search', authenticateToken, requireTenant, async (req: any, res) => {
-  try {
-    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
-    const perPage = Math.max(1, Math.min(Number(req.query.per_page ?? 12), 30));
-
-    if (!q) {
-      return res.status(400).json({ success: false, error: 'Query "q" is required' });
-    }
-
-    if (!unsplashProvider.isConfigured()) {
-      return res.status(500).json({ success: false, error: 'Unsplash is not configured' });
-    }
-
-    const results = await unsplashProvider.search(q, perPage);
-    res.json({ success: true, results });
-  } catch (error: any) {
-    logSafe('unsplash-search error:', error);
-    res.status(500).json({ success: false, error: error?.message || 'Unsplash search failed' });
   }
 });
 

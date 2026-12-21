@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { newsletterLayouts } from "@shared/newsletterLayouts";
 import { coverPlaceholder } from "@shared/newsletterPhoto";
-import { newsletterThemes, type NewsletterTheme } from "@shared/newsletterV2";
+import { newsletterThemes, type Draft, type NewsletterTheme } from "@shared/newsletterV2";
 import { themeSamples } from "./themeSamples";
 import "./themes.css";
 
@@ -14,16 +14,33 @@ const categories = {
   "Food & drink": Utensils, Wellness: HeartPulse, "Travel & events": Plane, Community: Users,
 };
 
-function Sample({ theme }: { theme: NewsletterTheme }) {
+export function themeEdition(theme: NewsletterTheme, publisher?: string) {
+  if (theme !== "spectrum" && theme !== "folio") return;
+  const now = new Date();
+  return {
+    date: new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10),
+    publisher: publisher?.trim().replace(/\s+/g, " ").slice(0, 160) || undefined,
+  };
+}
+
+export function ThemeSample({ theme, edition, editable }: {
+  theme: NewsletterTheme;
+  edition?: Draft["letter"]["edition"];
+  editable?: boolean;
+}) {
   const { Layout } = newsletterLayouts[theme];
-  const { kicker, headline, intro, stories, closing, action } = themeSamples[theme];
-  return <div inert className="nt-sample">
-    <Layout letter={{
-      theme, kicker, headline, intro, closing, sections: stories.map(([heading, text]) => ({ heading, text })),
-      photos: [coverPlaceholder("/images/newsletter-themes/" + theme + ".webp")],
-      action: { label: action, href: "#" },
-    }}/>
-  </div>;
+  const { kicker, headline, intro, stories, closing, action, photoId } = themeSamples[theme];
+  // Local thumbnails and dummy links must never end up in a sent email.
+  const src = editable ? `https://images.unsplash.com/photo-${photoId}?auto=format&fit=crop&w=1200&q=80`
+    : "/images/newsletter-themes/" + theme + ".webp";
+  return <Layout letter={{
+    theme, edition, kicker, headline, intro, closing, sections: stories.map(([heading, text]) => ({ heading, text })),
+    photos: [coverPlaceholder(src)], action: { label: action, href: editable ? "" : "#" },
+  }}/>;
+}
+
+function Sample({ theme }: { theme: NewsletterTheme }) {
+  return <div inert className="nt-sample"><ThemeSample theme={theme}/></div>;
 }
 
 function Thumbnail({ theme }: { theme: NewsletterTheme }) {
@@ -54,11 +71,15 @@ export function ThemePicker({ theme, disabled, onSelect }: Props) {
       <span>Theme <strong>{newsletterLayouts[theme].label}</strong></span>
       <ChevronDown size={16}/>
     </button>
-    {open && <Gallery theme={theme} onSelect={onSelect} onClose={() => setOpen(false)} />}
+    {open && <ThemeGallery theme={theme} onSelect={onSelect} onClose={() => setOpen(false)} />}
   </>;
 }
 
-function Gallery({ theme, onSelect, onClose }: Omit<Props, "disabled"> & { onClose: () => void }) {
+export function ThemeGallery({ theme, onSelect, onClose }: {
+  theme?: NewsletterTheme;
+  onSelect: Props["onSelect"];
+  onClose: () => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [category, setCategory] = useState("All themes");
   const [query, setQuery] = useState("");

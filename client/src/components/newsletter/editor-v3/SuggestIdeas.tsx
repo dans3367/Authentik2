@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Loader2, Newspaper, Sparkles, Tag } from "lucide-react";
-import { ideaBatchSchema, type NewsletterIdea } from "@shared/newsletterIdeas";
+import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Loader2, Newspaper, Sparkles, Tag } from "lucide-react";
+import { ideaBatchSchema, type IdeaKind, type NewsletterIdea } from "@shared/newsletterIdeas";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { apiRequest } from "@/lib/queryClient";
 import "./suggestIdeas.css";
 
@@ -28,7 +29,7 @@ export function SuggestIdeas({ businessType, starterTitles, disabled, onPick }: 
     }
   }, [ideas]);
 
-  async function suggest() {
+  async function suggest(kind: IdeaKind) {
     if (disabled || request.current) return;
     const controller = new AbortController();
     request.current = controller;
@@ -36,10 +37,11 @@ export function SuggestIdeas({ businessType, starterTitles, disabled, onPick }: 
     setError("");
     try {
       const response = await apiRequest("POST", "/api/newsletters/ai/editor-v3/ideas", {
+        kind,
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         exclude: [...starterTitles, ...batches.slice(-10).flat().map(idea => idea.title)],
       }, { signal: controller.signal });
-      const batch = ideaBatchSchema.parse(await response.json());
+      const batch = ideaBatchSchema(kind).parse(await response.json());
       if (controller.signal.aborted) return;
       setBatches([...batches, batch.ideas]);
       setPage(batches.length);
@@ -60,10 +62,25 @@ export function SuggestIdeas({ businessType, starterTitles, disabled, onPick }: 
   return <section className="nv-ideas" ref={panel} aria-label="Newsletter and promotion ideas">
     <div className="nv-ideas-heading">
       <h2>Try an example{businessType && <span> · {businessType}</span>}</h2>
-      <button type="button" className="nv-suggest" disabled={disabled || loading} onClick={suggest}>
-        {loading ? <Loader2 size={16} className="animate-spin"/> : <Sparkles size={16}/>}
-        {loading ? "Finding ideas…" : "Suggest more"}
-      </button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" className="nv-suggest" disabled={disabled || loading}>
+            {loading ? <Loader2 size={16} className="animate-spin"/> : <Sparkles size={16}/>}
+            {loading ? "Finding ideas…" : "Suggest more"}
+            {!loading && <ChevronDown size={14} aria-hidden="true"/>}
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" sideOffset={8} collisionPadding={12} className="w-44 rounded-2xl p-1.5 shadow-lg">
+          <DropdownMenuItem disabled={disabled} onSelect={() => suggest("newsletter")}
+            className="cursor-pointer gap-3 rounded-lg px-3 py-2.5 focus:bg-violet-50 dark:focus:bg-violet-950">
+            <Newspaper aria-hidden="true" className="text-violet-600 dark:text-violet-300"/>Newsletter
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={disabled} onSelect={() => suggest("promotion")}
+            className="cursor-pointer gap-3 rounded-lg px-3 py-2.5 focus:bg-emerald-50 dark:focus:bg-emerald-950">
+            <Tag aria-hidden="true" className="text-emerald-700 dark:text-emerald-300"/>Promotion
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
     <div className="sr-only" role="status">
       {loading ? "Finding five new ideas" : ideas && `Showing five ideas, set ${page + 1} of ${batches.length}`}

@@ -5,7 +5,7 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { useAppSelector, useAppDispatch } from "@/store";
 import { setSelectedShop } from "@/store/shopSlice";
 import { apiRequest } from "@/lib/queryClient";
-import { PenTool, Sparkles, ArrowRight, Store, ArrowLeft, PanelsTopLeft, Check } from "lucide-react";
+import { Sparkles, ArrowRight, Store, ArrowUpRight, PanelsTopLeft } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -14,7 +14,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { DEFAULT_NEWSLETTER_EDITOR, type NewsletterEditorType } from "@shared/newsletterEditors";
 
 interface Shop {
   id: string;
@@ -59,8 +58,6 @@ export function EditorPickerModal({ open, onOpenChange, createBasePath = '/newsl
     }
   }, [open, needsShopSelection]);
 
-  const [selected, setSelected] = useState<NewsletterEditorType | 'v3'>(DEFAULT_NEWSLETTER_EDITOR);
-
   const handleShopContinue = () => {
     if (selectedShopForCreate) {
       dispatch(setSelectedShop(selectedShopForCreate));
@@ -68,14 +65,18 @@ export function EditorPickerModal({ open, onOpenChange, createBasePath = '/newsl
     }
   };
 
-  const handleContinue = () => {
+  const openEditor = (version: "v1" | "v3") => {
     onOpenChange(false);
-    setLocation(`${createBasePath}?editor=${selected}`);
+    setLocation(`${createBasePath}?editor=${version}`);
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[520px] max-h-[92dvh] grid-rows-[auto_minmax(0,1fr)_auto] p-0 gap-0 overflow-hidden">
+      <DialogContent className={`max-h-[92dvh] gap-0 overflow-hidden p-0 ${
+        step === 'shop'
+          ? 'grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-[520px]'
+          : 'w-[calc(100%-1rem)] max-w-[640px] grid-rows-[auto_minmax(0,1fr)] rounded-2xl sm:rounded-2xl'
+      }`}>
         {step === 'shop' ? (
           <>
             <DialogHeader className="px-6 pt-6 pb-2">
@@ -130,141 +131,53 @@ export function EditorPickerModal({ open, onOpenChange, createBasePath = '/newsl
           </>
         ) : (
           <>
-            <DialogHeader className="px-6 pt-6 pb-2">
-              <DialogTitle className="text-xl font-bold">
+            <DialogHeader className="px-10 pt-6 sm:pt-8 sm:text-center">
+              <DialogTitle className="text-xl font-bold sm:text-2xl">
                 {t("newsletter.editorPicker.title", "Choose Your Editor")}
               </DialogTitle>
-              <DialogDescription className="text-sm text-muted-foreground">
-                {t("newsletter.editorPicker.description", "Select which editor you'd like to use for this newsletter.")}
+              <DialogDescription className="sr-only">
+                {t("newsletter.editorPicker.description", "Choose how to create your email.")}
               </DialogDescription>
             </DialogHeader>
 
-            <div className="px-6 py-4 space-y-3 overflow-y-auto">
+            <div className="grid grid-cols-2 gap-2.5 overflow-y-auto px-3 pb-3 pt-5 sm:gap-4 sm:p-6">
               {([
                 {
-                  version: "v3", label: t("newsletter.editorPicker.v3", "Editor v3"),
-                  badge: t("newsletter.editorPicker.experimental", "Experimental"),
-                  description: t("newsletter.editorPicker.v3Desc", "Ask AI to change any part of the newsletter, from list markers to the entire layout."),
+                  version: "v1",
+                  label: t("newsletter.editorPicker.v1", "Manual Editor"),
+                  description: t("newsletter.editorPicker.v1Desc", "Drag and drop blocks, then edit text in place."),
+                  Icon: PanelsTopLeft,
+                  colors: "border-neutral-200 bg-white text-black hover:border-neutral-500",
                 },
                 {
-                  version: "v2", label: t("newsletter.editorPicker.v2", "Editor v2"),
-                  badge: t("newsletter.editorPicker.new", "New"),
-                  description: t("newsletter.editorPicker.v2Desc", "Describe an idea. AI writes the whole newsletter, then you type any changes you want."),
+                  version: "v3",
+                  label: t("newsletter.editorPicker.v3", "AI Editor"),
+                  description: t("newsletter.editorPicker.v3Desc", "Describe your idea. AI writes and designs the email."),
+                  Icon: Sparkles,
+                  colors: "border-neutral-900 bg-neutral-900 text-white hover:bg-black dark:border-neutral-600",
                 },
-              ] as const).map(({ version, label, badge, description }) => (
+              ] as const).map(({ version, label, description, Icon, colors }) => (
                 <button
-                  type="button"
                   key={version}
+                  type="button"
                   data-testid={`editor-picker-${version}`}
-                  aria-pressed={selected === version}
-                  onClick={() => setSelected(version)}
-                  className={`relative w-full flex items-start gap-4 p-4 rounded-xl border-2 transition-all text-left ${
-                    selected === version
-                      ? 'border-purple-500 bg-purple-50/50 dark:bg-purple-950/20 shadow-md ring-1 ring-purple-500/20'
-                      : 'border-border bg-background hover:border-muted-foreground/30 hover:bg-muted/50'
-                  }`}
+                  onClick={() => openEditor(version)}
+                  className={`group relative flex flex-col items-center rounded-2xl border px-2 pb-6 pt-12 text-center transition hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground motion-safe:hover:-translate-y-0.5 sm:px-6 sm:pb-9 sm:pt-14 ${colors}`}
                 >
-                  <span className="shrink-0 w-11 h-11 rounded-lg flex items-center justify-center bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-300">
-                    <Sparkles size={20} />
+                  <Icon className="mb-4 h-10 w-10 sm:mb-5 sm:h-14 sm:w-14" strokeWidth={1.5} aria-hidden="true" />
+                  <span className="text-base font-semibold tracking-tight sm:text-xl">{label}</span>
+                  <span className="absolute left-3 top-3 rounded-full border border-current px-2 text-xs font-medium opacity-70 sm:left-4 sm:top-4">
+                    {version}
                   </span>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-sm">{label}</span>
-                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300">
-                        {badge}
-                      </span>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                      {description}
-                    </p>
-                  </div>
-                  {selected === version && <Check className="absolute top-3 right-3 w-5 h-5 rounded-full bg-purple-500 p-1 text-white" />}
+                  <span className="mt-2 max-w-[13rem] text-pretty text-xs leading-relaxed opacity-75 sm:text-sm">
+                    {description}
+                  </span>
+                  <ArrowUpRight
+                    className="absolute right-3 top-3 h-5 w-5 opacity-60 transition group-hover:opacity-100 sm:right-4 sm:top-4"
+                    aria-hidden="true"
+                  />
                 </button>
               ))}
-
-              <button
-                type="button"
-                data-testid="editor-picker-v1"
-                aria-pressed={selected === 'v1'}
-                onClick={() => setSelected('v1')}
-                className={`relative w-full flex items-start gap-4 p-4 rounded-xl border-2 transition-all text-left ${
-                  selected === 'v1'
-                    ? 'border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/20 shadow-md ring-1 ring-indigo-500/20'
-                    : 'border-border bg-background hover:border-muted-foreground/30 hover:bg-muted/50'
-                }`}
-              >
-                <span className="shrink-0 w-11 h-11 rounded-lg flex items-center justify-center bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-300">
-                  <PanelsTopLeft size={20} />
-                </span>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-sm">{t("newsletter.editorPicker.v1", "Editor v1")}</span>
-                    <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300">
-                      {t("newsletter.editorPicker.default", "Default")}
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                    {t("newsletter.editorPicker.v1Desc", "Drag blocks into place, edit text directly and ask AI to update your newsletter.")}
-                  </p>
-                </div>
-                {selected === 'v1' && <Check className="absolute top-3 right-3 w-5 h-5 rounded-full bg-indigo-500 p-1 text-white" />}
-              </button>
-
-              {/* Notion-like (TipTap) */}
-              <button
-                type="button"
-                onClick={() => setSelected('notion')}
-                className={`relative w-full flex items-start gap-4 p-4 rounded-xl border-2 transition-all text-left ${
-                  selected === 'notion'
-                    ? 'border-violet-500 bg-violet-50/50 dark:bg-violet-950/20 shadow-md ring-1 ring-violet-500/20'
-                    : 'border-border bg-background hover:border-muted-foreground/30 hover:bg-muted/50'
-                }`}
-              >
-                <div className={`flex-shrink-0 w-11 h-11 rounded-lg flex items-center justify-center ${
-                  selected === 'notion'
-                    ? 'bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400'
-                    : 'bg-muted text-muted-foreground'
-                }`}>
-                  <PenTool className="w-5 h-5" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-sm">
-                      {t("newsletter.editorPicker.notion", "Notion-like Editor")}
-                    </span>
-                    <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5">
-                      <Sparkles className="w-2.5 h-2.5" />
-                      {t("newsletter.editorPicker.new", "New")}
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                    {t("newsletter.editorPicker.notionDesc", "Clean writing experience with slash commands and inline formatting. Perfect for content-focused newsletters.")}
-                  </p>
-                </div>
-                {selected === 'notion' && (
-                  <div className="absolute top-3 right-3 w-5 h-5 rounded-full bg-violet-500 flex items-center justify-center">
-                    <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                  </div>
-                )}
-              </button>
-            </div>
-
-            <div className="px-6 pb-6 pt-2 flex justify-end gap-3">
-              {needsShopSelection && (
-                <Button variant="ghost" onClick={() => setStep('shop')} className="mr-auto gap-2">
-                  <ArrowLeft className="w-4 h-4" />
-                  {t("common.back", "Back")}
-                </Button>
-              )}
-              <Button variant="outline" onClick={() => onOpenChange(false)}>
-                {t("common.cancel", "Cancel")}
-              </Button>
-              <Button onClick={handleContinue} className="gap-2">
-                {t("newsletter.editorPicker.continue", "Continue")}
-                <ArrowRight className="w-4 h-4" />
-              </Button>
             </div>
           </>
         )}

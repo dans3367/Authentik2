@@ -1231,8 +1231,8 @@ newsletterRoutes.get("/:id/recipients", authenticateToken, requireTenant, requir
   }
 });
 
-// Render the same versioned document for preview and storage. Legacy editors
-// continue supplying their own body HTML, including on metadata-only updates.
+// Render the same versioned document for preview and storage. Requests
+// without one keep their own body HTML, including metadata-only updates.
 newsletterRoutes.post(["/editor-v1/render", "/editor-v2/render", "/editor-v3/render"], authenticateToken, requireTenant, requirePermission('newsletters.create'), async (req, res) => {
   const schema = req.path.startsWith("/editor-v3/") ? safeV3Document
     : req.path.startsWith("/editor-v2/") ? v2DocumentSchema : safeV1Document;
@@ -1263,7 +1263,7 @@ const renderEditorDocument: RequestHandler = async (req, res, next) => {
       req.body.content = await renderDocument(doc);
       req.body.puckData = JSON.stringify({ ...doc, attachedPromotion });
     } else if (attachedPromotion) {
-      // The legacy editor keeps its body in notionHtml, outside the versioned schema.
+      // Data outside the versioned schema still needs its promotion HTML sanitized.
       req.body.puckData = JSON.stringify({ ...JSON.parse(req.body.puckData), attachedPromotion });
     }
     if (attachedPromotion && typeof req.body.content === "string") {

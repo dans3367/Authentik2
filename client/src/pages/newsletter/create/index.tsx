@@ -5,10 +5,10 @@ import { v2DocumentSchema, type NewsletterV2 } from "@shared/newsletterV2";
 import { v3DocumentSchema, type NewsletterV3 } from "@shared/newsletterV3";
 const LazyNewsletterStudio = lazy(() => import("@/components/newsletter/editor-v2/NewsletterEditor"));
 const LazyNewsletterV1 = lazy(() => import("@/components/newsletter/editor-v1/NewsletterEditor"));
-const LazyNotionEditor = lazy(() => import("@/components/NotionLikeEditor"));
+import { legacyToV1 } from "@/components/newsletter/editor-v1/legacyDraft";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { DEFAULT_NEWSLETTER_EDITOR, NEWSLETTER_EDITORS, type NewsletterEditorType } from "@shared/newsletterEditors";
-import { Monitor, Smartphone, Mail, Save, Loader2, X, Rocket, Eye, Sparkles, ChevronDown, RefreshCw, Type, ArrowLeftToLine, Check } from "lucide-react";
+import { Monitor, Smartphone, Mail, Save, Loader2, X, Rocket, Eye } from "lucide-react";
 import { PromotionPicker } from "@/components/promotions/PromotionPicker";
 import type { AttachedPromotion } from "@shared/promotionTypeTheme";
 import { SendPreviewDialog } from "@/components/SendPreviewDialog";
@@ -19,8 +19,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useLocation, useParams } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { transformTitleAndSubject, type NewsletterMetaTransformAction } from "@/lib/aiApi";
-import { normalizeAiHtml } from "@/lib/aiHtmlNormalization";
 import { useAppSelector } from "@/store";
 import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -41,210 +39,6 @@ import {
 } from "@/components/ui/alert-dialog";
 
 const AUTOSAVE_INTERVAL = 20000;
-
-/**
- * Remove "Photo by … (on Unsplash|Pexels)" attribution from notion-editor HTML.
- * Defensive: covers newsletters created before the server stopped emitting credits.
- */
-function stripNotionPhotoCredits(html: string): string {
-  if (!html) return html;
-  let out = html;
-  out = out.replace(/<figcaption[^>]*>[^<]*photo\s+by[^<]*<\/figcaption>/gi, '');
-  out = out.replace(/<figure[^>]*>\s*(<img[^>]*>)\s*<\/figure>/gi, '<p>$1</p>');
-  out = out.replace(/<p[^>]*>\s*Photo\s+by\s+[^<]*?<\/p>/gi, '');
-  out = out.replace(/\s*(?:—|–|-|·|\|)?\s*Photo\s+by\s+[^<.]*?(?:\s+on\s+(?:Unsplash|Pexels))?\s*(?=<\/p>|<br\s*\/?>)/gi, '');
-  return out;
-}
-
-function TitleSubjectAiMenu({
-  processingAction,
-  onTransform,
-  t,
-  surface,
-}: {
-  processingAction: NewsletterMetaTransformAction | null;
-  onTransform: (action: NewsletterMetaTransformAction, instruction?: string) => void;
-  t: (key: string, fallback: string) => string;
-  surface: {
-    controlBg: string;
-    controlBorder: string;
-    chromeHover: string;
-    text: string;
-    textSoft: string;
-    textMuted: string;
-    cardBg: string;
-    border: string;
-  };
-}) {
-  const [open, setOpen] = useState(false);
-  const [direction, setDirection] = useState("");
-  const menuRef = useRef<HTMLDivElement>(null);
-  const isProcessing = Boolean(processingAction);
-  const canApplyDirection = direction.trim().length >= 3 && !isProcessing;
-  const actions: Array<{ action: NewsletterMetaTransformAction; label: string; icon: React.ReactNode }> = [
-    { action: "regenerate", label: t("newsletter.create.aiMeta.regenerate", "Regenerate"), icon: <RefreshCw size={14} /> },
-    { action: "formal", label: t("newsletter.create.aiMeta.formal", "More formal"), icon: <Type size={14} /> },
-    { action: "casual", label: t("newsletter.create.aiMeta.casual", "Less formal"), icon: <Sparkles size={14} /> },
-    { action: "shorten", label: t("newsletter.create.aiMeta.shorten", "Shorter"), icon: <ArrowLeftToLine size={14} /> },
-  ];
-
-  useEffect(() => {
-    if (isProcessing) setOpen(true);
-  }, [isProcessing]);
-
-  useEffect(() => {
-    if (!open) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [open]);
-
-  return (
-    <div ref={menuRef} style={{ position: 'relative', flexShrink: 0 }}>
-      <button
-        type="button"
-        onClick={() => {
-          if (!isProcessing) setOpen((value) => !value);
-        }}
-        disabled={isProcessing}
-        title={t("newsletter.create.aiMeta.button", "Generate title & subject with AI")}
-        aria-label={t("newsletter.create.aiMeta.button", "Generate title & subject with AI")}
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '5px',
-          height: '30px',
-          padding: '0 9px',
-          border: `1px solid ${open ? surface.controlBorder : 'transparent'}`,
-          borderRadius: '999px',
-          background: open ? surface.controlBg : 'transparent',
-          color: open ? surface.text : surface.textMuted,
-          cursor: isProcessing ? 'default' : 'pointer',
-          opacity: isProcessing ? 0.7 : 1,
-          fontSize: '12px',
-          fontWeight: 600,
-          lineHeight: 1,
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {isProcessing ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
-        <span>{t("newsletter.create.aiMeta.ai", "AI")}</span>
-        <ChevronDown size={12} />
-      </button>
-
-      {open && (
-        <div
-          style={{
-            position: 'absolute',
-            top: 'calc(100% + 8px)',
-            right: 0,
-            width: '300px',
-            maxWidth: 'calc(100vw - 32px)',
-            padding: '8px',
-            border: `1px solid ${surface.border}`,
-            borderRadius: '10px',
-            background: surface.cardBg,
-            boxShadow: '0 18px 48px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.02)',
-            zIndex: 60,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '7px', padding: '6px 8px 8px', color: surface.text, fontSize: '12px', fontWeight: 700 }}>
-            <Sparkles size={14} />
-            <span>{t("newsletter.create.aiMeta.menuTitle", "Title & subject")}</span>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '4px' }}>
-            {actions.map((item) => (
-              <button
-                key={item.action}
-                type="button"
-                disabled={isProcessing}
-                onClick={() => onTransform(item.action)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '7px',
-                  height: '34px',
-                  padding: '0 9px',
-                  border: '1px solid transparent',
-                  borderRadius: '7px',
-                  background: 'transparent',
-                  color: surface.textSoft,
-                  cursor: isProcessing ? 'default' : 'pointer',
-                  opacity: isProcessing ? 0.55 : 1,
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  textAlign: 'left',
-                }}
-                onMouseEnter={(event) => { if (!isProcessing) event.currentTarget.style.background = surface.chromeHover; }}
-                onMouseLeave={(event) => { event.currentTarget.style.background = 'transparent'; }}
-              >
-                {processingAction === item.action ? <Loader2 size={14} className="animate-spin" /> : item.icon}
-                <span>{item.label}</span>
-              </button>
-            ))}
-          </div>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              const nextDirection = direction.trim();
-              if (!nextDirection || isProcessing) return;
-              onTransform("custom", nextDirection);
-              setDirection("");
-            }}
-            style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '6px', marginTop: '8px', paddingTop: '8px', borderTop: `1px solid ${surface.border}` }}
-          >
-            <input
-              value={direction}
-              onChange={(event) => setDirection(event.target.value)}
-              disabled={isProcessing}
-              placeholder={t("newsletter.create.aiMeta.directionPlaceholder", "Tell AI how to rewrite...")}
-              style={{
-                width: '100%',
-                minWidth: 0,
-                height: '34px',
-                padding: '0 10px',
-                border: `1px solid ${surface.controlBorder}`,
-                borderRadius: '7px',
-                background: surface.controlBg,
-                color: surface.text,
-                fontSize: '13px',
-                outline: 'none',
-              }}
-            />
-            <button
-              type="submit"
-              disabled={!canApplyDirection}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '5px',
-                height: '34px',
-                padding: '0 9px',
-                border: `1px solid ${surface.controlBorder}`,
-                borderRadius: '7px',
-                background: surface.controlBg,
-                color: surface.text,
-                cursor: canApplyDirection ? 'pointer' : 'default',
-                opacity: canApplyDirection ? 1 : 0.5,
-                fontSize: '12px',
-                fontWeight: 600,
-              }}
-            >
-              {processingAction === "custom" ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
-              {t("newsletter.create.aiMeta.apply", "Apply")}
-            </button>
-          </form>
-        </div>
-      )}
-    </div>
-  );
-}
 
 function NewsletterEmailClientPreviewDialog({
   open,
@@ -498,23 +292,6 @@ export default function NewsletterCreatePage() {
   const { toast } = useToast();
   const { t } = useLanguage();
   const queryClient = useQueryClient();
-  // Editor chrome colours: the Tasky palette from newsletter.css, which follows the theme.
-  const editorSurface = {
-    appBg: "var(--nl-surface)",
-    chromeBg: "var(--nl-panel)",
-    chromeHover: "var(--nl-surface)",
-    border: "var(--nl-line)",
-    text: "var(--nl-ink)",
-    textSoft: "var(--nl-ink)",
-    textMuted: "var(--nl-muted)",
-    cardBg: "var(--nl-panel)",
-    controlBg: "var(--nl-panel)",
-    controlBorder: "var(--nl-line)",
-  };
-
-  // Stable key for the Notion editor — locked at mount time so auto-save
-  // (which sets newsletterId from null → real id) never remounts the editor.
-  const editorKeyRef = useRef<string>(`${editId || 'new'}-loaded`);
 
   // Read ?editor= query param (set by the editor picker modal when creating a new newsletter)
   const queryEditorType = useMemo(() => {
@@ -530,12 +307,8 @@ export default function NewsletterCreatePage() {
   const [detectedEditorType, setDetectedEditorType] = useState<NewsletterEditorType | "v3" | null>(null);
 
   // Priority: existing newsletter detected type > query param from picker modal > default
-  const editorType = isEditMode && detectedEditorType
-    ? detectedEditorType
-    : isEditMode ? 'notion' : queryEditorType || DEFAULT_NEWSLETTER_EDITOR;
-
+  const editorType = (isEditMode ? detectedEditorType : queryEditorType) || DEFAULT_NEWSLETTER_EDITOR;
   const studio = editorType === 'v2' || editorType === 'v3';
-  const usesRenderer = editorType === 'v1' || studio;
 
   const { user } = useAuth();
   const selectedShop = useAppSelector(state => state.shop.selectedShopId);
@@ -550,12 +323,6 @@ export default function NewsletterCreatePage() {
     retry: false,
   });
 
-  // State for notion editor HTML content
-  const [notionHtmlContent, setNotionHtmlContent] = useState<string>("");
-  // Whether the AI is rewriting the title + subject from the editor content
-  const [metaAiAction, setMetaAiAction] = useState<NewsletterMetaTransformAction | null>(null);
-  const generatingMeta = Boolean(metaAiAction);
-
   // Load existing newsletter when editing
   const { data: existingNewsletter, isLoading: isLoadingNewsletter } = useQuery({
     queryKey: ['/api/newsletters', editId],
@@ -565,13 +332,6 @@ export default function NewsletterCreatePage() {
     },
     enabled: isEditMode,
   });
-
-  // Drafts from the retired Classic (Puck) editor, and older drafts with no editor
-  // data, open in the Notion-like editor from their last saved email HTML.
-  const openLegacyDraft = (html: unknown) => {
-    setDetectedEditorType('notion');
-    setNotionHtmlContent(typeof html === "string" ? normalizeAiHtml(stripNotionPhotoCredits(html)) : "");
-  };
 
   // Populate state from existing newsletter
   useEffect(() => {
@@ -584,36 +344,27 @@ export default function NewsletterCreatePage() {
       setSubject(nl.subject || "");
       setNewsletterId(nl.id);
       setAttachedPromotion(undefined);
-      if (nl.puckData) {
-        try {
-          const parsed = JSON.parse(nl.puckData);
-          const offer = parsed?.attachedPromotion;
-          if (typeof offer?.title === "string" && typeof offer?.html === "string") setAttachedPromotion(offer);
-          // Detect which editor created this newsletter and always reopen with that editor
-          if (parsed?.editor === 'v1' || parsed?.editor === 'v2' || parsed?.editor === 'v3') {
-            const schema = parsed.editor === 'v3' ? v3DocumentSchema
-              : parsed.editor === 'v2' ? v2DocumentSchema : documentSchema;
-            const restored = schema.safeParse(parsed);
-            if (!restored.success) {
-              setDocumentError(true);
-              return;
-            }
-            setDetectedEditorType(restored.data.editor);
-            documentRef.current = restored.data;
-            setEditorDoc(restored.data);
-          } else if (typeof parsed?.notionHtml === "string") {
-            setDetectedEditorType('notion');
-            setNotionHtmlContent(normalizeAiHtml(stripNotionPhotoCredits(parsed.notionHtml)));
-          } else {
-            openLegacyDraft(nl.content);
-          }
-        } catch {
-          // puckData was invalid JSON
-          openLegacyDraft(nl.content);
-        }
-      } else {
-        // Historical drafts without an editor marker predate Editor v1.
-        openLegacyDraft(nl.content);
+      let parsed: any;
+      try {
+        parsed = JSON.parse(nl.puckData);
+      } catch {
+        // Older drafts have no editor data
+      }
+      const offer = parsed?.attachedPromotion;
+      if (typeof offer?.title === "string" && typeof offer?.html === "string") setAttachedPromotion(offer);
+      try {
+        // Reopen the draft in the editor that created it. Drafts from the retired
+        // Notion-like and Classic (Puck) editors, or with no editor data, open in v1.
+        const schema = parsed?.editor === 'v3' ? v3DocumentSchema
+          : parsed?.editor === 'v2' ? v2DocumentSchema
+          : parsed?.editor === 'v1' ? documentSchema : null;
+        const restored = schema ? schema.parse(parsed) : legacyToV1(parsed?.notionHtml ?? nl.content ?? "");
+        setDetectedEditorType(restored.editor);
+        documentRef.current = restored;
+        setEditorDoc(restored);
+      } catch {
+        setDocumentError(true);
+        return;
       }
       // Populate recipient data for the send wizard
       if (nl.recipientType) {
@@ -681,10 +432,7 @@ export default function NewsletterCreatePage() {
     refetchOnWindowFocus: false,
   });
 
-  const getHtmlContent = useCallback(() => {
-    if (usesRenderer) return renderedHtml.current;
-    return normalizeAiHtml(notionHtmlContent);
-  }, [notionHtmlContent, usesRenderer]);
+  const getHtmlContent = useCallback(() => renderedHtml.current, []);
 
   const parsedSocialLinks = useMemo(() => {
     const raw = emailDesign?.socialLinks;
@@ -751,76 +499,13 @@ export default function NewsletterCreatePage() {
     }
   }, [buildEmailClientPreviewHtml, emailClientPreviewOpen]);
 
-  // Rewrite BOTH the newsletter title and the subject line from the main editor content
-  // and the current field values. The subject prompt stays optimized to read like editorial
-  // newsletter content (not marketing) so it avoids spam / Promotions-folder cues.
-  const handleTransformMeta = useCallback(async (action: NewsletterMetaTransformAction = "regenerate", instruction?: string) => {
-    if (generatingMeta) return;
-
-    const html = getHtmlContent();
-    const plainText = (html || "")
-      .replace(/<[^>]*>/g, " ")
-      .replace(/&nbsp;/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-
-    if (plainText.length < 20 && !title.trim() && !subject.trim()) {
-      toast({
-        title: t("newsletter.create.aiMeta.notEnoughTitle", "Not enough content"),
-        description: t("newsletter.create.aiMeta.notEnoughDesc", "Add some content to the editor before generating with AI."),
-        variant: "destructive",
-      });
-      return;
-    }
-
-    const nextInstruction = instruction?.trim();
-    if (action === "custom" && !nextInstruction) {
-      toast({
-        title: t("newsletter.create.aiMeta.directionRequiredTitle", "Add a direction"),
-        description: t("newsletter.create.aiMeta.directionRequiredDesc", "Tell AI how to rewrite the title and subject first."),
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setMetaAiAction(action);
-    try {
-      const res = await transformTitleAndSubject({
-        content: html,
-        title,
-        subject,
-        action,
-        instruction: nextInstruction,
-      });
-      if (res.success && (res.title || res.subject)) {
-        if (res.title) {
-          setTitle(res.title);
-          setTitleError(false);
-        }
-        if (res.subject) {
-          setSubject(res.subject);
-        }
-        setHasUnsavedChanges(true);
-      } else {
-        toast({
-          title: t("newsletter.create.aiMeta.failedTitle", "Generation failed"),
-          description: res.error || t("newsletter.create.aiMeta.failedDesc", "Could not generate. Please try again."),
-          variant: "destructive",
-        });
-      }
-    } finally {
-      setMetaAiAction(null);
-    }
-  }, [generatingMeta, getHtmlContent, subject, title, toast, t]);
-
   // Save newsletter to database (create or update)
   // Returns true on success, false on validation failure. Throws on API error.
   const saveToDatabase = useCallback(async (status: 'draft' | 'ready_to_send' | 'scheduled' = 'draft', { silent = false }: { silent?: boolean } = {}) => {
-    const normalizedNotionHtml = editorType === 'notion' ? normalizeAiHtml(notionHtmlContent) : "";
     if (saving.current) return false;
     const snapshot = documentRef.current;
-    if (usesRenderer && snapshot.editor !== editorType) return false;
-    if (usesRenderer && snapshot.editor === "v1") {
+    if (snapshot.editor !== editorType) return false;
+    if (snapshot.editor === "v1") {
       const issue = !documentSchema.safeParse(snapshot).success
         ? "Check image and button URLs. Use complete http or https links."
         : status !== "draft" && missingContent(snapshot);
@@ -830,8 +515,7 @@ export default function NewsletterCreatePage() {
       }
     }
     // The server renders the email from this exact snapshot before persisting.
-    const htmlContent = usesRenderer ? undefined : normalizedNotionHtml;
-    const puckDataJson = JSON.stringify({ ...(usesRenderer ? snapshot : { notionHtml: normalizedNotionHtml }), attachedPromotion });
+    const puckDataJson = JSON.stringify({ ...snapshot, attachedPromotion });
     const currentTitle = titleRef.current.trim();
     if (!currentTitle) {
       if (!silent) {
@@ -855,7 +539,6 @@ export default function NewsletterCreatePage() {
       const response = await apiRequest(currentId ? 'PUT' : 'POST', currentId ? `/api/newsletters/${currentId}` : '/api/newsletters', {
         title: currentTitle,
         subject: currentSubject,
-        content: htmlContent,
         puckData: puckDataJson,
         status,
         ...(currentId ? { reactionsEnabled, publishToBlog } : { emailType }),
@@ -867,7 +550,7 @@ export default function NewsletterCreatePage() {
       }
       queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
       queryClient.invalidateQueries({ queryKey: ['/api/newsletter-stats'] });
-      if (usesRenderer && (snapshot !== documentRef.current || titleRef.current.trim() !== currentTitle || originalSubject !== subjectRef.current)) {
+      if (snapshot !== documentRef.current || titleRef.current.trim() !== currentTitle || originalSubject !== subjectRef.current) {
         toast({ title: "Earlier changes saved", description: "Save your latest edits before continuing." });
         return false;
       }
@@ -886,7 +569,7 @@ export default function NewsletterCreatePage() {
       saving.current = false;
       setIsSaving(false);
     }
-  }, [reactionsEnabled, publishToBlog, toast, queryClient, editorType, notionHtmlContent, emailType, usesRenderer, attachedPromotion]);
+  }, [reactionsEnabled, publishToBlog, toast, queryClient, editorType, emailType, attachedPromotion]);
 
   async function openV1Copy() {
     if (!v1Copy || saving.current || copying || writing || rendering) return;
@@ -1137,6 +820,7 @@ export default function NewsletterCreatePage() {
     </header>
   );
 
+  const publisher = String(emailDesign?.showCompanyName ?? true) === 'true' ? emailDesign?.companyName : undefined;
   const changePromotion = (offer?: AttachedPromotion) => {
     setAttachedPromotion(offer);
     setJustSaved(false);
@@ -1171,7 +855,7 @@ export default function NewsletterCreatePage() {
   return (
     <>
       <main className="newsletter-shell nc-editor" data-editor={editorType}>
-        {topBar(!studio || editorDoc.editor === editorType ? (
+        {topBar(dataReady && (!studio || editorDoc.editor === editorType) ? (
           <>
             <span className="nc-status" role="status" data-state={saveState}>
               {isSaving ? t("newsletter.create.saving", "Saving...") : justSaved ? t("newsletter.create.saved", "Saved") : hasUnsavedChanges ? t("newsletter.create.unsavedChanges", "Unsaved changes") : ""}
@@ -1183,11 +867,11 @@ export default function NewsletterCreatePage() {
               onRemove={() => changePromotion()}
               disabled={isSaving || rendering || writing}
             />
-            <button type="button" className="nc-btn" disabled={rendering || writing} onClick={() => usesRenderer ? previewDocument(false) : openEmailClientPreview()} title={t("newsletter.create.preview", "Preview")} data-testid="button-preview">
+            <button type="button" className="nc-btn" disabled={rendering || writing} onClick={() => previewDocument(false)} title={t("newsletter.create.preview", "Preview")} data-testid="button-preview">
               <Eye size={15} />
               <span className="nc-label">{t("newsletter.create.preview", "Preview")}</span>
             </button>
-            <button type="button" className="nc-btn nc-lilac" disabled={rendering || writing} onClick={() => usesRenderer ? previewDocument(true) : setPreviewOpen(true)} title={t("newsletter.create.sendPreview", "Send Preview")} data-testid="button-send-preview">
+            <button type="button" className="nc-btn nc-lilac" disabled={rendering || writing} onClick={() => previewDocument(true)} title={t("newsletter.create.sendPreview", "Send Preview")} data-testid="button-send-preview">
               <Mail size={15} />
               <span className="nc-label">{t("newsletter.create.sendPreview", "Send Preview")}</span>
             </button>
@@ -1208,7 +892,11 @@ export default function NewsletterCreatePage() {
               <Loader2 className="h-8 w-8 animate-spin" />
             </div>
           }>
-            {studio ? (
+            {!dataReady ? (
+              <div className="nc-loading">
+                <Loader2 className="h-8 w-8 animate-spin" />
+              </div>
+            ) : studio ? (
               <LazyNewsletterStudio
                 version={editorType}
                 businessType={businessType}
@@ -1217,7 +905,7 @@ export default function NewsletterCreatePage() {
                 onCopyToV1={setV1Copy}
                 draft={editorDoc.editor === "v3" ? { title, subject, html: editorDoc.html }
                   : editorDoc.editor === "v2" ? { title, subject, letter: editorDoc } : undefined}
-                publisher={String(emailDesign?.showCompanyName ?? true) === 'true' ? emailDesign?.companyName : undefined}
+                publisher={publisher}
                 writing={writing}
                 onWriting={setWriting}
                 onPromptPending={editorType === "v3" ? setHasPendingPrompt : undefined}
@@ -1238,6 +926,7 @@ export default function NewsletterCreatePage() {
               />
             ) : editorType === 'v1' && editorDoc.editor === 'v1' ? (
               <LazyNewsletterV1
+                publisher={publisher}
                 document={editorDoc}
                 onChange={next => {
                   documentRef.current = next;
@@ -1260,241 +949,6 @@ export default function NewsletterCreatePage() {
                   setHasUnsavedChanges(true);
                 }}
               />
-            ) : editorType === 'notion' ? (
-              /* ─── Notion-like TipTap Editor ─── */
-              <div className="nc-notion">
-                <div className="nc-canvas">
-                  {/* Email design chrome wrapper — mirrors the sent email's header and footer */}
-                  {(() => {
-                    const primaryColor = emailDesign?.primaryColor || '#3B82F6';
-                    const companyName = emailDesign?.companyName || '';
-                    const logoUrl = emailDesign?.logoUrl;
-                    const headerText = emailDesign?.headerText;
-                    const footerText = emailDesign?.footerText || '';
-                    const socialLinks = parsedSocialLinks;
-                    const fontFamily = emailDesign?.fontFamily || 'Arial, Helvetica, sans-serif';
-                    const logoSizeMap: Record<string, string> = { small: '64px', medium: '96px', large: '128px', xlarge: '160px' };
-                    const logoHeight = logoSizeMap[emailDesign?.logoSize || 'medium'] || '48px';
-                    const showName = (emailDesign?.showCompanyName ?? 'true') === 'true';
-                    const headerMode = emailDesign?.headerMode || 'logo';
-                    const bannerUrl = emailDesign?.bannerUrl;
-                    const useBanner = headerMode === 'banner' && !!bannerUrl;
-                    const logoAlign = (emailDesign?.logoAlignment || 'center') as 'left' | 'center' | 'right';
-                    const logoML = logoAlign === 'center' ? 'auto' : logoAlign === 'right' ? 'auto' : '0';
-                    const logoMR = logoAlign === 'center' ? 'auto' : logoAlign === 'right' ? '0' : 'auto';
-
-                    // The email card mirrors the real sent email, so its surface
-                    // stays light regardless of the app's light/dark theme.
-                    const emailInk = {
-                      surface: '#ffffff',
-                      titleText: '#111827',
-                      metaText: '#6b7280',
-                      bodyText: '#334155',
-                      border: '#e2e8f0',
-                      footerText: '#64748b',
-                      footerSubtle: '#94a3b8',
-                      shadow: '0 0 0 1px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.08)',
-                    };
-
-                    return (
-                      <div className="nc-stage">
-                        {/* Newsletter subject & internal title — separate from the email card */}
-                        <div className="nc-meta">
-                          <div className="nc-meta-row">
-                            <input
-                              className="newsletter-create-title-input"
-                              type="text"
-                              value={title}
-                              onChange={(e) => { setTitle(e.target.value); setHasUnsavedChanges(true); if (titleError && e.target.value.trim()) setTitleError(false); }}
-                              placeholder="Newsletter Name *"
-                              aria-label="Newsletter name"
-                              aria-invalid={titleError || undefined}
-                              data-testid="input-newsletter-title"
-                            />
-                            <TitleSubjectAiMenu
-                              processingAction={metaAiAction}
-                              onTransform={handleTransformMeta}
-                              t={t}
-                              surface={editorSurface}
-                            />
-                          </div>
-                          <input
-                            className="newsletter-create-subject-input"
-                            type="text"
-                            value={subject}
-                            onChange={(e) => { setSubject(e.target.value); setHasUnsavedChanges(true); }}
-                            placeholder="Email subject line..."
-                            aria-label="Email subject line"
-                            data-testid="input-newsletter-subject"
-                          />
-                        </div>
-
-                        <div className="newsletter-email-canvas" style={{
-                          width: '100%',
-                          maxWidth: '620px',
-                          boxShadow: emailInk.shadow,
-                          background: emailInk.surface,
-                          margin: '0 auto',
-                          fontFamily,
-                          borderRadius: '2px',
-                        }}>
-                          {/* Branded email header */}
-                          {useBanner ? (
-                            <>
-                              <img
-                                src={bannerUrl}
-                                alt={companyName}
-                                style={{ display: 'block', width: '100%', height: 'auto', border: 0 }}
-                              />
-                              {(showName && companyName || headerText) && (
-                                <div style={{
-                                  padding: '16px 24px',
-                                  textAlign: 'center',
-                                  backgroundColor: primaryColor,
-                                  color: '#ffffff',
-                                }}>
-                                  {companyName && showName && (
-                                    <h1 style={{
-                                      margin: '0 0 4px 0',
-                                      fontSize: '24px',
-                                      fontWeight: 'bold',
-                                      letterSpacing: '-0.025em',
-                                      color: '#ffffff',
-                                      fontFamily,
-                                    }}>
-                                      {companyName}
-                                    </h1>
-                                  )}
-                                  {headerText && (
-                                    <p style={{
-                                      margin: '0 auto',
-                                      fontSize: '16px',
-                                      opacity: 0.95,
-                                      maxWidth: '400px',
-                                      lineHeight: '1.5',
-                                      color: '#ffffff',
-                                    }}>
-                                      {headerText}
-                                    </p>
-                                  )}
-                                </div>
-                              )}
-                            </>
-                          ) : (
-                            <div style={{
-                              padding: '40px 24px',
-                              textAlign: logoAlign,
-                              backgroundColor: primaryColor,
-                              color: '#ffffff',
-                            }}>
-                              {logoUrl ? (
-                                <img
-                                  src={logoUrl}
-                                  alt={companyName}
-                                  style={{ height: logoHeight, width: 'auto', objectFit: 'contain', display: 'block', margin: `0 ${logoMR} 20px ${logoML}` }}
-                                />
-                              ) : (companyName && showName) ? (
-                                <div style={{
-                                  height: '48px',
-                                  width: '48px',
-                                  backgroundColor: 'rgba(255,255,255,0.2)',
-                                  borderRadius: '50%',
-                                  margin: `0 ${logoMR} 16px ${logoML}`,
-                                  lineHeight: '48px',
-                                  fontSize: '20px',
-                                  fontWeight: 'bold',
-                                  color: '#ffffff',
-                                  textAlign: 'center',
-                                }}>
-                                  {companyName.charAt(0)}
-                                </div>
-                              ) : null}
-                              {companyName && showName && (
-                                <h1 style={{
-                                  margin: '0 0 10px 0',
-                                  fontSize: '24px',
-                                  fontWeight: 'bold',
-                                  letterSpacing: '-0.025em',
-                                  color: '#ffffff',
-                                  fontFamily,
-                                }}>
-                                  {companyName}
-                                </h1>
-                              )}
-                              {headerText && (
-                                <p style={{
-                                  margin: `0 ${logoMR} 0 ${logoML}`,
-                                  fontSize: '16px',
-                                  opacity: 0.95,
-                                  maxWidth: '400px',
-                                  lineHeight: '1.5',
-                                  color: '#ffffff',
-                                }}>
-                                  {headerText}
-                                </p>
-                              )}
-                            </div>
-                          )}
-
-                          {/* Body content zone — editor lives here */}
-                          <div className="notion-editor-embedded" style={{ padding: '20px 24px 32px 24px', fontSize: '16px', lineHeight: '1.625', color: emailInk.bodyText }}>
-                            {dataReady ? (
-                              <LazyNotionEditor
-                                key={editorKeyRef.current}
-                                content={notionHtmlContent}
-                                onChange={(html) => {
-                                  setNotionHtmlContent(normalizeAiHtml(html));
-                                  setHasUnsavedChanges(true);
-                                }}
-                                placeholder={undefined}
-                                className="notion-editor-embedded"
-                              />
-                            ) : (
-                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}>
-                                <Loader2 className="h-8 w-8 animate-spin" style={{ color: editorSurface.textMuted }} />
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Branded email footer */}
-                          <div style={{
-                            backgroundColor: emailInk.surface,
-                            padding: '32px',
-                            textAlign: 'center',
-                            borderTop: `1px solid ${emailInk.border}`,
-                            color: emailInk.footerText,
-                          }}>
-                            {socialLinks && (socialLinks.facebook || socialLinks.twitter || socialLinks.instagram || socialLinks.linkedin) && (
-                              <div style={{ marginBottom: '24px' }}>
-                                {[
-                                  socialLinks.facebook && 'Facebook',
-                                  socialLinks.twitter && 'Twitter',
-                                  socialLinks.instagram && 'Instagram',
-                                  socialLinks.linkedin && 'LinkedIn',
-                                ].filter(Boolean).map((name, i, arr) => (
-                                  <span key={name} style={{ color: emailInk.footerText, fontSize: '13px', fontWeight: 500 }}>
-                                    {name}{i < arr.length - 1 ? ' | ' : ''}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                            {footerText && (
-                              <p style={{ margin: '0 0 16px 0', fontSize: '12px', lineHeight: '1.5', color: emailInk.footerText }}>
-                                {footerText}
-                              </p>
-                            )}
-                            {companyName && showName && (
-                              <div style={{ fontSize: '12px', lineHeight: '1.5', color: emailInk.footerSubtle }}>
-                                <p style={{ margin: 0 }}>Sent via {companyName}</p>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })()}
-                </div>
-              </div>
             ) : null}
           </Suspense>
         </div>
@@ -1514,7 +968,7 @@ export default function NewsletterCreatePage() {
         onOpenChange={setPreviewOpen}
         getHtmlContent={getHtmlContent}
         subject={subject || title || "Newsletter Preview"}
-        getPuckData={() => JSON.stringify({ ...(usesRenderer ? documentRef.current : { notionHtml: normalizeAiHtml(notionHtmlContent) }), attachedPromotion })}
+        getPuckData={() => JSON.stringify({ ...documentRef.current, attachedPromotion })}
       />
       <SendNewsletterWizardModal
         isOpen={showSendWizard}
@@ -1541,7 +995,7 @@ export default function NewsletterCreatePage() {
             <AlertDialogTitle>Edit a copy in Editor v1?</AlertDialogTitle>
             <AlertDialogDescription>
               We’ll save your v3 draft and open a separate copy with the same layout.
-              Click text or images to edit them, or add blocks above and below the design.
+              Edit text, images and sections, or drop new blocks directly into the design.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

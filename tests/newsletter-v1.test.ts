@@ -156,3 +156,38 @@ test("imported designs keep their own markup between ordinary blocks and are san
   assert.throws(() => readEditorDocument(JSON.stringify(updateBlock(doc, doc.order[1], { html: "<script>bad()</script>" }))));
   assert.throws(() => applyEdits(doc, { edits: [{ action: "remove", key: doc.order[1] }] }));
 });
+
+test("native blocks inside a design are validated, rendered in place and copied independently", async () => {
+  const doc = insertBlock(template("Blank"), "Design", {
+    html: '<section onclick="bad()"><p>First</p><p>Last</p></section>',
+  });
+  const [design] = doc.order;
+  const withButton = insertBlock(doc, "Button");
+  const key = withButton.order.pop()!;
+  const slot = `<div data-v1-block="${key}"></div>`;
+  const placed = updateBlock(withButton, design, { html: doc.elements[design].props.html!.replace("<p>Last", slot + "<p>Last") });
+  assert.match(missingContent(placed)!, /destination/);
+  const complete = updateBlock(placed, key, { href: "https://example.org", text: "Get <started>" });
+  const copy = insertBlock(complete, "Design", complete.elements[design].props);
+  const saved = readEditorDocument(JSON.stringify(copy));
+  assert.ok(saved?.editor === "v1");
+  assert.equal(Object.keys(saved.elements).length, 4);
+  const changed = applyEdits(saved, { edits: [{ action: "update", key, props: { text: "Changed" } }] });
+  assert.throws(() => applyEdits(saved, { edits: [{ action: "remove", key }] }));
+  const html = await renderNewsletterV1(changed);
+  assert.match(html, /First.*Changed.*Last.*First.*Get &lt;started&gt;.*Last/s);
+  assert.doesNotMatch(html, /data-v1-block|onclick|bad\(/);
+  const remaining = removeBlock(changed, design);
+  assert.equal(Object.keys(remaining.elements).length, 2);
+  assert.doesNotMatch(await renderNewsletterV1(remaining), /Changed/);
+  assert.equal(await renderNewsletterV1(removeBlock(placed, key)), await renderNewsletterV1(doc));
+  for (const invalid of [
+    updateBlock(placed, key, { href: "javascript:alert(1)" }),
+    updateBlock(placed, design, { html: slot + slot }),
+    updateBlock(placed, design, { html: "<script>" + slot + "</script><p>Hidden</p>" }),
+    updateBlock(placed, design, { html: '<p>Unknown</p><div data-v1-block="b_unknown"></div>' }),
+    updateBlock(placed, design, { html: slot + '<div data-v1-block="bad">Invalid</div>' }),
+    { ...placed, order: [design, key] },
+    { ...placed, elements: { ...placed.elements, [key]: doc.elements[design] } },
+  ]) assert.throws(() => readEditorDocument(JSON.stringify(invalid)));
+});

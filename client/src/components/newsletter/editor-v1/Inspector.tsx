@@ -8,8 +8,9 @@ function Swatch({ label, value, change }: { label: string; value?: string; chang
   </label>;
 }
 
-export function Inspector({ children, block, index, count, change, move, duplicate, remove, chooseImage, cardIndex, selectCard, changeProduct }: {
+export function Inspector({ children, block, index, count, total, slot, change, move, duplicate, remove, chooseImage, cardIndex, selectCard, changeProduct }: {
   children?: React.ReactNode;
+  total: number; slot?: HTMLElement | null;
   cardIndex: number; selectCard: (i: number) => void; changeProduct: (patch: GridProduct) => void;
   block: Block; index: number; count: number; change: (props: Props) => void;
   move: (index: number) => void; duplicate: () => void; remove: () => void; chooseImage: () => void;
@@ -34,12 +35,12 @@ export function Inspector({ children, block, index, count, change, move, duplica
     </label>;
   }
   return <>
-    <div className="ev-head"><strong>{blockLabel(type)}</strong><span>{index + 1} of {count}</span></div>
+    <div className="ev-head"><strong>{type === "Design" ? "Entire design" : blockLabel(type)}</strong><span>{index < 0 ? "In design" : `${index + 1} of ${count}`}</span></div>
     <div className="ev-controls">
       <div className="ev-buttons">
-        <button aria-label="Move up" title="Move up" disabled={index === 0} onClick={() => move(index - 1)}><ArrowUp /></button>
-        <button aria-label="Move down" title="Move down" disabled={index === count - 1} onClick={() => move(index + 1)}><ArrowDown /></button>
-        <button aria-label="Duplicate block" title="Duplicate block" disabled={count >= 100} onClick={duplicate}><Copy /></button>
+        <button aria-label="Move up" title="Move up" disabled={index < 0 ? !slot?.previousElementSibling : index === 0} onClick={() => move(index - 1)}><ArrowUp /></button>
+        <button aria-label="Move down" title="Move down" disabled={index < 0 ? !slot?.nextElementSibling : index === count - 1} onClick={() => move(index + 1)}><ArrowDown /></button>
+        <button aria-label="Duplicate block" title="Duplicate block" disabled={total >= 100} onClick={duplicate}><Copy /></button>
         <button aria-label="Delete block" title="Delete block" onClick={remove}><Trash2 /></button>
       </div>
       {type === "Design" ? children : <>

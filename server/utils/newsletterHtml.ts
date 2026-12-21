@@ -37,10 +37,11 @@ const emailOptions: sanitizeHtml.IOptions = {
   exclusiveFilter: frame => frame.tag === "img" && !frame.attribs.src,
 };
 
-export function cleanNewsletterHtml(html: string, visit?: sanitizeHtml.IOptions["onOpenTag"]) {
+export function cleanNewsletterHtml(html: string, visit?: sanitizeHtml.IOptions["onOpenTag"], allowSlots = false) {
   const hosted = (process.env.R2_PUBLIC_URL || (R2_CONFIG.isConfigured ? R2_CONFIG.publicUrl : "")).replace(/\/$/, "");
   return sanitizeHtml(html, {
     ...emailOptions,
+    allowedAttributes: allowSlots ? { ...emailOptions.allowedAttributes, div: ["data-v1-block"] } : emailOptions.allowedAttributes,
     onOpenTag(tag, attrs) {
       visit?.(tag, attrs);
       if (tag === "a") {

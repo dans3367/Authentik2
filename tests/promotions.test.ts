@@ -32,7 +32,7 @@ test("newsletter copies keep links and a shared code, escape plain text and disc
   assert.match(html, /Friends &amp; &lt;family&gt;/);
   assert.match(html, /&lt;script&gt;/);
   const attachedPromotion = { title, html: html + "<script>bad()</script>" };
-  for (const editor of ["v1", "v2", "v3", "notion"]) {
+  for (const editor of ["v1", "v2", "v3"]) {
     const copy = readNewsletterPromotion(JSON.stringify({ editor, attachedPromotion }));
     assert.ok(copy);
     assert.equal(copy.title, title);

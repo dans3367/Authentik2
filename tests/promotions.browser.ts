@@ -49,7 +49,6 @@ test("create a reusable offer, validate options and insert another promotion", a
       "/fonts/*",
       "/images/*",
       "@/components/newsletter/editor-v2/NewsletterEditor",
-      "@/components/NotionLikeEditor",
     ],
     define: { "process.env.NODE_ENV": '"production"', "import.meta.env": "{}" },
   });

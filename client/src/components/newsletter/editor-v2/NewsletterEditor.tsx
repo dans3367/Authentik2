@@ -15,7 +15,7 @@ import { businessExamples } from "../editor-v3/businessExamples";
 import { readDraft } from "../editor-v3/readDraft";
 import { apiRequest } from "@/lib/queryClient";
 import { DesignControls } from "./DesignControls";
-import { ThemePicker } from "./ThemePicker";
+import { themeEdition, ThemePicker } from "./ThemePicker";
 import { themeSamples } from "./themeSamples";
 import "./editor.css";
 
@@ -228,13 +228,7 @@ export default function NewsletterEditor({ version, onCopyToV1, draft, publisher
   }
 
   function editionFor(selected: NewsletterTheme) {
-    if (structured?.letter.edition) return structured.letter.edition;
-    if (selected !== "spectrum" && selected !== "folio") return;
-    const now = new Date();
-    return {
-      date: new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10),
-      publisher: publisher?.trim().replace(/\s+/g, " ").slice(0, 160) || undefined,
-    };
+    return structured?.letter.edition ?? themeEdition(selected, publisher);
   }
 
   // V2 theme switches are independent of copy and design revisions.

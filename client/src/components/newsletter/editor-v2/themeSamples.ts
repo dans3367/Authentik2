@@ -3,6 +3,7 @@ import type { NewsletterTheme } from "@shared/newsletterV2";
 interface Sample {
   category: string;
   industry: string;
+  photoId: string;
   keywords: string;
   kicker: string;
   headline: string;
@@ -12,9 +13,10 @@ interface Sample {
   action: string;
 }
 
-// Gallery copy stays client-side. Only a deliberate example click fills the composer.
+// Original Unsplash covers for the local previews in public/images/newsletter-themes.
 export const themeSamples = {
   basic: {
+    photoId: "1497215728101-856f4ea42174",
     category: "Editorial", industry: "General updates", keywords: "simple clean office team business",
     kicker: "Studio notes", headline: "A new home for the team",
     intro: "Our doors are open on Oak Street. Come by for coffee and a look around the new studio.",
@@ -23,6 +25,7 @@ export const themeSamples = {
     closing: "We’d love to show you around.", action: "Plan a visit",
   },
   spectrum: {
+    photoId: "1558655146-9f40138edfeb",
     category: "Editorial", industry: "Creative studios", keywords: "design agency art color blog",
     kicker: "The design desk", headline: "How we found our colors",
     intro: "A walk through the flower market gave us the first three shades of our new identity.",
@@ -31,6 +34,7 @@ export const themeSamples = {
     closing: "Which color caught your eye?", action: "See the process",
   },
   folio: {
+    photoId: "1481627834876-b7833e8f5570",
     category: "Editorial", industry: "Books & culture", keywords: "magazine publishing bookstore writer library",
     kicker: "The Reading Room", headline: "A season of short stories",
     intro: "Three books for the train ride home, chosen by our booksellers.",
@@ -39,6 +43,7 @@ export const themeSamples = {
     closing: "See you between the shelves.", action: "Explore the shelf",
   },
   market: {
+    photoId: "1542291026-7eec264c27ff",
     category: "Retail", industry: "Online stores", keywords: "ecommerce shop sale product shoes",
     kicker: "Weekend drop", headline: "A fresh pair for summer",
     intro: "Three new colors, one light everyday sneaker. Take a closer look at the collection.",
@@ -47,6 +52,7 @@ export const themeSamples = {
     closing: "Available online and in store this Friday.", action: "Shop the drop",
   },
   pulse: {
+    photoId: "1517836357463-d25dfeac3438",
     category: "Wellness", industry: "Gyms & fitness", keywords: "exercise classes training sport workout",
     kicker: "The weekly lineup", headline: "Stronger together",
     intro: "Two new ways to train this week. Pick your session and bring a friend.",
@@ -55,6 +61,7 @@ export const themeSamples = {
     closing: "Your first class starts here.", action: "Book a spot",
   },
   supper: {
+    photoId: "1504674900247-0877df9cc836",
     category: "Food & drink", industry: "Restaurants", keywords: "dining food menu chef catering dinner bistro",
     kicker: "At the table", headline: "The Sunday supper",
     intro: "A long table, the first tomatoes of the season and a menu made for sharing.",
@@ -63,6 +70,7 @@ export const themeSamples = {
     closing: "Join us this Sunday from six.", action: "Reserve a table",
   },
   roast: {
+    photoId: "1495474472287-4d71bcdd2085",
     category: "Food & drink", industry: "Cafés & bakeries", keywords: "cafe coffee bakery tea drinks roaster",
     kicker: "The coffee club", headline: "Meet the house blend",
     intro: "A round, chocolatey cup made for slow mornings and a splash of milk.",
@@ -71,6 +79,7 @@ export const themeSamples = {
     closing: "The first pour is on us.", action: "Explore the blend",
   },
   habitat: {
+    photoId: "1600210492486-724fe5c67fb0",
     category: "Business", industry: "Real estate", keywords: "realtor property homes architecture interior design agents listing",
     kicker: "Open house", headline: "Light on Linden Street",
     intro: "Step inside a restored townhouse with a quiet courtyard and oak floors throughout.",
@@ -79,6 +88,7 @@ export const themeSamples = {
     closing: "Let’s find a time to walk through.", action: "Schedule a tour",
   },
   postcard: {
+    photoId: "1533105079780-92b9be482077",
     category: "Travel & events", industry: "Travel & hotels", keywords: "trip tourism resort hospitality destination vacation",
     kicker: "Island dispatch", headline: "A weekend in Santorini",
     intro: "Two days on foot, from the cliffside paths of Oia to a quiet table by the water.",
@@ -87,6 +97,7 @@ export const themeSamples = {
     closing: "Pack light and bring your walking shoes.", action: "See the itinerary",
   },
   still: {
+    photoId: "1540555700478-4be289fbecef",
     category: "Wellness", industry: "Spa & self-care", keywords: "salon beauty skincare yoga massage health retreat",
     kicker: "The spa journal", headline: "Room to breathe",
     intro: "A quieter morning at the studio, with time to linger between treatments.",
@@ -95,6 +106,7 @@ export const themeSamples = {
     closing: "We’ll have a warm robe waiting.", action: "Book a visit",
   },
   muse: {
+    photoId: "1483985988355-763728e1935b",
     category: "Retail", industry: "Fashion & boutique", keywords: "clothing apparel shopping lookbook luxury style jewelry",
     kicker: "The capsule edit", headline: "City in bloom",
     intro: "A small collection of crisp cotton, soft tailoring and unexpected pinks.",
@@ -103,6 +115,7 @@ export const themeSamples = {
     closing: "Find your favorites in the new collection.", action: "Shop the edit",
   },
   orbit: {
+    photoId: "1634017839464-5c339ebe3cb4",
     category: "Business", industry: "Technology", keywords: "tech software startup saas apps product release changelog",
     kicker: "Product release", headline: "Your workspace, in sync.",
     intro: "Shared views and faster search are ready for your whole team.",
@@ -111,6 +124,7 @@ export const themeSamples = {
     closing: "Give the new tools a try today.", action: "Read the release notes",
   },
   gather: {
+    photoId: "1559027615-cd4628902d4a",
     category: "Community", industry: "Nonprofits", keywords: "nonprofit charity donation volunteer community fundraising cause",
     kicker: "Neighborhood news", headline: "Many hands. One garden.",
     intro: "Our first community planting day brought families from all over the neighborhood together.",
@@ -119,6 +133,7 @@ export const themeSamples = {
     closing: "Every hour you give makes a difference.", action: "Volunteer with us",
   },
   primer: {
+    photoId: "1503676260728-1c00da094a0b",
     category: "Community", industry: "Education", keywords: "school teachers courses learning college students class",
     kicker: "Classroom notes", headline: "Back to school!",
     intro: "A quick guide for families as we get ready for the first week of term.",
@@ -127,6 +142,7 @@ export const themeSamples = {
     closing: "We’re looking forward to Monday.", action: "View the calendar",
   },
   encore: {
+    photoId: "1470229722913-7c0e2dbbafd3",
     category: "Travel & events", industry: "Music & events", keywords: "concert nightlife festival venue tickets entertainment",
     kicker: "Live this Friday", headline: "After hours",
     intro: "One stage, two local bands and a late set under the lights.",

@@ -59,13 +59,25 @@ const block = z.object({ type: z.enum([...blockTypes, "Design"]), props }).refin
 );
 export type Block = z.infer<typeof block>;
 export type Props = Block["props"];
+
+// The order array owns top-level blocks. Empty slots in a Design own native
+// blocks in the same elements map, so their props follow all the usual rules.
+export const designSlot = /<div data-v1-block="(b_[\w-]{1,48})"><\/div>/g;
+export function designKeys(html = "") {
+  return Array.from(html.matchAll(designSlot), match => match[1]);
+}
+
 export const documentSchema = z.object({
   editor: z.literal("v1"),
   order: z.array(id).max(100),
   elements: z.record(id, block),
-}).refine(doc => new Set(doc.order).size === doc.order.length &&
-  doc.order.length === Object.keys(doc.elements).length &&
-  doc.order.every(key => Object.hasOwn(doc.elements, key)), "Invalid block order");
+}).refine(({ order, elements }) => {
+  const children = order.flatMap(key => designKeys(elements[key]?.props.html));
+  const keys = [...order, ...children];
+  return keys.length <= 100 && new Set(keys).size === keys.length &&
+    keys.length === Object.keys(elements).length && keys.every(key => Object.hasOwn(elements, key)) &&
+    children.every(key => elements[key].type !== "Design");
+}, "Invalid block order");
 export type NewsletterV1 = z.infer<typeof documentSchema>;
 
 export const defaults: Record<BlockType, Props> = {
@@ -88,7 +100,19 @@ export function insertBlock(doc: NewsletterV1, type: BlockType, values: Props = 
   const key = "b_" + nanoid(12);
   const order = [...doc.order];
   order.splice(index, 0, key);
-  return { ...doc, order, elements: { ...doc.elements, [key]: { type, props: { ...defaults[type], ...values } } } };
+  const elements = { ...doc.elements, [key]: { type, props: { ...defaults[type], ...values } } };
+  if (type === "Design" && values.html) {
+    elements[key].props.html = values.html.replace(designSlot, (slot, id) =>
+      slot.replace(id, copyDesignChild(elements, id)));
+  }
+  return { ...doc, order, elements };
+}
+
+// Duplicating a design or one of its sections gives each child its own identity.
+export function copyDesignChild(elements: NewsletterV1["elements"], key: string) {
+  const copy = "b_" + nanoid(12);
+  elements[copy] = elements[key];
+  return copy;
 }
 
 export function updateBlock(doc: NewsletterV1, key: string, changes: Props): NewsletterV1 {
@@ -105,12 +129,24 @@ export function updateBlock(doc: NewsletterV1, key: string, changes: Props): New
 
 export function removeBlock(doc: NewsletterV1, key: string): NewsletterV1 {
   const elements = { ...doc.elements };
+  for (const child of designKeys(elements[key]?.props.html)) delete elements[child];
+  if (!doc.order.includes(key)) {
+    for (const parent of doc.order) {
+      const html = elements[parent].props.html;
+      if (html && designKeys(html).includes(key)) {
+        const remaining = html.replace(designSlot, (slot, id) => id === key ? "" : slot);
+        if (!remaining.trim()) return removeBlock(doc, parent);
+        elements[parent] = { ...elements[parent], props: { ...elements[parent].props, html: remaining } };
+        break;
+      }
+    }
+  }
   delete elements[key];
   return { ...doc, order: doc.order.filter(k => k !== key), elements };
 }
 
 export function moveBlock(doc: NewsletterV1, key: string, index: number): NewsletterV1 {
-  if (!doc.elements[key] || index < 0 || index >= doc.order.length || doc.order[index] === key) return doc;
+  if (!doc.order.includes(key) || index < 0 || index >= doc.order.length || doc.order[index] === key) return doc;
   const order = doc.order.filter(k => k !== key);
   order.splice(index, 0, key);
   return { ...doc, order };
@@ -132,14 +168,18 @@ export function template(kind: "Blank" | "Letter" | "Showcase" = "Letter"): News
 }
 
 export function missingContent(doc: NewsletterV1) {
-  if (!doc.order.some(key => {
-    const { type, props } = doc.elements[key];
-    if (type === "Design") return !!props.html;
+  if (!Object.values(doc.elements).some(({ type, props }) => {
+    if (type === "Design") return /<img\b/i.test(props.html!) || !!props.html!.replace(/<[^>]*>/g, "").trim();
     if (type === "ProductGrid") return props.products?.some(item => item.text?.trim());
     return type === "Image" ? props.src : props.text?.trim() || props.detail?.trim();
   })) return "Add content before sending.";
-  for (const key of doc.order) {
-    const { type, props } = doc.elements[key];
+  for (const { type, props } of Object.values(doc.elements)) {
+    // A template's buttons have no destination until the author sets one.
+    // Saving a draft strips empty href attributes but keeps the editable anchor.
+    if (type === "Design" && props.html?.match(/<a\b[^>]*>/gi)?.some(tag =>
+      !/\shref=["'](?:https?:\/\/|mailto:|tel:)[^"'\s]+["']/i.test(tag))) {
+      return "Set a Link URL for each link and button in the design, or remove it.";
+    }
     if (type === "ProductGrid" && props.products?.some(item => !item.text?.trim())) return "Give all three products a name.";
     if (type === "Button" && (!props.href || !props.text?.trim())) return "Add a label and destination to each button.";
     if (type === "Image" && !props.src) return "Choose an image for each image block.";

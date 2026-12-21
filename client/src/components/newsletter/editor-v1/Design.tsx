@@ -1,22 +1,54 @@
-import { useRef, useState } from "react";
-import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, Underline, Upload } from "lucide-react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, Underline, Upload, Copy, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { NewsletterFrame } from "../NewsletterFrame";
+import { designHtml, enableText, slotSelector, type PartAction } from "./designLayout";
 
 export interface DesignSelection {
+  select: (element: HTMLElement) => void;
   element: HTMLElement;
   save: (group?: string) => void;
 }
 
 interface DesignProps {
   html: string;
+  onReady?: (body: HTMLElement | null) => void;
+  renderBlock?: (id: string) => ReactNode;
   onSelect: (selection: DesignSelection | null) => void;
   onChange: (html: string, group?: string) => void;
   history: (redo: boolean) => void;
 }
 
+// Keep native editors in the outer document, where Tiptap, uploads and
+// drag sensors work normally. Each empty slot reserves its editor's height.
+function EmbeddedBlock({ slot, children }: { slot: HTMLElement; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = ref.current!;
+    const body = slot.ownerDocument.body;
+    function position() {
+      const rect = slot.getBoundingClientRect();
+      box.style.left = rect.left + "px";
+      box.style.width = rect.width + "px";
+      box.style.top = rect.top + "px";
+      slot.style.height = box.offsetHeight + "px";
+    }
+    position();
+    const observer = new ResizeObserver(position);
+    observer.observe(box);
+    observer.observe(slot);
+    observer.observe(body);
+    return () => observer.disconnect();
+  }, [slot]);
+  return <div className="ev-embedded" ref={ref} onClick={e => e.stopPropagation()} onFocus={e => e.stopPropagation()}>
+    {children}
+  </div>;
+}
+
 export function Design(props: DesignProps) {
+  const [slots, setSlots] = useState<HTMLElement[]>([]);
   const latest = useRef(props);
   latest.current = props;
+  useLayoutEffect(() => () => latest.current.onReady?.(null), []);
 
   function edit(body: HTMLElement, trackEdit: (html: string) => void) {
     const doc = body.ownerDocument;
@@ -25,43 +57,40 @@ export function Design(props: DesignProps) {
       [contenteditable]:hover, img:hover { outline: 1px dashed #9473f0; outline-offset: -1px }
       [data-editing] { outline: 2px solid #9473f0; outline-offset: -2px }
       img { cursor: pointer }
+      ${slotSelector} { min-height: 8px; width: 100%; min-width: 0 }
+      [contenteditable]:empty { min-height: 1em }
       [contenteditable] { cursor: text }
     `;
     doc.head.append(sheet);
-    // Only make text regions editable. Making the whole body contenteditable
-    // lets a single backspace merge table cells or remove a surrounding card.
-    for (const el of Array.from(body.querySelectorAll<HTMLElement>("*"))) {
-      if (el.parentElement?.isContentEditable || el.querySelector("table,div,p,img,ul,ol,h1,h2,h3,h4,h5,h6")) continue;
-      if (Array.from(el.childNodes).some(node => node.nodeType === 3 && node.textContent?.trim())) {
-        el.contentEditable = "true";
-      }
-    }
+    enableText(body);
+    latest.current.onReady?.(body);
+    setSlots([...body.querySelectorAll<HTMLElement>(slotSelector)]);
     let active: HTMLElement | null = null;
     function save(group?: string) {
       if (!doc.defaultView) return;
-      const copy = body.cloneNode(true) as HTMLElement;
-      copy.querySelectorAll("[contenteditable], [data-editing]").forEach(el => {
-        el.removeAttribute("contenteditable");
-        el.removeAttribute("data-editing");
-      });
-      const html = copy.innerHTML;
+      const html = designHtml(body);
       trackEdit(html);
       latest.current.onChange(html, group);
     }
-    function choose(event: Event) {
-      const element = event.target as HTMLElement;
-      if (element === body) return;
+    function select(element: HTMLElement) {
+      if (element === body || element.matches(slotSelector)) return;
       active?.removeAttribute("data-editing");
       active = element;
       active.setAttribute("data-editing", "");
-      latest.current.onSelect({ element, save });
+      latest.current.onSelect({ element, save, select });
+    }
+    function choose(event: Event) {
+      select(event.target as HTMLElement);
     }
     body.addEventListener("click", event => {
       if ((event.target as HTMLElement).closest("a")) event.preventDefault();
       choose(event);
     });
     body.addEventListener("focusin", choose);
-    body.addEventListener("input", () => save("typing"));
+    body.addEventListener("input", event => {
+      if (active && !active.isConnected) choose(event);
+      save("typing");
+    });
     body.addEventListener("drop", event => event.preventDefault());
     body.addEventListener("paste", event => {
       event.preventDefault();
@@ -79,7 +108,12 @@ export function Design(props: DesignProps) {
     latest.current.onSelect(null);
   }
 
-  return <NewsletterFrame html={props.html} onReady={edit}/>;
+  return <>
+    <NewsletterFrame html={props.html} onReady={edit}/>
+    {slots.map(slot => <EmbeddedBlock key={slot.dataset.v1Block} slot={slot}>
+      {props.renderBlock?.(slot.dataset.v1Block!)}
+    </EmbeddedBlock>)}
+  </>;
 }
 
 function color(value: string) {
@@ -87,18 +121,20 @@ function color(value: string) {
   return rgb ? "#" + rgb.slice(1).map(n => Number(n).toString(16).padStart(2, "0")).join("") : "#ffffff";
 }
 
-export function DesignProperties({ selection, chooseImage }: {
+export function DesignProperties({ selection, chooseImage, edit }: {
+  edit: (element: HTMLElement, action: PartAction) => void;
   selection?: DesignSelection;
   chooseImage: (replace: (url: string) => void) => void;
 }) {
   const [, redraw] = useState(0);
   if (!selection || !selection.element.ownerDocument.defaultView) {
-    return <p>Click text to edit it directly. Select an image, link or section to change its properties.</p>;
+    return <p>Click to edit text, images and sections. Drag a block between them or click a block to insert it below a selection.</p>;
   }
   const { element, save } = selection;
   const css = element.ownerDocument.defaultView!.getComputedStyle(element);
   const link = element.closest("a");
   const image = element.localName === "img";
+  const text = element.isContentEditable;
   function change(action: () => void, group?: string) {
     action();
     save(group);
@@ -109,6 +145,21 @@ export function DesignProperties({ selection, chooseImage }: {
       <input value={node.getAttribute(attr) ?? ""} onChange={e =>
         change(() => node.setAttribute(attr, e.target.value), attr)} />
     </label>;
+  }
+  function addLink() {
+    const anchor = element.ownerDocument.createElement("a");
+    anchor.style.color = "inherit";
+    anchor.setAttribute("href", "");
+    if (image) {
+      element.before(anchor);
+      anchor.append(element);
+    } else {
+      anchor.append(...element.childNodes);
+      element.append(anchor);
+      selection?.select(anchor);
+    }
+    save();
+    redraw(n => n + 1);
   }
   function range(label: string, property: "fontSize" | "paddingTop", min: number, max: number) {
     const value = Math.round(parseFloat(css[property]));
@@ -127,15 +178,37 @@ export function DesignProperties({ selection, chooseImage }: {
       {value.toUpperCase()}
     </span></label>;
   }
+  const parent = element.parentElement;
   const row = element.closest("tr");
   return <>
-    <strong>{image ? "Image" : link ? "Link" : element.isContentEditable ? "Text" : "Section"}</strong>
+    <div>
+      <strong>{image ? "Image" : link ? "Link" : text ? "Text" : "Section"} · {element.localName}</strong>
+      <div className="ev-buttons">
+        {([["up", "Move selection up", ArrowUp], ["down", "Move selection down", ArrowDown],
+          ["duplicate", "Duplicate selection", Copy], ["delete", "Delete selection", Trash2]] as const)
+          .map(([action, label, Icon]) => <button key={action} aria-label={label} title={label}
+            disabled={action === "up" ? !element.previousElementSibling : action === "down" && !element.nextElementSibling}
+            onClick={() => edit(element, action)}><Icon /></button>)}
+      </div>
+      {parent && parent.localName !== "body" && <div className="ev-buttons">
+        <button onClick={() => selection.select(parent)}>Select parent</button>
+        {row && row !== parent && row !== element && <button onClick={() => selection.select(row)}>Select row</button>}
+      </div>}
+    </div>
     {image && <>
       <button className="ev-upload" onClick={() => chooseImage(url =>
         change(() => element.setAttribute("src", url)))}><Upload size={15}/>Replace image</button>
       {field(element, "alt", "Alt text")}
+      <label className="ev-range"><span>Image width</span>
+        <input type="range" min={10} max={100} aria-label="Image width"
+          value={element.style.width.endsWith("%") ? parseFloat(element.style.width) :
+            Math.min(100, Math.round(element.getBoundingClientRect().width / (parent?.clientWidth || 1) * 100))}
+          onChange={e => change(() => { element.style.width = e.target.value + "%"; }, "width")} />
+      </label>
     </>}
     {link && field(link, "href", "Link URL")}
+    {!link && (image || text) && !element.querySelector("a") &&
+      <button className="ev-upload" onClick={addLink}>Add link</button>}
     {!image && <>
       <div className="ev-buttons">
         {([["left", AlignLeft], ["center", AlignCenter], ["right", AlignRight]] as const).map(([align, Icon]) =>
@@ -157,10 +230,10 @@ export function DesignProperties({ selection, chooseImage }: {
     </>}
     {range("Vertical padding", "paddingTop", 0, 100)}
     {swatch("Background", "backgroundColor")}
-    {row && <div>Section
+    {row && row !== element && <div>Section
       <div className="ev-buttons">
-        <button disabled={!row.previousElementSibling} onClick={() => change(() => row.previousElementSibling?.before(row))}>Move up</button>
-        <button disabled={!row.nextElementSibling} onClick={() => change(() => row.nextElementSibling?.after(row))}>Move down</button>
+        <button disabled={!row.previousElementSibling} onClick={() => edit(row, "up")}>Move up</button>
+        <button disabled={!row.nextElementSibling} onClick={() => edit(row, "down")}>Move down</button>
       </div>
     </div>}
   </>;

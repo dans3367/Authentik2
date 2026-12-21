@@ -21,10 +21,10 @@
 .ev-head strong { font-weight: 700; font-size: 14px }
 .ev-head strong svg, .ev-ai strong svg { color: #9070ec }
 .ev-right .ev-head + .ev-head { border: 0; padding-top: 10px }
-.ev-head span, .ev-bar span, .ev-palette p, .ev-right > p { color: var(--nl-muted); font-size: 12px; line-height: 1.55 }
+.ev-head span, .ev-bar span, .ev-palette > p, .ev-templates p, .ev-right > p { color: var(--nl-muted); font-size: 12px; line-height: 1.55 }
 .ev-right > p { padding: 18px }
 .ev-palette, .ev-controls { padding: 18px }
-.ev-palette p { margin: 14px 0 0 }
+.ev-palette > p, .ev-templates p { margin: 14px 0 0 }
 .ev-tabs, .ev-buttons { display: flex; align-items: center; gap: 3px; padding: 4px; border-radius: 11px; background: var(--nl-surface) }
 .ev-tabs button, .ev-buttons button, .ev-bar > button, .ev-format button {
   flex: 1; display: grid; place-items: center; height: 31px; border-radius: 8px; color: var(--nl-muted);
@@ -43,6 +43,11 @@
 .ev-tile svg { color: var(--nl-muted) }
 .ev-tile:hover, .ev-templates button:hover, .ev-upload:hover { border-color: #a78aea; background: color-mix(in srgb,var(--lilac) 40%,transparent) }
 .ev-templates button { width: 100%; margin-top: 12px }
+.ev-templates .ev-browse { flex-wrap: wrap; justify-content: space-between; color: var(--nl-ink); padding: 9px 9px 12px }
+.ev-covers { width: 100%; display: flex; gap: 4px; overflow: hidden; border-radius: 7px }
+.ev-covers img { flex: 1; min-width: 0; height: 74px; object-fit: cover }
+.ev .nt-gallery { --nv-accent: var(--ev-accent); --nv-border: var(--nl-line) }
+.dark .ev .nt-gallery { --nv-accent: #c6a9ff }
 .ev-ai { padding: 16px; margin: auto 14px 16px; border-radius: 16px; background: color-mix(in srgb,var(--lilac) 45%,var(--nl-panel)); border: 1px solid color-mix(in srgb,var(--ev-accent) 18%,transparent) }
 .ev-ai textarea { display: block; background: transparent !important; resize: vertical; color: var(--nl-ink); padding: 10px 0; width: 100%; min-height: 84px; font-size: 13px; border: none; outline: none }
 .ev-ai:focus-within { border-color: #9371e6 }
@@ -71,8 +76,8 @@
 .ev-block[data-selected=true], .ev-paper[data-over=true] { outline: 2px solid #9473f0; z-index: 1 }
 .ev-block[data-over=true] { outline: 2px dashed var(--ev-accent); background: #eee9ff }
 .ev-grip { touch-action: none; position: absolute; left: -22px; top: 50%; transform: translateY(-50%); background: #eee9ff; color: #603cc4; border-radius: 6px 0 0 6px; width: 22px; height: 28px; display: grid; place-items: center; cursor: grab !important; opacity: 0 }
-.ev-block:hover .ev-grip, .ev-block:focus-within .ev-grip, .ev-block[data-selected=true] .ev-grip { opacity: 1 }
-.ev-block[data-selected=true] .ev-grip { background: var(--ev-accent); color: #fff }
+.ev-block:hover > .ev-grip, .ev-block:focus-within > .ev-grip, .ev-block[data-selected=true] > .ev-grip { opacity: 1 }
+.ev-block[data-selected=true] > .ev-grip { background: var(--ev-accent); color: #fff }
 .ev-content { overflow-wrap: anywhere; min-height: 8px }
 .ev-content strong { font-weight: 700 }
 .ev-inline, .ev-content .tiptap { display: block; min-width: 4px; outline: none !important; min-height: 1.2em; cursor: text; white-space: pre-wrap }
@@ -115,7 +120,7 @@
 }
 @media (min-width: 951px) and (max-height: 780px) {
   .ev-palette { padding: 12px 16px }
-  .ev-palette p { margin-top: 10px }
+  .ev-palette > p, .ev-templates p { margin-top: 10px }
   .ev-tiles { gap: 7px; margin-top: 12px }
   .ev-tile { gap: 4px; padding: 7px }
   .ev-ai { padding: 12px; margin-bottom: 8px }
@@ -188,7 +193,21 @@
 /* A transferred body owns its own gutters, just as it did in v3. */
 .ev-paper:has([data-block="Design"]) { width: min(100%, 712px); padding: 0; min-height: 0 }
 .ev-paper[data-mobile=true]:has([data-block="Design"]) { width: min(100%,360px) }
-.ev-block[data-block="Design"] .ev-grip { top: 22px }
 .ev-block[data-block="Design"] iframe { display: block; border: 0; width: 100% }
 .ev-controls > p { color: var(--nl-muted); font-size: 13px; line-height: 1.6 }
 .ev[data-dragging="true"] iframe { pointer-events: none }
+.ev-embedded { position: absolute; z-index: 1 }
+/* Reserve space for formatting so it never covers the preceding design text. */
+.ev-embedded .ev-content:has(.ev-format) { display: flex; flex-direction: column }
+.ev-embedded .ev-format { position: static; order: 1; align-self: center; margin-top: 6px; max-width: 100% }
+.ev-embedded .ev-format button { flex: 1 1 32px; min-width: 0; padding: 0 }
+.ev-block[data-block="Design"] > .ev-grip { top: 22px }
+.ev-insert-line {
+  position: absolute; height: 3px; transform: translateY(-50%); z-index: 3;
+  background: var(--ev-accent); box-shadow: 0 0 0 1px white; pointer-events: none;
+}
+.ev-insert-line::before, .ev-insert-line::after {
+  content: ""; position: absolute; top: -3px; width: 9px; height: 9px;
+  background: var(--ev-accent); border-radius: 50%;
+}
+.ev-insert-line::after { right: 0 }

@@ -252,7 +252,7 @@ function styleTablesForEmail(html: string): string {
 
 /**
  * Constrain images, headings, and block-level elements so they don't overflow
- * the 600px email container.  The Notion-like (TipTap) editor outputs bare
+ * the 600px email container.  Older newsletters contain bare
  * <img>, <h1>–<h3>, <p>, etc. without inline max-width, which causes content
  * to burst past the header/footer width in email clients.
  */

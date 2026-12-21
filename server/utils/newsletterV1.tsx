@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { safeV3Document } from "./newsletterHtml";
+import { cleanNewsletterHtml, safeV3Document } from "./newsletterHtml";
 import { v2DocumentSchema } from "../../shared/newsletterV2";
 import React from "react";
 import { Button, Column, Heading, Hr, Img, Link, Row, Section, Text } from "@react-email/components";
 import { renderToHtml } from "@authentik/newsletter-renderer";
-import { blockTypes, documentSchema, unsplashReferral, type Block, type NewsletterV1, type Props } from "../../shared/newsletterV1";
+import { blockTypes, designKeys, designSlot, documentSchema, unsplashReferral, type Block, type NewsletterV1, type Props } from "../../shared/newsletterV1";
 
 function lines(text = "") {
   return text.split("\n").map((line, i) => <React.Fragment key={i}>{i > 0 && <br />}{line}</React.Fragment>);
@@ -107,12 +107,21 @@ export const safeV1Document = documentSchema.transform((doc, ctx) => {
   for (const key of doc.order) {
     const block = doc.elements[key];
     if (block.type !== "Design") continue;
-    const body = safeV3Document.shape.html.safeParse(block.props.html);
-    if (!body.success) {
+    const source = block.props.html!;
+    const keys = designKeys(source);
+    const slots: string[] = [];
+    const html = cleanNewsletterHtml(source, (tag, attrs) => {
+      if (tag === "div" && "data-v1-block" in attrs) slots.push(attrs["data-v1-block"]);
+    }, true);
+    // Only substitute exact, empty slots that survived sanitization. A user
+    // may remove the last paragraph while still working on a draft.
+    if (!/^<[a-z]/i.test(html) || html.length > 64_000 ||
+        slots.length !== keys.length || slots.some((id, i) => id !== keys[i]) ||
+        designKeys(html).join(",") !== keys.join(",")) {
       ctx.addIssue({ code: "custom", message: "Invalid imported newsletter design" });
       return z.NEVER;
     }
-    block.props.html = body.data;
+    block.props.html = html;
   }
   return doc;
 });
@@ -132,7 +141,10 @@ export async function renderNewsletterV1(input: NewsletterV1) {
     const block = elements[key];
     if (block.type === "Design") {
       await flush();
-      parts.push(block.props.html!);
+      const html = block.props.html!;
+      const children = new Map<string, string>();
+      for (const child of designKeys(html)) children.set(child, await renderBlocks([child], elements));
+      parts.push(html.replace(designSlot, (_, id) => children.get(id)!));
     } else group.push(key);
   }
   await flush();

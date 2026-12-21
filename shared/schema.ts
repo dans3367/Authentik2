@@ -541,7 +541,7 @@ export const newsletters = pgTable("newsletters", {
   title: text("title").notNull(),
   subject: text("subject").notNull(),
   content: text("content").notNull(), // HTML content of the newsletter
-  puckData: text("puck_data"), // Editable JSON for Notion or Editor v1/v2 (legacy rows may hold retired Classic/Puck data)
+  puckData: text("puck_data"), // Editable JSON for Editor v1/v2/v3 (legacy rows may hold retired Notion-like or Classic/Puck data)
   status: text("status").notNull().default('draft'), // draft, ready_to_send, pending_review, scheduled, sending, sent
   scheduledAt: timestamp("scheduled_at"),
   sentAt: timestamp("sent_at"),

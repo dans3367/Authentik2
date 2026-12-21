@@ -1,5 +1,3 @@
-import { unsplashProvider } from './unsplashProvider';
-
 export interface ImageCandidate {
   provider: 'unsplash' | 'pexels';
   id: string;
@@ -17,5 +15,3 @@ export interface StockImageProvider {
   isConfigured(): boolean;
   search(query: string, count: number): Promise<ImageCandidate[]>;
 }
-
-export { unsplashProvider };
