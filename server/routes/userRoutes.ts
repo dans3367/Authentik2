@@ -4,6 +4,7 @@ import { validatePasswordStrength } from '../middleware/security-enhanced';
 import { storage } from '../storage';
 import { db } from '../db';
 import { betterAuthUser, betterAuthSession, subscriptionPlans, shops, createUserSchema, temp2faSessions } from '@shared/schema';
+import { defaultThemeSchema } from '@shared/newsletterV2';
 import { sql, eq, and, count } from 'drizzle-orm';
 import { invalidateUserSecurity } from '../utils/userSecurityCache';
 
@@ -148,6 +149,45 @@ userRoutes.patch("/shop-preference", authenticateToken, requireTenant, async (re
   } catch (error) {
     console.error('Update shop preference error:', error);
     res.status(500).json({ message: 'Failed to update shop preference' });
+  }
+});
+
+// Get the theme the current user's new newsletters start with (null = no default)
+userRoutes.get("/newsletter-theme", authenticateToken, requireTenant, async (req: any, res) => {
+  try {
+    const user = await db.query.betterAuthUser.findFirst({
+      where: and(
+        eq(betterAuthUser.id, req.user.id),
+        eq(betterAuthUser.tenantId, req.user.tenantId)
+      ),
+      columns: { defaultNewsletterTheme: true },
+    });
+    // A theme that has since been retired counts as no default.
+    const saved = defaultThemeSchema.safeParse({ theme: user?.defaultNewsletterTheme ?? null });
+    res.json(saved.success ? saved.data : { theme: null });
+  } catch (error) {
+    console.error('Get default newsletter theme error:', error);
+    res.status(500).json({ message: 'Failed to get default newsletter theme' });
+  }
+});
+
+// Update the current user's default newsletter theme. Body: { theme: string | null }
+userRoutes.patch("/newsletter-theme", authenticateToken, requireTenant, async (req: any, res) => {
+  try {
+    const parsed = defaultThemeSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ message: 'theme must be a newsletter theme or null' });
+    }
+    await db.update(betterAuthUser)
+      .set({ defaultNewsletterTheme: parsed.data.theme, updatedAt: new Date() })
+      .where(and(
+        eq(betterAuthUser.id, req.user.id),
+        eq(betterAuthUser.tenantId, req.user.tenantId)
+      ));
+    res.json(parsed.data);
+  } catch (error) {
+    console.error('Update default newsletter theme error:', error);
+    res.status(500).json({ message: 'Failed to update default newsletter theme' });
   }
 });
 

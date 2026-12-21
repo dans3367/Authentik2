@@ -1,5 +1,6 @@
 import { and, count, countDistinct, desc, eq, gte, sql } from "drizzle-orm";
-import { companies, shops, emailContacts, contactTags, contactTagAssignments } from "@shared/schema";
+import { emailContacts, contactTags, contactTagAssignments } from "@shared/schema";
+import { editorContext } from "./editorContext";
 import { db } from "../db";
 import { audienceSignals, type IdeaContext } from "../utils/newsletterIdeas";
 
@@ -30,25 +31,20 @@ async function readAudience(tenantId: string, shopId: string | null, includeTags
 }
 
 export async function newsletterIdeaContext(tenantId: string, shopId: string | null,
-  permissions: Record<string, boolean>): Promise<IdeaContext> {
-  const [company, shop, audience] = await Promise.all([
-    db.query.companies.findFirst({
-      where: eq(companies.tenantId, tenantId),
-      columns: { businessType: true, businessDescription: true, geographicalLocation: true, language: true },
-    }),
-    shopId && permissions["shops.view"] ? db.query.shops.findFirst({
-      where: and(eq(shops.tenantId, tenantId), eq(shops.id, shopId)),
-      columns: { category: true, country: true },
-    }) : undefined,
+  permissions: Record<string, boolean>): Promise<IdeaContext | null> {
+  const [context, audience] = await Promise.all([
+    editorContext(tenantId, shopId),
     permissions["contacts.view"] ? readAudience(tenantId, shopId, permissions["tags.view"]) : [],
   ]);
+  if (!context) return null;
+  const { company, shop, language } = context;
   return {
     businessType: company?.businessType,
     description: company?.businessDescription?.slice(0, 800),
     region: company?.geographicalLocation,
-    language: company?.language,
-    country: shop?.country,
-    shopCategory: shop?.category,
+    language,
+    country: permissions["shops.view"] ? shop?.country : undefined,
+    shopCategory: permissions["shops.view"] ? shop?.category : undefined,
     audience,
   };
 }

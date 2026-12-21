@@ -1606,6 +1606,9 @@
     },
     "form": {
       "shopInformation": "Información de la Tienda",
+      "language": "Idioma de la tienda",
+      "companyLanguage": "Idioma predeterminado de la empresa",
+      "languageHelp": "La IA escribe sugerencias, borradores y correcciones en este idioma para esta tienda.",
       "basicDetails": "Detalles Básicos",
       "contactInformation": "Información de Contacto",
       "locationDetails": "Detalles de Ubicación",

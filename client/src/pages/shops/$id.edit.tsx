@@ -39,7 +39,8 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { updateShopSchema, type UpdateShopData, type ShopWithManager } from "@shared/schema";
+import { updateShopSchema, type UpdateShopData, type ShopWithManager } from "@shared/schema.ts";
+import { ShopLanguageSelect } from "@/components/ShopLanguageSelect";
 import { usePermissions } from "@/hooks/usePermissions";
 
 interface Manager {
@@ -192,6 +193,7 @@ function EditShop() {
     defaultValues: {
       name: '',
       country: 'United States',
+      language: null,
       phone: '',
       email: '',
       status: 'active',
@@ -259,6 +261,7 @@ function EditShop() {
         state: shop.state || '',
         zipCode: shop.zipCode || '',
         country: shop.country || 'United States',
+        language: shop.language ?? null,
         phone: shop.phone || '',
         email: shop.email || '',
         website: shop.website || '',
@@ -515,6 +518,7 @@ function EditShop() {
                     </Select>
                   </div>
                 </div>
+                <ShopLanguageSelect value={watch("language")} onChange={value => setValue("language", value)} />
               </CardContent>
             </Card>
 

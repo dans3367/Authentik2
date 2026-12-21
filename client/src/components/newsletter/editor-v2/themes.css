@@ -58,12 +58,22 @@
 .nt-select[aria-pressed="true"] { box-shadow: 0 0 0 2px #7851ce, inset 0 0 0 1px #7851ce }
 .nt-select span { position: absolute; top: 11px; right: 11px; display: grid; place-items: center; width: 26px;
   height: 26px; color: white; background: #7043cd; border-radius: 50%; box-shadow: 0 0 0 2px white }
+.nt-label > div { margin-right: auto; min-width: 0 }
+.nt-gallery .nt-pin[aria-pressed="true"] { color: var(--nv-accent); border-color: var(--nv-accent) }
+.nt-default { position: absolute; top: 11px; left: 11px; padding: 4px 10px; font: 700 11px/1.4 Jakarta, system-ui, sans-serif;
+  color: white; background: #7043cd; border-radius: 99px; box-shadow: 0 0 0 2px white; pointer-events: none }
+.nt-error { padding: 10px 26px; font-size: 13px; color: #b3261e; background: color-mix(in srgb, #b3261e 9%, var(--nl-panel)) }
+.dark .nt-error { color: #ffb4ab }
 .nt-empty { grid-column: 1 / -1; display: grid; gap: 14px; color: var(--nl-muted); justify-items: center; padding: 80px 0 }
 .nt-empty button { color: var(--nv-accent); font-weight: 700 }
 .nt-sheet { flex: 1 }
 .nt-sheet .nt-sample { max-width: 640px; margin: auto; box-shadow: 0 8px 26px #1c0c3214 }
 .nt-footer { padding-block: 14px; border-top: 1px solid var(--nl-line); border-bottom: 0; color: var(--nl-muted); font-size: 13px }
 .nt-footer .nt-apply { padding: 12px 22px; border-radius: 12px; margin-left: auto; background: #6741c0; color: white; font-weight: 700 }
+.nt-footer .nt-set-default { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; padding: 11px 16px;
+  border: 1px solid var(--nl-line); border-radius: 12px; font-weight: 650; color: var(--nl-ink) }
+.nt-footer .nt-set-default:hover, .nt-footer .nt-set-default[aria-pressed="true"] { color: var(--nv-accent); border-color: var(--nv-accent) }
+.nt-footer .nt-set-default + .nt-apply { margin-left: 0 }
 .nt-apply:hover { background: #5932b0 }
 @media (max-width: 965px) {
   .nt-results { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; padding: 18px }
@@ -87,6 +97,11 @@
   .nt-sheet { padding: 12px }
   .nt-footer { gap: 10px; padding: 12px 14px max(12px, env(safe-area-inset-bottom)) }
   .nt-footer .nt-apply { padding-inline: 14px }
+  .nt-footer .nt-set-default { padding: 11px }
+  .nt-set-default span { display: none }
+  .nt-default { left: auto; right: 10px }
+  .nt-label { flex-wrap: wrap }
+  .nt-label > div { width: 100% }
 }
 @media (max-width: 690px) {
   .nv-welcome .nt-trigger { width: 100% }

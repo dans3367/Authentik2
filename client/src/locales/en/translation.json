@@ -1834,6 +1834,9 @@
     },
     "form": {
       "shopInformation": "Shop Information",
+      "language": "Shop language",
+      "companyLanguage": "Company default",
+      "languageHelp": "AI writes suggestions, drafts and edits in this language for this shop.",
       "basicDetails": "Basic Details",
       "contactInformation": "Contact Information",
       "locationDetails": "Location Details",

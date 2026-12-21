@@ -50,7 +50,7 @@ export async function apiRequest(
   method: string,
   url: string,
   data?: unknown | undefined,
-  options?: { headers?: Record<string, string>; signal?: AbortSignal },
+  options?: { headers?: Record<string, string>; signal?: AbortSignal; shopId?: string },
 ): Promise<Response> {
   // Determine the base URL dynamically based on access method
   const getApiBaseURL = () => {
@@ -82,7 +82,7 @@ export async function apiRequest(
   try {
     
     // Include selected shop ID header for shop-level filtering
-    const selectedShopId = store.getState().shop?.selectedShopId;
+    const selectedShopId = options?.shopId ?? store.getState().shop?.selectedShopId;
 
     const multipart = data instanceof FormData;
     const headers: Record<string, string> = {

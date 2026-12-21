@@ -3,8 +3,9 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { ChevronRight, FileText, ShoppingBag, SquareDashed } from "lucide-react";
 import { template, type NewsletterV1 } from "@shared/newsletterV1";
+import { newsletterLayouts } from "@shared/newsletterLayouts";
 import { newsletterThemes, type NewsletterTheme } from "@shared/newsletterV2";
-import { themeEdition, ThemeGallery, ThemeSample } from "../editor-v2/ThemePicker";
+import { themeEdition, ThemeGallery, ThemeSample, type DefaultThemeProps } from "../editor-v2/ThemePicker";
 import { toV1 } from "../editor-v3/toV1";
 
 // Only an untouched sample should use V3's new-draft prompt. Undo restores
@@ -15,7 +16,7 @@ export function templateStarter(doc: NewsletterV1) {
   return starters.get(doc);
 }
 
-function themedTemplate(theme: NewsletterTheme, publisher?: string) {
+export function themedTemplate(theme: NewsletterTheme, publisher?: string) {
   const edition = themeEdition(theme, publisher);
   // Render only the email, without the inert gallery wrapper or a server renderer.
   const container = document.createElement("div");
@@ -30,7 +31,7 @@ function themedTemplate(theme: NewsletterTheme, publisher?: string) {
   }
 }
 
-export function Templates({ disabled, publisher, theme, onApply }: {
+export function Templates({ disabled, publisher, theme, onApply, defaultTheme, onDefaultTheme }: DefaultThemeProps & {
   disabled: boolean;
   publisher?: string;
   theme?: NewsletterTheme;
@@ -50,7 +51,9 @@ export function Templates({ disabled, publisher, theme, onApply }: {
           <Icon size={18} />{name}
         </button>)}
       <p>Choose a layout to replace the body. Undo restores your previous version.</p>
+      {defaultTheme && <p>New newsletters start with your default theme, {newsletterLayouts[defaultTheme].label}.</p>}
     </div>
-    {open && <ThemeGallery theme={theme} onSelect={name => onApply(themedTemplate(name, publisher))} onClose={() => setOpen(false)}/>}
+    {open && <ThemeGallery theme={theme} onSelect={name => onApply(themedTemplate(name, publisher))} onClose={() => setOpen(false)}
+      defaultTheme={defaultTheme} onDefaultTheme={onDefaultTheme}/>}
   </>;
 }

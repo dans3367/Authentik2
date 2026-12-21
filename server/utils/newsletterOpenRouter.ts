@@ -1,3 +1,5 @@
+import { logNewsletterLlmCall } from "./newsletterLlmLog";
+
 // A provider 401 must never trigger the app's session-expired handling.
 // Only return our own messages, never a provider response body or request.
 // Provider error bodies go to the server console only.
@@ -26,12 +28,41 @@ function logProviderError(status: unknown, model: string, body: string, apiKey: 
 }
 
 export async function requestNewsletterJson(
-  system: string, input: unknown, model: string, apiKey: string,
-  { maxTokens = 6000, timeoutMs = 60000, signal, reasoningEffort, usageLabel }: {
-    maxTokens?: number; timeoutMs?: number; signal?: AbortSignal;
-    reasoningEffort?: "low"; usageLabel?: string;
+  task: string, system: string, input: unknown, model: string, apiKey: string,
+  { maxTokens = 6000, timeoutMs = 60000, signal, reasoningEffort }: {
+    maxTokens?: number; timeoutMs?: number; signal?: AbortSignal; reasoningEffort?: "low";
   } = {},
 ): Promise<unknown> {
+  const userContent = JSON.stringify(input);
+  const startedAt = performance.now();
+  function logCall(status: string, result?: any) {
+    const usage = result?.usage;
+    const choice = result?.choices?.[0];
+    logNewsletterLlmCall(task, {
+      gateway: "OpenRouter", status, model,
+      servedModel: result?.model,
+      provider: result?.provider,
+      durationMs: Math.round(performance.now() - startedAt),
+      inputTokens: usage?.prompt_tokens,
+      cachedInputTokens: usage?.prompt_tokens_details?.cached_tokens,
+      outputTokens: usage?.completion_tokens,
+      reasoningTokens: usage?.completion_tokens_details?.reasoning_tokens,
+      totalTokens: usage?.total_tokens,
+      costUsd: usage?.cost,
+      upstreamCostUsd: usage?.cost_details?.upstream_inference_cost,
+      byok: usage?.is_byok,
+      finishReason: choice?.finish_reason,
+      nativeFinishReason: choice?.native_finish_reason,
+      maxTokens, timeoutMs, reasoningEffort,
+      promptChars: system.length + userContent.length,
+      generationId: result?.id,
+    });
+  }
+  // Timeouts, cancellations and dropped connections can hit the request or the body.
+  function logFailure(error: unknown): never {
+    logCall(error instanceof Error ? error.name : "Unknown error");
+    throw error;
+  }
   const timeout = AbortSignal.timeout(timeoutMs);
   const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
@@ -44,31 +75,23 @@ export async function requestNewsletterJson(
       ...(reasoningEffort && { reasoning: { effort: reasoningEffort } }),
       messages: [
         { role: "system", content: system },
-        { role: "user", content: JSON.stringify(input) },
+        { role: "user", content: userContent },
       ],
     }),
-  });
+  }).catch(logFailure);
   if (!response.ok) {
+    logCall(`HTTP ${response.status}`);
     const body = await response.text().catch(() => "");
     logProviderError(response.status, model, body, apiKey);
     let reason: any = null;
     try { reason = JSON.parse(body); } catch { /* Not every provider error is JSON. */ }
     throw new NewsletterProviderError(response.status, /expired/i.test(reason?.error?.message ?? ""));
   }
-  const result = await response.json();
-  // Log before validation because rejected and cut-off responses are billed too.
-  if (usageLabel && result.usage) {
-    console.log(`[OpenRouter] ${usageLabel} usage`, {
-      model, provider: result.provider,
-      inputTokens: result.usage.prompt_tokens,
-      outputTokens: result.usage.completion_tokens,
-      reasoningTokens: result.usage.completion_tokens_details?.reasoning_tokens,
-      costUsd: result.usage.cost,
-      finishReason: result.choices?.[0]?.finish_reason,
-    });
-  }
+  const result = await response.json().catch(logFailure);
   // Upstream failures can arrive with HTTP 200, on the result or on the choice.
   const error = result.error ?? result.choices?.[0]?.error;
+  // Log before validation because rejected and cut-off responses are billed too.
+  logCall(error ? `Provider error ${error.code ?? "unknown"}` : "ok", result);
   if (error) {
     logProviderError(error.code, model, JSON.stringify(error), apiKey);
     throw new NewsletterProviderError(Number(error.code));

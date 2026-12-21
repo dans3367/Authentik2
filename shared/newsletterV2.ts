@@ -32,6 +32,8 @@ export const newsletterThemes = [
   "supper", "roast", "habitat", "postcard", "still", "muse", "orbit", "gather", "primer", "encore",
 ] as const;
 export type NewsletterTheme = typeof newsletterThemes[number];
+export const defaultThemeSchema = z.object({ theme: z.enum(newsletterThemes).nullable() });
+export type DefaultTheme = z.infer<typeof defaultThemeSchema>;
 
 export const designColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 export const sectionLayout = z.enum(["paragraphs", "bullets", "numbered"]);

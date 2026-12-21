@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowLeft, BriefcaseBusiness, Check, ChevronDown, ChevronLeft, ChevronRight, Expand, HeartPulse,
-  LayoutGrid, Newspaper, Plane, Search, ShoppingBag, Users, Utensils, X,
+  LayoutGrid, Newspaper, Pin, Plane, Search, ShoppingBag, Users, Utensils, X,
 } from "lucide-react";
 import { newsletterLayouts } from "@shared/newsletterLayouts";
 import { coverPlaceholder } from "@shared/newsletterPhoto";
@@ -56,13 +56,19 @@ function Thumbnail({ theme }: { theme: NewsletterTheme }) {
   return <div ref={frame} className="nt-thumb" aria-hidden="true"><Sample theme={theme}/></div>;
 }
 
-interface Props {
+export interface DefaultThemeProps {
+  /** The theme new newsletters start with. Unset when the user has no default. */
+  defaultTheme?: NewsletterTheme;
+  onDefaultTheme?: (theme: NewsletterTheme | null) => Promise<unknown>;
+}
+
+interface Props extends DefaultThemeProps {
   theme: NewsletterTheme;
   disabled: boolean;
   onSelect: (theme: NewsletterTheme) => void;
 }
 
-export function ThemePicker({ theme, disabled, onSelect }: Props) {
+export function ThemePicker({ theme, disabled, onSelect, defaultTheme, onDefaultTheme }: Props) {
   const [open, setOpen] = useState(false);
   return <>
     <button className="nt-trigger" type="button" title={`Browse all ${newsletterThemes.length} themes`} aria-haspopup="dialog" aria-expanded={open}
@@ -71,11 +77,12 @@ export function ThemePicker({ theme, disabled, onSelect }: Props) {
       <span>Theme <strong>{newsletterLayouts[theme].label}</strong></span>
       <ChevronDown size={16}/>
     </button>
-    {open && <ThemeGallery theme={theme} onSelect={onSelect} onClose={() => setOpen(false)} />}
+    {open && <ThemeGallery theme={theme} onSelect={onSelect} onClose={() => setOpen(false)}
+      defaultTheme={defaultTheme} onDefaultTheme={onDefaultTheme}/>}
   </>;
 }
 
-export function ThemeGallery({ theme, onSelect, onClose }: {
+export function ThemeGallery({ theme, onSelect, onClose, defaultTheme, onDefaultTheme }: DefaultThemeProps & {
   theme?: NewsletterTheme;
   onSelect: Props["onSelect"];
   onClose: () => void;
@@ -84,6 +91,8 @@ export function ThemeGallery({ theme, onSelect, onClose }: {
   const [category, setCategory] = useState("All themes");
   const [query, setQuery] = useState("");
   const [preview, setPreview] = useState<NewsletterTheme>();
+  const [saving, setSaving] = useState<NewsletterTheme>();
+  const [failed, setFailed] = useState(false);
   const lastPreview = useRef<HTMLButtonElement | null>(null);
   const back = useRef<HTMLButtonElement>(null);
   const matches = newsletterThemes.filter(name => {
@@ -113,6 +122,30 @@ export function ThemeGallery({ theme, onSelect, onClose }: {
   function step(by: number) {
     if (preview) setPreview(results[(results.indexOf(preview) + by + results.length) % results.length]);
   }
+  async function toggleDefault(name: NewsletterTheme) {
+    if (!onDefaultTheme || saving) return;
+    setFailed(false);
+    setSaving(name);
+    try {
+      await onDefaultTheme(name === defaultTheme ? null : name);
+    } catch {
+      setFailed(true);
+    } finally {
+      setSaving(undefined);
+    }
+  }
+  // aria-disabled keeps keyboard focus on the button while it saves.
+  const pin = (name: NewsletterTheme, className: string, text?: boolean) => {
+    const isDefault = name === defaultTheme;
+    return onDefaultTheme && <button type="button" className={className} aria-pressed={isDefault} aria-disabled={!!saving}
+      aria-label={newsletterLayouts[name].label + " as default"} onClick={() => void toggleDefault(name)}
+      title={isDefault ? "Your default. Click to remove it." : "Start new newsletters with this theme"}>
+      <Pin size={16} fill={isDefault ? "currentColor" : "none"}/>
+      {text && <span>{isDefault ? "Default theme" : "Set as default"}</span>}
+    </button>;
+  };
+  // Toasts render behind a modal dialog, so report a failed save inside it.
+  const problem = failed && <p className="nt-error" role="alert">Couldn’t save your default theme. Please try again.</p>;
   const close = <button type="button" aria-label="Close theme gallery" className="nt-icon" onClick={onClose}><X size={19}/></button>;
 
   return <dialog ref={dialog} className="nt-gallery" aria-label="Choose a theme"
@@ -132,6 +165,7 @@ export function ThemeGallery({ theme, onSelect, onClose }: {
         </label>
         {close}
       </div>
+      {problem}
       <div className="nt-content">
         <div className="nt-categories" role="group" aria-label="Categories">
           {Object.entries(categories).map(([name, Icon]) =>
@@ -150,6 +184,7 @@ export function ThemeGallery({ theme, onSelect, onClose }: {
               <Thumbnail theme={name}/>
               <div className="nt-label">
                 <div><strong>{label}</strong>{themeSamples[name].industry}</div>
+                {pin(name, "nt-icon nt-pin")}
                 <button type="button" aria-label={"Preview " + label} title="Preview full newsletter" className="nt-icon"
                   onClick={event => { lastPreview.current = event.currentTarget; setPreview(name); }}><Expand size={16}/></button>
               </div>
@@ -157,6 +192,7 @@ export function ThemeGallery({ theme, onSelect, onClose }: {
                 aria-pressed={name === theme} onClick={() => choose(name)}>
                 {name === theme && <span><Check size={15} strokeWidth={3}/></span>}
               </button>
+              {name === defaultTheme && <span className="nt-default">Default</span>}
             </div>;
           })}
           {!results.length && <div className="nt-empty">
@@ -172,11 +208,13 @@ export function ThemeGallery({ theme, onSelect, onClose }: {
         <div className="nt-heading" aria-live="polite">{newsletterLayouts[preview].label}</div>
         {close}
       </div>
+      {problem}
       <div className="nt-sheet" key={preview} tabIndex={0} aria-label="Newsletter preview"><Sample theme={preview}/></div>
       <div className="nt-footer">
         <button className="nt-icon" type="button" disabled={results.length < 2} aria-label="Previous theme" onClick={() => step(-1)}><ChevronLeft size={19}/></button>
         {results.indexOf(preview) + 1} / {results.length}
         <button className="nt-icon" type="button" disabled={results.length < 2} aria-label="Next theme" onClick={() => step(1)}><ChevronRight size={19}/></button>
+        {pin(preview, "nt-set-default", true)}
         <button className="nt-apply" type="button" onClick={() => choose(preview)}>Use {newsletterLayouts[preview].label}</button>
       </div>
     </div>}

@@ -15,7 +15,7 @@ import { businessExamples } from "../editor-v3/businessExamples";
 import { readDraft } from "../editor-v3/readDraft";
 import { apiRequest } from "@/lib/queryClient";
 import { DesignControls } from "./DesignControls";
-import { themeEdition, ThemePicker } from "./ThemePicker";
+import { themeEdition, ThemePicker, type DefaultThemeProps } from "./ThemePicker";
 import { themeSamples } from "./themeSamples";
 import "./editor.css";
 
@@ -145,7 +145,8 @@ function PhotoNotice({ issue, busy, retry }: { issue: PhotoIssue; busy: boolean;
 
 type StudioDraft = Draft | DraftV3;
 
-interface Props {
+interface Props extends DefaultThemeProps {
+  shopId?: string;
   version: "v2" | "v3";
   onCopyToV1: (doc: NewsletterV1) => void;
   draft?: StudioDraft;
@@ -160,7 +161,7 @@ interface Props {
   disabled: boolean;
 }
 
-export default function NewsletterEditor({ version, onCopyToV1, draft, publisher, businessType, loadingBusinessType, suggestionScope, onChange, writing, onWriting, onPromptPending, disabled }: Props) {
+export default function NewsletterEditor({ shopId, version, onCopyToV1, draft, publisher, businessType, loadingBusinessType, suggestionScope, onChange, writing, onWriting, onPromptPending, disabled, defaultTheme, onDefaultTheme }: Props) {
   const [prompt, setPrompt] = useState("");
   const hasPrompt = prompt.trim().length > 0;
   useLayoutEffect(() => {
@@ -179,11 +180,11 @@ export default function NewsletterEditor({ version, onCopyToV1, draft, publisher
   const input = useRef<HTMLTextAreaElement>(null);
   const reader = useRef<HTMLDivElement>(null);
   const busy = writing || disabled;
-  const [initialTheme, setInitialTheme] = useState<NewsletterTheme>("basic");
+  const [pickedTheme, setPickedTheme] = useState<NewsletterTheme>();
   const [customizing, setCustomizing] = useState(false);
   const colorGroup = useRef<string | undefined>(undefined);
   const structured = draft && "letter" in draft ? draft : undefined;
-  const theme = structured ? structured.letter.theme ?? "basic" : initialTheme;
+  const theme = structured ? structured.letter.theme ?? "basic" : pickedTheme ?? defaultTheme ?? "basic";
   const isV3 = version === "v3";
   const request = useRef<AbortController | null>(null);
   const [stage, setStage] = useState<V3Stage>();
@@ -240,9 +241,9 @@ export default function NewsletterEditor({ version, onCopyToV1, draft, publisher
     reader.current?.scrollTo(0, 0);
   }
 
-  const themePicker = <ThemePicker theme={theme} disabled={busy} onSelect={name => {
+  const themePicker = <ThemePicker theme={theme} disabled={busy} defaultTheme={defaultTheme} onDefaultTheme={onDefaultTheme} onSelect={name => {
     if (structured) applyDraft(structured, name);
-    else setInitialTheme(name);
+    else setPickedTheme(name);
   }}/>;
 
   function fill(text: string) {
@@ -265,7 +266,7 @@ export default function NewsletterEditor({ version, onCopyToV1, draft, publisher
         const { signal } = controller;
         const response = await apiRequest("POST", "/api/newsletters/ai/editor-v3", {
           prompt, current: draft, ...(!draft && { theme, edition: editionFor(theme) }),
-        }, { signal, headers: { Accept: v3StreamType } });
+        }, { shopId, signal, headers: { Accept: v3StreamType } });
         const { photosUnavailable, ...result } = await readDraft(response, next => {
           if (!signal.aborted) setStage(next);
         });
@@ -278,8 +279,8 @@ export default function NewsletterEditor({ version, onCopyToV1, draft, publisher
         return;
       }
       const response = retryPhotos
-        ? await apiRequest("POST", "/api/newsletters/ai/editor-v2/photos", { current: draft, requests: issue?.requests })
-        : await apiRequest("POST", "/api/newsletters/ai/editor-v2", { prompt, current: draft, theme, pendingPhotos: issue?.requests });
+        ? await apiRequest("POST", "/api/newsletters/ai/editor-v2/photos", { current: draft, requests: issue?.requests }, { shopId })
+        : await apiRequest("POST", "/api/newsletters/ai/editor-v2", { prompt, current: draft, theme, pendingPhotos: issue?.requests }, { shopId });
       const data = await response.json();
       const result = draftSchema.parse(data);
       if (!data.designOnly) setIssue(data.photoIssue);

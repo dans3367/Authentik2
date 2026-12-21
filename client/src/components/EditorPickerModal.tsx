@@ -19,6 +19,7 @@ interface Shop {
   id: string;
   name: string;
   status: string;
+  language?: string | null;
 }
 
 interface EditorPickerModalProps {
@@ -29,7 +30,7 @@ interface EditorPickerModalProps {
 
 export function EditorPickerModal({ open, onOpenChange, createBasePath = '/newsletter/create' }: EditorPickerModalProps) {
   const [, setLocation] = useLocation();
-  const { t } = useLanguage();
+  const { t, currentLanguage } = useLanguage();
   const dispatch = useAppDispatch();
   const selectedShopId = useAppSelector((state) => state.shop.selectedShopId);
 
@@ -44,6 +45,8 @@ export function EditorPickerModal({ open, onOpenChange, createBasePath = '/newsl
   });
 
   const shops: Shop[] = shopsData?.shops || [];
+  const languages = new Intl.DisplayNames(currentLanguage, { type: "language" });
+  const editorShop = selectedShopId ? shops.find(shop => shop.id === selectedShopId) : shops.length === 1 ? shops[0] : undefined;
   const needsShopSelection = selectedShopId === null && shops.length > 1;
 
   // Step: 'shop' | 'editor'
@@ -108,6 +111,7 @@ export function EditorPickerModal({ open, onOpenChange, createBasePath = '/newsl
                     <Store className="w-5 h-5" />
                   </div>
                   <span className="font-medium text-sm flex-1">{shop.name}</span>
+                  {shop.language && <span className="text-xs text-muted-foreground">{languages.of(shop.language)}</span>}
                   {selectedShopForCreate === shop.id && (
                     <div className="w-5 h-5 rounded-full bg-blue-500 flex items-center justify-center flex-shrink-0">
                       <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
@@ -135,8 +139,10 @@ export function EditorPickerModal({ open, onOpenChange, createBasePath = '/newsl
               <DialogTitle className="text-xl font-bold sm:text-2xl">
                 {t("newsletter.editorPicker.title", "Choose Your Editor")}
               </DialogTitle>
-              <DialogDescription className="sr-only">
-                {t("newsletter.editorPicker.description", "Choose how to create your email.")}
+              <DialogDescription className={editorShop?.language ? "text-sm text-muted-foreground" : "sr-only"}>
+                {editorShop?.language
+                  ? `${editorShop.name} · ${languages.of(editorShop.language)}`
+                  : t("newsletter.editorPicker.description", "Choose how to create your email.")}
               </DialogDescription>
             </DialogHeader>
 

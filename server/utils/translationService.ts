@@ -1,8 +1,8 @@
-import { generateText } from "ai";
 import { createHash } from "crypto";
 import { db } from "../db";
 import { newsletterTranslations } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
+import { generateNewsletterText } from "./newsletterGateway";
 
 // AI model for translation — same gateway as aiRoutes.ts
 const AI_MODEL = 'google/gemini-2.5-flash-lite';
@@ -59,10 +59,7 @@ CRITICAL RULES:
 HTML TO TRANSLATE:
 ${html}`;
 
-  const { text } = await generateText({
-    model: AI_MODEL,
-    prompt,
-  });
+  const text = await generateNewsletterText(`Translate body ${sourceLanguage} → ${targetLanguage}`, AI_MODEL, prompt);
 
   return text.trim();
 }
@@ -82,10 +79,7 @@ async function translateSubject(subject: string, targetLanguage: string, sourceL
 
 SUBJECT: ${subject}`;
 
-  const { text } = await generateText({
-    model: AI_MODEL,
-    prompt,
-  });
+  const text = await generateNewsletterText(`Translate subject ${sourceLanguage} → ${targetLanguage}`, AI_MODEL, prompt);
 
   return text.trim();
 }

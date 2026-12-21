@@ -108,6 +108,7 @@ export const SHOP_TRACKED_FIELDS = [
     'state',
     'zipCode',
     'country',
+    'language',
     'phone',
     'email',
     'website',

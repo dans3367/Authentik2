@@ -1,8 +1,23 @@
-import { Router } from "express";
+import { Router, type RequestHandler } from "express";
 import { generateText } from "ai";
 import { authenticateToken, requireTenant } from '../middleware/auth-middleware';
+import { generateNewsletterText } from '../utils/newsletterGateway';
+import type { ShopFilteredRequest } from "../middleware/shop-filter";
+import { editorContext } from "../services/editorContext";
+import { editorLanguageInstruction } from "../utils/editorLanguage";
 
 const router = Router();
+
+const useEditorLanguage: RequestHandler = async (req: ShopFilteredRequest, res, next) => {
+  try {
+    const context = await editorContext(req.user!.tenantId, req.shopId);
+    if (!context) return res.status(400).json({ success: false, error: "Check the selected shop." });
+    res.locals.editorLanguage = editorLanguageInstruction(context.language);
+    next();
+  } catch (error) {
+    next(error);
+  }
+};
 
 // AI model configuration - default google/gemini-2.0-flash
 // Other models: meta/llama-3.1-8b, google/gemini-2.0-flash-lite, xai/grok-3-mini, meta/llama-4-scout
@@ -22,7 +37,7 @@ function ensureApiKey(res: any) {
 
 // POST /api/ai/generate-birthday-message
 // Generate an occasion-specific greeting message using AI
-router.post("/generate-birthday-message", authenticateToken, requireTenant, async (req, res) => {
+router.post("/generate-birthday-message", authenticateToken, requireTenant, useEditorLanguage, async (req, res) => {
   try {
     const { customerName, businessName, occasionType, defaultTitle } = req.body;
 
@@ -80,6 +95,7 @@ router.post("/generate-birthday-message", authenticateToken, requireTenant, asyn
 
     const { text } = await generateText({
       model: AI_MODEL,
+      system: res.locals.editorLanguage,
       prompt: promptText,
     });
 
@@ -98,7 +114,7 @@ router.post("/generate-birthday-message", authenticateToken, requireTenant, asyn
 
 // POST /api/ai/improve-text
 // Improve selected text using AI
-router.post("/improve-text", authenticateToken, requireTenant, async (req, res) => {
+router.post("/improve-text", authenticateToken, requireTenant, useEditorLanguage, async (req, res) => {
   try {
     const { text } = req.body;
 
@@ -119,6 +135,7 @@ ${text}`;
 
     const { text: improvedText } = await generateText({
       model: AI_MODEL,
+      system: res.locals.editorLanguage,
       prompt: promptText,
     });
 
@@ -137,7 +154,7 @@ ${text}`;
 
 // POST /api/ai/emojify-text
 // Add celebratory emojis to selected text while keeping tone appropriate
-router.post("/emojify-text", authenticateToken, requireTenant, async (req, res) => {
+router.post("/emojify-text", authenticateToken, requireTenant, useEditorLanguage, async (req, res) => {
   try {
     const { text } = req.body;
 
@@ -158,6 +175,7 @@ ${text}`;
 
     const { text: emojified } = await generateText({
       model: AI_MODEL,
+      system: res.locals.editorLanguage,
       prompt: promptText,
     });
 
@@ -176,7 +194,7 @@ ${text}`;
 
 // POST /api/ai/expand-text
 // Make selected text longer and more detailed
-router.post("/expand-text", authenticateToken, requireTenant, async (req, res) => {
+router.post("/expand-text", authenticateToken, requireTenant, useEditorLanguage, async (req, res) => {
   try {
     const { text } = req.body;
 
@@ -197,6 +215,7 @@ ${text}`;
 
     const { text: expanded } = await generateText({
       model: AI_MODEL,
+      system: res.locals.editorLanguage,
       prompt: promptText,
     });
 
@@ -215,7 +234,7 @@ ${text}`;
 
 // POST /api/ai/shorten-text
 // Make selected text shorter and more concise
-router.post("/shorten-text", authenticateToken, requireTenant, async (req, res) => {
+router.post("/shorten-text", authenticateToken, requireTenant, useEditorLanguage, async (req, res) => {
   try {
     const { text } = req.body;
 
@@ -245,6 +264,7 @@ ${text}`;
 
     const { text: shortened } = await generateText({
       model: AI_MODEL,
+      system: res.locals.editorLanguage,
       prompt: promptText,
     });
 
@@ -263,7 +283,7 @@ ${text}`;
 
 // POST /api/ai/more-casual-text
 // Make selected text feel more casual and friendly
-router.post("/more-casual-text", authenticateToken, requireTenant, async (req, res) => {
+router.post("/more-casual-text", authenticateToken, requireTenant, useEditorLanguage, async (req, res) => {
   try {
     const { text } = req.body;
 
@@ -284,6 +304,7 @@ ${text}`;
 
     const { text: casual } = await generateText({
       model: AI_MODEL,
+      system: res.locals.editorLanguage,
       prompt: promptText,
     });
 
@@ -302,7 +323,7 @@ ${text}`;
 
 // POST /api/ai/more-formal-text
 // Make selected text sound more formal and polished
-router.post("/more-formal-text", authenticateToken, requireTenant, async (req, res) => {
+router.post("/more-formal-text", authenticateToken, requireTenant, useEditorLanguage, async (req, res) => {
   try {
     const { text } = req.body;
 
@@ -323,6 +344,7 @@ ${text}`;
 
     const { text: formal } = await generateText({
       model: AI_MODEL,
+      system: res.locals.editorLanguage,
       prompt: promptText,
     });
 
@@ -341,7 +363,7 @@ ${text}`;
 
 // POST /api/ai/transform-text
 // Generic text transformation endpoint (used by the AI text helpers)
-router.post("/transform-text", authenticateToken, requireTenant, async (req, res) => {
+router.post("/transform-text", authenticateToken, requireTenant, useEditorLanguage, async (req, res) => {
   try {
     const { text, prompt } = req.body;
 
@@ -370,6 +392,7 @@ ${text}`;
 
     const { text: transformedText } = await generateText({
       model: AI_MODEL,
+      system: res.locals.editorLanguage,
       prompt: fullPrompt,
     });
 
@@ -452,7 +475,7 @@ ${text}`;
 
 // POST /api/ai/generate-newsletter-text
 // Generate text content for a newsletter Text block based on a user prompt
-router.post("/generate-newsletter-text", authenticateToken, requireTenant, async (req, res) => {
+router.post("/generate-newsletter-text", authenticateToken, requireTenant, useEditorLanguage, async (req, res) => {
   try {
     const { prompt, tone } = req.body;
 
@@ -498,10 +521,7 @@ RULES:
 9. Do NOT use markdown — output raw HTML only, no code fences or backticks
 10. Do NOT include placeholder images or <img> tags`;
 
-    const { text } = await generateText({
-      model: AI_MODEL,
-      prompt: promptText,
-    });
+    const text = await generateNewsletterText("Generate newsletter text", AI_MODEL, promptText, res.locals.editorLanguage);
 
     res.json({
       success: true,
@@ -520,7 +540,7 @@ RULES:
 // Generate BOTH a newsletter title and an email subject line from the main editor body
 // content in a single request. The two prompts run in parallel, so latency is roughly
 // that of a single generation rather than the sum.
-router.post("/generate-title-subject", authenticateToken, requireTenant, async (req, res) => {
+router.post("/generate-title-subject", authenticateToken, requireTenant, useEditorLanguage, async (req, res) => {
   try {
     const { content } = req.body;
 
@@ -561,14 +581,14 @@ ${content}`;
 
     // Run both generations in parallel so the round-trip is ~one call, not two.
     const [titleResult, subjectResult] = await Promise.all([
-      generateText({ model: AI_MODEL, prompt: titlePrompt }),
-      generateText({ model: AI_MODEL, prompt: subjectPrompt }),
+      generateNewsletterText("Generate title", AI_MODEL, titlePrompt, res.locals.editorLanguage),
+      generateNewsletterText("Generate subject", AI_MODEL, subjectPrompt, res.locals.editorLanguage),
     ]);
 
     // Single-line outputs — strip stray surrounding quotes/whitespace the model may add.
     const clean = (s: string) => s.trim().replace(/^["'“”\s]+|["'“”\s]+$/g, "").trim();
-    const title = clean(titleResult.text);
-    const subject = clean(subjectResult.text);
+    const title = clean(titleResult);
+    const subject = clean(subjectResult);
 
     if (!title && !subject) {
       return res.status(502).json({

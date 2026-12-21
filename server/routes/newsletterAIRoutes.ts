@@ -11,7 +11,10 @@ import { createRateLimiter } from '../middleware/security';
 import { z } from 'zod';
 import { authenticateToken, requireTenant, requirePermission, getEffectivePermissions } from '../middleware/auth-middleware';
 import type { ShopFilteredRequest } from '../middleware/shop-filter';
-import { ideaRequestSchema } from '@shared/newsletterIdeas';
+import { ideaFavoriteSchema, ideaHistoryQuerySchema, ideaRequestSchema } from '@shared/newsletterIdeas';
+import { listIdeaBatches, recentIdeaTitles, saveIdeaBatch, setIdeaFavorite } from '../services/newsletterIdeaHistory';
+import { editorContext } from "../services/editorContext";
+import type { ContentLanguage } from "@shared/contentLanguages";
 import { newsletterIdeaContext } from '../services/newsletterIdeaContext';
 import { localDate, suggestNewsletterIdeas } from '../utils/newsletterIdeas';
 
@@ -41,6 +44,35 @@ function logSafe(label: string, error: unknown): void {
 
 const editorAiLimit = createRateLimiter({ name: "newsletter-v1-ai", perUser: true, windowMs: 60_000, max: 12 });
 
+router.get('/editor-v3/ideas', authenticateToken, requireTenant, requirePermission('newsletters.create'), async (req: ShopFilteredRequest, res) => {
+  const input = ideaHistoryQuerySchema.safeParse(req.query);
+  if (!input.success) return res.status(400).json({ message: "Check the history request." });
+  const { tenantId, id: userId } = req.user!;
+  const { kind, before } = input.data;
+  try {
+    const page = await listIdeaBatches({ tenantId, userId, shopId: req.shopId ?? null, kind }, before);
+    res.set("Cache-Control", "no-store").json(page);
+  } catch (error) {
+    logSafe("[Editor v3] Idea history failed", error);
+    res.status(500).json({ message: "Couldn’t load past ideas." });
+  }
+});
+
+router.patch('/editor-v3/ideas/favorite', authenticateToken, requireTenant, requirePermission('newsletters.create'), async (req: ShopFilteredRequest, res) => {
+  const input = ideaFavoriteSchema.safeParse(req.body);
+  if (!input.success) return res.status(400).json({ message: "Check the selected suggestion." });
+  const { tenantId, id: userId } = req.user!;
+  const { batchId, index, favorite } = input.data;
+  try {
+    const saved = await setIdeaFavorite({ tenantId, userId, shopId: req.shopId ?? null }, batchId, index, favorite);
+    if (!saved) return res.status(404).json({ message: "Suggestion not found." });
+    res.json({ favorite });
+  } catch (error) {
+    logSafe("[Editor v3] Favorite update failed", error);
+    res.status(500).json({ message: "Couldn’t update this favorite." });
+  }
+});
+
 router.post('/editor-v3/ideas', authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req: ShopFilteredRequest, res) => {
   const input = ideaRequestSchema.safeParse(req.body);
   if (!input.success) return res.status(400).json({ message: "Check the suggestion request." });
@@ -49,12 +81,19 @@ router.post('/editor-v3/ideas', authenticateToken, requireTenant, requirePermiss
   const controller = new AbortController();
   res.on("close", () => { if (!res.writableEnded) controller.abort(); });
   try {
-    const { tenantId, role } = req.user!;
+    const { tenantId, id: userId, role } = req.user!;
+    const { kind, brief, timeZone, exclude } = input.data;
+    const scope = { tenantId, userId, shopId: req.shopId ?? null, kind };
     const permissions = await getEffectivePermissions(role, tenantId);
-    const context = await newsletterIdeaContext(tenantId, req.shopId ?? null, permissions);
-    const { kind, timeZone, exclude } = input.data;
-    const result = await suggestNewsletterIdeas(context, kind, localDate(timeZone), exclude, model, apiKey, controller.signal);
-    if (!controller.signal.aborted) res.set("Cache-Control", "no-store").json(result);
+    const [context, recent] = await Promise.all([
+      newsletterIdeaContext(tenantId, scope.shopId, permissions), recentIdeaTitles(scope),
+    ]);
+    if (!context) return res.status(400).json({ message: "Check the selected shop." });
+    const titles = [...new Set([...exclude, ...recent])].slice(0, 53);
+    const result = await suggestNewsletterIdeas({ ...context, brief }, kind, localDate(timeZone), titles, model, apiKey, controller.signal);
+    if (controller.signal.aborted) return;
+    const saved = await saveIdeaBatch(scope, result.ideas);
+    res.set("Cache-Control", "no-store").json(saved);
   } catch (error) {
     if (controller.signal.aborted) return;
     if (error instanceof NewsletterProviderError) return res.status(error.status).json({ message: error.message });
@@ -75,9 +114,9 @@ router.post('/editor-v2/photos', authenticateToken, requireTenant, requirePermis
 
 function registerDraftEditor<T>(
   version: string, schema: z.ZodType<T, z.ZodTypeDef, unknown>,
-  generate: (input: T, model: string, apiKey: string, progress?: DraftProgress) => Promise<unknown>,
+  generate: (input: T & { language: ContentLanguage }, model: string, apiKey: string, progress?: DraftProgress) => Promise<unknown>,
 ) {
-  router.post(`/editor-${version}`, authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req, res) => {
+  router.post(`/editor-${version}`, authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req: ShopFilteredRequest, res) => {
     const input = schema.safeParse(req.body);
     if (!input.success) return res.status(400).json({ message: "Check your draft and instructions." });
     const { VITE_OPEN_ROUTER: apiKey, NEWSLETTER_V1_MODEL: model } = process.env;
@@ -94,7 +133,9 @@ function registerDraftEditor<T>(
       return res.status(status).json({ message });
     }
     try {
-      const draft = await generate(input.data, model, apiKey, streaming ? {
+      const context = await editorContext(req.user!.tenantId, req.shopId);
+      if (!context) return fail(400, "Check the selected shop.");
+      const draft = await generate({ ...input.data, language: context.language }, model, apiKey, streaming ? {
         signal: controller.signal,
         report(stage) {
           if (!res.headersSent) res.set({
@@ -126,7 +167,7 @@ function registerDraftEditor<T>(
 registerDraftEditor("v2", generationSchema, generateNewsletter);
 registerDraftEditor("v3", v3GenerationSchema, generateNewsletterV3);
 
-router.post('/editor-v1', authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req, res) => {
+router.post('/editor-v1', authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req: ShopFilteredRequest, res) => {
   const input = z.object({
     document: safeV1Document,
     prompt: z.string().trim().min(3).max(2000),
@@ -137,7 +178,9 @@ router.post('/editor-v1', authenticateToken, requireTenant, requirePermission('n
   if (!apiKey || !model) return res.status(503).json({ message: "Editor v1 needs OpenRouter configuration." });
   const { document, prompt } = input.data;
   try {
-    res.json({ document: await editWithOpenRouter(document, prompt, model, apiKey) });
+    const context = await editorContext(req.user!.tenantId, req.shopId);
+    if (!context) return res.status(400).json({ message: "Check the selected shop." });
+    res.json({ document: await editWithOpenRouter(document, prompt, model, apiKey, context.language) });
   } catch (error) {
     if (error instanceof NewsletterProviderError) {
       return res.status(error.status).json({ message: error.message });

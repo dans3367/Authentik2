@@ -3,9 +3,11 @@ import { pgTable, text, varchar, timestamp, boolean, decimal, integer, uuid, uni
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { contentLanguageSchema, type ContentLanguage } from "./contentLanguages";
 import { DEFAULT_BLOG_TEMPLATE, type BlogTemplate } from "./blogTemplates";
 import { createCompanySchema, updateCompanySchema, completeOnboardingSchema } from "./companySchemas";
 import type { PlanFeatureSet } from "./planFeatures";
+import type { IdeaKind, SavedIdeaBatch } from "./newsletterIdeas";
 
 // Better Auth Tables
 export const betterAuthUser = pgTable("better_auth_user", {
@@ -57,6 +59,8 @@ export const betterAuthUser = pgTable("better_auth_user", {
   // Per-user remembered shop selection (from the header selector). Null = "All Shops".
   // Survives logout/login via server read on session load.
   lastSelectedShopId: varchar("last_selected_shop_id"),
+  // Theme new newsletters start with, in every editor. Null = no default.
+  defaultNewsletterTheme: text("default_newsletter_theme"),
 });
 
 export const betterAuthSession = pgTable("better_auth_session", {
@@ -159,6 +163,7 @@ export const shops = pgTable("shops", {
   state: text("state"),
   zipCode: text("zip_code"),
   country: text("country").notNull().default('United States'),
+  language: text("language").$type<ContentLanguage>(), // null inherits the company language
   phone: text("phone").notNull(),
   email: text("email").notNull(),
   website: text("website"),
@@ -531,6 +536,18 @@ export const formResponses = pgTable("form_responses", {
   ipAddress: text("ip_address"),
   userAgent: text("user_agent"),
 });
+
+export const newsletterIdeaBatches = pgTable("newsletter_idea_batches", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  tenantId: varchar("tenant_id").notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  userId: text("user_id").notNull().references(() => betterAuthUser.id, { onDelete: 'cascade' }),
+  shopId: varchar("shop_id").references(() => shops.id, { onDelete: 'cascade' }),
+  kind: text("kind").$type<IdeaKind>().notNull(),
+  ideas: jsonb("ideas").$type<SavedIdeaBatch["ideas"]>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, table => ({
+  history: index("newsletter_idea_batches_history_idx").on(table.tenantId, table.userId, table.shopId, table.kind, table.id),
+}));
 
 // Newsletters table for newsletter management
 export const newsletters = pgTable("newsletters", {
@@ -1374,7 +1391,7 @@ export interface RefreshTokenInfo {
 }
 
 // Shop schemas
-export const insertShopSchema = createInsertSchema(shops).omit({
+export const insertShopSchema = createInsertSchema(shops, { language: contentLanguageSchema.nullish() }).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
@@ -1388,6 +1405,7 @@ export const createShopSchema = z.object({
   state: z.string().optional(),
   zipCode: z.string().optional(),
   country: z.string().default('United States'),
+  language: contentLanguageSchema.nullish(),
   phone: z.string().min(1, "Phone is required"),
   email: z.string().email("Please enter a valid email address"),
   website: z.string().url("Please enter a valid website URL").optional().or(z.literal("")),
@@ -1408,6 +1426,7 @@ export const updateShopSchema = z.object({
   state: z.string().optional(),
   zipCode: z.string().optional(),
   country: z.string(),
+  language: contentLanguageSchema.nullish(),
   phone: z.string().min(1, "Phone is required"),
   email: z.string().email("Please enter a valid email address"),
   website: z.string().url("Please enter a valid website URL").optional().or(z.literal("")),

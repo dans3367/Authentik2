@@ -40,7 +40,8 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { createShopSchema, type CreateShopData } from "@shared/schema";
+import { createShopSchema, type CreateShopData } from "@shared/schema.ts";
+import { ShopLanguageSelect } from "@/components/ShopLanguageSelect";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 
@@ -184,6 +185,7 @@ function NewShop() {
     defaultValues: {
       status: 'active',
       country: 'United States',
+      language: null,
       operatingHours: JSON.stringify(DEFAULT_OPERATING_HOURS),
       tags: [],
       managerId: undefined,
@@ -433,6 +435,7 @@ function NewShop() {
                   )}
                 </div>
               </div>
+              <ShopLanguageSelect value={watch("language")} onChange={value => setValue("language", value)} />
             </CardContent>
           </Card>
 

@@ -75,6 +75,7 @@ shopsRoutes.get("/", authenticateToken, requireTenant, requireShopAccess, requir
       state: shops.state,
       zipCode: shops.zipCode,
       country: shops.country,
+      language: shops.language,
       phone: shops.phone,
       email: shops.email,
       website: shops.website,
@@ -164,6 +165,7 @@ shopsRoutes.get("/:id", authenticateToken, requireTenant, requirePermission('sho
       state: shops.state,
       zipCode: shops.zipCode,
       country: shops.country,
+      language: shops.language,
       phone: shops.phone,
       email: shops.email,
       website: shops.website,
@@ -216,7 +218,9 @@ shopsRoutes.post("/", authenticateToken, requireTenant, requireShopAccess, requi
     // Check shop limits before creating
     await storage.validateShopCreation(req.user.tenantId);
 
-    const validatedData = createShopSchema.parse(req.body);
+    const input = createShopSchema.safeParse(req.body);
+    if (!input.success) return res.status(400).json({ message: input.error.issues[0].message });
+    const validatedData = input.data;
     const { name, description, address, phone, email, managerId, status, category, city, state, zipCode, country, website, operatingHours, tags, socialMedia, settings } = validatedData;
 
     const sanitizedName = sanitizeString(name) || name;
@@ -265,6 +269,7 @@ shopsRoutes.post("/", authenticateToken, requireTenant, requireShopAccess, requi
       state: sanitizedState,
       zipCode: sanitizedZipCode,
       country: sanitizedCountry,
+      language: validatedData.language,
       phone: sanitizedPhone,
       email: sanitizedEmail,
       website: sanitizedWebsite,
@@ -309,7 +314,9 @@ shopsRoutes.post("/", authenticateToken, requireTenant, requireShopAccess, requi
 shopsRoutes.put("/:id", authenticateToken, requireTenant, requireShopAccess, requirePermission('shops.edit'), async (req: any, res) => {
   try {
     const { id } = req.params;
-    const validatedData = updateShopSchema.parse(req.body);
+    const input = updateShopSchema.safeParse(req.body);
+    if (!input.success) return res.status(400).json({ message: input.error.issues[0].message });
+    const validatedData = input.data;
     const { name, description, address, city, state, zipCode, country, phone, email, website, managerId, operatingHours, status, category, tags, socialMedia, settings, isActive } = validatedData;
 
     // Check if shop exists and belongs to user's company
@@ -384,6 +391,10 @@ shopsRoutes.put("/:id", authenticateToken, requireTenant, requireShopAccess, req
 
     if (country !== undefined) {
       updateData.country = sanitizeString(country);
+    }
+
+    if (validatedData.language !== undefined) {
+      updateData.language = validatedData.language;
     }
 
     if (website !== undefined) {

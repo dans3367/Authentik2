@@ -348,6 +348,16 @@ function ShopDetails() {
                     </div>
                   </div>
 
+                  <div className="flex items-start gap-3 p-3 rounded-lg bg-gray-50/50 dark:bg-gray-900/30">
+                    <Globe className="h-5 w-5 text-gray-400" />
+                    <div>
+                      <p className="font-medium">{t("shops.form.language")}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {shop.language ? new Intl.DisplayNames(i18n.language, { type: "language" }).of(shop.language) : t("shops.form.companyLanguage")}
+                      </p>
+                    </div>
+                  </div>
+
                   {shop.manager && (
                     <div className="flex items-start gap-3 p-3 rounded-lg bg-gray-50/50 dark:bg-gray-900/30">
                       <Avatar className="h-10 w-10">

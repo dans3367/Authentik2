@@ -21,6 +21,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAppSelector } from "@/store";
 import { useAuth } from "@/hooks/useAuth";
+import { useDefaultNewsletterTheme } from "@/hooks/useDefaultNewsletterTheme";
 import { useLanguage } from "@/hooks/useLanguage";
 import phoneMockup from "@assets/phone_14.svg";
 import logo from "@assets/logo.png";
@@ -310,7 +311,8 @@ export default function NewsletterCreatePage() {
   const editorType = (isEditMode ? detectedEditorType : queryEditorType) || DEFAULT_NEWSLETTER_EDITOR;
   const studio = editorType === 'v2' || editorType === 'v3';
 
-  const { user } = useAuth();
+  const { user, isLoading: loadingUser } = useAuth();
+  const { defaultTheme, isLoading: loadingTheme, saveDefaultTheme } = useDefaultNewsletterTheme(user?.id);
   const selectedShop = useAppSelector(state => state.shop.selectedShopId);
   const { data: businessType, isLoading: loadingBusinessType } = useQuery({
     queryKey: ["/api/company", "business-type", user?.tenantId ?? user?.id],
@@ -332,6 +334,9 @@ export default function NewsletterCreatePage() {
     },
     enabled: isEditMode,
   });
+
+  // A draft opened from All Shops still has a shop of its own.
+  const editorShopId = selectedShop ?? existingNewsletter?.newsletter?.shopId;
 
   // Populate state from existing newsletter
   useEffect(() => {
@@ -406,7 +411,7 @@ export default function NewsletterCreatePage() {
   }, [existingNewsletter]);
 
   // Fetch the tenant's master email design (same as Management > Email Design)
-  const { data: emailDesign } = useQuery<{
+  const { data: emailDesign, isLoading: loadingDesign } = useQuery<{
     companyName: string;
     headerMode?: string;
     logoUrl?: string;
@@ -431,6 +436,31 @@ export default function NewsletterCreatePage() {
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   });
+
+  const publisher = String(emailDesign?.showCompanyName ?? true) === 'true' ? emailDesign?.companyName : undefined;
+
+  // A new newsletter opens on the user's default theme. Wait for it so the
+  // editor never appears with one design and then swaps it for another.
+  const [started, setStarted] = useState(isEditMode);
+  useEffect(() => {
+    if (started || loadingUser || loadingTheme) return;
+    // The studio reads the default itself. Only v1 starts from a finished document.
+    if (editorType !== "v1" || !defaultTheme) {
+      setStarted(true);
+      return;
+    }
+    if (loadingDesign) return;
+    let active = true;
+    import("@/components/newsletter/editor-v1/Templates").then(({ themedTemplate }) => {
+      if (!active) return;
+      const starter = themedTemplate(defaultTheme, publisher);
+      documentRef.current = starter;
+      setEditorDoc(starter);
+    }).catch(error => console.error("Couldn't apply the default theme:", error))
+      .finally(() => { if (active) setStarted(true); });
+    return () => { active = false; };
+  }, [started, loadingUser, loadingTheme, loadingDesign, editorType, defaultTheme, publisher]);
+  const editorReady = dataReady && started;
 
   const getHtmlContent = useCallback(() => renderedHtml.current, []);
 
@@ -582,7 +612,7 @@ export default function NewsletterCreatePage() {
       const response = await apiRequest("POST", "/api/newsletters", {
         title: titleRef.current.trim(), subject: subjectRef.current.trim(), emailType,
         status: "draft", puckData: JSON.stringify({ ...v1Copy, attachedPromotion }),
-      });
+      }, { shopId: editorShopId });
       const copy = await response.json();
       queryClient.invalidateQueries({ queryKey: ["/api/newsletters"] });
       queryClient.invalidateQueries({ queryKey: ["/api/newsletter-stats"] });
@@ -820,7 +850,6 @@ export default function NewsletterCreatePage() {
     </header>
   );
 
-  const publisher = String(emailDesign?.showCompanyName ?? true) === 'true' ? emailDesign?.companyName : undefined;
   const changePromotion = (offer?: AttachedPromotion) => {
     setAttachedPromotion(offer);
     setJustSaved(false);
@@ -855,7 +884,7 @@ export default function NewsletterCreatePage() {
   return (
     <>
       <main className="newsletter-shell nc-editor" data-editor={editorType}>
-        {topBar(dataReady && (!studio || editorDoc.editor === editorType) ? (
+        {topBar(editorReady && (!studio || editorDoc.editor === editorType) ? (
           <>
             <span className="nc-status" role="status" data-state={saveState}>
               {isSaving ? t("newsletter.create.saving", "Saving...") : justSaved ? t("newsletter.create.saved", "Saved") : hasUnsavedChanges ? t("newsletter.create.unsavedChanges", "Unsaved changes") : ""}
@@ -892,20 +921,23 @@ export default function NewsletterCreatePage() {
               <Loader2 className="h-8 w-8 animate-spin" />
             </div>
           }>
-            {!dataReady ? (
+            {!editorReady ? (
               <div className="nc-loading">
                 <Loader2 className="h-8 w-8 animate-spin" />
               </div>
             ) : studio ? (
               <LazyNewsletterStudio
+                shopId={editorShopId}
                 version={editorType}
                 businessType={businessType}
                 loadingBusinessType={loadingBusinessType}
-                suggestionScope={JSON.stringify([user?.id, user?.tenantId, selectedShop, businessType])}
+                suggestionScope={JSON.stringify([user?.id, user?.tenantId, editorShopId, businessType])}
                 onCopyToV1={setV1Copy}
                 draft={editorDoc.editor === "v3" ? { title, subject, html: editorDoc.html }
                   : editorDoc.editor === "v2" ? { title, subject, letter: editorDoc } : undefined}
                 publisher={publisher}
+                defaultTheme={defaultTheme}
+                onDefaultTheme={saveDefaultTheme}
                 writing={writing}
                 onWriting={setWriting}
                 onPromptPending={editorType === "v3" ? setHasPendingPrompt : undefined}
@@ -926,7 +958,10 @@ export default function NewsletterCreatePage() {
               />
             ) : editorType === 'v1' && editorDoc.editor === 'v1' ? (
               <LazyNewsletterV1
+                shopId={editorShopId}
                 publisher={publisher}
+                defaultTheme={defaultTheme}
+                onDefaultTheme={saveDefaultTheme}
                 document={editorDoc}
                 onChange={next => {
                   documentRef.current = next;

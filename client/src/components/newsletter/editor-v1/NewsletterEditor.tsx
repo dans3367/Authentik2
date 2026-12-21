@@ -22,6 +22,7 @@ import { Design, DesignProperties, type DesignSelection } from "./Design";
 import { editPart, placeInDesign, placement, pointPlacement, type Placement } from "./designLayout";
 import { InlineBlock } from "./InlineBlock";
 import { Inspector } from "./Inspector";
+import type { DefaultThemeProps } from "../editor-v2/ThemePicker";
 import { Templates, templateStarter } from "./Templates";
 import "./editor.css";
 
@@ -69,7 +70,8 @@ function Paper({ children, order, mobile }: { children: ReactNode; order: string
   </div>;
 }
 
-interface EditorProps {
+interface EditorProps extends DefaultThemeProps {
+  shopId?: string;
   document: NewsletterV1;
   onChange: (value: NewsletterV1) => void;
   title: string;
@@ -80,7 +82,7 @@ interface EditorProps {
   onSubject: (subject: string) => void;
 }
 
-export default function NewsletterEditor({ document: doc, onChange, title, subject, publisher, titleError, onTitle, onSubject }: EditorProps) {
+export default function NewsletterEditor({ shopId, document: doc, onChange, title, subject, publisher, titleError, onTitle, onSubject, defaultTheme, onDefaultTheme }: EditorProps) {
   const [selected, select] = useState(doc.order.find(key => doc.elements[key].type === "Design") ?? doc.order[1] ?? doc.order[0]);
   const [designTarget, setDesignTarget] = useState<{ key: string; selection: DesignSelection }>();
   const [panel, setPanel] = useState<"blocks" | "styles" | null>(null);
@@ -263,7 +265,7 @@ export default function NewsletterEditor({ document: doc, onChange, title, subje
           title: title.trim() || "Untitled", subject: subject.trim() || "Untitled",
         };
         const response = await apiRequest("POST", "/api/newsletters/ai/editor-v3",
-          starter ? { prompt, ...starter } : { prompt, current: currentDesign });
+          starter ? { prompt, ...starter } : { prompt, current: currentDesign }, { shopId });
         const { html } = v3DraftSchema.parse(await response.json());
         const restored = html.replace(/<div>\[V1_BLOCK_(b_[\w-]+)\]<\/div>/g, (token, id) =>
           slots.includes(id) ? `<div data-v1-block="${id}"></div>` : token);
@@ -272,7 +274,7 @@ export default function NewsletterEditor({ document: doc, onChange, title, subje
           throw new Error("AI changed the inserted blocks. Your design is unchanged.");
         }
       } else {
-        const response = await apiRequest("POST", "/api/newsletters/ai/editor-v1", { document: original.data, prompt });
+        const response = await apiRequest("POST", "/api/newsletters/ai/editor-v1", { document: original.data, prompt }, { shopId });
         next = documentSchema.parse((await response.json()).document);
       }
       if (current.current !== doc) throw new Error("Your draft changed while AI was working. Try again to keep those edits.");
@@ -319,7 +321,8 @@ export default function NewsletterEditor({ document: doc, onChange, title, subje
             <button aria-pressed={!templates} onClick={() => setTemplates(false)}>Blocks</button>
             <button aria-pressed={templates} onClick={() => setTemplates(true)}>Templates</button>
           </div>
-          {templates ? <Templates disabled={!!busy} publisher={publisher} theme={starter?.theme} onApply={next => {
+          {templates ? <Templates disabled={!!busy} publisher={publisher} theme={starter?.theme}
+            defaultTheme={defaultTheme} onDefaultTheme={onDefaultTheme} onApply={next => {
             commit(next, next.order[0]);
             setTemplates(false);
             setPanel(null);

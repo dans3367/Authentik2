@@ -1,4 +1,4 @@
-// AI API functions for birthday card generation
+import { apiRequest } from "./queryClient";
 
 interface GenerateBirthdayMessageParams {
   customerName?: string;
@@ -20,19 +20,7 @@ export async function generateBirthdayMessage(
   params: GenerateBirthdayMessageParams
 ): Promise<GenerateBirthdayMessageResponse> {
   try {
-    const response = await fetch("/api/ai/generate-birthday-message", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
-      body: JSON.stringify(params),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || "Failed to generate occasion message");
-    }
+    const response = await apiRequest("POST", "/api/ai/generate-birthday-message", params);
 
     const data = await response.json();
     return data;
@@ -82,19 +70,7 @@ export async function improveText(
   params: ImproveTextParams
 ): Promise<ImproveTextResponse> {
   try {
-    const response = await fetch("/api/ai/improve-text", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
-      body: JSON.stringify(params),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || "Failed to improve text");
-    }
+    const response = await apiRequest("POST", "/api/ai/improve-text", params);
 
     const data = await response.json();
     return data;
@@ -114,19 +90,7 @@ export async function emojifyText(
   params: EmojifyTextParams
 ): Promise<EmojifyTextResponse> {
   try {
-    const response = await fetch("/api/ai/emojify-text", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
-      body: JSON.stringify(params),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || "Failed to emojify text");
-    }
+    const response = await apiRequest("POST", "/api/ai/emojify-text", params);
 
     const data = await response.json();
     return data;
@@ -146,19 +110,7 @@ export async function expandText(
   params: ExpandTextParams
 ): Promise<ExpandTextResponse> {
   try {
-    const response = await fetch("/api/ai/expand-text", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
-      body: JSON.stringify(params),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || "Failed to expand text");
-    }
+    const response = await apiRequest("POST", "/api/ai/expand-text", params);
 
     const data = await response.json();
     return data;
@@ -208,19 +160,7 @@ export async function shortenText(
   params: ShortenTextParams
 ): Promise<ShortenTextResponse> {
   try {
-    const response = await fetch("/api/ai/shorten-text", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
-      body: JSON.stringify(params),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || "Failed to shorten text");
-    }
+    const response = await apiRequest("POST", "/api/ai/shorten-text", params);
 
     const data = await response.json();
     return data;
@@ -240,19 +180,7 @@ export async function makeMoreCasualText(
   params: MoreCasualTextParams
 ): Promise<MoreCasualTextResponse> {
   try {
-    const response = await fetch("/api/ai/more-casual-text", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
-      body: JSON.stringify(params),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || "Failed to make text more casual");
-    }
+    const response = await apiRequest("POST", "/api/ai/more-casual-text", params);
 
     const data = await response.json();
     return data;
@@ -272,19 +200,7 @@ export async function makeMoreFormalText(
   params: MoreFormalTextParams
 ): Promise<MoreFormalTextResponse> {
   try {
-    const response = await fetch("/api/ai/more-formal-text", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
-      body: JSON.stringify(params),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || "Failed to make text more formal");
-    }
+    const response = await apiRequest("POST", "/api/ai/more-formal-text", params);
 
     const data = await response.json();
     return data;
@@ -315,19 +231,7 @@ export async function translateText(
   params: TranslateParams
 ): Promise<TranslateResponse> {
   try {
-    const response = await fetch("/api/ai/translate", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
-      body: JSON.stringify(params),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || "Failed to translate text");
-    }
+    const response = await apiRequest("POST", "/api/ai/translate", params);
 
     const data = await response.json();
     return data;
@@ -358,19 +262,7 @@ export async function generateNewsletterText(
   params: GenerateNewsletterTextParams
 ): Promise<GenerateNewsletterTextResponse> {
   try {
-    const response = await fetch("/api/ai/generate-newsletter-text", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
-      body: JSON.stringify(params),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || "Failed to generate newsletter text");
-    }
+    const response = await apiRequest("POST", "/api/ai/generate-newsletter-text", params);
 
     const data = await response.json();
     return data;
@@ -402,19 +294,7 @@ export async function transformText(
   params: TransformTextParams
 ): Promise<TransformTextResponse> {
   try {
-    const response = await fetch("/api/ai/transform-text", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
-      body: JSON.stringify(params),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || "Failed to transform text");
-    }
+    const response = await apiRequest("POST", "/api/ai/transform-text", params);
 
     const data = await response.json();
     return data;
@@ -442,19 +322,7 @@ export async function generateTitleAndSubject(
   params: GenerateTitleSubjectParams
 ): Promise<GenerateTitleSubjectResponse> {
   try {
-    const response = await fetch("/api/ai/generate-title-subject", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
-      body: JSON.stringify(params),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || "Failed to generate title and subject");
-    }
+    const response = await apiRequest("POST", "/api/ai/generate-title-subject", params);
 
     const data = await response.json();
     return data;

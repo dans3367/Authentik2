@@ -129,60 +129,240 @@ test("browse and preview all 15 themes, then generate from the selected design",
   assert.deepEqual(requests, [{ theme: "supper", prompt: idea }]);
 });
 
-test("V3 suggests five ideas of the chosen kind, preserves earlier sets and only fills the prompt on selection", async t => {
-  const { page, requests } = await openStudio(t);
-  const sets: string[][] = [];
-  const ideas = (set: number) => Array.from({ length: 5 }, (_, index) => ({
-    title: `Donut idea ${set}-${index}`,
-    kind: set === 1 ? "newsletter" : "promotion",
+function savedIdeas(id: number, kind: string, date = "2026-12-21T12:00:00.000Z") {
+  return { id, createdAt: date, ideas: Array.from({ length: 5 }, (_, index) => ({
+    title: `Donut idea ${id}-${index}`, kind,
     hook: "Give commuters a reason to stop by.",
-    prompt: `Invite customers to try our donut pairing ${set}-${index} this weekend.`,
-  }));
+    prompt: `Invite customers to try our donut pairing ${id}-${index} this weekend.`,
+  })) };
+}
+
+test("V3 shows five ideas inline per turn and only fills the composer on selection", async t => {
+  const { page, requests } = await openStudio(t);
+  const generations: string[] = [];
   await page.route("**/editor-v3/ideas", route => {
     const body = route.request().postDataJSON();
     assert.deepEqual(Object.keys(body).sort(), ["exclude", "kind", "timeZone"]);
-    assert.equal(body.kind, sets.length === 1 ? "promotion" : "newsletter");
-    sets.push(body.exclude);
-    // The third response deliberately returns promotions for a newsletter request.
-    return route.fulfill({ json: { ideas: ideas(sets.length) } });
+    assert.deepEqual(body.exclude, ["Flavor of the week", "Behind the glaze", "Pick the next filling"]);
+    generations.push(body.kind);
+    // Simulate a provider returning the wrong kind on the second request.
+    return route.fulfill({ json: savedIdeas(generations.length, generations.length === 2 ? "promotion" : body.kind) });
   });
   const suggest = page.getByRole("button", { name: "Suggest more" });
   const newsletter = page.getByRole("menuitem", { name: "Newsletter" });
-  const promotion = page.getByRole("menuitem", { name: "Promotion" });
-  const labels = page.locator(".nv-idea-list button span");
+  const dialog = page.getByRole("dialog");
   const prompt = page.getByLabel("Newsletter idea");
   await prompt.fill("Keep my own copy");
   await suggest.click();
   await newsletter.waitFor();
-  await promotion.waitFor();
   await page.keyboard.press("Escape");
   await page.getByRole("menu").waitFor({ state: "hidden" });
-  assert.equal(sets.length, 0);
+  assert.equal(generations.length, 0);
   await suggest.click();
   await newsletter.click();
-  await page.getByText("Donut idea 1-0").waitFor();
-  assert.deepEqual(await labels.allTextContents(), Array(5).fill("Newsletter"));
-  assert.equal(await page.locator(".nv-starters button").count(), 3);
-  assert.equal(await prompt.inputValue(), "Keep my own copy");
-  assert.deepEqual(sets[0], ["Flavor of the week", "Behind the glaze", "Pick the next filling"]);
-  await page.setViewportSize({ width: 375, height: 740 });
-  await suggest.click();
-  await promotion.click();
-  await page.getByText("Donut idea 2-0").waitFor();
-  assert.deepEqual(await labels.allTextContents(), Array(5).fill("Promotion"));
-  assert.deepEqual(sets[1], [...sets[0], ...ideas(1).map(i => i.title)]);
-  assert.ok(await page.locator(".nv-ideas").evaluate(el => el.scrollWidth <= el.clientWidth));
+  const inline = page.locator(".nv-idea-results");
+  await inline.getByText("Donut idea 1-0").waitFor();
+  assert.equal(await dialog.count(), 0);
+  assert.equal(await inline.locator(".nv-idea-list .nv-idea-pick").count(), 5);
   await suggest.click();
   await newsletter.click();
   await page.getByRole("alert").waitFor();
-  assert.equal(sets.length, 3);
+  await inline.getByText("Donut idea 1-0").waitFor();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await inline.getByText("Donut idea 3-0").waitFor();
   assert.equal(await prompt.inputValue(), "Keep my own copy");
+  assert.equal(await page.locator(".nv-starters button").count(), 3);
+  await page.setViewportSize({ width: 375, height: 740 });
+  await suggest.click();
+  await page.getByRole("menuitem", { name: "Promotion" }).click();
+  await inline.getByText("Donut idea 4-0").waitFor();
+  assert.equal(await inline.locator(".nv-idea-list .nv-idea-pick").count(), 5);
+  assert.ok(await page.locator(".nv-ideas").evaluate(el => el.scrollWidth <= el.clientWidth));
+  await inline.getByRole("button", { name: "Previous ideas" }).click();
+  await inline.getByText("Newsletter ideas").waitFor();
+  await inline.getByRole("button", { name: "Next ideas" }).click();
+  await inline.getByText("Promotion ideas").waitFor();
+  await page.route("**/editor-v3/ideas?kind=promotion", route => route.fulfill({ json: { batches: [], hasMore: false } }));
+  await inline.getByRole("button", { name: "View past suggestions" }).click();
+  assert.equal(await dialog.getByRole("button", { name: "Promotions" }).getAttribute("aria-pressed"), "true");
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  await inline.getByText("Donut idea 4-4").click();
+  assert.equal(await prompt.inputValue(), savedIdeas(4, "promotion").ideas[4].prompt);
+  assert.ok(await prompt.evaluate(el => el === document.activeElement));
+  assert.deepEqual(generations, ["newsletter", "newsletter", "newsletter", "promotion"]);
+  assert.deepEqual(requests, []);
+});
+
+test("V3 tailors suggestions to separate newsletter and promotion details and retries the submitted brief", async t => {
+  const { page, requests } = await openStudio(t);
+  const calls: { kind: string; brief?: string }[] = [];
+  await page.route("**/editor-v3/ideas", route => {
+    const { kind, brief } = route.request().postDataJSON();
+    calls.push({ kind, brief });
+    return route.fulfill({ json: calls.length === 1 ? {} : savedIdeas(calls.length, kind) });
+  });
+  const prompt = page.getByLabel("Newsletter idea");
+  const dialog = page.getByRole("dialog", { name: "What do you have in mind?" });
+  const field = dialog.getByRole("textbox");
+  const submit = dialog.getByRole("button", { name: "Suggest 5 ideas" });
+  const suggest = page.getByRole("button", { name: "Suggest more" });
+  async function openDetails() {
+    await suggest.click();
+    await page.getByRole("menuitem", { name: "Add details" }).click();
+    await dialog.waitFor();
+  }
+  const newsletter = "Show how we make our glaze and ask for flavor suggestions.";
+  const promotion = "Free coffee with a dozen donuts on Friday, in store only.";
+  await prompt.fill("Keep my draft");
+  await openDetails();
+  await field.fill("  ");
+  assert.ok(await submit.isDisabled());
+  await field.fill(newsletter);
+  await dialog.getByRole("button", { name: "Promotion" }).click();
+  assert.equal(await field.inputValue(), "");
+  await field.fill("  " + promotion + "  ");
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(calls.length, 0);
+  await page.setViewportSize({ width: 375, height: 740 });
+  await openDetails();
+  await dialog.getByRole("button", { name: "Promotion" }).click();
+  assert.equal((await field.inputValue()).trim(), promotion);
+  assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
+  await submit.click();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await page.getByText("Donut idea 2-0").waitFor();
+  await openDetails();
+  await dialog.getByRole("button", { name: "Newsletter" }).click();
+  assert.equal(await field.inputValue(), newsletter);
+  await submit.click();
+  await page.getByText("Donut idea 3-0").waitFor();
+  assert.equal(await prompt.inputValue(), "Keep my draft");
+  await suggest.click();
+  await page.getByRole("menuitem", { name: "Promotion" }).click();
+  await page.getByText("Donut idea 4-0").waitFor();
+  assert.deepEqual(calls, [
+    { kind: "promotion", brief: promotion }, { kind: "promotion", brief: promotion },
+    { kind: "newsletter", brief: newsletter }, { kind: "promotion", brief: undefined },
+  ]);
   await page.getByRole("button", { name: "Previous ideas" }).click();
-  await page.getByText("Donut idea 1-3").click();
-  assert.equal(await prompt.inputValue(), ideas(1)[3].prompt);
-  await page.getByRole("button", { name: "Next ideas" }).click();
-  await page.getByText("Donut idea 2-0").click();
-  assert.equal(await prompt.inputValue(), ideas(2)[0].prompt);
+  await page.getByText("Donut idea 3-1").click();
+  assert.equal(await prompt.inputValue(), savedIdeas(3, "newsletter").ideas[1].prompt);
+  assert.deepEqual(requests, []);
+});
+
+test("V3 browses local days and older sets during generation and reopens history without generating", async t => {
+  const { page, requests } = await openStudio(t);
+  const calls: string[] = [];
+  let finish!: () => void;
+  const pending = new Promise<void>(resolve => { finish = resolve; });
+  const recent = savedIdeas(3, "newsletter");
+  const older = savedIdeas(1, "newsletter", "2026-12-16T12:00:00.000Z");
+  await page.route("**/editor-v3/ideas*", async route => {
+    const request = route.request();
+    const query = new URL(request.url()).searchParams;
+    if (request.method() === "POST") {
+      calls.push(request.postDataJSON().kind);
+      await pending;
+      return route.fulfill({ json: savedIdeas(4, "newsletter") });
+    }
+    if (query.get("kind") === "promotion") {
+      return route.fulfill({ json: { batches: [savedIdeas(8, "promotion")], hasMore: false } });
+    }
+    assert.equal(query.get("kind"), "newsletter");
+    if (query.has("before")) {
+      assert.equal(query.get("before"), "2");
+      return route.fulfill({ json: { batches: [older], hasMore: false } });
+    }
+    return route.fulfill({ json: { batches: [recent, savedIdeas(2, "newsletter", "2026-12-21T11:55:00.000Z")], hasMore: true } });
+  });
+  const suggest = page.getByRole("button", { name: "Suggest more" });
+  const dialog = page.getByRole("dialog");
+  await suggest.click();
+  await page.getByRole("menuitem", { name: "Newsletter" }).click();
+  await page.getByRole("button", { name: "Finding ideas…" }).waitFor();
+  await page.getByRole("button", { name: "Past suggestions", exact: true }).click();
+  await dialog.getByRole("button", { name: "Load older ideas" }).click();
+  await dialog.getByText("Donut idea 1-0").first().waitFor();
+  assert.equal(await dialog.locator("h3").count(), 2);
+  assert.equal(await dialog.locator("time").count(), 3);
+  await dialog.locator("summary").last().click();
+  finish();
+  await dialog.locator("summary").filter({ hasText: "Donut idea 4-0" }).waitFor();
+  await dialog.getByText("Donut idea 1-3").click();
+  assert.equal(await page.getByLabel("Newsletter idea").inputValue(), older.ideas[3].prompt);
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.getByRole("button", { name: "View past suggestions" }).click();
+  await dialog.locator("summary").filter({ hasText: "Donut idea 3-0" }).waitFor();
+  await dialog.getByRole("button", { name: "Promotions" }).click();
+  await dialog.locator("summary").filter({ hasText: "Donut idea 8-0" }).click();
+  assert.equal(await dialog.locator("summary").count(), 1);
+  assert.equal(await dialog.locator("details[open] .nv-idea-pick").count(), 5);
+  await dialog.getByText("Donut idea 8-2").click();
+  assert.equal(await page.getByLabel("Newsletter idea").inputValue(), savedIdeas(8, "promotion").ideas[2].prompt);
+  assert.deepEqual(calls, ["newsletter"]);
+  assert.deepEqual(requests, []);
+});
+
+test("V3 stars single ideas inline and in history, then reuses or removes them in Favorites", async t => {
+  const { page, requests } = await openStudio(t);
+  const newsletter = savedIdeas(12, "newsletter");
+  const promotion = savedIdeas(7, "promotion");
+  const updates: unknown[] = [];
+  let failed = false;
+  await page.route("**/editor-v3/ideas**", route => {
+    const request = route.request();
+    if (request.method() === "POST") return route.fulfill({ json: newsletter });
+    if (request.method() === "PATCH") {
+      assert.ok(request.url().endsWith("/ideas/favorite"));
+      const change = request.postDataJSON();
+      if (!failed) {
+        failed = true;
+        return route.fulfill({ status: 500, json: { message: "Failed" } });
+      }
+      updates.push(change);
+      const batch = change.batchId === newsletter.id ? newsletter : promotion;
+      Object.assign(batch.ideas[change.index], { favorite: change.favorite });
+      return route.fulfill({ json: { favorite: change.favorite } });
+    }
+    const kind = new URL(request.url()).searchParams.get("kind");
+    const batches = kind === "favorites" ? [newsletter, promotion] : [kind === "promotion" ? promotion : newsletter];
+    return route.fulfill({ json: { batches, hasMore: false } });
+  });
+  const prompt = page.getByLabel("Newsletter idea");
+  await prompt.fill("Keep this text");
+  await page.getByRole("button", { name: "Suggest more" }).click();
+  await page.getByRole("menuitem", { name: "Newsletter" }).click();
+  const inline = page.locator(".nv-idea-results");
+  const star = inline.getByRole("button", { name: "Favorite Donut idea 12-2" });
+  await star.click();
+  await inline.getByRole("alert").waitFor();
+  assert.equal(await star.getAttribute("aria-pressed"), "false");
+  await star.click();
+  await inline.locator('.nv-idea-star[aria-pressed=true]').waitFor();
+  assert.equal(await prompt.inputValue(), "Keep this text");
+  await page.getByRole("button", { name: "View past suggestions" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Promotions" }).click();
+  await dialog.locator("summary").click();
+  await dialog.getByRole("button", { name: "Favorite Donut idea 7-4" }).click();
+  await dialog.getByRole("button", { name: "Favorites", exact: true }).click();
+  await dialog.getByText("Donut idea 7-4").waitFor();
+  assert.deepEqual(await dialog.locator(".nv-idea-pick strong").allTextContents(), ["Donut idea 12-2", "Donut idea 7-4"]);
+  await page.setViewportSize({ width: 375, height: 740 });
+  assert.ok(await dialog.locator(".nv-idea-switch").evaluate(el => el.scrollWidth <= el.clientWidth));
+  await dialog.getByRole("button", { name: "Favorite Donut idea 12-2" }).click();
+  await dialog.getByText("Donut idea 12-2").waitFor({ state: "detached" });
+  assert.equal(await star.getAttribute("aria-pressed"), "false");
+  assert.equal(await prompt.inputValue(), "Keep this text");
+  await dialog.getByText("Donut idea 7-4").click();
+  assert.equal(await prompt.inputValue(), promotion.ideas[4].prompt);
+  assert.deepEqual(updates, [
+    { batchId: 12, index: 2, favorite: true },
+    { batchId: 7, index: 4, favorite: true },
+    { batchId: 12, index: 2, favorite: false },
+  ]);
   assert.deepEqual(requests, []);
 });
 

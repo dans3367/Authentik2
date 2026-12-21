@@ -1,3 +1,5 @@
+import type { ContentLanguage } from "@shared/contentLanguages";
+import { editorLanguageInstruction } from "./editorLanguage";
 import { zodSchema } from "ai";
 import { z } from "zod";
 import {
@@ -125,11 +127,12 @@ function suppliedPrice(copy: string, price: string) {
   return false;
 }
 
-export async function generateNewsletter(input: z.infer<typeof generationSchema>, model: string, apiKey: string) {
+export async function generateNewsletter(input: z.infer<typeof generationSchema> & { language?: ContentLanguage }, model: string, apiKey: string) {
   const theme = input.current?.letter.theme ?? input.theme;
   const priorDesign = input.current?.letter.design;
   const colors = newsletterColors(theme ?? "basic", priorDesign);
-  const system = `Write in the user's language. Return only a JSON object.
+  const system = `${editorLanguageInstruction(input.language)}
+Return only a JSON object.
 For an existing draft, if the author only asks for a change of layout, formatting or colors, return ONLY
 {"designOnly":true,"designChanges":{...}} with the requested fields. For example, "remove the numbered list"
 means {"designOnly":true,"designChanges":{"layout":"paragraphs"}}.
@@ -180,7 +183,7 @@ If only the subject changes, keep the entire letter identical.`;
   // Keep unfilled slots in the plan across copy edits without saving them in the email.
   if (current && input.pendingPhotos) current.letter.photos = input.pendingPhotos;
   const links = newsletterLinks(input.prompt);
-  const result = await requestNewsletterJson(system, {
+  const result = await requestNewsletterJson(current ? "Editor v2 revision" : "Editor v2 draft", system, {
     prompt: input.prompt, webLinks: links.webLinks, current, currentDesign: priorDesign,
   }, model, apiKey);
   const styleEdit = designOnlySchema.safeParse(result);
