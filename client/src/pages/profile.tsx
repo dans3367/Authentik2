@@ -1,3 +1,4 @@
+import { includedShops } from "@shared/planFeatures";
 import { SubscriptionRenewal } from "@/components/SubscriptionRenewal";
 import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
@@ -239,7 +240,7 @@ const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, i
                   <div className="mt-4 pt-4 border-t text-xs text-muted-foreground">
                     <div className="space-y-1">
                       {plan.maxUsers && <div>{t('profile.subscription.maxUsers', { count: plan.maxUsers })}</div>}
-                      {plan.maxShops && <div>{t('profile.subscription.maxShops', { count: plan.maxShops })}</div>}
+                      {plan.maxShops !== null && <div>{t('profile.subscription.maxShops', { count: includedShops(plan.maxShops) ?? 1 })}</div>}
                       {plan.maxProjects && <div>{t('profile.subscription.maxProjects', { count: plan.maxProjects })}</div>}
                       {plan.storageLimit && <div>{t('profile.subscription.storageLimit', { size: plan.storageLimit })}</div>}
                       <div className="capitalize">{t('profile.subscription.supportLevel', { level: plan.supportLevel })}</div>

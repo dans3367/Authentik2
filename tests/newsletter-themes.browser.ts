@@ -65,7 +65,7 @@ async function openStudio(t: TestContext, version: "v1" | "v3" = "v3") {
   return { page, requests };
 }
 
-test("browse and preview all 15 themes, then generate from the selected design", async t => {
+test("browse and preview every theme, then generate from the selected design", async t => {
   const { page, requests } = await openStudio(t);
   const button = (name: RegExp) => page.getByRole("button", { name });
   const prompt = page.getByLabel("Newsletter idea");
@@ -78,15 +78,28 @@ test("browse and preview all 15 themes, then generate from the selected design",
   await prompt.fill("Announce our new menu");
   await button(/^Theme Basic/).click();
   const cards = page.locator(".nt-card");
-  assert.equal(await cards.count(), 15);
+  assert.equal(await cards.count(), newsletterThemes.length);
+  for (const category of ["Editorial", "Business", "Retail", "Food & drink", "Wellness", "Travel & events", "Community"]) {
+    await page.locator(".nt-categories button").filter({ hasText: category }).click();
+    assert.equal(await cards.count(), 12, category);
+  }
+  await button(/All themes/).click();
   await page.waitForFunction(() => Array.from(document.images).every(img => img.naturalWidth > 0));
   const search = page.getByRole("searchbox");
+  for (const [term, name] of [["tutorial", "guide"], ["cycling", "cadence"], ["balloon tours", "aloft"], ["library", "shelf"]] as const) {
+    await search.fill(term);
+    await button(new RegExp("^Preview " + name + "$", "i")).click();
+    await page.locator(".nt-sheet").getByText(themeSamples[name].headline, { exact: true }).waitFor();
+    await page.keyboard.press("Escape");
+  }
   await search.fill("bakery");
   await search.press("Enter");
   assert.equal(requests.length, 0);
-  assert.equal(await cards.count(), 1);
+  assert.equal(await cards.count(), 2);
   await button(/Preview Roast/).click();
   await page.getByText("Meet the house blend", { exact: true }).last().waitFor();
+  await button(/Next theme/).click();
+  await button(/Use Crumb/).waitFor();
   await page.keyboard.press("Escape");
   await search.fill("no matches anywhere");
   await button(/Show all themes/).click();
@@ -95,7 +108,7 @@ test("browse and preview all 15 themes, then generate from the selected design",
   assert.equal(await prompt.getAttribute("placeholder"), placeholder);
   await button(/^Theme Pulse/).click();
   await button(/Food & drink/).click();
-  assert.equal(await cards.count(), 2);
+  assert.equal(await cards.count(), 12);
   await button(/Choose Supper/).click();
   await button(/^Theme Supper/).waitFor();
   assert.deepEqual(await examples.allTextContents(), initial);
@@ -103,16 +116,16 @@ test("browse and preview all 15 themes, then generate from the selected design",
   await page.setViewportSize({ width: 375, height: 770 });
   await button(/^Theme Supper/).click();
   await page.getByLabel("Category", { exact: true }).selectOption("Business");
-  await button(/Preview Habitat/).click();
+  await button(/Preview Blueprint/).click();
   await page.keyboard.press("ArrowRight");
-  await button(/Use Orbit/).click();
+  await button(/Use Counsel/).click();
   assert.deepEqual(await examples.allTextContents(), initial);
   assert.equal(await prompt.getAttribute("placeholder"), placeholder);
   await button(/Pick the next filling/).click();
   const idea = await prompt.inputValue();
   assert.match(idea, /filled donut/);
   assert.match(idea, /raspberry jam/);
-  await button(/^Theme Orbit/).click();
+  await button(/^Theme Counsel/).click();
   await button(/Preview Basic/).click();
   for (const name of newsletterThemes) {
     await button(new RegExp("Use " + name, "i")).waitFor();
@@ -122,11 +135,11 @@ test("browse and preview all 15 themes, then generate from the selected design",
     await button(/Next theme/).click();
   }
   await button(/Back to themes/).click();
-  await page.getByLabel("Category", { exact: true }).selectOption("Food & drink");
-  await button(/Preview Supper/).click();
-  await button(/Use Supper/).click();
+  await page.getByLabel("Category", { exact: true }).selectOption("Retail");
+  await button(/Preview HiFi/).click();
+  await button(/Use HiFi/).click();
   await Promise.all([page.waitForResponse("**/ai/editor-v3"), button(/Create newsletter/).click()]);
-  assert.deepEqual(requests, [{ theme: "supper", prompt: idea }]);
+  assert.deepEqual(requests, [{ theme: "hifi", prompt: idea }]);
 });
 
 function savedIdeas(id: number, kind: string, date = "2026-12-21T12:00:00.000Z") {
@@ -374,7 +387,7 @@ test("V1 applies each theme as an editable, undoable design and sends only fresh
   const gallery = async () => {
     await button("Templates").click();
     await page.locator(".ev-covers img").evaluateAll(images => Promise.all(images.map(img => (img as HTMLImageElement).decode())));
-    await button(/Browse 15 themes/).click();
+    await button(`Browse ${newsletterThemes.length} themes`).click();
   };
   const prompt = page.getByLabel("Ask AI");
   const initial = await saved();
@@ -402,12 +415,13 @@ test("V1 applies each theme as an editable, undoable design and sends only fresh
   assert.equal(await prompt.inputValue(), "Write about the summer menu");
   await button("Redo").click();
   await gallery();
-  await page.locator('.nt-select[aria-pressed="true"][aria-label^="Choose Encore"]').waitFor();
+  const last = newsletterThemes.at(-1)!;
+  await page.getByRole("button", { name: new RegExp("^Choose " + last + " ·", "i"), pressed: true }).waitFor();
   await page.keyboard.press("Escape");
   await button("Blocks").click();
   await button("Generate").click();
   await frame.getByText("Draft").waitFor();
-  assert.deepEqual(requests, [{ prompt: "Write about the summer menu", theme: "encore" }]);
+  assert.deepEqual(requests, [{ prompt: "Write about the summer menu", theme: last }]);
 
   await page.setViewportSize({ width: 375, height: 770 });
   await button("Show blocks").click();

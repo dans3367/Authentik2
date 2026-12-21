@@ -29,12 +29,13 @@ export function insertPromotion(editor: Editor | null, { html }: AttachedPromoti
 interface Props {
   onSelect: (promotion: AttachedPromotion) => void;
   current?: AttachedPromotion;
+  addLabel?: string;
   onRemove?: () => void;
   disabled?: boolean;
   className?: string;
 }
 
-export function PromotionPicker({ onSelect, current, onRemove, disabled, className }: Props) {
+export function PromotionPicker({ onSelect, current, onRemove, disabled, className, addLabel }: Props) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -72,7 +73,8 @@ export function PromotionPicker({ onSelect, current, onRemove, disabled, classNa
       void refetch();
     },
   });
-  const label = current ? current.title : t("promotionsPage.builder.add");
+  const action = addLabel ?? t("promotionsPage.builder.add");
+  const label = current ? current.title : action;
   return (
     <Dialog
       open={open}
@@ -97,7 +99,7 @@ export function PromotionPicker({ onSelect, current, onRemove, disabled, classNa
       </DialogTrigger>
       <DialogContent className="tasky-dialog">
         <DialogHeader>
-          <DialogTitle>{t("promotionsPage.builder.add")}</DialogTitle>
+          <DialogTitle>{action}</DialogTitle>
           <DialogDescription>
             {t(onRemove ? "promotionsPage.builder.append" : "promotionsPage.builder.insert")}
           </DialogDescription>

@@ -1,3 +1,4 @@
+import { useCampaign } from "@/hooks/useCampaign";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useParams, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -73,7 +74,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import "./detail.css";
 
 export default function NewsletterViewPage() {
-  const { t } = useLanguage();
+  useLanguage();
+  const { t, basePath, itemLabel } = useCampaign();
   const { id } = useParams();
   const [, navigate] = useLocation();
   const { toast } = useToast();
@@ -135,8 +137,8 @@ export default function NewsletterViewPage() {
       queryClient.invalidateQueries({ queryKey: ['/api/newsletters', id] });
       queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
       toast({
-        title: "Newsletter Sent",
-        description: data.message || "Newsletter is now being sent to recipients.",
+        title: `${itemLabel} Sent`,
+        description: data.message || `${itemLabel} is now being sent to recipients.`,
       });
     },
     onError: (error: any) => {
@@ -158,7 +160,7 @@ export default function NewsletterViewPage() {
       queryClient.invalidateQueries({ queryKey: ['/api/newsletters', id] });
       queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
       toast({
-        title: "Newsletter Approved",
+        title: `${itemLabel} Approved`,
         description: data.message || "The newsletter has been approved and is ready to send.",
       });
     },
@@ -184,7 +186,7 @@ export default function NewsletterViewPage() {
       setApprovalCodeError("");
       setApprovalCode("");
       toast({
-        title: "Newsletter Approved & Sending",
+        title: `${itemLabel} Approved & Sending`,
         description: data.sendMessage || "The newsletter has been approved and is now being sent.",
       });
     },
@@ -210,7 +212,7 @@ export default function NewsletterViewPage() {
       setShowRejectDialog(false);
       setRejectNotes("");
       toast({
-        title: "Newsletter Rejected",
+        title: `${itemLabel} Rejected`,
         description: data.message || "The newsletter has been returned to draft with your feedback.",
       });
     },
@@ -234,7 +236,7 @@ export default function NewsletterViewPage() {
       queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
       toast({
         title: "Submitted for Review",
-        description: data.message || "Newsletter has been submitted for reviewer approval.",
+        description: data.message || `${itemLabel} has been submitted for reviewer approval.`,
       });
     },
     onError: (error: any) => {
@@ -257,7 +259,7 @@ export default function NewsletterViewPage() {
       queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
       toast({
         title: "Recalled to Draft",
-        description: data.message || "Newsletter has been recalled from review and returned to draft.",
+        description: data.message || `${itemLabel} has been recalled from review and returned to draft.`,
       });
     },
     onError: (error: any) => {
@@ -599,14 +601,14 @@ export default function NewsletterViewPage() {
               {/* Action buttons */}
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
                 <Button
-                  onClick={() => navigate('/newsletter')}
+                  onClick={() => navigate(basePath)}
                   className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg transition-all duration-300 px-6"
                 >
                   <ArrowLeft className="h-4 w-4 mr-2" strokeWidth={1.5} />
                   {t("newsletter.view.backToNewsletters", "Back to Newsletters")}
                 </Button>
                 <Button
-                  onClick={() => navigate('/newsletters/create')}
+                  onClick={() => navigate(basePath + "/create")}
                   variant="outline"
                   className="w-full sm:w-auto border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800 transition-all duration-300 px-6"
                 >
@@ -661,7 +663,7 @@ export default function NewsletterViewPage() {
       <div className="nd-hero">
         <div className="min-w-0">
           <div className="nd-trail">
-            <button onClick={() => navigate("/newsletter")} data-testid="button-back">
+            <button onClick={() => navigate(basePath)} data-testid="button-back">
               <ArrowLeft size={16}/>{t("newsletter.title")}
             </button>
             <ShopSelector />
@@ -699,7 +701,7 @@ export default function NewsletterViewPage() {
 
             {canCreate && (newsletter.status === 'draft' || newsletter.status === 'ready_to_send') && newsletter.reviewStatus !== 'approved' && (
               <Button
-                onClick={() => navigate(`/newsletter/create/${newsletter.id}`)}
+                onClick={() => navigate(`${basePath}/create/${newsletter.id}`)}
                 variant="outline"
                 size="sm"
                 data-testid="button-edit"

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useTranslation } from "react-i18next";
+import { useCampaign } from "@/hooks/useCampaign";
 import { Link } from "wouter";
 import {
   ArrowDown,
@@ -63,7 +63,7 @@ const sortOptions = (Object.keys(sortLabels) as Column[]).flatMap((column) =>
 );
 
 export function LibrarySortPicker({ sort, onSort }: SortProps) {
-  const { t } = useTranslation();
+  const { t } = useCampaign();
   const Icon = sort.ascending ? ArrowUpNarrowWide : ArrowDownWideNarrow;
   const selected = sortOptions.findIndex(
     (option) => option.column === sort.column && option.ascending === sort.ascending,
@@ -89,7 +89,7 @@ export function LibrarySortPicker({ sort, onSort }: SortProps) {
 }
 
 export function NewsletterList({ sort, onSort, children }: SortProps & { children: ReactNode }) {
-  const { t } = useTranslation();
+  const { t } = useCampaign();
   function heading(column: Column) {
     const active = sort.column === column;
     const Icon = !active ? ArrowUpDown : sort.ascending ? ArrowUp : ArrowDown;
@@ -136,7 +136,7 @@ type RowProps = {
 };
 
 export function NewsletterRow({ item, href, badge, actions, preview }: RowProps) {
-  const { t, i18n } = useTranslation();
+  const { t, i18n } = useCampaign();
   const title = item.title || t("newsletter.ui.untitled");
   const author = [item.user?.firstName, item.user?.lastName].filter(Boolean).join(" ");
   const when = libraryDate(item);

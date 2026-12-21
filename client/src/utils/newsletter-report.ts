@@ -47,29 +47,3 @@ export function deviceFromAgent(agent: unknown) {
   if (/windows|macintosh|linux|cros/i.test(agent)) return "desktop";
   return "unknown";
 }
-
-export function reportCSV(items: LibraryItem[], headers: string[]) {
-  const rows = items.map((n) => {
-    const { recipients, delivered, opens, clicks } = totals([n]);
-    return [
-      n.title,
-      n.subject,
-      n.sentAt ? new Date(n.sentAt).toISOString() : "",
-      recipients,
-      delivered,
-      opens,
-      clicks,
-    ];
-  });
-  return [headers, ...rows]
-    .map((row) =>
-      row
-        .map((value) => {
-          const text = String(value ?? "");
-          const safe = /^\s*[=+@-]|^[\t\r\n]/.test(text) ? "'" + text : text;
-          return '"' + safe.replaceAll('"', '""') + '"';
-        })
-        .join(","),
-    )
-    .join("\r\n");
-}

@@ -222,6 +222,7 @@ export function NewsletterHeader({
 }) {
   const { t } = useTranslation();
   const [detail, params] = useRoute("/newsletters/:id");
+  const [promotion, promotionParams] = useRoute("/promotion-campaigns/:id");
   const { primary, management } = useAppNavigation(onAddContact);
   const navigation = [...primary, management];
   return (
@@ -264,6 +265,7 @@ export function NewsletterHeader({
         </Link>
       </nav>
       <div className="nl-tools">
+        {promotion && <DetailTools id={promotionParams.id} links={navigationLinks(navigation)} />}
         {detail && <DetailTools id={params.id} links={navigationLinks(navigation)} />}
         {themeToggle}
         <AccountMenu />

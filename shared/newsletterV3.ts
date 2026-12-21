@@ -25,6 +25,7 @@ export const v3EventSchema = z.union([
 
 export const v3GenerationSchema = z.object({
   prompt: generationSchema.shape.prompt,
+  promotion: z.boolean().optional(),
   theme: z.enum(newsletterThemes).default("basic"),
   edition: draftSchema.shape.letter.shape.edition,
   current: v3DraftSchema.optional(),

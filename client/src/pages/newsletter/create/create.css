@@ -1,6 +1,9 @@
-/* Newsletter and advertisement editor (/newsletter/create, /advertise/create).
+/* Newsletter and promotion editor (/newsletter/create, /promotion-campaigns/create).
    A full-screen Tasky shell: a top bar with where you are, the actions and close,
    over a soft canvas. The palette comes from main.newsletter-shell in newsletter.css. */
+
+/* The editor scrolls inside itself, so don't reserve space for a page scrollbar. */
+html:has(main.newsletter-shell.nc-editor) { scrollbar-gutter: auto }
 
 main.newsletter-shell.nc-editor {
   height: 100dvh;

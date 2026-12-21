@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
+import { useCampaign } from "@/hooks/useCampaign";
 import { useLocation } from "wouter";
 import {
   ChevronLeft,
@@ -77,7 +77,7 @@ export function NewsletterStatistics({
   progress,
   ...activity
 }: StatisticsProps) {
-  const { t, i18n } = useTranslation();
+  const { t, i18n } = useCampaign();
   const number = new Intl.NumberFormat(i18n.language);
   const percent = new Intl.NumberFormat(i18n.language, { style: "percent", maximumFractionDigits: 1 });
   const delivered = delivery.delivered ?? 0;
@@ -214,7 +214,7 @@ function RecipientActivity({
   totalOpens,
   totalClicks,
 }: ActivityProps) {
-  const { t, i18n } = useTranslation();
+  const { t, i18n } = useCampaign();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const query = search.trim().toLowerCase();
@@ -363,7 +363,7 @@ function RecipientActivity({
 }
 
 function RecipientActions({ row }: { row: RecipientStats }) {
-  const { t } = useTranslation();
+  const { t } = useCampaign();
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const viewContact = async () => {

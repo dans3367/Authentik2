@@ -41,7 +41,8 @@ test("each kind uses the campaign brief as data and allows five angles on one oc
       kind, title: "Bread " + i, hook: "For local readers", prompt: brief,
     }));
     const fetch = t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
-      const { messages } = JSON.parse(String(init.body));
+      const { messages, max_tokens } = JSON.parse(String(init.body));
+      assert.equal(max_tokens, 6000);
       assert.deepEqual(JSON.parse(messages[1].content), { ...context, brief, today: "2026-12-21", exclude: [] });
       const system = messages[0].content;
       assert.ok(!system.includes(brief));
@@ -149,6 +150,6 @@ test("suggestions ask for low reasoning and log usage without content, even when
   assert.deepEqual(details, {
     gateway: "OpenRouter", status: "ok", model: "test-model", provider: "Example",
     inputTokens: 700, outputTokens: 3000, reasoningTokens: 2500, costUsd: 0.001, finishReason: "length",
-    maxTokens: 3000, timeoutMs: 45000, reasoningEffort: "low",
+    maxTokens: 6000, timeoutMs: 45000, reasoningEffort: "low",
   });
 });

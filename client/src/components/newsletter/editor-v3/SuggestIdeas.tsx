@@ -8,9 +8,11 @@ import { apiRequest } from "@/lib/queryClient";
 import "./suggestIdeas.css";
 
 interface Props {
-  businessType?: string | null;
+  initialKind?: IdeaKind;
   starterTitles: string[];
   disabled: boolean;
+  /** The composer's current text, used to mark the idea it came from. */
+  picked?: string;
   onPick: (prompt: string) => void;
 }
 
@@ -44,7 +46,7 @@ function useIdeaFavorites() {
   return { state, toggle, saving: Object.values(changes).some(change => change.pending) };
 }
 
-function IdeaList({ batch, disabled, onPick, favorites, favoritesOnly }: Picker & { batch: SavedIdeaBatch; favoritesOnly?: boolean }) {
+function IdeaList({ batch, disabled, picked, onPick, favorites, favoritesOnly }: Picker & Pick<Props, "picked"> & { batch: SavedIdeaBatch; favoritesOnly?: boolean }) {
   return <div className="nv-idea-list">
     {batch.ideas.map((idea, index) => {
       const { value, pending, failed } = favorites.state(batch, index);
@@ -52,7 +54,7 @@ function IdeaList({ batch, disabled, onPick, favorites, favoritesOnly }: Picker 
       const promotion = idea.kind === "promotion";
       const Icon = promotion ? Tag : Newspaper;
       return <div key={index} className="nv-idea-card" data-kind={idea.kind}>
-        <button className="nv-idea-pick" type="button" disabled={disabled} onClick={() => onPick(idea.prompt)}>
+        <button className="nv-idea-pick" type="button" disabled={disabled} aria-pressed={picked === undefined ? undefined : picked === idea.prompt} onClick={() => onPick(idea.prompt)}>
           <span aria-hidden={favoritesOnly ? undefined : true}>{favoritesOnly ? <Icon size={16} aria-label={promotion ? "Promotion" : "Newsletter"}/> : index + 1}</span>
           <strong>{idea.title}</strong>
           <small>{idea.hook}</small>
@@ -218,13 +220,13 @@ function HistoryDialog({ initialKind, latest, disabled, onPick, onClose, favorit
   </dialog>;
 }
 
-export function SuggestIdeas({ businessType, starterTitles, disabled, onPick }: Props) {
+export function SuggestIdeas({ initialKind = "newsletter", starterTitles, disabled, picked, onPick }: Props) {
   const favorites = useIdeaFavorites();
   const panel = useRef<HTMLElement>(null);
   const request = useRef<AbortController | null>(null);
   const [batches, setBatches] = useState<SavedIdeaBatch[]>([]);
   const [page, setPage] = useState(0);
-  const [requested, setRequested] = useState<Suggestion>({ kind: "newsletter" });
+  const [requested, setRequested] = useState<Suggestion>({ kind: initialKind });
   const [briefKind, setBriefKind] = useState<IdeaKind>();
   const [briefs, setBriefs] = useState({ newsletter: "", promotion: "" });
   const [loading, setLoading] = useState(false);
@@ -271,9 +273,9 @@ export function SuggestIdeas({ businessType, starterTitles, disabled, onPick }: 
     }
   }
 
-  return <section ref={panel} className="nv-ideas" aria-label="Newsletter and promotion ideas">
+  return <section ref={panel} className="nv-ideas" aria-label={initialKind === "promotion" ? "Offer suggestions" : "Newsletter and promotion ideas"}>
     <div className="nv-ideas-heading">
-      <h2>Try an example{businessType && <span> · {businessType}</span>}</h2>
+      <h2>{initialKind === "promotion" ? "Promotion ideas for your business" : "Ideas for your business"}</h2>
       <div className="nv-idea-actions">
         <button type="button" className="nv-suggest nv-past" disabled={disabled} aria-haspopup="dialog"
           onClick={() => setHistory(loading ? requested.kind : kind)}>
@@ -319,7 +321,7 @@ export function SuggestIdeas({ businessType, starterTitles, disabled, onPick }: 
           <button type="button" aria-label="Next ideas" disabled={page === 0} onClick={() => setPage(page - 1)}><ChevronRight size={16}/></button>
         </div>}
       </div>
-      <IdeaList batch={batch} favorites={favorites} disabled={disabled} onPick={onPick}/>
+      <IdeaList batch={batch} favorites={favorites} disabled={disabled} picked={picked} onPick={onPick}/>
       <button type="button" className="nv-history-link" aria-haspopup="dialog" disabled={disabled} onClick={() => setHistory(kind)}>
         <History size={15}/>View past suggestions
       </button>

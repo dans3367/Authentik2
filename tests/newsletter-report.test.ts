@@ -3,7 +3,6 @@ import test from "node:test";
 import {
   deviceFromAgent,
   report,
-  reportCSV,
   totals,
   type LibraryItem,
 } from "../client/src/utils/newsletter-report";
@@ -72,13 +71,4 @@ test("keeps unknown and proxied devices separate", () => {
   assert.equal(deviceFromAgent("Windows NT 10"), "desktop");
   assert.equal(deviceFromAgent("Linux GoogleImageProxy"), "unknown");
   assert.equal(deviceFromAgent(null), "unknown");
-});
-
-test("quotes CSV cells, neutralizes formulas and preserves missing delivery data", () => {
-  const csv = reportCSV(
-    [sent(3, { title: " =cmd", subject: 'New, "today"', delivered: undefined })],
-    ["Title", "Subject"],
-  );
-  assert.ok(csv.includes(`"' =cmd","New, ""today"""`));
-  assert.ok(csv.endsWith('"100","","45","9"'));
 });

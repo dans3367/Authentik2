@@ -54,7 +54,7 @@ const defaultPlans = [
       '1 user (Owner only)',
       '100 emails/month',
       'Newsletters & AI tools',
-      'No shops',
+      '1 shop',
       'Basic email support',
     ],
     maxUsers: 1,
@@ -82,7 +82,7 @@ const defaultPlans = [
     features: [
       '1 user (Owner only)',
       '100 emails/month',
-      'No shops',
+      '1 shop',
       'Basic email support',
     ],
     maxUsers: 1,

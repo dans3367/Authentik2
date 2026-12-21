@@ -1,3 +1,4 @@
+import { includedShops } from "@shared/planFeatures";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { SubscriptionPlan } from "@shared/schema";
@@ -105,9 +106,10 @@ function UsageMetric({
 }) {
   const { t, i18n } = useTranslation();
   const { key, label, icon: Icon, color } = metric;
-  const { current, limit } = item;
+  const { current } = item;
+  const limit = key === "shops" ? includedShops(item.limit) : item.limit;
   const upgrade =
-    canManagePlan && ((key === "shops" && limit === 0) || (key === "users" && limit !== null && limit <= 1));
+    canManagePlan && (key === "shops" || key === "users") && limit !== null && limit <= 1;
   const remaining = limit === null ? null : Math.max(0, limit - current);
   const level =
     limit === null ? undefined : current >= limit ? "full" : current >= limit * 0.8 ? "near" : undefined;
@@ -236,7 +238,7 @@ function AccountPlans({ data, canManagePlan }: { data: AccountUsageData; canMana
               <dl>
                 {[
                   { label: "management.plans.emails", value: plan.monthlyEmailLimit },
-                  { label: "management.accountUsage.shops", value: plan.maxShops },
+                  { label: "management.accountUsage.shops", value: includedShops(plan.maxShops) },
                   { label: "management.accountUsage.teamMembers", value: plan.maxUsers },
                 ].map(({ label, value }) => (
                   <div key={label}>

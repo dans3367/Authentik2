@@ -2,6 +2,7 @@ import { createHash } from "crypto";
 import { db } from "../db";
 import { newsletterTranslations } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
+import { AI_GATEWAY_KEY_VARIABLE, aiGatewayApiKey } from "./aiGateway";
 import { generateNewsletterText } from "./newsletterGateway";
 
 // AI model for translation — same gateway as aiRoutes.ts
@@ -39,8 +40,8 @@ async function translateHtml(html: string, targetLanguage: string, sourceLanguag
   const targetName = LANGUAGE_NAMES[targetLanguage] || targetLanguage;
   const sourceName = LANGUAGE_NAMES[sourceLanguage] || sourceLanguage;
 
-  if (!process.env.AI_GATEWAY_API_KEY) {
-    throw new Error("AI_GATEWAY_API_KEY is not configured — cannot translate newsletter content");
+  if (!aiGatewayApiKey()) {
+    throw new Error(`${AI_GATEWAY_KEY_VARIABLE} is not configured — cannot translate newsletter content`);
   }
 
   const prompt = `You are a professional translator specializing in email marketing content. Translate the following HTML email newsletter from ${sourceName} to ${targetName}.
@@ -71,8 +72,8 @@ async function translateSubject(subject: string, targetLanguage: string, sourceL
   const targetName = LANGUAGE_NAMES[targetLanguage] || targetLanguage;
   const sourceName = LANGUAGE_NAMES[sourceLanguage] || sourceLanguage;
 
-  if (!process.env.AI_GATEWAY_API_KEY) {
-    throw new Error("AI_GATEWAY_API_KEY is not configured — cannot translate newsletter subject");
+  if (!aiGatewayApiKey()) {
+    throw new Error(`${AI_GATEWAY_KEY_VARIABLE} is not configured — cannot translate newsletter subject`);
   }
 
   const prompt = `Translate the following email subject line from ${sourceName} to ${targetName}. Keep the same tone and impact. Return ONLY the translated subject line — no explanations, no quotes, no markdown.

@@ -29,13 +29,14 @@ function ZippyArtist() {
 }
 
 interface Props {
+  promotion?: boolean;
   revising: boolean;
   leaving: boolean;
   stage?: V3Stage;
   onCancel: () => void;
 }
 
-export function BuildingNewsletter({ revising, leaving, stage, onCancel }: Props) {
+export function BuildingNewsletter({ promotion, revising, leaving, stage, onCancel }: Props) {
   const status = {
     writing: revising ? "Applying your changes" : "Writing the copy and designing the layout",
     checking: "Checking links and formatting",
@@ -46,7 +47,7 @@ export function BuildingNewsletter({ revising, leaving, stage, onCancel }: Props
   }}>
     <div className="nv-welcome">
       <ZippyArtist/>
-      <h1>{revising ? "Revising" : "Building"} your <em>newsletter</em></h1>
+      <h1>{revising ? "Revising" : "Building"} your <em>{promotion ? "promotion" : "newsletter"}</em></h1>
       <p role="status" id="nv-progress">{stage ? status[stage] : "Preparing your draft"}…</p>
       <button type="button" className="nc-btn" autoFocus aria-describedby="nv-progress" onClick={onCancel}>
         <X size={16} aria-hidden="true"/>Cancel

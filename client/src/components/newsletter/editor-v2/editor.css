@@ -1,15 +1,19 @@
 .nv-studio {
   --nv-accent: #6542bf;
+  --nv-glow: #ac8cff1f;
+  --nv-glow-end: #fdb98d21;
   --nv-border: color-mix(in srgb, var(--nl-line) 80%, #ab97da);
   height: 100%;
   display: flex;
   flex-direction: column;
   background:
-    radial-gradient(ellipse at 18% 30%, #ac8cff1f, transparent 53%),
-    radial-gradient(ellipse at 90% 85%, #fdb98d21, transparent 51%),
+    radial-gradient(ellipse at 18% 30%, var(--nv-glow), transparent 53%),
+    radial-gradient(ellipse at 90% 85%, var(--nv-glow-end), transparent 51%),
     color-mix(in srgb, var(--nl-surface) 65%, var(--nl-panel));
 }
 .dark .nv-studio { --nv-accent: #c6a9ff }
+.nc-editor[data-promotion] .nv-studio { --nv-glow: #4fce7a38; --nv-glow-end: #b5dc5a33 }
+.dark .nc-editor[data-promotion] .nv-studio { --nv-glow: #4fce7a24; --nv-glow-end: #b5dc5a1c }
 .nv-studio button { cursor: pointer; transition: background .18s, border-color .18s, box-shadow .18s }
 .nv-studio button:disabled { cursor: default }
 .nv-start, .nv-reader { flex: 1; overflow: auto; padding: 32px 22px }

@@ -1,0 +1,69 @@
+/* V3 refinements over the studio styles it shares with V2 (editor-v2/editor.css). */
+
+/* ── Composer ──────────────────────────────────────────── */
+.nc-editor[data-editor="v3"] .nv-composer { scroll-margin: 16px }
+/* Neutral until there is something to submit, so it doesn't read as a live action. */
+.nc-editor[data-editor="v3"] .nv-submit:disabled {
+  background: color-mix(in srgb, var(--nl-ink) 9%, var(--nl-panel));
+  color: var(--nl-muted);
+  opacity: 1;
+}
+.nc-editor[data-editor="v3"] .nv-shortcut { margin-left: auto; color: var(--nl-muted); font: 600 12px/1 Jakarta, system-ui, sans-serif }
+.nc-editor[data-editor="v3"] .nv-shortcut + .nv-submit { margin-left: 0 }
+.nc-editor[data-editor="v3"] .nv-dock .nv-composer { align-items: flex-end }
+.nc-editor[data-editor="v3"] .nv-dock .nv-submit { margin-bottom: 5px }
+
+/* Grow with the prompt. Browsers without field-sizing keep the fixed height. */
+@supports (field-sizing: content) {
+  .nc-editor[data-editor="v3"] .nv-composer textarea { field-sizing: content; height: auto }
+  .nc-editor[data-editor="v3"] .nv-welcome textarea { min-height: 110px; max-height: max(110px, min(300px, 36dvh)) }
+  .nc-editor[data-editor="v3"] .nv-dock textarea { min-height: 54px; max-height: min(180px, 28dvh) }
+}
+
+/* ── Example cards ─────────────────────────────────────── */
+.nc-editor[data-editor="v3"] .nv-starters button[aria-pressed="true"] {
+  border-color: var(--nv-accent);
+  background: color-mix(in srgb, var(--nv-accent) 7%, var(--nl-panel));
+}
+.nc-editor[data-editor="v3"] .nv-starters button[aria-pressed="true"] > svg { color: var(--nv-accent) }
+.nc-editor[data-editor="v3"] .nv-idea-card:has(.nv-idea-pick[aria-pressed="true"]) {
+  border-color: var(--idea-color);
+  background: var(--idea-tint);
+}
+.nc-editor[data-editor="v3"] .nv-idea-pick[aria-pressed="true"] span { background: var(--idea-color); color: var(--nl-panel) }
+.dark .nc-editor[data-editor="v3"] .nv-starters span { background: #30264a; color: #c6a9ff }
+.dark .nc-editor[data-editor="v3"] .nv-starters button:nth-child(2) span { background: #473027; color: #ffc08a }
+.dark .nc-editor[data-editor="v3"] .nv-starters button:nth-child(3) span { background: #1c3a33; color: #84e1bd }
+
+/* ── Laptops: keep the examples above the fold ─────────── */
+@media (min-width: 691px) and (max-height: 820px) {
+  .nc-editor[data-editor="v3"] .nv-start { padding-block: 18px }
+  .nc-editor[data-editor="v3"] .nv-start .nv-welcome { padding-bottom: 0 }
+  .nc-editor[data-editor="v3"] .nv-plane { width: 136px }
+  .nc-editor[data-editor="v3"] .nv-start h1 { font-size: 46px; margin: 4px 0 8px }
+  .nc-editor[data-editor="v3"] .nv-welcome .nv-composer { margin-top: 20px }
+  .nc-editor[data-editor="v3"] .nv-ideas { margin: 20px 0 10px }
+  .nc-editor[data-editor="v3"] .nv-starters button {
+    display: flex; flex-direction: column; align-items: flex-start; position: relative; min-height: 64px; padding: 13px 34px 13px 62px;
+  }
+  .nc-editor[data-editor="v3"] .nv-starters span { position: absolute; left: 14px; top: 14px }
+  .nc-editor[data-editor="v3"] .nv-starters button > svg { position: absolute; right: 13px; top: 13px; margin: 0 }
+  .nc-editor[data-editor="v3"] .nv-starters strong { margin: 0 0 2px }
+}
+
+/* ── Phones ────────────────────────────────────────────── */
+@media (max-width: 690px) {
+  .nc-editor[data-editor="v3"] .nv-start { padding-top: 14px }
+  .nc-editor[data-editor="v3"] .nv-plane { width: 112px }
+  .nc-editor[data-editor="v3"] .nv-start h1 { margin: 4px 0 8px }
+  .nc-editor[data-editor="v3"] .nv-welcome .nv-composer { gap: 10px }
+  .nc-editor[data-editor="v3"] .nv-shortcut { display: none }
+}
+/* Theme and submit share a row where both fit; the picture and name identify the theme. */
+@media (min-width: 375px) and (max-width: 690px) {
+  .nc-editor[data-editor="v3"] .nv-welcome .nt-trigger { flex: 1 1 0; width: auto; min-width: 0; gap: 8px; padding-right: 10px; font-size: 0 }
+  .nc-editor[data-editor="v3"] .nv-welcome .nt-trigger > :is(img, svg) { flex: none }
+  .nc-editor[data-editor="v3"] .nv-welcome .nt-trigger > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  .nc-editor[data-editor="v3"] .nv-welcome .nt-trigger strong { margin: 0; font-size: 13px }
+  .nc-editor[data-editor="v3"] .nv-welcome .nv-submit { flex: none; width: auto; margin: 0; padding-inline: 14px }
+}

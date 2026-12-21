@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useTranslation } from "react-i18next";
+import { useCampaign } from "@/hooks/useCampaign";
 import { Link } from "wouter";
 import {
   ArrowUpRight,
@@ -24,7 +24,7 @@ type TileProps = {
 };
 
 export function NewsletterTile({ item, actions, badge, preview }: TileProps) {
-  const { t, i18n } = useTranslation();
+  const { t, i18n, detailPath } = useCampaign();
   const sent = item.status === "sent";
   const when =
     item.scheduledAt && item.status === "scheduled"
@@ -32,7 +32,7 @@ export function NewsletterTile({ item, actions, badge, preview }: TileProps) {
       : item.sentAt || item.updatedAt || item.createdAt;
   const author = [item.user?.firstName, item.user?.lastName].filter(Boolean).join(" ");
   const title = item.title || t("newsletter.ui.untitled");
-  const link = "/newsletters/" + item.id;
+  const link = detailPath + "/" + item.id;
   const data = totals([item]);
   const stats = [
     {

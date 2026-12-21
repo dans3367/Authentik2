@@ -17,7 +17,7 @@ Integrated the Vercel AI SDK with Google's Gemini 2.0 Flash model via AI Gateway
   - Model: `'google:gemini-2.0-flash-exp'`
   - Accepts: `customerName`, `businessName`
   - Returns: Generated birthday message text
-  - Uses `AI_GATEWAY_API_KEY` from environment variables
+  - Uses `VITE_AI_GATEWAY_API_KEY` from environment variables
 
 - **File**: `server/routes.ts` (MODIFIED)
   - Added import for `aiRoutes`
@@ -55,7 +55,7 @@ Integrated the Vercel AI SDK with Google's Gemini 2.0 Flash model via AI Gateway
 
 ### Environment Variable
 ```bash
-AI_GATEWAY_API_KEY=vck_8nU6B66CkiNGrapjX8WraaHoypC0Waht31AseSP7UH9mKPQyor2RQ3wO
+VITE_AI_GATEWAY_API_KEY=your_api_key_here
 ```
 
 ### AI Model Configuration (Using AI Gateway)

@@ -22,6 +22,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAppSelector } from "@/store";
 import { useAuth } from "@/hooks/useAuth";
 import { useDefaultNewsletterTheme } from "@/hooks/useDefaultNewsletterTheme";
+import { useCampaign } from "@/hooks/useCampaign";
 import { useLanguage } from "@/hooks/useLanguage";
 import phoneMockup from "@assets/phone_14.svg";
 import logo from "@assets/logo.png";
@@ -115,8 +116,9 @@ function NewsletterEmailClientPreviewDialog({
     };
   }, [open]);
 
-  const displayTitle = title.trim() || "Newsletter";
-  const displaySubject = subject.trim() || displayTitle || "Newsletter Preview";
+  const { itemLabel } = useCampaign();
+  const displayTitle = title.trim() || itemLabel;
+  const displaySubject = subject.trim() || displayTitle || itemLabel + " Preview";
   const displaySender = senderName.trim() || "Your Business";
 
   return (
@@ -125,7 +127,7 @@ function NewsletterEmailClientPreviewDialog({
         <DialogHeader className="px-4 pt-4 pb-2 sm:px-6 sm:pt-6 flex-shrink-0">
           <DialogTitle className="text-lg sm:text-xl">Email Client Preview</DialogTitle>
           <DialogDescription className="text-sm">
-            This is how your newsletter will appear in an email client.
+            This is how your {itemLabel.toLowerCase()} will appear in an email client.
           </DialogDescription>
         </DialogHeader>
         <div className="flex items-center justify-center gap-1 px-4 sm:px-6 pb-2 flex-shrink-0">
@@ -183,7 +185,7 @@ function NewsletterEmailClientPreviewDialog({
                 <iframe
                   ref={previewIframeRef}
                   srcDoc={previewHtml}
-                  title="Newsletter mobile email preview"
+                  title={itemLabel + " mobile email preview"}
                   className="w-full border-0"
                   style={{
                     minHeight: "600px",
@@ -206,7 +208,7 @@ function NewsletterEmailClientPreviewDialog({
                   <div className="w-2.5 h-2.5 rounded-full bg-green-400" />
                 </div>
                 <div className="flex-1 text-center truncate">
-                  Newsletter - {displayTitle}
+                  {itemLabel} - {displayTitle}
                 </div>
               </div>
               <div className="bg-white px-3 py-2 border-b text-xs text-gray-600 space-y-0.5 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-600">
@@ -217,7 +219,7 @@ function NewsletterEmailClientPreviewDialog({
               <iframe
                 ref={previewIframeRef}
                 srcDoc={previewHtml}
-                title="Newsletter email preview"
+                title={itemLabel + " email preview"}
                 className="w-full border-0"
                 style={{
                   minHeight: "700px",
@@ -239,12 +241,10 @@ export default function NewsletterCreatePage() {
   const editId = params?.id;
   const isEditMode = !!editId;
 
-  // Detect email type from URL path: /advertise/create → 'advertise', else 'newsletter'
-  const emailType = window.location.pathname.startsWith('/advertise') ? 'advertise' : 'newsletter';
-  const basePath = emailType === 'advertise' ? '/advertise' : '/newsletter';
+  const { t, emailType, basePath, detailPath, itemLabel, isPromotion } = useCampaign();
 
   const [attachedPromotion, setAttachedPromotion] = useState<AttachedPromotion>();
-  const [editorDoc, setEditorDoc] = useState<NewsletterV1 | NewsletterV2 | NewsletterV3>(() => template());
+  const [editorDoc, setEditorDoc] = useState<NewsletterV1 | NewsletterV2 | NewsletterV3>(() => template(isPromotion ? "Showcase" : "Letter"));
   const documentRef = useRef(editorDoc);
   const [v1Copy, setV1Copy] = useState<NewsletterV1>();
   const [copying, setCopying] = useState(false);
@@ -286,12 +286,12 @@ export default function NewsletterCreatePage() {
   const [initialSelectedContactIds, setInitialSelectedContactIds] = useState<string[]>([]);
   const [initialSelectedTagIds, setInitialSelectedTagIds] = useState<string[]>([]);
   const [reactionsEnabled, setReactionsEnabled] = useState(true);
-  const [publishToBlog, setPublishToBlog] = useState(true);
+  const [publishToBlog, setPublishToBlog] = useState(!isPromotion);
   const [titleError, _setTitleError] = useState(false);
   const setTitleError = _setTitleError;
   const titleInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
-  const { t } = useLanguage();
+  useLanguage();
   const queryClient = useQueryClient();
 
   // Read ?editor= query param (set by the editor picker modal when creating a new newsletter)
@@ -401,11 +401,11 @@ export default function NewsletterCreatePage() {
         toast({
           title: "Cannot edit",
           description: status === 'pending_review'
-            ? "This newsletter is pending review and cannot be edited. Recall it from review first."
-            : "This newsletter has already been sent and cannot be edited.",
+            ? "This email is pending review and cannot be edited. Recall it from review first."
+            : "This email has already been sent and cannot be edited.",
           variant: "destructive",
         });
-        setLocation(`/newsletters/${existingNewsletter.newsletter.id}`);
+        setLocation(`${detailPath}/${existingNewsletter.newsletter.id}`);
       }
     }
   }, [existingNewsletter]);
@@ -540,7 +540,7 @@ export default function NewsletterCreatePage() {
         ? "Check image and button URLs. Use complete http or https links."
         : status !== "draft" && missingContent(snapshot);
       if (issue) {
-        toast({ title: "Check the newsletter", description: issue, variant: "destructive" });
+        toast({ title: "Check the " + itemLabel.toLowerCase(), description: issue, variant: "destructive" });
         return false;
       }
     }
@@ -801,8 +801,8 @@ export default function NewsletterCreatePage() {
   if (documentError) return (
     <main className="newsletter-shell nc-editor">
       <div className="nc-loading flex-col gap-3" role="alert">
-        This newsletter draft could not be opened safely. Your saved newsletter is unchanged.
-        <button className="nc-btn" onClick={() => setLocation(basePath)}>Back to newsletters</button>
+        This {itemLabel.toLowerCase()} draft could not be opened safely. Your saved {itemLabel.toLowerCase()} is unchanged.
+        <button className="nc-btn" onClick={() => setLocation(basePath)}>{t("newsletter.view.backToNewsletters")}</button>
       </div>
     </main>
   );
@@ -827,7 +827,6 @@ export default function NewsletterCreatePage() {
     _setTitleError(false);
   };
 
-  const isAdvertise = emailType === 'advertise';
   const saveState = isSaving ? "saving" : justSaved ? "saved" : hasUnsavedChanges ? "unsaved" : undefined;
 
   /** The Tasky bar across the top of every editor state: where you are, the actions, and close. */
@@ -835,12 +834,12 @@ export default function NewsletterCreatePage() {
     <header className="nc-top">
       <div className="nc-crumb">
         <span className="nc-mark" aria-hidden style={{ maskImage: `url(${logo})`, WebkitMaskImage: `url(${logo})` }} />
-        <span className="nc-section">{isAdvertise ? t("newsletter.create.advertiseSection", "Advertise") : t("newsletter.create.newsletterSection", "Newsletters")}</span>
+        <span className="nc-section">{t("newsletter.create.newsletterSection", "Newsletters")}</span>
         <span className="nc-sep" aria-hidden>/</span>
         <strong data-testid="text-editor-title" title={title}>
           {title.trim() || (isEditMode
-            ? (isAdvertise ? t("newsletter.create.editAdvertisement", "Edit advertisement") : t("newsletter.create.editNewsletter", "Edit newsletter"))
-            : (isAdvertise ? t("newsletter.create.newAdvertisement", "New advertisement") : t("newsletter.create.newNewsletter", "New newsletter")))}
+            ? t("newsletter.create.editNewsletter", "Edit newsletter")
+            : t("newsletter.create.newNewsletter", "New newsletter"))}
         </strong>
       </div>
       {actions && <div className="nc-actions">{actions}</div>}
@@ -883,13 +882,14 @@ export default function NewsletterCreatePage() {
 
   return (
     <>
-      <main className="newsletter-shell nc-editor" data-editor={editorType}>
+      <main className="newsletter-shell nc-editor" data-editor={editorType} data-promotion={isPromotion || undefined}>
         {topBar(editorReady && (!studio || editorDoc.editor === editorType) ? (
           <>
             <span className="nc-status" role="status" data-state={saveState}>
               {isSaving ? t("newsletter.create.saving", "Saving...") : justSaved ? t("newsletter.create.saved", "Saved") : hasUnsavedChanges ? t("newsletter.create.unsavedChanges", "Unsaved changes") : ""}
             </span>
             <PromotionPicker
+              addLabel={isPromotion ? t("promotionCampaign.addTemplate") : undefined}
               className={attachedPromotion ? "nc-btn nc-green" : "nc-btn"}
               current={attachedPromotion}
               onSelect={changePromotion}
@@ -927,6 +927,7 @@ export default function NewsletterCreatePage() {
               </div>
             ) : studio ? (
               <LazyNewsletterStudio
+                promotion={isPromotion || undefined}
                 shopId={editorShopId}
                 version={editorType}
                 businessType={businessType}
@@ -958,6 +959,7 @@ export default function NewsletterCreatePage() {
               />
             ) : editorType === 'v1' && editorDoc.editor === 'v1' ? (
               <LazyNewsletterV1
+                promotion={isPromotion || undefined}
                 shopId={editorShopId}
                 publisher={publisher}
                 defaultTheme={defaultTheme}
@@ -1002,7 +1004,7 @@ export default function NewsletterCreatePage() {
         open={previewOpen}
         onOpenChange={setPreviewOpen}
         getHtmlContent={getHtmlContent}
-        subject={subject || title || "Newsletter Preview"}
+        subject={subject || title || itemLabel + " Preview"}
         getPuckData={() => JSON.stringify({ ...documentRef.current, attachedPromotion })}
       />
       <SendNewsletterWizardModal
@@ -1010,7 +1012,7 @@ export default function NewsletterCreatePage() {
         onClose={() => setShowSendWizard(false)}
         onSuccess={() => { setHasUnsavedChanges(false); setLocation(basePath); }}
         newsletterId={newsletterId}
-        newsletterTitle={titleRef.current || `Untitled ${emailType === 'advertise' ? 'Advertisement' : 'Newsletter'}`}
+        newsletterTitle={titleRef.current || `Untitled ${itemLabel}`}
         newsletterReviewStatus={existingNewsletter?.newsletter?.reviewStatus}
         shopId={existingNewsletter?.newsletter?.shopId || null}
         onSegmentSelected={handleSegmentSelected}
@@ -1021,7 +1023,7 @@ export default function NewsletterCreatePage() {
         onReactionsEnabledChange={setReactionsEnabled}
         publishToBlog={publishToBlog}
         onPublishToBlogChange={setPublishToBlog}
-        itemLabel={emailType === 'advertise' ? 'Advertisement' : 'Newsletter'}
+        itemLabel={itemLabel}
         returnPath={basePath}
       />
       <AlertDialog open={!!v1Copy} onOpenChange={open => { if (!open && !copying) setV1Copy(undefined); }}>

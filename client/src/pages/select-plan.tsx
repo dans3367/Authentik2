@@ -1,3 +1,4 @@
+import { includedShops } from "@shared/planFeatures";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation, useSearch } from "wouter";
@@ -305,8 +306,8 @@ export default function SelectPlanPage() {
                   {plan.maxUsers !== null && (
                     <LimitBadge icon={<Users className="h-3 w-3" />} label={`${plan.maxUsers} user${plan.maxUsers !== 1 ? 's' : ''}`} />
                   )}
-                  {plan.maxShops !== null && plan.maxShops > 0 && (
-                    <LimitBadge icon={<Store className="h-3 w-3" />} label={`${plan.maxShops} shop${plan.maxShops !== 1 ? 's' : ''}`} />
+                  {plan.maxShops !== null && (
+                    <LimitBadge icon={<Store className="h-3 w-3" />} label={`${includedShops(plan.maxShops)} shop${plan.maxShops > 1 ? 's' : ''}`} />
                   )}
                   {plan.monthlyEmailLimit !== null && (
                     <LimitBadge icon={<Mail className="h-3 w-3" />} label={`${plan.monthlyEmailLimit.toLocaleString()}/mo`} />

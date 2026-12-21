@@ -611,6 +611,34 @@
 .mg-shops .mu-table td {
   overflow-wrap: anywhere;
 }
+/* Under the shop on plans that cover only one. */
+.mg-shops .ms-upgrade {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 22px;
+  border-radius: 22px;
+  color: var(--nl-ink);
+  background: var(--yellow);
+}
+.mg-shops .ms-upgrade .ct-icon {
+  background: var(--soft);
+}
+.mg-shops .ms-upgrade > div {
+  flex: 1 1 240px;
+}
+.mg-shops .ms-upgrade h3 {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.mg-shops .ms-upgrade p {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--nl-ink) 76%, transparent);
+}
 
 /* Shop new, details and edit pages, shown inside the Shops tab. */
 .ms-page h1 {

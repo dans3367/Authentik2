@@ -30,6 +30,16 @@ export type NewsletterPhoto = z.infer<typeof photoSchema>;
 export const newsletterThemes = [
   "basic", "spectrum", "folio", "market", "pulse",
   "supper", "roast", "habitat", "postcard", "still", "muse", "orbit", "gather", "primer", "encore",
+  "shutter", "airwave", "ledger", "workshop", "kiln", "petal", "harvest", "cellar",
+  "tide", "balance", "summit", "vow", "rally", "haven",
+  "slice", "spritz", "sundae", "umami",
+  "crumb", "steep", "masa", "malt",
+  "guide", "gazette", "margin", "atlas", "cinema", "quasar", "archive",
+  "blueprint", "counsel", "compass", "relay", "canopy", "launch", "garage", "station",
+  "aura", "facet", "hifi", "nook", "range", "chapter", "sprout", "tempo",
+  "stride", "nourish", "drift", "pause", "cadence", "smile", "glow", "rhythm",
+  "detour", "lodge", "metro", "aloft", "forum", "marquee", "confetti", "lagoon",
+  "local", "patch", "chorus", "beacon", "circle", "maker", "shelf", "shoreline",
 ] as const;
 export type NewsletterTheme = typeof newsletterThemes[number];
 export const defaultThemeSchema = z.object({ theme: z.enum(newsletterThemes).nullable() });

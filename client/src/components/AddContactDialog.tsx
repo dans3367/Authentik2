@@ -6,6 +6,7 @@ import { z } from "zod";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/useLanguage";
+import { useTenantPlan } from "@/hooks/useTenantPlan";
 import { useAppSelector } from "@/store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -67,9 +68,10 @@ interface EmailList {
 interface AddContactDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onCreated?: (contactId: string) => void;
 }
 
-export function AddContactDialog({ open, onOpenChange }: AddContactDialogProps) {
+export function AddContactDialog({ open, onOpenChange, onCreated }: AddContactDialogProps) {
   const { toast } = useToast();
   const { t } = useLanguage();
   const queryClient = useQueryClient();
@@ -78,6 +80,11 @@ export function AddContactDialog({ open, onOpenChange }: AddContactDialogProps) 
   const [selectedLists, setSelectedLists] = useState<string[]>([]);
   const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({});
 
+  // The shops API answers 403 on plans without shops, so skip it and hide the field.
+  // maxShops is null while the plan is loading and on plans with unlimited shops.
+  const { maxShops } = useTenantPlan();
+  const planHasShops = maxShops !== 0;
+
   const {
     data: shopsData,
     isPending: shopsLoading,
@@ -85,18 +92,18 @@ export function AddContactDialog({ open, onOpenChange }: AddContactDialogProps) 
     refetch: retryShops,
   } = useQuery({
     queryKey: ["/api/shops", { limit: 100 }],
-    enabled: open,
+    enabled: open && planHasShops,
     queryFn: async () => {
       const res = await apiRequest("GET", "/api/shops?limit=100");
       return res.json();
     },
   });
-  const allShops: { id: string; name: string; status: string }[] = shopsData?.shops || [];
+  const allShops: { id: string; name: string; status: string }[] = (planHasShops && shopsData?.shops) || [];
   const activeShops = allShops.filter((shop) => shop.status === "active");
   const defaultShopId = activeShops.length === 1
     ? activeShops[0].id
     : activeShops.find((shop) => shop.id === selectedShopId)?.id ?? "";
-  const showShop = shopsLoading || shopsFailed || allShops.length > 0;
+  const showShop = planHasShops && (shopsLoading || shopsFailed || allShops.length > 0);
   const shopsUnavailable = showShop && (shopsFailed || !activeShops.length);
 
   const addContactSchema = z.object({
@@ -245,6 +252,7 @@ export function AddContactDialog({ open, onOpenChange }: AddContactDialogProps) 
       setSelectedLists([]);
       setCustomFieldValues({});
       onOpenChange(false);
+      if (data?.id) onCreated?.(data.id);
     },
     onError: (err: any) => {
       toast({

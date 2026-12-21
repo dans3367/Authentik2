@@ -120,7 +120,9 @@ export const listByTenant = query({
         // Filter by shopId if provided
         if (shopIdFilter && item.shopId !== shopIdFilter) return false;
         // Filter by emailType
-        if (item.emailType !== emailTypeFilter) return false;
+        // Promotions include emails made in the retired Advertise section.
+        const itemType = item.emailType === "advertise" ? "promotion" : item.emailType;
+        if (itemType !== emailTypeFilter) return false;
         // Always filter out deleted items
         if (item.deletedAt) return false;
         // Filter out archived items unless archived=true

@@ -73,7 +73,6 @@
   "navigation": {
     "dashboard": "Dashboard",
     "newsletter": "Newsletter",
-    "advertise": "Advertise",
     "promotions": "Promotions",
     "forms": "Forms",
     "intakeForms": "Intake Forms",
@@ -95,7 +94,8 @@
     "management": "Management",
     "help": "Help",
     "legalAgreements": "Legal Agreements",
-    "shopTags": "Tags"
+    "shopTags": "Tags",
+    "promotionTemplates": "Promotion Templates"
   },
   "emailCompose": {
     "title": "Compose email",
@@ -440,6 +440,7 @@
       "upgrade": "Upgrade",
       "downgrade": "Downgrade",
       "maxUsers": "Up to {{count}} users",
+      "maxShops_one": "1 shop",
       "maxShops": "Up to {{count}} shops",
       "maxProjects": "Up to {{count}} projects",
       "storageLimit": "{{size}}GB storage",
@@ -1897,6 +1898,11 @@
       "delete": "Delete",
       "deleting": "Deleting..."
     },
+    "moreShops": {
+      "title": "Have more shops to manage?",
+      "description": "Your {{planName}} covers one shop. Upgrade to add more locations and manage them all in one place.",
+      "upgrade": "Upgrade Plan"
+    },
     "limitDialog": {
       "title": "Shop Limit Reached",
       "description": "You have reached the maximum number of shops ({{current}}/{{max}}) for your {{plan}} plan.",
@@ -2394,9 +2400,9 @@
   },
   "promotionsPage": {
     "builder": {
-      "title": "Create promotion",
+      "title": "Create promotion template",
       "intro": "Save an offer to add to emails, newsletters, and other promotions.",
-      "save": "Save promotion",
+      "save": "Save promotion template",
       "offer": "Your offer",
       "headline": "Headline",
       "message": "Message",
@@ -2430,19 +2436,19 @@
       "remove": "Remove “{{title}}”",
       "none": "No promotions are available right now.",
       "saved": "Use Add promotion when writing an email, newsletter, or another offer.",
-      "inactive": "Activate it in Promotions when you’re ready to use it.",
+      "inactive": "Activate it in Promotion Templates when you’re ready to use it.",
       "addError": "Couldn’t add this promotion. Check the list and try again.",
       "limitHelp": "Each time someone adds this promotion to a draft counts as one use, even if they remove it later.",
       "remaining_one": "1 use left",
       "remaining_other": "{{count}} uses left",
       "moreTools": "More formatting tools"
     },
-    "title": "Promotions",
+    "title": "Promotion Templates",
     "subtitle": "Create and manage promotional content for your email campaigns",
-    "createPromotion": "Create Promotion",
+    "createPromotion": "Create promotion template",
     "stats": {
-      "totalPromotions": "Total Promotions",
-      "activePromotions": "Active Promotions",
+      "totalPromotions": "Total templates",
+      "activePromotions": "Active templates",
       "monthlyUsage": "Used This Month",
       "totalReach": "Total Reach",
       "allPromotionalTemplates": "All promotional templates",
@@ -2451,19 +2457,19 @@
       "peopleReached": "People reached"
     },
     "list": {
-      "title": "Your Promotions",
-      "noPromotions": "No promotions yet",
-      "noPromotionsDescription": "Create your first promotional template to get started with email marketing campaigns.",
+      "title": "Your templates",
+      "noPromotions": "No promotion templates yet",
+      "noPromotionsDescription": "Save an offer here to reuse it in promotions, newsletters and other emails.",
       "used": "Used {{count}}{{max}} times",
       "created": "Created {{date}}",
       "target": "Target: {{target}}",
       "max": "Max: {{max}} uses",
       "from": "From: {{date}}",
       "until": "Until: {{date}}",
-      "search": "Search promotions...",
+      "search": "Search promotion templates…",
       "filter": "Filter by promotion type",
       "allTypes": "All Types",
-      "noResults": "No matching promotions",
+      "noResults": "No matching templates",
       "resetFilters": "Reset filters",
       "refresh": "Refresh",
       "refreshed": "Refreshed {{time}}",
@@ -2506,9 +2512,9 @@
       "delete": "Delete"
     },
     "createPage": {
-      "title": "Create New Promotion",
+      "title": "Create promotion template",
       "subtitle": "Create promotional content template for your email campaigns",
-      "backToPromotions": "Back to Promotions",
+      "backToPromotions": "Back to Promotion Templates",
       "basicInformation": "Basic Information",
       "promotionTitle": "Title *",
       "titlePlaceholder": "Enter promotion title",
@@ -2582,15 +2588,15 @@
       "cancel": "Cancel"
     },
     "editPage": {
-      "title": "Edit Promotion",
+      "title": "Edit promotion template",
       "subtitle": "Update promotional content template for your email campaigns",
-      "backToPromotions": "Back to Promotions",
+      "backToPromotions": "Back to Promotion Templates",
       "basicInformation": "Basic Information",
       "promotionContent": "Promotion Content",
       "promotionalCodes": "Promotional Codes",
       "advancedSettings": "Advanced Settings",
       "actions": "Actions",
-      "updatePromotion": "Update Promotion",
+      "updatePromotion": "Update template",
       "updating": "Updating...",
       "promotionInfo": "Promotion Info",
       "created": "Created",
@@ -2608,9 +2614,9 @@
     },
     "toasts": {
       "success": "Success",
-      "promotionCreated": "Promotion created successfully",
-      "promotionUpdated": "Promotion updated successfully",
-      "promotionDeleted": "Promotion deleted successfully",
+      "promotionCreated": "Promotion template created",
+      "promotionUpdated": "Promotion template updated",
+      "promotionDeleted": "Promotion template deleted",
       "statusUpdated": "Promotion status updated",
       "codesGenerated": "Generated {{count}} promotional codes",
       "codesCopied": "Promotional codes copied to clipboard",
@@ -3869,6 +3875,116 @@
       }
     }
   },
+  "promotionCampaign": {
+    "title": "Promotions",
+    "createNew": "Create promotion",
+    "createFirst": "Create your first promotion",
+    "searchPlaceholder": "Search promotions…",
+    "noNewslettersYet": "No promotions yet",
+    "noNewslettersDesc": "Announce a sale, introduce a product or send an exclusive offer. You can add a saved promotion template in the editor.",
+    "noNewslettersFound": "No promotions found",
+    "ui": {
+      "library": "Promotion library",
+      "name": "Promotion",
+      "sort": "Sort promotions",
+      "noSchedule": "No promotions scheduled",
+      "sends_one": "1 promotion",
+      "sends_other": "{{count}} promotions",
+      "limited": "Reports cover the latest {{count}} active promotions.",
+      "deviceScope": "Promotion opens in the latest 250 email events"
+    },
+    "kanban": {
+      "empty": "No promotions here"
+    },
+    "archived": {
+      "title": "Archived promotions",
+      "subtitle": "Sent promotions you’ve archived",
+      "empty": "No archived promotions",
+      "emptyDesc": "Archive sent promotions to keep them here.",
+      "noMatches": "No matching promotions."
+    },
+    "actions": {
+      "reviewNewsletter": "Review promotion"
+    },
+    "card": {
+      "deleting": "Deleting promotion…"
+    },
+    "deleteDialog": {
+      "title": "Delete promotion",
+      "description": "Permanently delete this promotion? This action can’t be undone."
+    },
+    "previewDialog": {
+      "title": "Promotion preview",
+      "description": "How your promotion will look in an inbox."
+    },
+    "error": {
+      "loadFailed": "Couldn’t load promotions."
+    },
+    "create": {
+      "newsletterSection": "Promotions",
+      "editNewsletter": "Edit promotion",
+      "newNewsletter": "New promotion",
+      "titleRequired": "Enter a promotion name.",
+      "draftSavedDesc": "Promotion draft saved.",
+      "saveFailedDesc": "Couldn’t save the promotion.",
+      "recipientsSaved": "Promotion recipients saved."
+    },
+    "sendWizard": {
+      "title": "Send promotion",
+      "publishToBlogDesc": "Show this promotion on your public blog after sending.",
+      "marketingNotice": "Only active contacts who accept marketing emails can receive this promotion."
+    },
+    "detail": {
+      "created": "Promotion created",
+      "sent": "Promotion sent",
+      "copy": "Copy promotion link"
+    },
+    "view": {
+      "backToNewsletters": "Back to promotions",
+      "previewNote": "Your promotion may look different in other email apps.",
+      "newsletterDetails": "Promotion details",
+      "rejectNewsletter": "Reject promotion",
+      "rejectNewsletterDesc": "Explain what needs to change before this promotion can be approved.",
+      "rejectionPlaceholder": "What should the author change?",
+      "newsletterNotFound": "Promotion not found",
+      "newsletterNotFoundDesc": "This promotion is unavailable.",
+      "newsletterNotFoundHint": "Check the link or return to Promotions.",
+      "notSentYet": "Promotion not sent yet",
+      "notSentYetDesc": "Delivery, open and click statistics will appear after you send the promotion.",
+      "awaitingApprovalDescReviewer": "Enter the approval code to approve and send this promotion.",
+      "awaitingApprovalDescOther": "This promotion is waiting for the designated reviewer’s decision.",
+      "checkEmailForCode": "Check your email for the approval code for this promotion.",
+      "reactionsNotEnabledDesc": "Reactions were disabled for this promotion.",
+      "enableForFuture": "Enable for future promotions",
+      "enableForFutureDesc": "You can enable reactions before sending your next promotion."
+    },
+    "toast": {
+      "cloned": "Promotion cloned as a draft",
+      "cloneError": "Couldn’t clone the promotion.",
+      "deletedDesc": "Promotion deleted.",
+      "deleteError": "Couldn’t delete the promotion.",
+      "archivedDesc": "Promotion archived.",
+      "archiveError": "Couldn’t archive the promotion.",
+      "unarchivedDesc": "Promotion restored.",
+      "unarchiveError": "Couldn’t restore the promotion.",
+      "recipientsUpdatedDesc": "Promotion recipients updated.",
+      "deployed": "Sending promotion",
+      "deployedDesc": "Your promotion is being sent.",
+      "deployFailedDesc": "Couldn’t send the promotion.",
+      "scheduleCancelledDesc": "The promotion is back in drafts.",
+      "submittedForReviewDesc": "Promotion submitted for approval.",
+      "submissionFailedDesc": "Couldn’t submit this promotion for review."
+    },
+    "report": {
+      "title": "Promotion performance"
+    },
+    "sendConfirm": {
+      "desc2fa": "Enter your authenticator code to send this promotion.",
+      "descPassword": "Enter your account password to send this promotion."
+    },
+    "start": "What would you like to promote?",
+    "addTemplate": "Add template"
+  },
   "newsletter": {
     "title": "Newsletters",
     "subtitle": "Create and manage email newsletters for your subscribers",
@@ -3970,8 +4086,6 @@
       "range": "Report period",
       "allTime": "All send dates",
       "days": "Last {{count}} days",
-      "export": "Export",
-      "subject": "Subject",
       "sends_one": "1 newsletter",
       "sends_other": "{{count}} newsletters",
       "noDelivery": "No delivery data",
@@ -4051,6 +4165,7 @@
       "preview": "Preview",
       "edit": "Edit",
       "editRecipients": "Edit Recipients",
+      "clone": "Clone",
       "sendNow": "Send Now",
       "sending": "Sending...",
       "cancelSchedule": "Cancel Schedule",
@@ -4093,6 +4208,8 @@
       "deleted": "Deleted",
       "deletedDesc": "Newsletter deleted successfully.",
       "deleteError": "Failed to delete newsletter",
+      "cloned": "Newsletter cloned as a draft",
+      "cloneError": "Couldn’t clone the newsletter. Please try again.",
       "deployed": "Newsletter Deployed",
       "deployedDesc": "Newsletter is now being sent to recipients.",
       "deployFailed": "Deploy Failed",
@@ -4431,7 +4548,6 @@
     "sendWizard": {
       "sendWarning": "Check your audience before sending. This action can’t be undone.",
       "localTime": "Choose a date and time in your local time zone.",
-      "sendAd": "Send Advertisement",
       "savedSegments": "Saved segments",
       "contacts": "Contacts",
       "everyone": "Everyone",
@@ -4548,134 +4664,6 @@
       "v1Desc": "Drag and drop blocks, then edit text in place.",
       "v3": "AI Editor",
       "v3Desc": "Describe your idea. AI writes and designs the email."
-    }
-  },
-  "advertise": {
-    "title": "Advertise",
-    "library": "Promotional Emails",
-    "subtitle": "Create and send promotional email campaigns to your contacts.",
-    "createNew": "New Promotional Email",
-    "createFirst": "Create First Campaign",
-    "searchPlaceholder": "Search emails...",
-    "noItemsYet": "No promotional emails yet",
-    "noItemsDesc": "Create your first promotional email campaign to reach your audience.",
-    "noResultsFound": "No results found",
-    "noResultsDesc": "Try adjusting your search.",
-    "clearSearch": "Clear Search",
-    "breadcrumbDashboard": "Dashboard",
-    "breadcrumbAdvertise": "Advertise",
-    "refresh": "Refresh promotional emails",
-    "lastUpdated": "Updated",
-    "kanban": {
-      "drafts": "Drafts",
-      "readyToSend": "Ready to Send",
-      "scheduled": "Scheduled",
-      "sent": "Sent",
-      "empty": "Nothing here yet",
-      "emptyDrafts": "No drafts yet",
-      "emptyReady": "No emails ready to send",
-      "emptyScheduled": "No emails scheduled",
-      "emptySent": "No emails sent yet"
-    },
-    "archived": {
-      "title": "Archived Promotional Emails",
-      "subtitle": "Sent promotional emails that have been archived",
-      "empty": "No archived promotional emails",
-      "emptyDesc": "Promotional emails you archive from the Sent column will appear here.",
-      "showArchived": "Show Archived",
-      "hideArchived": "Hide Archived",
-      "name": "Name",
-      "subject": "Subject",
-      "sentDate": "Sent Date",
-      "recipients": "Recipients",
-      "archivedDate": "Archived Date",
-      "actions": "Actions"
-    },
-    "status": {
-      "draft": "Draft",
-      "readyToSend": "Ready to Send",
-      "pendingReview": "Pending Review",
-      "scheduled": "Scheduled",
-      "sending": "Sending",
-      "sent": "Sent"
-    },
-    "actions": {
-      "preview": "Preview",
-      "edit": "Edit",
-      "editRecipients": "Edit Recipients",
-      "sendNow": "Send Now",
-      "sending": "Sending...",
-      "cancelSchedule": "Cancel Schedule",
-      "cancelling": "Cancelling...",
-      "submitForReview": "Submit for Review",
-      "submitting": "Submitting...",
-      "review": "Review",
-      "recallToDraft": "Recall to Draft",
-      "recalling": "Recalling...",
-      "archive": "Archive",
-      "archiving": "Archiving...",
-      "delete": "Delete"
-    },
-    "metrics": {
-      "sent": "Sent",
-      "opened": "Opens ({{rate}}%)",
-      "clicks": "Clicks"
-    },
-    "card": {
-      "scheduledFor": "Scheduled for {{date}}",
-      "lastEdited": "Last edited {{time}}",
-      "lastEditedRecently": "Recently edited",
-      "deleting": "Deleting...",
-      "rejectedByReviewer": "Rejected by reviewer"
-    },
-    "deleteDialog": {
-      "title": "Delete Promotional Email",
-      "description": "This action cannot be undone. The promotional email will be permanently deleted.",
-      "cancel": "Cancel",
-      "confirm": "Delete"
-    },
-    "previewDialog": {
-      "title": "Preview",
-      "description": "Email preview as it will appear to recipients.",
-      "subject": "Subject",
-      "status": "Status",
-      "noSubject": "No Subject"
-    },
-    "toast": {
-      "deleted": "Deleted",
-      "deletedDesc": "Promotional email deleted successfully.",
-      "deleteError": "Failed to delete promotional email",
-      "deployed": "Sent",
-      "deployedDesc": "Promotional email is being sent.",
-      "deployFailed": "Send Failed",
-      "deployFailedDesc": "Failed to send promotional email.",
-      "scheduleCancelled": "Schedule Cancelled",
-      "scheduleCancelledDesc": "The scheduled send has been cancelled.",
-      "cancelFailed": "Cancel Failed",
-      "cancelFailedDesc": "Failed to cancel schedule.",
-      "submittedForReview": "Submitted",
-      "submittedForReviewDesc": "Submitted for reviewer approval.",
-      "submissionFailed": "Submission Failed",
-      "submissionFailedDesc": "Failed to submit for review.",
-      "recalledToDraft": "Recalled to Draft",
-      "recalledToDraftDesc": "Promotional email has been recalled from review and returned to draft.",
-      "recallFailed": "Recall Failed",
-      "recallFailedDesc": "Failed to recall from review.",
-      "recipientsUpdated": "Recipients Updated",
-      "recipientsUpdatedDesc": "Recipients updated successfully.",
-      "recipientsError": "Failed to update recipients",
-      "error": "Error",
-      "archived": "Archived",
-      "archivedDesc": "Promotional email has been archived.",
-      "archiveError": "Failed to archive",
-      "unarchived": "Unarchived",
-      "unarchivedDesc": "Promotional email has been restored from the archive.",
-      "unarchiveError": "Failed to unarchive"
-    },
-    "error": {
-      "title": "Error",
-      "loadFailed": "Failed to load promotional emails.",
-      "tryAgain": "Try Again"
     }
   },
   "puckEditor": {

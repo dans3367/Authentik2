@@ -150,8 +150,18 @@ export function ThemeGallery({ theme, onSelect, onClose, defaultTheme, onDefault
 
   return <dialog ref={dialog} className="nt-gallery" aria-label="Choose a theme"
     onClick={e => { if (e.target === dialog.current) onClose(); }}
-    onCancel={event => { event.preventDefault(); if (preview) setPreview(undefined); else onClose(); }}
+    onCancel={event => {
+      if (!preview || !event.cancelable) return onClose();
+      event.preventDefault();
+      setPreview(undefined);
+    }}
     onKeyDown={event => {
+      // Repeated native dialog cancellations can become non-cancelable.
+      // Handle Escape in the detail view before it reaches the dialog.
+      if (preview && event.key === "Escape") {
+        event.preventDefault();
+        setPreview(undefined);
+      }
       if (preview && event.key === "ArrowLeft") step(-1);
       if (preview && event.key === "ArrowRight") step(1);
     }}>

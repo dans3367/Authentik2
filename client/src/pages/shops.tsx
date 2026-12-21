@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
+  ArrowUpRight,
   Store,
   Plus,
   Search,
@@ -160,6 +161,25 @@ function ShopSummary({ stats, limits }: { stats?: ShopStats; limits?: ShopLimits
   );
 }
 
+function MoreShopsCard({ planName }: { planName: string }) {
+  const { t } = useTranslation();
+  return (
+    <section className="ms-upgrade" data-testid="card-more-shops">
+      <span className="ct-icon">
+        <Store size={21} />
+      </span>
+      <div>
+        <h3>{t("shops.moreShops.title")}</h3>
+        <p>{t("shops.moreShops.description", { planName })}</p>
+      </div>
+      <Link href="/profile?tab=subscription" className="nl-btn nl-primary">
+        {t("shops.moreShops.upgrade")}
+        <ArrowUpRight size={18} />
+      </Link>
+    </section>
+  );
+}
+
 // Shop Card Component for mobile/tablet view
 interface ShopCardProps {
   shop: ShopWithManager;
@@ -239,7 +259,7 @@ function ShopCard({ shop, onToggleStatus, onDelete, t, canEdit, canDelete, canTo
                     </DropdownMenuItem>
                   </>
                 )}
-                {canDelete && (
+                {canDelete && !shop.isDefault && (
                   <>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
@@ -344,10 +364,13 @@ export default function ShopsPage() {
   const { canAddShops, maxShops, planName } = useTenantPlan();
   const { hasPermission } = usePermissions();
   const canViewShops = hasPermission('shops.view');
-  const canCreateShops = hasPermission('shops.create');
+  // A limit of 0 (Free, Light, Basic) still leaves the account its default shop, to
+  // view and edit only. maxShops is null while loading and on unlimited plans.
+  const defaultShopOnly = maxShops === 0;
+  const canCreateShops = !defaultShopOnly && hasPermission('shops.create');
   const canEditShops = hasPermission('shops.edit');
-  const canDeleteShops = hasPermission('shops.delete');
-  const canToggleShops = hasPermission('shops.toggle_status');
+  const canDeleteShops = !defaultShopOnly && hasPermission('shops.delete');
+  const canToggleShops = !defaultShopOnly && hasPermission('shops.toggle_status');
 
   // Create a ref to hold the current search params
   const searchParamsRef = useRef({
@@ -693,7 +716,7 @@ export default function ShopsPage() {
                   </DropdownMenuItem>
                 </>
               )}
-              {canDeleteShops && (
+              {canDeleteShops && !shop.isDefault && (
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
@@ -725,7 +748,7 @@ export default function ShopsPage() {
       const matchesCategory = categoryFilter === "all" || shop.category === categoryFilter;
 
       return matchesSearch && matchesStatus && matchesCategory;
-    });
+    }).sort((a, b) => Number(!!b.isDefault) - Number(!!a.isDefault)); // Main shop first
   }, [data?.shops, searchTerm, statusFilter, categoryFilter]);
 
   // Get unique categories for filter
@@ -759,35 +782,7 @@ export default function ShopsPage() {
     );
   }
 
-  // Show upgrade prompt for plans that don't include shops (e.g. Free plan)
-  // maxShops is null while loading — only show upgrade when confirmed to be 0
-  if (maxShops !== null && maxShops === 0) {
-    return (
-      <ShopsShell>
-      <div className={pageClass}>
-        <div className="max-w-4xl mx-auto">
-          <Card className="border border-border/60 bg-card">
-            <CardContent className="p-8">
-              <div className="text-center">
-                <Store className="mx-auto h-12 w-12 text-amber-500 dark:text-amber-400 mb-4" />
-                <h2 className="mt-4 text-lg font-semibold text-foreground">{t('shops.upgradeRequired', 'Upgrade Required')}</h2>
-                <p className="mt-2 text-muted-foreground">
-                  {t('shops.upgradeDescription', { planName, defaultValue: 'Your current plan ({{planName}}) does not include shops. Upgrade to Plus or Pro to create and manage shops.' })}
-                </p>
-                <Button
-                  onClick={() => setLocation('/profile?tab=subscription')}
-                  className="mt-6 bg-indigo-600 hover:bg-indigo-700 text-white"
-                >
-                  {t('common.upgradePlan', 'Upgrade Plan')}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-      </ShopsShell>
-    );
-  }
+  const singleShop = defaultShopOnly || (data?.limits?.maxShops ?? maxShops) === 1;
 
   const addShop = canCreateShops && (
     data?.limits && !data.limits.canAddShop ? (
@@ -835,7 +830,7 @@ export default function ShopsPage() {
     <div className={pageClass}>
       <div>
         <div className="space-y-6">
-          <ShopSummary stats={data?.stats} limits={data?.limits} />
+          {!singleShop && <ShopSummary stats={data?.stats} limits={data?.limits} />}
           <div className="mu-toolbar flex items-center justify-between">
             <h2 className="ms-heading">
               <Store className="h-4 w-4" />
@@ -846,7 +841,7 @@ export default function ShopsPage() {
           </div>
 
           {/* Filters */}
-          {!isLoading && (
+          {!isLoading && !singleShop && (
             <div className="mu-filters">
               <div className="relative">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -970,6 +965,8 @@ export default function ShopsPage() {
               )}
             </div>
           )}
+
+          {singleShop && <MoreShopsCard planName={planName} />}
 
           {/* Delete Confirmation Dialog */}
           <AlertDialog open={!!deleteShopId} onOpenChange={() => setDeleteShopId(null)}>

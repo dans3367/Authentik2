@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fitToLimit } from '../server/services/planResources';
+import { fitToLimit, planResourceChanges } from '../server/services/planResources';
 
 type Row = Parameters<typeof fitToLimit>[0][number];
 const row = (n: number, extra: Partial<Row> = {}): Row =>
@@ -39,4 +39,18 @@ test('repeating a plan change does nothing, and rows in use keep their slot', ()
   // The owner swapped r1 for r5; a later sync must not swap them back
   const swapped = plus.map(r => r.id === 'r5' ? { ...r, suspended: false } : r.id === 'r1' ? { ...r, suspended: true } : r);
   assert.deepEqual(fitToLimit(swapped, 3), { lock: [], restore: [] });
+});
+
+test('every plan keeps one shop: the default one, or the oldest without a default', async () => {
+  const shop = (n: number, extra = {}) => ({ id: `s${n}`, name: `Shop ${n}`, isDefault: false, suspended: false, createdAt: new Date(2026, 0, n + 1), ...extra });
+  const locks = async (shops: object[], maxShops: number | null) => {
+    const results = [[], shops, []]; // limits override, shops, users
+    const tx = { select: () => ({ from: () => ({ where: async () => results.shift() }) }) };
+    const { shops: change } = await planResourceChanges(tx as any, 't', { maxShops, maxUsers: 1 });
+    return { lock: change.lock.map(s => s.id), restore: change.restore.map(s => s.id) };
+  };
+  assert.deepEqual(await locks([shop(0), shop(1, { isDefault: true }), shop(2)], 0), { lock: ['s0', 's2'], restore: [] });
+  assert.deepEqual(await locks([shop(2), shop(0), shop(1)], 0), { lock: ['s1', 's2'], restore: [] });
+  assert.deepEqual(await locks([shop(0, { suspended: true }), shop(1, { suspended: true })], 0), { lock: [], restore: ['s0'] });
+  assert.deepEqual(await locks([shop(0), shop(1)], null), { lock: [], restore: [] });
 });

@@ -66,7 +66,10 @@ export async function planResourceChanges(tx: Pick<Transaction, 'select'>, tenan
   const userList = userRows.map(user => ({
     ...user, name: user.name || user.email, suspended: !!user.suspended, pinned: user.role === 'Owner',
   }));
-  const maxShops = override?.maxShops ?? plan.maxShops;
+  // Every plan keeps the main shop, even one that allows 0. That is the default shop, or
+  // the oldest one in use for an account that has no shop marked as default.
+  const shopLimit = override?.maxShops ?? plan.maxShops;
+  const maxShops = shopLimit === null ? null : Math.max(shopLimit, 1);
   const maxUsers = override?.maxUsers ?? plan.maxUsers;
   return {
     shops: { ...fitToLimit(shopList, maxShops), limit: maxShops, current: shopList.filter(s => !s.suspended).length },

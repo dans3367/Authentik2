@@ -1,4 +1,4 @@
-import { Switch, Route, useLocation } from "wouter";
+import { Redirect, Switch, Route, useLocation } from "wouter";
 import { Provider } from "react-redux";
 import { PersistGate } from "redux-persist/integration/react";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -36,8 +36,6 @@ const LiveActivity = lazy(() => import("@/pages/live-activity"));
 const NewsletterPage = lazy(() => import("@/pages/newsletter"));
 const NewsletterCreatePage = lazy(() => import("@/pages/newsletter/create"));
 const NewsletterViewPage = lazy(() => import("@/pages/newsletter/view"));
-const AdvertisePage = lazy(() => import("@/pages/advertise"));
-const AdvertiseCreatePage = lazy(() => import("@/pages/advertise/create"));
 const ProfilePage = lazy(() => import("@/pages/profile"));
 const SessionsPage = lazy(() => import("@/pages/sessions"));
 const UsersPage = lazy(() => import("@/pages/users"));
@@ -115,6 +113,12 @@ function ECardsRedirect() {
     setLocation('/cards?type=ecard');
   }, [setLocation]);
   return null;
+}
+
+/** Advertise is now part of Promotions. Old links keep their id and query. */
+function AdvertiseRedirect() {
+  const [location] = useLocation();
+  return <Redirect replace to={location.replace(/^\/advertise/i, "/promotion-campaigns") + window.location.search} />;
 }
 
 // Suspense fallbacks now render layout-shaped skeletons instead of a
@@ -395,8 +399,8 @@ function Router() {
           <Route path="/confirm-appointment/:id" component={ConfirmAppointmentPage} />
           <Route path="/newsletter/create/:id"><LightPlanGate><NewsletterCreatePage /></LightPlanGate></Route>
           <Route path="/newsletter/create"><LightPlanGate><NewsletterCreatePage /></LightPlanGate></Route>
-          <Route path="/advertise/create/:id"><LightPlanGate><AdvertiseCreatePage /></LightPlanGate></Route>
-          <Route path="/advertise/create"><LightPlanGate><AdvertiseCreatePage /></LightPlanGate></Route>
+          <Route path="/promotion-campaigns/create/:id?"><LightPlanGate><NewsletterCreatePage /></LightPlanGate></Route>
+          <Route path="/advertise/*?" component={AdvertiseRedirect} />
 
           {/* Routes that should be wrapped in AppLayout */}
           {isAuthenticated && isEmailVerified === true ? (
@@ -410,7 +414,8 @@ function Router() {
                   <Route path="/newsletter" component={NewsletterPage} />
                   <Route path="/newsletters" component={NewsletterPage} />
                   <Route path="/newsletters/:id" component={NewsletterViewPage} />
-                  <Route path="/advertise" component={AdvertisePage} />
+                  <Route path="/promotion-campaigns"><NewsletterPage key="promotion" /></Route>
+                  <Route path="/promotion-campaigns/:id" component={NewsletterViewPage} />
                   <Route path="/promotions" component={PromotionsPage} />
                   <Route path="/promotions/create" component={CreatePromotionPage} />
                   <Route path="/promotions/:id/edit" component={EditPromotionPage} />

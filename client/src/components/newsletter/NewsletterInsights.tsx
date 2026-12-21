@@ -1,7 +1,7 @@
 import { SummarySparkline } from "@/components/SummarySparkline";
 import { useState } from "react";
 import { Link } from "wouter";
-import { useTranslation } from "react-i18next";
+import { useCampaign } from "@/hooks/useCampaign";
 import {
   Area,
   AreaChart,
@@ -19,7 +19,6 @@ import {
   CalendarDays,
   ChartSpline,
   ChevronDown,
-  Download,
   MailCheck,
   MailOpen,
   Monitor,
@@ -38,7 +37,6 @@ import {
   type LibraryItem,
   deviceFromAgent,
   report,
-  reportCSV,
   totals,
   sentTime,
 } from "@/utils/newsletter-report";
@@ -46,60 +44,34 @@ import {
 type Report = ReturnType<typeof report>;
 
 export function ReportControls({
-  data,
   days,
   onChange,
 }: {
-  data: Report;
   days: number;
   onChange: (days: number) => void;
 }) {
-  const { t } = useTranslation();
-  function download() {
-    const headers = [
-      "ui.name",
-      "ui.subject",
-      "ui.date",
-      "archived.recipients",
-      "view.delivered",
-      "ui.opens",
-      "metrics.clicks",
-    ].map((key) => t("newsletter." + key));
-    const csv = reportCSV(data.current, headers);
-    const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "newsletters.csv";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
+  const { t } = useCampaign();
   return (
-    <>
-      <label className="nl-btn nl-select">
-        <CalendarDays size={18} />
-        <select
-          aria-label={t("newsletter.ui.range")}
-          value={days}
-          onChange={(e) => onChange(Number(e.target.value))}
-        >
-          {[0, 7, 14, 30, 90].map((n) => (
-            <option key={n} value={n}>
-              {n ? t("newsletter.ui.days", { count: n }) : t("newsletter.ui.allTime")}
-            </option>
-          ))}
-        </select>
-        <ChevronDown size={15} />
-      </label>
-      <button className="nl-btn" disabled={!data.current.length} onClick={download}>
-        <Download size={18} />
-        {t("newsletter.ui.export")}
-      </button>
-    </>
+    <label className="nl-btn nl-select">
+      <CalendarDays size={18} />
+      <select
+        aria-label={t("newsletter.ui.range")}
+        value={days}
+        onChange={(e) => onChange(Number(e.target.value))}
+      >
+        {[0, 7, 14, 30, 90].map((n) => (
+          <option key={n} value={n}>
+            {n ? t("newsletter.ui.days", { count: n }) : t("newsletter.ui.allTime")}
+          </option>
+        ))}
+      </select>
+      <ChevronDown size={15} />
+    </label>
   );
 }
 
 export function NewsletterSummary({ data }: { data: Report }) {
-  const { t, i18n } = useTranslation();
+  const { t, i18n } = useCampaign();
   const number = new Intl.NumberFormat(i18n.language);
   const percent = new Intl.NumberFormat(i18n.language, { style: "percent", maximumFractionDigits: 1 });
   const trend = data.current.slice(-14).map((n) => totals([n]));
@@ -188,7 +160,7 @@ const devices = [
 ] as const;
 
 function DeviceBreakdown({ tenantId, items }: { tenantId?: string; items: LibraryItem[] }) {
-  const { t, i18n } = useTranslation();
+  const { t, i18n } = useCampaign();
   const events = useTenantRecentEvents(items.length ? tenantId : undefined, 250, "newsletter");
   const ids = new Set(items.map((n) => n.id));
   const opens = (events ?? [])
@@ -255,7 +227,7 @@ export function NewsletterInsights({
   tenantId?: string;
   create?: () => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t, i18n, detailPath } = useCampaign();
   const [period, setPeriod] = useState("day");
   const date = new Intl.DateTimeFormat(i18n.language, { month: "short", day: "numeric" });
   const time = new Intl.DateTimeFormat(i18n.language, { hour: "numeric", minute: "2-digit" });
@@ -388,7 +360,7 @@ export function NewsletterInsights({
             {upcoming.slice(0, 3).map((item) => {
               const when = new Date(item.scheduledAt!);
               return (
-                <Link key={item.id} href={`/newsletters/${item.id}`}>
+                <Link key={item.id} href={`${detailPath}/${item.id}`}>
                   <time>
                     {date.format(when)}
                     <small>{time.format(when)}</small>

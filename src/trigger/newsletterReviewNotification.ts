@@ -8,6 +8,7 @@ import {
 
 // Schema for the review notification payload
 const reviewNotificationSchema = z.object({
+  promotion: z.boolean().optional(),
   newsletterId: z.string(),
   newsletterTitle: z.string(),
   newsletterSubject: z.string(),
@@ -49,7 +50,8 @@ export const sendReviewNotificationTask = task({
     // Build the review link using the frontend URL from environment
     const baseUrl = process.env.FRONTEND_URL || process.env.BASE_URL || "http://localhost:5173";
 
-    const reviewLink = `${baseUrl}/newsletters/${data.newsletterId}?reviewer=true`;
+    const label = data.promotion ? "Promotion" : "Newsletter";
+    const reviewLink = `${baseUrl}/${data.promotion ? "promotion-campaigns" : "newsletters"}/${data.newsletterId}?reviewer=true`;
     const submittedDate = new Date(data.submittedAt).toLocaleDateString('en-US', {
       weekday: 'long',
       year: 'numeric',
@@ -62,26 +64,26 @@ export const sendReviewNotificationTask = task({
     const appName = process.env.APP_NAME || "Zendwise";
     const fullHtml = renderTaskyEmail({
       appName,
-      title: "Newsletter review request",
+      title: `${label} review request`,
       preheader: `${data.submitterName} sent "${data.newsletterTitle}" for your approval.`,
       tone: "peach",
       icon: "&#128203;",
       eyebrow: "Review requested",
-      heading: `Hi ${data.reviewerName}, a newsletter needs your approval`,
+      heading: `Hi ${data.reviewerName}, a ${label.toLowerCase()} needs your approval`,
       intro: "It can't be sent until you review and approve it.",
       body: [
         taskyDetails([
-          { label: "Newsletter", value: data.newsletterTitle },
+          { label, value: data.newsletterTitle },
           { label: "Subject line", value: data.newsletterSubject },
           { label: "Submitted by", value: `${data.submitterName} (${data.submitterEmail})` },
           { label: "Submitted", value: submittedDate },
         ]),
         taskyCode(data.approvalCode, "Enter this code on the review page to approve and send."),
         `<div style="height:8px;line-height:8px;font-size:0;">&nbsp;</div>`,
-        taskyButton("Review newsletter", reviewLink),
+        taskyButton(`Review ${label.toLowerCase()}`, reviewLink),
         taskyLinkFallback(reviewLink),
       ].join("\n"),
-      footer: "You're receiving this because you're a newsletter reviewer for your organization.",
+      footer: "You're receiving this because you're a campaign reviewer for your organization.",
     });
 
     const fromEmail = process.env.EMAIL_FROM || "admin@zendwise.com";
@@ -93,7 +95,7 @@ export const sendReviewNotificationTask = task({
         to: data.reviewerEmail,
         subject,
         html: fullHtml,
-        text: buildPlainText(data, reviewLink, submittedDate),
+        text: buildPlainText(data, reviewLink, submittedDate, label),
         tags: [
           { name: "type", value: "review-notification" },
           { name: "newsletterId", value: data.newsletterId },
@@ -145,25 +147,26 @@ function buildPlainText(
   data: ReviewNotificationPayload,
   reviewLink: string,
   submittedDate: string,
+  label: string,
 ): string {
   return [
-    `NEWSLETTER REVIEW REQUESTED`,
+    `${label.toUpperCase()} REVIEW REQUESTED`,
     ``,
-    `A newsletter is waiting for your approval.`,
+    `A ${label.toLowerCase()} is waiting for your approval.`,
     ``,
-    `Newsletter: ${data.newsletterTitle}`,
+    `${label}: ${data.newsletterTitle}`,
     `Subject Line: ${data.newsletterSubject}`,
     `Submitted By: ${data.submitterName} (${data.submitterEmail})`,
     `Submitted At: ${submittedDate}`,
     ``,
     `YOUR APPROVAL CODE: ${data.approvalCode}`,
-    `Enter this code on the review page to approve and send the newsletter.`,
+    `Enter this code on the review page to approve and send the ${label.toLowerCase()}.`,
     ``,
     `Review & Approve: ${reviewLink}`,
     ``,
-    `Click the link above to review the newsletter content, then approve or reject it.`,
+    `Click the link above to review the content, then approve or reject it.`,
     ``,
     `---`,
-    `You're receiving this because you've been designated as a newsletter reviewer.`,
+    `You're receiving this because you've been designated as a campaign reviewer.`,
   ].join('\n');
 }

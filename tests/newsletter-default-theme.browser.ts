@@ -4,6 +4,7 @@ import test, { before, type TestContext } from "node:test";
 import { build, type BuildResult } from "esbuild";
 import { chromium } from "playwright";
 import { themeSamples } from "../client/src/components/newsletter/editor-v2/themeSamples";
+import { newsletterThemes } from "../shared/newsletterV2";
 
 let bundle: BuildResult<{ write: false }>;
 before(async () => {
@@ -19,6 +20,7 @@ before(async () => {
       createRoot(document.querySelector("main")).render(
         <Provider store={store}><QueryClientProvider client={new QueryClient()}>
           <Route path="/newsletter/create/:id?"><Newsletter /></Route>
+          <Route path="/promotion-campaigns/create/:id?"><Newsletter /></Route>
         </QueryClientProvider></Provider>);
     `, resolveDir: process.cwd(), loader: "tsx" },
     bundle: true, write: false, jsx: "automatic", outdir: "out",
@@ -29,7 +31,8 @@ before(async () => {
   });
 });
 
-async function openCreatePage(t: TestContext, editor: "v1" | "v3", options: { theme?: string | null; loadFails?: boolean } = {}) {
+async function openCreatePage(t: TestContext, editor: "v1" | "v3", options: { theme?: string | null; loadFails?: boolean; promotion?: boolean } = {}) {
+  const path = options.promotion ? "/promotion-campaigns/create" : "/newsletter/create";
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1400, height: 950 } });
@@ -40,7 +43,7 @@ async function openCreatePage(t: TestContext, editor: "v1" | "v3", options: { th
   await page.route("**/*", async route => {
     const request = route.request();
     const { pathname } = new URL(request.url());
-    if (pathname.startsWith("/newsletter/create")) return route.fulfill({ contentType: "text/html", body: `<!DOCTYPE html>
+    if (pathname.startsWith(path)) return route.fulfill({ contentType: "text/html", body: `<!DOCTYPE html>
       <style>*{box-sizing:border-box;margin:0;padding:0;border:0 solid}button,input{background:none;color:inherit;font:inherit}
       .sr-only{position:absolute;clip-path:inset(50%)}main{height:100dvh}</style><main></main>` });
     if (pathname.startsWith("/images/") || pathname.startsWith("/fonts/")) return route.fulfill({ path: "client/public" + pathname });
@@ -73,7 +76,7 @@ async function openCreatePage(t: TestContext, editor: "v1" | "v3", options: { th
     return route.fulfill({ json: {} });
   });
   const open = async () => {
-    await page.goto("http://localhost/newsletter/create?editor=" + editor);
+    await page.goto("http://localhost" + path + "?editor=" + editor);
     for (const file of bundle.outputFiles) {
       if (file.path.endsWith(".css")) await page.addStyleTag({ content: file.text });
       else await page.addScriptTag({ content: file.text });
@@ -134,7 +137,7 @@ test("V1 opens new newsletters on the default theme and never replaces the open 
 
   await button("Templates").click();
   await page.getByText("New newsletters start with your default theme, Folio.").waitFor();
-  await button(/^Browse 15 themes/).click();
+  await button(`Browse ${newsletterThemes.length} themes`).click();
   await button("Supper as default").click();
   await page.locator('.nt-pin[aria-label="Supper as default"][aria-pressed="true"]').waitFor();
   await button("Close theme gallery").click();
@@ -157,4 +160,29 @@ test("without a default, or when it can't be loaded, both editors open as before
     await v3.button(/^Theme Basic/).waitFor();
     assert.deepEqual([...v1.errors, ...v3.errors], []);
   }));
+});
+
+test("promotional AI drafts start with an offer and save separately", async t => {
+  const { page, api, button, errors } = await openCreatePage(t, "v3", { promotion: true });
+  await page.getByLabel("Promotion idea").waitFor();
+  await button("Past suggestions").click();
+  assert.equal(await button("Promotions").getAttribute("aria-pressed"), "true");
+  await button("Close past suggestions").click();
+  await page.getByRole("button", { name: /Weekend sale/ }).click();
+  assert.match(await page.getByLabel("Promotion idea").inputValue(), /BREW20/);
+  await button("Create promotion").click();
+  await page.locator(".nv-reader").waitFor();
+  assert.equal(api.generations[0].promotion, true);
+  await Promise.all([page.waitForResponse("**/api/newsletters"), page.getByTestId("button-save-draft").click()]);
+  assert.equal(api.created[0].emailType, "promotion");
+  assert.deepEqual(errors, []);
+});
+
+test("the manual promotion editor starts with a product showcase", async t => {
+  const { page, api, errors } = await openCreatePage(t, "v1", { promotion: true });
+  await page.getByLabel("Promotion name").fill("Spring offers");
+  await Promise.all([page.waitForResponse("**/api/newsletters"), page.getByTestId("button-save-draft").click()]);
+  assert.equal(api.created[0].emailType, "promotion");
+  assert.match(api.created[0].puckData, /Shop the collection/);
+  assert.deepEqual(errors, []);
 });

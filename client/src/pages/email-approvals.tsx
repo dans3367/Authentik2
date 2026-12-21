@@ -1,3 +1,4 @@
+import { campaignDetailPath } from "@/hooks/useCampaign";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSelector } from "react-redux";
@@ -124,9 +125,9 @@ export default function EmailApprovalsPage() {
   });
   const ready = !isLoading && !error;
 
-  const copyReviewLink = async (id: string) => {
+  const copyReviewLink = async ({ id, emailType }: Review) => {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/newsletters/${id}?reviewer=true`);
+      await navigator.clipboard.writeText(`${window.location.origin}${campaignDetailPath(emailType)}/${id}?reviewer=true`);
       toast({ title: "Link copied" });
     } catch {
       toast({ title: "Couldn't copy the link", variant: "destructive" });
@@ -138,7 +139,7 @@ export default function EmailApprovalsPage() {
       title="Review & Approvals"
       titleTestId="text-approvals-title"
       illustration={<ApprovalsIllustration />}
-      intro="Track newsletters through reviewer approval and share review links"
+      intro="Track campaigns through reviewer approval and share review links"
       className="approvals-page"
     >
       <AudienceSummary
@@ -205,7 +206,8 @@ export default function EmailApprovalsPage() {
           {filtered.map((review) => {
             const group = statusGroup(review);
             const Icon = statusGroups[group].icon;
-            const TypeIcon = review.emailType === "advertise" ? Megaphone : Newspaper;
+            const isPromotion = review.emailType === "promotion" || review.emailType === "advertise";
+            const TypeIcon = isPromotion ? Megaphone : Newspaper;
             const reviewer = personName(review.reviewer) ?? "Unassigned reviewer";
             const submitter = personName(review.submitter);
             const when = group === "approved" || group === "rejected" ? review.reviewedAt ?? review.updatedAt : group === "sent" ? review.sentAt ?? review.updatedAt : review.updatedAt;
@@ -225,7 +227,7 @@ export default function EmailApprovalsPage() {
                 <div className="ap-meta">
                   <span>
                     <TypeIcon size={14} />
-                    {review.emailType === "advertise" ? "Advertise email" : "Newsletter"}
+                    {isPromotion ? "Promotion" : "Newsletter"}
                   </span>
                   <span>
                     <UserCheck size={14} />
@@ -242,12 +244,12 @@ export default function EmailApprovalsPage() {
                 <div className="ct-entry-footer">
                   <div className="ap-actions">
                     {group === "awaiting" && (
-                      <button className="nl-btn ap-copy" onClick={() => copyReviewLink(review.id)}>
+                      <button className="nl-btn ap-copy" onClick={() => copyReviewLink(review)}>
                         <LinkIcon size={15} />
                         Copy Link
                       </button>
                     )}
-                    <Link href={`/newsletters/${review.id}`} className="nl-btn ap-copy" aria-label={`Open ${review.title}`}>
+                    <Link href={`${campaignDetailPath(review.emailType)}/${review.id}`} className="nl-btn ap-copy" aria-label={`Open ${review.title}`}>
                       Open
                       <ArrowUpRight size={15} />
                     </Link>

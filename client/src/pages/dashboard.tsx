@@ -71,6 +71,7 @@ import { useDashboardHighlights } from "@/hooks/useStats";
 import { useDashboardLayout } from "@/hooks/useDashboardLayout";
 import { useTenantPlan } from "@/hooks/useTenantPlan";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AddContactDialog } from "@/components/AddContactDialog";
 import { EditorPickerModal } from "@/components/EditorPickerModal";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
@@ -315,6 +316,7 @@ export default function Dashboard() {
   const { data: highlights, isLoading: highlightsLoading } = useDashboardHighlights();
   const [showCheckoutSuccess, setShowCheckoutSuccess] = useState(false);
   const [showEditorPicker, setShowEditorPicker] = useState(false);
+  const [addContactOpen, setAddContactOpen] = useState(false);
   const [livePaused, setLivePaused] = useState(readLivePaused);
 
   // Follow the pause toggle when it changes in another tab.
@@ -662,7 +664,7 @@ export default function Dashboard() {
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem
-                  onSelect={() => setLocation("/contacts?action=add")}
+                  onSelect={() => setAddContactOpen(true)}
                   data-testid="menu-quick-contact"
                 >
                   <UserPlus aria-hidden />
@@ -856,6 +858,11 @@ export default function Dashboard() {
         )}
       </div>
       <EditorPickerModal open={showEditorPicker} onOpenChange={setShowEditorPicker} />
+      <AddContactDialog
+        open={addContactOpen}
+        onOpenChange={setAddContactOpen}
+        onCreated={(contactId) => setLocation(`/contacts/view/${contactId}`)}
+      />
     </>
   );
 }

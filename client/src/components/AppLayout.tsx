@@ -33,7 +33,6 @@ import { useTheme } from "@/contexts/ThemeContext";
 const pageClass = {
   dashboard: "dashboard-home",
   compose: "compose-home",
-  advertise: "advertise-home",
   cards: "cards-home",
   contacts: "contacts-home",
   contactDetail: "contact-detail-home",
@@ -327,14 +326,13 @@ export function AppLayout({ children }: AppLayoutProps) {
     return <>{children}</>;
   }
 
-  const newsletterDetail = /^\/newsletters\/[^/]+\/?$/.test(location);
-  const newsletter = newsletterDetail || /^\/newsletters?\/?$/.test(location);
+  const newsletterDetail = /^\/(newsletters|promotion-campaigns)\/[^/]+\/?$/.test(location);
+  const newsletter = newsletterDetail || /^\/(newsletters?|promotion-campaigns)\/?$/.test(location);
   const routes: Record<string, TaskySection | undefined> = {
     "": "dashboard",
     "/dashboard": "dashboard",
     "/live-activity": "dashboard",
     "/email-compose": "compose",
-    "/advertise": "advertise",
     "/cards": "cards",
     "/contacts": "contacts",
     "/segmentation": "segmentation",
@@ -365,7 +363,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   // A single contact's view, edit, customer, schedule and scheduled pages.
   const contactDetail = /^\/contacts\/((edit|customer)\/[^/]+|view\/[^/]+(\/scheduled?)?)$/.test(path) ? "contactDetail" : undefined;
   // Pages still on the old frame. Any other path that matches no section is the 404 page, which uses the Tasky frame.
-  // (The newsletter and advertisement editors are routed outside AppLayout, in their own Tasky shell.)
+  // (The newsletter and promotion editors are routed outside AppLayout, in their own Tasky shell.)
   const legacy = /^\/(forms\/[^/]+(\/edit)?|birthdays|e-cards)(\/|$)/.test(path);
   const known = newsletter ? "newsletter" : shops ?? library ?? contactDetail ?? routes[path];
   const section: TaskySection | undefined = known ?? (legacy ? undefined : "notFound");

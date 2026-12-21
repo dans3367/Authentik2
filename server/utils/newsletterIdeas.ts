@@ -90,7 +90,8 @@ function titleKey(title: string) {
 export async function suggestNewsletterIdeas(context: IdeaContext, kind: IdeaKind, today: string, exclude: string[],
   model: string, apiKey: string, signal?: AbortSignal) {
   const response = await requestNewsletterJson(`Suggest ${kind} ideas`, system(kind, !!context.brief, context.language), { ...context, today, exclude }, model, apiKey,
-    { maxTokens: 3000, timeoutMs: 45000, signal, reasoningEffort: "low" });
+    // Reasoning tokens count against this limit and can use most of it.
+    { maxTokens: 6000, timeoutMs: 45000, signal, reasoningEffort: "low" });
   const batch = ideaBatchSchema(kind).parse(response);
   const seen = new Set(exclude.map(titleKey));
   for (const idea of batch.ideas) {

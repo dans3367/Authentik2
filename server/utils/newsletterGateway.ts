@@ -1,4 +1,5 @@
 import { generateText } from "ai";
+import { aiGatewayModel } from "./aiGateway";
 import { logNewsletterLlmCall } from "./newsletterLlmLog";
 
 /** Run a newsletter prompt through the Vercel AI Gateway and log the call. */
@@ -10,7 +11,7 @@ export async function generateNewsletterText(task: string, model: string, prompt
   });
   let result;
   try {
-    result = await generateText({ model, system, prompt });
+    result = await generateText({ model: aiGatewayModel(model), system, prompt });
   } catch (error) {
     logNewsletterLlmCall(task, { ...call(), status: error instanceof Error ? error.name : "Unknown error" });
     throw error;

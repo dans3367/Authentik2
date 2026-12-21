@@ -47,6 +47,8 @@ test("Light keeps contacts, birthdays, yearly contact and account pages", () => 
   for (const page of ["/", "/dashboard", "/contacts", "/contacts/view/c1/schedule", "/cards", "/management", "/subscribe"]) {
     assert.equal(lightPlanPageBlock(page), null, page);
   }
+  assert.equal(lightPlanPageBlock("/promotion-campaigns/create/p1"), "Promotions");
+  assert.equal(lightPlanPageBlock("/promotions"), "Promotions");
   assert.equal(lightPlanPageBlock("/newsletter/create/n1"), "Newsletters");
   assert.equal(lightPlanPageBlock("/forms?category=intake"), "Forms");
 });

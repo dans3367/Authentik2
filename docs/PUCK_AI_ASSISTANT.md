@@ -68,7 +68,7 @@ Type text → Select text → AI button appears → Choose action → Selection 
 The AI assistant requires the following environment variable to be set:
 
 ```bash
-AI_GATEWAY_API_KEY=your_api_key_here
+VITE_AI_GATEWAY_API_KEY=your_api_key_here
 ```
 
 This key is used to access the AI model (Google Gemini 2.5 Flash Lite by default).
@@ -163,7 +163,7 @@ const AI_MODEL = 'google/gemini-2.5-flash-lite'; // or another model
 - Check that the text field is focused
 
 ### Transformations fail
-- Verify `AI_GATEWAY_API_KEY` is set in your environment
+- Verify `VITE_AI_GATEWAY_API_KEY` is set in your environment
 - Check server logs for API errors
 - Ensure you have internet connectivity
 

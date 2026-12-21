@@ -580,7 +580,7 @@ export const newsletters = pgTable("newsletters", {
   triggerRunId: text("trigger_run_id"), // Trigger.dev run ID for scheduled sends (used for cancellation)
   deletedAt: timestamp("deleted_at"), // Soft delete: when set, newsletter is hidden from UI but preserved for analytics
   reactionsEnabled: boolean("reactions_enabled").notNull().default(true), // Enable/disable emoji reactions for this newsletter
-  emailType: text("email_type").default('newsletter'), // 'newsletter' | 'advertise'
+  emailType: text("email_type").default('newsletter'), // 'newsletter' | 'promotion' | 'advertise' (retired, treated as a promotion)
   archivedAt: timestamp("archived_at"), // When set, newsletter is hidden from the main kanban view
   // Web publication fields — allows newsletters to be viewed in a browser via /n/:tenantSlug/:webSlug
   publishToBlog: boolean("publish_to_blog").notNull().default(true), // Whether to publish this newsletter on the public blog after sending
@@ -1878,6 +1878,7 @@ export const newsletterReviewerSettingsRelations = relations(newsletterReviewerS
 
 // Newsletter schemas
 export const createNewsletterSchema = z.object({
+  emailType: z.enum(['newsletter', 'promotion', 'advertise']).default('newsletter').catch('newsletter'),
   title: z.string().min(1, "Title is required"),
   subject: z.string().min(1, "Subject is required"),
   content: z.string().optional().default(''),

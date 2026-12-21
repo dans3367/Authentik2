@@ -7,7 +7,7 @@ import { chromium } from "playwright";
 import postcss from "postcss";
 import tailwindcss from "tailwindcss";
 
-test("newsletter list sorts available rates, filters, previews, and retains the selected view on mobile", async (t) => {
+test("newsletter list sorts, filters, previews, clones, and retains the selected view on mobile", async (t) => {
   const { outputFiles } = await build({
     stdin: {
       contents: `
@@ -16,8 +16,20 @@ test("newsletter list sorts available rates, filters, previews, and retains the 
       import "@/i18n";
       import "@/components/newsletter/newsletter.css";
       import NewsletterPage from "@/pages/newsletter";
+      import Templates from "@/pages/promotions";
+      import { NavigationDropdown, useAppNavigation } from "@/components/AppNavigation";
+      import { Route } from "wouter";
+      function Menu() {
+        const group = useAppNavigation(() => {}).primary.find(item => item.name === "Campaigns");
+        return group ? <NavigationDropdown group={group}><button>Campaigns</button></NavigationDropdown> : null;
+      }
       createRoot(document.querySelector("main")).render(
-        <QueryClientProvider client={new QueryClient()}><NewsletterPage /></QueryClientProvider>
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { queryFn: ({ queryKey }) => fetch(queryKey[0]).then(r => r.json()) } } })}>
+          <Menu />
+          <Route path="/promotions"><Templates /></Route>
+          <Route path="/promotion-campaigns"><NewsletterPage /></Route>
+          <Route path="/newsletter"><NewsletterPage /></Route>
+        </QueryClientProvider>
       );
     `,
       loader: "tsx",
@@ -36,19 +48,22 @@ test("newsletter list sorts available rates, filters, previews, and retains the 
           b.onResolve(
             {
               filter:
-                /^@\/(hooks\/(useReduxAuth|usePermissions|useRealtimeNewsletters|useNewsletterTracking)|store|lib\/queryClient|components\/(ShopSelector|EditorPickerModal|SendNewsletterWizardModal))$/,
+                /^@\/(hooks\/(useTenantPlan|useReduxAuth|usePermissions|useRealtimeNewsletters|useNewsletterTracking)|store|lib\/(queryClient|routePrefetch)|components\/(ShopSelector|SendNewsletterWizardModal))$/,
             },
             () => ({ path: "fixture", namespace: "test" }),
           );
           b.onLoad({ filter: /.*/, namespace: "test" }, () => ({
             contents: `
-        export const usePermissions = () => ({hasPermission: () => true});
+        export const useTenantPlan = () => ({isLight:false});
+        export const prefetchOn = () => ({});
+        export const useAppDispatch = () => () => {};
+        export const usePermissions = () => ({hasPermission: () => !localStorage.getItem("read-only")});
         export const useReduxAuth = () => ({user: {id:"author"}});
         export const useAppSelector = () => null;
         export const useRealtimeNewsletters = (newsletters=[]) => ({newsletters});
         export const useTenantRecentEvents = () => [];
         export const apiRequest = (method,url) => fetch(url,{method});
-        export const ShopSelector = () => null, EditorPickerModal = () => null, SendNewsletterWizardModal = () => null;
+        export const ShopSelector = () => null, SendNewsletterWizardModal = () => null;
       `,
           }));
         },
@@ -128,6 +143,8 @@ test("newsletter list sorts available rates, filters, previews, and retains the 
     updatedAt: new Date(2026, 11, 20 - i * 2).toISOString(),
     ...n,
   }));
+  const clones: string[] = [];
+  let emptyOffers = false;
   await page.route("**/*", (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path === "/newsletter")
@@ -135,7 +152,23 @@ test("newsletter list sorts available rates, filters, previews, and retains the 
         contentType: "text/html",
         body: '<!DOCTYPE html><main class="newsletter-shell nl-home"></main>',
       });
-    if (path === "/api/newsletters/page-data") return route.fulfill({ json: { newsletters } });
+    if (path === "/api/shops") return route.fulfill({ json: { shops: [] } });
+    if (path === "/api/promotions") return route.fulfill({ json: { promotions: [] } });
+    if (path === "/api/master-email-design") return route.fulfill({ json: {} });
+    if (path === "/api/promotion-stats") return route.fulfill({ json: {} });
+    if (new URL(route.request().url()).searchParams.get("emailType") === "promotion") {
+      if (emptyOffers) return route.fulfill({ json: { newsletters: [], archivedCount: 0 } });
+      const offer = { ...newsletters[1], id: "offer", title: "Weekend sale", emailType: "promotion" };
+      if (path.endsWith("/archived")) return route.fulfill({ json: { archivedNewsletters: [{ ...offer, id: "past" }] } });
+      return route.fulfill({ json: { newsletters: [offer], archivedCount: 1 } });
+    }
+    if (path === "/api/newsletters/page-data") return route.fulfill({ json: { newsletters, archivedCount: 1 } });
+    if (path === "/api/newsletters/page-data/archived")
+      return route.fulfill({ json: { archivedNewsletters: [{ ...newsletters[2], id: "archived" }] } });
+    if (path.endsWith("/clone") && route.request().method() === "POST") {
+      clones.push(path);
+      return route.fulfill({ status: 201, json: { id: "copy-" + clones.length, status: "draft" } });
+    }
     if (/^\/(images|fonts|locales)\//.test(path)) return route.fulfill({ path: "client/public" + path });
     return route.abort();
   });
@@ -203,6 +236,26 @@ test("newsletter list sorts available rates, filters, previews, and retains the 
   await search.fill("  maya CHEN  ");
   assert.equal(await titles.count(), newsletters.length);
   await search.fill("");
+  const clone = page.getByRole("menuitem", { name: "Clone", exact: true });
+  await button("Actions for A note from the studio").click();
+  await clone.waitFor();
+  await page.keyboard.press("Escape");
+  await clone.waitFor({ state: "detached" });
+  await button("Actions for Winter weekend guide").click();
+  await clone.click();
+  await page.waitForURL("**/newsletter/create/copy-1");
+  await loadPage();
+  await button("Archive 1").click();
+  await button("Clone").click();
+  await page.waitForURL("**/newsletter/create/copy-2");
+  assert.deepEqual(clones, ["/api/newsletters/2/clone", "/api/newsletters/archived/clone"]);
+
+  await page.evaluate(() => localStorage.setItem("read-only", "true"));
+  await loadPage();
+  await button("Actions for Winter weekend guide").click();
+  await page.getByRole("menuitem", { name: "Preview", exact: true }).waitFor();
+  assert.equal(await clone.count(), 0);
+  await page.evaluate(() => localStorage.removeItem("read-only"));
   await page.evaluate(() => localStorage.setItem("preferred-language", "es"));
   await loadPage();
   await page.evaluate(() => document.documentElement.classList.add("dark"));
@@ -235,7 +288,43 @@ test("newsletter list sorts available rates, filters, previews, and retains the 
   await button("Close").click();
   const sent = page.locator("tbody tr").first();
   assert.match(await sent.innerText(), /62,8/);
+  await button("Acciones de Winter weekend guide").click();
+  await page.getByRole("menuitem", { name: "Clonar" }).waitFor();
+  await page.keyboard.press("Escape");
   await sent.getByRole("link").click();
   assert.equal(new URL(page.url()).pathname, "/newsletters/2");
+  await page.evaluate(() => localStorage.setItem("preferred-language", "en"));
+  await loadPage();
+  await button("Campaigns").click();
+  const items = page.getByRole("menuitem");
+  assert.deepEqual((await items.allTextContents()).slice(0, 2), ["Newsletter", "Promotions"]);
+  await page.getByRole("menuitem", { name: "Promotions", exact: true }).click();
+  await page.getByRole("heading", { name: "Promotions", exact: true }).waitFor();
+  await page.getByText("Weekend sale", { exact: true }).first().waitFor();
+  assert.equal(await page.getByText("Winter weekend guide").count(), 0);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await button("List view").click();
+  const offers = page.getByRole("table", { name: "Promotion library" });
+  assert.equal(await offers.getByRole("link").getAttribute("href"), "/promotion-campaigns/create/offer");
+  await button("Archive 1").click();
+  await page.getByText("Archived promotions", { exact: true }).waitFor();
+  await button("Clone").click();
+  await page.waitForURL("**/promotion-campaigns/create/copy-3");
+  await page.setViewportSize({ width: 1400, height: 960 });
+  await button("Campaigns").click();
+  await page.getByRole("menuitem", { name: "Promotion Templates" }).click();
+  await page.getByRole("heading", { name: "Promotion Templates", exact: true }).waitFor();
+  await page.getByText("No promotion templates yet").waitFor();
+  emptyOffers = true;
+  await page.getByRole("menu").waitFor({ state: "detached" });
+  await button("Campaigns").click();
+  await page.getByRole("menuitem", { name: "Promotions", exact: true }).click();
+  await page.getByRole("heading", { name: "What would you like to promote?" }).waitFor();
+  assert.equal(await page.locator(".nl-summary").count(), 0);
+  await page.setViewportSize({ width: 360, height: 900 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await button("Create your first promotion").click();
+  await page.getByTestId("editor-picker-v3").click();
+  await page.waitForURL("**/promotion-campaigns/create?editor=v3");
   assert.deepEqual(errors, []);
 });

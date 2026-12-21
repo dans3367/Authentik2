@@ -28,7 +28,7 @@ type NewsletterListItem = NewsletterWithUser & {
  * @param tenantId - Current user's tenant ID
  * @param shopId - Selected shop ID (null/undefined for all shops)
  * @param archived - Whether we're looking at the archived view
- * @param emailType - Filter by email type ('newsletter' or 'advertise')
+ * @param emailType - Filter by email type ('newsletter' or 'promotion')
  */
 export function useRealtimeNewsletters(
   tanstackNewsletters: NewsletterListItem[] | undefined,

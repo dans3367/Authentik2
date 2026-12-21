@@ -143,7 +143,7 @@ export default defineSchema({
     title: v.string(),
     subject: v.string(),
     status: v.string(), // draft, ready_to_send, pending_review, scheduled, sending, sent
-    emailType: v.string(), // newsletter, advertise
+    emailType: v.string(), // newsletter, promotion, advertise (retired)
     recipientCount: v.number(),
     openCount: v.number(),
     uniqueOpenCount: v.number(),

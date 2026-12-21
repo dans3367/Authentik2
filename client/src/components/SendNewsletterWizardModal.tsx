@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { useLanguage } from "@/hooks/useLanguage";
+import { useCampaign } from "@/hooks/useCampaign";
 import {
   Dialog,
   DialogContent,
@@ -78,7 +78,7 @@ export function SendNewsletterWizardModal({
   returnPath = '/newsletter',
 }: SendNewsletterWizardModalProps) {
   const { toast } = useToast();
-  const { t } = useLanguage();
+  const { t, detailPath, isPromotion } = useCampaign();
   const [, setLocation] = useLocation();
   const [step, setStep] = useState<1 | 2>(1);
   const [selectionMode, setSelectionMode] = useState<"segment_list" | "custom">("segment_list");
@@ -285,7 +285,7 @@ export function SendNewsletterWizardModal({
         });
         onClose();
         onSuccess?.();
-        setLocation(`/newsletters/${newsletterId}`);
+        setLocation(`${detailPath}/${newsletterId}`);
       }
     } catch (error: any) {
       toast({
@@ -466,7 +466,7 @@ export function SendNewsletterWizardModal({
       ? t("newsletter.sendWizard.tagCount", { count: recipientCount })
       : t("newsletter.sendWizard.recipientCount", { count: recipientCount });
   const title = newsletterTitle || t("newsletter.sendWizard.untitledNewsletter");
-  const sendTitle = itemLabel === "Newsletter" ? t("newsletter.sendWizard.title") : t("newsletter.sendWizard.sendAd");
+  const sendTitle = t("newsletter.sendWizard.title");
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -546,6 +546,7 @@ export function SendNewsletterWizardModal({
                     </div>
                     <strong className="text-right text-[13px]" data-testid="text-recipient-count">{summary}</strong>
                   </div>
+                  {isPromotion && <p className="text-[13px] text-muted-foreground">{t("newsletter.sendWizard.marketingNotice")}</p>}
                   {targetsEveryone && <p className="text-[13px] text-muted-foreground">{t("newsletter.sendWizard.allShopsNotice")}</p>}
                   {!isSegment && customRecipientType === "tags" && (
                     <div className="flex flex-wrap gap-1.5">

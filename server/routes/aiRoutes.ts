@@ -1,6 +1,7 @@
 import { Router, type RequestHandler } from "express";
 import { generateText } from "ai";
 import { authenticateToken, requireTenant } from '../middleware/auth-middleware';
+import { aiGatewayApiKey, aiGatewayModel } from '../utils/aiGateway';
 import { generateNewsletterText } from '../utils/newsletterGateway';
 import type { ShopFilteredRequest } from "../middleware/shop-filter";
 import { editorContext } from "../services/editorContext";
@@ -24,8 +25,7 @@ const useEditorLanguage: RequestHandler = async (req: ShopFilteredRequest, res, 
 const AI_MODEL = 'google/gemini-2.5-flash-lite';
 
 function ensureApiKey(res: any) {
-  const apiKey = process.env.AI_GATEWAY_API_KEY;
-  if (!apiKey) {
+  if (!aiGatewayApiKey()) {
     res.status(500).json({
       success: false,
       error: "AI Gateway API key not configured",
@@ -94,7 +94,7 @@ router.post("/generate-birthday-message", authenticateToken, requireTenant, useE
 - Return only the raw HTML content without markdown code fences or backticks`;
 
     const { text } = await generateText({
-      model: AI_MODEL,
+      model: aiGatewayModel(AI_MODEL),
       system: res.locals.editorLanguage,
       prompt: promptText,
     });
@@ -134,7 +134,7 @@ router.post("/improve-text", authenticateToken, requireTenant, useEditorLanguage
 ${text}`;
 
     const { text: improvedText } = await generateText({
-      model: AI_MODEL,
+      model: aiGatewayModel(AI_MODEL),
       system: res.locals.editorLanguage,
       prompt: promptText,
     });
@@ -174,7 +174,7 @@ router.post("/emojify-text", authenticateToken, requireTenant, useEditorLanguage
 ${text}`;
 
     const { text: emojified } = await generateText({
-      model: AI_MODEL,
+      model: aiGatewayModel(AI_MODEL),
       system: res.locals.editorLanguage,
       prompt: promptText,
     });
@@ -214,7 +214,7 @@ router.post("/expand-text", authenticateToken, requireTenant, useEditorLanguage,
 ${text}`;
 
     const { text: expanded } = await generateText({
-      model: AI_MODEL,
+      model: aiGatewayModel(AI_MODEL),
       system: res.locals.editorLanguage,
       prompt: promptText,
     });
@@ -263,7 +263,7 @@ TEXT TO SHORTEN:
 ${text}`;
 
     const { text: shortened } = await generateText({
-      model: AI_MODEL,
+      model: aiGatewayModel(AI_MODEL),
       system: res.locals.editorLanguage,
       prompt: promptText,
     });
@@ -303,7 +303,7 @@ router.post("/more-casual-text", authenticateToken, requireTenant, useEditorLang
 ${text}`;
 
     const { text: casual } = await generateText({
-      model: AI_MODEL,
+      model: aiGatewayModel(AI_MODEL),
       system: res.locals.editorLanguage,
       prompt: promptText,
     });
@@ -343,7 +343,7 @@ router.post("/more-formal-text", authenticateToken, requireTenant, useEditorLang
 ${text}`;
 
     const { text: formal } = await generateText({
-      model: AI_MODEL,
+      model: aiGatewayModel(AI_MODEL),
       system: res.locals.editorLanguage,
       prompt: promptText,
     });
@@ -391,7 +391,7 @@ TEXT TO TRANSFORM:
 ${text}`;
 
     const { text: transformedText } = await generateText({
-      model: AI_MODEL,
+      model: aiGatewayModel(AI_MODEL),
       system: res.locals.editorLanguage,
       prompt: fullPrompt,
     });
@@ -456,7 +456,7 @@ TEXT TO TRANSLATE:
 ${text}`;
 
     const { text: translated } = await generateText({
-      model: AI_MODEL,
+      model: aiGatewayModel(AI_MODEL),
       prompt: promptText,
     });
 

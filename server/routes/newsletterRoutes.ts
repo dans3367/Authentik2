@@ -1,5 +1,6 @@
 import { Router, type RequestHandler } from 'express';
 import { z, ZodError } from 'zod';
+import { acceptsCampaign, isPromotionEmail } from '../utils/campaignPreferences';
 import { readNewsletterPromotion } from '../utils/newsletterPromotion';
 import { safeV3Document } from '../utils/newsletterHtml';
 import { v2DocumentSchema } from '@shared/newsletterV2';
@@ -215,7 +216,7 @@ async function getNewsletterRecipientsBase(newsletter: any, tenantId: string, op
       phoneNumber: true,
       address: true,
       preferredLanguage: true,
-      ...(filterActiveOnly ? { prefNewsletters: true } : { status: true }),
+      ...(filterActiveOnly ? { prefNewsletters: true, prefMarketing: true } : { status: true }),
     };
 
     switch (newsletter.recipientType) {
@@ -559,6 +560,12 @@ newsletterRoutes.get('/internal/suppression-list', authenticateInternalService, 
   }
 });
 
+/** Promotions include emails made in the retired Advertise section. Untyped rows are newsletters. */
+function emailTypeFilter(type: string) {
+  if (type === 'promotion') return inArray(newsletters.emailType, ['promotion', 'advertise']);
+  return sql`(${newsletters.emailType} = ${type} OR (${newsletters.emailType} IS NULL AND ${type} = 'newsletter'))`;
+}
+
 // Aggregate endpoint: returns everything the newsletter page needs in one request.
 // Replaces 4 parallel client calls (active list, archived list, reviewer settings, email design).
 newsletterRoutes.get("/page-data", newsletterListRateLimiter, authenticateToken, requireTenant, requirePermission('newsletters.view'), async (req: any, res) => {
@@ -572,7 +579,7 @@ newsletterRoutes.get("/page-data", newsletterListRateLimiter, authenticateToken,
     if (shopId) {
       baseWhere = sql`${baseWhere} AND ${newsletters.shopId} = ${shopId}`;
     }
-    const typeFilter = sql`(${newsletters.emailType} = ${resolvedType} OR (${newsletters.emailType} IS NULL AND ${resolvedType} = 'newsletter'))`;
+    const typeFilter = emailTypeFilter(resolvedType);
 
     const activeWhere = sql`${baseWhere} AND ${newsletters.archivedAt} IS NULL AND ${typeFilter}`;
     const archivedWhere = sql`${baseWhere} AND ${newsletters.archivedAt} IS NOT NULL AND ${typeFilter}`;
@@ -673,7 +680,7 @@ newsletterRoutes.get("/page-data/archived", newsletterListRateLimiter, authentic
     if (shopId) {
       baseWhere = sql`${baseWhere} AND ${newsletters.shopId} = ${shopId}`;
     }
-    const typeFilter = sql`(${newsletters.emailType} = ${resolvedType} OR (${newsletters.emailType} IS NULL AND ${resolvedType} = 'newsletter'))`;
+    const typeFilter = emailTypeFilter(resolvedType);
     const archivedWhere = sql`${baseWhere} AND ${newsletters.archivedAt} IS NOT NULL AND ${typeFilter}`;
 
     const archivedNewsletters = await db.query.newsletters.findMany({
@@ -728,7 +735,7 @@ newsletterRoutes.get("/", newsletterListRateLimiter, authenticateToken, requireT
 
     // Filter by emailType — default to 'newsletter' when not specified
     const resolvedType = (emailType as string) || 'newsletter';
-    whereClause = sql`${whereClause} AND (${newsletters.emailType} = ${resolvedType} OR (${newsletters.emailType} IS NULL AND ${resolvedType} = 'newsletter'))`;
+    whereClause = sql`${whereClause} AND ${emailTypeFilter(resolvedType)}`;
 
     const allNewsletters = await db.query.newsletters.findMany({
       where: whereClause,
@@ -1280,7 +1287,7 @@ const renderEditorDocument: RequestHandler = async (req, res, next) => {
 newsletterRoutes.post("/", authenticateToken, requireTenant, requirePermission('newsletters.create'), renderEditorDocument, async (req: any, res) => {
   try {
     const validatedData = createNewsletterSchema.parse(req.body);
-    const { title, subject, content, puckData, scheduledAt } = validatedData;
+    const { title, subject, content, puckData, scheduledAt, emailType } = validatedData;
 
     const sanitizedTitle = sanitizeString(title);
     const sanitizedSubject = sanitizeString(subject);
@@ -1299,8 +1306,6 @@ newsletterRoutes.post("/", authenticateToken, requireTenant, requirePermission('
       return res.status(404).json({ message: 'User account not found. Please contact support.' });
     }
 
-    const emailType = (req.body.emailType === 'advertise') ? 'advertise' : 'newsletter';
-
     const newNewsletter = await db.insert(newsletters).values({
       tenantId: req.user.tenantId,
       shopId: req.shopId || null,
@@ -1312,6 +1317,7 @@ newsletterRoutes.post("/", authenticateToken, requireTenant, requirePermission('
       scheduledAt: scheduledAt ? new Date(scheduledAt) : null,
       status: 'draft',
       emailType,
+      ...(emailType === 'promotion' && { publishToBlog: false }),
       recipientType: 'all',
       recipientCount: 0,
       openCount: 0,
@@ -1370,18 +1376,22 @@ newsletterRoutes.post("/:id/clone", authenticateToken, requireTenant, requirePer
 
     const cloned = await db.insert(newsletters).values({
       tenantId: req.user.tenantId,
+      shopId: source.shopId,
       userId: userRecord.id,
       title: `${source.title} (Copy)`,
       subject: source.subject,
       content: source.content || '',
       puckData: source.puckData || null,
+      emailType: isPromotionEmail(source.emailType) ? 'promotion' : 'newsletter',
+      reactionsEnabled: source.reactionsEnabled,
+      publishToBlog: source.publishToBlog,
       status: 'draft',
       recipientType: 'all',
       recipientCount: 0,
       openCount: 0,
       uniqueOpenCount: 0,
       clickCount: 0,
-    } as any).returning();
+    }).returning();
 
     // Log activity: newsletter cloned
     await logActivity({
@@ -2276,7 +2286,7 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
       const suppressedMap = await getSuppressionMap(req.user.tenantId);
 
       const dedupedRecipients = Array.from(new Map(recipients.map((r: any) => [String(r.email).toLowerCase().trim(), r])).values());
-      const allowedRecipients = dedupedRecipients.filter((r: any) => !suppressedMap.has(String(r.email).toLowerCase().trim()) && r.prefNewsletters !== false);
+      const allowedRecipients = dedupedRecipients.filter((r: any) => !suppressedMap.has(String(r.email).toLowerCase().trim()) && acceptsCampaign(newsletter.emailType, r));
       const blockedRecipients = dedupedRecipients.filter((r: any) => suppressedMap.has(String(r.email).toLowerCase().trim()));
 
       if (blockedRecipients.length > 0) {
@@ -2326,7 +2336,7 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
             eq(newsletters.id, id),
             eq(newsletters.tenantId, req.user.tenantId)
           ));
-        return res.status(400).json({ message: 'All recipients are suppressed (bounces or tenant-level complaints). No emails will be sent.' });
+        return res.status(400).json({ message: 'No eligible recipients remain after checking email preferences and suppressions.' });
       }
 
       // Also fetch contacts excluded at the DB level (status != 'active': suppressed, bounced, unsubscribed)
@@ -2825,7 +2835,7 @@ newsletterRoutes.post("/:id/schedule", authenticateToken, requireTenant, require
     const suppressedMap = await getSuppressionMap(req.user.tenantId);
 
     const dedupedRecipients = Array.from(new Map(recipients.map((r: any) => [String(r.email).toLowerCase().trim(), r])).values());
-    const allowedRecipients = dedupedRecipients.filter((r: any) => !suppressedMap.has(String(r.email).toLowerCase().trim()) && r.prefNewsletters !== false);
+    const allowedRecipients = dedupedRecipients.filter((r: any) => !suppressedMap.has(String(r.email).toLowerCase().trim()) && acceptsCampaign(newsletter.emailType, r));
     const blockedRecipients = dedupedRecipients.filter((r: any) => suppressedMap.has(String(r.email).toLowerCase().trim()));
 
     if (recipients.length === 0) {
@@ -2835,7 +2845,7 @@ newsletterRoutes.post("/:id/schedule", authenticateToken, requireTenant, require
     }
 
     if (allowedRecipients.length === 0) {
-      return res.status(400).json({ message: 'All recipients are suppressed (bounces or tenant-level complaints). No emails will be sent.' });
+      return res.status(400).json({ message: 'No eligible recipients remain after checking email preferences and suppressions.' });
     }
 
     // Generate unique group UUID for tracking
@@ -3421,6 +3431,7 @@ newsletterRoutes.post("/:id/submit-for-review", authenticateToken, requireTenant
 
         const { sendReviewNotificationTask } = await import('../../src/trigger/newsletterReviewNotification');
         await sendReviewNotificationTask.trigger({
+          promotion: isPromotionEmail(newsletter.emailType),
           newsletterId: id,
           newsletterTitle: newsletter.title,
           newsletterSubject: newsletter.subject,

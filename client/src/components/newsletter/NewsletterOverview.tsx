@@ -1,4 +1,4 @@
-import { useTranslation } from "react-i18next";
+import { useCampaign } from "@/hooks/useCampaign";
 import {
   ArrowUpRight,
   CalendarClock,
@@ -33,7 +33,7 @@ interface MetricsProps {
 }
 
 export function NewsletterMetrics({ recipients, opens, clicks, delivery }: MetricsProps) {
-  const { t, i18n } = useTranslation();
+  const { t, i18n } = useCampaign();
   const number = new Intl.NumberFormat(i18n.language);
   const percent = new Intl.NumberFormat(i18n.language, { style: "percent", maximumFractionDigits: 1 });
   const issues = [
@@ -137,7 +137,7 @@ export function NewsletterOverview({
   showLive,
   delivered,
 }: OverviewProps) {
-  const { t, i18n } = useTranslation();
+  const { t, i18n } = useCampaign();
   const open = useNewsletterEvents(n.id, { eventType: "opened", limit: 1 })?.[0];
   const click = useNewsletterEvents(n.id, { eventType: "clicked", limit: 1 })?.[0];
   const calendar = new Intl.DateTimeFormat(i18n.language, {

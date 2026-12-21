@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createPromotionSchema, updatePromotionSchema } from "../shared/schema";
+import { createNewsletterSchema, createPromotionSchema, updatePromotionSchema } from "../shared/schema";
 import { renderPromotionEmailWrapper } from "../shared/promotionTypeTheme";
+import { acceptsCampaign } from "../server/utils/campaignPreferences";
 import { readNewsletterPromotion } from "../server/utils/newsletterPromotion";
 
 test("a promotion needs only a title and content and accepts JSON dates", () => {
@@ -41,4 +42,27 @@ test("newsletter copies keep links and a shared code, escape plain text and disc
     assert.doesNotMatch(copy.html, /bad\(\)/);
     assert.equal(readNewsletterPromotion(JSON.stringify({ editor })), undefined);
   }
+});
+
+test("promotions respect marketing preferences independently of newsletter preferences", () => {
+  const newsletterOnly = { prefNewsletters: true, prefMarketing: false };
+  const marketingOnly = { prefNewsletters: false, prefMarketing: true };
+  // Emails from the retired Advertise section send as promotions.
+  for (const type of ["promotion", "advertise"]) {
+    assert.equal(acceptsCampaign(type, newsletterOnly), false);
+    assert.equal(acceptsCampaign(type, marketingOnly), true);
+    assert.equal(acceptsCampaign(type, {}), false);
+  }
+  for (const type of ["newsletter", null]) {
+    assert.equal(acceptsCampaign(type, newsletterOnly), true);
+    assert.equal(acceptsCampaign(type, marketingOnly), false);
+  }
+});
+
+test("creating a campaign persists its kind and defaults legacy drafts to newsletters", () => {
+  const draft = { title: "December", subject: "Our winter collection" };
+  for (const emailType of ["promotion", "newsletter", "advertise"]) {
+    assert.equal(createNewsletterSchema.parse({ ...draft, emailType }).emailType, emailType);
+  }
+  assert.equal(createNewsletterSchema.parse(draft).emailType, "newsletter");
 });

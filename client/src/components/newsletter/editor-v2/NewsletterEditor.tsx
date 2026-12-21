@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { PanelsTopLeft, ArrowUp, ArrowUpRight, SlidersHorizontal, CalendarDays, Dumbbell, Medal, UserRound, Loader2, Megaphone, Newspaper, Sparkles, Undo2, Tags, ShoppingBag, Gift } from "lucide-react";
+import { PanelsTopLeft, ArrowUp, ArrowUpLeft, ArrowUpRight, Check, SlidersHorizontal, CalendarDays, Dumbbell, Medal, UserRound, Loader2, Megaphone, Newspaper, Sparkles, Undo2, Tags, ShoppingBag, Gift } from "lucide-react";
 import { newsletterLayouts } from "@shared/newsletterLayouts";
 import type { PhotoStyles } from "@shared/newsletterPhoto";
 import { draftSchema, type Draft, type NewsletterPhoto, type NewsletterTheme, type PhotoIssue } from "@shared/newsletterV2";
@@ -18,6 +18,7 @@ import { DesignControls } from "./DesignControls";
 import { themeEdition, ThemePicker, type DefaultThemeProps } from "./ThemePicker";
 import { themeSamples } from "./themeSamples";
 import "./editor.css";
+import "../editor-v3/studio.css";
 
 const starters = [
   {
@@ -146,6 +147,7 @@ function PhotoNotice({ issue, busy, retry }: { issue: PhotoIssue; busy: boolean;
 type StudioDraft = Draft | DraftV3;
 
 interface Props extends DefaultThemeProps {
+  promotion?: boolean;
   shopId?: string;
   version: "v2" | "v3";
   onCopyToV1: (doc: NewsletterV1) => void;
@@ -161,7 +163,7 @@ interface Props extends DefaultThemeProps {
   disabled: boolean;
 }
 
-export default function NewsletterEditor({ shopId, version, onCopyToV1, draft, publisher, businessType, loadingBusinessType, suggestionScope, onChange, writing, onWriting, onPromptPending, disabled, defaultTheme, onDefaultTheme }: Props) {
+export default function NewsletterEditor({ promotion, shopId, version, onCopyToV1, draft, publisher, businessType, loadingBusinessType, suggestionScope, onChange, writing, onWriting, onPromptPending, disabled, defaultTheme, onDefaultTheme }: Props) {
   const [prompt, setPrompt] = useState("");
   const hasPrompt = prompt.trim().length > 0;
   useLayoutEffect(() => {
@@ -184,7 +186,7 @@ export default function NewsletterEditor({ shopId, version, onCopyToV1, draft, p
   const [customizing, setCustomizing] = useState(false);
   const colorGroup = useRef<string | undefined>(undefined);
   const structured = draft && "letter" in draft ? draft : undefined;
-  const theme = structured ? structured.letter.theme ?? "basic" : pickedTheme ?? defaultTheme ?? "basic";
+  const theme = structured ? structured.letter.theme ?? "basic" : pickedTheme ?? defaultTheme ?? (promotion ? "market" : "basic");
   const isV3 = version === "v3";
   const request = useRef<AbortController | null>(null);
   const [stage, setStage] = useState<V3Stage>();
@@ -215,7 +217,10 @@ export default function NewsletterEditor({ shopId, version, onCopyToV1, draft, p
     requestAnimationFrame(() => input.current?.focus());
   }
 
-  const { examples, placeholder } = isV3
+  const createLabel = promotion ? "Create promotion" : "Create newsletter";
+  const { examples, placeholder } = promotion
+    ? { examples: marketStarters, placeholder: "Describe the offer, who qualifies, when it ends and how to redeem it…" }
+    : isV3
     ? { examples: businessExamples(businessType), placeholder: undefined }
     : themeIdeas(theme);
   const shortcut = navigator.platform.includes("Mac") ? "⌘ Enter" : "Ctrl Enter";
@@ -250,6 +255,8 @@ export default function NewsletterEditor({ shopId, version, onCopyToV1, draft, p
     setPrompt(text);
     setError("");
     input.current?.focus();
+    // Suggestions can sit well below the composer. Show the text they filled in.
+    if (isV3) input.current?.form?.scrollIntoView({ block: "nearest" });
   }
 
   async function write(retryPhotos = false) {
@@ -265,7 +272,7 @@ export default function NewsletterEditor({ shopId, version, onCopyToV1, draft, p
       if (controller) {
         const { signal } = controller;
         const response = await apiRequest("POST", "/api/newsletters/ai/editor-v3", {
-          prompt, current: draft, ...(!draft && { theme, edition: editionFor(theme) }),
+          prompt, promotion, current: draft, ...(!draft && { theme, edition: editionFor(theme) }),
         }, { shopId, signal, headers: { Accept: v3StreamType } });
         const { photosUnavailable, ...result } = await readDraft(response, next => {
           if (!signal.aborted) setStage(next);
@@ -312,7 +319,7 @@ export default function NewsletterEditor({ shopId, version, onCopyToV1, draft, p
   const composer = <form className="nv-composer" onSubmit={event => { event.preventDefault(); void write(); }}>
     <textarea
       ref={input}
-      aria-label={draft ? "Revision instructions" : "Newsletter idea"}
+      aria-label={draft ? "Revision instructions" : promotion ? "Promotion idea" : "Newsletter idea"}
       placeholder={draft ? (isV3 ? "What would you like to change?"
         : "Ask for edits, like “Use bullet points and a navy background”") :
         placeholder ?? "Tell me what’s happening, who it’s for and what you’d like them to do…"}
@@ -329,40 +336,45 @@ export default function NewsletterEditor({ shopId, version, onCopyToV1, draft, p
     />
     {!draft && themePicker}
     {prompt.length > 3500 && !draft && <span className="nv-count">{prompt.length} / 4000</span>}
+    {isV3 && !draft && canSubmit && !busy && <span className="nv-shortcut" aria-hidden="true">{shortcut}</span>}
     <button className="nv-submit" type="submit" title={shortcut} aria-keyshortcuts="Meta+Enter Control+Enter" disabled={busy || !canSubmit}
-      aria-label={draft ? "Apply changes" : "Create newsletter"}>
+      aria-label={draft ? "Apply changes" : createLabel}>
       {writing ? <Loader2 size={18} className="animate-spin"/> : draft ? <ArrowUp size={21}/> : <Sparkles size={17}/>}
-      {!draft && (writing ? "Writing and finding photos…" : "Create newsletter")}
+      {!draft && (writing ? "Writing and finding photos…" : createLabel)}
     </button>
   </form>;
 
   return <div className="nv-studio" data-building={building || undefined} data-reveal={reveal}>
-    {(building || reveal) && <BuildingNewsletter revising={reveal ? reveal === "revised" : !!draft}
+    {(building || reveal) && <BuildingNewsletter promotion={promotion} revising={reveal ? reveal === "revised" : !!draft}
       leaving={!!reveal} stage={stage} onCancel={cancel}/>}
     {!draft ? <div className="nv-start">
       <div className="nv-welcome">
         <PaperPlane/>
-        <div className="nv-eyebrow">Editor {version}</div>
-        <h1>What’s the <em>story?</em></h1>
-        <p>{isV3 ? "Describe your story and how it should look. You can change any detail as you go."
+        {!isV3 && <div className="nv-eyebrow">Editor {version}</div>}
+        <h1>What’s the <em>{promotion ? "offer?" : "story?"}</em></h1>
+        <p>{promotion ? "Give customers a reason to act. Include the benefit, a deadline and a link or promo code."
+          : isV3 ? "Describe your story and how it should look. You can change any detail as you go."
           : "Share your idea and AI will write the newsletter and find matching photos."}</p>
         {composer}
         {error && <p className="nv-error" role="alert">{error}</p>}
-        {isV3 ? <SuggestIdeas key={suggestionScope} businessType={businessType}
-          starterTitles={examples.map(example => example.name)} disabled={busy || !!loadingBusinessType} onPick={fill}/>
+        {isV3 ? <SuggestIdeas key={suggestionScope} initialKind={promotion ? "promotion" : "newsletter"}
+          starterTitles={examples.map(example => example.name)} disabled={busy || !!loadingBusinessType} picked={prompt} onPick={fill}/>
           : <h2>Try an example</h2>}
         <div className="nv-starters" aria-busy={loadingBusinessType}>
-          {loadingBusinessType ? <p role="status">Loading examples…</p> : examples.map(({ icon: Icon, name, hint, prompt }) =>
-            <button key={name} disabled={busy} onClick={() => fill(prompt)}>
-              <span><Icon size={19}/></span><ArrowUpRight size={16}/>
+          {loadingBusinessType ? <p role="status">Loading examples…</p> : examples.map(({ icon: Icon, name, hint, prompt: example }) => {
+            const picked = isV3 && prompt === example;
+            const Action = picked ? Check : isV3 ? ArrowUpLeft : ArrowUpRight;
+            return <button key={name} disabled={busy} aria-pressed={isV3 ? picked : undefined} onClick={() => fill(example)}>
+              <span><Icon size={19}/></span><Action size={16}/>
               <strong>{name}</strong>{hint}
-            </button>)}
+            </button>;
+          })}
         </div>
       </div>
     </div> : <>
       <div key="draft" className="nv-reader" ref={reader}>
         <div className="nv-caption">
-          <span className="nv-eyebrow">Editor {version}</span>
+          {!isV3 && <span className="nv-eyebrow">Editor {version}</span>}
           <span className="nv-stage" aria-live="polite">{retrying ? "Finding photos…" : writing ? "Revising…" : "Draft"}</span>
           {history.length > 0 && <button className="nv-undo" disabled={busy} onClick={() => {
             const previous = history[history.length - 1];

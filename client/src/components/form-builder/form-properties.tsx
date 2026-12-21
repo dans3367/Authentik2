@@ -914,7 +914,7 @@ export function FormFollowUp({
                           ) : availablePromotions.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-12 text-neutral-500">
                               <Megaphone className="w-10 h-10 mb-2 opacity-40" />
-                              <p className="text-sm">{t('formBuilder.properties.noPromotions', 'No active promotions available. Create one in the Promotions page.')}</p>
+                              <p className="text-sm">{t('formBuilder.properties.noPromotions', 'No active promotions available. Create one in Promotion Templates.')}</p>
                             </div>
                           ) : (
                             <div className="p-2 space-y-1.5">

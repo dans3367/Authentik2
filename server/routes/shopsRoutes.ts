@@ -16,6 +16,13 @@ const SHOP_LOCKED = {
   upgradeRequired: true,
 };
 
+// Plans without extra shops still have the account's default shop. Management asks for
+// it with includeSuspended and can edit it; pickers elsewhere stay limited to plans with shops.
+const requireShopAccessUnlessManaging: typeof requireShopAccess = async (req, res, next) => {
+  if (req.query.includeSuspended !== 'true') return requireShopAccess(req, res, next);
+  next();
+};
+
 // Get shop limits and current usage
 shopsRoutes.get("/limits", authenticateToken, requireTenant, requirePermission('shops.view'), async (req: any, res) => {
   try {
@@ -28,7 +35,7 @@ shopsRoutes.get("/limits", authenticateToken, requireTenant, requirePermission('
 });
 
 // Get all shops for the company
-shopsRoutes.get("/", authenticateToken, requireTenant, requireShopAccess, requirePermission('shops.view'), async (req: any, res) => {
+shopsRoutes.get("/", authenticateToken, requireTenant, requireShopAccessUnlessManaging, requirePermission('shops.view'), async (req: any, res) => {
   try {
     const rawPage = Math.max(1, parseInt(req.query.page as string) || 1);
     const rawLimit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 50));
@@ -88,6 +95,7 @@ shopsRoutes.get("/", authenticateToken, requireTenant, requireShopAccess, requir
       socialMedia: shops.socialMedia,
       settings: shops.settings,
       isActive: shops.isActive,
+      isDefault: shops.isDefault,
       suspendedByDowngrade: shops.suspendedByDowngrade,
       tenantId: shops.tenantId,
       createdAt: shops.createdAt,
@@ -310,8 +318,8 @@ shopsRoutes.post("/", authenticateToken, requireTenant, requireShopAccess, requi
   }
 });
 
-// Update shop
-shopsRoutes.put("/:id", authenticateToken, requireTenant, requireShopAccess, requirePermission('shops.edit'), async (req: any, res) => {
+// Update shop. Open to every plan: shops over the plan's limit are locked below.
+shopsRoutes.put("/:id", authenticateToken, requireTenant, requirePermission('shops.edit'), async (req: any, res) => {
   try {
     const { id } = req.params;
     const input = updateShopSchema.safeParse(req.body);
@@ -523,6 +531,11 @@ shopsRoutes.delete("/:id", authenticateToken, requireTenant, requireShopAccess, 
 
     if (!existingShop) {
       return res.status(404).json({ message: 'Shop not found' });
+    }
+
+    // The main shop stays on every plan, and is the one a downgrade keeps
+    if (existingShop.isDefault) {
+      return res.status(403).json({ message: 'Your main shop cannot be deleted.', code: 'DEFAULT_SHOP' });
     }
 
     // Delete shop

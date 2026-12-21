@@ -631,7 +631,7 @@ export const requireShopAccess = async (req: AuthRequest, res: Response, next: N
 
     if (plan.maxShops === 0) {
       return res.status(403).json({
-        message: `Your current plan (${plan.planName}) does not include shops. Please upgrade to access this feature.`,
+        message: `Your current plan (${plan.planName}) does not include additional shops. Please upgrade to access this feature.`,
         upgradeRequired: true,
         currentPlan: plan.planName,
         feature: 'shops',

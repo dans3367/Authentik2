@@ -1,9 +1,12 @@
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
+import { useCampaign } from "@/hooks/useCampaign";
+import { MegaphoneIllustration } from "@/components/promotions/PromotionsShell";
 import { useLanguage } from "@/hooks/useLanguage";
 import {
   Plus,
+  TicketPercent,
   Mail,
   Calendar,
   Eye,
@@ -16,6 +19,7 @@ import {
   FileText,
   Ellipsis, List, Columns3, LayoutGrid,
   Pencil,
+  Copy,
   Loader2,
   UserCog,
   Store,
@@ -110,7 +114,6 @@ const getStatusAccent = (status: string) =>
   STATUS_STYLES[status]?.accent ?? 'bg-muted-foreground';
 
 type LibraryView = "cards" | "list" | "board";
-const viewKey = "newsletter-library-view";
 
 export default function NewsletterPage() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -124,7 +127,9 @@ export default function NewsletterPage() {
   const [archivedSearchQuery, setArchivedSearchQuery] = useState("");
   const { toast } = useToast();
   const [, setLocation] = useLocation();
-  const { t, currentLanguage } = useLanguage();
+  const { currentLanguage } = useLanguage();
+  const { t, isPromotion, emailType, basePath, detailPath, itemLabel } = useCampaign();
+  const viewKey = emailType + "-library-view";
   const queryClient = useQueryClient();
   const { user } = useReduxAuth();
   const currentUserId = (user as any)?.id;
@@ -145,9 +150,9 @@ export default function NewsletterPage() {
   const [statusFilter, setStatusFilter] = useState("all");
 
   const { data: pageData, isLoading, error, refetch } = useQuery({
-    queryKey: ['/api/newsletters/page-data', { emailType: 'newsletter', shopId: selectedShopId }],
+    queryKey: ['/api/newsletters/page-data', { emailType, shopId: selectedShopId }],
     queryFn: async () => {
-      const params = new URLSearchParams({ emailType: 'newsletter' });
+      const params = new URLSearchParams({ emailType });
       if (selectedShopId) params.set('shopId', selectedShopId);
       const response = await apiRequest('GET', `/api/newsletters/page-data?${params}`);
       return response.json();
@@ -172,14 +177,14 @@ export default function NewsletterPage() {
     },
     onSuccess: (_data, id) => {
       queryClient.setQueryData(
-        ['/api/newsletters/page-data', { emailType: 'newsletter', shopId: selectedShopId }],
+        ['/api/newsletters/page-data', { emailType, shopId: selectedShopId }],
         (old: any) => old ? {
           ...old,
           newsletters: old.newsletters?.filter((n: any) => n.id !== id) || [],
         } : old
       );
       queryClient.setQueryData(
-        ['/api/newsletters/page-data/archived', { emailType: 'newsletter', shopId: selectedShopId }],
+        ['/api/newsletters/page-data/archived', { emailType, shopId: selectedShopId }],
         (old: any) => old ? {
           ...old,
           archivedNewsletters: old.archivedNewsletters?.filter((n: any) => n.id !== id) || [],
@@ -194,6 +199,22 @@ export default function NewsletterPage() {
     },
   });
 
+  const cloneMutation = useMutation({
+    mutationFn: async (id: string): Promise<{ id: string }> => {
+      const response = await apiRequest('POST', `/api/newsletters/${id}/clone`);
+      return response.json();
+    },
+    onSuccess: (draft) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/newsletters/page-data'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/newsletter-stats'] });
+      toast({ title: t("newsletter.toast.cloned") });
+      setLocation(`${basePath}/create/${draft.id}`);
+    },
+    onError: () => {
+      toast({ title: t("newsletter.toast.cloneError"), variant: "destructive" });
+    },
+  });
+
   const deployMutation = useMutation({
     mutationFn: async (id: string) => {
       const response = await apiRequest('POST', `/api/newsletters/${id}/send`);
@@ -201,8 +222,8 @@ export default function NewsletterPage() {
     },
     onSuccess: (data: any, variables: string) => {
       queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
-      toast({ title: t("newsletter.toast.deployed"), description: data.message || t("newsletter.toast.deployedDesc") });
-      setLocation(`/newsletters/${data.newsletterId || data.id || variables}`);
+      toast({ title: t("newsletter.toast.deployed"), description: (!isPromotion && data.message) || t("newsletter.toast.deployedDesc") });
+      setLocation(`${detailPath}/${data.newsletterId || data.id || variables}`);
     },
     onError: (error: any) => {
       toast({ title: t("newsletter.toast.deployFailed"), description: error.message || t("newsletter.toast.deployFailedDesc"), variant: "destructive" });
@@ -230,7 +251,7 @@ export default function NewsletterPage() {
     },
     onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
-      toast({ title: t("newsletter.toast.submittedForReview"), description: data.message || t("newsletter.toast.submittedForReviewDesc") });
+      toast({ title: t("newsletter.toast.submittedForReview"), description: (!isPromotion && data.message) || t("newsletter.toast.submittedForReviewDesc") });
     },
     onError: (error: any) => {
       toast({ title: t("newsletter.toast.submissionFailed"), description: error.message || t("newsletter.toast.submissionFailedDesc"), variant: "destructive" });
@@ -259,7 +280,7 @@ export default function NewsletterPage() {
       const now = new Date().toISOString();
       let moved: any = null;
       queryClient.setQueryData(
-        ['/api/newsletters/page-data', { emailType: 'newsletter', shopId: selectedShopId }],
+        ['/api/newsletters/page-data', { emailType, shopId: selectedShopId }],
         (old: any) => {
           if (!old) return old;
           moved = (old.newsletters ?? []).find((n: any) => n.id === id);
@@ -274,7 +295,7 @@ export default function NewsletterPage() {
       // Only patch the archived cache if it's already loaded — otherwise the next
       // open of Show Archived will fetch it fresh.
       queryClient.setQueryData(
-        ['/api/newsletters/page-data/archived', { emailType: 'newsletter', shopId: selectedShopId }],
+        ['/api/newsletters/page-data/archived', { emailType, shopId: selectedShopId }],
         (old: any) => old && moved ? {
           ...old,
           archivedNewsletters: [{ ...moved, archivedAt: now }, ...(old.archivedNewsletters ?? [])],
@@ -296,7 +317,7 @@ export default function NewsletterPage() {
     onSuccess: (_data, id) => {
       let moved: any = null;
       queryClient.setQueryData(
-        ['/api/newsletters/page-data/archived', { emailType: 'newsletter', shopId: selectedShopId }],
+        ['/api/newsletters/page-data/archived', { emailType, shopId: selectedShopId }],
         (old: any) => {
           if (!old) return old;
           moved = (old.archivedNewsletters ?? []).find((n: any) => n.id === id);
@@ -307,7 +328,7 @@ export default function NewsletterPage() {
         }
       );
       queryClient.setQueryData(
-        ['/api/newsletters/page-data', { emailType: 'newsletter', shopId: selectedShopId }],
+        ['/api/newsletters/page-data', { emailType, shopId: selectedShopId }],
         (old: any) => {
           if (!old) return old;
           return {
@@ -333,9 +354,9 @@ export default function NewsletterPage() {
   // The badge count comes from /page-data so it stays accurate without fetching rows.
   const archivedCount: number = pageData?.archivedCount ?? 0;
   const { data: archivedData, isLoading: isArchivedLoading, isError: archiveError, refetch: retryArchive } = useQuery({
-    queryKey: ['/api/newsletters/page-data/archived', { emailType: 'newsletter', shopId: selectedShopId }],
+    queryKey: ['/api/newsletters/page-data/archived', { emailType, shopId: selectedShopId }],
     queryFn: async () => {
-      const params = new URLSearchParams({ emailType: 'newsletter' });
+      const params = new URLSearchParams({ emailType });
       if (selectedShopId) params.set('shopId', selectedShopId);
       const response = await apiRequest('GET', `/api/newsletters/page-data/archived?${params}`);
       return response.json();
@@ -344,7 +365,7 @@ export default function NewsletterPage() {
     staleTime: 5000,
   });
   const archivedNewslettersData = archivedData?.archivedNewsletters;
-  const { newsletters: realtimeArchivedNewsletters } = useRealtimeNewsletters(archivedNewslettersData, tenantId, selectedShopId, true, "newsletter");
+  const { newsletters: realtimeArchivedNewsletters } = useRealtimeNewsletters(archivedNewslettersData, tenantId, selectedShopId, true, emailType);
   const archivedNewsletters: LibraryItem[] = realtimeArchivedNewsletters || [];
 
   const filteredArchivedNewsletters = useMemo(() => {
@@ -392,7 +413,8 @@ export default function NewsletterPage() {
     }
   };
 
-  const { newsletters } = useRealtimeNewsletters(newslettersData, tenantId, selectedShopId, false, "newsletter");
+  const { newsletters } = useRealtimeNewsletters(newslettersData, tenantId, selectedShopId, false, emailType);
+  const firstPromotion = isPromotion && canCreate && !newsletters.length && !showArchived;
   const analytics = useMemo(() => report(newsletters, days), [newsletters, days]);
 
   const filteredNewsletters = useMemo(() => {
@@ -532,7 +554,8 @@ export default function NewsletterPage() {
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
           <Button variant="ghost" size="icon" aria-label={t("newsletter.ui.actions", { title: newsletter.title || t("newsletter.ui.untitled") })} className="relative z-10 h-8 w-8 rounded-full text-muted-foreground hover:text-foreground">
-            <Ellipsis />
+            {cloneMutation.isPending && cloneMutation.variables === newsletter.id
+              ? <Loader2 className="animate-spin" /> : <Ellipsis />}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56 rounded-xl p-1.5" onClick={(e) => e.stopPropagation()}>
@@ -546,13 +569,18 @@ export default function NewsletterPage() {
           )}
           {canCreate && (isDraft || isReadyToSend) && newsletter.reviewStatus !== 'approved' && (
             <>
-              <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setLocation(`/newsletter/create/${newsletter.id}`); }} className="gap-2.5 rounded-lg cursor-pointer">
+              <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setLocation(`${basePath}/create/${newsletter.id}`); }} className="gap-2.5 rounded-lg cursor-pointer">
                 <Pencil className="h-3.5 w-3.5" /><span className="text-sm">{t("newsletter.actions.edit")}</span>
               </DropdownMenuItem>
               <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setEditRecipientsNewsletter(newsletter); }} data-testid={`button-edit-recipients-${newsletter.id}`} className="gap-2.5 rounded-lg cursor-pointer">
                 <UserCog className="h-3.5 w-3.5" /><span className="text-sm">{t("newsletter.actions.editRecipients")}</span>
               </DropdownMenuItem>
             </>
+          )}
+          {canCreate && (
+            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); cloneMutation.mutate(newsletter.id); }} disabled={cloneMutation.isPending} className="gap-2.5 rounded-lg cursor-pointer">
+              <Copy className="h-3.5 w-3.5" /><span className="text-sm">{t("newsletter.actions.clone")}</span>
+            </DropdownMenuItem>
           )}
           {canSend && isReadyToSend && (
             <DropdownMenuItem onClick={(e) => { e.stopPropagation(); deployMutation.mutate(newsletter.id); }} disabled={isDeploying} className="gap-2.5 rounded-lg cursor-pointer">
@@ -570,7 +598,7 @@ export default function NewsletterPage() {
             </DropdownMenuItem>
           )}
           {isPendingReview && isCurrentUserReviewer && (
-            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setLocation(`/newsletters/${newsletter.id}`); }} className="gap-2.5 rounded-lg cursor-pointer">
+            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setLocation(`${detailPath}/${newsletter.id}`); }} className="gap-2.5 rounded-lg cursor-pointer">
               <ShieldCheck className="h-3.5 w-3.5" /><span className="text-sm">{t("newsletter.actions.reviewNewsletter")}</span>
             </DropdownMenuItem>
           )}
@@ -596,7 +624,7 @@ export default function NewsletterPage() {
       </DropdownMenu>
     );
 
-    const url = (isDraft || isReadyToSend) ? `/newsletter/create/${newsletter.id}` : `/newsletters/${newsletter.id}`;
+    const url = (isDraft || isReadyToSend) ? `${basePath}/create/${newsletter.id}` : `${detailPath}/${newsletter.id}`;
     if (view === "cards") {
       return <NewsletterTile key={newsletter.id} item={newsletter} actions={actions}
         badge={getStatusBadge(newsletter.status, t)} preview={() => setPreviewNewsletter(newsletter)} />;
@@ -718,32 +746,43 @@ export default function NewsletterPage() {
               <ShopSelector />
             </div>
             <h1>{t("newsletter.title")}
-              <svg aria-hidden viewBox="0 0 104 60" fill="none" stroke="currentColor" strokeLinejoin="round" strokeLinecap="round">
+              {isPromotion ? <MegaphoneIllustration /> : <svg aria-hidden viewBox="0 0 104 60" fill="none" stroke="currentColor" strokeLinejoin="round" strokeLinecap="round">
                 <path d="M3 43 C16 51 38 47 34 36 C30 25 15 42 32 49 Q46 55 62 35" strokeWidth="2" strokeDasharray="4 5"/>
                 <g transform="rotate(8 74 24)" strokeWidth="2.7" stroke="#14151c">
                   <path fill="#e2c7ff" d="M49 21 L94 4 L79 47 L69 30Z"/>
                   <path d="M69 30 L94 4 L64 27 L64 40 L72 34" fill="#ae8be6"/>
                   <path d="M69 30 L94 4 L79 47 Z" fill="#e2c7ff"/>
                 </g>
-              </svg>
+              </svg>}
             </h1>
           </div>
           <div className="nl-actions">
-            {!showArchived && <ReportControls data={analytics} days={days} onChange={setDays}/>}
+            {isPromotion && <Link className="nl-btn" href="/promotions">{t("navigation.promotionTemplates")}</Link>}
+            {!showArchived && !firstPromotion && <ReportControls days={days} onChange={setDays}/>}
             <button className="nl-btn" aria-pressed={showArchived} title={showArchived ? t("newsletter.archived.hideArchived") : t("newsletter.archived.showArchived")} onClick={() => setShowArchived(!showArchived)}>
               <Archive size={17}/>{t("newsletter.ui.archive")}<span>{archivedCount}</span>
             </button>
-            {canCreate && (
+            {canCreate && !firstPromotion && (
               <button onClick={() => setShowEditorPicker(true)} className="nl-btn nl-primary">
                 <Plus size={19}/>{t("newsletter.createNew")}
               </button>
             )}
           </div>
         </div>
-        {!showArchived && <NewsletterSummary data={analytics}/>}
+        {firstPromotion && (
+          <section className="nl-panel nl-empty nl-offer-start">
+            <TicketPercent aria-hidden size={40} />
+            <h2>{t("promotionCampaign.start")}</h2>
+            <p>{t("newsletter.noNewslettersDesc")}</p>
+            <button className="nl-btn nl-primary" onClick={() => setShowEditorPicker(true)}>
+              <Plus size={18}/>{t("newsletter.createFirst")}
+            </button>
+          </section>
+        )}
+        {!showArchived && !firstPromotion && <NewsletterSummary data={analytics}/>}
         {!showArchived && Number(pageData?.activeCount) > newsletters.length &&
           <p className="nl-caption mb-4">{t("newsletter.ui.limited",{count:newsletters.length})}</p>}
-        {!showArchived && (
+        {!showArchived && !firstPromotion && (
           <div className={board ? "nl-board" : view === "list" ? "nl-list-layout" : "nl-layout"}>
             <section className="nl-panel nl-library">
               <div className="nl-toolbar">
@@ -927,7 +966,7 @@ export default function NewsletterPage() {
                             <tr
                               key={newsletter.id}
                               className="hover:bg-muted/20 transition-colors cursor-pointer"
-                              onClick={() => setLocation(`/newsletters/${newsletter.id}`)}
+                              onClick={() => setLocation(`${detailPath}/${newsletter.id}`)}
                             >
                               <td className="px-5 py-3">
                                 <div className="flex items-center gap-2.5">
@@ -954,6 +993,14 @@ export default function NewsletterPage() {
                                   <Button variant="ghost" size="sm" className="h-7 w-7 p-0 rounded-lg text-muted-foreground hover:text-primary" onClick={(e) => { e.stopPropagation(); setPreviewNewsletter(newsletter); }}>
                                     <Eye className="h-3.5 w-3.5" />
                                   </Button>
+                                  {canCreate && (
+                                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0 rounded-lg text-muted-foreground hover:text-primary"
+                                      title={t("newsletter.actions.clone")} aria-label={t("newsletter.actions.clone")}
+                                      disabled={cloneMutation.isPending} onClick={(e) => { e.stopPropagation(); cloneMutation.mutate(newsletter.id); }}>
+                                      {cloneMutation.isPending && cloneMutation.variables === newsletter.id
+                                        ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Copy className="h-3.5 w-3.5" />}
+                                    </Button>
+                                  )}
                                   {canCreate && (
                                     <Button variant="ghost" size="sm" className="h-7 w-7 p-0 rounded-lg text-muted-foreground hover:text-emerald-600" disabled={unarchiveMutation.isPending && unarchiveMutation.variables === newsletter.id} onClick={(e) => { e.stopPropagation(); unarchiveMutation.mutate(newsletter.id); }}>
                                       <ArchiveRestore className="h-3.5 w-3.5" />
@@ -1050,6 +1097,8 @@ export default function NewsletterPage() {
       </AlertDialog>
 
       <SendNewsletterWizardModal
+        itemLabel={itemLabel}
+        returnPath={basePath}
         isOpen={!!editRecipientsNewsletter}
         onClose={() => setEditRecipientsNewsletter(null)}
         newsletterId={editRecipientsNewsletter?.id || null}
@@ -1092,7 +1141,7 @@ export default function NewsletterPage() {
                 </div>
                 <iframe
                   srcDoc={wrappedPreviewHtml}
-                  title="Newsletter content preview"
+                  title={t("newsletter.previewDialog.title")}
                   sandbox="allow-same-origin"
                   className="w-full border-0"
                   style={{ minHeight: "640px", background: "#fff" }}
@@ -1103,7 +1152,7 @@ export default function NewsletterPage() {
         </DialogContent>
       </Dialog>
 
-      <EditorPickerModal open={showEditorPicker} onOpenChange={setShowEditorPicker} />
+      <EditorPickerModal createBasePath={`${basePath}/create`} open={showEditorPicker} onOpenChange={setShowEditorPicker} />
     </>
   );
 }

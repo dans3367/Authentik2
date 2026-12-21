@@ -66,11 +66,12 @@ function Paper({ children, order, mobile }: { children: ReactNode; order: string
   return <div ref={setNodeRef} className="ev-paper" data-mobile={mobile} data-over={isOver}>
     <SortableContext items={order} strategy={verticalListSortingStrategy}>{children}</SortableContext>
     {!order.length && <div className="ev-empty"><SquareDashed size={28} /><strong>Drop a block here</strong>
-      <span>Or describe your newsletter to AI.</span></div>}
+      <span>Or describe your email to AI.</span></div>}
   </div>;
 }
 
 interface EditorProps extends DefaultThemeProps {
+  promotion?: boolean;
   shopId?: string;
   document: NewsletterV1;
   onChange: (value: NewsletterV1) => void;
@@ -82,7 +83,8 @@ interface EditorProps extends DefaultThemeProps {
   onSubject: (subject: string) => void;
 }
 
-export default function NewsletterEditor({ shopId, document: doc, onChange, title, subject, publisher, titleError, onTitle, onSubject, defaultTheme, onDefaultTheme }: EditorProps) {
+export default function NewsletterEditor({ promotion, shopId, document: doc, onChange, title, subject, publisher, titleError, onTitle, onSubject, defaultTheme, onDefaultTheme }: EditorProps) {
+  const nameLabel = promotion ? "Promotion name" : "Newsletter name";
   const [selected, select] = useState(doc.order.find(key => doc.elements[key].type === "Design") ?? doc.order[1] ?? doc.order[0]);
   const [designTarget, setDesignTarget] = useState<{ key: string; selection: DesignSelection }>();
   const [panel, setPanel] = useState<"blocks" | "styles" | null>(null);
@@ -123,7 +125,7 @@ export default function NewsletterEditor({ shopId, document: doc, onChange, titl
   function commit(next: NewsletterV1, key = selected, group = "") {
     if (next === current.current) return;
     if (Object.keys(next.elements).length > 100) {
-      toast({ title: "A newsletter can have up to 100 blocks." });
+      toast({ title: "An email can have up to 100 blocks." });
       return;
     }
     if (next.order.some(k => (next.elements[k].props.html?.length ?? 0) > 64_000)) {
@@ -265,7 +267,7 @@ export default function NewsletterEditor({ shopId, document: doc, onChange, titl
           title: title.trim() || "Untitled", subject: subject.trim() || "Untitled",
         };
         const response = await apiRequest("POST", "/api/newsletters/ai/editor-v3",
-          starter ? { prompt, ...starter } : { prompt, current: currentDesign }, { shopId });
+          starter ? { prompt, promotion, ...starter } : { prompt, promotion, current: currentDesign }, { shopId });
         const { html } = v3DraftSchema.parse(await response.json());
         const restored = html.replace(/<div>\[V1_BLOCK_(b_[\w-]+)\]<\/div>/g, (token, id) =>
           slots.includes(id) ? `<div data-v1-block="${id}"></div>` : token);
@@ -283,7 +285,7 @@ export default function NewsletterEditor({ shopId, document: doc, onChange, titl
       commit(next, changed);
       setPrompt("");
       setPanel(null);
-      toast({ title: "Newsletter updated", description: "Use Undo to restore the previous version." });
+      toast({ title: promotion ? "Promotion updated" : "Newsletter updated", description: "Use Undo to restore the previous version." });
     } catch (error) {
       toast({ title: "Could not update the draft", description: (error as Error).message, variant: "destructive" });
     } finally { setBusy(null); }
@@ -334,7 +336,7 @@ export default function NewsletterEditor({ shopId, document: doc, onChange, titl
         <div className="ev-ai">
           <strong><Sparkles size={16} /> Ask AI{starter && " · " + newsletterLayouts[starter.theme].label}</strong>
           <textarea aria-label="Ask AI" value={prompt} disabled={busy === "ai"} maxLength={2000}
-            onChange={e => setPrompt(e.target.value)} placeholder={starter ? "Describe a newsletter for this theme…"
+            onChange={e => setPrompt(e.target.value)} placeholder={promotion ? "Describe your offer, who qualifies and how to redeem it…" : starter ? "Describe a newsletter for this theme…"
               : block?.type === "Design" ? "Describe a change to this design…" : "Describe a new email or ask for an edit…"}
             onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void generate(); }} />
           <button disabled={!!busy || prompt.trim().length < 3} onClick={generate}>
@@ -358,7 +360,7 @@ export default function NewsletterEditor({ shopId, document: doc, onChange, titl
         </div>
         <div className="ev-scroll">
           <div className="ev-meta">
-            <label>Name<input value={title} placeholder="Newsletter name" aria-label="Newsletter name" aria-invalid={titleError}
+            <label>Name<input value={title} placeholder={nameLabel} aria-label={nameLabel} aria-invalid={titleError}
               data-testid="input-newsletter-title" onChange={e => onTitle(e.target.value)} /></label>
             <label>Subject<input value={subject} placeholder="What readers see in their inbox" aria-label="Email subject line"
               data-testid="input-newsletter-subject" onChange={e => onSubject(e.target.value)} /></label>

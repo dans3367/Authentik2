@@ -6,7 +6,7 @@ export type PlanFeatureSet = 'full' | 'light';
 /** Shown before someone moves to Light from a plan that has these. */
 export const LIGHT_PLAN_LOSSES = [
   'Newsletters', 'AI tools', 'One-time emails', 'Promotions', 'Holiday e-cards',
-  'Forms', 'Appointments', 'Templates', 'Segmentation', 'Analytics', 'Advertising',
+  'Forms', 'Appointments', 'Templates', 'Segmentation', 'Analytics',
 ] as const;
 
 type Feature = (typeof LIGHT_PLAN_LOSSES)[number];
@@ -29,14 +29,13 @@ const API_RULES: Array<[Feature, RegExp, method?: RegExp]> = [
 const PAGE_RULES: Array<[Feature, RegExp]> = [
   ['Newsletters', /^\/(newsletters?|email-approvals|live-activity)(\/|$)/],
   ['One-time emails', /^\/email-compose(\/|$)/],
-  ['Promotions', /^\/promotions(\/|$)/],
+  ['Promotions', /^\/(promotions|promotion-campaigns)(\/|$)/],
   ['Holiday e-cards', /^\/e-cards(\/|$)/],
   ['Forms', /^\/forms(\/|$)/],
   ['Appointments', /^\/appointments(\/|$)/],
   ['Templates', /^\/templates(\/|$)/],
   ['Segmentation', /^\/segmentation(\/|$)/],
   ['Analytics', /^\/(analytics|email-analytics)(\/|$)/],
-  ['Advertising', /^\/advertise(\/|$)/],
 ];
 
 // Express ignores case and a trailing slash when it matches routes, so do the same.
@@ -56,3 +55,6 @@ export function lightPlanPageBlock(url: string): Feature | null {
   const rule = PAGE_RULES.find(([, pattern]) => pattern.test(path));
   return rule ? rule[0] : null;
 }
+
+/** Shops to show for a plan: a limit of 0 still includes the account's main shop. */
+export const includedShops = (maxShops: number | null) => maxShops === null ? null : Math.max(maxShops, 1);

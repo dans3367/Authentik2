@@ -1,3 +1,4 @@
+import { includedShops } from "@shared/planFeatures";
 import { SubscriptionRenewal } from "@/components/SubscriptionRenewal";
 import { useState, useEffect, type ReactNode } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -107,7 +108,7 @@ function PlanLimits({ plan, showProjects }: { plan: SubscriptionPlan; showProjec
       <PlanLimit icon={Newspaper} label="Newsletters" value={full} />
       <PlanLimit icon={Sparkles} label="AI tools" value={full} />
       <PlanLimit icon={Users} label="Users" value={plan.maxUsers === 1 && !plan.allowUsersManagement ? "1 owner" : plan.maxUsers} />
-      <PlanLimit icon={Store} label="Shops" value={plan.maxShops} />
+      <PlanLimit icon={Store} label="Shops" value={includedShops(plan.maxShops)} />
       {showProjects && <PlanLimit icon={Folder} label="Projects" value={plan.maxProjects} />}
       <PlanLimit icon={Mail} label="Emails per month" value={plan.monthlyEmailLimit?.toLocaleString("en-US") ?? null} />
       <PlanLimit icon={HardDrive} label="Storage" value={plan.storageLimit == null ? null : `${plan.storageLimit} GB`} />

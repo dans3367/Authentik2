@@ -56,7 +56,6 @@
   "navigation": {
     "dashboard": "Panel de Control",
     "newsletter": "Boletín",
-    "advertise": "Publicidad",
     "promotions": "Promociones",
     "forms": "Formularios",
     "intakeForms": "Formularios de Admisión",
@@ -78,7 +77,8 @@
     "management": "Gestión",
     "help": "Ayuda",
     "legalAgreements": "Acuerdos Legales",
-    "shopTags": "Etiquetas"
+    "shopTags": "Etiquetas",
+    "promotionTemplates": "Plantillas de promociones"
   },
   "emailCompose": {
     "title": "Redactar correo",
@@ -1669,6 +1669,11 @@
       "delete": "Eliminar",
       "deleting": "Eliminando..."
     },
+    "moreShops": {
+      "title": "¿Tienes más tiendas que administrar?",
+      "description": "Tu plan actual ({{planName}}) cubre una tienda. Actualiza tu plan para agregar más ubicaciones y administrarlas todas en un solo lugar.",
+      "upgrade": "Actualizar Plan"
+    },
     "limitDialog": {
       "title": "Límite de Tiendas Alcanzado",
       "description": "Has alcanzado el número máximo de tiendas ({{current}}/{{max}}) para tu plan {{plan}}.",
@@ -2322,9 +2327,9 @@
   },
   "promotionsPage": {
     "builder": {
-      "title": "Crear promoción",
+      "title": "Crear plantilla de promoción",
       "intro": "Guarda una oferta para añadirla a correos, boletines y otras promociones.",
-      "save": "Guardar promoción",
+      "save": "Guardar plantilla de promoción",
       "offer": "Tu oferta",
       "headline": "Título",
       "message": "Mensaje",
@@ -2358,19 +2363,19 @@
       "remove": "Quitar «{{title}}»",
       "none": "No hay promociones disponibles en este momento.",
       "saved": "Usa Añadir promoción al escribir un correo, un boletín u otra oferta.",
-      "inactive": "Actívala en Promociones cuando quieras usarla.",
+      "inactive": "Actívala en Plantillas de promociones cuando quieras usarla.",
       "addError": "No se pudo añadir la promoción. Revisa la lista e inténtalo de nuevo.",
       "limitHelp": "Cada vez que se añade esta promoción a un borrador cuenta como un uso, aunque se quite después.",
       "remaining_one": "Queda 1 uso",
       "remaining_other": "Quedan {{count}} usos",
       "moreTools": "Más opciones de formato"
     },
-    "title": "Promociones",
+    "title": "Plantillas de promociones",
     "subtitle": "Crea y gestiona contenido promocional para tus campañas de correo electrónico",
-    "createPromotion": "Crear Promoción",
+    "createPromotion": "Crear plantilla de promoción",
     "stats": {
-      "totalPromotions": "Total de Promociones",
-      "activePromotions": "Promociones Activas",
+      "totalPromotions": "Total de plantillas",
+      "activePromotions": "Plantillas activas",
       "monthlyUsage": "Usado Este Mes",
       "totalReach": "Alcance Total",
       "allPromotionalTemplates": "Todas las plantillas promocionales",
@@ -2379,19 +2384,19 @@
       "peopleReached": "Personas alcanzadas"
     },
     "list": {
-      "title": "Tus Promociones",
-      "noPromotions": "No hay promociones aún",
-      "noPromotionsDescription": "Crea tu primera plantilla promocional para comenzar con las campañas de correo electrónico.",
+      "title": "Tus plantillas",
+      "noPromotions": "Aún no hay plantillas de promociones",
+      "noPromotionsDescription": "Guarda una oferta aquí para reutilizarla en promociones, boletines y otros correos.",
       "used": "Usado {{count}}{{max}} veces",
       "created": "Creado {{date}}",
       "target": "Objetivo: {{target}}",
       "max": "Max: {{max}} usos",
       "from": "Desde: {{date}}",
       "until": "Hasta: {{date}}",
-      "search": "Buscar promociones...",
+      "search": "Buscar plantillas de promociones…",
       "filter": "Filtrar por tipo de promoción",
       "allTypes": "Todos los tipos",
-      "noResults": "No hay promociones que coincidan",
+      "noResults": "No se encontraron plantillas",
       "resetFilters": "Restablecer filtros",
       "refresh": "Actualizar",
       "refreshed": "Actualizado {{time}}",
@@ -2434,9 +2439,9 @@
       "delete": "Eliminar"
     },
     "createPage": {
-      "title": "Crear Nueva Promoción",
+      "title": "Crear plantilla de promoción",
       "subtitle": "Crea plantilla de contenido promocional para tus campañas de correo electrónico",
-      "backToPromotions": "Volver a Promociones",
+      "backToPromotions": "Volver a Plantillas de promociones",
       "basicInformation": "Información Básica",
       "promotionTitle": "Título *",
       "titlePlaceholder": "Ingresa el título de la promoción",
@@ -2510,15 +2515,15 @@
       "cancel": "Cancelar"
     },
     "editPage": {
-      "title": "Editar Promoción",
+      "title": "Editar plantilla de promoción",
       "subtitle": "Actualiza plantilla de contenido promocional para tus campañas de correo electrónico",
-      "backToPromotions": "Volver a Promociones",
+      "backToPromotions": "Volver a Plantillas de promociones",
       "basicInformation": "Información Básica",
       "promotionContent": "Contenido de Promoción",
       "promotionalCodes": "Códigos Promocionales",
       "advancedSettings": "Configuración Avanzada",
       "actions": "Acciones",
-      "updatePromotion": "Actualizar Promoción",
+      "updatePromotion": "Actualizar plantilla",
       "updating": "Actualizando...",
       "promotionInfo": "Información de Promoción",
       "created": "Creado",
@@ -2536,9 +2541,9 @@
     },
     "toasts": {
       "success": "Éxito",
-      "promotionCreated": "Promoción creada exitosamente",
-      "promotionUpdated": "Promoción actualizada exitosamente",
-      "promotionDeleted": "Promoción eliminada exitosamente",
+      "promotionCreated": "Plantilla de promoción creada",
+      "promotionUpdated": "Plantilla de promoción actualizada",
+      "promotionDeleted": "Plantilla de promoción eliminada",
       "statusUpdated": "Estado de promoción actualizado",
       "codesGenerated": "Generados {{count}} códigos promocionales",
       "codesCopied": "Códigos promocionales copiados al portapapeles",
@@ -3764,6 +3769,116 @@
       }
     }
   },
+  "promotionCampaign": {
+    "title": "Promociones",
+    "createNew": "Crear promoción",
+    "createFirst": "Crear tu primera promoción",
+    "searchPlaceholder": "Buscar promociones…",
+    "noNewslettersYet": "Aún no hay promociones",
+    "noNewslettersDesc": "Anuncia una rebaja, presenta un producto o envía una oferta exclusiva. Puedes agregar una plantilla de promoción en el editor.",
+    "noNewslettersFound": "No se encontraron promociones",
+    "ui": {
+      "library": "Biblioteca de promociones",
+      "name": "Promoción",
+      "sort": "Ordenar promociones",
+      "noSchedule": "No hay promociones programadas",
+      "sends_one": "1 promoción",
+      "sends_other": "{{count}} promociones",
+      "limited": "Los informes incluyen las últimas {{count}} promociones activas.",
+      "deviceScope": "Aperturas de promociones en los últimos 250 eventos de correo"
+    },
+    "kanban": {
+      "empty": "No hay promociones aquí"
+    },
+    "archived": {
+      "title": "Promociones archivadas",
+      "subtitle": "Promociones enviadas que archivaste",
+      "empty": "No hay promociones archivadas",
+      "emptyDesc": "Archiva las promociones enviadas para guardarlas aquí.",
+      "noMatches": "No se encontraron promociones."
+    },
+    "actions": {
+      "reviewNewsletter": "Revisar promoción"
+    },
+    "card": {
+      "deleting": "Eliminando promoción…"
+    },
+    "deleteDialog": {
+      "title": "Eliminar promoción",
+      "description": "¿Eliminar esta promoción de forma permanente? Esta acción no se puede deshacer."
+    },
+    "previewDialog": {
+      "title": "Vista previa de la promoción",
+      "description": "Así se verá tu promoción en la bandeja de entrada."
+    },
+    "error": {
+      "loadFailed": "No se pudieron cargar las promociones."
+    },
+    "create": {
+      "newsletterSection": "Promociones",
+      "editNewsletter": "Editar promoción",
+      "newNewsletter": "Nueva promoción",
+      "titleRequired": "Escribe el nombre de la promoción.",
+      "draftSavedDesc": "Borrador de promoción guardado.",
+      "saveFailedDesc": "No se pudo guardar la promoción.",
+      "recipientsSaved": "Destinatarios de la promoción guardados."
+    },
+    "sendWizard": {
+      "title": "Enviar promoción",
+      "publishToBlogDesc": "Muestra esta promoción en tu blog público después de enviarla.",
+      "marketingNotice": "Solo los contactos activos que aceptan correos de marketing pueden recibir esta promoción."
+    },
+    "detail": {
+      "created": "Promoción creada",
+      "sent": "Promoción enviada",
+      "copy": "Copiar enlace de la promoción"
+    },
+    "view": {
+      "backToNewsletters": "Volver a promociones",
+      "previewNote": "Tu promoción podría verse diferente en otras aplicaciones de correo.",
+      "newsletterDetails": "Detalles de la promoción",
+      "rejectNewsletter": "Rechazar promoción",
+      "rejectNewsletterDesc": "Explica qué debe cambiar para aprobar esta promoción.",
+      "rejectionPlaceholder": "¿Qué debe cambiar el autor?",
+      "newsletterNotFound": "Promoción no encontrada",
+      "newsletterNotFoundDesc": "Esta promoción no está disponible.",
+      "newsletterNotFoundHint": "Comprueba el enlace o vuelve a Promociones.",
+      "notSentYet": "Promoción pendiente de envío",
+      "notSentYetDesc": "Las estadísticas de entrega, aperturas y clics aparecerán después del envío.",
+      "awaitingApprovalDescReviewer": "Ingresa el código de aprobación para aprobar y enviar esta promoción.",
+      "awaitingApprovalDescOther": "Esta promoción espera la decisión del revisor designado.",
+      "checkEmailForCode": "Busca en tu correo el código de aprobación de esta promoción.",
+      "reactionsNotEnabledDesc": "Las reacciones estaban desactivadas para esta promoción.",
+      "enableForFuture": "Activar para futuras promociones",
+      "enableForFutureDesc": "Puedes activar las reacciones antes de enviar tu próxima promoción."
+    },
+    "toast": {
+      "cloned": "Promoción clonada como borrador",
+      "cloneError": "No se pudo clonar la promoción.",
+      "deletedDesc": "Promoción eliminada.",
+      "deleteError": "No se pudo eliminar la promoción.",
+      "archivedDesc": "Promoción archivada.",
+      "archiveError": "No se pudo archivar la promoción.",
+      "unarchivedDesc": "Promoción restaurada.",
+      "unarchiveError": "No se pudo restaurar la promoción.",
+      "recipientsUpdatedDesc": "Destinatarios de la promoción actualizados.",
+      "deployed": "Enviando promoción",
+      "deployedDesc": "Tu promoción se está enviando.",
+      "deployFailedDesc": "No se pudo enviar la promoción.",
+      "scheduleCancelledDesc": "La promoción volvió a borradores.",
+      "submittedForReviewDesc": "Promoción enviada para su aprobación.",
+      "submissionFailedDesc": "No se pudo enviar la promoción para revisión."
+    },
+    "report": {
+      "title": "Rendimiento de la promoción"
+    },
+    "sendConfirm": {
+      "desc2fa": "Ingresa el código de tu autenticador para enviar esta promoción.",
+      "descPassword": "Ingresa la contraseña de tu cuenta para enviar esta promoción."
+    },
+    "start": "¿Qué te gustaría promocionar?",
+    "addTemplate": "Añadir plantilla"
+  },
   "newsletter": {
     "title": "Boletines",
     "subtitle": "Crea y administra boletines de correo electrónico para tus suscriptores",
@@ -3865,8 +3980,6 @@
       "range": "Periodo del informe",
       "allTime": "Todos los envíos",
       "days": "Últimos {{count}} días",
-      "export": "Exportar",
-      "subject": "Asunto",
       "sends_one": "1 boletín",
       "sends_other": "{{count}} boletines",
       "noDelivery": "Sin datos de entrega",
@@ -3946,6 +4059,7 @@
       "preview": "Vista previa",
       "edit": "Editar",
       "editRecipients": "Editar Destinatarios",
+      "clone": "Clonar",
       "sendNow": "Enviar Ahora",
       "sending": "Enviando...",
       "cancelSchedule": "Cancelar Programación",
@@ -3988,6 +4102,8 @@
       "deleted": "Eliminado",
       "deletedDesc": "Boletín eliminado correctamente.",
       "deleteError": "Error al eliminar el boletín",
+      "cloned": "Boletín clonado como borrador",
+      "cloneError": "No se pudo clonar el boletín. Inténtalo de nuevo.",
       "deployed": "Boletín Enviado",
       "deployedDesc": "El boletín se está enviando a los destinatarios.",
       "deployFailed": "Error al Enviar",
@@ -4326,7 +4442,6 @@
     "sendWizard": {
       "sendWarning": "Revisa los destinatarios antes de enviar. Esta acción no se puede deshacer.",
       "localTime": "Elige la fecha y la hora en tu zona horaria local.",
-      "sendAd": "Enviar anuncio",
       "savedSegments": "Segmentos guardados",
       "contacts": "Contactos",
       "everyone": "Todos",
@@ -4443,134 +4558,6 @@
       "v1Desc": "Arrastra y suelta bloques y edita el texto directamente.",
       "v3": "Editor con IA",
       "v3Desc": "Describe tu idea. La IA redacta y diseña el correo."
-    }
-  },
-  "advertise": {
-    "title": "Publicidad",
-    "library": "Correos promocionales",
-    "subtitle": "Crea y envía campañas de correo electrónico promocional a tus contactos.",
-    "createNew": "Nuevo Correo Promocional",
-    "createFirst": "Crear Primera Campaña",
-    "searchPlaceholder": "Buscar correos...",
-    "noItemsYet": "No hay correos promocionales aún",
-    "noItemsDesc": "Crea tu primera campaña de correo electrónico promocional para llegar a tu audiencia.",
-    "noResultsFound": "No se encontraron resultados",
-    "noResultsDesc": "Intenta ajustar tu búsqueda.",
-    "clearSearch": "Limpiar Búsqueda",
-    "breadcrumbDashboard": "Panel",
-    "breadcrumbAdvertise": "Publicidad",
-    "refresh": "Actualizar correos promocionales",
-    "lastUpdated": "Actualizado",
-    "kanban": {
-      "drafts": "Borradores",
-      "readyToSend": "Listos para Enviar",
-      "scheduled": "Programados",
-      "sent": "Enviados",
-      "empty": "Nada aquí aún",
-      "emptyDrafts": "No hay borradores",
-      "emptyReady": "No hay correos listos para enviar",
-      "emptyScheduled": "No hay correos programados",
-      "emptySent": "Aún no se han enviado correos"
-    },
-    "archived": {
-      "title": "Correos Promocionales Archivados",
-      "subtitle": "Correos promocionales enviados que han sido archivados",
-      "empty": "No hay correos promocionales archivados",
-      "emptyDesc": "Los correos promocionales que archives de la columna Enviados aparecerán aquí.",
-      "showArchived": "Mostrar Archivados",
-      "hideArchived": "Ocultar Archivados",
-      "name": "Nombre",
-      "subject": "Asunto",
-      "sentDate": "Fecha de Envío",
-      "recipients": "Destinatarios",
-      "archivedDate": "Fecha de Archivo",
-      "actions": "Acciones"
-    },
-    "status": {
-      "draft": "Borrador",
-      "readyToSend": "Listo para Enviar",
-      "pendingReview": "Pendiente de Revisión",
-      "scheduled": "Programado",
-      "sending": "Enviando",
-      "sent": "Enviado"
-    },
-    "actions": {
-      "preview": "Vista Previa",
-      "edit": "Editar",
-      "editRecipients": "Editar Destinatarios",
-      "sendNow": "Enviar Ahora",
-      "sending": "Enviando...",
-      "cancelSchedule": "Cancelar Programación",
-      "cancelling": "Cancelando...",
-      "submitForReview": "Enviar a Revisión",
-      "submitting": "Enviando...",
-      "review": "Revisar",
-      "recallToDraft": "Regresar a Borrador",
-      "recalling": "Regresando...",
-      "archive": "Archivar",
-      "archiving": "Archivando...",
-      "delete": "Eliminar"
-    },
-    "metrics": {
-      "sent": "Enviados",
-      "opened": "Aperturas ({{rate}}%)",
-      "clicks": "Clics"
-    },
-    "card": {
-      "scheduledFor": "Programado para {{date}}",
-      "lastEdited": "Editado {{time}}",
-      "lastEditedRecently": "Editado recientemente",
-      "deleting": "Eliminando...",
-      "rejectedByReviewer": "Rechazado por el revisor"
-    },
-    "deleteDialog": {
-      "title": "Eliminar Correo Promocional",
-      "description": "Esta acción no se puede deshacer. El correo promocional será eliminado permanentemente.",
-      "cancel": "Cancelar",
-      "confirm": "Eliminar"
-    },
-    "previewDialog": {
-      "title": "Vista Previa",
-      "description": "Vista previa del correo tal como aparecerá para los destinatarios.",
-      "subject": "Asunto",
-      "status": "Estado",
-      "noSubject": "Sin Asunto"
-    },
-    "toast": {
-      "deleted": "Eliminado",
-      "deletedDesc": "Correo promocional eliminado exitosamente.",
-      "deleteError": "Error al eliminar correo promocional",
-      "deployed": "Enviado",
-      "deployedDesc": "El correo promocional se está enviando.",
-      "deployFailed": "Envío Fallido",
-      "deployFailedDesc": "Error al enviar correo promocional.",
-      "scheduleCancelled": "Programación Cancelada",
-      "scheduleCancelledDesc": "El envío programado ha sido cancelado.",
-      "cancelFailed": "Error al Cancelar",
-      "cancelFailedDesc": "Error al cancelar la programación.",
-      "submittedForReview": "Enviado a Revisión",
-      "submittedForReviewDesc": "Enviado para aprobación del revisor.",
-      "submissionFailed": "Error de Envío",
-      "submissionFailedDesc": "Error al enviar a revisión.",
-      "recalledToDraft": "Regresado a Borrador",
-      "recalledToDraftDesc": "El correo promocional ha sido retirado de revisión y regresado a borrador.",
-      "recallFailed": "Error al Regresar",
-      "recallFailedDesc": "Error al retirar de revisión.",
-      "recipientsUpdated": "Destinatarios Actualizados",
-      "recipientsUpdatedDesc": "Destinatarios actualizados exitosamente.",
-      "recipientsError": "Error al actualizar destinatarios",
-      "error": "Error",
-      "archived": "Archivado",
-      "archivedDesc": "Correo promocional archivado.",
-      "archiveError": "Error al archivar",
-      "unarchived": "Desarchivado",
-      "unarchivedDesc": "Correo promocional restaurado del archivo.",
-      "unarchiveError": "Error al desarchivar"
-    },
-    "error": {
-      "title": "Error",
-      "loadFailed": "Error al cargar correos promocionales.",
-      "tryAgain": "Intentar de Nuevo"
     }
   },
   "puckEditor": {

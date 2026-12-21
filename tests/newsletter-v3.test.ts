@@ -80,6 +80,12 @@ test("each theme supplies its rendered HTML to the model on creation", async t =
     assert.match(request.templateHtml, /\[Headline\]/);
     assert.match(request.templateHtml, /data-photo="\[Cover photo\]"/);
     assert.doesNotMatch(request.templateHtml, /newsletter-themes|\.webp|<link\b/);
+    // The sanitizer removes the unresolved image. All copy must still be live text.
+    const saved = safeV3Document.parse({ editor: "v3", html: request.templateHtml });
+    assert.doesNotMatch(saved.html, /<img\b/);
+    for (const field of ["Kicker", "Headline", "Opening", "Heading", "Details", "Closing"]) {
+      assert.ok(saved.html.includes("[" + field + "]"), field);
+    }
     templates.add(request.templateHtml);
     return reply("<p>Books</p>");
   });

@@ -3,6 +3,7 @@ import { v3GenerationSchema, v3StreamType } from '@shared/newsletterV3';
 import { generateNewsletterV3, type DraftProgress } from '../utils/newsletterV3';
 import { generationSchema, photoRetrySchema } from '@shared/newsletterV2';
 import { generateNewsletter, resolveNewsletterPhotos } from '../utils/newsletterV2';
+import { newsletterAiConfig } from '../utils/newsletterAiProvider';
 import { NewsletterProviderError } from '../utils/newsletterOpenRouter';
 import { NewsletterDestinationError } from '../utils/newsletterLinks';
 import { safeV1Document } from '../utils/newsletterV1';
@@ -76,8 +77,8 @@ router.patch('/editor-v3/ideas/favorite', authenticateToken, requireTenant, requ
 router.post('/editor-v3/ideas', authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req: ShopFilteredRequest, res) => {
   const input = ideaRequestSchema.safeParse(req.body);
   if (!input.success) return res.status(400).json({ message: "Check the suggestion request." });
-  const { VITE_OPEN_ROUTER: apiKey, NEWSLETTER_V1_MODEL: model } = process.env;
-  if (!apiKey || !model) return res.status(503).json({ message: "Suggestions need OpenRouter configuration." });
+  const ai = newsletterAiConfig();
+  if (!ai.ready) return res.status(503).json({ message: `Suggestions need ${ai.needs}.` });
   const controller = new AbortController();
   res.on("close", () => { if (!res.writableEnded) controller.abort(); });
   try {
@@ -90,14 +91,16 @@ router.post('/editor-v3/ideas', authenticateToken, requireTenant, requirePermiss
     ]);
     if (!context) return res.status(400).json({ message: "Check the selected shop." });
     const titles = [...new Set([...exclude, ...recent])].slice(0, 53);
-    const result = await suggestNewsletterIdeas({ ...context, brief }, kind, localDate(timeZone), titles, model, apiKey, controller.signal);
+    const result = await suggestNewsletterIdeas({ ...context, brief }, kind, localDate(timeZone), titles, ai.model, ai.apiKey, controller.signal);
     if (controller.signal.aborted) return;
     const saved = await saveIdeaBatch(scope, result.ideas);
     res.set("Cache-Control", "no-store").json(saved);
   } catch (error) {
     if (controller.signal.aborted) return;
     if (error instanceof NewsletterProviderError) return res.status(error.status).json({ message: error.message });
-    console.error("[Editor v3] Suggestions failed", error instanceof Error ? error.name : "Unknown error");
+    // Plain errors carry our own fixed messages. Others can quote model output or queries, so log only the name.
+    console.error("[Editor v3] Suggestions failed", error instanceof Error
+      ? error.constructor === Error ? error.message : error.name : "Unknown error");
     res.status(502).json({ message: "Couldn’t get five new ideas. Please try again." });
   }
 });
@@ -119,8 +122,8 @@ function registerDraftEditor<T>(
   router.post(`/editor-${version}`, authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req: ShopFilteredRequest, res) => {
     const input = schema.safeParse(req.body);
     if (!input.success) return res.status(400).json({ message: "Check your draft and instructions." });
-    const { VITE_OPEN_ROUTER: apiKey, NEWSLETTER_V1_MODEL: model } = process.env;
-    if (!apiKey || !model) return res.status(503).json({ message: `Editor ${version} needs OpenRouter configuration.` });
+    const ai = newsletterAiConfig();
+    if (!ai.ready) return res.status(503).json({ message: `Editor ${version} needs ${ai.needs}.` });
     // Only opt-in clients receive progress. Preserve the JSON endpoint and
     // HTTP errors for existing clients and failures before the first event.
     const streaming = version === "v3" && req.get("Accept") === v3StreamType;
@@ -135,7 +138,7 @@ function registerDraftEditor<T>(
     try {
       const context = await editorContext(req.user!.tenantId, req.shopId);
       if (!context) return fail(400, "Check the selected shop.");
-      const draft = await generate({ ...input.data, language: context.language }, model, apiKey, streaming ? {
+      const draft = await generate({ ...input.data, language: context.language }, ai.model, ai.apiKey, streaming ? {
         signal: controller.signal,
         report(stage) {
           if (!res.headersSent) res.set({
@@ -157,9 +160,9 @@ function registerDraftEditor<T>(
       }
       logSafe(`[Editor ${version}] Generation failed`, error);
       if (error instanceof Error && error.name === "TimeoutError") {
-        return fail(504, "OpenRouter took too long to respond. Please try again.");
+        return fail(504, `${ai.name} took too long to respond. Please try again.`);
       }
-      fail(502, "Couldn’t get a valid draft from OpenRouter. Try again or adjust your instructions.");
+      fail(502, `Couldn’t get a valid draft from ${ai.name}. Try again or adjust your instructions.`);
     }
   });
 }
@@ -173,14 +176,13 @@ router.post('/editor-v1', authenticateToken, requireTenant, requirePermission('n
     prompt: z.string().trim().min(3).max(2000),
   }).safeParse(req.body);
   if (!input.success) return res.status(400).json({ message: "Check the prompt and block settings." });
-  const apiKey = process.env.VITE_OPEN_ROUTER;
-  const model = process.env.NEWSLETTER_V1_MODEL;
-  if (!apiKey || !model) return res.status(503).json({ message: "Editor v1 needs OpenRouter configuration." });
+  const ai = newsletterAiConfig();
+  if (!ai.ready) return res.status(503).json({ message: `Editor v1 needs ${ai.needs}.` });
   const { document, prompt } = input.data;
   try {
     const context = await editorContext(req.user!.tenantId, req.shopId);
     if (!context) return res.status(400).json({ message: "Check the selected shop." });
-    res.json({ document: await editWithOpenRouter(document, prompt, model, apiKey, context.language) });
+    res.json({ document: await editWithOpenRouter(document, prompt, ai.model, ai.apiKey, context.language) });
   } catch (error) {
     if (error instanceof NewsletterProviderError) {
       return res.status(error.status).json({ message: error.message });

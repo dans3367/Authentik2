@@ -483,7 +483,7 @@ subscriptionRoutes.post("/check-downgrade", authenticateToken, requireTenant, re
       featureLosses.push('Role & permission management');
     }
     if (currentPlan && currentPlan.maxShops !== 0 && targetPlan.maxShops === 0) {
-      featureLosses.push('Shops');
+      featureLosses.push('Additional shops');
     }
     if (currentPlan && currentPlan.featureSet !== 'light' && targetPlan.featureSet === 'light') {
       featureLosses.push(...LIGHT_PLAN_LOSSES);

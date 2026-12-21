@@ -1,3 +1,4 @@
+import { newsletterAiProvider } from "./newsletterAiProvider";
 import { logNewsletterLlmCall } from "./newsletterLlmLog";
 
 // A provider 401 must never trigger the app's session-expired handling.
@@ -6,23 +7,23 @@ import { logNewsletterLlmCall } from "./newsletterLlmLog";
 export class NewsletterProviderError extends Error {
   readonly status: number;
 
-  constructor(providerStatus: number, expired = false) {
+  constructor(provider: string, providerStatus: number, expired = false) {
     const messages: Record<number, string> = {
       401: expired
-        ? "The OpenRouter API key has expired. Ask an administrator to replace it."
-        : "OpenRouter rejected the API key. Ask an administrator to check it.",
-      402: "The OpenRouter account needs more credits.",
-      403: "OpenRouter denied this request. Check the model and account permissions.",
-      404: "The configured OpenRouter model is unavailable.",
-      429: "OpenRouter is busy. Wait a minute and try again.",
+        ? `The ${provider} API key has expired. Ask an administrator to replace it.`
+        : `${provider} rejected the API key. Ask an administrator to check it.`,
+      402: `The ${provider} account needs more credits.`,
+      403: `${provider} denied this request. Check the model and account permissions.`,
+      404: `The configured ${provider} model is unavailable.`,
+      429: `${provider} is busy. Wait a minute and try again.`,
     };
-    super(messages[providerStatus] ?? "OpenRouter couldn’t complete the request. Please try again later.");
+    super(messages[providerStatus] ?? `${provider} couldn’t complete the request. Please try again later.`);
     this.status = providerStatus === 429 ? 429 : providerStatus in messages ? 503 : 502;
   }
 }
 
-function logProviderError(status: unknown, model: string, body: string, apiKey: string) {
-  console.error("[OpenRouter] Error response", {
+function logProviderError(provider: string, status: unknown, model: string, body: string, apiKey: string) {
+  console.error(`[${provider}] Error response`, {
     status, model, body: body.replaceAll(apiKey, "[redacted]").slice(0, 4000),
   });
 }
@@ -33,13 +34,15 @@ export async function requestNewsletterJson(
     maxTokens?: number; timeoutMs?: number; signal?: AbortSignal; reasoningEffort?: "low";
   } = {},
 ): Promise<unknown> {
+  const provider = newsletterAiProvider();
+  const modelId = provider.modelId(model);
   const userContent = JSON.stringify(input);
   const startedAt = performance.now();
   function logCall(status: string, result?: any) {
     const usage = result?.usage;
     const choice = result?.choices?.[0];
     logNewsletterLlmCall(task, {
-      gateway: "OpenRouter", status, model,
+      gateway: provider.name, status, model: modelId,
       servedModel: result?.model,
       provider: result?.provider,
       durationMs: Math.round(performance.now() - startedAt),
@@ -64,12 +67,12 @@ export async function requestNewsletterJson(
     throw error;
   }
   const timeout = AbortSignal.timeout(timeoutMs);
-  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+  const response = await fetch(provider.url, {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     body: JSON.stringify({
-      model,
+      model: modelId,
       response_format: { type: "json_object" },
       max_tokens: maxTokens,
       ...(reasoningEffort && { reasoning: { effort: reasoningEffort } }),
@@ -82,10 +85,10 @@ export async function requestNewsletterJson(
   if (!response.ok) {
     logCall(`HTTP ${response.status}`);
     const body = await response.text().catch(() => "");
-    logProviderError(response.status, model, body, apiKey);
+    logProviderError(provider.name, response.status, modelId, body, apiKey);
     let reason: any = null;
     try { reason = JSON.parse(body); } catch { /* Not every provider error is JSON. */ }
-    throw new NewsletterProviderError(response.status, /expired/i.test(reason?.error?.message ?? ""));
+    throw new NewsletterProviderError(provider.name, response.status, /expired/i.test(reason?.error?.message ?? ""));
   }
   const result = await response.json().catch(logFailure);
   // Upstream failures can arrive with HTTP 200, on the result or on the choice.
@@ -93,8 +96,8 @@ export async function requestNewsletterJson(
   // Log before validation because rejected and cut-off responses are billed too.
   logCall(error ? `Provider error ${error.code ?? "unknown"}` : "ok", result);
   if (error) {
-    logProviderError(error.code, model, JSON.stringify(error), apiKey);
-    throw new NewsletterProviderError(Number(error.code));
+    logProviderError(provider.name, error.code, modelId, JSON.stringify(error), apiKey);
+    throw new NewsletterProviderError(provider.name, Number(error.code));
   }
   const choice = result.choices[0];
   if (choice.finish_reason === "length") throw new Error("Incomplete newsletter response");

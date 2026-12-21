@@ -8,6 +8,18 @@
   font-size: 13px;
   background: var(--nl-surface);
 }
+.nc-editor[data-promotion] .ev {
+  background:
+    radial-gradient(ellipse at 18% 30%, #4fce7a38, transparent 53%),
+    radial-gradient(ellipse at 90% 85%, #b5dc5a33, transparent 51%),
+    var(--nl-surface);
+}
+.dark .nc-editor[data-promotion] .ev {
+  background:
+    radial-gradient(ellipse at 18% 30%, #4fce7a24, transparent 53%),
+    radial-gradient(ellipse at 90% 85%, #b5dc5a1c, transparent 51%),
+    var(--nl-surface);
+}
 .ev button { cursor: pointer; transition: background .15s, color .15s, border-color .15s }
 .ev button:disabled { opacity: .42; cursor: default }
 .ev button svg { flex-shrink: 0; stroke-width: 1.8 }

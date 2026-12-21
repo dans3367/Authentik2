@@ -2,8 +2,8 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { useTenantPlan } from "@/hooks/useTenantPlan";
 
 // Shortcuts elsewhere (the newsletter search) only offer what the plan includes.
-// The management tabs follow permissions alone: on a plan without users or shops,
-// those tabs open on their own upgrade prompt rather than disappearing.
+// The management tabs follow permissions alone: on a plan without users, that tab
+// opens on its own upgrade prompt, and Shops still shows the account's default shop.
 export function useManagementAccess() {
   const { permissions, hasPermission } = usePermissions();
   const { canManageUsers, maxShops } = useTenantPlan();

@@ -27,21 +27,26 @@ test("failed OpenRouter calls are logged once without the prompt or key", async 
 });
 
 test("AI Gateway calls log the routed provider, tokens and cost without content", async t => {
-  const previous = process.env.AI_GATEWAY_API_KEY;
-  process.env.AI_GATEWAY_API_KEY = "secret-key";
+  const previous = process.env.VITE_AI_GATEWAY_API_KEY;
+  process.env.VITE_AI_GATEWAY_API_KEY = "secret-key";
   t.after(() => {
-    if (previous === undefined) delete process.env.AI_GATEWAY_API_KEY;
-    else process.env.AI_GATEWAY_API_KEY = previous;
+    if (previous === undefined) delete process.env.VITE_AI_GATEWAY_API_KEY;
+    else process.env.VITE_AI_GATEWAY_API_KEY = previous;
   });
   const log = t.mock.method(console, "log", () => {});
-  t.mock.method(globalThis, "fetch", async () => Response.json({
-    content: [{ type: "text", text: "private translation" }],
-    finishReason: "stop",
-    usage: { inputTokens: 40, outputTokens: 10, totalTokens: 50 },
-    warnings: [],
-    providerMetadata: { gateway: { routing: { finalProvider: "vertex" }, cost: "0.00002", generationId: "gen_1" } },
-  }));
+  let authorization: string | null = null;
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    authorization = new Headers(init.headers).get("authorization");
+    return Response.json({
+      content: [{ type: "text", text: "private translation" }],
+      finishReason: "stop",
+      usage: { inputTokens: 40, outputTokens: 10, totalTokens: 50 },
+      warnings: [],
+      providerMetadata: { gateway: { routing: { finalProvider: "vertex" }, cost: "0.00002", generationId: "gen_1" } },
+    });
+  });
   assert.equal(await generateNewsletterText("Translate subject en → es", "google/gemini-2.5-flash-lite", "private subject"), "private translation");
+  assert.equal(authorization, "Bearer secret-key");
   assert.equal(log.mock.callCount(), 1);
   const [label, { durationMs, ...details }] = log.mock.calls[0].arguments as [string, any];
   assert.equal(label, "[Newsletter LLM] Translate subject en → es");
