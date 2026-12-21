@@ -62,5 +62,10 @@ export async function requestNewsletterJson(
   }
   const choice = result.choices[0];
   if (choice.finish_reason === "length") throw new Error("Incomplete newsletter response");
-  return JSON.parse(choice.message.content);
+  const content = choice.message?.content;
+  if (typeof content !== "string") throw new Error("Missing newsletter response");
+  // Some models wrap the entire response in Markdown even in JSON mode.
+  const text = content.trim();
+  const fenced = /^```(?:json)?([\s\S]*)```$/i.exec(text);
+  return JSON.parse(fenced?.[1] ?? text);
 }

@@ -10,8 +10,24 @@ import { generateNewsletterV3 } from "../server/utils/newsletterV3";
 
 const meta = { title: "Bookshop update", subject: "New on the shelf" };
 const run = (input: unknown) => generateNewsletterV3(v3GenerationSchema.parse(input), "test-model", "test-key");
-const reply = (html: string, finish_reason = "stop") => Response.json({
-  choices: [{ finish_reason, message: { content: JSON.stringify({ ...meta, html }) } }],
+const modelReply = (content: string, finish_reason = "stop") => Response.json({
+  choices: [{ finish_reason, message: { content } }],
+});
+const reply = (html: string, finish_reason = "stop") => modelReply(JSON.stringify({ ...meta, html }), finish_reason);
+
+test("color revisions accept a single fenced JSON draft and preserve backticks in the copy", async t => {
+  const current = { ...meta, html: '<p style="color:red">Type ``` to start a code block</p>' };
+  const revised = { ...meta, html: current.html.replace("color:red", "color:blue") };
+  const json = JSON.stringify(revised);
+  let content = "";
+  t.mock.method(globalThis, "fetch", async () => modelReply(content));
+  const edit = { prompt: "Change the text color to blue", current };
+  for (content of ["```json\n" + json + "\n```", "  ```JSON\r\n" + json + "\r\n```  ", "```\n" + json + "\n```"]) {
+    assert.deepEqual(await run(edit), revised);
+  }
+  for (content of ["```json\n" + json, "Here you go:\n```json\n" + json + "\n```", "```json\n{bad}\n```"]) {
+    await assert.rejects(run(edit), SyntaxError);
+  }
 });
 
 test("cancel aborts the model request before validation or photo search", async t => {
