@@ -57,6 +57,7 @@ import { publicPromotionRoutes } from "./routes/publicPromotionRoutes";
 import { analyticsRoutes } from "./routes/analyticsRoutes";
 import { translationRoutes } from "./routes/translationRoutes";
 import { db } from "./db";
+import { storage } from "./storage";
 import { betterAuthSession } from "@shared/schema";
 import { eq, like, and, gt, sql } from "drizzle-orm";
 import { invalidateTenantPlanCache } from "./utils/userSecurityCache";
@@ -71,9 +72,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Cookie parser middleware
   app.use(cookieParser());
 
-  // Admin cache invalidation — called by the admin server after plan changes.
+  // Called by the admin server after plan changes: drops the cached plan and
+  // locks/restores users and shops to match the new one.
   // Secured by BETTER_AUTH_SECRET (shared between both servers).
-  app.post("/api/admin-cache/invalidate-tenant-plan", (req, res) => {
+  app.post("/api/admin-cache/invalidate-tenant-plan", async (req, res) => {
     const secret = req.headers['x-admin-secret'];
     if (!secret || secret !== getAuthSecret()) {
       return res.status(403).json({ error: 'Forbidden' });
@@ -81,6 +83,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const { tenantId } = req.body;
     if (tenantId) {
       invalidateTenantPlanCache(tenantId);
+      try {
+        await storage.syncPlanResources(tenantId);
+      } catch (error) {
+        console.error('Failed to sync plan resources after an admin plan change:', error);
+        return res.status(500).json({ error: 'Failed to sync plan resources' });
+      }
     }
     return res.json({ success: true });
   });

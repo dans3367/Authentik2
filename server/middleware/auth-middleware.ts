@@ -4,6 +4,7 @@ import { betterAuthUser, tenants, rolePermissions } from '@shared/schema';
 import { eq, and } from 'drizzle-orm';
 import { auth } from '../auth';
 import { storage } from '../storage';
+import { lightPlanApiBlock } from '@shared/planFeatures';
 import {
   getUserSecurity, setUserSecurity, type CachedUserSecurity,
   getSessionResult, setSessionResult,
@@ -499,7 +500,7 @@ export const requireVerifiedEmail = async (req: AuthRequest, res: Response, next
   }
 };
 
-export const requireTenant = (req: AuthRequest, res: Response, next: NextFunction) => {
+export const requireTenant = async (req: AuthRequest, res: Response, next: NextFunction) => {
   if (!req.user) {
     return res.status(401).json({ message: 'Authentication required' });
   }
@@ -527,6 +528,25 @@ export const requireTenant = (req: AuthRequest, res: Response, next: NextFunctio
       return res.status(400).json({
         message: 'Invalid tenant ID format'
       });
+    }
+  }
+
+  // The Light plan only covers contacts, birthdays and yearly contact. Checking here
+  // covers every tenant route, whichever router it lives in.
+  const feature = lightPlanApiBlock(req.method, req.originalUrl);
+  if (feature) {
+    try {
+      if (await storage.isLightTenant(req.user.tenantId)) {
+        return res.status(403).json({
+          message: `The Light plan does not include this feature (${feature}). Please upgrade to use it.`,
+          upgradeRequired: true,
+          currentPlan: 'Light Plan',
+          feature,
+        });
+      }
+    } catch (error) {
+      console.error('Light plan check error:', error);
+      return res.status(500).json({ message: 'Failed to verify plan features' });
     }
   }
 

@@ -8,6 +8,7 @@
  */
 
 import { db } from '../db';
+import { storage } from '../storage';
 import {
   appointments,
   appointmentReminders,
@@ -41,6 +42,7 @@ async function processAutoReminders(): Promise<void> {
     // For each enabled tenant, find unconfirmed appointments within the next hour
     for (const tenantId of tenantIds) {
       try {
+        if (await storage.isLightTenant(tenantId)) continue; // Light has no appointments
         await processAutoRemindersForTenant(tenantId, now, oneHourFromNow);
       } catch (err) {
         console.error(`[AutoReminder] Error processing tenant ${tenantId}:`, err);

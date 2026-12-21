@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { PlanFeatureSet } from "@shared/planFeatures";
 
 export interface TenantPlanData {
   plan: {
@@ -8,6 +9,7 @@ export interface TenantPlanData {
     monthlyEmailLimit: number | null;
     allowUsersManagement: boolean;
     allowRolesManagement: boolean;
+    featureSet: PlanFeatureSet;
     subscriptionStatus: string | null;
   };
   usage: {
@@ -49,6 +51,8 @@ export function useTenantPlan() {
 
     // Convenience booleans - only apply restrictive defaults when data is loaded
     planName: data?.plan?.name ?? "Free Plan",
+    /** Light: contacts, birthdays and yearly contact only (see @shared/planFeatures) */
+    isLight: data?.plan?.featureSet === "light",
     canManageUsers: hasData ? (data.plan?.allowUsersManagement ?? false) : true,
     canManageRoles: hasData ? (data.plan?.allowRolesManagement ?? false) : true,
     canAddShops: hasData ? (data.usage?.shops?.canAdd ?? false) : true,

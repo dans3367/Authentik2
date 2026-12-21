@@ -18,8 +18,4 @@ export interface StockImageProvider {
   search(query: string, count: number): Promise<ImageCandidate[]>;
 }
 
-export function getProviders(): StockImageProvider[] {
-  return [unsplashProvider].filter((p) => p.isConfigured());
-}
-
 export { unsplashProvider };

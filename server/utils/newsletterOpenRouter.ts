@@ -1,5 +1,6 @@
 // A provider 401 must never trigger the app's session-expired handling.
 // Only return our own messages, never a provider response body or request.
+// Provider error bodies go to the server console only.
 export class NewsletterProviderError extends Error {
   readonly status: number;
 
@@ -16,6 +17,12 @@ export class NewsletterProviderError extends Error {
     super(messages[providerStatus] ?? "OpenRouter couldn’t complete the request. Please try again later.");
     this.status = providerStatus === 429 ? 429 : providerStatus in messages ? 503 : 502;
   }
+}
+
+function logProviderError(status: unknown, model: string, body: string, apiKey: string) {
+  console.error("[OpenRouter] Error response", {
+    status, model, body: body.replaceAll(apiKey, "[redacted]").slice(0, 4000),
+  });
 }
 
 export async function requestNewsletterJson(
@@ -40,11 +47,19 @@ export async function requestNewsletterJson(
     }),
   });
   if (!response.ok) {
-    const reason = response.status === 401 ? await response.json().catch(() => null) : null;
+    const body = await response.text().catch(() => "");
+    logProviderError(response.status, model, body, apiKey);
+    let reason: any = null;
+    try { reason = JSON.parse(body); } catch { /* Not every provider error is JSON. */ }
     throw new NewsletterProviderError(response.status, /expired/i.test(reason?.error?.message ?? ""));
   }
   const result = await response.json();
-  if (result.error) throw new NewsletterProviderError(Number(result.error.code));
+  // Upstream failures can arrive with HTTP 200, on the result or on the choice.
+  const error = result.error ?? result.choices?.[0]?.error;
+  if (error) {
+    logProviderError(error.code, model, JSON.stringify(error), apiKey);
+    throw new NewsletterProviderError(Number(error.code));
+  }
   const choice = result.choices[0];
   if (choice.finish_reason === "length") throw new Error("Incomplete newsletter response");
   return JSON.parse(choice.message.content);

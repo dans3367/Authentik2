@@ -1,0 +1,11 @@
+# Authentik marketing page
+
+This directory builds separately from the application. It uses Vite and Playwright from the repository's root install. Run these commands from the repository root.
+
+- `npm --prefix marketing run dev` serves the page at http://localhost:5176. Sign-in and registration link to the application at http://localhost:5002.
+- `npm --prefix marketing test` runs browser checks against the running page. Set `PAGE_URL` to test another address or `SCREENSHOTS` to save full-page captures to an existing directory.
+- `npm --prefix marketing run build` writes static files to `marketing/dist/`. Deploy them alongside an app that serves `/auth`, or set `APP_ORIGIN` to the app's absolute origin when building for a separate host. To preview with the local application, build with `APP_ORIGIN=http://localhost:5002` and run `npm --prefix marketing run preview`.
+
+The product tour uses fictional samples. Drafts stay in the current page and disappear on reload. The monthly plan details in `index.html` are a snapshot of the public `/api/subscription/plans` response. Review them when prices or limits change.
+
+The logo, Zippy, and Plus Jakarta Sans are from the application. Both bakery images are AI-generated illustrations of a fictional business. The font license ships in `public/`.

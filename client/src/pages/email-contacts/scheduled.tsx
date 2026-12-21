@@ -3,13 +3,14 @@ import { useParams, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, ArrowLeft, CalendarClock, Clock, Loader2, Mail, Pencil, RefreshCw, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CalendarClock, Clock, Loader2, Mail, Pencil, RefreshCw, Repeat, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { TemplateSelector } from "@/components/TemplateSelector";
 import { useToast } from "@/hooks/use-toast";
+import { useTenantPlan } from "@/hooks/useTenantPlan";
 import { TaskyPage } from "@/components/TaskyPage";
 import { ContactIllustration } from "@/components/tasky-illustrations";
 import "./contact.css";
@@ -29,6 +30,14 @@ interface ScheduledEmail {
   text?: string;
 }
 
+interface YearlyEmail {
+  id: string;
+  subject: string;
+  nextSendAt: string;
+  lastSentAt: string | null;
+  lastError: string | null;
+}
+
 export default function ScheduledEmailsTimelinePage() {
   const { id } = useParams();
   const [, navigate] = useLocation();
@@ -36,6 +45,26 @@ export default function ScheduledEmailsTimelinePage() {
   const [deleteOpen, setDeleteOpen] = useState<string | null>(null);
   const [form, setForm] = useState<{ queueId?: string; subject: string; content: string; date: string; time: string }>({ subject: "", content: "", date: "", time: "" });
   const { toast } = useToast();
+
+  const { isLight } = useTenantPlan();
+  const [stopYearly, setStopYearly] = useState<YearlyEmail | null>(null);
+  const yearlyQuery = useQuery<{ yearly: YearlyEmail[] }>({
+    queryKey: ["/api/email-contacts", id, "yearly"],
+    enabled: !!id,
+    queryFn: async () => (await apiRequest("GET", `/api/email-contacts/${id}/yearly`)).json(),
+    refetchOnMount: "always",
+  });
+  const yearly = yearlyQuery.data?.yearly ?? [];
+  const stopYearlyMutation = useMutation({
+    mutationFn: (yearlyId: string) => apiRequest("DELETE", `/api/email-contacts/${id}/yearly/${yearlyId}`),
+    onSuccess: () => {
+      setStopYearly(null);
+      yearlyQuery.refetch();
+    },
+    onError: (error: any) => {
+      toast({ title: "Could Not Stop Email", description: error?.message, variant: "destructive" });
+    },
+  });
 
   const { data, isLoading, error, refetch, isFetching } = useQuery<{ scheduled: ScheduledEmail[]}>({
     queryKey: ["/api/email-contacts", id, "scheduled"],
@@ -145,7 +174,55 @@ export default function ScheduledEmailsTimelinePage() {
         </>
       }
     >
-      <div className="ct-toolbar">
+      {yearlyQuery.isError && (
+        <div className="ct-empty" role="alert">
+          <h2>Failed to load yearly emails.</h2>
+          <button className="nl-btn" onClick={() => yearlyQuery.refetch()}>Try again</button>
+        </div>
+      )}
+      {yearly.length > 0 && (
+        <>
+          <div className="ct-toolbar">
+            <h2>
+              Every year
+              <span>{yearly.length}</span>
+            </h2>
+          </div>
+          <ol className="cs-timeline" style={{ marginBottom: 32 }}>
+            {yearly.map((item) => {
+              const next = new Date(item.nextSendAt);
+              return (
+                <li key={item.id} className="cs-item">
+                  <time className="cs-date" dateTime={item.nextSendAt}>
+                    <small>{next.toLocaleDateString(undefined, { month: "short" })}</small>
+                    <strong>{next.getDate()}</strong>
+                  </time>
+                  <div className="cs-body">
+                    <div className="cs-chips">
+                      <span>
+                        <Repeat size={13} />
+                        Next: {next.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+                      </span>
+                    </div>
+                    <h3 title={item.subject}>{item.subject}</h3>
+                    <div className="cs-meta">
+                      <span>{item.lastSentAt ? `Last sent ${new Date(item.lastSentAt).toLocaleDateString()}` : "Not sent yet"}</span>
+                      {item.lastError && <span>{item.lastError}</span>}
+                    </div>
+                  </div>
+                  <div className="ct-entry-tools">
+                    <button className="ct-remove" title="Stop" aria-label={`Stop ${item.subject}`} onClick={() => setStopYearly(item)}>
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </>
+      )}
+
+      <div className="ct-toolbar" hidden={isLight && !sorted.length}>
         <h2>
           Timeline
           {!isLoading && !error && <span>{scheduled.length}</span>}
@@ -165,7 +242,7 @@ export default function ScheduledEmailsTimelinePage() {
             Try again
           </button>
         </div>
-      ) : sorted.length === 0 ? (
+      ) : sorted.length === 0 ? !(isLight && yearly.length) && (
         <div className="ct-empty">
           <CalendarClock size={34} />
           <h2>No scheduled emails for this contact.</h2>
@@ -203,9 +280,11 @@ export default function ScheduledEmailsTimelinePage() {
                   </div>
                 </div>
                 <div className="ct-entry-tools">
-                  <button title="Edit" aria-label={`Edit ${item.subject || "scheduled email"}`} onClick={() => openEdit(item)}>
-                    <Pencil size={16} />
-                  </button>
+                  {!isLight && (
+                    <button title="Edit" aria-label={`Edit ${item.subject || "scheduled email"}`} onClick={() => openEdit(item)}>
+                      <Pencil size={16} />
+                    </button>
+                  )}
                   <button
                     className="ct-remove"
                     title="Delete"
@@ -257,6 +336,22 @@ export default function ScheduledEmailsTimelinePage() {
                 {updateMutation.isPending ? "Saving..." : "Save Changes"}
               </Button>
             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Stop yearly confirmation */}
+      <Dialog open={!!stopYearly} onOpenChange={(open) => { if (!open) setStopYearly(null); }}>
+        <DialogContent className="tasky-dialog">
+          <DialogHeader>
+            <DialogTitle>Stop Yearly Email</DialogTitle>
+            <DialogDescription>“{stopYearly?.subject}” will no longer be sent to this customer.</DialogDescription>
+          </DialogHeader>
+          <div className="cs-dialog-actions">
+            <Button variant="outline" onClick={() => setStopYearly(null)}>Cancel</Button>
+            <Button variant="destructive" onClick={() => stopYearly && stopYearlyMutation.mutate(stopYearly.id)} disabled={stopYearlyMutation.isPending}>
+              {stopYearlyMutation.isPending ? "Stopping..." : "Stop"}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

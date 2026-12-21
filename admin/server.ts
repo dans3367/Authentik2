@@ -1154,11 +1154,12 @@ app.post('/admin-api/tenants/:id/change-plan', authenticateAdmin, async (req, re
         .where(eq(betterAuthUser.id, owner.id));
     }
 
-    // Invalidate the main server's tenant plan cache so changes take effect immediately
+    // The main server drops its cached plan and locks/restores users and shops to match
+    let resourcesSynced = false;
     const cacheSecret = process.env.BETTER_AUTH_SECRET;
     if (cacheSecret) {
       try {
-        await fetch(`${APP_URL}/api/admin-cache/invalidate-tenant-plan`, {
+        const sync = await fetch(`${APP_URL}/api/admin-cache/invalidate-tenant-plan`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -1166,14 +1167,18 @@ app.post('/admin-api/tenants/:id/change-plan', authenticateAdmin, async (req, re
           },
           body: JSON.stringify({ tenantId }),
         });
+        resourcesSynced = sync.ok;
       } catch {
-        // Non-fatal — cache will expire naturally
+        // Reported below
       }
     } else {
-      console.warn('[Change Plan] BETTER_AUTH_SECRET not set — skipping cache invalidation');
+      console.warn('[Change Plan] BETTER_AUTH_SECRET not set');
+    }
+    if (!resourcesSynced) {
+      console.error(`[Change Plan] Plan saved, but users and shops were not synced for tenant ${tenantId}. Save the plan again to retry.`);
     }
 
-    return res.json({ success: true, plan });
+    return res.json({ success: true, plan, resourcesSynced });
   } catch (err) {
     console.error('Change plan error:', err);
     return res.status(500).json({ error: 'Failed to change plan' });

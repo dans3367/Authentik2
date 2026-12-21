@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { AccountUsage, useAccountUsage } from "@/components/ui/account-usage-card";
 import { useManagementAccess } from "@/hooks/useManagementAccess";
+import { useTenantPlan } from "@/hooks/useTenantPlan";
 import UsersPage from "@/pages/users";
 import ShopsPage from "@/pages/shops";
 import NewShopPage from "@/pages/shops/new";
@@ -66,7 +67,10 @@ const designPanels: Record<DesignSection, { icon: typeof Mail; label: string; Pa
 function DesignTab() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
-  const section = designSection(params);
+  const { isLight } = useTenantPlan();
+  // The blog shows newsletters, which Light does not include
+  const sections = isLight ? designSections.filter((value) => value !== "blog") : designSections;
+  const section = isLight ? "email" : designSection(params);
   const { Panel } = designPanels[section];
   const select = (value: DesignSection) => {
     const next = new URLSearchParams(params);
@@ -77,7 +81,7 @@ function DesignTab() {
   return (
     <>
       <div className="me-choices mg-design-switch" role="group" aria-label={t("management.tabs.design")}>
-        {designSections.map((value) => {
+        {sections.map((value) => {
           const { icon: Icon, label } = designPanels[value];
           return (
             <button key={value} type="button" aria-pressed={section === value} onClick={() => select(value)}>
@@ -175,9 +179,11 @@ export default function ManagementPage() {
   const { t, i18n } = useTranslation();
   const [params, setParams] = useSearchParams();
   const { shopsTab, usersTab, canManagePlan } = useManagementAccess();
+  const { isLight } = useTenantPlan();
   const visibleTabs = tabOrder.filter((tab) => {
     if (tab === "shops" || tab === "tags") return shopsTab;
     if (tab === "users") return usersTab;
+    if (tab === "review-and-send") return !isLight; // Newsletter settings
     return true;
   });
   const requested = managementTab(params);

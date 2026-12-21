@@ -1,9 +1,11 @@
 import { checkoutOrigin, checkoutParams, hasAccess, matchesPlan, stripeId, subscriptionState, trialEligible } from '../services/stripeCheckout';
+import { LIGHT_PLAN_LOSSES } from '@shared/planFeatures';
+import { lockTenant, planResourceChanges, planSyncCommitted, syncPlanResources, type PlanSyncResult } from '../services/planResources';
 import { Router, type Response } from 'express';
 import crypto from 'crypto';
 import { db } from '../db';
 import { sql, eq, or, and } from 'drizzle-orm';
-import { betterAuthUser, subscriptionPlans, companies, subscriptions, tenants, shops } from '@shared/schema';
+import { betterAuthUser, subscriptionPlans, companies, subscriptions, tenants, shops, type SubscriptionPlan } from '@shared/schema';
 import { authenticateToken, requireTenant, requirePermission, requireVerifiedEmail } from '../middleware/auth-middleware';
 import { storage } from '../storage';
 import Stripe from 'stripe';
@@ -194,6 +196,7 @@ subscriptionRoutes.get("/tenant-plan", authenticateToken, requireTenant, async (
         monthlyEmailLimit: plan.monthlyEmailLimit,
         allowUsersManagement: plan.allowUsersManagement,
         allowRolesManagement: plan.allowRolesManagement,
+        featureSet: plan.featureSet,
         subscriptionStatus: plan.subscriptionStatus,
       },
       usage: {
@@ -452,35 +455,24 @@ subscriptionRoutes.post("/check-downgrade", authenticateToken, requireTenant, re
       return res.status(404).json({ message: 'Plan not found' });
     }
 
-    // Get current usage and subscription in parallel
-    const [userLimits, shopLimits, emailLimits, currentSubscription] = await Promise.all([
-      storage.checkUserLimits(tenantId),
-      storage.checkShopLimits(tenantId),
+    // Same planner as the plan change itself, so the preview matches what happens
+    const [changes, emailLimits, currentSubscription] = await Promise.all([
+      planResourceChanges(db, tenantId, targetPlan),
       storage.checkEmailLimits(tenantId),
       storage.getTenantSubscription(tenantId),
     ]);
     const currentPlan = currentSubscription?.plan;
 
     // Calculate impacts (resources that will be suspended)
-    const impacts: Array<{ resource: string; current: number; limit: number | null; willSuspend: number }> = [];
-
-    if (targetPlan.maxShops !== null && shopLimits.currentShops > targetPlan.maxShops) {
-      impacts.push({
-        resource: 'shops',
-        current: shopLimits.currentShops,
-        limit: targetPlan.maxShops,
-        willSuspend: shopLimits.currentShops - targetPlan.maxShops,
-      });
-    }
-
-    if (targetPlan.maxUsers !== null && userLimits.currentUsers > targetPlan.maxUsers) {
-      impacts.push({
-        resource: 'users',
-        current: userLimits.currentUsers,
-        limit: targetPlan.maxUsers,
-        willSuspend: userLimits.currentUsers - targetPlan.maxUsers,
-      });
-    }
+    const impacts = (['shops', 'users'] as const)
+      .filter(resource => changes[resource].lock.length > 0)
+      .map(resource => ({
+        resource,
+        current: changes[resource].current,
+        limit: changes[resource].limit,
+        willSuspend: changes[resource].lock.length,
+        names: changes[resource].lock.map(row => row.name),
+      }));
 
     // Determine feature losses
     const featureLosses: string[] = [];
@@ -489,6 +481,12 @@ subscriptionRoutes.post("/check-downgrade", authenticateToken, requireTenant, re
     }
     if (currentPlan?.allowRolesManagement && !targetPlan.allowRolesManagement) {
       featureLosses.push('Role & permission management');
+    }
+    if (currentPlan && currentPlan.maxShops !== 0 && targetPlan.maxShops === 0) {
+      featureLosses.push('Shops');
+    }
+    if (currentPlan && currentPlan.featureSet !== 'light' && targetPlan.featureSet === 'light') {
+      featureLosses.push(...LIGHT_PLAN_LOSSES);
     }
 
     // Email limit change
@@ -595,149 +593,35 @@ subscriptionRoutes.post("/upgrade-subscription", authenticateToken, requireVerif
       trialEnd: existingSubscription.trialEnd,
     };
 
-    if (!isDowngrade) {
-      const restored = await storage.restoreSuspendedResources(tenantId);
-      const upgradeStart = new Date();
-      const upgradeEnd = state.currentPeriodEnd;
-      await db.update(subscriptions)
+    // The plan and what it locks or restores change together or not at all.
+    const changedAt = new Date();
+    const resources = await db.transaction(async tx => {
+      await lockTenant(tx, tenantId);
+      await tx.update(subscriptions)
         .set({
           planId: targetPlan.id,
           previousPlanId: existingSubscription.planId,
           ...state,
           downgradeTargetPlanId: null,
           downgradeScheduledAt: null,
-          updatedAt: new Date(),
+          updatedAt: changedAt,
         })
         .where(and(eq(subscriptions.id, existingSubscription.id), eq(subscriptions.tenantId, tenantId)));
+      return syncPlanResources(tx, tenantId);
+    });
+    planSyncCommitted(tenantId, resources);
 
-      // Log audit event
-      try {
-        await storage.logShopLimitEvent(
-          tenantId,
-          'limit_increased' as any,
-          restored.restoredShops,
-          targetPlan.maxShops ?? undefined,
-          {
-            eventType: 'plan_upgrade',
-            previousPlan: currentPlan?.displayName,
-            newPlan: targetPlan.displayName,
-            restoredShops: restored.restoredShops,
-            restoredUsers: restored.restoredUsers,
-          }
-        );
-      } catch (auditError) {
-        console.error('Failed to log upgrade audit event:', auditError);
-      }
+    await logPlanChange(tenantId, currentPlan, targetPlan, resources);
+    await notifyPlanChange({
+      owner: req.user, companyName: company?.name, oldPlan: currentPlan, newPlan: targetPlan,
+      isYearly, effectiveDate: changedAt, periodEnd: state.currentPeriodEnd, resources,
+    });
 
-      // Send plan change notification email to account owner
-      try {
-        const { sendPlanChangeNotificationTask } = await import('../../src/trigger/planChangeNotification');
-        await sendPlanChangeNotificationTask.trigger({
-          changeType: 'upgrade',
-          ownerEmail: req.user.email,
-          ownerName: req.user.firstName ? `${req.user.firstName} ${req.user.lastName || ''}`.trim() : null,
-          companyName: company?.name || null,
-          previousPlanName: currentPlan?.displayName || 'No Plan',
-          newPlanName: targetPlan.displayName,
-          previousPrice: currentPlan?.price || '0.00',
-          newPrice: isYearly && targetPlan.yearlyPrice ? targetPlan.yearlyPrice : targetPlan.price,
-          billingCycle: isYearly ? 'yearly' : 'monthly',
-          effectiveDate: upgradeStart.toISOString(),
-          periodEndDate: upgradeEnd.toISOString(),
-          restoredShops: restored.restoredShops || undefined,
-          restoredUsers: restored.restoredUsers || undefined,
-          featureChanges: buildFeatureChanges(currentPlan, targetPlan),
-        });
-        console.log('📧 [Upgrade] Plan change notification triggered for', req.user.email);
-      } catch (notifyError) {
-        console.error('Failed to trigger plan change notification:', notifyError);
-        // Non-blocking: the upgrade still goes through
-      }
-
-      invalidateTenantPlanCache(tenantId);
-      return res.json({
-        message: `Successfully upgraded to ${targetPlan.displayName}`,
-        plan: targetPlan.displayName,
-        restoredShops: restored.restoredShops,
-        restoredUsers: restored.restoredUsers,
-      });
-    }
-
-    // === DOWNGRADE PATH ===
-
-    // Suspend excess resources
-    const suspended = await storage.suspendExcessResources(
-      tenantId,
-      targetPlan.maxShops,
-      targetPlan.maxUsers,
-    );
-
-    // Update subscription plan
-    const downgradeStart = new Date();
-    const downgradeEnd = state.currentPeriodEnd;
-
-    await db.update(subscriptions)
-      .set({
-        planId: targetPlan.id,
-        previousPlanId: existingSubscription.planId,
-        ...state,
-        downgradeTargetPlanId: null,
-        downgradeScheduledAt: null,
-        updatedAt: new Date(),
-      })
-      .where(and(eq(subscriptions.id, existingSubscription.id), eq(subscriptions.tenantId, tenantId)));
-
-    // Log audit event
-    try {
-      await storage.logShopLimitEvent(
-        tenantId,
-        'limit_exceeded' as any,
-        suspended.suspendedShops,
-        targetPlan.maxShops ?? undefined,
-        {
-          eventType: 'plan_downgrade',
-          previousPlan: currentPlan?.displayName,
-          newPlan: targetPlan.displayName,
-          suspendedShops: suspended.suspendedShops,
-          suspendedUsers: suspended.suspendedUsers,
-          isDowngradeToFree,
-        }
-      );
-    } catch (auditError) {
-      console.error('Failed to log downgrade audit event:', auditError);
-    }
-
-    // Send plan change notification email to account owner
-    try {
-      const { sendPlanChangeNotificationTask } = await import('../../src/trigger/planChangeNotification');
-      await sendPlanChangeNotificationTask.trigger({
-        changeType: 'downgrade',
-        ownerEmail: req.user.email,
-        ownerName: req.user.firstName ? `${req.user.firstName} ${req.user.lastName || ''}`.trim() : null,
-        companyName: company?.name || null,
-        previousPlanName: currentPlan?.displayName || 'No Plan',
-        newPlanName: targetPlan.displayName,
-        previousPrice: currentPlan?.price || '0.00',
-        newPrice: isYearly && targetPlan.yearlyPrice ? targetPlan.yearlyPrice : targetPlan.price,
-        billingCycle: isYearly ? 'yearly' : 'monthly',
-        effectiveDate: downgradeStart.toISOString(),
-        periodEndDate: downgradeEnd.toISOString(),
-        suspendedShops: suspended.suspendedShops || undefined,
-        suspendedUsers: suspended.suspendedUsers || undefined,
-        featureChanges: buildFeatureChanges(currentPlan, targetPlan),
-      });
-      console.log('📧 [Downgrade] Plan change notification triggered for', req.user.email);
-    } catch (notifyError) {
-      console.error('Failed to trigger plan change notification:', notifyError);
-      // Non-blocking: the downgrade still goes through
-    }
-
-    invalidateTenantPlanCache(tenantId);
+    const { changedUserIds, ...counts } = resources;
     res.json({
-      message: `Successfully downgraded to ${targetPlan.displayName}`,
+      message: `Successfully ${isDowngrade ? 'downgraded' : 'upgraded'} to ${targetPlan.displayName}`,
       plan: targetPlan.displayName,
-      suspendedShops: suspended.suspendedShops,
-      suspendedUsers: suspended.suspendedUsers,
+      ...counts,
     });
   } catch (error) {
     if (error instanceof Stripe.errors.StripeCardError) {
@@ -877,47 +761,26 @@ async function fulfillCheckout(session: Stripe.Checkout.Session) {
     } else {
       await tx.insert(subscriptions).values(values);
     }
-    return { tenantId, existingSub };
+    // Leaving Free always goes through checkout, so this is where a returning
+    // customer gets back what an earlier downgrade locked.
+    return { tenantId, existingSub, resources: await syncPlanResources(tx, tenantId) };
   });
   if (!result) return;
-  const { tenantId, existingSub } = result;
-  invalidateTenantPlanCache(tenantId);
+  const { tenantId, existingSub, resources } = result;
+  planSyncCommitted(tenantId, resources);
   if (isNewSignup) invalidateUserSecurity(userId, 'role_change', { tenantId });
 
-  // If this is a plan change (not initial signup), send notification email
+  // If this is a plan change (not initial signup), log it and email the owner
   if (existingSub && existingSub.planId !== planId) {
-    try {
-      const newPlan = await db.query.subscriptionPlans.findFirst({ where: eq(subscriptionPlans.id, planId) });
-      const oldPlan = existingSub.planId
-        ? await db.query.subscriptionPlans.findFirst({ where: eq(subscriptionPlans.id, existingSub.planId) })
-        : null;
-
-      if (newPlan) {
-        const isUpgrade = parseFloat(newPlan.price) > parseFloat(oldPlan?.price || '0');
-        const ownerUser = await db.query.betterAuthUser.findFirst({
-          where: and(eq(betterAuthUser.id, userId), eq(betterAuthUser.tenantId, tenantId)),
-        });
-
-        const { sendPlanChangeNotificationTask } = await import('../../src/trigger/planChangeNotification');
-        await sendPlanChangeNotificationTask.trigger({
-          changeType: isUpgrade ? 'upgrade' : 'downgrade',
-          ownerEmail: ownerUser?.email || session.customer_details?.email || '',
-          ownerName: ownerUser?.firstName ? `${ownerUser.firstName} ${ownerUser.lastName || ''}`.trim() : null,
-          companyName: null,
-          previousPlanName: oldPlan?.displayName || 'Previous Plan',
-          newPlanName: newPlan.displayName,
-          previousPrice: oldPlan?.price || '0.00',
-          newPrice: isYearly && newPlan.yearlyPrice ? newPlan.yearlyPrice : newPlan.price,
-          billingCycle: isYearly ? 'yearly' : 'monthly',
-          effectiveDate: now.toISOString(),
-          periodEndDate: (verified ? subscriptionState(verified).currentPeriodEnd : periodEnd).toISOString(),
-          featureChanges: buildFeatureChanges(oldPlan, newPlan),
-        });
-        console.log('📧 [Confirm Checkout] Plan change notification triggered for', ownerUser?.email || session.customer_details?.email || '');
-      }
-    } catch (notifyError) {
-      console.error('Failed to trigger plan change notification from confirm-checkout:', notifyError);
-    }
+    const oldPlan = await db.query.subscriptionPlans.findFirst({ where: eq(subscriptionPlans.id, existingSub.planId) });
+    const owner = await db.query.betterAuthUser.findFirst({
+      where: and(eq(betterAuthUser.id, userId), eq(betterAuthUser.tenantId, tenantId)),
+    });
+    await logPlanChange(tenantId, oldPlan, plan, resources);
+    await notifyPlanChange({
+      owner: owner ?? { email: session.customer_details?.email || '' }, oldPlan, newPlan: plan,
+      isYearly, effectiveDate: now, periodEnd: verified ? subscriptionState(verified).currentPeriodEnd : periodEnd, resources,
+    });
   }
 
   // Send admin notification email for new signups
@@ -1026,14 +889,25 @@ async function handleSubscriptionUpdated(event: Pick<Stripe.Subscription, 'id'>)
     const matchingPlan = priceId && await db.query.subscriptionPlans.findFirst({
       where: or(eq(subscriptionPlans.stripePriceId, priceId), eq(subscriptionPlans.stripeYearlyPriceId, priceId)),
     });
+    const newPlan = matchingPlan && matchingPlan.id !== dbSubscription.planId ? matchingPlan : undefined;
     const updateData = {
       ...subscriptionState(stripeSubscription), updatedAt: new Date(),
-      ...(matchingPlan && matchingPlan.id !== dbSubscription.planId
-        ? { previousPlanId: dbSubscription.planId, planId: matchingPlan.id } : {}),
+      ...(newPlan ? { previousPlanId: dbSubscription.planId, planId: newPlan.id } : {}),
     };
-    await db.update(subscriptions).set(updateData)
-      .where(eq(subscriptions.stripeSubscriptionId, stripeSubscription.id));
-    invalidateTenantPlanCache(dbSubscription.tenantId);
+    const { tenantId } = dbSubscription;
+    const resources = await db.transaction(async tx => {
+      await lockTenant(tx, tenantId);
+      await tx.update(subscriptions).set(updateData)
+        .where(eq(subscriptions.stripeSubscriptionId, stripeSubscription.id));
+      // Plans can also change in the Stripe portal or dashboard.
+      return newPlan ? syncPlanResources(tx, tenantId) : null;
+    });
+    invalidateTenantPlanCache(tenantId);
+    if (newPlan && resources) {
+      planSyncCommitted(tenantId, resources);
+      const oldPlan = await db.query.subscriptionPlans.findFirst({ where: eq(subscriptionPlans.id, dbSubscription.planId) });
+      await logPlanChange(tenantId, oldPlan, newPlan, resources);
+    }
 
     // Send subscription updated notification (only for meaningful status changes)
     if (previousStatus !== stripeSubscription.status || updateData.cancelAtPeriodEnd !== dbSubscription.cancelAtPeriodEnd) {
@@ -1206,6 +1080,65 @@ async function handlePaymentFailed(invoice: any) {
 }
 
 // ─── Plan Change Notification Helpers ────────────────────────────────────────
+
+const isCheaper = (plan: SubscriptionPlan, than?: SubscriptionPlan | null) =>
+  Number(plan.price) < Number(than?.price || 0);
+
+/** Audit trail of a plan change. logShopLimitEvent never throws. */
+async function logPlanChange(
+  tenantId: string, oldPlan: SubscriptionPlan | null | undefined, newPlan: SubscriptionPlan, resources: PlanSyncResult,
+) {
+  const isDowngrade = isCheaper(newPlan, oldPlan);
+  await storage.logShopLimitEvent(
+    tenantId,
+    isDowngrade ? 'limit_decreased' : 'limit_increased',
+    isDowngrade ? resources.suspendedShops : resources.restoredShops,
+    newPlan.maxShops ?? undefined,
+    {
+      eventType: isDowngrade ? 'plan_downgrade' : 'plan_upgrade',
+      previousPlan: oldPlan?.displayName,
+      newPlan: newPlan.displayName,
+      ...resources,
+    },
+  );
+}
+
+/** Email the owner about a plan change. Never blocks the change itself. */
+async function notifyPlanChange({ owner, companyName, oldPlan, newPlan, isYearly, effectiveDate, periodEnd, resources }: {
+  owner: { email: string; firstName?: string | null; lastName?: string | null };
+  companyName?: string | null;
+  oldPlan?: SubscriptionPlan | null;
+  newPlan: SubscriptionPlan;
+  isYearly: boolean;
+  effectiveDate: Date;
+  periodEnd: Date;
+  resources: PlanSyncResult;
+}) {
+  try {
+    const { sendPlanChangeNotificationTask } = await import('../../src/trigger/planChangeNotification');
+    await sendPlanChangeNotificationTask.trigger({
+      changeType: isCheaper(newPlan, oldPlan) ? 'downgrade' : 'upgrade',
+      ownerEmail: owner.email,
+      ownerName: owner.firstName ? `${owner.firstName} ${owner.lastName || ''}`.trim() : null,
+      companyName: companyName || null,
+      previousPlanName: oldPlan?.displayName || 'No Plan',
+      newPlanName: newPlan.displayName,
+      previousPrice: oldPlan?.price || '0.00',
+      newPrice: isYearly && newPlan.yearlyPrice ? newPlan.yearlyPrice : newPlan.price,
+      billingCycle: isYearly ? 'yearly' : 'monthly',
+      effectiveDate: effectiveDate.toISOString(),
+      periodEndDate: periodEnd.toISOString(),
+      suspendedShops: resources.suspendedShops || undefined,
+      suspendedUsers: resources.suspendedUsers || undefined,
+      restoredShops: resources.restoredShops || undefined,
+      restoredUsers: resources.restoredUsers || undefined,
+      featureChanges: buildFeatureChanges(oldPlan, newPlan),
+    });
+    console.log('📧 [Plan change] Notification triggered');
+  } catch (error) {
+    console.error('Failed to trigger plan change notification:', error);
+  }
+}
 
 /**
  * Build an array of feature-level changes between two subscription plans.

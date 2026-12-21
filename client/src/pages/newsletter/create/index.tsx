@@ -7,7 +7,7 @@ const LazyNewsletterStudio = lazy(() => import("@/components/newsletter/editor-v
 const LazyNewsletterV1 = lazy(() => import("@/components/newsletter/editor-v1/NewsletterEditor"));
 const LazyNotionEditor = lazy(() => import("@/components/NotionLikeEditor"));
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { DEFAULT_NEWSLETTER_EDITOR, NEWSLETTER_EDITORS, resolveNewsletterEditor, type NewsletterEditorType } from "@shared/newsletterEditors";
+import { DEFAULT_NEWSLETTER_EDITOR, NEWSLETTER_EDITORS, type NewsletterEditorType } from "@shared/newsletterEditors";
 import { Monitor, Smartphone, Mail, Save, Loader2, X, Rocket, Eye, Sparkles, ChevronDown, RefreshCw, Type, ArrowLeftToLine, Check } from "lucide-react";
 import { PromotionPicker } from "@/components/promotions/PromotionPicker";
 import type { AttachedPromotion } from "@shared/promotionTypeTheme";
@@ -514,37 +514,23 @@ export default function NewsletterCreatePage() {
   // (which sets newsletterId from null → real id) never remounts the editor.
   const editorKeyRef = useRef<string>(`${editId || 'new'}-loaded`);
 
-  // Fetch blog design to determine editor type
-  const { data: blogDesignData } = useQuery<{ newsletterEditorType?: string }>({
-    queryKey: ["/api/blog-design"],
-    queryFn: async () => {
-      const response = await fetch('/api/blog-design', { credentials: 'include' });
-      if (!response.ok) return { newsletterEditorType: DEFAULT_NEWSLETTER_EDITOR };
-      return response.json();
-    },
-    staleTime: Infinity,
-    refetchOnWindowFocus: false,
-  });
-
-  const managementEditorType = resolveNewsletterEditor(blogDesignData?.newsletterEditorType);
-
   // Read ?editor= query param (set by the editor picker modal when creating a new newsletter)
   const queryEditorType = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
     const val = params.get('editor');
-    // The experimental HTML editor is opt-in, never a tenant default.
+    // The experimental HTML editor is opt-in, never the default.
     if (val === 'v3') return val;
     return NEWSLETTER_EDITORS.includes(val as NewsletterEditorType) ? val as NewsletterEditorType : null;
   }, []);
 
   // When editing an existing newsletter, detect which editor it was originally created with
-  // so we always reopen it in the correct editor regardless of the current management setting.
+  // so we always reopen it in the correct editor.
   const [detectedEditorType, setDetectedEditorType] = useState<NewsletterEditorType | "v3" | null>(null);
 
-  // Priority: existing newsletter detected type > query param from picker modal > management setting
+  // Priority: existing newsletter detected type > query param from picker modal > default
   const editorType = isEditMode && detectedEditorType
     ? detectedEditorType
-    : isEditMode ? 'notion' : queryEditorType || managementEditorType;
+    : isEditMode ? 'notion' : queryEditorType || DEFAULT_NEWSLETTER_EDITOR;
 
   const studio = editorType === 'v2' || editorType === 'v3';
   const usesRenderer = editorType === 'v1' || studio;

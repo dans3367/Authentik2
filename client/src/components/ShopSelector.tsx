@@ -59,24 +59,22 @@ export function ShopSelector() {
     if (!preferenceData || !user?.id) return;
     if (hydratedForUserRef.current === user.id) return;
 
+    // Apply the preference right away, then settle it once the shop list is in.
     const storedId = preferenceData.shopId;
-    // Defend against stale FK values: if the shop list is loaded and the
-    // stored shop no longer exists, fall back to "All Shops" instead of
-    // silently pointing at a deleted shop.
-    if (storedId && shops.length > 0 && !shops.some((s) => s.id === storedId)) {
-      if (selectedShopId !== null) dispatch(setSelectedShop(null));
-      hydratedForUserRef.current = user.id;
-      return;
-    }
+    const available = isLoading || shops.some((s) => s.id === storedId);
+    const nextId = available ? storedId : null;
+    if (nextId !== selectedShopId) dispatch(setSelectedShop(nextId));
+    if (!isLoading) hydratedForUserRef.current = user.id;
+  }, [preferenceData, user?.id, shops, isLoading, selectedShopId, dispatch]);
 
-    if (storedId !== selectedShopId) {
-      dispatch(setSelectedShop(storedId));
-    }
-
-    if (storedId === null || shops.length > 0) {
-      hydratedForUserRef.current = user.id;
-    }
-  }, [preferenceData, user?.id, shops, selectedShopId, dispatch]);
+  // A selected shop that is gone from the list was deleted, locked by a downgrade,
+  // or the plan no longer includes shops. Fall back to "All Shops": otherwise every
+  // page stays filtered to it, with no selector to undo that. The stored preference
+  // is kept, so the selection returns once the shop does.
+  const selectionMissing = !!selectedShopId && !isLoading && !shops.some((s) => s.id === selectedShopId);
+  useEffect(() => {
+    if (selectionMissing) dispatch(setSelectedShop(null));
+  }, [selectionMissing, dispatch]);
 
   const handleChange = (value: string) => {
     const nextId = value === "all" ? null : value;

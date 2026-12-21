@@ -1,5 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { db } from '../db';
+import { storage } from '../storage';
 import { sql, eq, and } from 'drizzle-orm';
 import { forms, formResponses, masterEmailDesign, companies, emailContacts, promotions, unsubscribeTokens, templates, tenants } from '@shared/schema';
 import crypto from 'crypto';
@@ -855,7 +856,7 @@ formsRoutes.get("/public/:id", validateUuidParam, async (req: any, res) => {
       where: sql`${forms.id} = ${id} AND ${forms.isActive} = true`,
     });
 
-    if (!form) {
+    if (!form || await storage.isLightTenant(form.tenantId)) {
       return res.status(404).json({ message: 'Form not found or not active' });
     }
 
@@ -990,7 +991,7 @@ formsRoutes.post("/public/:id/submit", publicSubmitLimiter, validateUuidParam, a
       where: sql`${forms.id} = ${id} AND ${forms.isActive} = true`,
     });
 
-    if (!form) {
+    if (!form || await storage.isLightTenant(form.tenantId)) {
       return res.status(404).json({ message: 'Form not found or not active' });
     }
 

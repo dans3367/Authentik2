@@ -413,7 +413,12 @@ function BillingTab({ data, tenantId, onRefresh }: { data: any; tenantId: string
     setSaving(true);
     setSaveMsg(null);
     try {
-      await api.changePlan(tenantId, selectedPlanId, isYearly);
+      const { resourcesSynced } = await api.changePlan(tenantId, selectedPlanId, isYearly);
+      if (!resourcesSynced) {
+        // No refresh: it would mark the form as saved and block the retry
+        setSaveMsg({ type: 'error', text: 'Plan saved, but users and shops were not locked or restored to match. Save again to retry.' });
+        return;
+      }
       setSaveMsg({ type: 'success', text: `Switched to ${selectedPlan?.displayName}` });
       onRefresh();
     } catch (err: any) {

@@ -3,11 +3,12 @@ import { useState, useEffect, type ReactNode } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation, useSearch } from "wouter";
 import {
-  ArrowRight, Calendar, ChartNoAxesCombined, Check, CircleCheck, CreditCard,
-  Folder, HardDrive, Headphones, Loader2, Mail, Shield, Sparkles, Star, Store,
+  ArrowRight, Cake, Calendar, ChartNoAxesCombined, Check, CircleCheck, CreditCard,
+  Folder, HardDrive, Headphones, Loader2, Mail, Newspaper, Shield, Sparkles, Star, Store,
   UserCog, Users, type LucideIcon,
 } from "lucide-react";
 import { AudienceHeader } from "@/components/Audience";
+import { useDowngradeDialog } from "@/components/DowngradeDialog";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
@@ -61,6 +62,8 @@ function SubscribeState({ title, children }: { title?: string; children: ReactNo
 }
 
 const planSummaries: Record<string, string> = {
+  Light: "Birthdays and yearly contact",
+  Basic: "For individuals",
   Free: "For individuals",
   Plus: "For growing teams",
   Pro: "For larger teams",
@@ -96,8 +99,13 @@ function PlanLimits({ plan, showProjects }: { plan: SubscriptionPlan; showProjec
     : plan.supportLevel === "priority" ? "Priority email"
     : plan.supportLevel === "dedicated" ? "Dedicated" : plan.supportLevel ?? false;
 
+  const full = plan.featureSet !== "light";
+
   return (
     <dl className="sb-limits">
+      <PlanLimit icon={Cake} label="Birthdays & yearly contact" value />
+      <PlanLimit icon={Newspaper} label="Newsletters" value={full} />
+      <PlanLimit icon={Sparkles} label="AI tools" value={full} />
       <PlanLimit icon={Users} label="Users" value={plan.maxUsers === 1 && !plan.allowUsersManagement ? "1 owner" : plan.maxUsers} />
       <PlanLimit icon={Store} label="Shops" value={plan.maxShops} />
       {showProjects && <PlanLimit icon={Folder} label="Projects" value={plan.maxProjects} />}
@@ -432,11 +440,21 @@ export default function Subscribe() {
     }
   }, [userSubscription, subscriptionLoading]);
 
+  const { requestDowngrade, isChecking: isCheckingDowngrade, dialog: downgradeDialog } = useDowngradeDialog(change => {
+    setSelectedPlanId(change.planId);
+    upgradeSubscriptionMutation.mutate(change);
+  });
+
   const handleUpgrade = (planId: string, billingCycle: 'monthly' | 'yearly') => {
     const target = plans?.find(plan => plan.id === planId);
+    const current = userSubscription?.subscription?.plan;
+    if (target && (Number(target.price) < Number(current?.price ?? 0) ||
+        (target.featureSet === 'light' && current?.featureSet === 'full'))) {
+      requestDowngrade({ planId, billingCycle });
+      return;
+    }
     if (target && userSubscription?.subscription?.canManageRenewal &&
-      !window.confirm(Number(target.price) === 0 ? 'Switch to Free and end your paid subscription immediately?' :
-        `Switch to ${target.displayName} at $${billingCycle === 'yearly' ? target.yearlyPrice : target.price} per ${billingCycle === 'yearly' ? 'year' : 'month'}? ${userSubscription.subscription.status === 'trialing' ? 'Your trial end date stays the same.' : 'Prorated charges may apply immediately.'}`)) return;
+      !window.confirm(`Switch to ${target.displayName} at $${billingCycle === 'yearly' ? target.yearlyPrice : target.price} per ${billingCycle === 'yearly' ? 'year' : 'month'}? ${userSubscription.subscription.status === 'trialing' ? 'Your trial end date stays the same.' : 'Prorated charges may apply immediately.'}`)) return;
     setSelectedPlanId(planId);
     upgradeSubscriptionMutation.mutate({ planId, billingCycle });
   };
@@ -509,12 +527,16 @@ export default function Subscribe() {
   // If user has an existing subscription, show subscription management
   if (userSubscription?.subscription && plans) {
     return (
-      <SubscriptionManagement
-        subscription={userSubscription.subscription}
-        plans={plans}
-        onUpgrade={handleUpgrade}
-        isUpgrading={upgradeSubscriptionMutation.isPending}
-      />
+      <>
+        <SubscriptionManagement
+          subscription={userSubscription.subscription}
+          plans={plans}
+          onUpgrade={handleUpgrade}
+          isUpgrading={upgradeSubscriptionMutation.isPending}
+          isCheckingDowngrade={isCheckingDowngrade}
+        />
+        {downgradeDialog}
+      </>
     );
   }
 

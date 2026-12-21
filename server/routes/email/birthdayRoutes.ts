@@ -1082,6 +1082,9 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
       });
     }
 
+    // A promotion picked on a bigger plan stays saved, but Light sends the card without it
+    if (settings.promotion && await storage.isLightTenant(tenantId)) settings.promotion = null;
+
     // Fetch company information for branding
     const company = await getCustomerEmailBusiness(tenantId);
     const companyName = company.name;

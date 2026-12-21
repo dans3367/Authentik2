@@ -8,6 +8,7 @@ import SendEmailModal from "@/components/SendEmailModal";
 import ScheduleEmailModal from "@/components/ScheduleEmailModal";
 import ManageContactTagsModal from "@/components/ManageContactTagsModal";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useTenantPlan } from "@/hooks/useTenantPlan";
 import {
   ArrowLeft,
   Mail,
@@ -33,6 +34,7 @@ import {
   MousePointerClick,
   Loader2,
   History,
+  Repeat,
   type LucideIcon,
 } from "lucide-react";
 import { TaskyPage } from "@/components/TaskyPage";
@@ -113,6 +115,7 @@ export default function ViewContact() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { hasPermission, isLoading: permissionsLoading } = usePermissions();
+  const { isLight } = useTenantPlan();
   const canEditContacts = !permissionsLoading && hasPermission('contacts.edit');
 
   // Get return URL from query parameters
@@ -428,7 +431,7 @@ export default function ViewContact() {
           </div>
         </div>
         <div className="cv-actions">
-          <SendEmailModal
+          {!isLight && <><SendEmailModal
             contactId={contact.id}
             contactEmail={contact.email}
             contactName={fullName}
@@ -455,7 +458,16 @@ export default function ViewContact() {
                 Schedule Email
               </button>
             }
-          />
+          /></>}
+          <button
+            className={isLight ? "nl-btn nl-primary" : "nl-btn"}
+            disabled={isSendEmailDisabled}
+            title={isSendEmailDisabled ? sendEmailDisabledReason : undefined}
+            onClick={() => setLocation(`/contacts/view/${contact.id}/schedule?repeat=yearly`)}
+          >
+            <Repeat size={16} />
+            Yearly Email
+          </button>
           <button className="nl-btn" onClick={() => setLocation(`/contacts/view/${contact.id}/scheduled`)}>
             <Calendar size={16} />
             View Scheduled

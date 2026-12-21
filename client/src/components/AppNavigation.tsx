@@ -32,6 +32,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { prefetchOn } from "@/lib/routePrefetch";
+import { useTenantPlan } from "@/hooks/useTenantPlan";
+import { lightPlanPageBlock } from "@shared/planFeatures";
 
 type NavEntry = { name: string; icon: LucideIcon; active: boolean };
 export type NavLink = NavEntry & { href: string };
@@ -39,8 +41,20 @@ type NavAction = NavEntry & { onSelect: () => void };
 type NavGroup = NavEntry & { children: NavItem[] };
 export type NavItem = NavLink | NavAction | NavGroup;
 
+// Leaves out what the Light plan does not include, and groups left empty by that.
+function lightNavigation<T extends NavItem>(items: T[]): T[] {
+  return items.flatMap((item): T[] => {
+    if ("children" in item) {
+      const children = lightNavigation(item.children);
+      return children.length ? [{ ...item, children }] : [];
+    }
+    return "href" in item && lightPlanPageBlock(item.href) ? [] : [item];
+  });
+}
+
 export function useAppNavigation(onAddContact: () => void) {
   const { t } = useTranslation();
+  const { isLight } = useTenantPlan();
   const [location] = useLocation();
   const [params] = useSearchParams();
   const path = location.replace(/\/$/, "");
@@ -101,7 +115,7 @@ export function useAppNavigation(onAddContact: () => void) {
     "/management",
     matches("/management") || matches("/shops") || matches("/users"),
   );
-  return { primary, management };
+  return { primary: isLight ? lightNavigation(primary) : primary, management };
 }
 
 export function navigationLinks(items: NavItem[]): NavLink[] {

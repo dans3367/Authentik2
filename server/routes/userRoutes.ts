@@ -629,8 +629,9 @@ userRoutes.patch("/:userId/status", authenticateToken, requireTenant, requirePla
       updatedAt: new Date(),
     };
 
-    // If activating a user that was suspended by downgrade, clear the suspension flag
-    if (isActive && user.suspendedByDowngrade) {
+    // An explicit choice replaces the plan lock: a user deactivated by hand must not
+    // come back on the next upgrade
+    if (user.suspendedByDowngrade) {
       updateData.suspendedByDowngrade = false;
       updateData.suspendedAt = null;
     }

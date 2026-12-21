@@ -20,6 +20,7 @@ import { serverLogger } from "./logger";
 import { startSessionCleanupWorker, stopSessionCleanupWorker } from "./workers/SessionCleanupWorker";
 import { startAppointmentAutoReminderWorker, stopAppointmentAutoReminderWorker } from "./workers/AppointmentAutoReminderWorker";
 import { startTenantPurgeWorker, stopTenantPurgeWorker } from "./workers/TenantPurgeWorker";
+import { startYearlyContactWorker, stopYearlyContactWorker } from "./workers/YearlyContactWorker";
 import { flushSecurityCache } from "./utils/userSecurityCache";
 
 const app = express();
@@ -251,6 +252,7 @@ app.use((req, res, next) => {
     startSessionCleanupWorker();
     startAppointmentAutoReminderWorker();
     startTenantPurgeWorker();
+    startYearlyContactWorker();
   });
 
   // Graceful shutdown
@@ -259,6 +261,7 @@ app.use((req, res, next) => {
     stopSessionCleanupWorker();
     stopAppointmentAutoReminderWorker();
     stopTenantPurgeWorker();
+    stopYearlyContactWorker();
     flushSecurityCache();
   };
   process.on('SIGINT', shutdown);

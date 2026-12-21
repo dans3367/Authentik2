@@ -5,7 +5,7 @@ import { cardEmailText } from '@shared/cardEmail';
 import { Router } from 'express';
 import { db } from '../../db';
 import { sql, eq, and, inArray } from 'drizzle-orm';
-import { emailContacts, emailLists, bouncedEmails, contactListMemberships, contactTagAssignments, betterAuthUser, emailActivity, tenants, emailSends, emailContent, companies, masterEmailDesign, triggerTasks, birthdaySettings, unsubscribeTokens, shops } from '@shared/schema';
+import { emailContacts, emailLists, bouncedEmails, contactListMemberships, contactTagAssignments, betterAuthUser, emailActivity, tenants, emailSends, emailContent, companies, masterEmailDesign, triggerTasks, birthdaySettings, unsubscribeTokens, shops, yearlyContactEmails } from '@shared/schema';
 import { authenticateToken, requireTenant, requirePermission } from '../../middleware/auth-middleware';
 import { requireTrustedOrigin } from '../../middleware/trusted-origin';
 import { sanitizeString, sanitizeEmail, escapeLikePattern } from '../../utils/sanitization';
@@ -270,7 +270,32 @@ contactRoutes.get("/scheduled-emails/upcoming", authenticateToken, requireTenant
       };
     });
 
-    res.json({ scheduled, total: scheduled.length });
+    const yearly = await db
+      .select({ yearly: yearlyContactEmails, contact: emailContacts })
+      .from(yearlyContactEmails)
+      .innerJoin(emailContacts, eq(emailContacts.id, yearlyContactEmails.contactId))
+      .where(and(
+        eq(yearlyContactEmails.tenantId, tenantId),
+        req.shopId ? eq(emailContacts.shopId, req.shopId) : undefined,
+      ))
+      .orderBy(yearlyContactEmails.nextSendAt)
+      .limit(limit);
+
+    const upcoming = [...scheduled, ...yearly.map(({ yearly: item, contact }) => ({
+      id: item.id,
+      to: [contact.email],
+      subject: item.subject,
+      status: 'pending',
+      scheduledAt: item.nextSendAt.toISOString(),
+      createdAt: item.createdAt?.toISOString() || '',
+      contactId: contact.id,
+      contact: { firstName: contact.firstName, lastName: contact.lastName, email: contact.email },
+      metadata: { timezone: item.timezone },
+    }))]
+      .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))
+      .slice(0, limit);
+
+    res.json({ scheduled: upcoming, total: upcoming.length });
   } catch (error) {
     console.error('❌ [ScheduledEmails] Failed to list upcoming scheduled emails:', error);
     res.status(500).json({ message: 'Failed to list upcoming scheduled emails' });

@@ -80,7 +80,6 @@ test("design, save and read both blog layouts", async (t) => {
     fontFamily: "Verdana, sans-serif",
     headerText: "Weekly news",
     socialLinks: '{"instagram":"https://example.org/"}',
-    newsletterEditorType: "notion",
   };
   await page.route("**/*", (route) => {
     const path = new URL(route.request().url()).pathname;
@@ -179,7 +178,6 @@ test("design, save and read both blog layouts", async (t) => {
   assert.equal(design.headerText, "Field notes");
   assert.equal(design.primaryColor, "#882244");
   assert.equal(design.fontFamily, "Helvetica, sans-serif");
-  assert.equal(design.newsletterEditorType, "notion");
   assert.deepEqual(design.socialLinks, { instagram: "https://example.org/" });
   await open("/");
   assert.equal(await button(/^Journal/).getAttribute("aria-pressed"), "true");

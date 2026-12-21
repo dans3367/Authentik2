@@ -1,0 +1,11 @@
+{
+  "name": "authentik-marketing",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5176 --strictPort",
+    "test": "node check.mjs",
+    "build": "vite build",
+    "preview": "vite preview"
+  }
+}

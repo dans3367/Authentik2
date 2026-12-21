@@ -1,4 +1,10 @@
 {
+  "lightPlan": {
+    "title": "{{feature}}: not in the Light plan",
+    "description": "Light covers birthday cards and yearly contact with your customers. Anything you made before is saved and comes back when you upgrade.",
+    "askOwner": "Light covers birthday cards and yearly contact with your customers. Ask the account owner to upgrade.",
+    "action": "See plans"
+  },
   "common": {
     "permissionDenied": "Permission denied",
     "permissionDeniedDescription": "Contact your administrator to request access.",
@@ -442,7 +448,7 @@
       "updateError": "Update Error",
       "updateErrorDescription": "Failed to update subscription.",
       "chooseYourPlan": "Choose Your Plan",
-      "trialDescription": "Try Plus or Pro free for 7 days. A card is required.",
+      "trialDescription": "Try any plan free for 7 days. A card is required.",
       "settingUp": "Setting up...",
       "startYearlyPlan": "Start Yearly Plan",
       "startMonthlyPlan": "Start Monthly Plan",
@@ -1796,7 +1802,8 @@
     "status": {
       "active": "Active",
       "inactive": "Inactive",
-      "maintenance": "Maintenance"
+      "maintenance": "Maintenance",
+      "locked": "Locked (plan limit)"
     },
     "categories": {
       "retail": "Retail Store",
@@ -3571,14 +3578,6 @@
       "tagline": "Header tagline",
       "taglineHint": "Insights and updates",
       "social": "Social links",
-      "editor": "Newsletter editor",
-      "editorHint": "Choose the default editor for new newsletters.",
-      "v2": "Editor v2",
-      "v2Hint": "Describe an idea and revise the complete AI draft with typed instructions.",
-      "v1": "Editor v1",
-      "v1Hint": "Drag and drop email blocks, edit text inline and make changes with AI.",
-      "notion": "Notion-like editor",
-      "notionHint": "Write in TipTap and type / to insert content.",
       "page": "Preview page",
       "hub": "Hub",
       "article": "Article",
@@ -4497,7 +4496,7 @@
     },
     "editorPicker": {
       "title": "Choose Your Editor",
-      "description": "Select which editor you'd like to use for this newsletter. You can change the default in Management > Blog Design.",
+      "description": "Select which editor you'd like to use for this newsletter.",
       "v3": "Editor v3",
       "v3Desc": "Ask AI to change any part of the newsletter, from list markers to the entire layout.",
       "experimental": "Experimental",

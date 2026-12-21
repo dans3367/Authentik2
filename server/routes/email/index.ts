@@ -7,6 +7,7 @@ import { bounceRoutes } from './bounceRoutes';
 import { birthdayRoutes } from './birthdayRoutes';
 import { emailDesignRoutes } from './emailDesignRoutes';
 import { emailScheduleRoutes } from './emailScheduleRoutes';
+import { yearlyContactRoutes } from './yearlyContactRoutes';
 
 // Re-export utilities that external files depend on
 export { sanitizeEmailHtml, renderBirthdayTemplate } from './emailUtils';
@@ -22,3 +23,4 @@ emailManagementRoutes.use(bounceRoutes);
 emailManagementRoutes.use(birthdayRoutes);
 emailManagementRoutes.use(emailDesignRoutes);
 emailManagementRoutes.use(emailScheduleRoutes);
+emailManagementRoutes.use(yearlyContactRoutes);

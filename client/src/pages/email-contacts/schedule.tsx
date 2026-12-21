@@ -1,6 +1,6 @@
 import { sanitizeHtmlForPreview } from "@/utils/sanitize-html";
 import { useState, useRef, useCallback, useMemo } from "react";
-import { useParams, useLocation } from "wouter";
+import { useParams, useLocation, useSearch } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,6 +13,7 @@ import { TemplateSelector } from "@/components/TemplateSelector";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TIMEZONE_OPTIONS } from "@/utils/appointment-utils";
 import { useToast } from "@/hooks/use-toast";
+import { useTenantPlan } from "@/hooks/useTenantPlan";
 import { wrapInEmailPreview } from "@/utils/email-preview-wrapper";
 import { TaskyPage } from "@/components/TaskyPage";
 import { ContactIllustration } from "@/components/tasky-illustrations";
@@ -42,6 +43,9 @@ export default function ScheduleContactEmailPage() {
   const [content, setContent] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
+  const { isLight } = useTenantPlan();
+  const [repeat, setRepeat] = useState(new URLSearchParams(useSearch()).get("repeat") === "yearly" ? "yearly" : "once");
+  const yearly = isLight || repeat === "yearly"; // Light only includes yearly contact
   const [isUsingTemplate, setIsUsingTemplate] = useState(false);
   const [timezone, setTimezone] = useState(Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Chicago");
   const [showPreview, setShowPreview] = useState(false);
@@ -194,6 +198,16 @@ export default function ScheduleContactEmailPage() {
 
   const scheduleMutation = useMutation({
     mutationFn: async () => {
+      if (yearly) {
+        const response = await apiRequest("POST", `/api/email-contacts/${id}/yearly`, {
+          subject,
+          html: content,
+          date,
+          time: time || "00:00",
+          timezone,
+        });
+        return response.json();
+      }
       if (attachments.length > 0) {
         // Use FormData for multipart/form-data when attachments are present
         const formData = new FormData();
@@ -229,7 +243,15 @@ export default function ScheduleContactEmailPage() {
         }).then((r) => r.json());
       }
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
+      if (yearly) {
+        toast({
+          title: "Yearly Email Scheduled",
+          description: `First email: ${new Date(result.yearly.nextSendAt).toLocaleDateString(undefined, { dateStyle: "long" })}, then every year.`,
+        });
+        navigate(`/contacts/view/${id}/scheduled`);
+        return;
+      }
       toast({
         title: "Email Scheduled",
         description: `Your email has been scheduled for ${date} at ${time || "00:00"} (${timezone}).`,
@@ -265,6 +287,8 @@ export default function ScheduleContactEmailPage() {
       setContent("");
     }
   };
+
+  const yearlyDay = date && new Date(`${date}T00:00`).toLocaleDateString(undefined, { month: "long", day: "numeric" });
 
   const backToContact = () => navigate(`/contacts/view/${id}`);
 
@@ -302,7 +326,9 @@ export default function ScheduleContactEmailPage() {
       title="Schedule Email"
       titleTestId="text-schedule-email-title"
       illustration={<ContactIllustration />}
-      intro={`Schedule a personalized email to ${contact.email} for the exact date and time you choose.`}
+      intro={yearly
+        ? `Send ${contact.email} a personalized email on the same day every year.`
+        : `Schedule a personalized email to ${contact.email} for the exact date and time you choose.`}
       className="tasky-form contact-page cs-page"
       actions={
         <>
@@ -343,7 +369,7 @@ export default function ScheduleContactEmailPage() {
                   Preview
                 </button>
               )}
-              <TemplateSelector onSelect={handleTemplateSelect} />
+              {!isLight && <TemplateSelector onSelect={handleTemplateSelect} />}
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -382,7 +408,7 @@ export default function ScheduleContactEmailPage() {
             </div>
 
             {/* Attachments */}
-            <div>
+            {!yearly && <div>
               <Label>Attachments</Label>
               <div
                 className="cs-drop"
@@ -448,7 +474,7 @@ export default function ScheduleContactEmailPage() {
                   </p>
                 </div>
               )}
-            </div>
+            </div>}
           </CardContent>
         </Card>
 
@@ -458,9 +484,26 @@ export default function ScheduleContactEmailPage() {
               <CardTitle>Schedule</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
+              {!isLight && (
+                <div>
+                  <Label htmlFor="schedule-repeat">Repeat</Label>
+                  <Select value={repeat} onValueChange={setRepeat}>
+                    <SelectTrigger id="schedule-repeat" className="mt-2">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="once">Does not repeat</SelectItem>
+                      <SelectItem value="yearly">Every year</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
               <div>
-                <Label>Date</Label>
-                <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="mt-2" />
+                <Label htmlFor="schedule-date">Date</Label>
+                <Input id="schedule-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="mt-2" />
+                {yearly && (
+                  <p className="cs-hint">Sent on this day every year. A past date, such as an anniversary, starts the next time it comes round.</p>
+                )}
               </div>
               <div>
                 <Label>Time</Label>
@@ -496,8 +539,8 @@ export default function ScheduleContactEmailPage() {
                 </div>
               )}
               <div>
-                <dt>Sends</dt>
-                <dd>{date ? `${date} · ${time || "00:00"}` : "Pick a date"}</dd>
+                <dt>{yearly ? "Every year" : "Sends"}</dt>
+                <dd>{date ? `${yearly ? yearlyDay : date} · ${time || "00:00"}` : "Pick a date"}</dd>
               </div>
             </dl>
           </section>
@@ -515,7 +558,7 @@ export default function ScheduleContactEmailPage() {
           disabled={!canSubmit || scheduleMutation.isPending}
         >
           {scheduleMutation.isPending ? <Loader2 size={16} className="animate-spin" /> : <Clock size={16} />}
-          {scheduleMutation.isPending ? "Scheduling..." : "Schedule Email"}
+          {scheduleMutation.isPending ? "Scheduling..." : yearly ? "Schedule Every Year" : "Schedule Email"}
         </button>
       </div>
 
@@ -542,7 +585,7 @@ export default function ScheduleContactEmailPage() {
                 {date && (
                   <div>
                     <dt>Scheduled</dt>
-                    <dd>{`${date} ${time || "00:00"} (${timezone || Intl.DateTimeFormat().resolvedOptions().timeZone})`}</dd>
+                    <dd>{`${yearly ? `Every ${yearlyDay}` : date} ${time || "00:00"} (${timezone || Intl.DateTimeFormat().resolvedOptions().timeZone})`}</dd>
                   </div>
                 )}
               </dl>

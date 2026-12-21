@@ -1,4 +1,6 @@
 import { hasAccess } from './services/stripeCheckout';
+import { planSyncCommitted, syncPlanResources, type PlanSyncResult } from './services/planResources';
+import type { PlanFeatureSet } from '@shared/planFeatures';
 import {
   betterAuthUser,
   betterAuthAccount,
@@ -193,15 +195,16 @@ export interface IStorage {
   getShopLimitEvents(tenantId: string, filters?: ShopLimitFilters): Promise<ShopLimitEvent[]>;
 
   // Tenant plan (effective plan with feature flags)
-  getTenantPlan(tenantId: string): Promise<{ planName: string; maxUsers: number | null; maxShops: number | null; monthlyEmailLimit: number | null; allowUsersManagement: boolean; allowRolesManagement: boolean; subscriptionStatus: string | null }>;
+  getTenantPlan(tenantId: string): Promise<{ planName: string; maxUsers: number | null; maxShops: number | null; monthlyEmailLimit: number | null; allowUsersManagement: boolean; allowRolesManagement: boolean; featureSet: PlanFeatureSet; subscriptionStatus: string | null }>;
+
+  isLightTenant(tenantId: string): Promise<boolean>;
 
   // Email limits
   checkEmailLimits(tenantId: string): Promise<{ canSend: boolean; currentUsage: number; monthlyLimit: number | null; planName: string; remaining: number | null }>;
   validateEmailSending(tenantId: string, count?: number): Promise<void>;
 
   // Downgrade soft-lock management
-  suspendExcessResources(tenantId: string, maxShops: number | null, maxUsers: number | null): Promise<{ suspendedShops: number; suspendedUsers: number }>;
-  restoreSuspendedResources(tenantId: string): Promise<{ restoredShops: number; restoredUsers: number }>;
+  syncPlanResources(tenantId: string, options?: { restoreOnly?: boolean }): Promise<PlanSyncResult>;
 
   // Shop management
   getShop(id: string, tenantId: string): Promise<Shop | undefined>;
@@ -691,10 +694,10 @@ export class DatabaseStorage implements IStorage {
     return subscription;
   }
 
-  async getTenantPlan(tenantId: string): Promise<{ planName: string; maxUsers: number | null; maxShops: number | null; monthlyEmailLimit: number | null; allowUsersManagement: boolean; allowRolesManagement: boolean; subscriptionStatus: string | null }> {
+  async getTenantPlan(tenantId: string): Promise<{ planName: string; maxUsers: number | null; maxShops: number | null; monthlyEmailLimit: number | null; allowUsersManagement: boolean; allowRolesManagement: boolean; featureSet: PlanFeatureSet; subscriptionStatus: string | null }> {
     const subscription = await this.getTenantSubscription(tenantId);
 
-    let result: { planName: string; maxUsers: number | null; maxShops: number | null; monthlyEmailLimit: number | null; allowUsersManagement: boolean; allowRolesManagement: boolean; subscriptionStatus: string | null };
+    let result: { planName: string; maxUsers: number | null; maxShops: number | null; monthlyEmailLimit: number | null; allowUsersManagement: boolean; allowRolesManagement: boolean; featureSet: PlanFeatureSet; subscriptionStatus: string | null };
 
     if (subscription?.plan && hasAccess(subscription)) {
       result = {
@@ -704,6 +707,7 @@ export class DatabaseStorage implements IStorage {
         monthlyEmailLimit: subscription.plan.monthlyEmailLimit,
         allowUsersManagement: subscription.plan.allowUsersManagement ?? false,
         allowRolesManagement: subscription.plan.allowRolesManagement ?? false,
+        featureSet: subscription.plan.featureSet,
         subscriptionStatus: subscription.status,
       };
     } else {
@@ -717,6 +721,7 @@ export class DatabaseStorage implements IStorage {
           monthlyEmailLimit: freePlan[0].monthlyEmailLimit,
           allowUsersManagement: freePlan[0].allowUsersManagement ?? false,
           allowRolesManagement: freePlan[0].allowRolesManagement ?? false,
+          featureSet: subscription?.plan?.featureSet ?? 'full',
           subscriptionStatus: null,
         };
       } else {
@@ -728,6 +733,7 @@ export class DatabaseStorage implements IStorage {
           monthlyEmailLimit: 100,
           allowUsersManagement: false,
           allowRolesManagement: false,
+          featureSet: subscription?.plan?.featureSet ?? 'full',
           subscriptionStatus: null,
         };
       }
@@ -736,20 +742,34 @@ export class DatabaseStorage implements IStorage {
     return result;
   }
 
+  // A lapsed Light subscription stays Light: it must not unlock what it never included.
+  async isLightTenant(tenantId: string): Promise<boolean> {
+    return (await this.getTenantSubscription(tenantId))?.plan?.featureSet === 'light';
+  }
+
   async checkUserLimits(tenantId: string): Promise<{ canAddUser: boolean; currentUsers: number; maxUsers: number | null; planName: string }> {
-    // Get current total user count for the tenant (exclude suspended-by-downgrade users)
+    // Only active users hold a seat. Counting deactivated ones would stop an admin at
+    // the limit from swapping one teammate for another.
     const userCountResult = await db
       .select({ count: count() })
       .from(betterAuthUser)
       .where(and(
         eq(betterAuthUser.tenantId, tenantId),
-        or(
-          eq(betterAuthUser.suspendedByDowngrade, false),
-          isNull(betterAuthUser.suspendedByDowngrade)
-        )
+        eq(betterAuthUser.isActive, true)
       ));
 
     const currentUsers = userCountResult[0]?.count || 0;
+
+    // A tenant-specific override wins over the plan, as it does for shops
+    const customLimit = await this.getActiveTenantLimits(tenantId);
+    if (customLimit && customLimit.maxUsers !== null) {
+      return {
+        canAddUser: currentUsers < customLimit.maxUsers,
+        currentUsers,
+        maxUsers: customLimit.maxUsers,
+        planName: 'Custom Limit'
+      };
+    }
 
     // Get tenant's subscription and plan limits
     const subscription = await this.getTenantSubscription(tenantId);
@@ -1083,100 +1103,11 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  // Downgrade soft-lock: suspend excess resources when tenant downgrades
-  async suspendExcessResources(tenantId: string, maxShops: number | null, maxUsers: number | null): Promise<{ suspendedShops: number; suspendedUsers: number }> {
-    let suspendedShops = 0;
-    let suspendedUsers = 0;
-    const now = new Date();
-
-    // Suspend excess shops (LIFO — most recently created get suspended first)
-    if (maxShops !== null) {
-      const activeShops = await db.select({ id: shops.id })
-        .from(shops)
-        .where(and(
-          eq(shops.tenantId, tenantId),
-          or(eq(shops.suspendedByDowngrade, false), isNull(shops.suspendedByDowngrade))
-        ))
-        .orderBy(desc(shops.createdAt));
-
-      if (activeShops.length > maxShops) {
-        const shopsToSuspend = activeShops.slice(0, activeShops.length - maxShops);
-        const idsToSuspend = shopsToSuspend.map((s: { id: string }) => s.id);
-
-        await db.update(shops)
-          .set({ suspendedByDowngrade: true, suspendedAt: now, updatedAt: now })
-          .where(inArray(shops.id, idsToSuspend));
-
-        suspendedShops = idsToSuspend.length;
-      }
-    }
-
-    // Suspend excess users (LIFO — most recently created, excluding Owner role)
-    // Sets them as inactive rather than hiding them, so admins can see them
-    if (maxUsers !== null) {
-      const activeUsers = await db.select({ id: betterAuthUser.id })
-        .from(betterAuthUser)
-        .where(and(
-          eq(betterAuthUser.tenantId, tenantId),
-          ne(betterAuthUser.role, 'Owner'),
-          eq(betterAuthUser.isActive, true),
-          or(eq(betterAuthUser.suspendedByDowngrade, false), isNull(betterAuthUser.suspendedByDowngrade))
-        ))
-        .orderBy(desc(betterAuthUser.createdAt));
-
-      // maxUsers includes the Owner, so non-owner limit is maxUsers - 1
-      const nonOwnerLimit = Math.max(0, maxUsers - 1);
-      if (activeUsers.length > nonOwnerLimit) {
-        const usersToSuspend = activeUsers.slice(0, activeUsers.length - nonOwnerLimit);
-        const idsToSuspend = usersToSuspend.map((u: { id: string }) => u.id);
-
-        await db.update(betterAuthUser)
-          .set({ isActive: false, suspendedByDowngrade: true, suspendedAt: now, updatedAt: now })
-          .where(inArray(betterAuthUser.id, idsToSuspend));
-
-        // Invalidate security cache for each suspended user — isActive changed to false
-        for (const id of idsToSuspend) {
-          invalidateUserSecurity(id, 'status_change', { tenantId });
-        }
-
-        suspendedUsers = idsToSuspend.length;
-      }
-    }
-
-    return { suspendedShops, suspendedUsers };
-  }
-
-  // Restore all soft-locked resources when tenant upgrades
-  async restoreSuspendedResources(tenantId: string): Promise<{ restoredShops: number; restoredUsers: number }> {
-    const now = new Date();
-
-    // Restore suspended shops
-    const shopResult = await db.update(shops)
-      .set({ suspendedByDowngrade: false, suspendedAt: null, updatedAt: now })
-      .where(and(
-        eq(shops.tenantId, tenantId),
-        eq(shops.suspendedByDowngrade, true)
-      ))
-      .returning({ id: shops.id });
-
-    // Restore suspended users (reactivate them)
-    const userResult = await db.update(betterAuthUser)
-      .set({ isActive: true, suspendedByDowngrade: false, suspendedAt: null, updatedAt: now })
-      .where(and(
-        eq(betterAuthUser.tenantId, tenantId),
-        eq(betterAuthUser.suspendedByDowngrade, true)
-      ))
-      .returning({ id: betterAuthUser.id });
-
-    // Invalidate security cache for each restored user — isActive changed to true
-    for (const { id } of userResult) {
-      invalidateUserSecurity(id, 'status_change', { tenantId });
-    }
-
-    return {
-      restoredShops: shopResult.length,
-      restoredUsers: userResult.length
-    };
+  // Lock what the current plan has no room for and restore what it does (see planResources.ts)
+  async syncPlanResources(tenantId: string, options?: { restoreOnly?: boolean }): Promise<PlanSyncResult> {
+    const result = await db.transaction(tx => syncPlanResources(tx, tenantId, options));
+    planSyncCommitted(tenantId, result);
+    return result;
   }
 
   // Log shop limit events for audit and analytics

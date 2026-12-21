@@ -171,7 +171,9 @@ interface ShopCardProps {
   canToggle: boolean;
 }
 
-function ShopStatus({ status, t }: { status?: string | null; t: (key: string) => string }) {
+function ShopStatus({ status, locked, t }: { status?: string | null; locked?: boolean | null; t: (key: string) => string }) {
+  // Over the plan's shop limit after a downgrade; unlocks again on upgrade
+  if (locked) return <span className="ms-status" data-status="maintenance">{t('shops.status.locked')}</span>;
   const known = status === 'inactive' || status === 'maintenance' ? status : 'active';
   return <span className="ms-status" data-status={known}>{t(`shops.status.${known}`)}</span>;
 }
@@ -218,7 +220,7 @@ function ShopCard({ shop, onToggleStatus, onDelete, t, canEdit, canDelete, canTo
                     {t('shops.actions.viewShop')}
                   </Link>
                 </DropdownMenuItem>
-                {canEdit && (
+                {canEdit && !shop.suspendedByDowngrade && (
                   <DropdownMenuItem asChild>
                     <Link href={routes.edit(shop.id)}>
                       <Edit className="mr-2 h-4 w-4" />
@@ -226,7 +228,7 @@ function ShopCard({ shop, onToggleStatus, onDelete, t, canEdit, canDelete, canTo
                     </Link>
                   </DropdownMenuItem>
                 )}
-                {canToggle && (
+                {canToggle && !shop.suspendedByDowngrade && (
                   <>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
@@ -255,7 +257,7 @@ function ShopCard({ shop, onToggleStatus, onDelete, t, canEdit, canDelete, canTo
 
           {/* Status */}
           <div className="mb-4">
-            <ShopStatus status={shop.status} t={t} />
+            <ShopStatus status={shop.status} locked={shop.suspendedByDowngrade} t={t} />
           </div>
 
           {/* Details Grid */}
@@ -314,7 +316,7 @@ function ShopCard({ shop, onToggleStatus, onDelete, t, canEdit, canDelete, canTo
               {t('shops.actions.viewShop')}
             </Button>
           </Link>
-          {canEdit && (
+          {canEdit && !shop.suspendedByDowngrade && (
             <Link href={routes.edit(shop.id)} className="flex-1">
               <Button variant="outline" size="sm" className="w-full">
                 <Edit className="mr-2 h-4 w-4" />
@@ -367,7 +369,7 @@ export default function ShopsPage() {
     queryFn: async () => {
       console.log('🏪 [Frontend] Starting shops query...');
 
-      const params = new URLSearchParams();
+      const params = new URLSearchParams({ includeSuspended: 'true' });
       const currentParams = searchParamsRef.current;
 
       console.log('🔍 [Frontend] Search parameters:', currentParams);
@@ -578,7 +580,7 @@ export default function ShopsPage() {
       header: t('shops.table.status').toUpperCase(),
       cell: ({ row }) => {
         const status = row.getValue("status") as string || 'active';
-        return <ShopStatus status={status} t={t} />;
+        return <ShopStatus status={status} locked={row.original.suspendedByDowngrade} t={t} />;
       },
     },
     {
@@ -669,7 +671,7 @@ export default function ShopsPage() {
                   {t('shops.actions.viewShop')}
                 </Link>
               </DropdownMenuItem>
-              {canEditShops && (
+              {canEditShops && !shop.suspendedByDowngrade && (
                 <DropdownMenuItem asChild>
                   <Link href={routes.edit(shop.id)}>
                     <Edit className="mr-2 h-4 w-4" />
@@ -677,7 +679,7 @@ export default function ShopsPage() {
                   </Link>
                 </DropdownMenuItem>
               )}
-              {canToggleShops && (
+              {canToggleShops && !shop.suspendedByDowngrade && (
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem

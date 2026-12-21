@@ -9,6 +9,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
 import { AppLayout } from "@/components/AppLayout";
+import { LightPlanGate } from "@/components/LightPlanGate";
 import { AppErrorPage } from "@/components/AppErrorPage";
 import { setGlobalNavigate } from "@/lib/authErrorHandler";
 import { lazy, Suspense, useEffect, useState, Component, ReactNode, type ErrorInfo } from "react";
@@ -379,13 +380,14 @@ function Router() {
           <Route path="/select-plan" component={SelectPlanPage} />
           <Route path="/communications-service-agreement" component={CommunicationsServiceAgreementPage} />
           <Route path="/confirm-appointment/:id" component={ConfirmAppointmentPage} />
-          <Route path="/newsletter/create/:id" component={NewsletterCreatePage} />
-          <Route path="/newsletter/create" component={NewsletterCreatePage} />
-          <Route path="/advertise/create/:id" component={AdvertiseCreatePage} />
-          <Route path="/advertise/create" component={AdvertiseCreatePage} />
+          <Route path="/newsletter/create/:id"><LightPlanGate><NewsletterCreatePage /></LightPlanGate></Route>
+          <Route path="/newsletter/create"><LightPlanGate><NewsletterCreatePage /></LightPlanGate></Route>
+          <Route path="/advertise/create/:id"><LightPlanGate><AdvertiseCreatePage /></LightPlanGate></Route>
+          <Route path="/advertise/create"><LightPlanGate><AdvertiseCreatePage /></LightPlanGate></Route>
 
           {/* Routes that should be wrapped in AppLayout */}
           {isAuthenticated && isEmailVerified === true ? (
+            <LightPlanGate>
             <AppLayout>
               <Suspense fallback={<ContentLoader />}>
                 <Switch>
@@ -445,6 +447,7 @@ function Router() {
                 </Switch>
               </Suspense>
             </AppLayout>
+            </LightPlanGate>
           ) : (
             /* Default route for unauthenticated users */
             <Route path="/" component={isAuthenticated ? PendingVerificationPage : AuthPage} />

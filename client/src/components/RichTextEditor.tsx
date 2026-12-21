@@ -13,6 +13,7 @@ import { Image } from "@tiptap/extension-image";
 import { HandlebarVariable } from "@/extensions/HandlebarVariable";
 import { Button } from "@/components/ui/button";
 import { Ellipsis, Bold, Italic, Underline, Strikethrough, AlignLeft, AlignCenter, AlignRight, Droplet, User, Sparkles, Wand2, PartyPopper, ArrowRightFromLine, ArrowLeftToLine, Tag, Undo, Redo, Languages, List, ListOrdered, Heading1, Heading2, Link as LinkIcon, Minus, Mail, Phone, MapPin, Clock, CreditCard, Smile } from "lucide-react";
+import { useTenantPlan } from "@/hooks/useTenantPlan";
 import { generateBirthdayMessage, improveText, emojifyText, expandText, shortenText, makeMoreCasualText, makeMoreFormalText, translateText } from "@/lib/aiApi";
 import { useTranslation } from "react-i18next";
 import {
@@ -48,6 +49,7 @@ interface RichTextEditorProps {
 
 export default function RichTextEditor({ value, onChange, compact, allowPromotions, ariaLabel, placeholder = "Start typing your message...", className = "", customerInfo, businessName, occasionType, defaultTitle, onEditorReady }: RichTextEditorProps) {
   const { t } = useTranslation();
+  const { isLight } = useTenantPlan(); // No AI or promotions on Light
   const [moreTools, setMoreTools] = useState(false);
   const editLink = useEditorLink();
   const fullToolbar = !compact || moreTools;
@@ -703,7 +705,7 @@ export default function RichTextEditor({ value, onChange, compact, allowPromotio
           </PopoverContent>
         </Popover>
 
-        {allowPromotions && <PromotionPicker
+        {allowPromotions && !isLight && <PromotionPicker
           className="inline-flex items-center gap-1.5 px-2 text-xs font-semibold"
           disabled={!editor}
           onSelect={offer => insertPromotion(editor, offer)}
@@ -713,7 +715,7 @@ export default function RichTextEditor({ value, onChange, compact, allowPromotio
             title={t("emailCompose.tools.3.0")} onClick={() => editLink(editor)}>
             <LinkIcon />
           </Button>
-        ) : <>
+        ) : !isLight && <>
         <div data-divider="generate" className="w-px h-6 bg-gray-600 mx-1" />
         <Button
           type="button"
@@ -816,7 +818,7 @@ export default function RichTextEditor({ value, onChange, compact, allowPromotio
       </div>
 
       {/* Context Menu */}
-      {contextMenu && (
+      {contextMenu && !isLight && (
         <div
           className={`${contextMenu.position === 'fixed' ? 'fixed' : 'absolute'} bg-white border border-gray-200 rounded-md shadow-lg py-1 z-[100] min-w-[160px]`}
           style={{

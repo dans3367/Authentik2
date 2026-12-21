@@ -10,6 +10,12 @@ import { logActivity, computeChanges, SHOP_TRACKED_FIELDS } from '../utils/activ
 
 export const shopsRoutes = Router();
 
+const SHOP_LOCKED = {
+  message: 'This shop is locked because it is over your plan\'s shop limit. Its data is safe. Upgrade to use it again.',
+  code: 'SHOP_LOCKED',
+  upgradeRequired: true,
+};
+
 // Get shop limits and current usage
 shopsRoutes.get("/limits", authenticateToken, requireTenant, requirePermission('shops.view'), async (req: any, res) => {
   try {
@@ -26,7 +32,7 @@ shopsRoutes.get("/", authenticateToken, requireTenant, requireShopAccess, requir
   try {
     const rawPage = Math.max(1, parseInt(req.query.page as string) || 1);
     const rawLimit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 50));
-    const { search, status, managerId } = req.query;
+    const { search, status, managerId, includeSuspended } = req.query;
     const offset = (rawPage - 1) * rawLimit;
 
     // Validate status enum to prevent injection
@@ -34,6 +40,11 @@ shopsRoutes.get("/", authenticateToken, requireTenant, requireShopAccess, requir
     const safeStatus = status && allowedStatuses.includes(status as string) ? status as string : null;
 
     let whereClause = sql`${shops.tenantId} = ${req.user.tenantId}`;
+
+    // Shops locked by a downgrade are only listed where they can be managed, not in pickers
+    if (includeSuspended !== 'true') {
+      whereClause = sql`${whereClause} AND ${shops.suspendedByDowngrade} IS NOT TRUE`;
+    }
 
     if (search) {
       const sanitizedSearch = sanitizeString(search as string);
@@ -76,6 +87,7 @@ shopsRoutes.get("/", authenticateToken, requireTenant, requireShopAccess, requir
       socialMedia: shops.socialMedia,
       settings: shops.settings,
       isActive: shops.isActive,
+      suspendedByDowngrade: shops.suspendedByDowngrade,
       tenantId: shops.tenantId,
       createdAt: shops.createdAt,
       updatedAt: shops.updatedAt,
@@ -109,7 +121,7 @@ shopsRoutes.get("/", authenticateToken, requireTenant, requireShopAccess, requir
 
     // Get shop limits and stats using proper storage method
     const limits = await storage.checkShopLimits(req.user.tenantId);
-    const stats = { totalShops: totalCountResult.count, activeShops: shopsWithManager.filter((s: any) => s.status === 'active').length, shopsByCategory: {} };
+    const stats = { totalShops: totalCountResult.count, activeShops: shopsWithManager.filter((s: any) => s.status === 'active' && !s.suspendedByDowngrade).length, shopsByCategory: {} };
 
     const response = {
       shops: shopsWithManager,
@@ -164,6 +176,7 @@ shopsRoutes.get("/:id", authenticateToken, requireTenant, requirePermission('sho
       socialMedia: shops.socialMedia,
       settings: shops.settings,
       isActive: shops.isActive,
+      suspendedByDowngrade: shops.suspendedByDowngrade,
       tenantId: shops.tenantId,
       createdAt: shops.createdAt,
       updatedAt: shops.updatedAt,
@@ -308,6 +321,10 @@ shopsRoutes.put("/:id", authenticateToken, requireTenant, requireShopAccess, req
       return res.status(404).json({ message: 'Shop not found' });
     }
 
+    if (existingShop.suspendedByDowngrade) {
+      return res.status(403).json(SHOP_LOCKED);
+    }
+
     const updateData: any = {
       updatedAt: new Date(),
     };
@@ -439,6 +456,10 @@ shopsRoutes.patch("/:id/toggle-status", authenticateToken, requireTenant, requir
       return res.status(404).json({ message: 'Shop not found' });
     }
 
+    if (existingShop.suspendedByDowngrade) {
+      return res.status(403).json(SHOP_LOCKED);
+    }
+
     const newStatus = existingShop.status === 'active' ? 'inactive' : 'active';
 
     const updatedShop = await db.update(shops)
@@ -496,6 +517,10 @@ shopsRoutes.delete("/:id", authenticateToken, requireTenant, requireShopAccess, 
     // Delete shop
     await db.delete(shops)
       .where(sql`${shops.id} = ${id} AND ${shops.tenantId} = ${req.user.tenantId}`);
+
+    // The freed slot can bring back a shop that a downgrade locked
+    await storage.syncPlanResources(req.user.tenantId, { restoreOnly: true })
+      .catch(error => console.error('Failed to restore a locked shop:', error));
 
     // Log activity
     await logActivity({

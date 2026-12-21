@@ -65,7 +65,8 @@
   justify-self: center;
   position: relative;
   isolation: isolate;
-  width: min(74%, 348px);
+  width: min(58%, 272px);
+  left: 11%;
   pointer-events: none;
 }
 .db-zippy::before,
@@ -101,10 +102,11 @@
   color: #ffac50;
 }
 .dashboard-home .db-hero .nl-actions {
+  --db-action-size: 36px;
   gap: 8px;
 }
 .dashboard-home .db-hero .nl-btn {
-  min-height: 38px;
+  min-height: var(--db-action-size);
   padding: 5px 13px;
   gap: 6px;
   font-size: 13px;
@@ -113,8 +115,8 @@
   flex: none;
 }
 .db-hero .db-add {
-  width: 38px;
-  height: 38px;
+  width: var(--db-action-size);
+  height: var(--db-action-size);
   cursor: pointer;
 }
 @media (min-width: 1181px) {
@@ -122,23 +124,18 @@
     font-size: 16px;
   }
   .dashboard-home .db-welcome .nl-actions {
-    gap: 14px;
-  }
-  .dashboard-home .db-welcome .nl-btn,
-  .db-welcome .db-add {
-    min-height: 46px;
-    font-size: 16px;
+    --db-action-size: 42px;
+    gap: 12px;
   }
   .dashboard-home .db-welcome .nl-btn {
-    padding-inline: 17px;
-    gap: 8px;
+    font-size: 15px;
+    padding-inline: 15px;
+    gap: 7px;
   }
-  .db-welcome .nl-btn svg {
-    width: 19px;
-    height: 19px;
-  }
-  .db-welcome .db-add {
-    width: 46px;
+  .db-welcome .nl-btn svg,
+  .db-welcome .db-add svg {
+    width: 17px;
+    height: 17px;
   }
 }
 @media (min-width: 761px) and (max-width: 1180px) {
@@ -147,7 +144,7 @@
     margin-block: 12px 24px;
   }
   .dashboard-home .db-welcome .nl-btn {
-    padding-inline: 10px;
+    padding-inline: 9px;
   }
   .db-zippy::before {
     inset-inline: -15%;
@@ -464,24 +461,27 @@
   }
   .db-zippy {
     grid-row: 1;
-    width: 90%;
+    width: 72%;
   }
   .db-zippy::before {
     inset-inline: -15%;
   }
-  .db-hero .nl-actions {
+  .dashboard-home .db-hero .nl-actions {
+    --db-action-size: 38px;
     grid-column: 1 / -1;
     display: grid;
     width: 100%;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(144px, 1fr) auto;
   }
   .db-hero .nl-actions .db-add {
     grid-row: 1;
     grid-column: 3;
-    width: 40px;
-    height: 40px;
   }
-  .dashboard-home .db-hero .nl-btn,
+  .dashboard-home .db-hero .nl-btn {
+    font-size: 12px;
+    padding: 5px 4px;
+    gap: 5px;
+  }
   .dashboard-home .db-toolbar .nl-btn {
     font-size: 12px;
     min-height: 40px;

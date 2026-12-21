@@ -147,6 +147,29 @@ function DrawerItems({ items }: { items: NavItem[] }) {
   });
 }
 
+function HeaderBrand() {
+  const [location] = useLocation();
+  const path = location.replace(/\/$/, "");
+  if (path === "" || path === "/dashboard") {
+    return (
+      <img
+        src="/images/zippy-retro-gold.webp"
+        alt="Zippy"
+        width={480}
+        height={205}
+        className="h-auto w-[clamp(106px,10vw,136px)] dark:[filter:invert(1)_hue-rotate(180deg)_brightness(2)]"
+      />
+    );
+  }
+
+  return (
+    <>
+      <span style={{ maskImage: `url(${logo})` }} />
+      Authentik
+    </>
+  );
+}
+
 function MobileNavigation({ items }: { items: NavItem[] }) {
   const { t } = useTranslation();
   const { openMobile, setOpenMobile } = useSidebar();
@@ -174,8 +197,8 @@ function MobileNavigation({ items }: { items: NavItem[] }) {
         <Dialog.Content className="nl-drawer" aria-describedby={undefined}>
           <div className="nl-drawer-head">
             <Dialog.Title className="nl-brand">
-              <span style={{ maskImage: `url(${logo})` }} />
-              Authentik<span className="sr-only"> {title}</span>
+              <HeaderBrand />
+              <span className="sr-only"> {title}</span>
             </Dialog.Title>
             <Dialog.Close aria-label={t("common.close")}>
               <X size={21} />
@@ -204,8 +227,7 @@ export function NewsletterHeader({
   return (
     <header className="nl-header nl-width">
       <Link className="nl-brand" href="/">
-        <span style={{ maskImage: `url(${logo})` }} />
-        Authentik
+        <HeaderBrand />
       </Link>
       <nav aria-label={t("newsletter.ui.menu")}>
         {primary.map((item) =>

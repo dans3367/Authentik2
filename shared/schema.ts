@@ -4,6 +4,7 @@ import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { DEFAULT_BLOG_TEMPLATE, type BlogTemplate } from "./blogTemplates";
+import type { PlanFeatureSet } from "./planFeatures";
 
 // Better Auth Tables
 export const betterAuthUser = pgTable("better_auth_user", {
@@ -201,6 +202,7 @@ export const subscriptionPlans = pgTable("subscription_plans", {
   monthlyEmailLimit: integer("monthly_email_limit").default(100), // Default to Free plan limit
   allowUsersManagement: boolean("allow_users_management").default(false), // Whether plan allows managing users
   allowRolesManagement: boolean("allow_roles_management").default(false), // Whether plan allows managing roles/permissions
+  featureSet: text("feature_set").$type<PlanFeatureSet>().notNull().default('full'), // 'light' = contacts, birthdays and yearly contact only
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -784,6 +786,28 @@ export const scheduledEmails = pgTable("scheduled_emails", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
+
+// One email a contact receives on the same day every year (see server/services/yearlyContact.ts)
+export const yearlyContactEmails = pgTable("yearly_contact_emails", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tenantId: varchar("tenant_id").notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  contactId: varchar("contact_id").notNull().references(() => emailContacts.id, { onDelete: 'cascade' }),
+  createdBy: varchar("created_by"),
+  subject: text("subject").notNull(),
+  html: text("html").notNull(), // As written, with placeholders; filled in at each send
+  month: integer("month").notNull(), // 1-12
+  day: integer("day").notNull(), // 1-31; Feb 29 is sent on Feb 28 in other years
+  time: text("time").notNull(), // HH:MM in `timezone`
+  timezone: text("timezone").notNull(),
+  nextSendAt: timestamp("next_send_at").notNull(),
+  lastSentAt: timestamp("last_sent_at"),
+  lastError: text("last_error"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => ({
+  nextSendAtIdx: index("yearly_contact_emails_next_send_at_idx").on(table.nextSendAt),
+  contactIdIdx: index("yearly_contact_emails_contact_id_idx").on(table.contactId),
+}));
 
 // ─── Convex Newsletter Tracking Mirror Tables ────────────────────────────────
 // Local PostgreSQL copies of Convex real-time newsletter tracking data.
@@ -3312,7 +3336,7 @@ export const blogDesign = pgTable("blog_design", {
   headerText: text("header_text"),
   footerText: text("footer_text"),
   socialLinks: text("social_links"), // JSON: { facebook, twitter, instagram, linkedin }
-  newsletterEditorType: text("newsletter_editor_type").default('v1'), // 'v1' (json-render) | 'v2' (AI letter) | 'notion' (TipTap); legacy 'classic' rows read as the default
+  newsletterEditorType: text("newsletter_editor_type").default('v1'), // Unused: the default editor setting was removed. Kept so db:push does not drop the column
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

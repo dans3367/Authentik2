@@ -29,6 +29,7 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CardSettingsPanel } from "@/components/CardSettingsPanel";
 import { useAppSelector } from "@/store";
+import { useTenantPlan } from "@/hooks/useTenantPlan";
 import { CardsOverview, ThemeCard } from "@/components/ThemeCard";
 import { CardDesignerDialog } from "@/components/CardDesignerDialog";
 import { PromotionSelector } from "@/components/PromotionSelector";
@@ -149,8 +150,10 @@ export function BirthdayCardsContent() {
 
   const accessToken = tokenData?.token;
 
+  const { isLight } = useTenantPlan(); // No promotions on Light
+
   // Initialize activeTab based on URL parameter or default to "themes"
-  const [activeTab, setActiveTab] = useState<"themes" | "settings" | "customers" | "test" | "promotions">(() => {
+  const [selectedTab, setActiveTab] = useState<"themes" | "settings" | "customers" | "test" | "promotions">(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const tab = urlParams.get('tab');
     if (tab && ['themes', 'settings', 'customers', 'test', 'promotions'].includes(tab)) {
@@ -158,6 +161,7 @@ export function BirthdayCardsContent() {
     }
     return "themes";
   });
+  const activeTab = isLight && selectedTab === "promotions" ? "themes" : selectedTab;
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedContacts, setSelectedContacts] = useState<string[]>([]);
@@ -1068,7 +1072,7 @@ export function BirthdayCardsContent() {
     { id: "themes", icon: Palette, label: t("cards.ui.templates") },
     { id: "settings", icon: Settings, label: t("birthdays.tabs.settings") },
     { id: "customers", icon: Users, label: t("birthdays.tabs.customers") },
-    { id: "promotions", icon: Gift, label: t("birthdays.tabs.promotions") },
+    ...(isLight ? [] : [{ id: "promotions", icon: Gift, label: t("birthdays.tabs.promotions") } as const]),
     { id: "test", icon: Mail, label: t("birthdays.tabs.test") },
   ] as const;
 
@@ -1096,12 +1100,12 @@ export function BirthdayCardsContent() {
             icon: Palette,
             onClick: () => setActiveTab("themes"),
           },
-          {
+          ...(isLight ? [] : [{
             label: t("birthdays.tabs.promotions"),
             value: selectedPromotions.length,
             icon: Gift,
             onClick: () => setActiveTab("promotions"),
-          },
+          }]),
         ]}
       />
       <div className="gc-toolbar">

@@ -220,7 +220,7 @@ export default function SelectPlanPage() {
           <span className="sp-kicker"><Sparkles className="h-3.5 w-3.5" />Select a plan</span>
           <h1>Simple pricing, <mark>powerful tools</mark></h1>
           <p>
-            {subCheck?.trialEligible ? "Try Plus or Pro free for 7 days. Cancel before the trial ends to avoid a charge." : "Choose a plan to continue."} All plans require a card.
+            {subCheck?.trialEligible ? "Try any plan free for 7 days. Cancel before the trial ends to avoid a charge." : "Choose a plan to continue."} All plans require a card.
           </p>
         </div>
 

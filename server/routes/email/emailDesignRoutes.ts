@@ -7,7 +7,6 @@ import { authenticateInternalService, InternalServiceRequest } from '../../middl
 import { sanitizeString } from '../../utils/sanitization';
 import crypto from 'crypto';
 import { allowedActivityTypes } from '../../utils/activityLogger';
-import { DEFAULT_NEWSLETTER_EDITOR, NEWSLETTER_EDITORS, resolveNewsletterEditor } from '@shared/newsletterEditors';
 import { BLOG_TEMPLATES, DEFAULT_BLOG_TEMPLATE, isBlogTemplate, resolveBlogTemplate } from '@shared/blogTemplates';
 import { sendPromotionalEmailJob } from './emailUtils';
 import { ALLOWED_HEADER_MODES, ALLOWED_LOGO_SIZES, ALLOWED_LOGO_ALIGNMENTS, ALLOWED_FONT_FAMILIES, validateDesignColor, validateDesignUrl, sanitizeDesignText, validateSocialLinks } from './emailUtils';
@@ -249,7 +248,6 @@ emailDesignRoutes.get("/blog-design", authenticateToken, requireTenant, async (r
         headerText: null,
         footerText: company?.name ? `© ${new Date().getFullYear()} ${company.name}. All rights reserved.` : null,
         socialLinks: null,
-        newsletterEditorType: DEFAULT_NEWSLETTER_EDITOR,
         templateId: DEFAULT_BLOG_TEMPLATE,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -258,11 +256,9 @@ emailDesignRoutes.get("/blog-design", authenticateToken, requireTenant, async (r
     }
 
     console.log('🎨 [Blog Design GET] Returning design:', { id: design.id });
-    // Tenants still set to the retired Classic editor get the current default.
     res.json({
       ...design,
       templateId: resolveBlogTemplate(design.templateId),
-      newsletterEditorType: resolveNewsletterEditor(design.newsletterEditorType),
     });
   } catch (error) {
     console.error('Get blog design error:', error);
@@ -290,7 +286,6 @@ emailDesignRoutes.put("/blog-design", authenticateToken, requireTenant, requireP
       headerText,
       footerText,
       socialLinks,
-      newsletterEditorType,
       templateId,
     } = req.body;
 
@@ -374,11 +369,6 @@ emailDesignRoutes.put("/blog-design", authenticateToken, requireTenant, requireP
       return res.status(400).json({ message: `Invalid templateId. Must be one of: ${BLOG_TEMPLATES.join(', ')}` });
     }
 
-    // Newsletter editor type
-    if (newsletterEditorType !== undefined && !NEWSLETTER_EDITORS.includes(newsletterEditorType)) {
-      return res.status(400).json({ message: `Invalid newsletterEditorType. Must be one of: ${NEWSLETTER_EDITORS.join(', ')}` });
-    }
-
     // ── Persist ──
 
     const existingDesign = await db.query.blogDesign.findFirst({
@@ -404,7 +394,6 @@ emailDesignRoutes.put("/blog-design", authenticateToken, requireTenant, requireP
         fontFamily: safeFontFamily ?? existingDesign.fontFamily,
         headerText: headerText !== undefined ? safeHeaderText : existingDesign.headerText,
         footerText: footerText !== undefined ? safeFooterText : existingDesign.footerText,
-        newsletterEditorType: newsletterEditorType !== undefined ? newsletterEditorType : existingDesign.newsletterEditorType,
         templateId,
         updatedAt: new Date(),
       };
@@ -437,7 +426,6 @@ emailDesignRoutes.put("/blog-design", authenticateToken, requireTenant, requireP
           headerText: safeHeaderText || null,
           footerText: safeFooterText || null,
           socialLinks: hasSocialLinks ? safeSocialLinksStr : null,
-          newsletterEditorType: newsletterEditorType || DEFAULT_NEWSLETTER_EDITOR,
           templateId: templateId ?? DEFAULT_BLOG_TEMPLATE,
         })
         .returning();

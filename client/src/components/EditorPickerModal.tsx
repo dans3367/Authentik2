@@ -5,7 +5,7 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { useAppSelector, useAppDispatch } from "@/store";
 import { setSelectedShop } from "@/store/shopSlice";
 import { apiRequest } from "@/lib/queryClient";
-import { PenTool, Sparkles, ArrowRight, Store, ArrowLeft, Wand2, PanelsTopLeft, Check } from "lucide-react";
+import { PenTool, Sparkles, ArrowRight, Store, ArrowLeft, PanelsTopLeft, Check } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -14,8 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { AINewsletterWizardModal } from "@/components/AINewsletterWizardModal";
-import { DEFAULT_NEWSLETTER_EDITOR, resolveNewsletterEditor, type NewsletterEditorType } from "@shared/newsletterEditors";
+import { DEFAULT_NEWSLETTER_EDITOR, type NewsletterEditorType } from "@shared/newsletterEditors";
 
 interface Shop {
   id: string;
@@ -60,24 +59,7 @@ export function EditorPickerModal({ open, onOpenChange, createBasePath = '/newsl
     }
   }, [open, needsShopSelection]);
 
-  // Fetch blog design to get the user's preferred editor type
-  const { data: blogDesignData } = useQuery<{ newsletterEditorType?: string }>({
-    queryKey: ["/api/blog-design"],
-    queryFn: async () => {
-      const response = await fetch('/api/blog-design', { credentials: 'include' });
-      if (!response.ok) return { newsletterEditorType: DEFAULT_NEWSLETTER_EDITOR };
-      return response.json();
-    },
-  });
-
-  const preferredEditor = resolveNewsletterEditor(blogDesignData?.newsletterEditorType);
-  const [selected, setSelected] = useState<NewsletterEditorType | 'v3' | 'ai-notion'>(preferredEditor);
-  const [aiWizardOpen, setAiWizardOpen] = useState(false);
-
-  // Sync selection when preference loads
-  useEffect(() => {
-    setSelected(preferredEditor);
-  }, [preferredEditor]);
+  const [selected, setSelected] = useState<NewsletterEditorType | 'v3'>(DEFAULT_NEWSLETTER_EDITOR);
 
   const handleShopContinue = () => {
     if (selectedShopForCreate) {
@@ -87,19 +69,11 @@ export function EditorPickerModal({ open, onOpenChange, createBasePath = '/newsl
   };
 
   const handleContinue = () => {
-    if (selected === 'ai-notion') {
-      onOpenChange(false);
-      setAiWizardOpen(true);
-      return;
-    }
     onOpenChange(false);
     setLocation(`${createBasePath}?editor=${selected}`);
   };
 
-  const aiShopId = selectedShopId ?? selectedShopForCreate ?? null;
-
   return (
-    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[520px] max-h-[92dvh] grid-rows-[auto_minmax(0,1fr)_auto] p-0 gap-0 overflow-hidden">
         {step === 'shop' ? (
@@ -161,7 +135,7 @@ export function EditorPickerModal({ open, onOpenChange, createBasePath = '/newsl
                 {t("newsletter.editorPicker.title", "Choose Your Editor")}
               </DialogTitle>
               <DialogDescription className="text-sm text-muted-foreground">
-                {t("newsletter.editorPicker.description", "Select which editor you'd like to use for this newsletter. You can change the default in Management > Blog Design.")}
+                {t("newsletter.editorPicker.description", "Select which editor you'd like to use for this newsletter.")}
               </DialogDescription>
             </DialogHeader>
 
@@ -174,7 +148,7 @@ export function EditorPickerModal({ open, onOpenChange, createBasePath = '/newsl
                 },
                 {
                   version: "v2", label: t("newsletter.editorPicker.v2", "Editor v2"),
-                  badge: preferredEditor === 'v2' ? t("newsletter.editorPicker.default", "Default") : t("newsletter.editorPicker.new", "New"),
+                  badge: t("newsletter.editorPicker.new", "New"),
                   description: t("newsletter.editorPicker.v2Desc", "Describe an idea. AI writes the whole newsletter, then you type any changes you want."),
                 },
               ] as const).map(({ version, label, badge, description }) => (
@@ -226,7 +200,7 @@ export function EditorPickerModal({ open, onOpenChange, createBasePath = '/newsl
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-sm">{t("newsletter.editorPicker.v1", "Editor v1")}</span>
                     <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300">
-                      {preferredEditor === 'v1' ? t("newsletter.editorPicker.default", "Default") : t("newsletter.editorPicker.new", "New")}
+                      {t("newsletter.editorPicker.default", "Default")}
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
@@ -258,11 +232,6 @@ export function EditorPickerModal({ open, onOpenChange, createBasePath = '/newsl
                     <span className="font-semibold text-sm">
                       {t("newsletter.editorPicker.notion", "Notion-like Editor")}
                     </span>
-                    {preferredEditor === 'notion' && (
-                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400">
-                        {t("newsletter.editorPicker.default", "Default")}
-                      </span>
-                    )}
                     <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5">
                       <Sparkles className="w-2.5 h-2.5" />
                       {t("newsletter.editorPicker.new", "New")}
@@ -274,46 +243,6 @@ export function EditorPickerModal({ open, onOpenChange, createBasePath = '/newsl
                 </div>
                 {selected === 'notion' && (
                   <div className="absolute top-3 right-3 w-5 h-5 rounded-full bg-violet-500 flex items-center justify-center">
-                    <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                  </div>
-                )}
-              </button>
-
-              {/* Create with AI (opens in the Notion-like editor) */}
-              <button
-                type="button"
-                onClick={() => setSelected('ai-notion')}
-                className={`relative w-full flex items-start gap-4 p-4 rounded-xl border-2 transition-all text-left ${
-                  selected === 'ai-notion'
-                    ? 'border-fuchsia-500 bg-fuchsia-50/50 dark:bg-fuchsia-950/20 shadow-md ring-1 ring-fuchsia-500/20'
-                    : 'border-border bg-background hover:border-muted-foreground/30 hover:bg-muted/50'
-                }`}
-              >
-                <div className={`flex-shrink-0 w-11 h-11 rounded-lg flex items-center justify-center ${
-                  selected === 'ai-notion'
-                    ? 'bg-fuchsia-100 dark:bg-fuchsia-900/40 text-fuchsia-600 dark:text-fuchsia-400'
-                    : 'bg-muted text-muted-foreground'
-                }`}>
-                  <Wand2 className="w-5 h-5" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-sm">
-                      {t("newsletter.editorPicker.aiNotion", "Create with AI")}
-                    </span>
-                    <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-fuchsia-100 dark:bg-fuchsia-900/40 text-fuchsia-600 dark:text-fuchsia-400 flex items-center gap-0.5">
-                      <Sparkles className="w-2.5 h-2.5" />
-                      {t("newsletter.editorPicker.beta", "Beta")}
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                    {t("newsletter.editorPicker.aiNotionDesc", "Describe your topic and let AI draft the newsletter and suggest images. Continue editing in the Notion-like editor.")}
-                  </p>
-                </div>
-                {selected === 'ai-notion' && (
-                  <div className="absolute top-3 right-3 w-5 h-5 rounded-full bg-fuchsia-500 flex items-center justify-center">
                     <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                     </svg>
@@ -341,12 +270,5 @@ export function EditorPickerModal({ open, onOpenChange, createBasePath = '/newsl
         )}
       </DialogContent>
     </Dialog>
-    <AINewsletterWizardModal
-      open={aiWizardOpen}
-      onOpenChange={setAiWizardOpen}
-      shopId={aiShopId}
-      createBasePath={createBasePath}
-    />
-    </>
   );
 }

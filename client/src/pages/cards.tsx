@@ -3,6 +3,7 @@
 import { useState, useEffect, lazy, Suspense } from "react";
 import { useLocation } from "wouter";
 import { useLanguage } from "@/hooks/useLanguage";
+import { useTenantPlan } from "@/hooks/useTenantPlan";
 import { ShopSelector } from "@/components/ShopSelector";
 import { Cake, Snowflake } from "lucide-react";
 import "./cards.css";
@@ -26,6 +27,7 @@ const ContentLoader = () => (
 export default function CardsPage() {
   const [, setLocation] = useLocation();
   const { t, currentLanguage } = useLanguage();
+  const { isLight } = useTenantPlan(); // Birthday cards only
 
   // Initialize cardType based on URL parameter or default to "birthday"
   const [cardType, setCardType] = useState<CardType>(() => {
@@ -93,7 +95,7 @@ export default function CardsPage() {
             </svg>
           </h1>
         </div>
-        <div className="gc-types" role="group" aria-label={t("navigation.cards")}>
+        {!isLight && <div className="gc-types" role="group" aria-label={t("navigation.cards")}>
           <button aria-pressed={cardType === "birthday"} onClick={() => setCardType("birthday")}>
             <Cake size={18} />
             {t("cards.selector.birthday")}
@@ -102,10 +104,10 @@ export default function CardsPage() {
             <Snowflake size={18} />
             {t("cards.selector.ecard")}
           </button>
-        </div>
+        </div>}
       </div>
       <Suspense fallback={<ContentLoader />}>
-        {cardType === "birthday" ? <BirthdayCardsContent /> : <ECardsContent />}
+        {isLight || cardType === "birthday" ? <BirthdayCardsContent /> : <ECardsContent />}
       </Suspense>
     </div>
   );

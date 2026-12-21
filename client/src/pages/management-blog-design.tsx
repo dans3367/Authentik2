@@ -16,7 +16,6 @@ import {
   Monitor,
   Moon,
   Palette,
-  PenTool,
   RotateCcw,
   Save,
   ShieldAlert,
@@ -33,7 +32,6 @@ import { LiveIndicator } from "@/components/ui/live-indicator";
 import { useToast } from "@/hooks/use-toast";
 import { PanelSkeleton, PanelState } from "./management-panel-parts";
 import phoneMockup from "@assets/phone_14.svg";
-import { NEWSLETTER_EDITORS, resolveNewsletterEditor } from "@shared/newsletterEditors";
 import { BLOG_TEMPLATES, resolveBlogTemplate, type BlogTemplate } from "@shared/blogTemplates";
 import { GridOrbit, IssueCover, JournalLandscape } from "@/components/public-newsletter/BlogArtwork";
 import { BlogArchive, BlogArticle, type BlogIssue } from "@/components/public-newsletter/BlogPages";
@@ -48,7 +46,6 @@ import "./management-blog-design.css";
 
 interface BlogDesignData extends PublicBranding {
   id: string;
-  newsletterEditorType?: string;
   updatedAt: string;
 }
 
@@ -550,32 +547,6 @@ function DesignSettings({
               />
             </div>
           ))}
-        </DesignSection>
-        <DesignSection
-          value="editor"
-          title={t("management.blogDesign.editor")}
-          icon={PenTool}
-          detail={t(`management.blogDesign.${resolveNewsletterEditor(draft.newsletterEditorType)}`)}
-        >
-          <p className="mp-sub">{t("management.blogDesign.editorHint")}</p>
-          {NEWSLETTER_EDITORS.map((editor) => {
-            const active = resolveNewsletterEditor(draft.newsletterEditorType) === editor;
-            return (
-              <button
-                type="button"
-                key={editor}
-                aria-pressed={active}
-                className="blog-editor"
-                onClick={() => change({ newsletterEditorType: editor })}
-              >
-                <strong>
-                  {t(`management.blogDesign.${editor}`)}
-                  {active && <Check size={16} />}
-                </strong>
-                {t(`management.blogDesign.${editor}Hint`)}
-              </button>
-            );
-          })}
         </DesignSection>
       </Accordion>
     </fieldset>

@@ -205,7 +205,9 @@ function ShopDetails() {
     );
   }
 
-  const statusConfig = getStatusConfig(shop.status || 'active');
+  const statusConfig = shop.suspendedByDowngrade
+    ? { ...getStatusConfig('maintenance'), label: t('shops.status.locked') }
+    : getStatusConfig(shop.status || 'active');
   const location = [shop.city, shop.state, shop.country].filter(Boolean).join(', ');
 
   return (
@@ -242,7 +244,7 @@ function ShopDetails() {
               {statusConfig.icon}
               {statusConfig.label}
             </Badge>
-            {canEditShops && (
+            {canEditShops && !shop.suspendedByDowngrade && (
               <Link href={routes.edit(shop.id)}>
                 <Button className="bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600">
                   <Edit className="mr-2 h-4 w-4" />

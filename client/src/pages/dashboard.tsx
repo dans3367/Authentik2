@@ -69,6 +69,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useDashboardHighlights } from "@/hooks/useStats";
 import { useDashboardLayout } from "@/hooks/useDashboardLayout";
+import { useTenantPlan } from "@/hooks/useTenantPlan";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EditorPickerModal } from "@/components/EditorPickerModal";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -83,6 +84,9 @@ const MAX_COL_SPAN = 12;
 
 const DEFAULT_CARD_ORDER = ["mainSlot", "scheduledEmails", "appointments", "birthdays"] as const;
 type CardId = (typeof DEFAULT_CARD_ORDER)[number];
+
+// The Light plan has no newsletters or appointments
+const NOT_IN_LIGHT: CardId[] = ["mainSlot", "appointments"];
 
 const DEFAULT_CARD_SIZES: Record<CardId, number> = {
   mainSlot: 12,
@@ -298,6 +302,8 @@ function getFormattedDate(locale: string = "en-US"): string {
 export default function Dashboard() {
   const [, setLocation] = useLocation();
   const { user, isLoading } = useReduxAuth();
+  const { isLight } = useTenantPlan();
+  const cardIds = DEFAULT_CARD_ORDER.filter((id) => !isLight || !NOT_IN_LIGHT.includes(id));
   const { t, i18n } = useTranslation();
   const hour = new Date().getHours();
   const greeting =
@@ -535,18 +541,20 @@ export default function Dashboard() {
       metric: highlights?.emailsSentThisMonth,
       caption: t("dashboard.home.thisMonth"),
     },
-    {
-      label: t("dashboard.highlights.newsletters"),
-      icon: Newspaper,
-      metric: highlights?.newslettersSent,
-      caption: t("dashboard.home.thisMonth"),
-    },
-    {
-      label: t("dashboard.highlights.appointments"),
-      icon: CalendarCheck,
-      metric: highlights?.upcomingAppointments,
-      caption: t("dashboard.home.upcoming"),
-    },
+    ...(isLight ? [] : [
+      {
+        label: t("dashboard.highlights.newsletters"),
+        icon: Newspaper,
+        metric: highlights?.newslettersSent,
+        caption: t("dashboard.home.thisMonth"),
+      },
+      {
+        label: t("dashboard.highlights.appointments"),
+        icon: CalendarCheck,
+        metric: highlights?.upcomingAppointments,
+        caption: t("dashboard.home.upcoming"),
+      },
+    ]),
   ];
 
   const quickActions: Array<{
@@ -620,7 +628,7 @@ export default function Dashboard() {
             <Sparkle fill="currentColor" strokeWidth={0} />
           </div>
           <div className="nl-actions" role="group" aria-label={t("dashboard.quickActionsTitle")}>
-            {quickActions.map(({ label, icon: Icon, onClick, live }) => (
+            {!isLight && quickActions.map(({ label, icon: Icon, onClick, live }) => (
               <button
                 key={label}
                 onClick={onClick}
@@ -644,13 +652,15 @@ export default function Dashboard() {
                 <Plus size={20} strokeWidth={2.5} aria-hidden />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" sideOffset={8} className="db-add-menu">
-                <DropdownMenuItem
-                  onSelect={() => setShowEditorPicker(true)}
-                  data-testid="menu-quick-newsletter"
-                >
-                  <Mail aria-hidden />
-                  {t("dashboard.quickActions.newNewsletter")}
-                </DropdownMenuItem>
+                {!isLight && (
+                  <DropdownMenuItem
+                    onSelect={() => setShowEditorPicker(true)}
+                    data-testid="menu-quick-newsletter"
+                  >
+                    <Mail aria-hidden />
+                    {t("dashboard.quickActions.newNewsletter")}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem
                   onSelect={() => setLocation("/contacts?action=add")}
                   data-testid="menu-quick-contact"
@@ -724,9 +734,9 @@ export default function Dashboard() {
                     <p className="text-[11px] font-semibold text-muted-foreground/70 uppercase tracking-[0.12em] px-2 pb-1">
                       {t("dashboard.home.visible")}
                     </p>
-                    {DEFAULT_CARD_ORDER.map((id) => {
+                    {cardIds.map((id) => {
                       const visible = cardVisibility[id] ?? true;
-                      const visibleCount = DEFAULT_CARD_ORDER.filter(
+                      const visibleCount = cardIds.filter(
                         (cid) => cardVisibility[cid] ?? true,
                       ).length;
                       const disableOff = visible && visibleCount <= 1;
@@ -801,7 +811,7 @@ export default function Dashboard() {
               appointments: { render: () => <UpcomingAppointmentsCard /> },
               birthdays: { render: () => <UpcomingBirthdaysCard /> },
             };
-            const visibleCardOrder = cardOrder.filter((id) => cardVisibility[id] ?? true);
+            const visibleCardOrder = cardOrder.filter((id) => cardIds.includes(id) && (cardVisibility[id] ?? true));
             return (
               <DndContext
                 sensors={sensors}

@@ -16,7 +16,7 @@ if (account.id !== expected || account.settings?.dashboard?.display_name?.toLowe
 }
 
 let env = readFileSync('.env', 'utf8').trimEnd();
-for (const [name, month, year] of [['Free', 0, 0], ['Plus', 4900, 47040], ['Pro', 7900, 75840]] as const) {
+for (const [name, month, year] of [['Free', 0, 0], ['Light', 1000, 9600], ['Basic', 2000, 19200], ['Plus', 4900, 47040], ['Pro', 7900, 75840]] as const) {
   const id = 'zendwise_' + name.toLowerCase();
   const existing = await stripe.products.retrieve(id).catch(error => {
     if (error.code !== 'resource_missing') throw error;

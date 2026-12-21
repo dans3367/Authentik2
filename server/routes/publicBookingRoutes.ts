@@ -4,6 +4,7 @@ import { z } from 'zod';
 import rateLimit from 'express-rate-limit';
 import { randomUUID } from 'crypto';
 import { db } from '../db';
+import { storage } from '../storage';
 import {
   userAvailability,
   userAvailabilityOverrides,
@@ -59,6 +60,7 @@ async function resolveProviderBySlug(slug: string) {
     .limit(1);
 
   if (!row || !row.isBookable || !row.isEnabled || row.tenantActive === false) return null;
+  if (await storage.isLightTenant(row.tenantId)) return null; // Light has no appointments
   return row;
 }
 
