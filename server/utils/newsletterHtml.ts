@@ -1,5 +1,6 @@
 import sanitizeHtml from "sanitize-html";
 import { v3DocumentSchema } from "../../shared/newsletterV3";
+import { R2_CONFIG } from "../config/r2";
 
 // Preserve inline email styling, including gradients, without allowing external
 // CSS resources, escaped identifiers, or positioning over the surrounding page.
@@ -37,6 +38,7 @@ const emailOptions: sanitizeHtml.IOptions = {
 };
 
 export function cleanNewsletterHtml(html: string, visit?: sanitizeHtml.IOptions["onOpenTag"]) {
+  const hosted = (process.env.R2_PUBLIC_URL || (R2_CONFIG.isConfigured ? R2_CONFIG.publicUrl : "")).replace(/\/$/, "");
   return sanitizeHtml(html, {
     ...emailOptions,
     onOpenTag(tag, attrs) {
@@ -49,7 +51,6 @@ export function cleanNewsletterHtml(html: string, visit?: sanitizeHtml.IOptions[
       // The delivery pipeline fetches external images. Keep the same stock
       // origins used by v2 and allow assets already hosted by the app.
       if (tag === "img") {
-        const hosted = process.env.R2_PUBLIC_URL?.replace(/\/$/, "");
         if (!attrs.src?.startsWith("https://images.unsplash.com/") &&
             !(hosted && attrs.src?.startsWith(hosted + "/"))) delete attrs.src;
       }

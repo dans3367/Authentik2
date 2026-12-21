@@ -7,6 +7,8 @@ import { safeV3Document } from "../server/utils/newsletterHtml";
 import { readEditorDocument, renderNewsletterV1 } from "../server/utils/newsletterV1";
 import { toV1 } from "../client/src/components/newsletter/editor-v3/toV1";
 import { generateNewsletterV3 } from "../server/utils/newsletterV3";
+import { selectNewsletterPhoto } from "../server/services/imageProviders/unsplashProvider";
+import { R2_CONFIG } from "../server/config/r2";
 
 const meta = { title: "Bookshop update", subject: "New on the shelf" };
 const run = (input: unknown) => generateNewsletterV3(v3GenerationSchema.parse(input), "test-model", "test-key");
@@ -177,6 +179,55 @@ test("truncation, invented destinations, and malformed output cannot replace the
     await assert.rejects(run({ prompt: "Make this blue", current }));
   }
   assert.equal(current.html, "<p>Original</p>");
+});
+
+test("manual Unsplash selections use the hosted image and register the download", async t => {
+  const key = process.env.UNSPLASH_ACCESS_KEY;
+  process.env.UNSPLASH_ACCESS_KEY = "test";
+  t.after(() => {
+    if (key === undefined) delete process.env.UNSPLASH_ACCESS_KEY;
+    else process.env.UNSPLASH_ACCESS_KEY = key;
+  });
+  const requests: string[] = [];
+  const endpoint = "https://api.unsplash.com/photos/photo-1";
+  let regular = "https://images.unsplash.com/photo-1?w=1000";
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    requests.push(url);
+    return Response.json({
+      id: "photo-1", alt_description: "Bookshop", urls: { regular, small: regular },
+      links: { download_location: endpoint + "/download?ixid=123" },
+      user: { name: "Ana", links: { html: "https://unsplash.com/@ana" } },
+    });
+  });
+  await assert.rejects(selectNewsletterPhoto("../other"), /Invalid photo id/);
+  const photo = await selectNewsletterPhoto("photo-1");
+  assert.equal(photo.url, regular);
+  assert.equal(photo.alt, "Bookshop");
+  assert.deepEqual(requests, [endpoint, endpoint + "/download?ixid=123"]);
+  regular = "https://images.unsplash.com.example.org/photo-1";
+  await assert.rejects(selectNewsletterPhoto("photo-1"), /Unexpected Unsplash image host/);
+});
+
+test("uploaded images survive saving, reopening and a subsequent AI edit", async t => {
+  const previous = { isConfigured: R2_CONFIG.isConfigured, publicUrl: R2_CONFIG.publicUrl };
+  const env = process.env.R2_PUBLIC_URL;
+  delete process.env.R2_PUBLIC_URL;
+  Object.assign(R2_CONFIG, { isConfigured: true, publicUrl: "https://assets.example.org" });
+  t.after(() => {
+    Object.assign(R2_CONFIG, previous);
+    if (env !== undefined) process.env.R2_PUBLIC_URL = env;
+  });
+  const src = "https://assets.example.org/newsletter-images/shop/book.webp";
+  const html = `<p>Books</p><img src="${src}" alt="Book cover" style="width:100%" />`;
+  const saved = readEditorDocument(JSON.stringify({ editor: "v3", html }));
+  assert.ok(saved?.editor === "v3" && saved.html.includes(src));
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    const { current } = JSON.parse(JSON.parse(String(init.body)).messages[1].content);
+    assert.equal(current.html, saved.html);
+    return reply(current.html.replace("Books", "New books"));
+  });
+  const revised = await run({ prompt: "Update the heading", current: { ...meta, html: saved.html } });
+  assert.equal(revised.html, saved.html.replace("Books", "New books"));
 });
 
 test("stock photo placeholders resolve once and persist through subsequent revisions", async t => {

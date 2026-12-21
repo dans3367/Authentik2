@@ -6,7 +6,8 @@ import { draftSchema, type Draft, type NewsletterPhoto, type NewsletterTheme, ty
 import { v3StreamType, type DraftV3, type V3Stage } from "@shared/newsletterV3";
 import type { NewsletterV1 } from "@shared/newsletterV1";
 import { toV1 } from "../editor-v3/toV1";
-import { HtmlLetter } from "../editor-v3/HtmlLetter";
+import { HtmlLetter, type ImageTarget } from "../editor-v3/HtmlLetter";
+import { ChangeImage } from "../editor-v3/ChangeImage";
 import { buttonPrompt, QuickEdits } from "../editor-v3/QuickEdits";
 import { BuildingNewsletter } from "../editor-v3/BuildingNewsletter";
 import { readDraft } from "../editor-v3/readDraft";
@@ -151,6 +152,7 @@ export default function NewsletterEditor({ version, onCopyToV1, draft, publisher
   const canSubmit = prompt.trim().length >= 3 && prompt.trim() !== buttonPrompt.trim();
   const [history, setHistory] = useState<{ draft: StudioDraft; issue?: PhotoIssue; missingPhotos: boolean }[]>([]);
   const [missingPhotos, setMissingPhotos] = useState(false);
+  const [image, setImage] = useState<ImageTarget>();
   const [issue, setIssue] = useState<PhotoIssue>();
   const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState("");
@@ -380,7 +382,17 @@ export default function NewsletterEditor({ version, onCopyToV1, draft, publisher
               }} />}
           </>}
         </div>
-        {"html" in draft ? <HtmlLetter draft={draft}/> : <Letter draft={draft}/>}
+        {"html" in draft ? <>
+          <HtmlLetter draft={draft} disabled={busy} onImage={setImage}/>
+          {image && image.html === draft.html && <ChangeImage target={image} onClose={() => setImage(undefined)}
+            onReplace={html => {
+              setImage(undefined);
+              if (html === draft.html) return;
+              remember();
+              setError("");
+              onChange({ ...draft, html });
+            }}/>}
+        </> : <Letter draft={draft}/>}
       </div>
       <div className="nv-dock">
         {error && <p className="nv-error" role="alert">{error}</p>}

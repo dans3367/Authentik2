@@ -94,8 +94,7 @@ contactRoutes.get("/email-contacts", authenticateToken, requireTenant, requirePe
       const sanitizedSearch = escapeLikePattern(sanitizeString(search as string) || '');
       whereClause = sql`${whereClause} AND (
         ${emailContacts.email} ILIKE ${`%${sanitizedSearch}%`} OR
-        ${emailContacts.firstName} ILIKE ${`%${sanitizedSearch}%`} OR
-        ${emailContacts.lastName} ILIKE ${`%${sanitizedSearch}%`}
+        concat_ws(' ', ${emailContacts.firstName}, ${emailContacts.lastName}) ILIKE ${`%${sanitizedSearch}%`}
       )`;
     }
 
@@ -170,7 +169,7 @@ contactRoutes.get("/email-contacts", authenticateToken, requireTenant, requirePe
           },
         },
       },
-      orderBy: sql`${emailContacts.createdAt} DESC`,
+      orderBy: sql`${emailContacts.createdAt} DESC, ${emailContacts.id} DESC`,
       limit: parsedLimit,
       offset,
     });

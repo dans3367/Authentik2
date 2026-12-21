@@ -1,0 +1,158 @@
+.tasky-dialog.send-wizard[role="dialog"] {
+  width: min(94vw, 680px);
+  max-height: min(94dvh, 800px);
+  padding: clamp(16px, 3vw, 26px);
+  --selected: color-mix(in srgb, var(--lilac) 42%, var(--background));
+}
+.send-wizard > button.absolute {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 1;
+}
+.send-wizard > button.absolute:hover { background: var(--border) }
+.send-wizard .send-primary {
+  background: var(--foreground);
+  color: var(--background);
+}
+.send-wizard .send-primary:hover { filter: brightness(1.35) }
+.send-wizard .send-primary:disabled { opacity: .4 }
+.send-steps, .send-steps li, .recipient-modes label, .recipient-types label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 13px;
+}
+.send-steps { flex: none; gap: 14px }
+.send-steps li + li { flex: 1 }
+.send-steps li + li::before { content: ""; flex: 1; height: 1px; background: var(--border); margin-right: 6px }
+.send-steps span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  width: 25px;
+  height: 25px;
+  font-size: 12px;
+  background: var(--foreground);
+  color: var(--background);
+}
+.send-steps li:last-child:not([aria-current]) { color: var(--muted-foreground); font-weight: 500 }
+.send-steps li:last-child:not([aria-current]) span { background: var(--muted); color: inherit; border: 1px solid var(--border) }
+.send-steps li:first-child:not([aria-current]) span { background: var(--green); color: var(--foreground) }
+
+.recipient-modes, .recipient-types {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  color: var(--muted-foreground);
+}
+.recipient-modes { background: var(--muted); padding: 4px; border-radius: 16px; gap: 4px }
+.recipient-modes label, .recipient-types label {
+  justify-content: center;
+  text-align: center;
+  padding: 9px 4px;
+  position: relative;
+  cursor: pointer;
+}
+.recipient-modes label { border-radius: 12px; min-height: 41px; font-size: 14px }
+.recipient-modes label:has(:checked) {
+  background: var(--background);
+  box-shadow: 0 1px 4px #14151c14, 0 0 0 1px var(--border);
+  color: var(--foreground);
+}
+.recipient-modes label:has(:checked) svg { color: #7750cc }
+.dark .recipient-modes label:has(:checked) svg { color: #c3a5ff }
+.recipient-types { grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--border); margin-top: -6px }
+.recipient-types label { border-bottom: 2px solid transparent; margin-bottom: -1px }
+.recipient-types label:has(:checked) { border-bottom-color: var(--foreground); color: var(--foreground) }
+.send-wizard label:hover { color: var(--foreground) }
+.send-wizard label:has(input:focus-visible) { outline: 2px solid var(--ring); outline-offset: -2px }
+
+.recipient-results {
+  min-height: 84px;
+  max-height: 340px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.recipient-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: background-color .15s;
+}
+.recipient-row + .recipient-row { border-top: 1px solid var(--border) }
+.recipient-row:hover { background: var(--muted) }
+.recipient-row:has(:checked) { background: var(--selected) }
+.recipient-row:has(:disabled) { opacity: .62; cursor: not-allowed }
+.recipient-row strong { margin-bottom: 2px }
+.recipient-icon, .recipient-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--foreground);
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+}
+.recipient-mark {
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid color-mix(in srgb, var(--foreground) 25%, var(--background));
+  border-radius: 5px;
+  color: transparent;
+  background: var(--background);
+}
+.recipient-row :checked ~ .recipient-mark {
+  background: var(--foreground);
+  color: var(--background);
+  border-color: var(--foreground);
+}
+.recipient-row [type="radio"] ~ .recipient-mark { border-radius: 50% }
+.recipient-row [type="radio"]:checked ~ .recipient-mark { box-shadow: inset 0 0 0 3px var(--background) }
+.recipient-count { color: var(--muted-foreground); font-size: 12px; font-weight: 600 }
+.recipient-message {
+  display: grid;
+  justify-items: center;
+  padding: 32px 16px;
+  gap: 10px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--muted-foreground);
+}
+.recipient-message strong { color: var(--foreground) }
+.send-actions, .send-actions > div { flex-wrap: wrap }
+.send-actions > div { flex-shrink: 1 }
+.send-actions button { padding-inline: 13px; font-size: 13px; gap: 6px }
+.send-actions button svg { margin: 0 }
+
+@media (max-width: 639px) {
+  .recipient-row { gap: 9px; padding: 11px }
+  .recipient-count { font-size: 11px }
+  .recipient-types label, .recipient-modes label, .send-steps li { gap: 5px; font-size: 12px }
+  .send-steps { gap: 6px }
+  .recipient-types svg, .recipient-modes svg, .recipient-row .recipient-icon { display: none }
+  .send-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .send-actions > div { display: contents }
+  .send-actions button { padding-inline: 6px; white-space: normal; line-height: 1.15 }
+  .send-actions button:last-child:nth-child(2) { grid-column: 1 / -1 }
+}
+@media (max-height: 620px) {
+  .send-wizard, .recipient-picker { gap: 9px }
+  .send-wizard .recipient-modes label { min-height: 34px; padding-block: 6px }
+  .recipient-results .recipient-message { padding-block: 14px }
+}
+@media (max-height: 550px) {
+  .tasky-dialog.send-wizard[role="dialog"] { display: block }
+  .send-wizard > * + *:not(.absolute) { margin-top: 14px }
+  .recipient-results { max-height: 55dvh }
+}

@@ -120,15 +120,7 @@ function registerDownload(location: string) {
   fetch(location, { headers: headers(key), redirect: "error", signal: AbortSignal.timeout(10_000) }).catch(() => {});
 }
 
-const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
-
-/**
- * Download one photo by its Unsplash id, at the given width, as a JPEG.
- * Only the id comes from the client: the image address is read from the
- * Unsplash API, so a request can never make the server fetch another host.
- * Registers the download with Unsplash, as its API guidelines require.
- */
-export async function downloadUnsplashPhoto(id: string, width: number) {
+async function lookupPhoto(id: string) {
   const key = accessKey();
   if (!key) throw new Error('Unsplash is not configured');
   if (!/^[\w-]{1,64}$/.test(id)) throw new Error('Invalid photo id');
@@ -138,8 +130,27 @@ export async function downloadUnsplashPhoto(id: string, width: number) {
     signal: AbortSignal.timeout(10_000),
   });
   if (!meta.ok) throw new Error(`Unsplash photo lookup failed: ${meta.status}`);
-  const photo = (await meta.json()) as UnsplashPhoto;
+  return await meta.json() as UnsplashPhoto;
+}
 
+// Newsletter drafts use the hosted image, just like AI-selected photos.
+export async function selectNewsletterPhoto(id: string) {
+  const photo = await lookupPhoto(id);
+  if (!photo.urls.regular.startsWith("https://images.unsplash.com/")) throw new Error("Unexpected Unsplash image host");
+  registerDownload(photo.links.download_location);
+  return candidate(photo, "");
+}
+
+const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
+
+/**
+ * Download one photo by its Unsplash id, at the given width, as a JPEG.
+ * Only the id comes from the client: the image address is read from the
+ * Unsplash API, so a request can never make the server fetch another host.
+ * Registers the download with Unsplash, as its API guidelines require.
+ */
+export async function downloadUnsplashPhoto(id: string, width: number) {
+  const photo = await lookupPhoto(id);
   const src = new URL(photo.urls.raw);
   if (src.protocol !== 'https:' || src.hostname !== 'images.unsplash.com') {
     throw new Error('Unexpected Unsplash image host');

@@ -1,7 +1,9 @@
 import { Router } from 'express'
 import { nanoid } from 'nanoid'
 import sharp from 'sharp'
-import { authenticateToken, requireTenant } from '../middleware/auth-middleware'
+import { authenticateToken, requirePermission, requireTenant } from '../middleware/auth-middleware'
+import { selectNewsletterPhoto } from '../services/imageProviders/unsplashProvider'
+import { searchUnsplashPhotos } from './unsplashSearch'
 import { avatarUpload } from '../middleware/upload'
 import { uploadToR2 } from '../config/r2'
 
@@ -13,6 +15,21 @@ const MIME_TO_EXT: Record<string, string> = {
 }
 
 export const newsletterImageRoutes = Router()
+
+const choosePhoto = [authenticateToken, requireTenant, requirePermission('newsletters.create')]
+newsletterImageRoutes.get('/unsplash/search', ...choosePhoto, searchUnsplashPhotos)
+newsletterImageRoutes.post('/unsplash', ...choosePhoto, async (req, res) => {
+  const id = req.body?.photoId
+  if (typeof id !== 'string' || !/^[\w-]{1,64}$/.test(id)) {
+    return res.status(400).json({ message: 'Choose an Unsplash photo.' })
+  }
+  try {
+    const { url, alt } = await selectNewsletterPhoto(id)
+    res.json({ url, alt: alt.trim().slice(0, 500) })
+  } catch {
+    res.status(502).json({ message: 'Could not load this photo. Try another image.' })
+  }
+})
 
 // Upload inline image for newsletter rich-text content
 newsletterImageRoutes.post(

@@ -2,15 +2,17 @@ import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Users, Tag, User, Check, Search, CheckCircle, ChevronRight, ChevronLeft, Send, ListChecks, Clock, ArrowRight, Mail, ShieldCheck, CalendarClock, X, Smile, Globe, AlertTriangle, Loader2, KeyRound, Fingerprint } from "lucide-react";
+import { Users, Check, ChevronLeft, Send, Clock, ArrowRight, ShieldCheck, CalendarClock, X, Smile, Globe, AlertTriangle, Loader2, KeyRound, Fingerprint } from "lucide-react";
+import { useAppSelector } from "@/store";
+import { RecipientPicker, type AudienceList, type AudienceTag } from "./newsletter/RecipientPicker";
+import "./tasky-forms.css";
+import "./newsletter/send-wizard.css";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/useLanguage";
 import {
@@ -30,7 +32,6 @@ import {
   AlertDialogFooter,
   AlertDialogAction,
 } from "@/components/ui/alert-dialog";
-import type { SegmentList } from "@shared/schema";
 import type { ModerationViolation } from "@shared/contentModeration";
 
 interface SendNewsletterWizardModalProps {
@@ -58,10 +59,6 @@ interface SendNewsletterWizardModalProps {
   returnPath?: string;
 }
 
-interface SegmentListWithCount extends SegmentList {
-  contactCount?: number;
-}
-
 export function SendNewsletterWizardModal({
   isOpen,
   onClose,
@@ -70,7 +67,6 @@ export function SendNewsletterWizardModal({
   newsletterTitle,
   newsletterReviewStatus,
   shopId,
-  onSegmentSelected,
   initialRecipientType,
   initialSelectedContactIds,
   initialSelectedTagIds,
@@ -87,8 +83,7 @@ export function SendNewsletterWizardModal({
   const [step, setStep] = useState<1 | 2>(1);
   const [selectionMode, setSelectionMode] = useState<"segment_list" | "custom">("segment_list");
   const [selectedSegmentListId, setSelectedSegmentListId] = useState<string | null>(null);
-  const [customRecipientType, setCustomRecipientType] = useState<"all" | "selected" | "tags">("all");
-  const [searchTerm, setSearchTerm] = useState("");
+  const [customRecipientType, setCustomRecipientType] = useState<"all" | "selected" | "tags">("selected");
   const [selectedContactIds, setSelectedContactIds] = useState<string[]>([]);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [isSending, setIsSending] = useState(false);
@@ -106,48 +101,33 @@ export function SendNewsletterWizardModal({
   const [isVerifyingCredential, setIsVerifyingCredential] = useState(false);
   const [sendAuthToken, setSendAuthToken] = useState<string | null>(null);
   const [pendingSendAction, setPendingSendAction] = useState<"send" | "schedule" | null>(null);
-  const prevIsOpen = useRef(isOpen);
+  const prevIsOpen = useRef(false);
 
-  const shopParam = shopId ? `?shopId=${shopId}` : '';
-
-  const { data: segmentListsData, isLoading: segmentListsLoading } = useQuery({
-    queryKey: ["/api/segment-lists", { shopId }],
-    queryFn: async () => {
-      const response = await apiRequest("GET", `/api/segment-lists${shopParam}`);
-      return response.json();
-    },
+  const currentShopId = useAppSelector(state => state.shop.selectedShopId);
+  const audienceShopId = currentShopId || shopId;
+  const shopParam = audienceShopId ? `?shopId=${encodeURIComponent(audienceShopId)}` : "";
+  const listQuery = useQuery<{ lists: AudienceList[] } | AudienceList[]>({
+    queryKey: ["/api/segment-lists", { shopId: audienceShopId }],
+    queryFn: async () => (await apiRequest("GET", `/api/segment-lists${shopParam}`)).json(),
     enabled: isOpen,
+    staleTime: 0,
   });
-
-  const contactsShopParam = shopId ? `&shopId=${shopId}` : '';
-  const { data: contactsData, isLoading: contactsLoading } = useQuery({
-    queryKey: ["/api/email-contacts", { shopId, status: "active" }],
-    queryFn: async () => {
-      const response = await apiRequest("GET", `/api/email-contacts?status=active${contactsShopParam}`);
-      return response.json();
-    },
-    enabled: isOpen && selectionMode === "custom" && customRecipientType === "selected",
-  });
-
-  const { data: tagsData, isLoading: tagsLoading } = useQuery({
-    queryKey: ["/api/contact-tags", { shopId }],
-    queryFn: async () => {
-      const response = await apiRequest("GET", `/api/contact-tags${shopParam}`);
-      return response.json();
-    },
+  const tagQuery = useQuery<{ tags: AudienceTag[] }>({
+    queryKey: ["/api/contact-tags", { shopId: audienceShopId }],
+    queryFn: async () => (await apiRequest("GET", `/api/contact-tags${shopParam}`)).json(),
     enabled: isOpen && selectionMode === "custom" && customRecipientType === "tags",
+    staleTime: 0,
   });
-
-  const { data: contactStatsData } = useQuery<{ stats: { activeContacts: number } }>({
-    queryKey: ["/api/email-contacts", { shopId, statsOnly: true }],
+  const statsQuery = useQuery<{ stats: { activeContacts: number } }>({
+    queryKey: ["/api/email-contacts", { shopId: audienceShopId, statsOnly: true }],
     queryFn: async () => {
-      const response = await apiRequest("GET", `/api/email-contacts?statsOnly=true${contactsShopParam}`);
+      const response = await apiRequest("GET", `/api/email-contacts${shopParam ? shopParam + "&" : "?"}statsOnly=true`);
       return response.json();
     },
-    enabled: isOpen,
+    enabled: isOpen && selectionMode === "custom" && customRecipientType === "all",
+    staleTime: 0,
   });
-
-  const activeContactCount = contactStatsData?.stats?.activeContacts ?? null;
+  const activeContactCount = statsQuery.data?.stats.activeContacts ?? null;
 
   const { data: reviewerSettings } = useQuery<{ enabled: boolean; reviewerId: string | null; reviewer: any }>({
     queryKey: ['/api/newsletters/reviewer-settings'],
@@ -169,11 +149,9 @@ export function SendNewsletterWizardModal({
 
   const requiresReview = (reviewerSettings?.enabled ?? false) && newsletterReviewStatus !== 'approved';
 
-  const segmentLists: SegmentListWithCount[] = Array.isArray(segmentListsData)
-    ? segmentListsData
-    : (segmentListsData as any)?.lists || [];
-  const contacts = (contactsData as any)?.contacts || [];
-  const tags = (tagsData as any)?.tags || [];
+  const segmentLists = Array.isArray(listQuery.data) ? listQuery.data : listQuery.data?.lists ?? [];
+  const selectedList = segmentLists.find(list => list.id === selectedSegmentListId);
+  const tags = tagQuery.data?.tags ?? [];
 
   useEffect(() => {
     if (isOpen && !prevIsOpen.current) {
@@ -185,8 +163,7 @@ export function SendNewsletterWizardModal({
       setStep(1);
       setSelectionMode(shouldPreselect ? "custom" : "segment_list");
       setSelectedSegmentListId(null);
-      setCustomRecipientType(initialRecipientType || "all");
-      setSearchTerm("");
+      setCustomRecipientType(initialRecipientType === "tags" || (!hasInitialContacts && hasInitialTags) ? "tags" : "selected");
       setSelectedContactIds(initialSelectedContactIds || []);
       setSelectedTagIds(initialSelectedTagIds || []);
       setIsSending(false);
@@ -205,44 +182,22 @@ export function SendNewsletterWizardModal({
       setPendingSendAction(null);
     }
     prevIsOpen.current = isOpen;
-  }, [isOpen, initialRecipientType]);
+  }, [isOpen, initialRecipientType, initialSelectedContactIds, initialSelectedTagIds]);
 
-  const filteredContacts = contacts.filter((contact: any) =>
-    (contact.email || "").toLowerCase().includes((searchTerm || "").toLowerCase()) ||
-    `${contact.firstName || ""} ${contact.lastName || ""}`.toLowerCase().includes((searchTerm || "").toLowerCase())
-  );
-
-  const filteredTags = tags.filter((tag: any) =>
-    (tag.name || "").toLowerCase().includes((searchTerm || "").toLowerCase())
-  );
-
-  const handleContactToggle = (contactId: string) => {
-    setSelectedContactIds((prev) =>
-      prev.includes(contactId)
-        ? prev.filter((id) => id !== contactId)
-        : [...prev, contactId]
-    );
-  };
-
-  const handleTagToggle = (tagId: string) => {
-    setSelectedTagIds((prev) =>
-      prev.includes(tagId)
-        ? prev.filter((id) => id !== tagId)
-        : [...prev, tagId]
-    );
+  const reviewSettings = {
+    ...(onReactionsEnabledChange && { reactionsEnabled }),
+    ...(onPublishToBlogChange && { publishToBlog }),
   };
 
   const getSegmentData = () => {
-    if (selectionMode === "segment_list" && selectedSegmentListId) {
-      const selectedList = segmentLists.find((l) => l.id === selectedSegmentListId);
-      if (selectedList) {
-        return {
-          segmentListId: selectedList.id,
-          recipientType: selectedList.type as "all" | "selected" | "tags",
-          selectedContactIds: selectedList.selectedContactIds || [],
-          selectedTagIds: selectedList.selectedTagIds || [],
-        };
-      }
+    if (selectionMode === "segment_list") {
+      if (!selectedList?.contactCount) return null;
+      return {
+        segmentListId: selectedList.id,
+        recipientType: selectedList.type as "all" | "selected" | "tags",
+        selectedContactIds: selectedList.selectedContactIds || [],
+        selectedTagIds: selectedList.selectedTagIds || [],
+      };
     }
     return {
       segmentListId: null,
@@ -292,6 +247,7 @@ export function SendNewsletterWizardModal({
     setIsSending(true);
     try {
       const segmentData = getSegmentData();
+      if (!segmentData) return;
       if (requiresReview) {
         // Save recipients and set status to ready_to_send, then submit for review
         await apiRequest('PUT', `/api/newsletters/${newsletterId}`, {
@@ -299,7 +255,7 @@ export function SendNewsletterWizardModal({
           selectedContactIds: segmentData.selectedContactIds,
           selectedTagIds: segmentData.selectedTagIds,
           status: 'ready_to_send',
-          reactionsEnabled,
+          ...reviewSettings,
         });
         await apiRequest('POST', `/api/newsletters/${newsletterId}/submit-for-review`, {});
         queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
@@ -316,7 +272,7 @@ export function SendNewsletterWizardModal({
           recipientType: segmentData.recipientType,
           selectedContactIds: segmentData.selectedContactIds,
           selectedTagIds: segmentData.selectedTagIds,
-          reactionsEnabled,
+          ...reviewSettings,
         });
         await apiRequest('POST', `/api/newsletters/${newsletterId}/send`, {
           ...(token ? { sendAuthToken: token } : {}),
@@ -359,12 +315,13 @@ export function SendNewsletterWizardModal({
     setIsScheduling(true);
     try {
       const segmentData = getSegmentData();
+      if (!segmentData) return;
       // First save recipients
       await apiRequest('PUT', `/api/newsletters/${newsletterId}`, {
         recipientType: segmentData.recipientType,
         selectedContactIds: segmentData.selectedContactIds,
         selectedTagIds: segmentData.selectedTagIds,
-        reactionsEnabled,
+        ...reviewSettings,
       });
 
       // Then schedule the send
@@ -463,12 +420,13 @@ export function SendNewsletterWizardModal({
     setIsSavingLater(true);
     try {
       const segmentData = getSegmentData();
+      if (!segmentData) return;
       await apiRequest('PUT', `/api/newsletters/${newsletterId}`, {
         recipientType: segmentData.recipientType,
         selectedContactIds: segmentData.selectedContactIds,
         selectedTagIds: segmentData.selectedTagIds,
         status: 'ready_to_send',
-        reactionsEnabled,
+        ...reviewSettings,
       });
       queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
       queryClient.invalidateQueries({ queryKey: ['/api/newsletter-stats'] });
@@ -490,506 +448,83 @@ export function SendNewsletterWizardModal({
     }
   };
 
-  const canContinue = () => {
-    if (selectionMode === "segment_list") {
-      if (!selectedSegmentListId) return false;
-      const selectedList = segmentLists.find((l) => l.id === selectedSegmentListId);
-      return selectedList ? (selectedList.contactCount || 0) > 0 : false;
-    }
-    if (selectionMode === "custom") {
-      if (customRecipientType === "all") return activeContactCount !== null && activeContactCount > 0;
-      if (customRecipientType === "selected") return selectedContactIds.length > 0;
-      if (customRecipientType === "tags") return selectedTagIds.length > 0;
-    }
-    return false;
-  };
-
-  const getNoContactsWarning = (): string | null => {
-    if (selectionMode === "segment_list" && selectedSegmentListId) {
-      const selectedList = segmentLists.find((l) => l.id === selectedSegmentListId);
-      if (selectedList && (selectedList.contactCount || 0) === 0) {
-        return t("newsletter.sendWizard.noContactsInList", "This segment list has no contacts. Add contacts to the list before sending.");
-      }
-    }
-    if (selectionMode === "custom" && customRecipientType === "all" && activeContactCount === 0) {
-      return t("newsletter.sendWizard.noActiveContacts", "You have no active contacts. Add contacts before sending.");
-    }
-    return null;
-  };
-
-  const getRecipientSummary = () => {
-    if (selectionMode === "segment_list" && selectedSegmentListId) {
-      const list = segmentLists.find((l) => l.id === selectedSegmentListId);
-      return list ? t("newsletter.sendWizard.segmentListSummary", "{{name}} ({{count}} recipients)", { name: list.name, count: list.contactCount || 0 }) : "";
-    }
-    if (selectionMode === "custom") {
-      if (customRecipientType === "all") return contacts.length > 0 ? t("newsletter.sendWizard.allCustomersSummary", "All customers ({{count}})", { count: contacts.length }) : t("newsletter.sendWizard.allCustomersSummaryNoCount", "All customers");
-      if (customRecipientType === "selected") return t("newsletter.sendWizard.selectedCustomersSummary", "{{count}} selected customers", { count: selectedContactIds.length });
-      if (customRecipientType === "tags") return t("newsletter.sendWizard.tagsSelectedSummary", "{{count}} tags selected", { count: selectedTagIds.length });
-    }
-    return "";
-  };
-
-  const getRecipientTypeLabel = () => {
-    if (selectionMode === "segment_list" && selectedSegmentListId) {
-      const list = segmentLists.find((l) => l.id === selectedSegmentListId);
-      return list ? t("newsletter.sendWizard.segmentList", "Segment List") : "";
-    }
-    if (customRecipientType === "all") return t("newsletter.sendWizard.allCustomersLabel", "All Customers");
-    if (customRecipientType === "selected") return t("newsletter.sendWizard.selectedCustomers", "Selected Customers");
-    if (customRecipientType === "tags") return t("newsletter.sendWizard.byTagsLabel", "By Tags");
-    return "";
-  };
-
-  const getRecipientCount = () => {
-    if (selectionMode === "segment_list" && selectedSegmentListId) {
-      const list = segmentLists.find((l) => l.id === selectedSegmentListId);
-      return list?.contactCount || 0;
-    }
-    if (selectionMode === "custom") {
-      if (customRecipientType === "all") return contacts.length || 0;
-      if (customRecipientType === "selected") return selectedContactIds.length;
-      if (customRecipientType === "tags") return selectedTagIds.length;
-    }
-    return 0;
-  };
-
-  const getSelectedTagNames = () => {
-    return tags.filter((t: any) => selectedTagIds.includes(t.id)).map((t: any) => t.name);
-  };
-
-  const getTypeIcon = (type: string) => {
-    switch (type) {
-      case "all": return <Users className="h-4 w-4" />;
-      case "selected": return <User className="h-4 w-4" />;
-      case "tags": return <Tag className="h-4 w-4" />;
-      default: return <Users className="h-4 w-4" />;
-    }
-  };
+  const isSegment = selectionMode === "segment_list";
+  const targetsEveryone = (isSegment ? selectedList?.type : customRecipientType) === "all";
+  const recipientCount = isSegment ? selectedList?.contactCount ?? 0
+    : customRecipientType === "all" ? activeContactCount ?? 0
+    : customRecipientType === "tags" ? selectedTagIds.length : selectedContactIds.length;
+  const canContinue = recipientCount > 0 && (isSegment ? !listQuery.isError
+    : customRecipientType === "tags" ? !tagQuery.isError && tags.some(tag => tag.contactCount > 0 && selectedTagIds.includes(tag.id))
+    : customRecipientType !== "all" || !statsQuery.isError);
+  const audienceLabel = isSegment ? selectedList?.name
+    : customRecipientType === "all" ? t("newsletter.sendWizard.allActive")
+    : customRecipientType === "tags" ? t("newsletter.sendWizard.byTags") : t("newsletter.sendWizard.handpicked");
+  // The all-recipient send applies across shops. A scoped count only describes this view.
+  const summary = targetsEveryone && (audienceShopId || (isSegment && selectedList?.isUniversal))
+    ? t("newsletter.sendWizard.acrossShops")
+    : !isSegment && customRecipientType === "tags"
+      ? t("newsletter.sendWizard.tagCount", { count: recipientCount })
+      : t("newsletter.sendWizard.recipientCount", { count: recipientCount });
+  const title = newsletterTitle || t("newsletter.sendWizard.untitledNewsletter");
+  const sendTitle = itemLabel === "Newsletter" ? t("newsletter.sendWizard.title") : t("newsletter.sendWizard.sendAd");
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent
-        className="max-w-3xl w-[95vw] p-4 sm:p-6 md:p-8"
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          maxHeight: '90vh',
-          overflow: 'visible'
-        }}
-      >
-        <DialogHeader className="flex-shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-blue-50 dark:bg-blue-900/20 rounded-xl">
-              <Send className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-            </div>
-            <div>
-              <DialogTitle className="text-lg">
-                {`Send ${itemLabel}`}
-              </DialogTitle>
-              <DialogDescription className="mt-0.5">
-                {newsletterTitle ? `"${newsletterTitle}" is ready to send` : `Select who will receive this ${itemLabel.toLowerCase()}`}
-              </DialogDescription>
+      <DialogContent className="tasky-dialog send-wizard flex max-w-none flex-col gap-4 sm:gap-5">
+        <DialogHeader className="shrink-0 text-left">
+          <div className="flex items-center gap-3 pr-6">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--lilac)]">
+              <Send size={21} />
+            </span>
+            <div className="min-w-0">
+              <DialogTitle>{sendTitle}</DialogTitle>
+              <DialogDescription className={`mt-1 text-[13px] ${step === 1 ? "truncate" : "line-clamp-3"}`}
+                data-testid="text-review-title" title={title}>{title}</DialogDescription>
             </div>
           </div>
         </DialogHeader>
-
-        <div className="flex items-center gap-2 px-1 py-2 flex-shrink-0">
-          <div className="flex items-center gap-1.5">
-            <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold ${step >= 1 ? "bg-blue-600 dark:bg-blue-500 text-white" : "bg-muted text-muted-foreground"
-              }`}>
-              {step > 1 ? <Check className="h-3.5 w-3.5" /> : "1"}
-            </div>
-            <span className={`text-sm font-medium ${step >= 1 ? "text-foreground" : "text-muted-foreground"}`}>{t("newsletter.sendWizard.stepSelectRecipients", "Select Recipients")}</span>
-          </div>
-          <ChevronRight className="h-4 w-4 text-muted-foreground" />
-          <div className="flex items-center gap-1.5">
-            <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold ${step === 2 ? "bg-blue-600 dark:bg-blue-500 text-white" : "bg-muted text-muted-foreground"
-              }`}>
-              2
-            </div>
-            <span className={`text-sm ${step === 2 ? "font-medium text-foreground" : "text-muted-foreground"}`}>{t("newsletter.sendWizard.stepReviewSend", "Review & Send")}</span>
-          </div>
-        </div>
-
-        <Separator className="flex-shrink-0" />
+        <ol className="send-steps">
+          <li aria-current={step === 1 ? "step" : undefined}>
+            <span>{step === 1 ? 1 : <Check size={14} strokeWidth={3} />}</span>
+            {t("newsletter.sendWizard.stepSelectRecipients")}
+          </li>
+          <li aria-current={step === 2 ? "step" : undefined}>
+            <span>2</span>{t("newsletter.sendWizard.stepReviewSend")}
+          </li>
+        </ol>
 
         {step === 1 && (
           <>
-            <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }} className="flex flex-col gap-4 py-2 px-1">
-              <RadioGroup
-                value={selectionMode}
-                onValueChange={(val) => {
-                  setSelectionMode(val as "segment_list" | "custom");
-                  setSearchTerm("");
-                }}
-                className="flex gap-3"
-              >
-                <Label
-                  htmlFor="mode-segment"
-                  className={`flex-1 flex items-center gap-3 p-3.5 rounded-lg border-2 cursor-pointer transition-all ${selectionMode === "segment_list"
-                    ? "border-blue-400 dark:border-blue-500 bg-blue-50/50 dark:bg-blue-900/15"
-                    : "border-border"
-                    }`}
-                >
-                  <RadioGroupItem value="segment_list" id="mode-segment" />
-                  <ListChecks className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                  <div>
-                    <span className="text-sm font-medium text-foreground block">{t("newsletter.sendWizard.useSegmentList", "Use Segment List")}</span>
-                    <span className="text-xs text-muted-foreground">{t("newsletter.sendWizard.useSegmentListDesc", "Choose from saved audience lists")}</span>
-                  </div>
-                </Label>
-                <Label
-                  htmlFor="mode-custom"
-                  className={`flex-1 flex items-center gap-3 p-3.5 rounded-lg border-2 cursor-pointer transition-all ${selectionMode === "custom"
-                    ? "border-blue-400 dark:border-blue-500 bg-blue-50/50 dark:bg-blue-900/15"
-                    : "border-border"
-                    }`}
-                >
-                  <RadioGroupItem value="custom" id="mode-custom" />
-                  <Users className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-                  <div>
-                    <span className="text-sm font-medium text-foreground block">{t("newsletter.sendWizard.customSelection", "Custom Selection")}</span>
-                    <span className="text-xs text-muted-foreground">{t("newsletter.sendWizard.customSelectionDesc", "Choose recipients manually")}</span>
-                  </div>
-                </Label>
-              </RadioGroup>
-
-              {selectionMode === "segment_list" && (
-                <div className="flex-1 min-h-0 flex flex-col gap-3">
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4" />
-                    <Input
-                      placeholder={t("newsletter.sendWizard.searchSegmentLists", "Search segment lists...")}
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-9"
-                      data-testid="input-search-segments"
-                    />
-                  </div>
-
-                  <div style={{ maxHeight: '380px', overflowY: 'auto', padding: '6px' }} className="rounded-md">
-                    {segmentListsLoading ? (
-                      <div className="space-y-3 p-1">
-                        {[1, 2, 3].map((i) => (
-                          <Skeleton key={i} className="h-16 w-full rounded-lg" />
-                        ))}
-                      </div>
-                    ) : segmentLists.length === 0 ? (
-                      <div className="flex flex-col items-center justify-center py-10 text-center">
-                        <ListChecks className="h-10 w-10 text-muted-foreground mb-3" />
-                        <p className="text-sm font-medium text-foreground">{t("newsletter.sendWizard.noSegmentListsFound", "No segment lists found")}</p>
-                        <p className="text-xs text-muted-foreground mt-1 max-w-xs">
-                          {t("newsletter.sendWizard.noSegmentListsFoundDesc", "Create segment lists in the Segmentation page to quickly select recipients")}
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="space-y-2 p-1">
-                        {segmentLists
-                          .filter((list) =>
-                            list.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                            (list.description || "").toLowerCase().includes(searchTerm.toLowerCase())
-                          )
-                          .map((list) => {
-                            const isSelected = selectedSegmentListId === list.id;
-                            return (
-                              <div
-                                key={list.id}
-                                className={`flex items-center gap-3 p-3.5 rounded-lg border-2 cursor-pointer transition-all ${isSelected
-                                  ? "border-blue-400 dark:border-blue-500 bg-blue-50/50 dark:bg-blue-900/15 shadow-sm"
-                                  : "border-border hover:border-muted-foreground/30"
-                                  }`}
-                                onClick={() => setSelectedSegmentListId(list.id)}
-                                data-testid={`segment-list-${list.id}`}
-                              >
-                                <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${isSelected
-                                  ? "bg-blue-100 dark:bg-blue-800/40"
-                                  : "bg-muted"
-                                  }`}>
-                                  {getTypeIcon(list.type)}
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <p className="text-sm font-medium text-foreground truncate">{list.name}</p>
-                                  {list.description && (
-                                    <p className="text-xs text-muted-foreground truncate mt-0.5">{list.description}</p>
-                                  )}
-                                  <div className="flex items-center gap-2 mt-1">
-                                    <Badge variant="outline" className="text-[10px] px-1.5 py-0">
-                                      {list.type === "all" ? t("newsletter.sendWizard.allCustomers", "All Customers") : list.type === "selected" ? t("newsletter.sendWizard.selected", "Selected") : t("newsletter.sendWizard.byTags", "By Tags")}
-                                    </Badge>
-                                    <span className={`text-[11px] ${(list.contactCount || 0) === 0 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`}>
-                                      {(list.contactCount || 0) === 0
-                                        ? t("newsletter.sendWizard.noRecipients", "No recipients")
-                                        : `${list.contactCount || 0} ${t("newsletter.sendWizard.recipients", "recipients")}`}
-                                    </span>
-                                  </div>
-                                </div>
-                                {isSelected && (
-                                  <div className="p-1 bg-blue-500 dark:bg-blue-400 rounded-full flex-shrink-0">
-                                    <Check className="h-3.5 w-3.5 text-white dark:text-gray-900" />
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {selectionMode === "custom" && (
-                <div className="flex-1 min-h-0 flex flex-col gap-3">
-                  <RadioGroup
-                    value={customRecipientType}
-                    onValueChange={(val) => {
-                      setCustomRecipientType(val as "all" | "selected" | "tags");
-                      setSearchTerm("");
-                    }}
-                    className="grid grid-cols-3 gap-2"
-                  >
-                    <Label
-                      htmlFor="type-all"
-                      className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border-2 cursor-pointer text-center transition-all ${customRecipientType === "all"
-                        ? "border-blue-400 dark:border-blue-500 bg-blue-50/50 dark:bg-blue-900/15"
-                        : "border-border"
-                        }`}
-                    >
-                      <RadioGroupItem value="all" id="type-all" className="sr-only" />
-                      <Users className="h-5 w-5 text-blue-500" />
-                      <span className="text-xs font-medium">{t("newsletter.sendWizard.allCustomers", "All Customers")}</span>
-                    </Label>
-                    <Label
-                      htmlFor="type-selected"
-                      className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border-2 cursor-pointer text-center transition-all ${customRecipientType === "selected"
-                        ? "border-blue-400 dark:border-blue-500 bg-blue-50/50 dark:bg-blue-900/15"
-                        : "border-border"
-                        }`}
-                    >
-                      <RadioGroupItem value="selected" id="type-selected" className="sr-only" />
-                      <User className="h-5 w-5 text-indigo-500" />
-                      <span className="text-xs font-medium">{t("newsletter.sendWizard.selectCustomers", "Select Customers")}</span>
-                    </Label>
-                    <Label
-                      htmlFor="type-tags"
-                      className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border-2 cursor-pointer text-center transition-all ${customRecipientType === "tags"
-                        ? "border-blue-400 dark:border-blue-500 bg-blue-50/50 dark:bg-blue-900/15"
-                        : "border-border"
-                        }`}
-                    >
-                      <RadioGroupItem value="tags" id="type-tags" className="sr-only" />
-                      <Tag className="h-5 w-5 text-purple-500" />
-                      <span className="text-xs font-medium">{t("newsletter.sendWizard.byTags", "By Tags")}</span>
-                    </Label>
-                  </RadioGroup>
-
-                  {customRecipientType === "all" && (
-                    <div className="flex flex-col items-center justify-center py-8">
-                      <div className={`p-3 rounded-full mb-3 ${activeContactCount === 0 ? "bg-amber-50 dark:bg-amber-900/20" : "bg-blue-50 dark:bg-blue-900/20"}`}>
-                        {activeContactCount === 0 ? (
-                          <AlertTriangle className="h-8 w-8 text-amber-500 dark:text-amber-400" />
-                        ) : (
-                          <Users className="h-8 w-8 text-blue-500 dark:text-blue-400" />
-                        )}
-                      </div>
-                      {activeContactCount === 0 ? (
-                        <>
-                          <p className="text-sm font-medium text-foreground">{t("newsletter.sendWizard.noActiveContactsTitle", "No Active Contacts")}</p>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            {t("newsletter.sendWizard.noActiveContactsDesc", "Add contacts before you can send this newsletter.")}
-                          </p>
-                        </>
-                      ) : (
-                        <>
-                          <p className="text-sm font-medium text-foreground">{t("newsletter.sendWizard.sendToAllCustomers", "Send to All Customers")}</p>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            {activeContactCount !== null
-                              ? t("newsletter.sendWizard.sendToAllWithCount", "Your {{item}} will be sent to all {{count}} active customers", { item: itemLabel.toLowerCase(), count: activeContactCount })
-                              : `Your ${itemLabel.toLowerCase()} will be sent to all active customers`}
-                          </p>
-                        </>
-                      )}
-                    </div>
-                  )}
-
-                  {customRecipientType === "selected" && (
-                    <div className="flex-1 min-h-0 flex flex-col gap-2">
-                      <div className="flex items-center gap-2">
-                        <div className="relative flex-1">
-                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4" />
-                          <Input
-                            placeholder={t("newsletter.sendWizard.searchCustomers", "Search customers...")}
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            className="pl-9"
-                            data-testid="input-search-customers"
-                          />
-                        </div>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setSelectedContactIds(filteredContacts.map((c: any) => c.id))}
-                          disabled={selectedContactIds.length === filteredContacts.length}
-                        >
-                          {t("newsletter.sendWizard.selectAll", "Select All")}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setSelectedContactIds([])}
-                          disabled={selectedContactIds.length === 0}
-                        >
-                          {t("newsletter.sendWizard.clear", "Clear")}
-                        </Button>
-                      </div>
-                      <p className="text-xs text-muted-foreground px-1">
-                        {t("newsletter.sendWizard.selectedOfTotal", "{{selected}} of {{total}} selected", { selected: selectedContactIds.length, total: filteredContacts.length })}
-                      </p>
-                      <div style={{ maxHeight: '320px', overflowY: 'auto' }} className="rounded-lg border">
-                        {contactsLoading ? (
-                          <div className="space-y-2 p-3">
-                            {[1, 2, 3].map((i) => (
-                              <Skeleton key={i} className="h-12 w-full" />
-                            ))}
-                          </div>
-                        ) : filteredContacts.length === 0 ? (
-                          <div className="flex flex-col items-center justify-center py-8 text-center">
-                            <Search className="h-6 w-6 text-muted-foreground mb-2" />
-                            <p className="text-sm text-muted-foreground">{t("newsletter.sendWizard.noCustomersFound", "No customers found")}</p>
-                          </div>
-                        ) : (
-                          <div className="divide-y divide-border/50">
-                            {filteredContacts.map((contact: any) => (
-                              <div
-                                key={contact.id}
-                                className={`flex items-center gap-3 px-3 py-2.5 cursor-pointer transition-colors ${selectedContactIds.includes(contact.id) ? "bg-blue-50/50 dark:bg-blue-900/10" : ""
-                                  }`}
-                                onClick={() => handleContactToggle(contact.id)}
-                              >
-                                <Checkbox
-                                  checked={selectedContactIds.includes(contact.id)}
-                                  onCheckedChange={() => handleContactToggle(contact.id)}
-                                  onClick={(e) => e.stopPropagation()}
-                                />
-                                <div className="flex-1 min-w-0">
-                                  <p className="text-sm font-medium text-foreground truncate">
-                                    {contact.firstName && contact.lastName
-                                      ? `${contact.firstName} ${contact.lastName}`
-                                      : contact.email}
-                                  </p>
-                                  <p className="text-xs text-muted-foreground truncate">{contact.email}</p>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {customRecipientType === "tags" && (
-                    <div className="flex-1 min-h-0 flex flex-col gap-2">
-                      <div className="relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4" />
-                        <Input
-                          placeholder={t("newsletter.sendWizard.searchTags", "Search tags...")}
-                          value={searchTerm}
-                          onChange={(e) => setSearchTerm(e.target.value)}
-                          className="pl-9"
-                          data-testid="input-search-tags"
-                        />
-                      </div>
-                      <p className="text-xs text-muted-foreground px-1">
-                        {t("newsletter.sendWizard.tagsSelectedOfTotal", "{{selected}} of {{total}} tags selected", { selected: selectedTagIds.length, total: filteredTags.length })}
-                      </p>
-                      <div style={{ maxHeight: '320px', overflowY: 'auto', padding: '6px' }} className="rounded-md">
-                        {tagsLoading ? (
-                          <div className="space-y-2 p-3">
-                            {[1, 2, 3].map((i) => (
-                              <Skeleton key={i} className="h-14 w-full rounded-lg" />
-                            ))}
-                          </div>
-                        ) : filteredTags.length === 0 ? (
-                          <div className="flex flex-col items-center justify-center py-8 text-center">
-                            <Tag className="h-6 w-6 text-muted-foreground mb-2" />
-                            <p className="text-sm text-muted-foreground">{t("newsletter.sendWizard.noTagsFound", "No tags found")}</p>
-                          </div>
-                        ) : (
-                          <div className="grid grid-cols-2 gap-2 p-1">
-                            {filteredTags.map((tag: any) => {
-                              const isSelected = selectedTagIds.includes(tag.id);
-                              return (
-                                <div
-                                  key={tag.id}
-                                  className={`flex items-center gap-2.5 p-3 rounded-lg border-2 cursor-pointer transition-all ${isSelected
-                                    ? "border-indigo-400 dark:border-indigo-500 bg-indigo-50 dark:bg-indigo-900/20"
-                                    : "border-border"
-                                    }`}
-                                  onClick={() => handleTagToggle(tag.id)}
-                                >
-                                  <div
-                                    className="w-3 h-3 rounded-full flex-shrink-0"
-                                    style={{ backgroundColor: tag.color || "#9ca3af" }}
-                                  />
-                                  <div className="flex-1 min-w-0">
-                                    <span className="text-sm font-medium text-foreground block truncate">{tag.name}</span>
-                                    <span className="text-[11px] text-muted-foreground">
-                                      {tag.contactCount || 0} {t("newsletter.sendWizard.customers", "customers")}
-                                    </span>
-                                  </div>
-                                  {isSelected && (
-                                    <div className="p-0.5 bg-indigo-500 dark:bg-indigo-400 rounded-full flex-shrink-0">
-                                      <Check className="h-3 w-3 text-white dark:text-gray-900" />
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <Separator className="flex-shrink-0" />
-
-            <DialogFooter className="flex-row items-center justify-between gap-4 sm:justify-between flex-shrink-0">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground min-w-0">
-                {canContinue() ? (
+            <RecipientPicker
+              mode={selectionMode} onModeChange={setSelectionMode}
+              lists={segmentLists} listQuery={listQuery}
+              listId={selectedSegmentListId} onListChange={setSelectedSegmentListId}
+              recipientType={customRecipientType} onTypeChange={setCustomRecipientType}
+              tags={tags} tagQuery={tagQuery}
+              selectedTags={selectedTagIds} onTagsChange={setSelectedTagIds}
+              selectedContacts={selectedContactIds} onContactsChange={setSelectedContactIds}
+              activeCount={activeContactCount} statsQuery={statsQuery} shopId={audienceShopId}
+            />
+            <DialogFooter className="shrink-0 flex-col items-center gap-3 border-t pt-4 sm:justify-between">
+              <div role="status" className="flex min-w-0 max-w-full items-center gap-2 text-[13px] text-muted-foreground">
+                <Users size={16} className="shrink-0" />
+                {canContinue ? (
                   <>
-                    <CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0" />
-                    <span className="truncate">{getRecipientSummary()}</span>
+                    {isSegment && <span className="truncate" title={audienceLabel}>{audienceLabel} ·</span>}
+                    <strong className="shrink-0 text-foreground">{summary}</strong>
                   </>
-                ) : getNoContactsWarning() ? (
-                  <>
-                    <AlertTriangle className="h-4 w-4 text-amber-500 flex-shrink-0" />
-                    <span className="truncate text-amber-600 dark:text-amber-400">{getNoContactsWarning()}</span>
-                  </>
-                ) : null}
+                ) : isSegment ? t("newsletter.sendWizard.pickSegment")
+                  : customRecipientType === "tags" ? t("newsletter.sendWizard.pickTags")
+                  : t("newsletter.sendWizard.noneSelected")}
               </div>
-              <div className="flex gap-2 flex-shrink-0">
-                <Button variant="outline" onClick={onClose} data-testid="button-cancel-wizard">
-                  {t("newsletter.sendWizard.cancel", "Cancel")}
+              <div className="flex w-full shrink-0 gap-2 sm:w-auto">
+                <Button variant="outline" className="flex-1" onClick={onClose} data-testid="button-cancel-wizard">
+                  {t("newsletter.sendWizard.cancel")}
                 </Button>
-                <Button
-                  onClick={handleGoToReview}
-                  disabled={!canContinue() || isCheckingModeration}
-                  data-testid="button-continue-wizard"
-                >
-                  {isCheckingModeration ? (
-                    <span className="flex items-center gap-1.5">
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      {t("newsletter.sendWizard.checking", "Checking...")}
-                    </span>
-                  ) : (
-                    <>
-                      {t("newsletter.sendWizard.continue", "Continue")}
-                      <ChevronRight className="h-4 w-4 ml-1" />
-                    </>
-                  )}
+                <Button className="send-primary flex-1" onClick={handleGoToReview}
+                  disabled={!canContinue || isCheckingModeration} data-testid="button-continue-wizard">
+                  {isCheckingModeration ? <><Loader2 className="animate-spin" />{t("newsletter.sendWizard.checking")}</>
+                    : <>{t("newsletter.sendWizard.continue")}<ArrowRight /></>}
                 </Button>
               </div>
             </DialogFooter>
@@ -998,128 +533,65 @@ export function SendNewsletterWizardModal({
 
         {step === 2 && (
           <>
-            <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }} className="flex flex-col gap-5 py-3 px-1">
-              <div className="rounded-lg border p-5">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-                    <Mail className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+            <div className="flex min-h-0 flex-col gap-4 overflow-y-auto [&>*]:shrink-0">
+              <div className="rounded-2xl border p-4 sm:p-5">
+                <div className="space-y-3 sm:space-y-4">
+                  <div className="flex items-center gap-3">
+                    <span className="recipient-icon bg-[var(--blue)]"><Users size={19} /></span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs text-muted-foreground" data-testid="badge-recipient-type">
+                        {isSegment ? t("newsletter.sendWizard.segmentList") : t("newsletter.sendWizard.customSelection")}
+                      </p>
+                      <strong>{audienceLabel}</strong>
+                    </div>
+                    <strong className="text-right text-[13px]" data-testid="text-recipient-count">{summary}</strong>
                   </div>
-                  <div>
-                    <p className="text-sm font-medium text-foreground">{itemLabel}</p>
-                    <p className="text-xs text-muted-foreground">{t("newsletter.sendWizard.detailsAboutSend", "Details about what will be sent")}</p>
-                  </div>
-                </div>
-                <div className="space-y-3">
-                  <div className="flex items-start justify-between gap-4">
-                    <span className="text-sm text-muted-foreground flex-shrink-0">{t("newsletter.sendWizard.titleLabel", "Title")}</span>
-                    <span className="text-sm font-medium text-foreground text-right truncate" data-testid="text-review-title">
-                      {newsletterTitle || `Untitled ${itemLabel}`}
-                    </span>
-                  </div>
-                  <Separator />
-                  <div className="flex items-start justify-between gap-4">
-                    <span className="text-sm text-muted-foreground flex-shrink-0">{t("newsletter.sendWizard.selectionMethod", "Selection Method")}</span>
-                    <span className="text-sm font-medium text-foreground text-right">
-                      {selectionMode === "segment_list" ? t("newsletter.sendWizard.segmentList", "Segment List") : t("newsletter.sendWizard.customSelection", "Custom Selection")}
-                    </span>
-                  </div>
-                  {selectionMode === "segment_list" && selectedSegmentListId && (
+                  {targetsEveryone && <p className="text-[13px] text-muted-foreground">{t("newsletter.sendWizard.allShopsNotice")}</p>}
+                  {!isSegment && customRecipientType === "tags" && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {tags.filter(tag => selectedTagIds.includes(tag.id)).map(tag => (
+                        <Badge key={tag.id} variant="secondary">{tag.name}</Badge>
+                      ))}
+                    </div>
+                  )}
+                  {!showSchedulePicker && onReactionsEnabledChange && (
                     <>
                       <Separator />
-                      <div className="flex items-start justify-between gap-4">
-                        <span className="text-sm text-muted-foreground flex-shrink-0">{t("newsletter.sendWizard.segmentList", "Segment List")}</span>
-                        <span className="text-sm font-medium text-foreground text-right">
-                          {segmentLists.find((l) => l.id === selectedSegmentListId)?.name || ""}
+                      <label className="flex cursor-pointer items-center gap-2">
+                        <Smile size={17} />
+                        <span className="flex-1">{t("newsletter.sendWizard.enableReactions")}</span>
+                        <Switch checked={reactionsEnabled} onCheckedChange={onReactionsEnabledChange}
+                          className="data-[state=checked]:bg-foreground dark:[&>span]:bg-background dark:data-[state=unchecked]:bg-muted-foreground" data-testid="toggle-reactions-enabled" />
+                      </label>
+                    </>
+                  )}
+                  {!showSchedulePicker && onPublishToBlogChange && (
+                    <>
+                      <Separator />
+                      <label className="flex cursor-pointer items-center gap-2">
+                        <Globe size={17} className="shrink-0" />
+                        <span className="flex-1">
+                          {t("newsletter.sendWizard.publishToBlog")}
+                          <span className="mt-0.5 block text-xs text-muted-foreground">{t("newsletter.sendWizard.publishToBlogDesc")}</span>
                         </span>
-                      </div>
+                        <Switch checked={publishToBlog} onCheckedChange={onPublishToBlogChange}
+                          className="data-[state=checked]:bg-foreground dark:[&>span]:bg-background dark:data-[state=unchecked]:bg-muted-foreground" data-testid="toggle-publish-to-blog" />
+                      </label>
                     </>
                   )}
-                  <Separator />
-                  <div className="flex items-start justify-between gap-4">
-                    <span className="text-sm text-muted-foreground flex-shrink-0">{t("newsletter.sendWizard.recipientType", "Recipient Type")}</span>
-                    <Badge variant="outline" data-testid="badge-recipient-type">
-                      {getRecipientTypeLabel()}
-                    </Badge>
-                  </div>
-                  <Separator />
-                  <div className="flex items-start justify-between gap-4">
-                    <span className="text-sm text-muted-foreground flex-shrink-0">{t("newsletter.sendWizard.recipientsLabel", "Recipients")}</span>
-                    <span className="text-sm font-medium text-foreground" data-testid="text-recipient-count">
-                      {getRecipientSummary()}
-                    </span>
-                  </div>
-                  {customRecipientType === "tags" && selectedTagIds.length > 0 && selectionMode === "custom" && (
-                    <>
-                      <Separator />
-                      <div className="flex items-start justify-between gap-4">
-                        <span className="text-sm text-muted-foreground flex-shrink-0">{t("newsletter.sendWizard.tagsLabel", "Tags")}</span>
-                        <div className="flex flex-wrap gap-1.5 justify-end">
-                          {getSelectedTagNames().map((name: string) => (
-                            <Badge key={name} variant="secondary" className="text-xs">
-                              {name}
-                            </Badge>
-                          ))}
-                        </div>
-                      </div>
-                    </>
-                  )}
-                  <Separator />
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-2">
-                      <Smile className={`h-4 w-4 ${reactionsEnabled ? 'text-amber-500' : 'text-muted-foreground'}`} />
-                      <span className="text-sm text-muted-foreground">{t("newsletter.sendWizard.enableReactions", "Enable Reactions")}</span>
-                    </div>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={reactionsEnabled}
-                      onClick={() => onReactionsEnabledChange?.(!reactionsEnabled)}
-                      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer ${reactionsEnabled ? 'bg-amber-500' : 'bg-gray-300 dark:bg-gray-600'
-                        }`}
-                      data-testid="toggle-reactions-enabled"
-                    >
-                      <span
-                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform ${reactionsEnabled ? 'translate-x-[18px]' : 'translate-x-[3px]'
-                          }`}
-                      />
-                    </button>
-                  </div>
-                  <Separator />
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-2">
-                      <Globe className={`h-4 w-4 ${publishToBlog ? 'text-blue-500' : 'text-muted-foreground'}`} />
-                      <div>
-                        <span className="text-sm text-muted-foreground">{t("newsletter.sendWizard.publishToBlog", "Publish to Blog")}</span>
-                        <p className="text-[11px] text-muted-foreground/70">{t("newsletter.sendWizard.publishToBlogDesc", "Make this newsletter available on your public blog site after sending")}</p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={publishToBlog}
-                      onClick={() => onPublishToBlogChange?.(!publishToBlog)}
-                      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer flex-shrink-0 ${publishToBlog ? 'bg-blue-500' : 'bg-gray-300 dark:bg-gray-600'
-                        }`}
-                      data-testid="toggle-publish-to-blog"
-                    >
-                      <span
-                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform ${publishToBlog ? 'translate-x-[18px]' : 'translate-x-[3px]'
-                          }`}
-                      />
-                    </button>
-                  </div>
                 </div>
               </div>
 
               {/* Schedule picker */}
               {showSchedulePicker && !requiresReview && (
-                <div className="rounded-lg border-2 border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-900/10 p-4">
+                <div className="rounded-2xl border bg-muted p-4">
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
-                      <CalendarClock className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                      <CalendarClock className="h-4 w-4" />
                       <p className="text-sm font-medium text-foreground">{t("newsletter.sendWizard.scheduleSend", "Schedule Send")}</p>
                     </div>
                     <button
+                      aria-label={t("common.close")}
                       onClick={() => setShowSchedulePicker(false)}
                       className="p-1 rounded hover:bg-blue-100 dark:hover:bg-blue-800/40 transition-colors"
                     >
@@ -1127,13 +599,15 @@ export function SendNewsletterWizardModal({
                     </button>
                   </div>
                   <p className="text-xs text-muted-foreground mb-3">
-                    {`Choose when this ${itemLabel.toLowerCase()} should be sent. The time is in your local timezone.`}
+                    {t("newsletter.sendWizard.localTime")}
                   </p>
-                  <div className="flex gap-3">
-                    <div className="flex-1">
-                      <label className="text-xs font-medium text-muted-foreground mb-1 block">{t("newsletter.sendWizard.dateLabel", "Date")}</label>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="min-w-0">
+                      <label htmlFor="newsletter-schedule-date" className="text-xs font-medium text-muted-foreground mb-1 block">{t("newsletter.sendWizard.dateLabel", "Date")}</label>
                       <Input
                         type="date"
+                        autoFocus
+                        id="newsletter-schedule-date"
                         value={scheduleDate}
                         onChange={(e) => setScheduleDate(e.target.value)}
                         min={getMinDate()}
@@ -1141,9 +615,10 @@ export function SendNewsletterWizardModal({
                       />
                     </div>
                     <div className="flex-1">
-                      <label className="text-xs font-medium text-muted-foreground mb-1 block">{t("newsletter.sendWizard.timeLabel", "Time")}</label>
+                      <label htmlFor="newsletter-schedule-time" className="text-xs font-medium text-muted-foreground mb-1 block">{t("newsletter.sendWizard.timeLabel", "Time")}</label>
                       <Input
                         type="time"
+                        id="newsletter-schedule-time"
                         value={scheduleTime}
                         onChange={(e) => setScheduleTime(e.target.value)}
                         min={getMinTime()}
@@ -1166,33 +641,20 @@ export function SendNewsletterWizardModal({
                 </div>
               )}
 
-              <div className="rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-900/10 p-4">
-                <div className="flex items-start gap-3">
-                  {requiresReview ? (
-                    <ShieldCheck className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0" />
-                  ) : (
-                    <Send className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0" />
-                  )}
-                  <div>
-                    <p className="text-sm font-medium text-foreground">
-                      {requiresReview ? t("newsletter.sendWizard.reviewerApprovalRequired", "Reviewer approval required") : t("newsletter.sendWizard.readyToSendLabel", "Ready to send")}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {requiresReview
-                        ? `This ${itemLabel.toLowerCase()} requires approval from a reviewer before it can be sent. It will be submitted for review and you'll be notified once approved.`
-                        : `Once sent, the ${itemLabel.toLowerCase()} will be delivered to all selected recipients. This action cannot be undone. You can also schedule it for later or save as draft.`}
-                    </p>
-                  </div>
+              {!showSchedulePicker && (
+                <div className="flex items-center gap-2.5 rounded-xl bg-[var(--yellow)] px-4 py-3 text-[13px] font-semibold">
+                  {requiresReview ? <ShieldCheck className="shrink-0" size={17} /> : <AlertTriangle className="shrink-0" size={17} />}
+                  {requiresReview ? t("newsletter.sendWizard.reviewerApprovalRequired") : t("newsletter.sendWizard.sendWarning")}
                 </div>
-              </div>
+              )}
             </div>
 
             <Separator className="flex-shrink-0" />
 
-            <DialogFooter className="flex-row items-center justify-between gap-4 sm:justify-between flex-shrink-0">
+            <DialogFooter className="send-actions shrink-0 gap-2 sm:justify-between">
               <Button
                 variant="outline"
-                onClick={() => setStep(1)}
+                onClick={() => { setShowSchedulePicker(false); setStep(1); }}
                 data-testid="button-back-to-step1"
               >
                 <ChevronLeft className="h-4 w-4 mr-1" />
@@ -1203,8 +665,8 @@ export function SendNewsletterWizardModal({
                   showSchedulePicker ? (
                     <Button
                       onClick={() => handleScheduleSend()}
-                      disabled={isScheduling || !isScheduleValid()}
-                      className="bg-indigo-600 hover:bg-indigo-700"
+                      disabled={!canContinue || isScheduling || !isScheduleValid()}
+                      className="send-primary"
                       data-testid="button-confirm-schedule"
                     >
                       {isScheduling ? (
@@ -1227,7 +689,7 @@ export function SendNewsletterWizardModal({
                       data-testid="button-schedule-send"
                     >
                       <CalendarClock className="h-4 w-4 mr-1.5" />
-                      {t("newsletter.sendWizard.sendLater", "Send Later")}
+                      {t("newsletter.sendWizard.schedule")}
                     </Button>
                   )
                 )}
@@ -1235,7 +697,7 @@ export function SendNewsletterWizardModal({
                   <Button
                     variant="outline"
                     onClick={handleSendLater}
-                    disabled={isSavingLater || isSending || isScheduling}
+                    disabled={!canContinue || isSavingLater || isSending || isScheduling}
                     data-testid="button-send-later"
                   >
                     {isSavingLater ? (
@@ -1246,7 +708,7 @@ export function SendNewsletterWizardModal({
                     ) : (
                       <>
                         <Clock className="h-4 w-4 mr-1.5" />
-                        {t("newsletter.sendWizard.sendLater", "Send Later")}
+                        {t("newsletter.sendWizard.saveForLater")}
                       </>
                     )}
                   </Button>
@@ -1254,7 +716,8 @@ export function SendNewsletterWizardModal({
                 {!showSchedulePicker && (
                   <Button
                     onClick={() => handleSendNow()}
-                    disabled={isSending || isSavingLater || isScheduling}
+                    disabled={!canContinue || isSending || isSavingLater || isScheduling}
+                    className="send-primary"
                     data-testid="button-send-now"
                   >
                     {isSending ? (
