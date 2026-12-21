@@ -148,9 +148,9 @@ twoFactorRoutes.post('/enable', authenticateToken, requireTenant, async (req: an
       )); // Use the actual user ID from the fetched record, not the auth token
 
     console.log(`📊 [2FA Enable] Update result:`, updateResult);
-    console.log(`✅ [2FA Enable] Rows affected: ${updateResult.rowCount || 0}`);
+    console.log(`✅ [2FA Enable] Rows affected: ${updateResult.count}`);
 
-    if (updateResult.rowCount === 0) {
+    if (updateResult.count === 0) {
       console.error(`❌ [2FA Enable] No rows updated! User ID ${user.id} not found in update`);
       return res.status(500).json({ message: 'Failed to enable 2FA - user record not updated' });
     }

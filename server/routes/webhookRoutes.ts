@@ -698,6 +698,12 @@ async function handleEmailDelivered(data: any, tenantId?: string) {
   }
 }
 
+// Temporary failures (full mailbox, greylisting, auto-replies) as named by SES and Postmark.
+// These must not land on the global suppression list.
+const TEMPORARY_BOUNCE_TYPES = new Set([
+  'transient', 'undetermined', 'soft', 'softbounce', 'dnserror', 'autoresponder',
+]);
+
 async function handleEmailBounced(data: any, tenantId?: string) {
   try {
     const nlTags = extractNewsletterTags(data);
@@ -708,11 +714,14 @@ async function handleEmailBounced(data: any, tenantId?: string) {
     const email = data.email || data.Email;
     const reason = data.reason || data.Type || 'bounce';
     const description = data.description || data.Description || 'Email bounced';
+    let sourceTenantId: string | null = null;
 
     // Update email_sends if we have provider_message_id
     if (providerMessageId) {
       const emailSend = await findEmailSendByProviderId(providerMessageId, tenantId);
       if (emailSend) {
+        sourceTenantId = emailSend.tenantId || null;
+
         await db.update(emailSends)
           .set({
             status: 'bounced',
@@ -730,21 +739,26 @@ async function handleEmailBounced(data: any, tenantId?: string) {
       }
     }
 
-    // Add to bounced emails table
-    if (email) {
+    // Add permanent bounces to the bounced emails table
+    if (email && !TEMPORARY_BOUNCE_TYPES.has(String(reason).toLowerCase())) {
+      const emailLower = email.toLowerCase().trim();
+
       // Check if already exists
       const existingBounce = await db.query.bouncedEmails.findFirst({
-        where: sql`${bouncedEmails.email} = ${email}`,
+        where: sql`LOWER(${bouncedEmails.email}) = ${emailLower}`,
       });
 
       if (!existingBounce) {
         await db.insert(bouncedEmails).values({
-          email,
-          reason,
-          description,
-          bouncedAt: new Date(),
+          email: emailLower,
+          bounceType: 'hard',
+          bounceReason: description,
+          firstBouncedAt: new Date(),
+          lastBouncedAt: new Date(),
+          sourceTenantId,
+          suppressionReason: reason,
         });
-        console.log(`Added bounced email: ${email}`);
+        console.log(`Added bounced email: ${emailLower}`);
       }
     }
   } catch (error) {

@@ -6,7 +6,7 @@ async function fixForeignKeys() {
 
   try {
     // Known user ID mapping (old user ID -> new better_auth_user ID)
-    const userIdMapping = {
+    const userIdMapping: Record<string, string> = {
       '83aaa4dd-6ad5-4c8d-a0fb-c0714bd02f62': 'SYsPH1iAW5mktT8lXShHhBXXR3gXfhGA' // owner@example.com
     };
 
@@ -29,14 +29,14 @@ async function fixForeignKeys() {
         SELECT id, ${table.column} FROM ${table.name} WHERE ${table.column} = '83aaa4dd-6ad5-4c8d-a0fb-c0714bd02f62'
       `);
 
-      if (result.rows.length > 0) {
-        console.log(`📊 Found ${result.rows.length} records in ${table.name} to update`);
+      if (result.length > 0) {
+        console.log(`📊 Found ${result.length} records in ${table.name} to update`);
 
-        for (const record of result.rows) {
+        for (const record of result) {
           // Update the foreign key to point to the new user ID
           await db.execute(`
             UPDATE ${table.name}
-            SET ${table.column} = '${userIdMapping[record[table.column]]}'
+            SET ${table.column} = '${userIdMapping[String(record[table.column])]}'
             WHERE id = '${record.id}'
           `);
           console.log(`✅ Updated ${table.name} record ${record.id}`);

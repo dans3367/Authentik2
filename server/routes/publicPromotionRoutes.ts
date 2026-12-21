@@ -42,6 +42,7 @@ async function getBrandingForTenant(tenantId: string, tenantName: string) {
     companyName: designRow?.companyName || company?.name || tenantName,
     headerMode: designRow?.headerMode || 'logo',
     logoUrl: designRow?.logoUrl || null,
+    darkLogoUrl: blogDesignRow?.darkLogoUrl || null,
     logoSize: designRow?.logoSize || 'medium',
     logoAlignment: designRow?.logoAlignment || 'center',
     bannerUrl: designRow?.bannerUrl || null,

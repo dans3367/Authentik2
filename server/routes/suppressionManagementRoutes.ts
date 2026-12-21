@@ -6,6 +6,9 @@ import { eq, and, sql, count, inArray, ilike } from 'drizzle-orm';
 
 export const suppressionManagementRoutes = Router();
 
+// Manually added bounces only have a bounceReason, so fall back to it.
+const suppressionReasonColumn = sql<string | null>`COALESCE(${bouncedEmails.suppressionReason}, ${bouncedEmails.bounceReason})`;
+
 // Get suppression statistics for debugging
 suppressionManagementRoutes.get("/stats", authenticateToken, requireTenant, requireRole(['Owner', 'Administrator']), async (req: any, res) => {
   try {
@@ -45,9 +48,9 @@ suppressionManagementRoutes.get("/stats", authenticateToken, requireTenant, requ
       .select({ 
         email: emailContacts.email,
         status: emailContacts.status,
-        suppressionReason: bouncedEmails.reason,
+        suppressionReason: suppressionReasonColumn,
         suppressionType: bouncedEmails.bounceType,
-        suppressedAt: bouncedEmails.bouncedAt
+        suppressedAt: bouncedEmails.lastBouncedAt
       })
       .from(emailContacts)
       .leftJoin(bouncedEmails, 
@@ -58,7 +61,7 @@ suppressionManagementRoutes.get("/stats", authenticateToken, requireTenant, requ
         eq(emailContacts.status, 'active')
       ));
 
-    const suppressedContacts = suppressedContactsForTenant.filter(contact => contact.suppressionReason);
+    const suppressedContacts = suppressedContactsForTenant.filter(contact => contact.suppressionType);
 
     res.json({
       status: 'success',
@@ -106,14 +109,14 @@ suppressionManagementRoutes.get("/list", authenticateToken, requireTenant, requi
       .select({
         id: bouncedEmails.id,
         email: bouncedEmails.email,
-        reason: bouncedEmails.reason,
+        reason: suppressionReasonColumn,
         bounceType: bouncedEmails.bounceType,
-        bouncedAt: bouncedEmails.bouncedAt,
-        description: bouncedEmails.description,
+        bouncedAt: bouncedEmails.lastBouncedAt,
+        description: bouncedEmails.bounceReason,
       })
       .from(bouncedEmails)
       .where(and(...whereConditions))
-      .orderBy(bouncedEmails.bouncedAt)
+      .orderBy(bouncedEmails.lastBouncedAt)
       .limit(parseInt(limit as string))
       .offset(offset);
 
@@ -174,7 +177,7 @@ suppressionManagementRoutes.delete("/remove/:email", authenticateToken, requireT
       .update(bouncedEmails)
       .set({
         isActive: false,
-        description: `${existingSuppression.description || ''} - ${reason}`,
+        bounceReason: `${existingSuppression.bounceReason || ''} - ${reason}`,
         updatedAt: new Date(),
       })
       .where(eq(bouncedEmails.id, existingSuppression.id));
@@ -233,7 +236,7 @@ suppressionManagementRoutes.post("/bulk-remove", authenticateToken, requireTenan
       .update(bouncedEmails)
       .set({
         isActive: false,
-        description: sql`COALESCE(${bouncedEmails.description}, '') || ' - ' || ${reason}`,
+        bounceReason: sql`COALESCE(${bouncedEmails.bounceReason}, '') || ' - ' || ${reason}`,
         updatedAt: new Date(),
       })
       .where(inArray(bouncedEmails.id, existingSuppressions.map(s => s.id)));
@@ -282,7 +285,7 @@ suppressionManagementRoutes.post("/clear-all", authenticateToken, requireTenant,
       .update(bouncedEmails)
       .set({
         isActive: false,
-        description: sql`COALESCE(${bouncedEmails.description}, '') || ' - ' || ${reason}`,
+        bounceReason: sql`COALESCE(${bouncedEmails.bounceReason}, '') || ' - ' || ${reason}`,
         updatedAt: new Date(),
       })
       .where(eq(bouncedEmails.isActive, true));
@@ -341,10 +344,10 @@ suppressionManagementRoutes.get("/check/:email", authenticateToken, requireTenan
       isSuppressed: !!suppression,
       isContact: !!contact,
       suppressionDetails: suppression ? {
-        reason: suppression.reason,
+        reason: suppression.suppressionReason || suppression.bounceReason,
         bounceType: suppression.bounceType,
-        description: suppression.description,
-        suppressedAt: suppression.bouncedAt,
+        description: suppression.bounceReason,
+        suppressedAt: suppression.lastBouncedAt,
         id: suppression.id,
       } : null,
       contactDetails: contact ? {
@@ -352,7 +355,7 @@ suppressionManagementRoutes.get("/check/:email", authenticateToken, requireTenan
         status: contact.status,
         firstName: contact.firstName,
         lastName: contact.lastName,
-        newsletterEnabled: contact.newsletterEnabled,
+        newsletterEnabled: contact.prefNewsletters,
       } : null,
       timestamp: new Date().toISOString(),
     });

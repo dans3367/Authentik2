@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 
 interface SuppressionStats {
-  totalSuppressedGlobally: number;
+  totalSuppressed: number;
   totalActiveContacts: number;
   suppressedContactsForTenant: number;
   suppressionRate: number;
@@ -29,6 +29,31 @@ interface SuppressionStats {
     type: string;
     count: number;
   }>;
+}
+
+interface NewsletterDebugData {
+  newsletter: { title: string };
+  analysis: {
+    totalRecipients: number;
+    validRecipients: number;
+    suppressedRecipients: number;
+    suppressionRate: number;
+  };
+  suppressedSample?: Array<{
+    email: string;
+    suppressionDetails?: { reason: string | null } | null;
+  }>;
+}
+
+interface EmailCheckResult {
+  email: string;
+  isSuppressed: boolean;
+  isContact: boolean;
+  suppressionDetails: {
+    reason: string | null;
+    bounceType: string;
+    suppressedAt: string;
+  } | null;
 }
 
 interface SuppressionDebuggerProps {
@@ -48,26 +73,26 @@ export const SuppressionDebugger: React.FC<SuppressionDebuggerProps> = ({ newsle
     queryKey: ['suppression-stats'],
     queryFn: async () => {
       const response = await apiRequest('GET', '/api/suppression/stats');
-      return response;
+      return response.json();
     },
   });
 
   // Debug specific newsletter recipients
-  const { data: debugData, refetch: refetchDebug } = useQuery({
+  const { data: debugData, refetch: refetchDebug } = useQuery<NewsletterDebugData | null>({
     queryKey: ['newsletter-debug', newsletterId],
     queryFn: async () => {
       if (!newsletterId) return null;
       const response = await apiRequest('GET', `/api/newsletters/${newsletterId}/debug-recipients`);
-      return response;
+      return response.json();
     },
     enabled: !!newsletterId,
   });
 
   // Check specific email
   const checkEmailMutation = useMutation({
-    mutationFn: async (email: string) => {
+    mutationFn: async (email: string): Promise<EmailCheckResult> => {
       const response = await apiRequest('GET', `/api/suppression/check/${encodeURIComponent(email)}`);
-      return response;
+      return response.json();
     },
   });
 
@@ -77,7 +102,7 @@ export const SuppressionDebugger: React.FC<SuppressionDebuggerProps> = ({ newsle
       const response = await apiRequest('DELETE', `/api/suppression/remove/${encodeURIComponent(email)}`, {
         reason,
       });
-      return response;
+      return response.json();
     },
     onSuccess: () => {
       toast({
@@ -120,7 +145,7 @@ export const SuppressionDebugger: React.FC<SuppressionDebuggerProps> = ({ newsle
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-gray-600">Global Suppressions</p>
-                <p className="text-2xl font-bold text-red-600">{statistics.totalSuppressedGlobally}</p>
+                <p className="text-2xl font-bold text-red-600">{statistics.totalSuppressed}</p>
               </div>
               <Shield className="h-8 w-8 text-red-500" />
             </div>
@@ -217,7 +242,7 @@ export const SuppressionDebugger: React.FC<SuppressionDebuggerProps> = ({ newsle
               <div>
                 <h5 className="font-medium mb-2">Sample Suppressed Emails:</h5>
                 <div className="space-y-2">
-                  {debugData.suppressedSample.slice(0, 5).map((contact: any, index: number) => (
+                  {debugData.suppressedSample.slice(0, 5).map((contact, index) => (
                     <div key={index} className="flex items-center justify-between bg-red-50 p-2 rounded">
                       <span className="text-sm">{contact.email}</span>
                       <div className="flex items-center space-x-2">
@@ -309,7 +334,9 @@ export const SuppressionDebugger: React.FC<SuppressionDebuggerProps> = ({ newsle
                       <strong>Type:</strong> {checkEmailMutation.data.suppressionDetails?.bounceType}
                     </div>
                     <div className="text-sm text-gray-600">
-                      <strong>Suppressed:</strong> {new Date(checkEmailMutation.data.suppressionDetails?.suppressedAt).toLocaleString()}
+                      <strong>Suppressed:</strong> {checkEmailMutation.data.suppressionDetails
+                        ? new Date(checkEmailMutation.data.suppressionDetails.suppressedAt).toLocaleString()
+                        : ''}
                     </div>
                     <Button
                       size="sm"

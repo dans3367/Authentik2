@@ -1,7 +1,8 @@
-import { Request, Response } from 'express';
+import type { Request, Response } from 'express';
 import { db } from '../db';
 import { sql } from 'drizzle-orm';
-import { users } from '@shared/schema';
+import { betterAuthUser } from '@shared/schema';
+import type { AuthRequest } from '../middleware/auth-middleware';
 
 // Helper function to get pagination parameters
 export function getPaginationParams(req: Request) {
@@ -47,8 +48,8 @@ export function handleDatabaseError(error: any, res: Response, operation: string
 // Helper function to validate company access
 export async function validateCompanyAccess(companyId: string, userId: string): Promise<boolean> {
   try {
-    const user = await db.query.users.findFirst({
-      where: sql`${db.users.id} = ${userId} AND ${db.users.companyId} = ${companyId}`,
+    const user = await db.query.betterAuthUser.findFirst({
+      where: sql`${betterAuthUser.id} = ${userId} AND ${betterAuthUser.tenantId} = ${companyId}`,
     });
     
     return !!user;
@@ -59,22 +60,22 @@ export async function validateCompanyAccess(companyId: string, userId: string): 
 }
 
 // Helper function to get user's company ID
-export function getUserCompanyId(req: Request): string | null {
-  return req.user?.companyId || null;
+export function getUserCompanyId(req: AuthRequest): string | null {
+  return req.user?.tenantId || null;
 }
 
 // Helper function to check if user is owner
-export function isOwner(req: Request): boolean {
+export function isOwner(req: AuthRequest): boolean {
   return req.user?.role === 'Owner';
 }
 
 // Helper function to check if user is admin
-export function isAdmin(req: Request): boolean {
+export function isAdmin(req: AuthRequest): boolean {
   return ['Owner', 'Administrator'].includes(req.user?.role || '');
 }
 
 // Helper function to check if user is manager
-export function isManager(req: Request): boolean {
+export function isManager(req: AuthRequest): boolean {
   return ['Owner', 'Administrator', 'Manager'].includes(req.user?.role || '');
 }
 

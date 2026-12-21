@@ -2,7 +2,7 @@ import dotenv from "dotenv";
 dotenv.config();
 
 import { db } from "./db";
-import { users, tenants } from "@shared/schema";
+import { betterAuthUser, tenants } from "@shared/schema";
 // Note: bcrypt removed - better-auth handles password hashing
 import { eq } from "drizzle-orm";
 
@@ -58,8 +58,8 @@ async function createTestManagers() {
       // Check if user already exists
       const [existingUser] = await db
         .select()
-        .from(users)
-        .where(eq(users.email, userData.email))
+        .from(betterAuthUser)
+        .where(eq(betterAuthUser.email, userData.email))
         .limit(1);
         
       if (existingUser) {
@@ -69,8 +69,9 @@ async function createTestManagers() {
       
       // Create user
       // Note: password field removed - better-auth handles authentication
-      await db.insert(users).values({
+      await db.insert(betterAuthUser).values({
         id: crypto.randomUUID(),
+        name: `${userData.firstName} ${userData.lastName}`,
         email: userData.email,
         // Note: password field removed - better-auth handles authentication
         firstName: userData.firstName,
@@ -79,6 +80,8 @@ async function createTestManagers() {
         isActive: true,
         emailVerified: true,
         tenantId: tenant.id,
+        createdAt: new Date(),
+        updatedAt: new Date(),
       });
       
       console.log(`✅ Created ${userData.role}: ${userData.email}`);

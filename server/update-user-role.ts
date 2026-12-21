@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { users, tenants } from "@shared/schema";
+import { betterAuthUser, tenants } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 
 async function updateUserToOwner() {
@@ -23,8 +23,8 @@ async function updateUserToOwner() {
     // Find the user by email in the default tenant
     const [user] = await db
       .select()
-      .from(users)
-      .where(and(eq(users.email, "dan@zendwise.com"), eq(users.tenantId, defaultTenant.id)))
+      .from(betterAuthUser)
+      .where(and(eq(betterAuthUser.email, "dan@zendwise.com"), eq(betterAuthUser.tenantId, defaultTenant.id)))
       .limit(1);
 
     if (!user) {
@@ -36,12 +36,12 @@ async function updateUserToOwner() {
 
     // Update the user's role to Owner
     const [updatedUser] = await db
-      .update(users)
+      .update(betterAuthUser)
       .set({ 
         role: "Owner",
         updatedAt: new Date()
       })
-      .where(eq(users.id, user.id))
+      .where(eq(betterAuthUser.id, user.id))
       .returning();
 
     if (updatedUser) {

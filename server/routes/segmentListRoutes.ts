@@ -175,7 +175,9 @@ segmentListRoutes.post("/segment-lists", authenticateToken, requireTenant, async
   try {
     const data: CreateSegmentListData = req.body;
 
-    if (!data.name || !data.type) {
+    const sanitizedName = sanitizeString(data.name);
+
+    if (!sanitizedName || !data.type) {
       return res.status(400).json({ error: 'Name and type are required' });
     }
 
@@ -183,7 +185,6 @@ segmentListRoutes.post("/segment-lists", authenticateToken, requireTenant, async
       return res.status(400).json({ error: 'Cross-store segments must include at least one store' });
     }
 
-    const sanitizedName = sanitizeString(data.name);
     const sanitizedDescription = data.description ? sanitizeString(data.description) : null;
 
     const [newList] = await db

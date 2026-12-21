@@ -1,19 +1,23 @@
 /* A shop's public site: the newsletter archive and issues (/n/...) and promotion
    terms (/p/.../terms), all on PublicNewsletterShell.tsx.
-   main.newsletter-shell supplies the Tasky palette (newsletter.css); the shop's colour
-   arrives as --brand and is only ever used as a tint or an accent, so any brand
-   colour stays readable in both themes. */
+   The designer uses the same components with an independent preview theme. */
 
-main.newsletter-shell.pn-shell {
+.newsletter-shell.pn-shell {
+  container: publication / inline-size;
+  font: 500 14px/1.45 var(--brand-font), system-ui, sans-serif;
+  color: var(--nl-ink);
+  overflow-wrap: anywhere;
   --brand-soft: color-mix(in srgb, var(--brand) 13%, var(--nl-panel));
-  --brand-ink: color-mix(in srgb, var(--brand) 78%, var(--nl-ink));
-  min-height: 100dvh;
+  --brand-ink: color-mix(in srgb, var(--brand-secondary) 42%, var(--nl-ink));
+  --brand-action: color-mix(in srgb, var(--brand-accent) 46%, var(--nl-ink));
+
   display: flex;
   flex-direction: column;
   background:
     radial-gradient(64rem 30rem at 50% -10rem, color-mix(in srgb, var(--brand) 16%, transparent), transparent 70%),
-    var(--nl-surface);
+    var(--brand-page, var(--nl-surface));
 }
+main.newsletter-shell.pn-shell { min-height: 100dvh }
 .pn-width { width: min(100% - 32px, 1080px); margin-inline: auto }
 .pn-main { flex: 1; display: flex; flex-direction: column; gap: 22px; padding-bottom: 48px }
 
@@ -24,13 +28,68 @@ main.newsletter-shell.pn-shell {
   align-items: center;
   gap: 11px;
   min-width: 0;
-  color: var(--nl-ink);
+  color: var(--brand-on-page, var(--nl-ink));
   font: 800 18px/1.2 var(--brand-font), Jakarta, system-ui, sans-serif;
   letter-spacing: -.02em;
   text-decoration: none;
 }
-.pn-brand > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.pn-logo { width: auto; max-width: 180px; object-fit: contain }
+.pn-brand-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+
+/* Reserve the navigation's full width before sizing the logo. The brand link's
+   hit area stays inside its track, even for a very wide wordmark. */
+.pn-top[data-align] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: clamp(12px, 2cqw, 24px);
+  padding-block: clamp(18px, 2.4cqw, 32px);
+}
+.pn-top[data-align] .pn-brand {
+  justify-self: start;
+  align-items: flex-start;
+  flex-direction: column;
+  max-width: 100%;
+  gap: 10px;
+  font-size: clamp(16px, 2cqw, 22px);
+}
+.pn-logo {
+  display: block;
+  --mark-height: var(--logo-height);
+  width: calc(var(--mark-height) * var(--logo-ratio));
+  max-width: 100%;
+  height: auto;
+  max-height: var(--mark-height);
+  object-fit: contain;
+}
+.pn-top[data-align="right"] .pn-brand { justify-self: end; align-items: flex-end }
+.pn-top[data-align="center"] {
+  --side: 42px;
+  grid-template-columns: var(--side) minmax(0, 1fr) var(--side);
+}
+.pn-top[data-align="center"] .pn-brand { grid-area: 1 / 2; justify-self: center; align-items: center }
+.pn-top[data-align="center"] .pn-top-actions { display: contents }
+.pn-top[data-align="center"] .pn-back { grid-area: 1 / 1; justify-self: start }
+.pn-top[data-align="center"] .pn-theme { grid-area: 1 / 3; justify-self: end }
+.pn-top[data-align="center"]:has(.pn-back) { --side: 180px }
+@container publication (max-width: 920px) {
+  .pn-top[data-align="center"]:has(.pn-back) { --side: 42px }
+  .pn-top[data-align="center"] .pn-back b { display: none }
+  .newsletter-shell .pn-top[data-align="center"] .pn-back { width: 42px; padding: 0 }
+}
+@container publication (max-width: 620px) {
+  .pn-logo { --mark-height: calc(var(--logo-height) * .75) }
+
+  /* Wide logos get a separate row so the controls don't squeeze every size
+     into the same space or push a right-aligned wordmark to the left. */
+  .pn-top[data-logo-size="small"] { --mark-width: 54% }
+  .pn-top[data-logo-size="medium"] { --mark-width: 68% }
+  .pn-top[data-logo-size="large"] { --mark-width: 82% }
+  .pn-top[data-logo-size="xlarge"] { --mark-width: 96% }
+  .pn-top:has(.pn-logo[data-wide]) { grid-template-columns: minmax(0, 1fr) 42px }
+  .pn-top:has(.pn-logo[data-wide]) .pn-brand { grid-area: 2 / 1 / 3 / -1; max-width: var(--mark-width) }
+  .pn-top:has(.pn-logo[data-wide]) .pn-top-actions { display: contents }
+  .pn-top:has(.pn-logo[data-wide]) .pn-back { grid-area: 1 / 1; justify-self: start }
+  .pn-top:has(.pn-logo[data-wide]) .pn-theme { grid-area: 1 / 2; justify-self: end }
+}
 .pn-initial {
   display: grid;
   flex: none;
@@ -39,7 +98,7 @@ main.newsletter-shell.pn-shell {
   height: 40px;
   border-radius: 13px;
   background: var(--brand);
-  color: #fff;
+  color: var(--brand-on-primary);
   font-size: 18px;
   box-shadow: inset 0 0 0 1px #0000000f;
 }
@@ -49,22 +108,59 @@ main.newsletter-shell.pn-shell {
 .newsletter-shell .pn-top-actions .nl-btn:hover { background: var(--nl-surface) }
 .pn-back b { font-weight: inherit }
 
-/* ── Archive hero ────────────────────────────────── */
+/* Grid — a type-led cover and a set of illustrated issues. */
 .pn-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 12px;
-  border-radius: 30px;
-  background: var(--brand-soft);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 18%, transparent);
+  align-items: center;
+  color: white;
+  border-radius: 26px;
+  background:
+    radial-gradient(ellipse at 98% 0, color-mix(in srgb, var(--brand) 68%, transparent), transparent 60%),
+    linear-gradient(115deg, #101326, color-mix(in srgb, var(--brand-secondary) 44%, #0c1225));
 }
+.pn-hero-text {
+  width: 58%;
+  padding: clamp(30px, 4.5cqw, 54px) 0 clamp(34px, 5cqw, 60px) clamp(25px, 4cqw, 50px);
+}
+.pn-edition, .pn-kicker, .pn-count { display: flex; align-items: center; gap: 8px }
+.pn-edition { flex-wrap: wrap; gap: 14px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .14em }
+.pn-count { border-left: 1px solid #ffffff60; padding-left: 14px; color: #ffffffcf }
+.pn-count:only-child { border: 0; padding: 0 }
+.pn-kicker svg { color: var(--orbit-light) }
+.pn-hero h1 {
+  margin: 18px 0 0;
+  font: 800 clamp(38px, 6cqw, 72px)/1.02 var(--brand-font), system-ui, sans-serif;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+.pn-hero p { margin: 14px 0 0; color: #ffffffe0; font-size: clamp(16px, 1.8cqw, 20px); line-height: 1.45; text-wrap: pretty }
 .pn-banner { display: block; width: 100%; max-height: 240px; object-fit: cover; border-radius: 22px }
-.pn-banner-wide { height: clamp(110px, 16vw, 180px); max-height: none; border-radius: 26px }
-.pn-hero-text { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 30px 26px 34px; text-align: center }
-.pn-hero[data-align="left"] .pn-hero-text { align-items: flex-start; text-align: left }
-.pn-hero[data-align="right"] .pn-hero-text { align-items: flex-end; text-align: right }
-.pn-kicker, .pn-count, .pn-chip {
+.pn-banner-wide { height: clamp(110px, 16cqw, 180px); max-height: none; border-radius: 26px }
+.pn-orbit {
+  --orbit-start: color-mix(in srgb, var(--brand) 35%, #a389ff);
+  --orbit-light: color-mix(in srgb, var(--brand-accent) 30%, #cdfffb);
+  --orbit-end: color-mix(in srgb, var(--brand) 40%, #ffe0fc);
+  width: 47%;
+  position: absolute;
+  right: -1%;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  z-index: -1;
+}
+.pn-hero:has(.pn-banner) { flex-direction: column-reverse }
+.pn-hero:has(.pn-banner) .pn-hero-text { width: 100%; padding: 28px 36px }
+.pn-hero .pn-banner { border-radius: 0 }
+.pn-shell[data-template="grid"] .pn-hero[data-align="right"] .pn-hero-text {
+  margin-left: auto;
+  padding-right: clamp(25px, 4cqw, 50px);
+  text-align: right;
+}
+.pn-shell[data-template="grid"] .pn-hero[data-align="right"] .pn-edition { justify-content: end }
+.pn-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -76,14 +172,6 @@ main.newsletter-shell.pn-shell {
   font-weight: 700;
   letter-spacing: 0;
 }
-.pn-hero h1 {
-  margin: 4px 0 0;
-  font: 800 clamp(32px, 5vw, 50px)/1.05 var(--brand-font), Jakarta, system-ui, sans-serif;
-  letter-spacing: -.035em;
-  text-wrap: balance;
-}
-.pn-hero p { max-width: 560px; margin: 0; color: var(--nl-muted); font-size: 16px; line-height: 1.55; text-wrap: pretty }
-.pn-count { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 28%, transparent) }
 
 /* ── Issue grid ──────────────────────────────────── */
 .pn-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; transition: opacity .2s }
@@ -92,6 +180,8 @@ main.newsletter-shell.pn-shell {
   display: flex;
   flex-direction: column;
   height: 100%;
+  width: 100%;
+  text-align: left;
   padding: 20px;
   border-radius: 24px;
   background: var(--nl-panel);
@@ -102,48 +192,96 @@ main.newsletter-shell.pn-shell {
 }
 .pn-issue:hover { transform: translateY(-2px); box-shadow: 0 22px 40px -28px #2c254066, 0 0 0 1px color-mix(in srgb, var(--brand) 40%, var(--nl-line)) }
 .pn-issue:focus-visible { outline: 3px solid var(--brand-ink); outline-offset: 3px }
-.pn-date {
-  --tile: var(--blue);
-  display: grid;
-  place-items: center;
-  align-content: center;
-  width: 54px;
-  height: 58px;
-  margin-bottom: 16px;
-  border-radius: 16px;
-  background: var(--tile);
-  line-height: 1;
+.pn-cover { display: block; width: 100%; flex: none; aspect-ratio: 2.5; overflow: hidden }
+.pn-issue .pn-cover { width: calc(100% + 40px); margin: -20px -20px 20px; border-radius: 22px 22px 0 0 }
+.pn-issue time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--brand-ink);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
 }
-.pn-date[data-tone="green"] { --tile: var(--green) }
-.pn-date[data-tone="peach"] { --tile: var(--peach) }
-.pn-date[data-tone="lilac"] { --tile: var(--lilac) }
-.pn-date[data-tone="yellow"] { --tile: var(--yellow) }
-.pn-date[data-tone="pink"] { --tile: var(--pink) }
-.pn-date small { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; opacity: .7 }
-.pn-date b { margin-top: 3px; font-size: 22px; font-weight: 800 }
-.pn-issue time { color: var(--nl-muted); font-size: 12px; font-weight: 600 }
+.pn-shell[data-template="grid"] .pn-issue time::before { content: ""; width: 16px; height: 3px; background: var(--brand-accent) }
 .pn-issue h2 {
   display: -webkit-box;
-  margin: 6px 0 0;
+  margin: 10px 0 0;
   overflow: hidden;
-  font: 800 19px/1.25 var(--brand-font), Jakarta, system-ui, sans-serif;
-  letter-spacing: -.025em;
+  font: 800 23px/1.12 var(--brand-font), system-ui, sans-serif;
+  letter-spacing: -.035em;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
 .pn-issue p {
   display: -webkit-box;
-  margin: 7px 0 0;
+  margin: 9px 0 0;
   overflow: hidden;
   color: var(--nl-muted);
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.5;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
-.pn-read { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 18px; color: var(--brand-ink); font-size: 13px; font-weight: 700 }
-.pn-read svg { transition: translate .18s }
-.pn-issue:hover .pn-read svg { translate: 3px 0 }
+.pn-read {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 22px;
+  color: var(--brand-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+.pn-read svg { transition: background .18s, color .18s, transform .18s }
+.pn-shell[data-template="grid"] .pn-read svg {
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+  background: var(--brand-soft);
+  border-radius: 50%;
+}
+.pn-shell[data-template="grid"] .pn-issue:hover .pn-read svg { background: var(--brand-ink); color: var(--nl-panel); transform: rotate(45deg) }
+.pn-shell[data-template="grid"] .pn-post {
+  --post-pad: clamp(24px, 5cqw, 52px);
+  padding: 0 var(--post-pad) var(--post-pad);
+  overflow: hidden;
+}
+.pn-shell[data-template="grid"] .pn-post > :is(.pn-cover,.pn-banner) {
+  width: calc(100% + 2 * var(--post-pad));
+  max-width: none;
+  margin-inline: calc(-1 * var(--post-pad));
+  margin-bottom: 34px;
+  height: clamp(140px, 22cqw, 240px);
+  border-radius: 0;
+}
+.pn-shell[data-template="grid"] .pn-post .pn-article-head { border-bottom: 0; padding-bottom: 0 }
+.pn-shell[data-template="grid"] .pn-post h1 { font-size: clamp(30px, 5cqw, 56px); letter-spacing: -.045em }
+.pn-shell[data-template="grid"] .pn-content blockquote { margin-block: 1.3em; border-color: var(--brand-accent) }
+
+@container publication (min-width: 621px) {
+  .pn-hero[data-align="right"] .pn-orbit { right: auto; left: -1% }
+  .pn-shell[data-template="grid"] .pn-grid:has(> li:nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .pn-shell[data-template="grid"] .pn-grid > li:only-child { grid-column: 1 / -1 }
+  .pn-shell[data-template="grid"] li:only-child .pn-issue {
+    position: relative;
+    overflow: hidden;
+    padding: 32px 32px 32px calc(45% + 32px);
+    min-height: 244px;
+    justify-content: center;
+  }
+  .pn-shell[data-template="grid"] li:only-child .pn-cover {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 45%;
+    height: 100%;
+    margin: 0;
+    border-radius: 0;
+  }
+  .pn-shell[data-template="grid"] li:only-child h2 { font-size: clamp(25px, 3.5cqw, 38px) }
+}
 
 .pn-pages { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 6px }
 .pn-pages > span { color: var(--nl-muted); font-size: 13px; font-weight: 600 }
@@ -159,7 +297,7 @@ main.newsletter-shell.pn-shell {
 .pn-article {
   width: min(100%, 820px);
   margin-inline: auto;
-  padding: clamp(24px, 5vw, 52px);
+  padding: clamp(24px, 5cqw, 52px);
   border-radius: 30px;
   background: var(--nl-panel);
   box-shadow: 0 30px 60px -40px #3b2a4a55, 0 0 0 1px var(--nl-line);
@@ -167,11 +305,12 @@ main.newsletter-shell.pn-shell {
 .pn-article-head { padding-bottom: 26px; margin-bottom: 30px; border-bottom: 1px solid var(--nl-line) }
 .pn-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px }
 .pn-chip { background: var(--brand-soft) }
+.pn-article-head::after { content: ""; display: block; width: 48px; height: 4px; margin-top: 20px; background: var(--brand-accent); border-radius: 4px }
 .pn-preview { background: var(--yellow); color: #7a5d00 }
 .dark .pn-preview { color: #f0d679 }
 .pn-article h1 {
   margin: 0;
-  font: 800 clamp(28px, 4.4vw, 42px)/1.1 var(--brand-font), Jakarta, system-ui, sans-serif;
+  font: 800 clamp(28px, 4.4cqw, 42px)/1.1 var(--brand-font), Jakarta, system-ui, sans-serif;
   letter-spacing: -.035em;
   text-wrap: balance;
 }
@@ -216,34 +355,173 @@ main.newsletter-shell.pn-shell {
 .pn-content blockquote { margin-left: 0; padding-left: 1em; border-left: 3px solid var(--brand); color: #64748b !important; font-style: italic }
 
 /* Dark: email HTML carries light inline colours, so override them. */
-.dark .pn-content :is(div, table, tbody, thead, tr, td, th, center, section, article),
-.dark .pn-content { background: transparent !important }
-.dark .pn-content,
-.dark .pn-content :is(p, span, li, td, th, div) { color: #cbd5e1 !important }
-.dark .pn-content :is(h1, h2, h3, h4, h5, h6) { color: #f1f5f9 !important }
-.dark .pn-content blockquote { color: #94a3b8 !important }
-.dark .pn-content a { color: var(--brand-ink) !important }
-.dark .pn-content :is(hr, table) { border-color: #374151 !important }
-.dark .pn-content img { opacity: .92 }
+.pn-shell[data-dark="true"] .pn-content :is(div, table, tbody, thead, tr, td, th, center, section, article),
+.pn-shell[data-dark="true"] .pn-content { background: transparent !important }
+.pn-shell[data-dark="true"] .pn-content,
+.pn-shell[data-dark="true"] .pn-content :is(p, span, li, td, th, div) { color: #cbd5e1 !important }
+.pn-shell[data-dark="true"] .pn-content :is(h1, h2, h3, h4, h5, h6) { color: #f1f5f9 !important }
+.pn-shell[data-dark="true"] .pn-content blockquote { color: #94a3b8 !important }
+.pn-shell[data-dark="true"] .pn-content a { color: var(--brand-ink) !important }
+.pn-shell[data-dark="true"] .pn-content :is(hr, table) { border-color: #374151 !important }
+.pn-shell[data-dark="true"] .pn-content img { opacity: .92 }
 
 /* ── Footer ──────────────────────────────────────── */
 /* index.css paints every footer in dark mode (.dark footer), hence the longer selector. */
-main.pn-shell footer.pn-footer { background: transparent }
+.pn-shell footer.pn-footer { background: transparent }
 .pn-footer { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 26px 0 34px; border-top: 1px solid var(--nl-line); text-align: center }
 .pn-social { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px }
 .pn-social a { padding: 7px 13px; border-radius: 99px; background: var(--nl-panel); color: var(--nl-ink); font-size: 12.5px; font-weight: 700; text-decoration: none; box-shadow: 0 0 0 1px var(--nl-line) }
 .pn-social a:hover { box-shadow: 0 0 0 1px var(--brand-ink); color: var(--brand-ink) }
-.pn-footer p { margin: 0; color: var(--nl-muted); font-size: 12.5px }
+.pn-footer p { white-space: pre-line; margin: 0; color: var(--brand-on-page, var(--nl-muted)); font-size: 12.5px }
+.pn-shell[data-template="grid"] .pn-pages > span { color: var(--brand-on-page, var(--nl-muted)) }
 
-@media (max-width: 960px) {
+@container publication (max-width: 960px) {
   .pn-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 }
-@media (max-width: 620px) {
+@container publication (max-width: 620px) {
   .pn-grid { grid-template-columns: 1fr }
   .pn-top { padding: 14px 0 }
   .pn-back b { display: none }
   .newsletter-shell .pn-top-actions .pn-back { width: 42px; padding: 0; justify-content: center; border-radius: 50% }
-  .pn-hero-text { padding: 22px 14px 24px }
+  .pn-hero-text { width: 100%; padding: 26px 24px 125px }
+  .pn-hero:has(.pn-banner) .pn-hero-text { padding: 22px }
+  .pn-orbit { width: 310px; top: auto; right: 50%; bottom: -73px; transform: translateX(50%) }
+  .pn-edition { font-size: 10px; letter-spacing: .08em; gap: 9px }
+  .pn-count { padding-left: 9px }
   .pn-article { border-radius: 24px }
   .pn-pages { gap: 8px }
+}
+
+/* Journal — a paper folio, engraved frontispiece and calendar set in the margin. */
+.pn-shell[data-template="journal"] {
+  --paper: color-mix(in srgb, var(--nl-panel) 94%, #ddb06d);
+  --print: color-mix(in srgb, var(--brand-secondary) 22%, var(--nl-ink));
+  --rule: 1px solid color-mix(in srgb, var(--print) 26%, var(--paper));
+  background: var(--brand-page, var(--nl-surface));
+  color: var(--print);
+}
+.pn-shell[data-template="journal"] .pn-width { max-width: 960px }
+.pn-shell[data-template="journal"] .pn-initial {
+  font: italic 26px/1 Georgia, serif;
+  border-radius: 50%;
+  outline: 1px solid var(--brand);
+  outline-offset: 2px;
+  width: 34px;
+  height: 34px;
+  margin: 3px;
+}
+.pn-shell[data-template="journal"] .pn-main {
+  gap: 0;
+  background: var(--paper);
+  padding: 0 clamp(18px, 4.5cqw, 56px) 32px;
+  margin-bottom: 24px;
+  box-shadow: 0 1px 2px #20130812, 0 14px 44px -24px #34241436;
+  border-block: 4px double var(--print);
+}
+.pn-shell[data-template="journal"] .pn-hero {
+  flex-direction: column;
+  gap: 0;
+  color: var(--print);
+  background: none;
+  border-radius: 0;
+  padding-bottom: 6px;
+  border-bottom: 3px double var(--print);
+}
+.pn-shell[data-template="journal"] .pn-hero-text { width: 100%; text-align: center; padding: 18px 0 22px }
+.pn-shell[data-template="journal"] .pn-hero[data-align="left"] .pn-hero-text { text-align: left }
+.pn-shell[data-template="journal"] .pn-hero[data-align="right"] .pn-hero-text { text-align: right }
+.pn-shell[data-template="journal"] .pn-edition {
+  justify-content: space-between;
+  color: var(--brand-ink);
+  font: 700 11px/1.5 Georgia, serif;
+  letter-spacing: .15em;
+}
+.pn-shell[data-template="journal"] .pn-count { border: 0; padding: 0; color: inherit }
+.pn-fleuron { display: flex; align-items: center; justify-content: center; gap: 14px; flex: 1; color: var(--brand-action) }
+.pn-fleuron::before, .pn-fleuron::after { content: ""; height: 1px; background: currentColor; opacity: .45; flex: 1 }
+.pn-shell[data-template="journal"] .pn-hero h1 { font-size: clamp(40px, 7cqw, 80px); letter-spacing: -.045em; margin-top: 16px }
+.pn-shell[data-template="journal"] :is(.pn-hero p, .pn-article-head p) {
+  font: italic clamp(17px, 2.1cqw, 23px)/1.35 Georgia, serif;
+  margin-top: 8px;
+  color: var(--brand-ink);
+}
+.pn-landscape {
+  display: block;
+  width: 100%;
+  aspect-ratio: 5.2;
+  background: center 56% / cover url("/images/blog-journal-lake.webp");
+  mix-blend-mode: multiply;
+  filter: sepia(.43);
+}
+.pn-shell[data-dark="true"] .pn-landscape { mix-blend-mode: screen; filter: invert(1) sepia(.42); opacity: .85 }
+.pn-shell[data-template="journal"] .pn-banner { border-radius: 0 }
+.pn-shell[data-template="journal"] .pn-grid { grid-template-columns: minmax(0, 1fr); gap: 0 }
+.pn-shell[data-template="journal"] .pn-issue {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 32px;
+  padding: 28px 0;
+  border-bottom: var(--rule);
+  border-radius: 0;
+  background: transparent;
+  color: var(--print);
+  box-shadow: none;
+  transform: none;
+}
+.pn-shell[data-template="journal"] .pn-issue time {
+  grid-area: 1 / 1 / 3;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 24px;
+  border-right: var(--rule);
+  font: 600 11px/1.3 Georgia, serif;
+  letter-spacing: .09em;
+}
+.pn-shell[data-template="journal"] .pn-issue time b { font: 400 42px/1 Georgia, serif; color: var(--brand-action); letter-spacing: -.06em }
+.pn-shell[data-template="journal"] .pn-issue h2 { margin: 0; font-size: clamp(21px, 3.1cqw, 32px) }
+.pn-shell[data-template="journal"] .pn-issue:not(:has(p)) h2 { grid-area: 1 / 2 / 3 }
+.pn-shell[data-template="journal"] .pn-issue:hover h2 { color: var(--brand-ink) }
+.pn-shell[data-template="journal"] .pn-issue p { grid-column: 2; font-size: 16px; margin-top: 6px }
+.pn-shell[data-template="journal"] .pn-read {
+  grid-area: 1 / 3 / 3;
+  margin: 0;
+  padding: 0;
+  color: var(--brand-action);
+  font: italic 16px Georgia, serif;
+}
+.pn-shell[data-template="journal"] .pn-issue:hover .pn-read svg { transform: translateX(4px) }
+.pn-shell[data-template="journal"] :is(.pn-pages, .pn-after) { margin-top: 30px }
+.pn-shell[data-template="journal"] .pn-article { max-width: none; padding: 8px 0 4px; box-shadow: none; background: none }
+.pn-shell[data-template="journal"] .pn-article-head { text-align: center; border: 0; padding: 28px 0 0; margin-bottom: 22px }
+.pn-shell[data-template="journal"] .pn-article-head h1 { font-size: clamp(34px, 5cqw, 56px) }
+.pn-shell[data-template="journal"] .pn-article-head::after { display: none }
+.pn-shell[data-template="journal"] .pn-article-head .pn-fleuron { max-width: 220px; margin: 24px auto 0 }
+.pn-shell[data-template="journal"] .pn-meta { justify-content: center }
+.pn-shell[data-template="journal"] .pn-chip:not(.pn-preview) {
+  font: 700 12px Georgia, serif;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  background: none;
+  padding: 0;
+}
+.pn-shell[data-template="journal"] .pn-content { font-size: 18px; max-width: 680px; margin: auto }
+.pn-shell[data-template="journal"] .pn-content blockquote {
+  margin: 28px 0;
+  padding: 22px 8%;
+  border-block: var(--rule);
+  border-left: 0;
+  font: italic 1.35em/1.4 Georgia, serif;
+  color: var(--brand-ink) !important;
+  text-align: center;
+}
+
+@container publication (max-width: 730px) {
+  .pn-landscape { aspect-ratio: 3.2 }
+  .pn-shell[data-template="journal"] .pn-edition { font-size: 10px; letter-spacing: .08em }
+  .pn-shell[data-template="journal"] .pn-issue { grid-template-columns: 60px minmax(0, 1fr); gap: 0 16px; padding-block: 22px }
+  .pn-shell[data-template="journal"] .pn-issue time { font-size: 9px; letter-spacing: 0; padding-right: 9px; align-self: start }
+  .pn-shell[data-template="journal"] .pn-issue time b { font-size: 31px }
+  .pn-shell[data-template="journal"] .pn-issue p { font-size: 14px }
+  .pn-shell[data-template="journal"] .pn-read { grid-area: 3 / 2; justify-self: start; padding-top: 10px; font-size: 14px }
 }

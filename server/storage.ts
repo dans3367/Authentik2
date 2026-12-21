@@ -942,7 +942,7 @@ export class DatabaseStorage implements IStorage {
         monthlyEmailLimit: row.monthlyEmailLimit,
         overrideReason: row.overrideReason,
         expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,
-        isActive: row.isActive,
+        isActive: row.isActive ?? true,
       };
       setTenantLimitsCached(tenantId, result);
       return result;
@@ -1551,6 +1551,7 @@ export class DatabaseStorage implements IStorage {
     const result = await db.select({
       id: contactTags.id,
       tenantId: contactTags.tenantId,
+      shopId: contactTags.shopId,
       name: contactTags.name,
       color: contactTags.color,
       description: contactTags.description,

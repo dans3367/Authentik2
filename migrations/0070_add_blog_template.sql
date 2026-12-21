@@ -1,0 +1,1 @@
+ALTER TABLE blog_design ADD COLUMN IF NOT EXISTS template_id TEXT NOT NULL DEFAULT 'grid';

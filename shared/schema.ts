@@ -3,6 +3,7 @@ import { pgTable, text, varchar, timestamp, boolean, decimal, integer, uuid, uni
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { DEFAULT_BLOG_TEMPLATE, type BlogTemplate } from "./blogTemplates";
 
 // Better Auth Tables
 export const betterAuthUser = pgTable("better_auth_user", {
@@ -3293,10 +3294,12 @@ export type InsertContactCustomFieldValue = typeof contactCustomFieldValues.$inf
 // Blog design settings for tenant-wide public newsletter/blog page branding
 export const blogDesign = pgTable("blog_design", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  templateId: text("template_id").$type<BlogTemplate>().notNull().default(DEFAULT_BLOG_TEMPLATE),
   tenantId: varchar("tenant_id").notNull().unique().references(() => tenants.id, { onDelete: 'cascade' }),
   companyName: text("company_name").default(''),
   headerMode: text("header_mode").default('logo'), // 'logo' | 'banner'
   logoUrl: text("logo_url"),
+  darkLogoUrl: text("dark_logo_url"),
   logoSize: text("logo_size").default('medium'), // small | medium | large | xlarge
   logoAlignment: text("logo_alignment").default('center'), // left | center | right
   bannerUrl: text("banner_url"),

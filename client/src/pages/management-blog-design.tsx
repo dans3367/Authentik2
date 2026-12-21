@@ -5,16 +5,16 @@ import {
   AlignCenter,
   AlignLeft,
   AlignRight,
-  ArrowRight,
   BookOpen,
-  Calendar,
   Check,
   Eye,
   Globe,
   ImageIcon,
   Layout,
+  LayoutTemplate,
   Loader2,
   Monitor,
+  Moon,
   Palette,
   PenTool,
   RotateCcw,
@@ -22,6 +22,7 @@ import {
   ShieldAlert,
   SlidersHorizontal,
   Smartphone,
+  Sun,
   Type,
   type LucideIcon,
 } from "lucide-react";
@@ -33,34 +34,47 @@ import { useToast } from "@/hooks/use-toast";
 import { PanelSkeleton, PanelState } from "./management-panel-parts";
 import phoneMockup from "@assets/phone_14.svg";
 import { NEWSLETTER_EDITORS, resolveNewsletterEditor } from "@shared/newsletterEditors";
+import { BLOG_TEMPLATES, resolveBlogTemplate, type BlogTemplate } from "@shared/blogTemplates";
+import { GridOrbit, IssueCover, JournalLandscape } from "@/components/public-newsletter/BlogArtwork";
+import { BlogArchive, BlogArticle, type BlogIssue } from "@/components/public-newsletter/BlogPages";
+import { LogoUpload, useLogoUpload } from "./management-design-logo";
+import { LOGO_HEIGHT } from "@/lib/designLogo";
+import {
+  PublicNewsletterShell,
+  type PublicBranding,
+} from "@/components/public-newsletter/PublicNewsletterShell";
 import "./management-email-design.css";
 import "./management-blog-design.css";
 
-interface BlogDesignData {
+interface BlogDesignData extends PublicBranding {
   id: string;
-  companyName: string;
-  headerMode?: string;
-  logoUrl?: string;
-  logoSize?: string;
-  logoAlignment?: string;
-  bannerUrl?: string;
-  showCompanyName?: string;
-  primaryColor: string;
-  secondaryColor: string;
-  accentColor: string;
-  pageBackgroundColor?: string;
-  fontFamily: string;
-  headerText?: string;
-  footerText?: string;
-  socialLinks?: {
-    facebook?: string;
-    twitter?: string;
-    instagram?: string;
-    linkedin?: string;
-  };
   newsletterEditorType?: string;
   updatedAt: string;
 }
+
+// Layout changes keep the tenant's styling. Presets are a separate, explicit action.
+const templateStyles = {
+  grid: {
+    primaryColor: "#3B82F6",
+    secondaryColor: "#1E40AF",
+    accentColor: "#10B981",
+    pageBackgroundColor: "#F3F4F6",
+    fontFamily: "Arial, sans-serif",
+  },
+  journal: {
+    primaryColor: "#94432C",
+    secondaryColor: "#40312B",
+    accentColor: "#C47C36",
+    pageBackgroundColor: "#F8F4EC",
+    fontFamily: "Georgia, serif",
+  },
+} satisfies Record<
+  BlogTemplate,
+  Pick<
+    PublicBranding,
+    "primaryColor" | "secondaryColor" | "accentColor" | "pageBackgroundColor" | "fontFamily"
+  >
+>;
 
 const PRESET_COLORS = [
   "#FFFFFF",
@@ -112,7 +126,7 @@ const FONT_OPTIONS = [
 /**
  * Validates that a URL uses a safe scheme (http or https only).
  */
-function isSafeUrl(url: string | undefined): boolean {
+function isSafeUrl(url: string | null | undefined): url is string {
   if (!url || typeof url !== "string") return false;
   const trimmedUrl = url.trim();
   if (!trimmedUrl) return false;
@@ -120,8 +134,7 @@ function isSafeUrl(url: string | undefined): boolean {
     const parsed = new URL(trimmedUrl);
     return parsed.protocol === "http:" || parsed.protocol === "https:";
   } catch {
-    const lowerUrl = trimmedUrl.toLowerCase();
-    return lowerUrl.startsWith("http://") || lowerUrl.startsWith("https://");
+    return false;
   }
 }
 
@@ -131,15 +144,15 @@ type BlogDesignResponse = Omit<BlogDesignData, "socialLinks"> & {
 };
 
 function readDesign({ socialLinks, ...design }: BlogDesignResponse): BlogDesignData {
-  if (typeof socialLinks !== "string") return { ...design, socialLinks: socialLinks ?? undefined };
+  design.templateId = resolveBlogTemplate(design.templateId);
+  if (typeof socialLinks !== "string") return { ...design, socialLinks: socialLinks ?? null };
   try {
     return { ...design, socialLinks: JSON.parse(socialLinks) };
   } catch {
-    return design;
+    return { ...design, socialLinks: null };
   }
 }
 
-const logoSizes = { small: 40, medium: 56, large: 72, xlarge: 96 } as const;
 const socials = { facebook: "Facebook", twitter: "Twitter", instagram: "Instagram", linkedin: "LinkedIn" };
 const colorFields = [
   ["primaryColor", "management.emailDesign.colorScheme.primaryColor", "#3B82F6"],
@@ -196,8 +209,7 @@ function ColorPicker({
           id={id}
           className="mp-input mp-mono uppercase"
           value={color}
-          maxLength={9}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => onChange(e.target.value.slice(0, 9))}
           spellCheck={false}
         />
         <input
@@ -224,21 +236,84 @@ function ColorPicker({
   );
 }
 
+type LogoField = "logoUrl" | "darkLogoUrl";
+
 function DesignSettings({
   draft,
+  uploads,
+  changeLogo,
   change,
   disabled,
 }: {
   draft: BlogDesignData;
+  uploads: Record<LogoField, ReturnType<typeof useLogoUpload>>;
+  changeLogo: (field: LogoField, url: string) => void;
   change: (values: Partial<BlogDesignData>) => void;
   disabled: boolean;
 }) {
   const { t } = useTranslation();
+  const template = resolveBlogTemplate(draft.templateId);
+  const preset = templateStyles[template];
+  const usingPreset =
+    colorFields.every(([key]) => draft[key] === preset[key]) && draft.fontFamily === preset.fontFamily;
   const banner = draft.headerMode === "banner";
-  const image = banner ? draft.bannerUrl : draft.logoUrl;
   return (
     <fieldset disabled={disabled} className="blog-settings">
-      <Accordion type="single" collapsible defaultValue="brand" className="me-settings">
+      <Accordion type="single" collapsible defaultValue="template" className="me-settings">
+        <DesignSection
+          value="template"
+          title={t("management.blogDesign.templates")}
+          icon={LayoutTemplate}
+          detail={t(`management.blogDesign.${template}`)}
+        >
+          <div className="blog-templates" role="group" aria-label={t("management.blogDesign.templates")}>
+            {BLOG_TEMPLATES.map((id) => (
+              <button
+                key={id}
+                type="button"
+                className="blog-template"
+                aria-pressed={template === id}
+                onClick={() => template !== id && change({ templateId: id })}
+              >
+                <span className="blog-mini" data-layout={id} aria-hidden>
+                  {id === "grid" ? (
+                    <>
+                      <span className="blog-mini-orbit">
+                        <GridOrbit />
+                      </span>
+                      {SAMPLE_NEWSLETTERS.map(({ id }) => (
+                        <IssueCover key={id} id={id} />
+                      ))}
+                    </>
+                  ) : (
+                    <>
+                      <span className="blog-mini-title">{t("management.blogDesign.journal")}</span>
+                      <JournalLandscape />
+                      <i />
+                      <i />
+                    </>
+                  )}
+                </span>
+                <strong>
+                  {t(`management.blogDesign.${id}`)}
+                  {template === id && <Check size={15} aria-hidden />}
+                </strong>
+                {t(`management.blogDesign.${id}Hint`)}
+              </button>
+            ))}
+          </div>
+          <div className="blog-preset">
+            <span className="me-palette" aria-hidden>
+              {colorFields.map(([key]) => (
+                <span key={key} style={{ backgroundColor: preset[key] }} />
+              ))}
+            </span>
+            <span style={{ fontFamily: preset.fontFamily }}>{preset.fontFamily.split(",")[0]}</span>
+            <button type="button" disabled={usingPreset} onClick={() => change(preset)}>
+              {t(usingPreset ? "management.blogDesign.presetApplied" : "management.blogDesign.applyPreset")}
+            </button>
+          </div>
+        </DesignSection>
         <DesignSection
           value="brand"
           title={t("management.blogDesign.brand")}
@@ -278,43 +353,70 @@ function DesignSettings({
               </button>
             </div>
           </div>
-          <div className="mp-field">
-            <label htmlFor={banner ? "bannerUrl" : "logoUrl"}>
-              {t(
-                banner
-                  ? "management.emailDesign.brandInfo.bannerUrl"
-                  : "management.emailDesign.brandInfo.logoUrl",
-              )}
-            </label>
-            <div className="flex gap-2">
-              <input
-                className="mp-input"
-                id={banner ? "bannerUrl" : "logoUrl"}
-                value={image || ""}
-                onChange={(e) => change(banner ? { bannerUrl: e.target.value } : { logoUrl: e.target.value })}
-                placeholder="https://…"
-                inputMode="url"
-              />
-              {image && isSafeUrl(image) && (
-                <img
-                  key={image}
-                  src={image}
-                  alt=""
-                  className="blog-thumbnail"
-                  onError={(e) => {
-                    e.currentTarget.hidden = true;
-                  }}
+          {banner ? (
+            <div className="mp-field">
+              <label htmlFor="bannerUrl">{t("management.emailDesign.brandInfo.bannerUrl")}</label>
+              <div className="flex gap-2">
+                <input
+                  className="mp-input"
+                  id="bannerUrl"
+                  value={draft.bannerUrl || ""}
+                  onChange={(e) => change({ bannerUrl: e.target.value })}
+                  placeholder="https://…"
+                  inputMode="url"
                 />
-              )}
+                {isSafeUrl(draft.bannerUrl) && (
+                  <img
+                    key={draft.bannerUrl}
+                    src={draft.bannerUrl}
+                    alt=""
+                    className="blog-thumbnail"
+                    onError={(e) => {
+                      e.currentTarget.hidden = true;
+                    }}
+                  />
+                )}
+              </div>
+              <small>{t("management.blogDesign.bannerHint")}</small>
             </div>
-            <small>{t(banner ? "management.blogDesign.bannerHint" : "management.blogDesign.logoHint")}</small>
-          </div>
-          {!banner && (
+          ) : (
             <>
+              {(["logoUrl", "darkLogoUrl"] as const).map((field) => {
+                const dark = field === "darkLogoUrl";
+                const Icon = dark ? Moon : Sun;
+                const url = draft[field];
+                return (
+                  <div key={field} className="mp-field blog-logo-field">
+                    <label htmlFor={field}>
+                      <Icon size={16} aria-hidden />
+                      {t(dark ? "management.blogDesign.darkLogo" : "management.blogDesign.lightLogo")}
+                    </label>
+                    <LogoUpload
+                      darkMode={dark}
+                      upload={uploads[field]}
+                      logoUrl={isSafeUrl(url) ? url : null}
+                      disabled={disabled}
+                      onRemove={() => changeLogo(field, "")}
+                    />
+                    <input
+                      className="mp-input"
+                      id={field}
+                      value={url || ""}
+                      onChange={(e) => changeLogo(field, e.target.value)}
+                      placeholder="https://…"
+                      inputMode="url"
+                      aria-describedby={field + "Hint"}
+                    />
+                    <small id={field + "Hint"}>
+                      {t(dark ? "management.blogDesign.darkLogoHint" : "management.blogDesign.logoHint")}
+                    </small>
+                  </div>
+                );
+              })}
               <div className="mp-field">
                 <span id="blog-size">{t("management.emailDesign.brandInfo.logoSize")}</span>
                 <div role="group" aria-labelledby="blog-size" className="me-choices blog-sizes">
-                  {Object.entries(logoSizes).map(([size, height]) => (
+                  {Object.entries(LOGO_HEIGHT).map(([size, height]) => (
                     <button
                       type="button"
                       key={size}
@@ -431,7 +533,7 @@ function DesignSettings({
           title={t("management.blogDesign.social")}
           icon={Globe}
           detail={Object.entries(socials)
-            .filter(([key]) => isSafeUrl(draft.socialLinks?.[key as keyof typeof socials]))
+            .filter(([key]) => isSafeUrl(draft.socialLinks?.[key]))
             .map(([, name]) => name)
             .join(", ")}
         >
@@ -442,7 +544,7 @@ function DesignSettings({
                 className="mp-input"
                 id={key}
                 inputMode="url"
-                value={draft.socialLinks?.[key as keyof typeof socials] || ""}
+                value={draft.socialLinks?.[key] || ""}
                 onChange={(e) => change({ socialLinks: { ...draft.socialLinks, [key]: e.target.value } })}
                 placeholder={`https://${key}.com/…`}
               />
@@ -486,7 +588,6 @@ export default function ManagementBlogDesign() {
   const qc = useQueryClient();
   const [changes, setChanges] = useState<Partial<BlogDesignData>>({});
   const [view, setView] = useState<"settings" | "preview">("settings");
-  const hasChanges = Object.keys(changes).length > 0;
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["/api/blog-design"],
@@ -499,6 +600,13 @@ export default function ManagementBlogDesign() {
     select: readDesign,
   });
 
+  const [previewDark, setPreviewDark] = useState(false);
+  const changeLogo = (field: LogoField, url: string) => {
+    setChanges((prev) => ({ ...prev, [field]: url }));
+    setPreviewDark(field === "darkLogoUrl");
+  };
+  const logoUpload = useLogoUpload((url) => changeLogo("logoUrl", url));
+  const darkLogoUpload = useLogoUpload((url) => changeLogo("darkLogoUrl", url));
   const updateMutation = useMutation({
     mutationFn: async (designData: Partial<BlogDesignData>): Promise<BlogDesignResponse> => {
       const response = await fetch("/api/blog-design", {
@@ -515,6 +623,8 @@ export default function ManagementBlogDesign() {
     },
     onSuccess: (result) => {
       qc.setQueryData(["/api/blog-design"], result);
+      void qc.invalidateQueries({ queryKey: ["public-newsletters"] });
+      void qc.invalidateQueries({ queryKey: ["public-newsletter"] });
       setChanges({});
       toast({ title: t("management.blogDesign.saved") });
     },
@@ -549,7 +659,11 @@ export default function ManagementBlogDesign() {
   }
 
   const draft = { ...data, ...changes };
+  const hasChanges = (Object.keys(changes) as (keyof BlogDesignData)[]).some(
+    (key) => draft[key] !== data[key],
+  );
   const saving = updateMutation.isPending;
+  const busy = saving || logoUpload.isPending || darkLogoUpload.isPending;
   return (
     <div className="mp-tab me-tab blog-tab" data-view={view}>
       <header className="mr-head">
@@ -566,7 +680,7 @@ export default function ManagementBlogDesign() {
           <button
             className="nl-btn"
             type="button"
-            disabled={!hasChanges || saving}
+            disabled={!hasChanges || busy}
             onClick={() => {
               setChanges({});
               toast({ title: t("management.blogDesign.discarded") });
@@ -578,7 +692,7 @@ export default function ManagementBlogDesign() {
           <button
             className="nl-btn nl-primary"
             type="button"
-            disabled={!hasChanges || saving}
+            disabled={!hasChanges || busy}
             onClick={() => {
               const { id, updatedAt, ...payload } = draft;
               updateMutation.mutate(payload);
@@ -604,54 +718,68 @@ export default function ManagementBlogDesign() {
       <div className="me-layout">
         <DesignSettings
           draft={draft}
-          disabled={saving}
+          uploads={{ logoUrl: logoUpload, darkLogoUrl: darkLogoUpload }}
+          changeLogo={changeLogo}
+          disabled={busy}
           change={(values) => setChanges((prev) => ({ ...prev, ...values }))}
         />
-        <BlogPreview draft={draft} />
+        <BlogPreview draft={draft} dark={previewDark} onToggleTheme={() => setPreviewDark((prev) => !prev)} />
       </div>
     </div>
   );
 }
 
-// Sample newsletter cards for the preview
-const SAMPLE_NEWSLETTERS = [
-  { title: "Our Latest Product Launch", subject: "Exciting new features you'll love", date: "March 5, 2026" },
+const SAMPLE_NEWSLETTERS: BlogIssue[] = [
   {
-    title: "Monthly Industry Roundup",
-    subject: "Key trends and insights from the past month",
-    date: "February 28, 2026",
+    id: "launch",
+    webSlug: "launch",
+    title: "Our Latest Product Launch",
+    subject: "Exciting new features you'll love",
+    publishedAt: "2026-03-05T12:00:00",
   },
   {
+    id: "roundup",
+    webSlug: "roundup",
+    title: "Monthly Industry Roundup",
+    subject: "Key trends and insights from the past month",
+    publishedAt: "2026-02-28T12:00:00",
+  },
+  {
+    id: "team",
+    webSlug: "team",
     title: "Behind the Scenes",
     subject: "A look at how our team builds amazing products",
-    date: "February 15, 2026",
+    publishedAt: "2026-02-15T12:00:00",
   },
 ];
 
-function PreviewFooter({ draft, hub }: { draft: BlogDesignData; hub: boolean }) {
-  return (
-    <div className={`px-6 py-6 text-center ${hub ? "border-t border-gray-200 bg-white" : "mt-4"}`}>
-      <div className="flex flex-wrap items-center justify-center gap-4 mb-3 text-xs text-gray-500">
-        {Object.entries(socials).map(
-          ([key, name]) =>
-            isSafeUrl(draft.socialLinks?.[key as keyof typeof socials]) && <span key={key}>{name}</span>,
-        )}
-      </div>
-      <p className="text-[10px] text-gray-500">
-        {draft.footerText ||
-          `© ${new Date().getFullYear()} ${draft.companyName || "Your Company"}. All rights reserved.`}
-      </p>
-    </div>
-  );
-}
+const previewTenant = { name: "Your Company", slug: "preview" };
 
-function BlogPreview({ draft }: { draft: BlogDesignData }) {
+function BlogPreview({
+  draft,
+  dark,
+  onToggleTheme,
+}: {
+  draft: BlogDesignData;
+  dark: boolean;
+  onToggleTheme: () => void;
+}) {
   const { t } = useTranslation();
   const [previewDevice, setPreviewDevice] = useState<"desktop" | "mobile">(() =>
     window.matchMedia("(max-width: 640px)").matches ? "mobile" : "desktop",
   );
   const [previewPage, setPreviewPage] = useState<"hub" | "article">("hub");
-  const logoHeight = logoSizes[draft.logoSize as keyof typeof logoSizes] ?? logoSizes.medium;
+  const [issue, setIssue] = useState(SAMPLE_NEWSLETTERS[0]);
+  const showHub = () => setPreviewPage("hub");
+  const branding = {
+    ...draft,
+    logoUrl: isSafeUrl(draft.logoUrl) ? draft.logoUrl : null,
+    darkLogoUrl: isSafeUrl(draft.darkLogoUrl) ? draft.darkLogoUrl : null,
+    bannerUrl: isSafeUrl(draft.bannerUrl) ? draft.bannerUrl : null,
+    socialLinks: Object.fromEntries(
+      Object.entries(draft.socialLinks ?? {}).filter(([, url]) => isSafeUrl(url)),
+    ),
+  };
   const screenRef = useRef<HTMLDivElement>(null);
   const dragState = useRef({ active: false, startY: 0, startScrollTop: 0, moved: false });
 
@@ -726,7 +854,7 @@ function BlogPreview({ draft }: { draft: BlogDesignData }) {
           ))}
         </div>
       </header>
-      <div className="me-canvas" key={previewDevice + previewPage}>
+      <div className="me-canvas" key={previewDevice + previewPage + draft.templateId}>
         <div
           className="me-device blog-device"
           data-device={previewDevice}
@@ -778,245 +906,36 @@ function BlogPreview({ draft }: { draft: BlogDesignData }) {
                 : undefined
             }
           >
-            {previewPage === "hub" ? (
-              /* ─── Newsletter Hub Preview ─── */
-              <div
-                className="min-h-[500px]"
-                style={{ backgroundColor: draft.pageBackgroundColor || "#F3F4F6" }}
-              >
-                {/* Header */}
-                {(draft.headerMode || "logo") === "banner" &&
-                draft.bannerUrl &&
-                isSafeUrl(draft.bannerUrl) ? (
-                  <div>
-                    <img
-                      key={draft.bannerUrl}
-                      src={draft.bannerUrl}
-                      alt="Banner"
-                      className="w-full h-auto object-cover"
-                      style={{ maxHeight: "160px" }}
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none";
-                      }}
-                    />
-                    <div
-                      className="px-6 py-6 text-center"
-                      style={{ backgroundColor: draft.primaryColor, color: "#fff" }}
-                    >
-                      {(draft.showCompanyName ?? "true") === "true" && (
-                        <h1 className="text-2xl font-bold mb-1">{draft.companyName || "Your Company"}</h1>
-                      )}
-                      {draft.headerText && <p className="text-sm opacity-90">{draft.headerText}</p>}
-                      <div className="mt-2 text-white/70 text-xs font-medium uppercase tracking-wider">
-                        Newsletter Archive
-                      </div>
-                    </div>
+            <PublicNewsletterShell
+              branding={branding}
+              tenant={previewTenant}
+              back={previewPage === "article"}
+              dark={dark}
+              onToggleTheme={onToggleTheme}
+              onPreviewHome={showHub}
+            >
+              {previewPage === "hub" ? (
+                <BlogArchive
+                  branding={branding}
+                  tenant={previewTenant}
+                  issues={SAMPLE_NEWSLETTERS}
+                  total={SAMPLE_NEWSLETTERS.length}
+                  onOpen={(selected) => {
+                    setIssue(selected);
+                    setPreviewPage("article");
+                  }}
+                />
+              ) : (
+                <BlogArticle branding={branding} tenant={previewTenant} issue={issue} onHome={showHub}>
+                  <div className="pn-content">
+                    <h2>Hello there,</h2>
+                    <p>Welcome back! In this issue, we’re sharing a few highlights from the past month.</p>
+                    <blockquote>Our favorite ideas start with conversations with our readers.</blockquote>
+                    <p>Thanks for following along. We look forward to hearing what you think.</p>
                   </div>
-                ) : (
-                  <header
-                    className="px-6 py-8"
-                    style={{ backgroundColor: draft.primaryColor, color: "#fff" }}
-                  >
-                    <div
-                      className={`${draft.logoAlignment === "left" ? "text-left" : draft.logoAlignment === "right" ? "text-right" : "text-center"}`}
-                    >
-                      {draft.logoUrl && isSafeUrl(draft.logoUrl) ? (
-                        <img
-                          key={draft.logoUrl}
-                          src={draft.logoUrl}
-                          alt="Logo"
-                          className={`mb-3 object-contain ${draft.logoAlignment === "left" ? "" : draft.logoAlignment === "right" ? "ml-auto" : "mx-auto"}`}
-                          style={{ height: logoHeight, width: "auto" }}
-                          onError={(e) => {
-                            e.currentTarget.style.display = "none";
-                          }}
-                        />
-                      ) : (
-                        (draft.showCompanyName ?? "true") !== "true" && (
-                          <div
-                            className={`mb-3 w-12 h-12 bg-white/20 rounded-full flex items-center justify-center text-xl font-bold ${draft.logoAlignment === "left" ? "" : draft.logoAlignment === "right" ? "ml-auto" : "mx-auto"}`}
-                          >
-                            {draft.companyName?.charAt(0) || "C"}
-                          </div>
-                        )
-                      )}
-                      {(draft.showCompanyName ?? "true") === "true" && (
-                        <h1 className="text-2xl font-bold mb-1">{draft.companyName || "Your Company"}</h1>
-                      )}
-                      {draft.headerText && (
-                        <p className="text-sm opacity-90 max-w-md mx-auto">{draft.headerText}</p>
-                      )}
-                      <div className="mt-3 text-white/70 text-xs font-medium uppercase tracking-wider">
-                        Newsletter Archive
-                      </div>
-                    </div>
-                  </header>
-                )}
-
-                {/* Newsletter Cards Grid */}
-                <div
-                  className={`p-6 grid gap-4 ${previewDevice === "mobile" ? "grid-cols-1" : "grid-cols-3"}`}
-                >
-                  {SAMPLE_NEWSLETTERS.map((nl, i) => (
-                    <article
-                      key={i}
-                      className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow cursor-pointer"
-                    >
-                      <div className="h-1.5" style={{ backgroundColor: draft.primaryColor }} />
-                      <div className="p-4">
-                        <div className="flex items-center text-[10px] text-gray-400 mb-2">
-                          <Calendar className="h-3 w-3 mr-1" />
-                          {nl.date}
-                        </div>
-                        <h3 className="text-sm font-semibold text-gray-900 line-clamp-2 mb-1">{nl.title}</h3>
-                        <p className="text-xs text-gray-500 line-clamp-2 mb-3">{nl.subject}</p>
-                        <div
-                          className="flex items-center text-xs font-medium"
-                          style={{ color: draft.primaryColor }}
-                        >
-                          Read more
-                          <ArrowRight className="h-3 w-3 ml-1" />
-                        </div>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-
-                {/* Footer */}
-                <PreviewFooter draft={draft} hub />
-              </div>
-            ) : (
-              /* ─── Article View Preview ─── */
-              <div
-                className="min-h-[500px] bg-gray-50"
-                style={{ backgroundColor: draft.pageBackgroundColor || "#F3F4F6" }}
-              >
-                {/* Header: banner spread or compact nav bar */}
-                {(draft.headerMode || "logo") === "banner" &&
-                draft.bannerUrl &&
-                isSafeUrl(draft.bannerUrl) ? (
-                  <div>
-                    <img
-                      key={draft.bannerUrl}
-                      src={draft.bannerUrl}
-                      alt="Banner"
-                      className="w-full h-auto object-cover"
-                      style={{ maxHeight: "160px" }}
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none";
-                      }}
-                    />
-                    <div
-                      className="px-6 py-3 flex items-center justify-between gap-2"
-                      style={{ backgroundColor: draft.primaryColor, color: "#fff" }}
-                    >
-                      <span className="text-xs font-medium opacity-80 flex items-center gap-1">
-                        ← All Newsletters
-                      </span>
-                      <div className="flex items-center gap-2">
-                        {(draft.showCompanyName ?? "true") === "true" && (
-                          <span className="text-sm font-semibold">{draft.companyName || "Your Company"}</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <header
-                    className="blog-article-nav px-6 py-3 flex items-center justify-between gap-2"
-                    style={{ backgroundColor: draft.primaryColor, color: "#fff" }}
-                  >
-                    <span className="text-xs font-medium opacity-80 flex items-center gap-1">
-                      ← All Newsletters
-                    </span>
-                    <div className="flex items-center gap-2">
-                      {draft.logoUrl && isSafeUrl(draft.logoUrl) ? (
-                        <img
-                          key={draft.logoUrl}
-                          src={draft.logoUrl}
-                          alt="Logo"
-                          className="object-contain"
-                          style={{ height: "28px", width: "auto" }}
-                          onError={(e) => {
-                            e.currentTarget.style.display = "none";
-                          }}
-                        />
-                      ) : (
-                        <span className="text-sm font-semibold">{draft.companyName || "Your Company"}</span>
-                      )}
-                    </div>
-                  </header>
-                )}
-
-                {/* Article body */}
-                <div
-                  className={`${previewDevice === "mobile" ? "px-4 py-6" : "px-10 py-8"} max-w-3xl mx-auto`}
-                >
-                  <div className="mb-6">
-                    <div className="flex items-center text-xs text-gray-400 mb-3">
-                      <Calendar className="h-3.5 w-3.5 mr-1.5" />
-                      March 5, 2026
-                    </div>
-                    <h1
-                      className={`font-bold text-gray-900 tracking-tight leading-tight mb-2 ${previewDevice === "mobile" ? "text-xl" : "text-2xl"}`}
-                    >
-                      Our Latest Product Launch
-                    </h1>
-                    <p className="text-sm text-gray-500">Exciting new features you'll love</p>
-                    <div
-                      className="mt-4 h-1 w-12 rounded-full"
-                      style={{ backgroundColor: draft.primaryColor }}
-                    />
-                  </div>
-
-                  <article className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                    <div
-                      className="p-6 prose prose-sm max-w-none"
-                      style={{ fontFamily: draft.fontFamily, color: "#334155" }}
-                    >
-                      <h2 className="text-base font-bold text-gray-900 mt-0">Hello there,</h2>
-                      <p className="text-sm leading-relaxed text-gray-600">
-                        We're thrilled to announce our latest product update! This release includes several
-                        features that our community has been requesting.
-                      </p>
-                      <div
-                        className="p-4 rounded-lg my-4 border-l-4"
-                        style={{
-                          backgroundColor: `${draft.secondaryColor}15`,
-                          borderLeftColor: draft.secondaryColor,
-                        }}
-                      >
-                        <h3 className="font-bold text-sm mb-1" style={{ color: draft.secondaryColor }}>
-                          What's New
-                        </h3>
-                        <p className="text-xs text-gray-600">
-                          Enhanced dashboard, new integrations, and improved performance across the board.
-                        </p>
-                      </div>
-                      <p className="text-sm leading-relaxed text-gray-600">
-                        Click the button below to explore all the new features and improvements.
-                      </p>
-                      <div className="text-center py-4">
-                        <span
-                          className="inline-block px-5 py-2.5 rounded text-white text-sm font-bold"
-                          style={{ backgroundColor: draft.accentColor }}
-                        >
-                          Explore Features
-                        </span>
-                      </div>
-                    </div>
-                  </article>
-
-                  <div className="mt-6 text-center">
-                    <span className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg border border-gray-300 bg-white text-gray-700">
-                      ← Back to all newsletters
-                    </span>
-                  </div>
-                </div>
-
-                {/* Footer */}
-                <PreviewFooter draft={draft} hub={false} />
-              </div>
-            )}
+                </BlogArticle>
+              )}
+            </PublicNewsletterShell>
           </div>
         </div>
       </div>

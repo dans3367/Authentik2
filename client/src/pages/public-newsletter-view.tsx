@@ -1,24 +1,18 @@
 import { useEffect, useMemo } from "react";
 import { Link, useParams } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Calendar, Eye, Globe, Loader2 } from "lucide-react";
+import { ArrowLeft, Globe, Loader2 } from "lucide-react";
 import { StandaloneShell, StatePanel } from "@/components/TaskyStandalone";
 import {
   PublicNewsletterShell,
-  formatIssueDate,
-  usesBanner,
   useBlogTheme,
   type PublicBranding,
   type PublicTenant,
 } from "@/components/public-newsletter/PublicNewsletterShell";
+import { BlogArticle, type BlogIssue } from "@/components/public-newsletter/BlogPages";
 
-interface NewsletterDetail {
-  id: string;
-  title: string;
-  subject: string;
+interface NewsletterDetail extends BlogIssue {
   content: string;
-  webSlug: string;
-  publishedAt: string;
   createdAt: string;
 }
 
@@ -106,33 +100,14 @@ export default function PublicNewsletterView() {
 
   return (
     <PublicNewsletterShell branding={branding} tenant={tenant} back dark={dark} onToggleTheme={toggleTheme}>
-      {usesBanner(branding) && <img className="pn-banner pn-banner-wide" src={branding.bannerUrl!} alt="" />}
-
-      <article className="pn-article" aria-labelledby="newsletter-title">
-        <header className="pn-article-head">
-          <div className="pn-meta">
-            <span className="pn-chip">
-              <Calendar className="h-3.5 w-3.5" aria-hidden />
-              <time dateTime={displayDate}>{formatIssueDate(displayDate)}</time>
-            </span>
-            {isPreviewRoute && (
-              <span className="pn-chip pn-preview" data-testid="badge-preview">
-                <Eye className="h-3.5 w-3.5" aria-hidden /> Preview
-              </span>
-            )}
-          </div>
-          <h1 id="newsletter-title" data-testid="text-newsletter-title">{newsletter.title}</h1>
-          {newsletter.subject && newsletter.subject !== newsletter.title && <p>{newsletter.subject}</p>}
-        </header>
-
+      <BlogArticle
+        branding={branding}
+        tenant={tenant}
+        issue={{ ...newsletter, publishedAt: displayDate }}
+        unpublished={isPreviewRoute}
+      >
         <div className="pn-content" data-testid="newsletter-content" dangerouslySetInnerHTML={{ __html: html }} />
-      </article>
-
-      <div className="pn-after">
-        <Link href={`/n/${tenant.slug}`} className="nl-btn" data-testid="link-back-to-archive">
-          <ArrowLeft className="h-4 w-4" /> Back to all newsletters
-        </Link>
-      </div>
+      </BlogArticle>
     </PublicNewsletterShell>
   );
 }

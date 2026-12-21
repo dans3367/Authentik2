@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { db } from '../db';
 import { companies, masterEmailDesign, blogDesign } from '@shared/schema';
+import { resolveBlogTemplate } from '@shared/blogTemplates';
 
 // Resolve a tenant's public-facing branding (logo, company name, colors, social
 // links) from company + blog/email design settings. Shared by the public
@@ -28,9 +29,11 @@ export async function getBrandingForTenant(tenantId: string, tenantName: string)
   }
 
   return {
+    templateId: resolveBlogTemplate(blogDesignRow?.templateId),
     companyName: designRow?.companyName || company?.name || tenantName,
     headerMode: designRow?.headerMode || 'logo',
     logoUrl: designRow?.logoUrl || null,
+    darkLogoUrl: blogDesignRow?.darkLogoUrl || null,
     logoSize: designRow?.logoSize || 'medium',
     logoAlignment: designRow?.logoAlignment || 'center',
     bannerUrl: designRow?.bannerUrl || null,
@@ -38,7 +41,7 @@ export async function getBrandingForTenant(tenantId: string, tenantName: string)
     primaryColor: designRow?.primaryColor || '#3B82F6',
     secondaryColor: designRow?.secondaryColor || '#1E40AF',
     accentColor: designRow?.accentColor || '#10B981',
-    pageBackgroundColor: (designRow as any)?.pageBackgroundColor || '#F3F4F6',
+    pageBackgroundColor: blogDesignRow?.pageBackgroundColor || '#F3F4F6',
     fontFamily: designRow?.fontFamily || 'Arial, sans-serif',
     headerText: designRow?.headerText || null,
     footerText: designRow?.footerText || null,

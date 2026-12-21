@@ -7,6 +7,7 @@ import { v3StreamType, type DraftV3, type V3Stage } from "@shared/newsletterV3";
 import type { NewsletterV1 } from "@shared/newsletterV1";
 import { toV1 } from "../editor-v3/toV1";
 import { HtmlLetter } from "../editor-v3/HtmlLetter";
+import { buttonPrompt, QuickEdits } from "../editor-v3/QuickEdits";
 import { BuildingNewsletter } from "../editor-v3/BuildingNewsletter";
 import { readDraft } from "../editor-v3/readDraft";
 import { apiRequest } from "@/lib/queryClient";
@@ -15,7 +16,6 @@ import { ThemePicker } from "./ThemePicker";
 import { themeSamples } from "./themeSamples";
 import "./editor.css";
 
-const buttonPrompt = "Add a button at the bottom that links to ";
 const starters = [
   {
     icon: Megaphone, name: "Product launch", hint: "Introduce something new",
@@ -135,11 +135,19 @@ interface Props {
   onChange: (draft: StudioDraft) => void;
   writing: boolean;
   onWriting: (writing: boolean) => void;
+  onPromptPending?: (pending: boolean) => void;
   disabled: boolean;
 }
 
-export default function NewsletterEditor({ version, onCopyToV1, draft, publisher, onChange, writing, onWriting, disabled }: Props) {
+export default function NewsletterEditor({ version, onCopyToV1, draft, publisher, onChange, writing, onWriting, onPromptPending, disabled }: Props) {
   const [prompt, setPrompt] = useState("");
+  const hasPrompt = prompt.trim().length > 0;
+  useLayoutEffect(() => {
+    if (!hasPrompt || !onPromptPending) return;
+    onPromptPending(true);
+    return () => onPromptPending(false);
+  }, [hasPrompt, onPromptPending]);
+
   const canSubmit = prompt.trim().length >= 3 && prompt.trim() !== buttonPrompt.trim();
   const [history, setHistory] = useState<{ draft: StudioDraft; issue?: PhotoIssue; missingPhotos: boolean }[]>([]);
   const [missingPhotos, setMissingPhotos] = useState(false);
@@ -295,7 +303,7 @@ export default function NewsletterEditor({ version, onCopyToV1, draft, publisher
     <textarea
       ref={input}
       aria-label={draft ? "Revision instructions" : "Newsletter idea"}
-      placeholder={draft ? (isV3 ? "Try “Replace bullets with asterisks” or “Use two columns”"
+      placeholder={draft ? (isV3 ? "What would you like to change?"
         : "Ask for edits, like “Use bullet points and a navy background”") :
         themePrompt?.placeholder ?? "Tell me what’s happening, who it’s for and what you’d like them to do…"}
       value={prompt}
@@ -380,13 +388,12 @@ export default function NewsletterEditor({ version, onCopyToV1, draft, publisher
           Some photos were unavailable. Ask for photos again or describe a different scene.
         </p>}
         {issue && !writing && <PhotoNotice issue={issue} busy={busy} retry={() => void write(true)} />}
-        <div className="nv-prompts">
+        {"html" in draft ? <QuickEdits disabled={busy} onPick={fill}/> : <div className="nv-prompts">
           <button type="button" disabled={busy} onClick={() => fill(buttonPrompt)}>Add button</button>
-          {("html" in draft ? ["Use asterisks", "Two columns", "Shorten", "New subject"] :
-            ["Shorten", draft.letter.design?.layout === "paragraphs" ? "Use bullets" : "Use paragraphs",
-            draft.letter.photos?.length ? "Swap photos" : "Add photos", "New subject"]).map(label =>
+          {["Shorten", draft.letter.design?.layout === "paragraphs" ? "Use bullets" : "Use paragraphs",
+            draft.letter.photos?.length ? "Swap photos" : "Add photos", "New subject"].map(label =>
             <button key={label} disabled={busy} onClick={() => fill(label)}>{label}</button>)}
-        </div>
+        </div>}
         {composer}
       </div>
     </>}

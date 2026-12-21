@@ -19,7 +19,6 @@ const loggerConfig: pino.LoggerOptions = {
 
   // Base logger configuration for production
   formatters: process.env.NODE_ENV === 'production' ? {
-    time: () => `,"timestamp":"${new Date().toISOString()}"`,
     level: (label) => ({ level: label }),
   } : undefined,
 

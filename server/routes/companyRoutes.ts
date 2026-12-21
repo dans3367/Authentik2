@@ -233,7 +233,7 @@ companyRoutes.get("/users", authenticateToken, requireTenant, requireRole(["Owne
         role: true,
         emailVerified: true,
         twoFactorEnabled: true,
-        lastLogin: true,
+        lastLoginAt: true,
         createdAt: true,
       },
       orderBy: sql`${betterAuthUser.createdAt} DESC`,

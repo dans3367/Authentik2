@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import { db } from '../db';
-import { sql } from 'drizzle-orm';
-import { tenants, betterAuthUser } from '@shared/schema';
+import { eq, sql } from 'drizzle-orm';
+import { betterAuthUser, emailContacts, forms } from '@shared/schema';
 // Note: bcrypt removed - better-auth handles password hashing
 import { authenticateToken, requireTenant } from '../middleware/auth-middleware';
-import { randomUUID } from 'crypto';
+import { randomBytes, randomUUID } from 'crypto';
 
 export const devRoutes = Router();
 
@@ -30,7 +30,7 @@ devRoutes.get("/health", async (req, res) => {
     // server-node service status
     let serverNodeStatus = null;
     try {
-      const response = await fetch('http://localhost:3502/health', { timeout: 2000 });
+      const response = await fetch('http://localhost:3502/health', { signal: AbortSignal.timeout(2000) });
       if (response.ok) {
         const health = await response.json();
         serverNodeStatus = {
@@ -100,6 +100,8 @@ devRoutes.post("/create-test-managers", authenticateToken, requireTenant, requir
 
     for (let i = 1; i <= count; i++) {
       const manager = await db.insert(betterAuthUser).values({
+        id: randomUUID(),
+        name: `Manager ${i}`,
         email: `manager${i}@test.com`,
         // Note: password field removed - better-auth handles authentication
         firstName: `Manager`,
@@ -108,6 +110,7 @@ devRoutes.post("/create-test-managers", authenticateToken, requireTenant, requir
         emailVerified: true,
         tenantId: companyId,
         createdAt: new Date(),
+        updatedAt: new Date(),
       }).returning();
 
       managers.push(manager[0]);
@@ -230,7 +233,8 @@ devRoutes.post("/test-verification", authenticateToken, requireTenant, requireSu
     const verificationToken = randomUUID();
     await db.update(betterAuthUser)
       .set({ 
-        verificationToken,
+        emailVerificationToken: verificationToken,
+        emailVerificationExpires: new Date(Date.now() + 24 * 60 * 60 * 1000),
         updatedAt: new Date(),
       })
       .where(sql`${betterAuthUser.id} = ${user.id}`);
@@ -258,7 +262,7 @@ devRoutes.get("/debug/info", authenticateToken, async (req: any, res) => {
     const user = await db.query.betterAuthUser.findFirst({
       where: sql`${betterAuthUser.id} = ${req.user.id}`,
       with: {
-        company: true,
+        tenant: true,
       },
     });
 
@@ -275,10 +279,10 @@ devRoutes.get("/debug/info", authenticateToken, async (req: any, res) => {
         role: user.role,
         emailVerified: user.emailVerified,
         twoFactorEnabled: user.twoFactorEnabled,
-        companyId: user.companyId,
-        company: user.company,
+        companyId: user.tenantId,
+        company: user.tenant,
         createdAt: user.createdAt,
-        lastLogin: user.lastLogin,
+        lastLogin: user.lastLoginAt,
       },
       token: req.user,
       environment: {
@@ -340,7 +344,7 @@ devRoutes.post("/reset-password", authenticateToken, requireTenant, requireSuper
 });
 
 // Create test data
-devRoutes.post("/create-test-data", async (req, res) => {
+devRoutes.post("/create-test-data", authenticateToken, requireTenant, requireSuperAdmin, async (req: any, res) => {
   try {
     // This endpoint is for development/testing purposes only
     if (process.env.NODE_ENV === 'production') {
@@ -353,13 +357,22 @@ devRoutes.post("/create-test-data", async (req, res) => {
       return res.status(400).json({ message: 'Company ID is required' });
     }
 
+    // Forms need an owning user in the target tenant
+    const formOwner = await db.query.betterAuthUser.findFirst({
+      where: eq(betterAuthUser.tenantId, companyId),
+    });
+
+    if (!formOwner) {
+      return res.status(404).json({ message: 'No user found for this company' });
+    }
+
     // Create test forms
     const testForms = [];
     for (let i = 1; i <= 3; i++) {
-      const form = await db.insert(db.forms).values({
+      const form = await db.insert(forms).values({
         title: `Test Form ${i}`,
         description: `This is a test form ${i}`,
-        schema: JSON.stringify({
+        formData: JSON.stringify({
           fields: [
             {
               type: 'text',
@@ -375,8 +388,9 @@ devRoutes.post("/create-test-data", async (req, res) => {
             },
           ],
         }),
-        companyId,
-        published: i <= 2,
+        tenantId: companyId,
+        userId: formOwner.id,
+        isActive: i <= 2,
         createdAt: new Date(),
         updatedAt: new Date(),
       }).returning();
@@ -387,7 +401,8 @@ devRoutes.post("/create-test-data", async (req, res) => {
     // Create test email contacts
     const testContacts = [];
     for (let i = 1; i <= 5; i++) {
-      const contact = await db.insert(db.emailContacts).values({
+      const contact = await db.insert(emailContacts).values({
+        tenantId: companyId,
         email: `test${i}@example.com`,
         firstName: `Test`,
         lastName: `User ${i}`,
@@ -443,7 +458,7 @@ devRoutes.post("/create-test-newsletter", authenticateToken, requireTenant, asyn
 });
 
 // Clear test data
-devRoutes.delete("/clear-test-data", async (req, res) => {
+devRoutes.delete("/clear-test-data", authenticateToken, requireTenant, requireSuperAdmin, async (req: any, res) => {
   try {
     // This endpoint is for development/testing purposes only
     if (process.env.NODE_ENV === 'production') {
@@ -457,13 +472,13 @@ devRoutes.delete("/clear-test-data", async (req, res) => {
     }
 
     // Delete test forms
-    const deletedForms = await db.delete(db.forms)
-      .where(sql`${db.forms.companyId} = ${companyId} AND ${db.forms.title} LIKE 'Test Form%'`)
+    const deletedForms = await db.delete(forms)
+      .where(sql`${forms.tenantId} = ${companyId} AND ${forms.title} LIKE 'Test Form%'`)
       .returning();
 
     // Delete test email contacts
-    const deletedContacts = await db.delete(db.emailContacts)
-      .where(sql`${db.emailContacts.email} LIKE 'test%@example.com'`)
+    const deletedContacts = await db.delete(emailContacts)
+      .where(sql`${emailContacts.tenantId} = ${companyId} AND ${emailContacts.email} LIKE 'test%@example.com'`)
       .returning();
 
     res.json({
@@ -478,7 +493,7 @@ devRoutes.delete("/clear-test-data", async (req, res) => {
 });
 
 // Debug 2FA status for a user
-devRoutes.get("/debug-2fa/:email", async (req, res) => {
+devRoutes.get("/debug-2fa/:email", authenticateToken, requireTenant, requireSuperAdmin, async (req: any, res) => {
   try {
     // This endpoint is for development/testing purposes only
     if (process.env.NODE_ENV === 'production') {
@@ -536,7 +551,7 @@ devRoutes.get("/debug-2fa/:email", async (req, res) => {
         idMatch,
         tenantMatch
       },
-      issues: []
+      issues: [] as string[]
     };
     
     // Identify potential issues
@@ -564,7 +579,7 @@ devRoutes.get("/debug-2fa/:email", async (req, res) => {
 });
 
 // Force disable 2FA for a user (dev only)
-devRoutes.post("/force-disable-2fa/:email", async (req, res) => {
+devRoutes.post("/force-disable-2fa/:email", authenticateToken, requireTenant, requireSuperAdmin, async (req: any, res) => {
   try {
     // This endpoint is for development/testing purposes only
     if (process.env.NODE_ENV === 'production') {
@@ -599,7 +614,7 @@ devRoutes.post("/force-disable-2fa/:email", async (req, res) => {
       })
       .where(eq(betterAuthUser.id, user.id));
     
-    console.log(`✅ Force disable result: ${updateResult.rowCount} rows affected`);
+    console.log(`✅ Force disable result: ${updateResult.count} rows affected`);
     
     // Verify the update
     const updatedUser = await db.query.betterAuthUser.findFirst({
@@ -624,7 +639,7 @@ devRoutes.post("/force-disable-2fa/:email", async (req, res) => {
         twoFactorEnabled: updatedUser?.twoFactorEnabled || false,
         hasSecret: !!updatedUser?.twoFactorSecret
       },
-      rowsAffected: updateResult.rowCount
+      rowsAffected: updateResult.count
     };
     
     res.json(result);
@@ -635,7 +650,7 @@ devRoutes.post("/force-disable-2fa/:email", async (req, res) => {
 });
 
 // Force enable 2FA for a user (dev only)
-devRoutes.post("/force-enable-2fa/:email", async (req, res) => {
+devRoutes.post("/force-enable-2fa/:email", authenticateToken, requireTenant, requireSuperAdmin, async (req: any, res) => {
   try {
     // This endpoint is for development/testing purposes only
     if (process.env.NODE_ENV === 'production') {
@@ -664,7 +679,7 @@ devRoutes.post("/force-enable-2fa/:email", async (req, res) => {
     });
 
     // Generate a secret if not provided
-    const finalSecret = secret || require('crypto').randomBytes(32).toString('base64');
+    const finalSecret = secret || randomBytes(32).toString('base64');
 
     // Force enable 2FA
     const updateResult = await db.update(betterAuthUser)
@@ -675,7 +690,7 @@ devRoutes.post("/force-enable-2fa/:email", async (req, res) => {
       })
       .where(eq(betterAuthUser.id, user.id));
 
-    console.log(`✅ Force enable result: ${updateResult.rowCount} rows affected`);
+    console.log(`✅ Force enable result: ${updateResult.count} rows affected`);
 
     // Verify the update
     const updatedUser = await db.query.betterAuthUser.findFirst({
@@ -702,7 +717,7 @@ devRoutes.post("/force-enable-2fa/:email", async (req, res) => {
         hasSecret: !!updatedUser?.twoFactorSecret
       },
       secret: finalSecret,
-      rowsAffected: updateResult.rowCount
+      rowsAffected: updateResult.count
     };
 
     res.json(result);

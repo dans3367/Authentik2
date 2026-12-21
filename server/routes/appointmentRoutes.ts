@@ -19,7 +19,7 @@ import {
 import { authenticateToken, getEffectivePermissions, requireTenant } from '../middleware/auth-middleware';
 import { requireRole } from '../middleware/auth-middleware';
 import { logActivity, computeChanges } from '../utils/activityLogger';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 import { cancelReminderRun, triggerRescheduleEmail, triggerThankYouEmail } from '../lib/trigger';
 import { getDefaultShopId, resolveShopId } from '../utils/defaultShop';
 import {
@@ -460,8 +460,8 @@ router.post('/', async (req: Request, res: Response) => {
 
     const occurrences = buildAppointmentOccurrences(validatedData as any);
     const isRecurring = (validatedData.recurrenceFrequency ?? 'none') !== 'none';
-    const recurrenceSeriesId = isRecurring ? uuidv4() : null;
-    const recurrenceParentId = isRecurring ? uuidv4() : null;
+    const recurrenceSeriesId = isRecurring ? randomUUID() : null;
+    const recurrenceParentId = isRecurring ? randomUUID() : null;
 
     const overlapCandidates = occurrences.map((occurrence) => ({
       appointmentDate: new Date(occurrence.appointmentDate),
@@ -493,7 +493,7 @@ router.post('/', async (req: Request, res: Response) => {
           id: index === 0 && recurrenceParentId ? recurrenceParentId : undefined,
           tenantId,
           userId,
-          confirmationToken: uuidv4(),
+          confirmationToken: randomUUID(),
           shopId,
           ...occurrence,
           recurrenceCount: isRecurring ? occurrences.length : null,
@@ -954,7 +954,7 @@ router.patch('/:id', async (req: Request, res: Response) => {
           status: effectiveStatus,
         }];
 
-    const editSeriesId = shouldCreateSeriesFromEdit ? uuidv4() : null;
+    const editSeriesId = shouldCreateSeriesFromEdit ? randomUUID() : null;
     if (shouldCreateSeriesFromEdit) {
       updateData.recurrenceSeriesId = editSeriesId;
       updateData.recurrenceParentId = null;
@@ -1037,7 +1037,7 @@ router.patch('/:id', async (req: Request, res: Response) => {
             occurrences.slice(1).map((occurrence) => ({
               tenantId,
               userId: baseAppointment.userId,
-              confirmationToken: uuidv4(),
+              confirmationToken: randomUUID(),
               shopId: baseAppointment.shopId,
               ...occurrence,
               recurrenceCount: occurrences.length,

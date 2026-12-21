@@ -49,7 +49,7 @@ tenantLimitsRoutes.post('/:tenantId', authenticateToken, requireTenant, requireR
     const sanitizedData = {
       ...validatedData,
       overrideReason: validatedData.overrideReason ? sanitizeString(validatedData.overrideReason) : undefined,
-      customLimits: sanitizeString(validatedData.customLimits || '{}')
+      customLimits: sanitizeString(validatedData.customLimits) || '{}'
     };
     
     // Check if limits already exist

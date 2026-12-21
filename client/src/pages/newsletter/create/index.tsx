@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from "react";
+import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, lazy, Suspense } from "react";
 // Lazy load editor implementations to avoid loading both bundles
 import { documentSchema, missingContent, template, type NewsletterV1 } from "@shared/newsletterV1";
 import { v2DocumentSchema, type NewsletterV2 } from "@shared/newsletterV2";
@@ -464,6 +464,7 @@ export default function NewsletterCreatePage() {
   const [emailClientPreviewHtml, setEmailClientPreviewHtml] = useState("");
   const [, setLocation] = useLocation();
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [hasPendingPrompt, setHasPendingPrompt] = useState(false);
   const [showExitDialog, setShowExitDialog] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null);
   const [justSaved, setJustSaved] = useState(false);
@@ -941,17 +942,17 @@ export default function NewsletterCreatePage() {
     return () => clearInterval(interval);
   }, [hasUnsavedChanges, newsletterId, saveToDatabase]);
 
-  // Warn on browser close / refresh
-  useEffect(() => {
+  // Prompt text isn't part of the saved draft. Protect it without triggering autosave.
+  const warnBeforeUnload = hasUnsavedChanges || hasPendingPrompt || (editorType === "v3" && writing);
+  useLayoutEffect(() => {
+    if (!warnBeforeUnload) return;
     const handler = (e: BeforeUnloadEvent) => {
-      if (hasUnsavedChanges) {
-        e.preventDefault();
-        e.returnValue = "";
-      }
+      e.preventDefault();
+      e.returnValue = true;
     };
     window.addEventListener("beforeunload", handler);
     return () => window.removeEventListener("beforeunload", handler);
-  }, [hasUnsavedChanges]);
+  }, [warnBeforeUnload]);
 
   // Intercept in-app link clicks
   useEffect(() => {
@@ -1060,6 +1061,24 @@ export default function NewsletterCreatePage() {
     }
   }, [pendingNavigation, setLocation]);
 
+  const [savingAndExiting, setSavingAndExiting] = useState(false);
+  const handleSaveAndExit = useCallback(async () => {
+    setSavingAndExiting(true);
+    try {
+      if (await saveToDatabase("draft")) {
+        handleConfirmExit();
+        return;
+      }
+    } catch {
+      // Error already handled in saveToDatabase
+    } finally {
+      setSavingAndExiting(false);
+    }
+    // The save didn't go through (e.g. missing name): stay so the user can fix it.
+    setShowExitDialog(false);
+    setPendingNavigation(null);
+  }, [saveToDatabase, handleConfirmExit]);
+
   const handleCancelExit = useCallback(() => {
     setShowExitDialog(false);
     setPendingNavigation(null);
@@ -1124,7 +1143,7 @@ export default function NewsletterCreatePage() {
   };
 
   const exitDialog = (
-    <AlertDialog open={showExitDialog} onOpenChange={setShowExitDialog}>
+    <AlertDialog open={showExitDialog} onOpenChange={open => { if (!savingAndExiting) setShowExitDialog(open); }}>
       <AlertDialogContent className="tasky-dialog">
         <AlertDialogHeader>
           <AlertDialogTitle>{t("newsletter.create.leavePage", "Leave Page?")}</AlertDialogTitle>
@@ -1133,8 +1152,16 @@ export default function NewsletterCreatePage() {
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={handleCancelExit}>{t("newsletter.create.stay", "Stay on Page")}</AlertDialogCancel>
-          <AlertDialogAction onClick={handleConfirmExit} className="bg-red-600 hover:bg-red-700 text-white">{t("newsletter.create.leaveDiscard", "Leave & Discard")}</AlertDialogAction>
+          <AlertDialogCancel onClick={handleCancelExit} disabled={savingAndExiting}>{t("newsletter.create.stay", "Stay on Page")}</AlertDialogCancel>
+          <AlertDialogAction onClick={handleConfirmExit} disabled={savingAndExiting} className="bg-red-600 hover:bg-red-700 text-white">{t("newsletter.create.leaveDiscard", "Leave & Discard")}</AlertDialogAction>
+          <AlertDialogAction
+            onClick={e => { e.preventDefault(); void handleSaveAndExit(); }}
+            disabled={savingAndExiting || isSaving}
+            data-testid="button-save-draft-exit"
+          >
+            {savingAndExiting && <Loader2 size={15} className="mr-2 animate-spin" />}
+            {t("newsletter.create.saveDraftExit", "Save Draft & Exit")}
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -1189,6 +1216,7 @@ export default function NewsletterCreatePage() {
                 publisher={String(emailDesign?.showCompanyName ?? true) === 'true' ? emailDesign?.companyName : undefined}
                 writing={writing}
                 onWriting={setWriting}
+                onPromptPending={editorType === "v3" ? setHasPendingPrompt : undefined}
                 disabled={isSaving || rendering}
                 onChange={draft => {
                   const next = "html" in draft

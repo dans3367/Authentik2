@@ -60,9 +60,6 @@ i18n
     defaultNS: 'translation',
     ns: ['translation'],
 
-    // Return key if translation is missing (useful for development)
-    returnKeyIfNotFound: true,
-
     // React integration options
     react: {
       useSuspense: false, // English fallback is synchronous, so no suspense needed

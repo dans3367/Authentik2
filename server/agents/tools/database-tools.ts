@@ -1,6 +1,6 @@
 import { AgentTool, AgentContext } from '../types';
 import { db } from '../../db';
-import { shops, users, forms, formResponses } from '@shared/schema';
+import { shops, betterAuthUser, forms, formResponses } from '@shared/schema';
 import { eq, and, desc, sql } from 'drizzle-orm';
 
 export const getShopInfoTool: AgentTool = {
@@ -54,24 +54,24 @@ export const getUserStatsTool: AgentTool = {
     },
   },
   execute: async (args, context) => {
-    const conditions = [eq(users.tenantId, context.tenantId)];
+    const conditions = [eq(betterAuthUser.tenantId, context.tenantId)];
     
     if (!args.includeInactive) {
-      conditions.push(eq(users.isActive, true));
+      conditions.push(eq(betterAuthUser.isActive, true));
     }
     
     const [stats] = await db
       .select({
         totalUsers: sql<number>`count(*)::int`,
-        activeUsers: sql<number>`count(*) filter (where ${users.isActive} = true)::int`,
+        activeUsers: sql<number>`count(*) filter (where ${betterAuthUser.isActive} = true)::int`,
         byRole: sql<Record<string, number>>`
           json_object_agg(
-            ${users.role}, 
+            ${betterAuthUser.role}, 
             count(*)
-          ) filter (where ${users.role} is not null)
+          ) filter (where ${betterAuthUser.role} is not null)
         `,
       })
-      .from(users)
+      .from(betterAuthUser)
       .where(and(...conditions));
     
     return stats;

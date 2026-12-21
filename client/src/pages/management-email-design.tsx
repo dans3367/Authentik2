@@ -3,11 +3,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { LiveIndicator } from "@/components/ui/live-indicator";
 import { PanelSkeleton, PanelState } from "./management-panel-parts";
+import { LOGO_HEIGHT } from "@/lib/designLogo";
+import { LogoUpload, useLogoUpload } from "./management-design-logo";
 import "./management-email-design.css";
 import { useToast } from "@/hooks/use-toast";
 import {
   Save,
-  Trash2,
   SlidersHorizontal,
   Eye,
   type LucideIcon,
@@ -24,7 +25,6 @@ import {
   AlignLeft,
   AlignCenter,
   AlignRight,
-  Upload,
   Loader2,
 } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -185,7 +185,6 @@ function Choices({
   );
 }
 
-const logoHeights: Record<string, number> = { small: 64, medium: 96, large: 128, xlarge: 160 };
 const colorFields = ["primaryColor", "secondaryColor", "accentColor"] as const;
 const platforms = ["facebook", "twitter", "instagram", "linkedin"] as const;
 
@@ -259,8 +258,6 @@ export default function ManagementEmailDesign() {
 
   const [view, setView] = useState("settings");
   const [changes, setChanges] = useState<MasterEmailDesign | null>(null);
-  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
-  const logoFileInputRef = useRef<HTMLInputElement>(null);
 
   const {
     data: masterDesign,
@@ -289,36 +286,7 @@ export default function ManagementEmailDesign() {
     });
   };
 
-  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setIsUploadingLogo(true);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      const response = await fetch("/api/newsletter-images/upload-logo", {
-        method: "POST",
-        credentials: "include",
-        body: formData,
-      });
-      const data = await response.json();
-      if (data.success && data.url) {
-        updateField("logoUrl", data.url);
-        toast({ title: t("management.emailDesign.toasts.uploaded") });
-      } else {
-        toast({
-          title: t("management.emailDesign.toasts.uploadFailed"),
-          description: data.message,
-          variant: "destructive",
-        });
-      }
-    } catch {
-      toast({ title: t("management.emailDesign.toasts.uploadFailed"), variant: "destructive" });
-    } finally {
-      setIsUploadingLogo(false);
-      if (logoFileInputRef.current) logoFileInputRef.current.value = "";
-    }
-  };
+  const logoUpload = useLogoUpload((url) => updateField("logoUrl", url));
 
   const updateMutation = useMutation({
     mutationFn: async (designData: Partial<MasterEmailDesign>) => {
@@ -377,7 +345,7 @@ export default function ManagementEmailDesign() {
   }
 
   const draft = changes ?? masterDesign;
-  const busy = updateMutation.isPending || isUploadingLogo;
+  const busy = updateMutation.isPending || logoUpload.isPending;
   const headerMode = draft.headerMode || "logo";
   const brand = (key: string) => t(`management.emailDesign.brandInfo.${key}`);
 
@@ -488,46 +456,17 @@ export default function ManagementEmailDesign() {
             ) : (
               <>
                 <div className="mp-field">
-                  <input
-                    ref={logoFileInputRef}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    hidden
-                    onChange={handleLogoUpload}
+                  <LogoUpload
+                    upload={logoUpload}
+                    logoUrl={isSafeUrl(draft.logoUrl) ? draft.logoUrl : null}
+                    disabled={busy}
+                    onRemove={() => updateField("logoUrl", "")}
                   />
-                  <div className="me-upload">
-                    {isSafeUrl(draft.logoUrl) && <img src={draft.logoUrl} alt={brand("logo")} />}
-                    <button
-                      type="button"
-                      className="nl-btn"
-                      disabled={busy}
-                      onClick={() => logoFileInputRef.current?.click()}
-                    >
-                      {isUploadingLogo ? (
-                        <Loader2 size={16} className="animate-spin" />
-                      ) : (
-                        <Upload size={16} />
-                      )}
-                      {brand(draft.logoUrl ? "replaceLogo" : "uploadLogo")}
-                    </button>
-                    {draft.logoUrl && (
-                      <button
-                        type="button"
-                        className="mp-icon-btn"
-                        data-tone="danger"
-                        aria-label={brand("removeLogo")}
-                        disabled={busy}
-                        onClick={() => updateField("logoUrl", "")}
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    )}
-                  </div>
                   <small>{brand("logoHint")}</small>
                 </div>
                 <Choices
                   label={brand("logoSize")}
-                  options={Object.entries(logoHeights).map(([value, height]) => ({
+                  options={Object.entries(LOGO_HEIGHT).map(([value, height]) => ({
                     value,
                     label: brand(value),
                     detail: `${height} px`,
@@ -812,7 +751,7 @@ function EmailPreview({ draft }: { draft: MasterEmailDesign }) {
                       src={draft.logoUrl}
                       alt={t("management.emailDesign.brandInfo.logo")}
                       className="mb-4 object-contain"
-                      style={{ height: logoHeights[draft.logoSize || "medium"] ?? 96, ...margins }}
+                      style={{ height: LOGO_HEIGHT[draft.logoSize || "medium"] ?? 96, ...margins }}
                       onError={(e) => {
                         e.currentTarget.style.display = "none";
                       }}

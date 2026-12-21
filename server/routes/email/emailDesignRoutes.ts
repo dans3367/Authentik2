@@ -8,6 +8,7 @@ import { sanitizeString } from '../../utils/sanitization';
 import crypto from 'crypto';
 import { allowedActivityTypes } from '../../utils/activityLogger';
 import { DEFAULT_NEWSLETTER_EDITOR, NEWSLETTER_EDITORS, resolveNewsletterEditor } from '@shared/newsletterEditors';
+import { BLOG_TEMPLATES, DEFAULT_BLOG_TEMPLATE, isBlogTemplate, resolveBlogTemplate } from '@shared/blogTemplates';
 import { sendPromotionalEmailJob } from './emailUtils';
 import { ALLOWED_HEADER_MODES, ALLOWED_LOGO_SIZES, ALLOWED_LOGO_ALIGNMENTS, ALLOWED_FONT_FAMILIES, validateDesignColor, validateDesignUrl, sanitizeDesignText, validateSocialLinks } from './emailUtils';
 
@@ -235,6 +236,7 @@ emailDesignRoutes.get("/blog-design", authenticateToken, requireTenant, async (r
         companyName: company?.name || '',
         headerMode: 'logo',
         logoUrl: null,
+        darkLogoUrl: null,
         logoSize: 'medium',
         logoAlignment: 'center',
         bannerUrl: null,
@@ -248,6 +250,7 @@ emailDesignRoutes.get("/blog-design", authenticateToken, requireTenant, async (r
         footerText: company?.name ? `© ${new Date().getFullYear()} ${company.name}. All rights reserved.` : null,
         socialLinks: null,
         newsletterEditorType: DEFAULT_NEWSLETTER_EDITOR,
+        templateId: DEFAULT_BLOG_TEMPLATE,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
@@ -256,7 +259,11 @@ emailDesignRoutes.get("/blog-design", authenticateToken, requireTenant, async (r
 
     console.log('🎨 [Blog Design GET] Returning design:', { id: design.id });
     // Tenants still set to the retired Classic editor get the current default.
-    res.json({ ...design, newsletterEditorType: resolveNewsletterEditor(design.newsletterEditorType) });
+    res.json({
+      ...design,
+      templateId: resolveBlogTemplate(design.templateId),
+      newsletterEditorType: resolveNewsletterEditor(design.newsletterEditorType),
+    });
   } catch (error) {
     console.error('Get blog design error:', error);
     res.status(500).json({ message: 'Failed to get blog design' });
@@ -270,6 +277,7 @@ emailDesignRoutes.put("/blog-design", authenticateToken, requireTenant, requireP
       companyName,
       headerMode,
       logoUrl,
+      darkLogoUrl,
       logoSize,
       logoAlignment,
       bannerUrl,
@@ -283,6 +291,7 @@ emailDesignRoutes.put("/blog-design", authenticateToken, requireTenant, requireP
       footerText,
       socialLinks,
       newsletterEditorType,
+      templateId,
     } = req.body;
 
     console.log('🎨 [Blog Design PUT] Received:', { companyName, headerMode, logoUrl, logoSize, logoAlignment, bannerUrl, headerText, primaryColor, tenantId: req.user.tenantId });
@@ -336,9 +345,13 @@ emailDesignRoutes.put("/blog-design", authenticateToken, requireTenant, requireP
 
     // URLs
     const safeLogoUrl = logoUrl !== undefined ? validateDesignUrl(logoUrl) : undefined;
+    const safeDarkLogoUrl = darkLogoUrl !== undefined ? validateDesignUrl(darkLogoUrl) : undefined;
     const safeBannerUrl = bannerUrl !== undefined ? validateDesignUrl(bannerUrl) : undefined;
     if (logoUrl !== undefined && logoUrl !== null && logoUrl !== '' && safeLogoUrl === null) {
       return res.status(400).json({ message: 'Invalid logoUrl. Must be a valid http(s) URL.' });
+    }
+    if (darkLogoUrl !== undefined && darkLogoUrl !== null && darkLogoUrl !== '' && safeDarkLogoUrl === null) {
+      return res.status(400).json({ message: 'Invalid darkLogoUrl. Must be a valid http(s) URL.' });
     }
     if (bannerUrl !== undefined && bannerUrl !== null && bannerUrl !== '' && safeBannerUrl === null) {
       return res.status(400).json({ message: 'Invalid bannerUrl. Must be a valid http(s) URL.' });
@@ -355,6 +368,10 @@ emailDesignRoutes.put("/blog-design", authenticateToken, requireTenant, requireP
     if (hasSocialLinks) {
       const validated = validateSocialLinks(socialLinks);
       safeSocialLinksStr = validated ? JSON.stringify(validated) : null;
+    }
+
+    if (templateId !== undefined && !isBlogTemplate(templateId)) {
+      return res.status(400).json({ message: `Invalid templateId. Must be one of: ${BLOG_TEMPLATES.join(', ')}` });
     }
 
     // Newsletter editor type
@@ -375,6 +392,7 @@ emailDesignRoutes.put("/blog-design", authenticateToken, requireTenant, requireP
         companyName: safeCompanyName !== undefined ? (safeCompanyName ?? '') : existingDesign.companyName,
         headerMode: headerMode !== undefined ? headerMode : existingDesign.headerMode,
         logoUrl: logoUrl !== undefined ? (safeLogoUrl ?? null) : existingDesign.logoUrl,
+        darkLogoUrl: safeDarkLogoUrl,
         logoSize: logoSize !== undefined ? logoSize : existingDesign.logoSize,
         logoAlignment: logoAlignment !== undefined ? logoAlignment : existingDesign.logoAlignment,
         bannerUrl: bannerUrl !== undefined ? (safeBannerUrl ?? null) : existingDesign.bannerUrl,
@@ -387,6 +405,7 @@ emailDesignRoutes.put("/blog-design", authenticateToken, requireTenant, requireP
         headerText: headerText !== undefined ? safeHeaderText : existingDesign.headerText,
         footerText: footerText !== undefined ? safeFooterText : existingDesign.footerText,
         newsletterEditorType: newsletterEditorType !== undefined ? newsletterEditorType : existingDesign.newsletterEditorType,
+        templateId,
         updatedAt: new Date(),
       };
 
@@ -405,6 +424,7 @@ emailDesignRoutes.put("/blog-design", authenticateToken, requireTenant, requireP
           companyName: safeCompanyName || '',
           headerMode: headerMode || 'logo',
           logoUrl: safeLogoUrl || null,
+          darkLogoUrl: safeDarkLogoUrl ?? null,
           logoSize: logoSize || 'medium',
           logoAlignment: logoAlignment || 'center',
           bannerUrl: safeBannerUrl || null,
@@ -418,6 +438,7 @@ emailDesignRoutes.put("/blog-design", authenticateToken, requireTenant, requireP
           footerText: safeFooterText || null,
           socialLinks: hasSocialLinks ? safeSocialLinksStr : null,
           newsletterEditorType: newsletterEditorType || DEFAULT_NEWSLETTER_EDITOR,
+          templateId: templateId ?? DEFAULT_BLOG_TEMPLATE,
         })
         .returning();
     }
@@ -854,7 +875,10 @@ emailDesignRoutes.post("/contact-custom-fields", authenticateToken, requireTenan
   try {
     const { name, label, fieldType, mask, options, placeholder, isRequired, sortOrder } = req.body;
 
-    if (!name || !label) {
+    const sanitizedName = sanitizeString(name);
+    const sanitizedLabel = sanitizeString(label);
+
+    if (!sanitizedName || !sanitizedLabel) {
       return res.status(400).json({ message: 'Name and label are required' });
     }
 
@@ -865,7 +889,7 @@ emailDesignRoutes.post("/contact-custom-fields", authenticateToken, requireTenan
 
     // Check for duplicate name within tenant
     const existing = await db.select().from(contactCustomFields)
-      .where(sql`${contactCustomFields.tenantId} = ${req.user.tenantId} AND LOWER(${contactCustomFields.name}) = LOWER(${sanitizeString(name)})`);
+      .where(sql`${contactCustomFields.tenantId} = ${req.user.tenantId} AND LOWER(${contactCustomFields.name}) = LOWER(${sanitizedName})`);
 
     if (existing.length > 0) {
       return res.status(400).json({ message: 'A custom field with this name already exists' });
@@ -873,8 +897,8 @@ emailDesignRoutes.post("/contact-custom-fields", authenticateToken, requireTenan
 
     const [field] = await db.insert(contactCustomFields).values([{
       tenantId: req.user.tenantId,
-      name: sanitizeString(name),
-      label: sanitizeString(label),
+      name: sanitizedName,
+      label: sanitizedLabel,
       fieldType: fieldType || 'text',
       mask: mask ? sanitizeString(mask) : null,
       options: options && Array.isArray(options) ? JSON.stringify(options) : null,
