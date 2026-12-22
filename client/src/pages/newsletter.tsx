@@ -1,5 +1,11 @@
+import { refreshNewsletters } from "@/hooks/useNewsletterReview";
 import { useState, useMemo } from "react";
-import { useStarterNotification } from "@/components/newsletter/StarterNotification";
+import { useStarterDrafts } from "@/components/StarterDrafts";
+import { fallbackNewsletterStyle } from "@shared/starters";
+import { newsletterLayouts } from "@shared/newsletterLayouts";
+import type { NewsletterTheme } from "@shared/newsletterV2";
+import { useDefaultNewsletterTheme } from "@/hooks/useDefaultNewsletterTheme";
+import { ThemeGallery } from "@/components/newsletter/editor-v2/ThemePicker";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
 import { useCampaign } from "@/hooks/useCampaign";
@@ -136,6 +142,34 @@ function LibrarySkeleton({ view }: { view: LibraryView }) {
   );
 }
 
+function NewsletterStarterPicker({ userId, onGenerate }: { userId?: string; onGenerate: (style: string) => void }) {
+  const { t } = useCampaign();
+  const { defaultTheme, saveDefaultTheme } = useDefaultNewsletterTheme(userId);
+  const [open, setOpen] = useState(false);
+  const [selection, setSelection] = useState<NewsletterTheme>();
+  const theme = selection ?? defaultTheme ?? fallbackNewsletterStyle;
+
+  return <>
+    <button className="nl-btn" aria-haspopup="dialog" aria-expanded={open}
+      onClick={() => { setSelection(defaultTheme ?? fallbackNewsletterStyle); setOpen(true); }}>
+      <Sparkles size={18}/>{t("newsletter.starters.generate")}
+    </button>
+    {open && <ThemeGallery title={t("newsletter.starters.title")} theme={theme}
+      defaultTheme={defaultTheme} onDefaultTheme={saveDefaultTheme}
+      onSelect={setSelection} onClose={() => setOpen(false)}
+      confirmation={<div className="nt-footer nt-starter-footer">
+        <div aria-live="polite">
+          <strong>{newsletterLayouts[theme].label}</strong>
+          <span>{t("newsletter.starters.styleDescription")}</span>
+        </div>
+        <button type="button" onClick={() => setOpen(false)}>{t("common.cancel")}</button>
+        <button type="button" className="nt-apply" onClick={() => { setOpen(false); onGenerate(theme); }}>
+          <Sparkles size={17}/>{t("newsletter.starters.confirm")}
+        </button>
+      </div>}/>}
+  </>;
+}
+
 export default function NewsletterPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -181,34 +215,19 @@ export default function NewsletterPage() {
       const response = await apiRequest('GET', `/api/newsletters/page-data?${params}`);
       return response.json();
     },
-    refetchInterval: query => query.state.data?.starters && !query.state.data.starters.failed ? 4000 : false,
+    refetchInterval: query => query.state.data?.starters && !query.state.data.starters.failed ? 2000 : false,
     staleTime: 5000,
     refetchOnMount: 'always',
     refetchOnWindowFocus: true,
     retry: 2,
   });
 
-  const generate = useMutation({
-    mutationFn: async () => {
-      await apiRequest("POST", "/api/newsletters/ai/starters");
-    },
-    onSuccess: async () => {
-      await queryClient.cancelQueries({ queryKey: libraryKey });
-      queryClient.setQueryData(libraryKey, (data: typeof pageData) => data && ({
-        ...data, starters: { ready: data.starters?.ready ?? 0, failed: false },
-      }));
-      void queryClient.invalidateQueries({ queryKey: ["/api/newsletters/page-data"] });
-    },
-    onError: (err: Error & { data?: { message?: string } }) => {
-      toast({ title: t("newsletter.starters.startError"), description: err.data?.message, variant: "destructive" });
-      void refetch();
-    },
+  const starters = isPromotion ? null : pageData?.starters;
+  const { working, button, status } = useStarterDrafts({
+    kind: "newsletter", libraryKey, canCreate, starters: error ? null : starters,
+    hasDrafts: !error && !!pageData?.newsletters?.length,
+    picker: onGenerate => <NewsletterStarterPicker userId={currentUserId} onGenerate={onGenerate}/>,
   });
-  const starters: { ready: number; failed: boolean } | null = isPromotion ? null : pageData?.starters;
-  const working = generate.isPending || (!!starters && !starters.failed);
-  const progress = t("newsletter.starters.progress", { ready: starters?.ready ?? 0 });
-  const taskId = `starters-${tenantId}-${selectedShopId ?? "all"}-${emailType}`;
-  useStarterNotification(taskId, error ? null : starters, !error && !!pageData?.newsletters?.length);
 
   const newslettersData = pageData?.newsletters;
   const reviewerSettings = pageData?.reviewerSettings as { enabled: boolean; reviewerId: string | null; reviewer: any } | undefined;
@@ -237,7 +256,7 @@ export default function NewsletterPage() {
           archivedNewsletters: old.archivedNewsletters?.filter((n: any) => n.id !== id) || [],
         } : old
       );
-      queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
+      refreshNewsletters();
       toast({ title: t("newsletter.toast.deleted"), description: t("newsletter.toast.deletedDesc") });
       setDeleteId(null);
     },
@@ -262,20 +281,7 @@ export default function NewsletterPage() {
     },
   });
 
-  const deployMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const response = await apiRequest('POST', `/api/newsletters/${id}/send`);
-      return response.json();
-    },
-    onSuccess: (data: any, variables: string) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
-      toast({ title: t("newsletter.toast.deployed"), description: (!isPromotion && data.message) || t("newsletter.toast.deployedDesc") });
-      setLocation(`${detailPath}/${data.newsletterId || data.id || variables}`);
-    },
-    onError: (error: any) => {
-      toast({ title: t("newsletter.toast.deployFailed"), description: error.message || t("newsletter.toast.deployFailedDesc"), variant: "destructive" });
-    },
-  });
+  const [sending, setSending] = useState<LibraryItem | null>(null);
 
   const cancelScheduleMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -283,7 +289,7 @@ export default function NewsletterPage() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
+      refreshNewsletters();
       toast({ title: t("newsletter.toast.scheduleCancelled"), description: t("newsletter.toast.scheduleCancelledDesc") });
     },
     onError: (error: any) => {
@@ -297,7 +303,7 @@ export default function NewsletterPage() {
       return response.json();
     },
     onSuccess: (data: any) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
+      refreshNewsletters();
       toast({ title: t("newsletter.toast.submittedForReview"), description: (!isPromotion && data.message) || t("newsletter.toast.submittedForReviewDesc") });
     },
     onError: (error: any) => {
@@ -311,7 +317,7 @@ export default function NewsletterPage() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
+      refreshNewsletters();
       toast({ title: t("newsletter.toast.recalledToDraft", "Recalled to Draft"), description: t("newsletter.toast.recalledToDraftDesc", "Newsletter has been recalled from review and returned to draft.") });
     },
     onError: (error: any) => {
@@ -453,7 +459,7 @@ export default function NewsletterPage() {
         selectedContactIds: segmentData.selectedContactIds,
         selectedTagIds: segmentData.selectedTagIds,
       });
-      queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
+      refreshNewsletters();
       toast({ title: t("newsletter.toast.recipientsUpdated"), description: t("newsletter.toast.recipientsUpdatedDesc") });
       setEditRecipientsNewsletter(null);
     } catch (error: any) {
@@ -562,7 +568,6 @@ export default function NewsletterPage() {
     const publishToBlog = (newsletter as any)?.publishToBlog !== false;
     const articlePreviewUrl = tenantSlug && publishToBlog ? `/n/preview/${tenantSlug}/${newsletter.id}` : null;
     const isDeleting = deleteMutation.isPending && deleteMutation.variables === newsletter.id;
-    const isDeploying = deployMutation.isPending && deployMutation.variables === newsletter.id;
     const isSubmittingForReview = submitForReviewMutation.isPending && submitForReviewMutation.variables === newsletter.id;
     const isCancellingSchedule = cancelScheduleMutation.isPending && cancelScheduleMutation.variables === newsletter.id;
 
@@ -617,9 +622,9 @@ export default function NewsletterPage() {
               <Copy className="h-3.5 w-3.5" /><span className="text-sm">{t("newsletter.actions.clone")}</span>
             </DropdownMenuItem>
           )}
-          {canSend && isReadyToSend && (
-            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); deployMutation.mutate(newsletter.id); }} disabled={isDeploying} className="gap-2.5 rounded-lg cursor-pointer">
-              <Send className="h-3.5 w-3.5" /><span className="text-sm">{isDeploying ? t("newsletter.actions.sending") : t("newsletter.actions.sendNow")}</span>
+          {canSend && isReadyToSend && (!reviewerEnabled || newsletter.reviewStatus === "approved") && (
+            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setSending(newsletter); }} className="gap-2.5 rounded-lg cursor-pointer">
+              <Send className="h-3.5 w-3.5" /><span className="text-sm">{t("newsletter.actions.sendNow")}</span>
             </DropdownMenuItem>
           )}
           {canSend && isScheduled && (
@@ -694,16 +699,7 @@ export default function NewsletterPage() {
             )}
           </div>
         </div>
-        {!showArchived && !firstRun && (working || starters?.failed) && (
-          <div className="nl-starter-status" role="status">
-            {working ? <Loader2 className="animate-spin" size={18}/> : <XCircle size={18}/>}
-            <strong>{t(working ? "newsletter.starters.working" : "newsletter.starters.failed")}</strong>
-            {progress}
-            {!working && canCreate && (
-              <button className="nl-btn" onClick={() => generate.mutate()}>{t("newsletter.starters.retry")}</button>
-            )}
-          </div>
-        )}
+        {!showArchived && !firstRun && status}
         {firstRun && (
           <section className="nl-panel nl-empty nl-offer-start">
             {isPromotion ? <TicketPercent aria-hidden size={40} /> : <PaperPlane />}
@@ -722,12 +718,7 @@ export default function NewsletterPage() {
               <button className="nl-btn nl-primary" onClick={() => setShowEditorPicker(true)}>
                 <Plus size={18}/>{t("newsletter.createFirst")}
               </button>
-              {!isPromotion && (!archivedCount || starters) && (
-                <button className="nl-btn" disabled={working} onClick={() => generate.mutate()}>
-                  {working ? <Loader2 className="animate-spin" size={18}/> : <Sparkles size={18}/>}
-                  {working ? progress : t(starters?.failed ? "newsletter.starters.retry" : "newsletter.starters.generate")}
-                </button>
-              )}
+              {!isPromotion && (!archivedCount || starters) && button}
             </div>
           </section>
         )}
@@ -924,6 +915,15 @@ export default function NewsletterPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {sending && <SendNewsletterWizardModal
+        savedAudience isOpen onClose={() => setSending(null)}
+        newsletterId={sending.id} newsletterTitle={sending.title}
+        newsletterReviewStatus={sending.reviewStatus} itemLabel={itemLabel} returnPath={basePath}
+        initialRecipientType={sending.recipientType as "all" | "selected" | "tags"}
+        initialSelectedContactIds={sending.selectedContactIds ?? []}
+        initialSelectedTagIds={sending.selectedTagIds ?? []}
+      />}
 
       <SendNewsletterWizardModal
         itemLabel={itemLabel}

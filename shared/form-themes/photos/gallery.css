@@ -1532,6 +1532,400 @@
   --tf-fill-ink: #332305;
   --tf-spot: 50% 20%;
 }
+.tf-kingfisher {
+  --tf-scene: url("./kingfisher.webp");
+  --tf-thumbnail: url("./kingfisher-small.webp");
+  --tf-mark: url("./marks/kingfisher.svg");
+  --tf-backdrop: #2a2f1f;
+  --tf-paper: #1e2419;
+  --tf-ink: #f3f8ee;
+  --tf-muted: #b7c2ab;
+  --tf-line: #56634a;
+  --tf-accent: #54cde0;
+  --tf-on-accent: #04262c;
+  --tf-control: #293122;
+  --tf-radius: 20px;
+  --tf-corner: 10px;
+  --tf-face: var(--tf-book);
+  --tf-weight: 600;
+  --tf-spot: 60% 50%;
+}
+.tf-red-fox {
+  --tf-scene: url("./red-fox.webp");
+  --tf-thumbnail: url("./red-fox-small.webp");
+  --tf-mark: url("./marks/fox.svg");
+  --tf-backdrop: #dfe6ec;
+  --tf-paper: #fdfeff;
+  --tf-ink: #2c2622;
+  --tf-muted: #665e58;
+  --tf-line: #cad3da;
+  --tf-accent: #a8460f;
+  --tf-control: #ffffff;
+  --tf-radius: 22px;
+  --tf-corner: 11px;
+  --tf-face: var(--tf-serif);
+  --tf-weight: 700;
+  --tf-title-ink: #9a3f0c;
+  --tf-align: left;
+  --tf-inset: 0;
+  --tf-spot: 27% 40%;
+}
+.tf-dairy-farm {
+  --tf-scene: url("./dairy-farm.webp");
+  --tf-thumbnail: url("./dairy-farm-small.webp");
+  --tf-mark: url("./marks/cow.svg");
+  --tf-backdrop: #f7e5da;
+  --tf-paper: #fffaf5;
+  --tf-ink: #3a2522;
+  --tf-muted: #735a54;
+  --tf-line: #e4cabd;
+  --tf-accent: #a2332a;
+  --tf-control: #ffffff;
+  --tf-radius: 18px;
+  --tf-corner: 9px;
+  --tf-face: var(--tf-slab);
+  --tf-weight: 700;
+  --tf-tracking: -.03em;
+  --tf-spot: 50% 40%;
+}
+.tf-wind-farm {
+  --tf-scene: url("./wind-farm.webp");
+  --tf-thumbnail: url("./wind-farm-small.webp");
+  --tf-mark: url("./marks/turbine.svg");
+  --tf-backdrop: #2a1510;
+  --tf-paper: #21130f;
+  --tf-ink: #fff1e4;
+  --tf-muted: #d3b4a1;
+  --tf-line: #6d4636;
+  --tf-accent: #ffa33a;
+  --tf-on-accent: #2e1500;
+  --tf-control: #2e1c16;
+  --tf-radius: 12px;
+  --tf-corner: 6px;
+  --tf-weight: 600;
+  --tf-align: left;
+  --tf-inset: 0;
+}
+.tf-old-piano {
+  --tf-scene: url("./old-piano.webp");
+  --tf-thumbnail: url("./old-piano-small.webp");
+  --tf-mark: url("./marks/keys.svg");
+  --tf-backdrop: #2a1a14;
+  --tf-paper: #22160f;
+  --tf-ink: #fcf1e2;
+  --tf-muted: #cdb7a0;
+  --tf-line: #69503c;
+  --tf-accent: #e8c08a;
+  --tf-on-accent: #2b1a06;
+  --tf-control: #2f2017;
+  --tf-radius: 4px;
+  --tf-corner: 2px;
+  --tf-face: var(--tf-display);
+  --tf-weight: 400;
+  --tf-size: clamp(36px, 5.6vw, 52px);
+  --tf-tracking: -.02em;
+  --tf-label-case: uppercase;
+  --tf-label-tracking: .06em;
+  --tf-spot: 70% 50%;
+}
+.tf-chess-club {
+  --tf-scene: url("./chess-club.webp");
+  --tf-thumbnail: url("./chess-club-small.webp");
+  --tf-mark: url("./marks/pawn.svg");
+  --tf-backdrop: #eadfd0;
+  --tf-paper: #fffcf6;
+  --tf-ink: #33241a;
+  --tf-muted: #6d5a4c;
+  --tf-line: #d6c4ae;
+  --tf-accent: #6f3f1d;
+  --tf-control: #ffffff;
+  --tf-radius: 0px;
+  --tf-corner: 0px;
+  --tf-face: var(--tf-serif);
+  --tf-weight: 700;
+  --tf-align: left;
+  --tf-inset: 0;
+  --tf-rule: 2px;
+  --tf-spot: 52% 50%;
+}
+.tf-swim-meet {
+  --tf-scene: url("./swim-meet.webp");
+  --tf-thumbnail: url("./swim-meet-small.webp");
+  --tf-mark: url("./marks/swimmer.svg");
+  --tf-backdrop: #cfe6f3;
+  --tf-paper: #fbfeff;
+  --tf-ink: #0b2c47;
+  --tf-muted: #456279;
+  --tf-line: #b0cfe2;
+  --tf-accent: #0a5f9e;
+  --tf-control: #ffffff;
+  --tf-radius: 16px;
+  --tf-corner: 8px;
+  --tf-slant: italic;
+  --tf-size: clamp(36px, 5.6vw, 52px);
+  --tf-leading: 1;
+  --tf-case: uppercase;
+  --tf-spot: 50% 44%;
+}
+.tf-white-horse {
+  --tf-scene: url("./white-horse.webp");
+  --tf-thumbnail: url("./white-horse-small.webp");
+  --tf-mark: url("./marks/horseshoe.svg");
+  --tf-backdrop: #141a14;
+  --tf-paper: #161d17;
+  --tf-ink: #f6f8f1;
+  --tf-muted: #b5beb0;
+  --tf-line: #505c50;
+  --tf-accent: #e9e2c9;
+  --tf-on-accent: #262313;
+  --tf-control: #212a22;
+  --tf-radius: 26px;
+  --tf-corner: 13px;
+  --tf-face: var(--tf-serif);
+  --tf-weight: 400;
+  --tf-slant: italic;
+  --tf-size: clamp(36px, 5.6vw, 52px);
+  --tf-spot: 62% 50%;
+}
+.tf-velvet-sofa {
+  --tf-scene: url("./velvet-sofa.webp");
+  --tf-thumbnail: url("./velvet-sofa-small.webp");
+  --tf-mark: url("./marks/sofa.svg");
+  --tf-backdrop: #efe7e4;
+  --tf-paper: #ffffff;
+  --tf-ink: #1f3632;
+  --tf-muted: #5d6f6b;
+  --tf-line: #d5cfca;
+  --tf-accent: #1d5a50;
+  --tf-control: #ffffff;
+  --tf-radius: 6px;
+  --tf-corner: 3px;
+  --tf-weight: 300;
+  --tf-size: clamp(36px, 5.6vw, 52px);
+  --tf-tracking: -.045em;
+  --tf-spot: 50% 74%;
+}
+.tf-burger-joint {
+  --tf-scene: url("./burger-joint.webp");
+  --tf-thumbnail: url("./burger-joint-small.webp");
+  --tf-mark: url("./marks/burger.svg");
+  --tf-backdrop: #2b2d38;
+  --tf-paper: #fffaf0;
+  --tf-ink: #35201a;
+  --tf-muted: #705548;
+  --tf-line: #e5cfb5;
+  --tf-accent: #a8321c;
+  --tf-control: #ffffff;
+  --tf-radius: 24px;
+  --tf-corner: 12px;
+  --tf-face: var(--tf-slab);
+  --tf-weight: 700;
+  --tf-size: clamp(36px, 5.6vw, 52px);
+  --tf-leading: 1;
+  --tf-tracking: -.03em;
+  --tf-title-ink: #a8321c;
+  --tf-button-radius: 99px;
+  --tf-fill: #ffc53a;
+  --tf-fill-ink: #33200a;
+}
+.tf-fireworks {
+  --tf-scene: url("./fireworks.webp");
+  --tf-thumbnail: url("./fireworks-small.webp");
+  --tf-mark: url("./marks/firework.svg");
+  --tf-backdrop: #0b1238;
+  --tf-paper: #0e1540;
+  --tf-ink: #f6f6ff;
+  --tf-muted: #b3b9e0;
+  --tf-line: #485196;
+  --tf-accent: #ff8fa3;
+  --tf-on-accent: #3a0713;
+  --tf-control: #182052;
+  --tf-radius: 30px;
+  --tf-corner: 15px;
+  --tf-weight: 800;
+  --tf-button-radius: 99px;
+  --tf-fill: linear-gradient(100deg, #ffc65c, #ff92a4 55%, #9fc4ff);
+  --tf-fill-ink: #1b1140;
+  --tf-spot: 40% 50%;
+}
+.tf-pink-present {
+  --tf-scene: url("./pink-present.webp");
+  --tf-thumbnail: url("./pink-present-small.webp");
+  --tf-mark: url("./marks/gift.svg");
+  --tf-backdrop: #f9dfd9;
+  --tf-paper: #fffafa;
+  --tf-ink: #4c1236;
+  --tf-muted: #7d5069;
+  --tf-line: #efc6cf;
+  --tf-accent: #c0177f;
+  --tf-control: #ffffff;
+  --tf-radius: 34px;
+  --tf-corner: 17px;
+  --tf-face: var(--tf-round);
+  --tf-title-ink: #b31476;
+  --tf-button-radius: 99px;
+  --tf-lift: 0 4px #f0bf4d;
+  --tf-spot: 52% 50%;
+}
+.tf-marbled-paint {
+  --tf-scene: url("./marbled-paint.webp");
+  --tf-thumbnail: url("./marbled-paint-small.webp");
+  --tf-mark: url("./marks/swirl.svg");
+  --tf-backdrop: #bfe6f2;
+  --tf-paper: #fffcff;
+  --tf-ink: #3b2358;
+  --tf-muted: #6c5a84;
+  --tf-line: #dccbe8;
+  --tf-accent: #7b3fb0;
+  --tf-control: #ffffff;
+  --tf-radius: 36px;
+  --tf-corner: 18px;
+  --tf-face: var(--tf-book);
+  --tf-weight: 600;
+  --tf-slant: italic;
+  --tf-size: clamp(36px, 5.6vw, 52px);
+  --tf-button-radius: 99px;
+  --tf-fill: linear-gradient(100deg, #6b3fb5, #b32f86);
+}
+.tf-waterfall {
+  --tf-scene: url("./waterfall.webp");
+  --tf-thumbnail: url("./waterfall-small.webp");
+  --tf-mark: url("./marks/falls.svg");
+  --tf-backdrop: #dfe9dc;
+  --tf-paper: #fcfffa;
+  --tf-ink: #1b3322;
+  --tf-muted: #526856;
+  --tf-line: #bfd2bd;
+  --tf-accent: #2b6637;
+  --tf-control: #ffffff;
+  --tf-radius: 18px;
+  --tf-corner: 9px;
+  --tf-face: "Baskerville", "Libre Baskerville", Georgia, serif;
+  --tf-weight: 400;
+  --tf-size: clamp(34px, 5.4vw, 48px);
+  --tf-tracking: -.02em;
+  --tf-spot: 50% 32%;
+}
+.tf-fairway {
+  --tf-scene: url("./fairway.webp");
+  --tf-thumbnail: url("./fairway-small.webp");
+  --tf-mark: url("./marks/golfflag.svg");
+  --tf-backdrop: #e2ecd2;
+  --tf-paper: #fffffa;
+  --tf-ink: #1c3014;
+  --tf-muted: #55684b;
+  --tf-line: #c6d6b2;
+  --tf-accent: #2b6423;
+  --tf-control: #ffffff;
+  --tf-radius: 10px;
+  --tf-corner: 5px;
+  --tf-face: "Baskerville", "Libre Baskerville", Georgia, serif;
+  --tf-weight: 600;
+  --tf-size: clamp(34px, 5.4vw, 48px);
+  --tf-tracking: -.02em;
+  --tf-align: left;
+  --tf-inset: 0;
+  --tf-spot: 46% 60%;
+}
+.tf-grand-canal {
+  --tf-scene: url("./grand-canal.webp");
+  --tf-thumbnail: url("./grand-canal-small.webp");
+  --tf-mark: url("./marks/gondola.svg");
+  --tf-backdrop: #d9eef0;
+  --tf-paper: #fffcfa;
+  --tf-ink: #23404a;
+  --tf-muted: #57707a;
+  --tf-line: #c8dcdf;
+  --tf-accent: #b14a40;
+  --tf-control: #ffffff;
+  --tf-radius: 28px;
+  --tf-corner: 14px;
+  --tf-face: var(--tf-display);
+  --tf-weight: 400;
+  --tf-size: clamp(36px, 5.6vw, 52px);
+  --tf-tracking: -.02em;
+  --tf-title-ink: #17606c;
+  --tf-spot: 50% 82%;
+}
+.tf-bright-idea {
+  --tf-scene: url("./bright-idea.webp");
+  --tf-thumbnail: url("./bright-idea-small.webp");
+  --tf-mark: url("./marks/lightbulb.svg");
+  --tf-backdrop: #fadcd6;
+  --tf-paper: #fffdfc;
+  --tf-ink: #25424a;
+  --tf-muted: #5c7277;
+  --tf-line: #ecccc6;
+  --tf-accent: #b63f3f;
+  --tf-control: #ffffff;
+  --tf-radius: 26px;
+  --tf-corner: 13px;
+  --tf-weight: 800;
+  --tf-title-ink: #1c5a63;
+  --tf-align: left;
+  --tf-inset: 0;
+  --tf-spot: 50% 44%;
+}
+.tf-two-rings {
+  --tf-scene: url("./two-rings.webp");
+  --tf-thumbnail: url("./two-rings-small.webp");
+  --tf-mark: url("./marks/wedding-bands.svg");
+  --tf-backdrop: #ece6eb;
+  --tf-paper: #fffdfd;
+  --tf-ink: #42313d;
+  --tf-muted: #75636f;
+  --tf-line: #dccdd7;
+  --tf-accent: #8a4a68;
+  --tf-control: #ffffff;
+  --tf-radius: 20px;
+  --tf-corner: 10px;
+  --tf-face: var(--tf-display);
+  --tf-weight: 400;
+  --tf-slant: italic;
+  --tf-size: clamp(36px, 5.6vw, 52px);
+  --tf-tracking: -.02em;
+  --tf-spot: 50% 20%;
+}
+.tf-linen-rail {
+  --tf-scene: url("./linen-rail.webp");
+  --tf-thumbnail: url("./linen-rail-small.webp");
+  --tf-mark: url("./marks/hanger.svg");
+  --tf-backdrop: #ebe3da;
+  --tf-paper: #fffdfa;
+  --tf-ink: #3d2f27;
+  --tf-muted: #746359;
+  --tf-line: #d8cabd;
+  --tf-accent: #7d4a33;
+  --tf-control: #ffffff;
+  --tf-radius: 2px;
+  --tf-corner: 0px;
+  --tf-weight: 300;
+  --tf-size: clamp(34px, 5.4vw, 48px);
+  --tf-tracking: -.03em;
+  --tf-label-case: uppercase;
+  --tf-label-tracking: .06em;
+  --tf-spot: 78% 50%;
+}
+.tf-fair-scales {
+  --tf-scene: url("./fair-scales.webp");
+  --tf-thumbnail: url("./fair-scales-small.webp");
+  --tf-mark: url("./marks/scales.svg");
+  --tf-backdrop: #dfdad5;
+  --tf-paper: #fffefc;
+  --tf-ink: #23293a;
+  --tf-muted: #5b6170;
+  --tf-line: #cdc8c4;
+  --tf-accent: #2c3c63;
+  --tf-control: #ffffff;
+  --tf-radius: 4px;
+  --tf-corner: 2px;
+  --tf-face: var(--tf-serif);
+  --tf-weight: 700;
+  --tf-size: clamp(34px, 5.4vw, 48px);
+  --tf-align: left;
+  --tf-inset: 0;
+  --tf-spot: 62% 40%;
+}
 .tf-wet-paint .tf-header .tf-title {
   background: linear-gradient(95deg, #1f5fae, #6b3fa8 40%, #b22f55 74%, #c4570f);
   background-clip: text;

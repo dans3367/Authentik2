@@ -5,6 +5,7 @@ export const photoGallery = {
   'morning-roast': {
     id: 'morning-roast',
     name: 'Morning Roast',
+    category: 'food',
     description: 'Latte art and rosemary beside a creamy form with espresso accents',
     swatch: 'linear-gradient(135deg, #efe6da 34%, #fffaf3 34% 58%, #6f3f22 58%)',
     layout: 'split-left',
@@ -12,6 +13,7 @@ export const photoGallery = {
   'cafe-lights': {
     id: 'cafe-lights',
     name: 'Cafe Lights',
+    category: 'food',
     description: 'Marquee bulbs over a dusky cafe, with warm amber on charcoal',
     swatch: 'linear-gradient(135deg, #2b2226 34%, #241c20 34% 58%, #ffc46b 58%)',
     layout: 'left',
@@ -20,6 +22,7 @@ export const photoGallery = {
   'chefs-table': {
     id: 'chefs-table',
     name: "Chef's Table",
+    category: 'food',
     description: 'A plated course, fine serif lettering and a burnt sienna button',
     swatch: 'linear-gradient(135deg, #f1ede6 34%, #fffdf9 34% 58%, #7c2f22 58%)',
     layout: 'split-right',
@@ -27,6 +30,7 @@ export const photoGallery = {
   'market-day': {
     id: 'market-day',
     name: 'Market Day',
+    category: 'food',
     description: 'Heaps of fresh produce above leafy greens and tomato lettering',
     swatch: 'linear-gradient(135deg, #f3ecd6 34%, #fffdf4 34% 58%, #3f6b1e 58%)',
     layout: 'banner',
@@ -34,6 +38,7 @@ export const photoGallery = {
   'fruit-stand': {
     id: 'fruit-stand',
     name: 'Fruit Stand',
+    category: 'food',
     description: 'Berries and rhubarb on white, with a juicy raspberry button',
     swatch: 'linear-gradient(135deg, #e9eef2 34%, #ffffff 34% 58%, #c41e45 58%)',
     layout: 'right',
@@ -41,6 +46,7 @@ export const photoGallery = {
   'iron-gym': {
     id: 'iron-gym',
     name: 'Iron Gym',
+    category: 'sports',
     description: 'Racked dumbbells, slanted capitals and an acid lime button',
     swatch: 'linear-gradient(135deg, #121314 34%, #191b1d 34% 58%, #d8ff3e 58%)',
     layout: 'split-left',
@@ -49,6 +55,7 @@ export const photoGallery = {
   'sun-salute': {
     id: 'sun-salute',
     name: 'Sun Salute',
+    category: 'sports',
     description: 'A yoga pose at sunrise, airy type and soft plum accents',
     swatch: 'linear-gradient(135deg, #d8a9a6 34%, #fff8f5 34% 58%, #8a3a6b 58%)',
     layout: 'left',
@@ -56,6 +63,7 @@ export const photoGallery = {
   'spa-day': {
     id: 'spa-day',
     name: 'Spa Day',
+    category: 'sports',
     description: 'Rolled towels and tulips over quiet neutrals and orchid pink',
     swatch: 'linear-gradient(135deg, #ebe4df 34%, #fffcfa 34% 58%, #a13d73 58%)',
     layout: 'banner',
@@ -63,6 +71,7 @@ export const photoGallery = {
   'garden-vows': {
     id: 'garden-vows',
     name: 'Garden Vows',
+    category: 'celebrations',
     description: 'A long table of wildflowers in an arch, with sage green and flowing italics',
     swatch: 'linear-gradient(135deg, #e6ece6 34%, #fffefb 34% 58%, #4d6b59 58%)',
     layout: 'arch',
@@ -70,6 +79,7 @@ export const photoGallery = {
   'front-row': {
     id: 'front-row',
     name: 'Front Row',
+    category: 'entertainment',
     description: 'Stage lights over the crowd, giant capitals and a tangerine glow',
     swatch: 'linear-gradient(135deg, #23110d 34%, #1c0f10 34% 58%, #ff9d42 58%)',
     layout: 'center',
@@ -78,6 +88,7 @@ export const photoGallery = {
   'misty-pines': {
     id: 'misty-pines',
     name: 'Misty Pines',
+    category: 'nature',
     description: 'Fog drifting over evergreens, with calm type and slate teal',
     swatch: 'linear-gradient(135deg, #dfe8e6 34%, #fbfdfc 34% 58%, #2c5558 58%)',
     layout: 'center',
@@ -85,6 +96,7 @@ export const photoGallery = {
   'desert-dunes': {
     id: 'desert-dunes',
     name: 'Desert Dunes',
+    category: 'nature',
     description: 'Wind-swept sand under a pale sun, with baked clay accents',
     swatch: 'linear-gradient(135deg, #d2a879 34%, #fff9ef 34% 58%, #a24b1c 58%)',
     layout: 'left',
@@ -92,6 +104,7 @@ export const photoGallery = {
   'starlit-peaks': {
     id: 'starlit-peaks',
     name: 'Starlit Peaks',
+    category: 'sky',
     description: 'The Milky Way over snowy summits, with violet light on midnight',
     swatch: 'linear-gradient(135deg, #1b1f43 34%, #151a38 34% 58%, #d9a8ff 58%)',
     layout: 'center',
@@ -100,6 +113,7 @@ export const photoGallery = {
   'northern-lights': {
     id: 'northern-lights',
     name: 'Northern Lights',
+    category: 'sky',
     description: 'Green ribbons above dark pines, with fields that glow like the sky',
     swatch: 'linear-gradient(135deg, #10201f 34%, #0c1d1d 34% 58%, #69f0ae 58%)',
     layout: 'left',
@@ -108,6 +122,7 @@ export const photoGallery = {
   'cherry-blossom': {
     id: 'cherry-blossom',
     name: 'Cherry Blossom',
+    category: 'flowers',
     description: 'Spring branches in an arch, sky blue paper and petal pink',
     swatch: 'linear-gradient(135deg, #d8ecf5 34%, #fffafb 34% 58%, #b8376a 58%)',
     layout: 'arch',
@@ -115,6 +130,7 @@ export const photoGallery = {
   'lavender-field': {
     id: 'lavender-field',
     name: 'Lavender Field',
+    category: 'flowers',
     description: 'Purple rows at sundown, a classic serif title and soft lilac',
     swatch: 'linear-gradient(135deg, #efe6f4 34%, #fffcff 34% 58%, #6a3a9e 58%)',
     layout: 'banner',
@@ -122,6 +138,7 @@ export const photoGallery = {
   'vineyard': {
     id: 'vineyard',
     name: 'Vineyard',
+    category: 'food',
     description: 'A glass of red above the vines, with cellar burgundy details',
     swatch: 'linear-gradient(135deg, #d8dcd6 34%, #fffcf8 34% 58%, #7a1f3a 58%)',
     layout: 'split-right',
@@ -129,6 +146,7 @@ export const photoGallery = {
   'good-dog': {
     id: 'good-dog',
     name: 'Good Dog',
+    category: 'animals',
     description: 'One very happy beagle, rounded lettering and a biscuit-warm palette',
     swatch: 'linear-gradient(135deg, #f6e7cf 34%, #fffaf0 34% 58%, #b0450e 58%)',
     layout: 'split-right',
@@ -136,6 +154,7 @@ export const photoGallery = {
   'cool-cat': {
     id: 'cool-cat',
     name: 'Cool Cat',
+    category: 'animals',
     description: 'An unimpressed cat on jade green, with friendly rounded type',
     swatch: 'linear-gradient(135deg, #dff1e6 34%, #fcfffd 34% 58%, #1c7350 58%)',
     layout: 'banner',
@@ -143,6 +162,7 @@ export const photoGallery = {
   'paris-dusk': {
     id: 'paris-dusk',
     name: 'Paris at Dusk',
+    category: 'travel',
     description: 'The Eiffel Tower in lilac light, with elegant italics',
     swatch: 'linear-gradient(135deg, #a99cbc 34%, #fdfaff 34% 58%, #54458f 58%)',
     layout: 'left',
@@ -150,6 +170,7 @@ export const photoGallery = {
   'lantern-alley': {
     id: 'lantern-alley',
     name: 'Lantern Alley',
+    category: 'travel',
     description: 'A red lantern in a neon backstreet, with hot pink on indigo',
     swatch: 'linear-gradient(135deg, #0e0a24 34%, #120d2b 34% 58%, #ff6b9a 58%)',
     layout: 'right',
@@ -158,6 +179,7 @@ export const photoGallery = {
   'autumn-road': {
     id: 'autumn-road',
     name: 'Autumn Road',
+    category: 'nature',
     description: 'A golden avenue of trees, with russet accents on oat paper',
     swatch: 'linear-gradient(135deg, #f1e3d3 34%, #fffaf4 34% 58%, #a9430f 58%)',
     layout: 'banner',
@@ -165,6 +187,7 @@ export const photoGallery = {
   'florist': {
     id: 'florist',
     name: 'Florist',
+    category: 'flowers',
     description: 'A lush bouquet, deep bottle green and a peach satin button',
     swatch: 'linear-gradient(135deg, #1d3330 34%, #1f3835 34% 58%, #f4b79c 58%)',
     layout: 'split-left',
@@ -173,6 +196,7 @@ export const photoGallery = {
   'road-trip': {
     id: 'road-trip',
     name: 'Road Trip',
+    category: 'travel',
     description: 'A yellow camper under red rock, with sunbaked retro capitals',
     swatch: 'linear-gradient(135deg, #cfe0ec 34%, #fffaf0 34% 58%, #b23c1d 58%)',
     layout: 'right',
@@ -180,6 +204,7 @@ export const photoGallery = {
   'headphones': {
     id: 'headphones',
     name: 'Headphones',
+    category: 'entertainment',
     description: 'Studio headphones on solid yellow, oversized black type',
     swatch: 'linear-gradient(135deg, #ffd400 34%, #ffffff 34% 58%, #161616 58%)',
     layout: 'left',
@@ -187,6 +212,7 @@ export const photoGallery = {
   'pizza-night': {
     id: 'pizza-night',
     name: 'Pizza Night',
+    category: 'food',
     description: 'A bubbling pizza, trattoria cream and a tomato red button',
     swatch: 'linear-gradient(135deg, #fbeedb 34%, #fffaf1 34% 58%, #b92d16 58%)',
     layout: 'split-left',
@@ -194,6 +220,7 @@ export const photoGallery = {
   'soft-serve': {
     id: 'soft-serve',
     name: 'Soft Serve',
+    category: 'food',
     description: 'A dripping cone on apricot, bubbly type and strawberry pink',
     swatch: 'linear-gradient(135deg, #ffd07a 34%, #fffaf0 34% 58%, #c43863 58%)',
     layout: 'split-right',
@@ -201,6 +228,7 @@ export const photoGallery = {
   'barbershop': {
     id: 'barbershop',
     name: 'Barbershop',
+    category: 'work',
     description: 'Brick, brass and leather chairs, with sturdy slab lettering',
     swatch: 'linear-gradient(135deg, #17110f 34%, #211815 34% 58%, #e6a15c 58%)',
     layout: 'banner',
@@ -209,6 +237,7 @@ export const photoGallery = {
   'pink-cactus': {
     id: 'pink-cactus',
     name: 'Pink Cactus',
+    category: 'flowers',
     description: 'A potted cactus on blush, with terracotta and cactus green',
     swatch: 'linear-gradient(135deg, #f5e4e3 34%, #fffbfa 34% 58%, #24695c 58%)',
     layout: 'split-right',
@@ -216,6 +245,7 @@ export const photoGallery = {
   'balloon-bunch': {
     id: 'balloon-bunch',
     name: 'Balloon Bunch',
+    category: 'celebrations',
     description: 'A ceiling of party balloons and a bright celebration button',
     swatch: 'linear-gradient(135deg, #fdf0d8 34%, #fffdf8 34% 58%, #b01e6d 58%)',
     layout: 'banner',
@@ -223,6 +253,7 @@ export const photoGallery = {
   'balloon-ride': {
     id: 'balloon-ride',
     name: 'Balloon Ride',
+    category: 'sky',
     description: 'Striped balloons drifting across teal, with a bright red button',
     swatch: 'linear-gradient(135deg, #0f97a3 34%, #f7ffff 34% 58%, #c93339 58%)',
     layout: 'right',
@@ -230,6 +261,7 @@ export const photoGallery = {
   'wet-paint': {
     id: 'wet-paint',
     name: 'Wet Paint',
+    category: 'arts',
     description: 'Paint-soaked brushes and a title dipped in every color',
     swatch: 'linear-gradient(135deg, #f4f0ea 34%, #ffffff 34% 58%, #2b54a8 58%)',
     layout: 'split-left',
@@ -237,6 +269,7 @@ export const photoGallery = {
   'yellow-chair': {
     id: 'yellow-chair',
     name: 'Yellow Chair',
+    category: 'home',
     description: 'A bright armchair in a calm gallery room, with mustard details',
     swatch: 'linear-gradient(135deg, #ecebe8 34%, #ffffff 34% 58%, #20211f 58%)',
     layout: 'split-right',
@@ -244,6 +277,7 @@ export const photoGallery = {
   'resort-pool': {
     id: 'resort-pool',
     name: 'Resort Pool',
+    category: 'ocean',
     description: 'Palms around a turquoise pool, with lagoon green accents',
     swatch: 'linear-gradient(135deg, #7ecfca 34%, #fbfffd 34% 58%, #00706c 58%)',
     layout: 'left',
@@ -251,6 +285,7 @@ export const photoGallery = {
   'tide-line': {
     id: 'tide-line',
     name: 'Tide Line',
+    category: 'ocean',
     description: 'Surf meeting sand from above, with light type and deep water blue',
     swatch: 'linear-gradient(135deg, #1b6474 34%, #f6fbfb 34% 58%, #0f6274 58%)',
     layout: 'right',
@@ -258,6 +293,7 @@ export const photoGallery = {
   'sea-turtle': {
     id: 'sea-turtle',
     name: 'Sea Turtle',
+    category: 'ocean',
     description: 'A turtle gliding through blue water above a crisp, aquatic form',
     swatch: 'linear-gradient(135deg, #d9edf4 34%, #fafeff 34% 58%, #0a5f8a 58%)',
     layout: 'banner',
@@ -265,6 +301,7 @@ export const photoGallery = {
   'movie-night': {
     id: 'movie-night',
     name: 'Movie Night',
+    category: 'entertainment',
     description: 'Rows of velvet seats, marquee gold and a curtain red button',
     swatch: 'linear-gradient(135deg, #0c0808 34%, #160d0e 34% 58%, #f2c14e 58%)',
     layout: 'center',
@@ -273,6 +310,7 @@ export const photoGallery = {
   'window-seat': {
     id: 'window-seat',
     name: 'Window Seat',
+    category: 'travel',
     description: 'Clouds beyond the wing, clean type and high-altitude blue',
     swatch: 'linear-gradient(135deg, #b9cbe0 34%, #fcfdff 34% 58%, #2f5597 58%)',
     layout: 'left',
@@ -280,6 +318,7 @@ export const photoGallery = {
   'pink-tulip': {
     id: 'pink-tulip',
     name: 'Pink Tulip',
+    category: 'flowers',
     description: 'A single tulip in an arch, with rosy tones from edge to edge',
     swatch: 'linear-gradient(135deg, #fbdde6 34%, #fffafb 34% 58%, #bd1f5c 58%)',
     layout: 'arch',
@@ -287,6 +326,7 @@ export const photoGallery = {
   'open-house': {
     id: 'open-house',
     name: 'Open House',
+    category: 'home',
     description: 'A modern home at twilight, with confident type and slate blue',
     swatch: 'linear-gradient(135deg, #e4e9ee 34%, #ffffff 34% 58%, #1f4e79 58%)',
     layout: 'banner',
@@ -294,6 +334,7 @@ export const photoGallery = {
   'garden-bowl': {
     id: 'garden-bowl',
     name: 'Garden Bowl',
+    category: 'food',
     description: 'A rainbow salad on weathered wood, with crisp avocado greens',
     swatch: 'linear-gradient(135deg, #eaf0dc 34%, #fefff9 34% 58%, #47701c 58%)',
     layout: 'split-left',
@@ -301,6 +342,7 @@ export const photoGallery = {
   'highland-dawn': {
     id: 'highland-dawn',
     name: 'Highland Dawn',
+    category: 'nature',
     description: 'Mist rolling off green ridges, with moss and heather tones',
     swatch: 'linear-gradient(135deg, #8d9a72 34%, #fbfcf5 34% 58%, #4b6332 58%)',
     layout: 'left',
@@ -308,6 +350,7 @@ export const photoGallery = {
   'forest-path': {
     id: 'forest-path',
     name: 'Forest Path',
+    category: 'nature',
     description: 'Sun between tall trunks, with a deep pine form and golden light',
     swatch: 'linear-gradient(135deg, #1b2716 34%, #18231a 34% 58%, #e6c65a 58%)',
     layout: 'center',
@@ -316,6 +359,7 @@ export const photoGallery = {
   'violet-night': {
     id: 'violet-night',
     name: 'Violet Night',
+    category: 'sky',
     description: 'A shooting star over the hills, with glowing orchid details',
     swatch: 'linear-gradient(135deg, #2a0f3f 34%, #1f0d31 34% 58%, #ff9ad5 58%)',
     layout: 'center',
@@ -324,6 +368,7 @@ export const photoGallery = {
   'candy-tulips': {
     id: 'candy-tulips',
     name: 'Candy Tulips',
+    category: 'flowers',
     description: 'Striped tulips against blue sky, with a ripe cherry button',
     swatch: 'linear-gradient(135deg, #dfe9f7 34%, #fffdfd 34% 58%, #b01f40 58%)',
     layout: 'banner',
@@ -331,6 +376,7 @@ export const photoGallery = {
   'dog-walk': {
     id: 'dog-walk',
     name: 'Dog Walk',
+    category: 'animals',
     description: 'Two muddy-pawed friends at golden hour, in warm biscuit tones',
     swatch: 'linear-gradient(135deg, #f5e6d8 34%, #fffaf5 34% 58%, #a84a1c 58%)',
     layout: 'banner',
@@ -338,6 +384,7 @@ export const photoGallery = {
   'city-sunrise': {
     id: 'city-sunrise',
     name: 'City Sunrise',
+    category: 'travel',
     description: 'First light down a long avenue, with steel blue and amber',
     swatch: 'linear-gradient(135deg, #e9ebee 34%, #ffffff 34% 58%, #a4530d 58%)',
     layout: 'banner',
@@ -345,6 +392,7 @@ export const photoGallery = {
   'kyoto-evening': {
     id: 'kyoto-evening',
     name: 'Kyoto Evening',
+    category: 'travel',
     description: 'A pagoda above lantern-lit streets, with vermilion on dark wood',
     swatch: 'linear-gradient(135deg, #1f1512 34%, #1f1613 34% 58%, #ff8f5e 58%)',
     layout: 'left',
@@ -353,6 +401,7 @@ export const photoGallery = {
   'treetops': {
     id: 'treetops',
     name: 'Treetops',
+    category: 'nature',
     description: 'Looking straight up through the redwoods, with fresh fern green',
     swatch: 'linear-gradient(135deg, #d5e6d6 34%, #fbfffa 34% 58%, #1f6b41 58%)',
     layout: 'center',
@@ -360,6 +409,7 @@ export const photoGallery = {
   'amber-lake': {
     id: 'amber-lake',
     name: 'Amber Lake',
+    category: 'nature',
     description: 'A blaze of fall color mirrored in still water, with copper serif type',
     swatch: 'linear-gradient(135deg, #f4e2ca 34%, #fffaf1 34% 58%, #9c440c 58%)',
     layout: 'banner',
@@ -367,6 +417,7 @@ export const photoGallery = {
   'first-snow': {
     id: 'first-snow',
     name: 'First Snow',
+    category: 'nature',
     description: 'A silent glacier in pale light, with fine type and icy blue',
     swatch: 'linear-gradient(135deg, #dde5ec 34%, #ffffff 34% 58%, #2f6485 58%)',
     layout: 'right',
@@ -374,6 +425,7 @@ export const photoGallery = {
   'holiday-glow': {
     id: 'holiday-glow',
     name: 'Holiday Glow',
+    category: 'celebrations',
     description: 'Stockings by the fire and a gold bauble, with candlelit type',
     swatch: 'linear-gradient(135deg, #241812 34%, #21170f 34% 58%, #f0c069 58%)',
     layout: 'left',
@@ -382,6 +434,7 @@ export const photoGallery = {
   'home-office': {
     id: 'home-office',
     name: 'Home Office',
+    category: 'work',
     description: 'A tidy desk by the window, with soft lilac and slate',
     swatch: 'linear-gradient(135deg, #eeeaf2 34%, #ffffff 34% 58%, #584a8c 58%)',
     layout: 'split-right',
@@ -389,6 +442,7 @@ export const photoGallery = {
   'chocolate-cake': {
     id: 'chocolate-cake',
     name: 'Chocolate Cake',
+    category: 'food',
     description: 'Glossy ganache and piped swirls, with rich cocoa lettering',
     swatch: 'linear-gradient(135deg, #eadfd2 34%, #fffaf4 34% 58%, #6b2f16 58%)',
     layout: 'split-left',
@@ -396,6 +450,7 @@ export const photoGallery = {
   'cupcake-counter': {
     id: 'cupcake-counter',
     name: 'Cupcake Counter',
+    category: 'food',
     description: 'Strawberry frosting on soft blush, with a raspberry button',
     swatch: 'linear-gradient(135deg, #f9e4e1 34%, #fffaf9 34% 58%, #b52f55 58%)',
     layout: 'split-right',
@@ -403,6 +458,7 @@ export const photoGallery = {
   'berry-parfait': {
     id: 'berry-parfait',
     name: 'Berry Parfait',
+    category: 'food',
     description: 'Strawberries and cream in little jars, light and freshly set',
     swatch: 'linear-gradient(135deg, #f3f1f1 34%, #ffffff 34% 58%, #c0272f 58%)',
     layout: 'split-right',
@@ -410,6 +466,7 @@ export const photoGallery = {
   'seedlings': {
     id: 'seedlings',
     name: 'Seedlings',
+    category: 'flowers',
     description: 'Tiny sprouts in rich soil, with new-leaf green on deep loam',
     swatch: 'linear-gradient(135deg, #18241b 34%, #1c2a20 34% 58%, #a5de6b 58%)',
     layout: 'split-left',
@@ -418,6 +475,7 @@ export const photoGallery = {
   'mint-planter': {
     id: 'mint-planter',
     name: 'Mint Planter',
+    category: 'flowers',
     description: 'A succulent in a mint pot, with calm white space and clean lines',
     swatch: 'linear-gradient(135deg, #f2f5f4 34%, #ffffff 34% 58%, #1d6f64 58%)',
     layout: 'split-left',
@@ -425,6 +483,7 @@ export const photoGallery = {
   'tokyo-crossing': {
     id: 'tokyo-crossing',
     name: 'Tokyo Crossing',
+    category: 'travel',
     description: 'A rush of color at the crosswalk, with hot coral on deep teal',
     swatch: 'linear-gradient(135deg, #07333a 34%, #082a31 34% 58%, #ff7f78 58%)',
     layout: 'right',
@@ -433,6 +492,7 @@ export const photoGallery = {
   'confetti-drop': {
     id: 'confetti-drop',
     name: 'Confetti Drop',
+    category: 'celebrations',
     description: 'Confetti falling through teal, with a big, cheerful pink button',
     swatch: 'linear-gradient(135deg, #0e8794 34%, #ffffff 34% 58%, #c22461 58%)',
     layout: 'center',
@@ -440,6 +500,7 @@ export const photoGallery = {
   'study-hall': {
     id: 'study-hall',
     name: 'Study Hall',
+    category: 'work',
     description: 'Open notebooks and a wall of books, with ink blue details',
     swatch: 'linear-gradient(135deg, #ece6ea 34%, #fffdfc 34% 58%, #433a86 58%)',
     layout: 'banner',
@@ -447,6 +508,7 @@ export const photoGallery = {
   'night-garage': {
     id: 'night-garage',
     name: 'Night Garage',
+    category: 'travel',
     description: 'A silver coupe in the shadows, with slanted type and white light',
     swatch: 'linear-gradient(135deg, #0a0b11 34%, #101219 34% 58%, #dfe5f5 58%)',
     layout: 'left',
@@ -455,6 +517,7 @@ export const photoGallery = {
   'still-life': {
     id: 'still-life',
     name: 'Still Life',
+    category: 'arts',
     description: 'Chalky vases and dried poppies on charcoal, quietly minimal',
     swatch: 'linear-gradient(135deg, #2b2c31 34%, #2a2b30 34% 58%, #d9c3ab 58%)',
     layout: 'left',
@@ -463,6 +526,7 @@ export const photoGallery = {
   'craft-table': {
     id: 'craft-table',
     name: 'Craft Table',
+    category: 'arts',
     description: 'Scissors, washi tape and a cutting mat, with crayon orange',
     swatch: 'linear-gradient(135deg, #2f86a4 34%, #fffdf8 34% 58%, #bd4319 58%)',
     layout: 'right',
@@ -470,6 +534,7 @@ export const photoGallery = {
   'guest-suite': {
     id: 'guest-suite',
     name: 'Guest Suite',
+    category: 'home',
     description: 'A tufted headboard and soft linen, with refined champagne tones',
     swatch: 'linear-gradient(135deg, #ece4d8 34%, #fffdf9 34% 58%, #7a5a2f 58%)',
     layout: 'split-left',
@@ -477,6 +542,7 @@ export const photoGallery = {
   'new-keys': {
     id: 'new-keys',
     name: 'New Keys',
+    category: 'home',
     description: 'A little red-doored house and its keys, with a friendly brick button',
     swatch: 'linear-gradient(135deg, #efe0cb 34%, #fffbf5 34% 58%, #b02a24 58%)',
     layout: 'split-right',
@@ -484,6 +550,7 @@ export const photoGallery = {
   'ski-day': {
     id: 'ski-day',
     name: 'Ski Day',
+    category: 'sports',
     description: 'Fresh tracks under a clear sky, with slope blue and signal red',
     swatch: 'linear-gradient(135deg, #3f7fb5 34%, #ffffff 34% 58%, #c8281f 58%)',
     layout: 'left',
@@ -491,6 +558,7 @@ export const photoGallery = {
   'match-day': {
     id: 'match-day',
     name: 'Match Day',
+    category: 'sports',
     description: 'A ball on bright turf, with block capitals and pitch green lines',
     swatch: 'linear-gradient(135deg, #5da80a 34%, #ffffff 34% 58%, #2c6a0e 58%)',
     layout: 'left',
@@ -498,6 +566,7 @@ export const photoGallery = {
   'buzzer-beater': {
     id: 'buzzer-beater',
     name: 'Buzzer Beater',
+    category: 'sports',
     description: 'The last shot of the game, with court orange on pitch black',
     swatch: 'linear-gradient(135deg, #0d0a09 34%, #161110 34% 58%, #ff8b45 58%)',
     layout: 'right',
@@ -506,6 +575,7 @@ export const photoGallery = {
   'clay-court': {
     id: 'clay-court',
     name: 'Clay Court',
+    category: 'sports',
     description: 'Long shadows on red clay, with chalk lines and court green',
     swatch: 'linear-gradient(135deg, #f0d9c6 34%, #fffaf4 34% 58%, #23603f 58%)',
     layout: 'split-left',
@@ -513,6 +583,7 @@ export const photoGallery = {
   'barrel-wave': {
     id: 'barrel-wave',
     name: 'Barrel Wave',
+    category: 'ocean',
     description: 'Inside a glassy barrel, with sea-foam paper and lagoon teal',
     swatch: 'linear-gradient(135deg, #d9f0ec 34%, #fbfffe 34% 58%, #04696c 58%)',
     layout: 'split-left',
@@ -520,6 +591,7 @@ export const photoGallery = {
   'reef-dive': {
     id: 'reef-dive',
     name: 'Reef Dive',
+    category: 'ocean',
     description: 'A diver meets a wall of yellow fish, with sunlit gold on navy',
     swatch: 'linear-gradient(135deg, #0a2334 34%, #0c2a40 34% 58%, #ffd84a 58%)',
     layout: 'banner',
@@ -528,6 +600,7 @@ export const photoGallery = {
   'rainbow-roses': {
     id: 'rainbow-roses',
     name: 'Rainbow Roses',
+    category: 'flowers',
     description: 'Roses dyed every color, with neon petals around a midnight form',
     swatch: 'linear-gradient(135deg, #1f1433 34%, #1a1130 34% 58%, #ff8fd0 58%)',
     layout: 'right',
@@ -536,6 +609,7 @@ export const photoGallery = {
   'happy-hour': {
     id: 'happy-hour',
     name: 'Happy Hour',
+    category: 'food',
     description: 'Three cold cocktails on a glowing bar, with hibiscus and lime',
     swatch: 'linear-gradient(135deg, #fbe6c8 34%, #fffaf2 34% 58%, #a81c49 58%)',
     layout: 'banner',
@@ -543,6 +617,7 @@ export const photoGallery = {
   'fountain-pen': {
     id: 'fountain-pen',
     name: 'Fountain Pen',
+    category: 'work',
     description: 'A good pen on lined paper, with a classic serif and ink blue',
     swatch: 'linear-gradient(135deg, #e6e0d6 34%, #fffefa 34% 58%, #27406e 58%)',
     layout: 'split-right',
@@ -550,6 +625,7 @@ export const photoGallery = {
   'nordic-nook': {
     id: 'nordic-nook',
     name: 'Nordic Nook',
+    category: 'home',
     description: 'White boards, a slim chair and greenery, with airy light type',
     swatch: 'linear-gradient(135deg, #edefec 34%, #ffffff 34% 58%, #47614f 58%)',
     layout: 'split-left',
@@ -557,6 +633,7 @@ export const photoGallery = {
   'quiet-dock': {
     id: 'quiet-dock',
     name: 'Quiet Dock',
+    category: 'nature',
     description: 'A low sun at the end of the jetty, with ember orange on dusk',
     swatch: 'linear-gradient(135deg, #1d1833 34%, #1f1a36 34% 58%, #ffab4c 58%)',
     layout: 'arch',
@@ -565,6 +642,7 @@ export const photoGallery = {
   'island-steps': {
     id: 'island-steps',
     name: 'Island Steps',
+    category: 'travel',
     description: 'Whitewashed walls above a bright bay, with Aegean blue serif type',
     swatch: 'linear-gradient(135deg, #dcebf7 34%, #ffffff 34% 58%, #14609f 58%)',
     layout: 'arch',
@@ -572,6 +650,7 @@ export const photoGallery = {
   'tent-view': {
     id: 'tent-view',
     name: 'Tent View',
+    category: 'nature',
     description: 'Waking up to the woods, with canvas orange on forest green',
     swatch: 'linear-gradient(135deg, #14211c 34%, #17261f 34% 58%, #ffa548 58%)',
     layout: 'arch',
@@ -580,8 +659,174 @@ export const photoGallery = {
   'sunflower': {
     id: 'sunflower',
     name: 'Sunflower',
+    category: 'flowers',
     description: 'One enormous bloom in full sun, with a buttery golden button',
     swatch: 'linear-gradient(135deg, #fff3c9 34%, #fffdf5 34% 58%, #7a5200 58%)',
+    layout: 'split-right',
+  },
+  'kingfisher': {
+    id: 'kingfisher',
+    name: 'Kingfisher',
+    category: 'animals',
+    description: 'A jewel-blue bird on its perch, with teal and copper on dusk green',
+    swatch: 'linear-gradient(135deg, #2a2f1f 34%, #1e2419 34% 58%, #54cde0 58%)',
+    layout: 'left',
+    dark: true,
+  },
+  'red-fox': {
+    id: 'red-fox',
+    name: 'Red Fox',
+    category: 'animals',
+    description: 'A bright-eyed fox in winter light, with russet on cool blue-gray',
+    swatch: 'linear-gradient(135deg, #dfe6ec 34%, #fdfeff 34% 58%, #a8460f 58%)',
+    layout: 'split-right',
+  },
+  'dairy-farm': {
+    id: 'dairy-farm',
+    name: 'Dairy Farm',
+    category: 'animals',
+    description: 'Curious cows at sundown, with cream paper and a barn red button',
+    swatch: 'linear-gradient(135deg, #f7e5da 34%, #fffaf5 34% 58%, #a2332a 58%)',
+    layout: 'banner',
+  },
+  'wind-farm': {
+    id: 'wind-farm',
+    name: 'Wind Farm',
+    category: 'work',
+    description: 'Turbines against a burning sunset, with clean lines on ember brown',
+    swatch: 'linear-gradient(135deg, #2a1510 34%, #21130f 34% 58%, #ffa33a 58%)',
+    layout: 'right',
+    dark: true,
+  },
+  'old-piano': {
+    id: 'old-piano',
+    name: 'Old Piano',
+    category: 'entertainment',
+    description: 'Worn ivory keys and polished walnut, with graceful recital type',
+    swatch: 'linear-gradient(135deg, #2a1a14 34%, #22160f 34% 58%, #e8c08a 58%)',
+    layout: 'left',
+    dark: true,
+  },
+  'chess-club': {
+    id: 'chess-club',
+    name: 'Chess Club',
+    category: 'entertainment',
+    description: 'One dark pawn among the pale, with maple tones and squared corners',
+    swatch: 'linear-gradient(135deg, #eadfd0 34%, #fffcf6 34% 58%, #6f3f1d 58%)',
+    layout: 'split-left',
+  },
+  'swim-meet': {
+    id: 'swim-meet',
+    name: 'Swim Meet',
+    category: 'sports',
+    description: 'Full butterfly down the middle lane, with fast type and pool blue',
+    swatch: 'linear-gradient(135deg, #cfe6f3 34%, #fbfeff 34% 58%, #0a5f9e 58%)',
+    layout: 'banner',
+  },
+  'white-horse': {
+    id: 'white-horse',
+    name: 'White Horse',
+    category: 'animals',
+    description: 'A white horse cantering through shade, with moonlit serif italics',
+    swatch: 'linear-gradient(135deg, #141a14 34%, #161d17 34% 58%, #e9e2c9 58%)',
+    layout: 'left',
+    dark: true,
+  },
+  'velvet-sofa': {
+    id: 'velvet-sofa',
+    name: 'Velvet Sofa',
+    category: 'home',
+    description: 'A deep green sofa in a bright, bare room, with gallery-light type',
+    swatch: 'linear-gradient(135deg, #efe7e4 34%, #ffffff 34% 58%, #1d5a50 58%)',
+    layout: 'banner',
+  },
+  'burger-joint': {
+    id: 'burger-joint',
+    name: 'Burger Joint',
+    category: 'food',
+    description: 'A stacked double cheeseburger, with hefty type and a mustard button',
+    swatch: 'linear-gradient(135deg, #2b2d38 34%, #fffaf0 34% 58%, #a8321c 58%)',
+    layout: 'split-right',
+  },
+  'fireworks': {
+    id: 'fireworks',
+    name: 'Fireworks',
+    category: 'celebrations',
+    description: 'A summer finale over the harbor, with sparkling color on navy',
+    swatch: 'linear-gradient(135deg, #0b1238 34%, #0e1540 34% 58%, #ff8fa3 58%)',
+    layout: 'right',
+    dark: true,
+  },
+  'pink-present': {
+    id: 'pink-present',
+    name: 'Pink Present',
+    category: 'celebrations',
+    description: 'Hot pink wrapping and a gold bow, with a party-ready button',
+    swatch: 'linear-gradient(135deg, #f9dfd9 34%, #fffafa 34% 58%, #c0177f 58%)',
+    layout: 'split-left',
+  },
+  'marbled-paint': {
+    id: 'marbled-paint',
+    name: 'Marbled Paint',
+    category: 'arts',
+    description: 'Swirls of poured pink and aqua, with dreamy, flowing italics',
+    swatch: 'linear-gradient(135deg, #bfe6f2 34%, #fffcff 34% 58%, #7b3fb0 58%)',
+    layout: 'center',
+  },
+  'waterfall': {
+    id: 'waterfall',
+    name: 'Waterfall',
+    category: 'nature',
+    description: 'A footbridge across tall falls, with mossy green and river mist',
+    swatch: 'linear-gradient(135deg, #dfe9dc 34%, #fcfffa 34% 58%, #2b6637 58%)',
+    layout: 'arch',
+  },
+  'fairway': {
+    id: 'fairway',
+    name: 'Fairway',
+    category: 'sports',
+    description: 'Morning light on the first tee, with a crisp clubhouse green',
+    swatch: 'linear-gradient(135deg, #e2ecd2 34%, #fffffa 34% 58%, #2b6423 58%)',
+    layout: 'split-left',
+  },
+  'grand-canal': {
+    id: 'grand-canal',
+    name: 'Grand Canal',
+    category: 'travel',
+    description: 'An old stone bridge under a turquoise sky, with rose and lagoon',
+    swatch: 'linear-gradient(135deg, #d9eef0 34%, #fffcfa 34% 58%, #b14a40 58%)',
+    layout: 'banner',
+  },
+  'bright-idea': {
+    id: 'bright-idea',
+    name: 'Bright Idea',
+    category: 'work',
+    description: 'A single light bulb against a coral sky, simple and optimistic',
+    swatch: 'linear-gradient(135deg, #fadcd6 34%, #fffdfc 34% 58%, #b63f3f 58%)',
+    layout: 'split-left',
+  },
+  'two-rings': {
+    id: 'two-rings',
+    name: 'Two Rings',
+    category: 'celebrations',
+    description: 'Gold bands resting on garden roses, with fine romantic lettering',
+    swatch: 'linear-gradient(135deg, #ece6eb 34%, #fffdfd 34% 58%, #8a4a68 58%)',
+    layout: 'arch',
+  },
+  'linen-rail': {
+    id: 'linen-rail',
+    name: 'Linen Rail',
+    category: 'home',
+    description: 'Oatmeal knits on a wooden rail, with an unhurried boutique feel',
+    swatch: 'linear-gradient(135deg, #ebe3da 34%, #fffdfa 34% 58%, #7d4a33 58%)',
+    layout: 'split-left',
+  },
+  'fair-scales': {
+    id: 'fair-scales',
+    name: 'Fair Scales',
+    category: 'work',
+    description: 'A bronze Justice with her scales, with steady, trustworthy type',
+    swatch: 'linear-gradient(135deg, #dfdad5 34%, #fffefc 34% 58%, #2c3c63 58%)',
     layout: 'split-right',
   },
 } as const;

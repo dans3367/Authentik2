@@ -1,4 +1,4 @@
-/* Only override the shared toast frame for the newsletter assistant. */
+/* Only override the shared toast frame for starter drafts. */
 [data-sonner-toast].tasky-notification {
   width: min(364px, calc(100vw - 32px));
   border: 0;

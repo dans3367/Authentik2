@@ -2,10 +2,10 @@ import { Router } from 'express';
 import { db } from '../db';
 import { sql } from 'drizzle-orm';
 import { emailSends, bouncedEmails, emailContacts, emailEvents, emailActivity } from '@shared/schema';
-import { authenticateToken, requireTenant } from '../middleware/auth-middleware';
+import { authenticateToken, requireTenant, requireRole } from '../middleware/auth-middleware';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { isAwsSnsUrl, verifySnsMessage } from '../utils/snsVerify';
-import { getConvexClient, api } from '../utils/convexClient';
+import { getConvexClient, internal } from '../utils/convexClient';
 
 export const webhookRoutes = Router();
 
@@ -21,7 +21,7 @@ webhookRoutes.get("/resend", async (req, res) => {
 });
 
 // Test webhook endpoint for testing email events
-webhookRoutes.post("/test/webhook-event", authenticateToken, requireTenant, async (req: any, res) => {
+webhookRoutes.post("/test/webhook-event", authenticateToken, requireTenant, requireRole('Owner'), async (req: any, res) => {
   try {
     const { email_id, eventType, metadata } = req.body;
 
@@ -73,7 +73,7 @@ webhookRoutes.post("/test/webhook-event", authenticateToken, requireTenant, asyn
 });
 
 // Test webhook open endpoint (keeping for backward compatibility)
-webhookRoutes.post("/test/webhook-open", authenticateToken, requireTenant, async (req: any, res) => {
+webhookRoutes.post("/test/webhook-open", authenticateToken, requireTenant, requireRole('Owner'), async (req: any, res) => {
   try {
     const { email, newsletterId, timestamp } = req.body;
 
@@ -183,7 +183,7 @@ webhookRoutes.post("/resend", async (req, res) => {
     // Forward to Convex internal handler (fire-and-forget)
     const client = getConvexClient();
     if (client) {
-      client.action(api.webhookHandlers.handleResendWebhook, { payload: event })
+      client.action(internal.webhookHandlers.handleResendWebhook, { payload: event })
         .catch(err => console.error('Convex Resend webhook handler failed:', err));
     }
 
@@ -261,7 +261,7 @@ webhookRoutes.post("/postmark", async (req, res) => {
     // Forward to Convex internal handler (fire-and-forget)
     const client = getConvexClient();
     if (client) {
-      client.action(api.webhookHandlers.handlePostmarkWebhook, { payload: event })
+      client.action(internal.webhookHandlers.handlePostmarkWebhook, { payload: event })
         .catch(err => console.error('Convex Postmark webhook handler failed:', err));
     }
 
@@ -385,7 +385,7 @@ webhookRoutes.post("/ahasend", async (req, res) => {
     // Forward to Convex internal handler (fire-and-forget)
     const client = getConvexClient();
     if (client) {
-      client.action(api.webhookHandlers.handleAhaSendWebhook, { payload: event })
+      client.action(internal.webhookHandlers.handleAhaSendWebhook, { payload: event })
         .catch(err => console.error('Convex AhaSend webhook handler failed:', err));
     }
 
@@ -544,7 +544,7 @@ webhookRoutes.post("/ses", async (req, res) => {
     const client = getConvexClient();
     if (client) {
       console.log('[SES/SNS] Forwarding to Convex handleSESWebhook...');
-      client.action(api.webhookHandlers.handleSESWebhook, { payload: sesEvent })
+      client.action(internal.webhookHandlers.handleSESWebhook, { payload: sesEvent })
         .then(() => console.log('[SES/SNS] ✅ Convex SES handler completed'))
         .catch(err => console.error('[SES/SNS] ❌ Convex SES webhook handler failed:', err));
     } else {

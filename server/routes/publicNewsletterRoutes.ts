@@ -4,7 +4,7 @@ import { sql, eq, and, desc, isNotNull } from 'drizzle-orm';
 import { newsletters, tenants, companies, masterEmailDesign, blogDesign } from '@shared/schema';
 import rateLimit from 'express-rate-limit';
 import { sanitizeEmailHtml } from './email';
-import { authenticateToken, requireTenant } from '../middleware/auth-middleware';
+import { authenticateToken, requireTenant, requirePermission } from '../middleware/auth-middleware';
 import { getBrandingForTenant } from '../utils/tenantBranding';
 
 export const publicNewsletterRoutes = Router();
@@ -24,7 +24,7 @@ publicNewsletterRoutes.use(publicNewsletterRateLimiter);
  * Preview route — requires authentication and tenant membership to prevent
  * unauthorized access to draft/unpublished newsletters.
  */
-publicNewsletterRoutes.get('/preview/:tenantSlug/:newsletterId', authenticateToken, requireTenant, async (req: any, res) => {
+publicNewsletterRoutes.get('/preview/:tenantSlug/:newsletterId', authenticateToken, requireTenant, requirePermission('newsletters.view'), async (req: any, res) => {
   try {
     const { tenantSlug, newsletterId } = req.params;
 

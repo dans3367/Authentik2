@@ -1,3 +1,5 @@
+import { SendNewsletterWizardModal } from "@/components/SendNewsletterWizardModal";
+import { refreshNewsletters, useNewsletterReview } from "@/hooks/useNewsletterReview";
 import { useCampaign } from "@/hooks/useCampaign";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useParams, useLocation } from "wouter";
@@ -121,6 +123,7 @@ export default function NewsletterViewPage() {
     refetchInterval: (query) => {
       const status = query.state.data?.newsletter?.status;
       // Auto-refresh every 5 seconds while sending, every 10 seconds when sent
+      if (status === 'pending_review') return 10000;
       if (status === 'sending') return 5000;
       if (status === 'sent') return 10000;
       return false;
@@ -129,27 +132,7 @@ export default function NewsletterViewPage() {
 
   const newsletter = newsletterData?.newsletter;
 
-  const sendNowMutation = useMutation({
-    mutationFn: async (newsletterId: string) => {
-      const response = await apiRequest('POST', `/api/newsletters/${newsletterId}/send`);
-      return response.json();
-    },
-    onSuccess: (data: any) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/newsletters', id] });
-      queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
-      toast({
-        title: `${itemLabel} Sent`,
-        description: data.message || `${itemLabel} is now being sent to recipients.`,
-      });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Send Failed",
-        description: error.message || "Failed to send newsletter",
-        variant: "destructive",
-      });
-    },
-  });
+  const [showSend, setShowSend] = useState(false);
 
   // Approve newsletter mutation (with code verification)
   const approveMutation = useMutation({
@@ -158,8 +141,7 @@ export default function NewsletterViewPage() {
       return response.json();
     },
     onSuccess: (data: any) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/newsletters', id] });
-      queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
+      refreshNewsletters();
       toast({
         title: `${itemLabel} Approved`,
         description: data.message || "The newsletter has been approved and is ready to send.",
@@ -182,13 +164,16 @@ export default function NewsletterViewPage() {
       return response.json();
     },
     onSuccess: (data: any) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/newsletters', id] });
-      queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
+      refreshNewsletters();
       setApprovalCodeError("");
       setApprovalCode("");
+      if (data.requiresSendConfirmation) {
+        queryClient.setQueryData(['/api/newsletters', id], { newsletter: data.newsletter });
+        setShowSend(true);
+      }
       toast({
-        title: `${itemLabel} Approved & Sending`,
-        description: data.sendMessage || "The newsletter has been approved and is now being sent.",
+        title: data.sendTriggered ? `${itemLabel} Approved & Sending` : `${itemLabel} Approved`,
+        description: data.sendMessage || data.message,
       });
     },
     onError: (error: any) => {
@@ -208,8 +193,7 @@ export default function NewsletterViewPage() {
       return response.json();
     },
     onSuccess: (data: any) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/newsletters', id] });
-      queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
+      refreshNewsletters();
       setShowRejectDialog(false);
       setRejectNotes("");
       toast({
@@ -233,8 +217,7 @@ export default function NewsletterViewPage() {
       return response.json();
     },
     onSuccess: (data: any) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/newsletters', id] });
-      queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
+      refreshNewsletters();
       toast({
         title: "Submitted for Review",
         description: data.message || `${itemLabel} has been submitted for reviewer approval.`,
@@ -256,8 +239,7 @@ export default function NewsletterViewPage() {
       return response.json();
     },
     onSuccess: (data: any) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/newsletters', id] });
-      queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
+      refreshNewsletters();
       toast({
         title: "Recalled to Draft",
         description: data.message || `${itemLabel} has been recalled from review and returned to draft.`,
@@ -272,17 +254,12 @@ export default function NewsletterViewPage() {
     },
   });
 
-  // Fetch reviewer settings
-  const { data: reviewerSettings } = useQuery<{ enabled: boolean; reviewerId: string | null; reviewer: any }>({
-    queryKey: ['/api/newsletters/reviewer-settings'],
-    queryFn: async () => {
-      const response = await apiRequest('GET', '/api/newsletters/reviewer-settings');
-      return response.json();
-    },
-  });
-
-  const reviewerEnabled = reviewerSettings?.enabled ?? false;
-  const isCurrentUserDesignatedReviewer = reviewerSettings?.reviewerId === currentUserId;
+  const review = useNewsletterReview();
+  const reviewerEnabled = review.data?.enabled === true;
+  const isCurrentUserDesignatedReviewer = review.data?.isReviewer;
+  const canDecide = canSend && isCurrentUserDesignatedReviewer && reviewerEnabled &&
+    ['Owner', 'Administrator', 'Manager'].includes(user?.role ?? '') &&
+    newsletter?.reviewerId === currentUserId && newsletter?.userId !== currentUserId;
 
   const { data: recipientsData, isLoading: recipientsLoading } = useQuery<{ recipients: Array<{ id: string; email: string; firstName: string; lastName: string; status: string }>; total: number }>({
     queryKey: ['/api/newsletters', id, 'recipients'],
@@ -728,23 +705,32 @@ export default function NewsletterViewPage() {
                 {submitForReviewMutation.isPending ? t("newsletter.view.submitting", "Submitting...") : t("newsletter.view.submitForReview", "Submit for Review")}
               </Button>
             )}
-            {canSend && newsletter.status === 'ready_to_send' && (
+            {canSend && newsletter.status === 'ready_to_send' && review.isSuccess &&
+              (!reviewerEnabled || newsletter.reviewStatus === 'approved') && (
               <Button
                 onClick={(e) => {
                   e.stopPropagation();
-                  sendNowMutation.mutate(newsletter.id);
+                  setShowSend(true);
                 }}
                 size="sm"
                 className="bg-green-600 hover:bg-green-700 text-white border-green-700"
-                disabled={sendNowMutation.isPending}
                 data-testid="button-send-now"
               >
                 <Send className="h-4 w-4 mr-2" strokeWidth={1.5} />
-                {sendNowMutation.isPending ? t("newsletter.view.sending", "Sending...") : t("newsletter.view.sendNow", "Send Now")}
+                {t("newsletter.view.sendNow", "Send Now")}
               </Button>
             )}
           </div>
         </div>
+
+        <SendNewsletterWizardModal
+          savedAudience isOpen={showSend} onClose={() => setShowSend(false)}
+          newsletterId={newsletter.id} newsletterTitle={newsletter.title}
+          newsletterReviewStatus={newsletter.reviewStatus} itemLabel={itemLabel} returnPath={basePath}
+          initialRecipientType={newsletter.recipientType as "all" | "selected" | "tags"}
+          initialSelectedContactIds={newsletter.selectedContactIds ?? []}
+          initialSelectedTagIds={newsletter.selectedTagIds ?? []}
+        />
 
         {/* Reviewer Workflow Banner */}
         {newsletter.status === 'pending_review' && (
@@ -757,7 +743,7 @@ export default function NewsletterViewPage() {
                 <div>
                   <h3 className="font-semibold text-orange-900 dark:text-orange-100">{t("newsletter.view.awaitingApproval", "Awaiting Reviewer Approval")}</h3>
                   <p className="text-sm text-orange-700 dark:text-orange-300 mt-0.5">
-                    {newsletter.reviewerId === currentUserId ? t("newsletter.view.awaitingApprovalDescReviewer", "This newsletter has been submitted for review. Enter the 6-digit approval code to approve and send.") : t("newsletter.view.awaitingApprovalDescOther", "This newsletter has been submitted for review. Waiting for the designated reviewer to approve or reject it.")}
+                    {canDecide ? t("newsletter.view.awaitingApprovalDescReviewer", "This newsletter has been submitted for review. Enter the 6-digit approval code to approve and send.") : t("newsletter.view.awaitingApprovalDescOther", "This newsletter has been submitted for review. Waiting for the designated reviewer to approve or reject it.")}
                   </p>
                 </div>
               </div>
@@ -783,7 +769,7 @@ export default function NewsletterViewPage() {
               )}
 
               {/* Reviewer Actions - Only show to the assigned reviewer */}
-              {newsletter.reviewerId === currentUserId && (
+              {canDecide && (
                 <div className="space-y-4">
                   {/* Approval Code Section */}
                   <div className="rounded-lg border border-amber-200 bg-amber-50/80 dark:bg-amber-950/30 dark:border-amber-800/40 p-4">

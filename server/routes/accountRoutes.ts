@@ -94,7 +94,7 @@ accountRoutes.get(
         db.select().from(shops).where(eq(shops.tenantId, tenantId)),
         db.select().from(emailContacts).where(eq(emailContacts.tenantId, tenantId)),
         db.select().from(emailLists).where(eq(emailLists.tenantId, tenantId)),
-        db.select().from(newsletters).where(eq(newsletters.tenantId, tenantId)),
+        db.query.newsletters.findMany({ columns: { reviewerApprovalCode: false }, where: eq(newsletters.tenantId, tenantId) }),
         db.select().from(forms).where(eq(forms.tenantId, tenantId)),
         db.select().from(formResponses).where(eq(formResponses.tenantId, tenantId)),
         db.select().from(templates).where(eq(templates.tenantId, tenantId)),

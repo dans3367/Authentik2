@@ -1,6 +1,7 @@
 import { ComponentPaletteItem, FormElementType } from '@/types/form-builder';
 import { DraggableComponent } from './draggable-component';
 import { useTranslation } from 'react-i18next';
+import { ChevronDown } from 'lucide-react';
 
 export const paletteItems: ComponentPaletteItem[] = [
   // Basic Inputs
@@ -111,7 +112,8 @@ export const paletteItems: ComponentPaletteItem[] = [
   },
 ];
 
-const categoryLabels = {
+// Each category is an expandable group, listed in this order.
+const categoryLabels: Record<ComponentPaletteItem['category'], string> = {
   basic: 'Basic Inputs',
   selection: 'Selection',
 };
@@ -122,7 +124,7 @@ interface ComponentPaletteProps {
 
 export function ComponentPalette({ onAddElement }: ComponentPaletteProps) {
   const { t } = useTranslation();
-  const categories = ['basic', 'selection'] as const;
+  const categories = Object.keys(categoryLabels) as ComponentPaletteItem['category'][];
 
   return (
     <aside className="fw-palette">
@@ -132,8 +134,11 @@ export function ComponentPalette({ onAddElement }: ComponentPaletteProps) {
         const items = paletteItems.filter((item) => item.category === category);
 
         return (
-          <div key={category}>
-            <h3>{t(`formBuilder.palette.categories.${category}`, categoryLabels[category])}</h3>
+          <details key={category} className="fw-group" open={category === 'basic'}>
+            <summary>
+              {t(`formBuilder.palette.categories.${category}`, categoryLabels[category])}
+              <ChevronDown size={16} />
+            </summary>
             <div className="fw-tiles">
               {items.map((item) => {
                 const localizedItem = {
@@ -144,7 +149,7 @@ export function ComponentPalette({ onAddElement }: ComponentPaletteProps) {
                 return <DraggableComponent key={item.type} item={localizedItem} onAddElement={onAddElement} />;
               })}
             </div>
-          </div>
+          </details>
         );
       })}
     </aside>

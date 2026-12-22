@@ -116,9 +116,9 @@ export default function UsersPage() {
                   </td>
                   <td className="px-4 py-3">
                     {editingId === user.id ? (
-                      <select value={editForm.role} onChange={(e) => setEditForm({ ...editForm, role: e.target.value })}
+                      <select disabled={user.role === "Owner"} value={editForm.role} onChange={(e) => setEditForm({ ...editForm, role: e.target.value })}
                         className="px-2 py-1 border rounded text-sm dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100">
-                        <option value="Owner">Owner</option>
+                        {user.role === "Owner" && <option value="Owner">Owner</option>}
                         <option value="Administrator">Administrator</option>
                         <option value="Manager">Manager</option>
                         <option value="Employee">Employee</option>
@@ -167,7 +167,7 @@ export default function UsersPage() {
                         )}
                         <button onClick={() => startEdit(user)}
                           className="p-1.5 text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 rounded"><Pencil className="w-4 h-4" /></button>
-                        <button onClick={() => handleDelete(user.id, user.name)}
+                        <button disabled={user.role === "Owner"} onClick={() => handleDelete(user.id, user.name)}
                           className="p-1.5 text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded"><Trash2 className="w-4 h-4" /></button>
                       </div>
                     )}

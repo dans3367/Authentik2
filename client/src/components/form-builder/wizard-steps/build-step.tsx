@@ -426,17 +426,9 @@ export function BuildStep({
         {/* Drag Overlay - shows ghost for both new palette items and reordering */}
         <DragOverlay dropAnimation={{ duration: 200, easing: 'ease' }}>
           {draggedType && (
-            <div className="px-4 py-3 bg-white dark:bg-neutral-800 border-2 border-[var(--nl-ink)] rounded-2xl shadow-lg opacity-95 pointer-events-none max-w-xs">
+            <div className="px-4 py-3 bg-white dark:bg-neutral-800 border-2 border-[var(--nl-ink)] rounded-2xl shadow-lg opacity-95 pointer-events-none w-max max-w-xs">
               <div className="flex items-center space-x-2.5">
-                <div className="w-7 h-7 bg-[var(--lilac)] rounded-md flex items-center justify-center">
-                  <svg className="w-3.5 h-3.5 text-[var(--nl-ink)]" fill="currentColor" viewBox="0 0 20 20">
-                    <path
-                      fillRule="evenodd"
-                      d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                </div>
+                <Plus size={16} className="shrink-0" />
                 <div className="text-sm font-medium text-stone-700 dark:text-stone-200">
                   {draggedType
                     .split('-')

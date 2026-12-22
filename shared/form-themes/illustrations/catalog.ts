@@ -5,6 +5,7 @@ export const illustrationGallery = {
   'corner-cafe': {
     id: 'corner-cafe',
     name: 'Corner Cafe',
+    category: 'food',
     description: 'A striped awning, cakes in the window and a brick red button',
     swatch: 'linear-gradient(135deg, #c9472f 38%, #f7dfc3 38% 66%, #2f5d50 66%)',
     layout: 'banner',
@@ -12,6 +13,7 @@ export const illustrationGallery = {
   'campfire': {
     id: 'campfire',
     name: 'Campfire',
+    category: 'nature',
     description: 'A tent under the stars, with firelight on a midnight form',
     swatch: 'linear-gradient(135deg, #16213f 38%, #e8662e 38% 66%, #ffd27a 66%)',
     layout: 'scene',
@@ -20,6 +22,7 @@ export const illustrationGallery = {
   'koi-pond': {
     id: 'koi-pond',
     name: 'Koi Pond',
+    category: 'animals',
     description: 'Koi and lotus flowers in still water, with a bright orange button',
     swatch: 'linear-gradient(135deg, #1d7a80 38%, #f2622e 38% 66%, #ffc4d6 66%)',
     layout: 'banner',
@@ -27,6 +30,7 @@ export const illustrationGallery = {
   'toadstool': {
     id: 'toadstool',
     name: 'Toadstool',
+    category: 'nature',
     description: 'Spotted mushrooms and ferns growing along the foot of the form',
     swatch: 'linear-gradient(135deg, #6fa85a 38%, #d8392f 38% 66%, #fff3df 66%)',
     layout: 'footer',
@@ -34,6 +38,7 @@ export const illustrationGallery = {
   'winter-village': {
     id: 'winter-village',
     name: 'Winter Village',
+    category: 'celebrations',
     description: 'Snowy rooftops, glowing windows and a festive red button',
     swatch: 'linear-gradient(135deg, #1d2f5a 38%, #eaf3ff 38% 66%, #c4493f 66%)',
     layout: 'scene',
@@ -41,6 +46,7 @@ export const illustrationGallery = {
   'plant-shop': {
     id: 'plant-shop',
     name: 'Plant Shop',
+    category: 'flowers',
     description: 'A shelf of happy houseplants beneath fresh, leafy greens',
     swatch: 'linear-gradient(135deg, #2f7d52 38%, #e2795b 38% 66%, #f7f0e2 66%)',
     layout: 'footer',
@@ -48,6 +54,7 @@ export const illustrationGallery = {
   'under-the-sea': {
     id: 'under-the-sea',
     name: 'Under the Sea',
+    category: 'ocean',
     description: 'A friendly octopus, bright fish and a coral button',
     swatch: 'linear-gradient(135deg, #0c7290 38%, #c9a3f5 38% 66%, #ff7a6b 66%)',
     layout: 'scene',
@@ -55,6 +62,7 @@ export const illustrationGallery = {
   'blueprint': {
     id: 'blueprint',
     name: 'Blueprint',
+    category: 'work',
     description: 'White drafting lines, precise mono lettering and blueprint blue',
     swatch: 'linear-gradient(135deg, #1b4d99 38%, #bcd6ff 38% 66%, #143c7a 66%)',
     layout: 'banner',
@@ -63,6 +71,7 @@ export const illustrationGallery = {
   'sweet-shop': {
     id: 'sweet-shop',
     name: 'Sweet Shop',
+    category: 'food',
     description: 'Lollipops, sprinkles and candy stripes with bubbly lettering',
     swatch: 'linear-gradient(135deg, #ffc2d4 38%, #ff6f91 38% 66%, #8fd6cf 66%)',
     layout: 'banner',
@@ -70,6 +79,7 @@ export const illustrationGallery = {
   'paws': {
     id: 'paws',
     name: 'Paws',
+    category: 'animals',
     description: 'A dog and a cat peeking over the edge, with warm biscuit tones',
     swatch: 'linear-gradient(135deg, #d99a5b 38%, #5c6b86 38% 66%, #2f7f79 66%)',
     layout: 'footer',
@@ -77,6 +87,7 @@ export const illustrationGallery = {
   'record-club': {
     id: 'record-club',
     name: 'Record Club',
+    category: 'entertainment',
     description: 'Vinyl, bold sleeves and big capitals with a deep purple button',
     swatch: 'linear-gradient(135deg, #17141f 38%, #ff9a3d 38% 66%, #5a2a82 66%)',
     layout: 'banner',
@@ -84,6 +95,7 @@ export const illustrationGallery = {
   'rainy-day': {
     id: 'rainy-day',
     name: 'Rainy Day',
+    category: 'nature',
     description: 'Bright umbrellas and puddles on a soft grey-blue sky',
     swatch: 'linear-gradient(135deg, #a9c6dc 38%, #e6503e 38% 66%, #f2b632 66%)',
     layout: 'banner',
@@ -91,6 +103,7 @@ export const illustrationGallery = {
   'folk-garden': {
     id: 'folk-garden',
     name: 'Folk Garden',
+    category: 'arts',
     description: 'Painted birds, tulips and hearts in classic red and blue',
     swatch: 'linear-gradient(135deg, #234a86 38%, #c8372d 38% 66%, #e9b23b 66%)',
     layout: 'banner',
@@ -98,6 +111,7 @@ export const illustrationGallery = {
   'bauhaus': {
     id: 'bauhaus',
     name: 'Bauhaus',
+    category: 'bold',
     description: 'Circles, squares and primary colors with lowercase type',
     swatch: 'linear-gradient(135deg, #f3b61f 38%, #d8342c 38% 66%, #1d4f9e 66%)',
     layout: 'banner',
@@ -105,6 +119,7 @@ export const illustrationGallery = {
   'big-top': {
     id: 'big-top',
     name: 'Big Top',
+    category: 'entertainment',
     description: 'Striped tents, bunting and a showtime red button',
     swatch: 'linear-gradient(135deg, #e23c55 38%, #fff6e8 38% 66%, #1f7fc4 66%)',
     layout: 'scene',
@@ -112,6 +127,7 @@ export const illustrationGallery = {
   'great-wave': {
     id: 'great-wave',
     name: 'Great Wave',
+    category: 'arts',
     description: 'A curling woodblock wave, Prussian blue and warm washi paper',
     swatch: 'linear-gradient(135deg, #1d3f73 38%, #f4e5c6 38% 66%, #d94f35 66%)',
     layout: 'scene',
@@ -119,6 +135,7 @@ export const illustrationGallery = {
   'pumpkin-patch': {
     id: 'pumpkin-patch',
     name: 'Pumpkin Patch',
+    category: 'celebrations',
     description: 'Plump pumpkins, wheat and a curious crow in harvest colors',
     swatch: 'linear-gradient(135deg, #e8762c 38%, #7f9a3e 38% 66%, #f1e2c8 66%)',
     layout: 'footer',
@@ -126,6 +143,7 @@ export const illustrationGallery = {
   'airmail': {
     id: 'airmail',
     name: 'Airmail',
+    category: 'travel',
     description: 'Postage stamps, a wax seal and red and blue envelope stripes',
     swatch: 'linear-gradient(135deg, #1f4fa3 38%, #fdf5e4 38% 66%, #d23c3c 66%)',
     layout: 'banner',
@@ -133,6 +151,7 @@ export const illustrationGallery = {
   'chalkboard': {
     id: 'chalkboard',
     name: 'Chalkboard',
+    category: 'work',
     description: 'Chalk doodles in a wooden frame, with sunny yellow accents',
     swatch: 'linear-gradient(135deg, #24463d 38%, #ffe08a 38% 66%, #ffb3b8 66%)',
     layout: 'banner',
@@ -141,6 +160,7 @@ export const illustrationGallery = {
   'robot-lab': {
     id: 'robot-lab',
     name: 'Robot Lab',
+    category: 'kids',
     description: 'Four cheerful robots, spinning gears and monospaced type',
     swatch: 'linear-gradient(135deg, #ff8a4c 38%, #2bb5a6 38% 66%, #6d6bd6 66%)',
     layout: 'footer',
@@ -148,6 +168,7 @@ export const illustrationGallery = {
   'tea-time': {
     id: 'tea-time',
     name: 'Tea Time',
+    category: 'food',
     description: 'A rose-painted teapot, tiered cakes and dusty pink on sage',
     swatch: 'linear-gradient(135deg, #cfe3d3 38%, #e8718a 38% 66%, #e8b84a 66%)',
     layout: 'banner',
@@ -155,6 +176,7 @@ export const illustrationGallery = {
   'bookshelf': {
     id: 'bookshelf',
     name: 'Bookshelf',
+    category: 'work',
     description: 'Colorful spines and a sleeping cat, with bookish serif type',
     swatch: 'linear-gradient(135deg, #5a3524 38%, #e0a03b 38% 66%, #2f5d73 66%)',
     layout: 'banner',
@@ -162,6 +184,7 @@ export const illustrationGallery = {
   'barnyard': {
     id: 'barnyard',
     name: 'Barnyard',
+    category: 'animals',
     description: 'A red barn, woolly sheep and rolling green pasture',
     swatch: 'linear-gradient(135deg, #c93b2f 38%, #bfe6f2 38% 66%, #7dbb62 66%)',
     layout: 'scene',
@@ -169,6 +192,7 @@ export const illustrationGallery = {
   'stained-glass': {
     id: 'stained-glass',
     name: 'Stained Glass',
+    category: 'arts',
     description: 'A jewel-toned rose window with candlelit gold on deep violet',
     swatch: 'linear-gradient(135deg, #1f58a8 38%, #c22f3d 38% 66%, #e9a52b 66%)',
     layout: 'banner',
@@ -177,6 +201,7 @@ export const illustrationGallery = {
   'paper-cranes': {
     id: 'paper-cranes',
     name: 'Paper Cranes',
+    category: 'arts',
     description: 'Folded cranes on strings, with light type and crisp corners',
     swatch: 'linear-gradient(135deg, #e4572e 38%, #2a7f9e 38% 66%, #f0b23c 66%)',
     layout: 'banner',
@@ -184,6 +209,7 @@ export const illustrationGallery = {
   'workshop': {
     id: 'workshop',
     name: 'Workshop',
+    category: 'work',
     description: 'Tools on a pegboard, stenciled capitals and toolbox red',
     swatch: 'linear-gradient(135deg, #e8c48f 38%, #c2412d 38% 66%, #6b7688 66%)',
     layout: 'banner',
@@ -191,6 +217,7 @@ export const illustrationGallery = {
   'botanical': {
     id: 'botanical',
     name: 'Botanical',
+    category: 'flowers',
     description: 'Inked ferns and pressed flowers in a quiet, classic layout',
     swatch: 'linear-gradient(135deg, #7fa287 38%, #f7f3e7 38% 66%, #f2d3c4 66%)',
     layout: 'banner',
@@ -198,6 +225,7 @@ export const illustrationGallery = {
   'memphis': {
     id: 'memphis',
     name: 'Memphis',
+    category: 'bold',
     description: 'Squiggles, dots and triangles in unapologetic eighties color',
     swatch: 'linear-gradient(135deg, #26c2bd 38%, #ff5c8a 38% 66%, #ffd23f 66%)',
     layout: 'banner',
@@ -205,6 +233,7 @@ export const illustrationGallery = {
   'night-market': {
     id: 'night-market',
     name: 'Night Market',
+    category: 'food',
     description: 'Paper lanterns over busy food stalls, with a mango button',
     swatch: 'linear-gradient(135deg, #2a1540 38%, #ff5a4a 38% 66%, #ffcf7a 66%)',
     layout: 'scene',
@@ -213,6 +242,7 @@ export const illustrationGallery = {
   'sunday-ride': {
     id: 'sunday-ride',
     name: 'Sunday Ride',
+    category: 'travel',
     description: 'A red bicycle, tulips and canal houses along the foot of the form',
     swatch: 'linear-gradient(135deg, #e2553d 38%, #7f9fb8 38% 66%, #f7b52c 66%)',
     layout: 'footer',
@@ -220,6 +250,7 @@ export const illustrationGallery = {
   'picnic': {
     id: 'picnic',
     name: 'Picnic',
+    category: 'food',
     description: 'Gingham, watermelon and lemonade with a cherry red button',
     swatch: 'linear-gradient(135deg, #d8343c 38%, #ffffff 38% 66%, #3d9a57 66%)',
     layout: 'banner',
@@ -227,6 +258,7 @@ export const illustrationGallery = {
   'lift-off': {
     id: 'lift-off',
     name: 'Lift-off',
+    category: 'sky',
     description: 'A rocket climbing past planets, with bright red ignition',
     swatch: 'linear-gradient(135deg, #1a1748 38%, #e2405a 38% 66%, #7fd8e6 66%)',
     layout: 'scene',
@@ -234,6 +266,7 @@ export const illustrationGallery = {
   'dino-park': {
     id: 'dino-park',
     name: 'Dino Park',
+    category: 'kids',
     description: 'Three friendly dinosaurs, a volcano and chunky rounded type',
     swatch: 'linear-gradient(135deg, #5bb5a2 38%, #f0953c 38% 66%, #8b6fd0 66%)',
     layout: 'footer',
@@ -241,6 +274,7 @@ export const illustrationGallery = {
   'sushi-bar': {
     id: 'sushi-bar',
     name: 'Sushi Bar',
+    category: 'food',
     description: 'Nigiri, rolls and red chopsticks on indigo wave patterns',
     swatch: 'linear-gradient(135deg, #21345c 38%, #ff8a5c 38% 66%, #ffffff 66%)',
     layout: 'banner',
@@ -248,6 +282,7 @@ export const illustrationGallery = {
   'honeybee': {
     id: 'honeybee',
     name: 'Honeybee',
+    category: 'animals',
     description: 'Busy bees, daisies and dripping honey with a golden button',
     swatch: 'linear-gradient(135deg, #ffc53a 38%, #33241a 38% 66%, #fff6dc 66%)',
     layout: 'banner',
@@ -255,6 +290,7 @@ export const illustrationGallery = {
   'steam-train': {
     id: 'steam-train',
     name: 'Steam Train',
+    category: 'travel',
     description: 'A vintage engine and carriages, with sturdy slab lettering',
     swatch: 'linear-gradient(135deg, #2f6ba0 38%, #c9443a 38% 66%, #f0c04a 66%)',
     layout: 'footer',
@@ -262,6 +298,7 @@ export const illustrationGallery = {
   'desert-bloom': {
     id: 'desert-bloom',
     name: 'Desert Bloom',
+    category: 'nature',
     description: 'Flowering cacti beneath a low sun, in terracotta and sage',
     swatch: 'linear-gradient(135deg, #3f8f68 38%, #ff6f9d 38% 66%, #ffb765 66%)',
     layout: 'footer',
@@ -269,6 +306,7 @@ export const illustrationGallery = {
   'mid-century': {
     id: 'mid-century',
     name: 'Mid-Century',
+    category: 'retro',
     description: 'Atomic starbursts and boomerangs in olive, teal and orange',
     swatch: 'linear-gradient(135deg, #2f8f8a 38%, #e07a2c 38% 66%, #c9a227 66%)',
     layout: 'banner',
@@ -276,6 +314,7 @@ export const illustrationGallery = {
   'arcade': {
     id: 'arcade',
     name: 'Arcade',
+    category: 'entertainment',
     description: 'Pixel critters, a neon grid and glowing green high-score type',
     swatch: 'linear-gradient(135deg, #120b2e 38%, #3dfc9a 38% 66%, #ff4fa3 66%)',
     layout: 'banner',
@@ -284,6 +323,7 @@ export const illustrationGallery = {
   'jazz-club': {
     id: 'jazz-club',
     name: 'Jazz Club',
+    category: 'entertainment',
     description: 'Brass, piano keys and stage light on velvet midnight purple',
     swatch: 'linear-gradient(135deg, #1b1230 38%, #f0b23c 38% 66%, #c23a4e 66%)',
     layout: 'banner',
@@ -292,6 +332,7 @@ export const illustrationGallery = {
   'ramen-shop': {
     id: 'ramen-shop',
     name: 'Ramen Shop',
+    category: 'food',
     description: 'Steaming bowls under a red shop curtain, with sturdy slab type',
     swatch: 'linear-gradient(135deg, #c9342b 38%, #f3cf94 38% 66%, #2c6e6a 66%)',
     layout: 'banner',
@@ -299,6 +340,7 @@ export const illustrationGallery = {
   'jungle': {
     id: 'jungle',
     name: 'Jungle',
+    category: 'animals',
     description: 'A toucan and a shy tiger among giant leaves, on deep green',
     swatch: 'linear-gradient(135deg, #14493a 38%, #f08a2c 38% 66%, #ff5f7e 66%)',
     layout: 'banner',
@@ -307,6 +349,7 @@ export const illustrationGallery = {
   'butterfly-garden': {
     id: 'butterfly-garden',
     name: 'Butterfly Garden',
+    category: 'animals',
     description: 'Painted wings over daisies, with violet italics on soft lilac',
     swatch: 'linear-gradient(135deg, #7b6be0 38%, #ff9a3d 38% 66%, #e6e0f7 66%)',
     layout: 'banner',
@@ -314,6 +357,7 @@ export const illustrationGallery = {
   'sewing-box': {
     id: 'sewing-box',
     name: 'Sewing Box',
+    category: 'arts',
     description: 'Buttons, spools and a tomato pincushion, with a thread red button',
     swatch: 'linear-gradient(135deg, #c4405e 38%, #f4ddd8 38% 66%, #3f7f8c 66%)',
     layout: 'banner',
@@ -321,6 +365,7 @@ export const illustrationGallery = {
   'laundry-day': {
     id: 'laundry-day',
     name: 'Laundry Day',
+    category: 'home',
     description: 'Clean clothes drying in the breeze, fresh, bright and friendly',
     swatch: 'linear-gradient(135deg, #bfe3f5 38%, #e8584c 38% 66%, #f6c445 66%)',
     layout: 'banner',
@@ -328,6 +373,7 @@ export const illustrationGallery = {
   'science-lab': {
     id: 'science-lab',
     name: 'Science Lab',
+    category: 'work',
     description: 'Flasks, atoms and a microscope, set on crisp graph paper',
     swatch: 'linear-gradient(135deg, #2c4a78 38%, #2f9e8f 38% 66%, #f2a93b 66%)',
     layout: 'banner',
@@ -335,6 +381,7 @@ export const illustrationGallery = {
   'strike': {
     id: 'strike',
     name: 'Strike',
+    category: 'sports',
     description: 'Flying pins, a comic burst and fast slanted capitals',
     swatch: 'linear-gradient(135deg, #1f7f86 38%, #ff7a3d 38% 66%, #3a2a6b 66%)',
     layout: 'banner',
@@ -342,6 +389,7 @@ export const illustrationGallery = {
   'game-night': {
     id: 'game-night',
     name: 'Game Night',
+    category: 'entertainment',
     description: 'Dice, cards and a winding board, with a bright red button',
     swatch: 'linear-gradient(135deg, #2d3a78 38%, #ffc53d 38% 66%, #ef5b4c 66%)',
     layout: 'banner',
@@ -349,6 +397,7 @@ export const illustrationGallery = {
   'moon-phases': {
     id: 'moon-phases',
     name: 'Moon Phases',
+    category: 'sky',
     description: 'A sleeping sun between golden moons, drawn on midnight blue',
     swatch: 'linear-gradient(135deg, #1b2145 38%, #e9c57c 38% 66%, #f6e2b0 66%)',
     layout: 'banner',
@@ -357,6 +406,7 @@ export const illustrationGallery = {
   'terrazzo': {
     id: 'terrazzo',
     name: 'Terrazzo',
+    category: 'essentials',
     description: 'Scattered stone chips in warm color, with quiet modern type',
     swatch: 'linear-gradient(135deg, #e07a5f 38%, #f8f2e9 38% 66%, #3d5a6c 66%)',
     layout: 'banner',
@@ -364,6 +414,7 @@ export const illustrationGallery = {
   'groovy': {
     id: 'groovy',
     name: 'Groovy',
+    category: 'retro',
     description: 'Flower power on a wavy rainbow, with plump seventies lettering',
     swatch: 'linear-gradient(135deg, #e4572e 38%, #ffc145 38% 66%, #7a4fa3 66%)',
     layout: 'banner',
@@ -371,6 +422,7 @@ export const illustrationGallery = {
   'azulejo': {
     id: 'azulejo',
     name: 'Azulejo',
+    category: 'arts',
     description: 'Hand-painted blue and white tiles, with a fine classic serif',
     swatch: 'linear-gradient(135deg, #1f4e9c 38%, #fbfaf5 38% 66%, #f4c542 66%)',
     layout: 'banner',
@@ -378,6 +430,7 @@ export const illustrationGallery = {
   'kilim': {
     id: 'kilim',
     name: 'Kilim',
+    category: 'arts',
     description: 'Stepped medallions woven in brick, navy and gold',
     swatch: 'linear-gradient(135deg, #b8392f 38%, #22324f 38% 66%, #e9b44c 66%)',
     layout: 'banner',
@@ -385,6 +438,7 @@ export const illustrationGallery = {
   'lunar-new-year': {
     id: 'lunar-new-year',
     name: 'Lunar New Year',
+    category: 'celebrations',
     description: 'Red lanterns, plum blossom and a lucky koi, trimmed in gold',
     swatch: 'linear-gradient(135deg, #c02a26 38%, #f7c95c 38% 66%, #ffc3cf 66%)',
     layout: 'banner',
@@ -392,6 +446,7 @@ export const illustrationGallery = {
   'nursery': {
     id: 'nursery',
     name: 'Nursery',
+    category: 'kids',
     description: 'A sleepy crib mobile and alphabet blocks in gentle pastels',
     swatch: 'linear-gradient(135deg, #9fb6d8 38%, #ffd166 38% 66%, #f79a8b 66%)',
     layout: 'banner',
@@ -399,6 +454,7 @@ export const illustrationGallery = {
   'bright-smile': {
     id: 'bright-smile',
     name: 'Bright Smile',
+    category: 'work',
     description: 'A cheerful tooth, toothbrushes and bubbles in minty teal',
     swatch: 'linear-gradient(135deg, #c4ecec 38%, #2fa8a8 38% 66%, #ff7f6b 66%)',
     layout: 'banner',
@@ -406,6 +462,7 @@ export const illustrationGallery = {
   'film-set': {
     id: 'film-set',
     name: 'Film Set',
+    category: 'entertainment',
     description: 'Clapperboard, reels and spotlights, with marquee yellow capitals',
     swatch: 'linear-gradient(135deg, #1d1a24 38%, #ffc857 38% 66%, #e2453c 66%)',
     layout: 'banner',
@@ -414,6 +471,7 @@ export const illustrationGallery = {
   'flamingos': {
     id: 'flamingos',
     name: 'Flamingos',
+    category: 'animals',
     description: 'Pink flamingos wading at sunset, with soft tropical italics',
     swatch: 'linear-gradient(135deg, #ff7f9c 38%, #ffd9cf 38% 66%, #5cc3bd 66%)',
     layout: 'banner',
@@ -421,6 +479,7 @@ export const illustrationGallery = {
   'patisserie': {
     id: 'patisserie',
     name: 'Patisserie',
+    category: 'food',
     description: 'Macarons, croissants and eclairs beneath a pale blue awning',
     swatch: 'linear-gradient(135deg, #5f8fb0 38%, #fff6e6 38% 66%, #f3a0b5 66%)',
     layout: 'banner',
@@ -428,6 +487,7 @@ export const illustrationGallery = {
   'treasure-map': {
     id: 'treasure-map',
     name: 'Treasure Map',
+    category: 'kids',
     description: 'A pirate ship, a dotted trail and an X on warm parchment',
     swatch: 'linear-gradient(135deg, #efd9a7 38%, #b9c67f 38% 66%, #b8342a 66%)',
     layout: 'banner',
@@ -435,6 +495,7 @@ export const illustrationGallery = {
   'check-up': {
     id: 'check-up',
     name: 'Check-Up',
+    category: 'work',
     description: 'A stethoscope, a steady heartbeat and calm clinic blues',
     swatch: 'linear-gradient(135deg, #dcebfb 38%, #ee5d6c 38% 66%, #2c4a78 66%)',
     layout: 'banner',
@@ -442,6 +503,7 @@ export const illustrationGallery = {
   'circuit-board': {
     id: 'circuit-board',
     name: 'Circuit Board',
+    category: 'work',
     description: 'Glowing traces around a locked chip, with precise mono type',
     swatch: 'linear-gradient(135deg, #0d2b2a 38%, #3ddc97 38% 66%, #e9b44c 66%)',
     layout: 'banner',
@@ -450,6 +512,7 @@ export const illustrationGallery = {
   'festival-lamps': {
     id: 'festival-lamps',
     name: 'Festival Lamps',
+    category: 'celebrations',
     description: 'Glowing clay lamps, marigolds and a rangoli on deep plum',
     swatch: 'linear-gradient(135deg, #4a1546 38%, #ff9a2e 38% 66%, #3cc4b2 66%)',
     layout: 'banner',
@@ -458,6 +521,7 @@ export const illustrationGallery = {
   'lighthouse': {
     id: 'lighthouse',
     name: 'Lighthouse',
+    category: 'ocean',
     description: 'A striped lighthouse sweeping its beam across a peach evening',
     swatch: 'linear-gradient(135deg, #ffd9bd 38%, #d8412f 38% 66%, #2f7393 66%)',
     layout: 'scene',
@@ -465,6 +529,7 @@ export const illustrationGallery = {
   'safari': {
     id: 'safari',
     name: 'Safari',
+    category: 'animals',
     description: 'Giraffe, zebra and elephants crossing a golden savanna',
     swatch: 'linear-gradient(135deg, #ffd08c 38%, #d98a45 38% 66%, #9499b0 66%)',
     layout: 'scene',
@@ -472,6 +537,7 @@ export const illustrationGallery = {
   'kite-day': {
     id: 'kite-day',
     name: 'Kite Day',
+    category: 'sky',
     description: 'Bright kites over green hills on a clear, breezy afternoon',
     swatch: 'linear-gradient(135deg, #a9dcf5 38%, #ff5d5d 38% 66%, #ffd23f 66%)',
     layout: 'scene',
@@ -479,6 +545,7 @@ export const illustrationGallery = {
   'regatta': {
     id: 'regatta',
     name: 'Regatta',
+    category: 'ocean',
     description: 'Racing sails over rolling waves, with crisp nautical stripes',
     swatch: 'linear-gradient(135deg, #2f86ae 38%, #ffffff 38% 66%, #e2475a 66%)',
     layout: 'scene',
@@ -486,6 +553,7 @@ export const illustrationGallery = {
   'cable-car': {
     id: 'cable-car',
     name: 'Cable Car',
+    category: 'travel',
     description: 'Colorful gondolas gliding above snowy pines and a cozy chalet',
     swatch: 'linear-gradient(135deg, #a9bfe0 38%, #e2475a 38% 66%, #ffb52e 66%)',
     layout: 'scene',
@@ -493,6 +561,7 @@ export const illustrationGallery = {
   'haunted-house': {
     id: 'haunted-house',
     name: 'Haunted House',
+    category: 'celebrations',
     description: 'Friendly ghosts, grinning pumpkins and candlelit windows',
     swatch: 'linear-gradient(135deg, #33205a 38%, #ff8f3d 38% 66%, #ffd98a 66%)',
     layout: 'scene',
@@ -501,6 +570,7 @@ export const illustrationGallery = {
   'crescent-night': {
     id: 'crescent-night',
     name: 'Crescent Night',
+    category: 'celebrations',
     description: 'Domes, lanterns and a golden crescent under a teal sky',
     swatch: 'linear-gradient(135deg, #123f4c 38%, #3aa39d 38% 66%, #f5cf7a 66%)',
     layout: 'scene',
@@ -509,6 +579,7 @@ export const illustrationGallery = {
   'owl-woods': {
     id: 'owl-woods',
     name: 'Owl Woods',
+    category: 'animals',
     description: 'Four wide-eyed owls, fireflies and a full moon in the trees',
     swatch: 'linear-gradient(135deg, #1f3350 38%, #fdf0c4 38% 66%, #b86f3c 66%)',
     layout: 'scene',
@@ -517,6 +588,7 @@ export const illustrationGallery = {
   'fairy-tale': {
     id: 'fairy-tale',
     name: 'Fairy Tale',
+    category: 'kids',
     description: 'A castle, a small green dragon and a rainbow, in storybook italics',
     swatch: 'linear-gradient(135deg, #fbd3e2 38%, #8a6fc4 38% 66%, #ffc53d 66%)',
     layout: 'scene',
@@ -524,6 +596,7 @@ export const illustrationGallery = {
   'penguin-parade': {
     id: 'penguin-parade',
     name: 'Penguin Parade',
+    category: 'animals',
     description: 'Bundled-up penguins waddling along the foot of the form',
     swatch: 'linear-gradient(135deg, #24344f 38%, #dcecf7 38% 66%, #ffa52e 66%)',
     layout: 'footer',
@@ -531,6 +604,7 @@ export const illustrationGallery = {
   'taco-truck': {
     id: 'taco-truck',
     name: 'Taco Truck',
+    category: 'food',
     description: 'A teal truck, paper bunting and a sunny street-food palette',
     swatch: 'linear-gradient(135deg, #1f9a8f 38%, #ffb52e 38% 66%, #e2475a 66%)',
     layout: 'footer',
@@ -538,6 +612,7 @@ export const illustrationGallery = {
   'crane-site': {
     id: 'crane-site',
     name: 'Crane Site',
+    category: 'work',
     description: 'Cranes, cones and a digger, with safety yellow and block capitals',
     swatch: 'linear-gradient(135deg, #ffbe2e 38%, #5a6270 38% 66%, #c0562f 66%)',
     layout: 'footer',
@@ -545,6 +620,7 @@ export const illustrationGallery = {
   'veggie-patch': {
     id: 'veggie-patch',
     name: 'Veggie Patch',
+    category: 'flowers',
     description: 'Carrots, beets and onions growing beneath the last field',
     swatch: 'linear-gradient(135deg, #8a5a3c 38%, #f5812b 38% 66%, #6fb55a 66%)',
     layout: 'footer',
@@ -552,6 +628,7 @@ export const illustrationGallery = {
   'gingerbread': {
     id: 'gingerbread',
     name: 'Gingerbread',
+    category: 'celebrations',
     description: 'A frosted cottage, candy canes and gingerbread friends',
     swatch: 'linear-gradient(135deg, #c47a3c 38%, #ffffff 38% 66%, #e2475a 66%)',
     layout: 'footer',
@@ -559,6 +636,7 @@ export const illustrationGallery = {
   'pencil-case': {
     id: 'pencil-case',
     name: 'Pencil Case',
+    category: 'work',
     description: 'Sharpened pencils and crayons on ruled notebook paper',
     swatch: 'linear-gradient(135deg, #2f4a7a 38%, #ffb52e 38% 66%, #e2475a 66%)',
     layout: 'footer',
@@ -566,6 +644,7 @@ export const illustrationGallery = {
   'moving-day': {
     id: 'moving-day',
     name: 'Moving Day',
+    category: 'home',
     description: 'A moving truck, stacked boxes and a cat who found the armchair',
     swatch: 'linear-gradient(135deg, #ff7a4c 38%, #d9a066 38% 66%, #5a7fd0 66%)',
     layout: 'footer',
@@ -573,8 +652,171 @@ export const illustrationGallery = {
   'beach-day': {
     id: 'beach-day',
     name: 'Beach Day',
+    category: 'ocean',
     description: 'A striped umbrella, a sandcastle and one cheerful crab',
     swatch: 'linear-gradient(135deg, #5fc5d6 38%, #f6d79a 38% 66%, #e2475a 66%)',
+    layout: 'footer',
+  },
+  'orchestra': {
+    id: 'orchestra',
+    name: 'Orchestra',
+    category: 'entertainment',
+    description: 'Violin, trumpet and harp on flowing staves, in concert hall burgundy',
+    swatch: 'linear-gradient(135deg, #7d1f38 38%, #f3c766 38% 66%, #d8433f 66%)',
+    layout: 'banner',
+  },
+  'beauty-counter': {
+    id: 'beauty-counter',
+    name: 'Beauty Counter',
+    category: 'sports',
+    description: 'Lipsticks, perfume and a gilded mirror, with elegant rose italics',
+    swatch: 'linear-gradient(135deg, #fbd8dc 38%, #c22a4a 38% 66%, #d9a04a 66%)',
+    layout: 'banner',
+  },
+  'panda-grove': {
+    id: 'panda-grove',
+    name: 'Panda Grove',
+    category: 'animals',
+    description: 'Three pandas in a bamboo grove, with fresh, leafy greens',
+    swatch: 'linear-gradient(135deg, #7cc068 38%, #2b2a33 38% 66%, #ffffff 66%)',
+    layout: 'banner',
+  },
+  'metro-map': {
+    id: 'metro-map',
+    name: 'Metro Map',
+    category: 'travel',
+    description: 'Looping transit lines and stations, with clear wayfinding type',
+    swatch: 'linear-gradient(135deg, #e23f3a 38%, #1f6fc2 38% 66%, #f2b21c 66%)',
+    layout: 'banner',
+  },
+  'tartan': {
+    id: 'tartan',
+    name: 'Tartan',
+    category: 'arts',
+    description: 'A Highland weave with a thistle crest, in deep green and gold',
+    swatch: 'linear-gradient(135deg, #1f5a40 38%, #142a52 38% 66%, #d83a34 66%)',
+    layout: 'banner',
+  },
+  'op-art': {
+    id: 'op-art',
+    name: 'Op Art',
+    category: 'bold',
+    description: 'Bulging black and white checks, one red dot and lowercase type',
+    swatch: 'linear-gradient(135deg, #15131a 38%, #ffffff 38% 66%, #f0382c 66%)',
+    layout: 'banner',
+  },
+  'ice-pops': {
+    id: 'ice-pops',
+    name: 'Ice Pops',
+    category: 'food',
+    description: 'Seven frozen treats in a row, with cool aqua and cherry',
+    swatch: 'linear-gradient(135deg, #b9ebe6 38%, #f7486a 38% 66%, #ffc53d 66%)',
+    layout: 'banner',
+  },
+  'brunch-table': {
+    id: 'brunch-table',
+    name: 'Brunch Table',
+    category: 'food',
+    description: 'Eggs, toast and a hot latte on a sunny checked tablecloth',
+    swatch: 'linear-gradient(135deg, #ffd978 38%, #4f8f94 38% 66%, #ff9a2e 66%)',
+    layout: 'banner',
+  },
+  'wedding-day': {
+    id: 'wedding-day',
+    name: 'Wedding Day',
+    category: 'celebrations',
+    description: 'A tiered cake, doves and garlands, with soft sage and blush',
+    swatch: 'linear-gradient(135deg, #e4ede6 38%, #f6b8bd 38% 66%, #d9b05c 66%)',
+    layout: 'banner',
+  },
+  'roller-disco': {
+    id: 'roller-disco',
+    name: 'Roller Disco',
+    category: 'entertainment',
+    description: 'A mirror ball, neon skates and a rainbow dance floor',
+    swatch: 'linear-gradient(135deg, #2a1250 38%, #ff5fa8 38% 66%, #4fd8e0 66%)',
+    layout: 'banner',
+    dark: true,
+  },
+  'growth-chart': {
+    id: 'growth-chart',
+    name: 'Growth Chart',
+    category: 'work',
+    description: 'Rising bars, trend lines and tidy cards in confident blue',
+    swatch: 'linear-gradient(135deg, #3f63e0 38%, #ff8a4c 38% 66%, #1f9d6b 66%)',
+    layout: 'banner',
+  },
+  'whale-song': {
+    id: 'whale-song',
+    name: 'Whale Song',
+    category: 'ocean',
+    description: 'A gentle whale and her calf beside a little red boat',
+    swatch: 'linear-gradient(135deg, #d6ecf3 38%, #2c5a7c 38% 66%, #e2513f 66%)',
+    layout: 'scene',
+  },
+  'desert-caravan': {
+    id: 'desert-caravan',
+    name: 'Desert Caravan',
+    category: 'travel',
+    description: 'Camels in bright saddles crossing the dunes past the pyramids',
+    swatch: 'linear-gradient(135deg, #ffd2a6 38%, #e0964c 38% 66%, #2f7f8f 66%)',
+    layout: 'scene',
+  },
+  'ufo-night': {
+    id: 'ufo-night',
+    name: 'UFO Night',
+    category: 'sky',
+    description: 'Curious aliens, one surprised cow and a sky full of stars',
+    swatch: 'linear-gradient(135deg, #18234a 38%, #8fe08a 38% 66%, #d5dcf0 66%)',
+    layout: 'scene',
+    dark: true,
+  },
+  'cap-and-gown': {
+    id: 'cap-and-gown',
+    name: 'Cap and Gown',
+    category: 'celebrations',
+    description: 'Caps, diplomas and confetti flying above the old college hall',
+    swatch: 'linear-gradient(135deg, #d3e4fa 38%, #23315c 38% 66%, #ffc53d 66%)',
+    layout: 'scene',
+  },
+  'helping-hands': {
+    id: 'helping-hands',
+    name: 'Helping Hands',
+    category: 'work',
+    description: 'Raised hands in every tone, with hearts and a warm coral button',
+    swatch: 'linear-gradient(135deg, #ef6a5a 38%, #2f9a86 38% 66%, #ffb84a 66%)',
+    layout: 'footer',
+  },
+  'row-houses': {
+    id: 'row-houses',
+    name: 'Row Houses',
+    category: 'home',
+    description: 'A street of colorful townhouses, lamplight and leafy trees',
+    swatch: 'linear-gradient(135deg, #e8705a 38%, #5f9fb8 38% 66%, #f3c65f 66%)',
+    layout: 'footer',
+  },
+  'fire-station': {
+    id: 'fire-station',
+    name: 'Fire Station',
+    category: 'work',
+    description: 'A shiny red engine, a hydrant and a very good dalmatian',
+    swatch: 'linear-gradient(135deg, #e23b30 38%, #ffc53d 38% 66%, #4a5262 66%)',
+    layout: 'footer',
+  },
+  'acorn-woods': {
+    id: 'acorn-woods',
+    name: 'Acorn Woods',
+    category: 'animals',
+    description: 'A squirrel, a hedgehog and drifting leaves in warm fall color',
+    swatch: 'linear-gradient(135deg, #e2662f 38%, #f2a93b 38% 66%, #6b4632 66%)',
+    layout: 'footer',
+  },
+  'egg-hunt': {
+    id: 'egg-hunt',
+    name: 'Egg Hunt',
+    category: 'celebrations',
+    description: 'A bunny, a chick and painted eggs hiding in spring grass',
+    swatch: 'linear-gradient(135deg, #a98be8 38%, #ff9ab5 38% 66%, #8fcf72 66%)',
     layout: 'footer',
   },
 } as const;

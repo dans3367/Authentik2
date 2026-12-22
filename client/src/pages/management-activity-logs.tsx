@@ -340,7 +340,7 @@ function LoadingRows() {
 export default function ManagementActivityLogs() {
   const { t, i18n } = useTranslation();
   const labels = useLabels();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, isLoading: permissionsLoading } = usePermissions();
   const search = useSearch();
 
   // The shop activity feed links here with ?entityType=shop.
@@ -409,6 +409,7 @@ export default function ManagementActivityLogs() {
   const number = (value: number) => value.toLocaleString(i18n.language);
 
   const forbidden = error instanceof Error && error.message?.startsWith("403:");
+  if (permissionsLoading) return null;
   if (forbidden || !hasPermission("activity.view")) {
     return (
       <div className="mg-activity">

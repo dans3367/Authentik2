@@ -12,7 +12,6 @@ const reviewNotificationSchema = z.object({
   newsletterId: z.string(),
   newsletterTitle: z.string(),
   newsletterSubject: z.string(),
-  newsletterContent: z.string(), // The HTML content of the newsletter
   tenantId: z.string(),
   // The person who submitted the newsletter
   submitterName: z.string(),
@@ -30,8 +29,7 @@ export type ReviewNotificationPayload = z.infer<typeof reviewNotificationSchema>
 
 /**
  * Send a notification email to the designated reviewer when a newsletter
- * is submitted for review. Includes a preview of the newsletter content
- * and a direct link to approve or reject.
+ * is submitted for review. Includes the subject and a link to the locked draft.
  */
 export const sendReviewNotificationTask = task({
   id: "send-newsletter-review-notification",
@@ -105,12 +103,7 @@ export const sendReviewNotificationTask = task({
 
       if (sendError) {
         logger.error("Failed to send review notification via Resend", { error: sendError });
-        return {
-          success: false,
-          newsletterId: data.newsletterId,
-          reviewerEmail: data.reviewerEmail,
-          error: sendError.message || String(sendError),
-        };
+        throw new Error(sendError.message || "Review notification failed");
       }
 
       logger.info("Review notification sent successfully", {
@@ -129,12 +122,8 @@ export const sendReviewNotificationTask = task({
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "Unknown error";
       logger.error("Exception sending review notification", { error: errorMessage });
-      return {
-        success: false,
-        newsletterId: data.newsletterId,
-        reviewerEmail: data.reviewerEmail,
-        error: errorMessage,
-      };
+      // Let Trigger.dev apply the configured email retry policy.
+      throw err;
     }
   },
 });

@@ -5,8 +5,8 @@ import { cardEmailText } from '@shared/cardEmail';
 import { Router } from 'express';
 import { db } from '../../db';
 import { sql, eq, and, inArray } from 'drizzle-orm';
-import { emailContacts, emailLists, bouncedEmails, contactListMemberships, contactTagAssignments, betterAuthUser, emailActivity, tenants, emailSends, emailContent, companies, masterEmailDesign, triggerTasks, birthdaySettings, unsubscribeTokens, shops, yearlyContactEmails } from '@shared/schema';
-import { authenticateToken, requireTenant, requirePermission } from '../../middleware/auth-middleware';
+import { emailContacts, emailLists, bouncedEmails, contactListMemberships, contactTagAssignments, contactTags, emailActivity, tenants, emailSends, emailContent, companies, masterEmailDesign, triggerTasks, birthdaySettings, unsubscribeTokens, shops, yearlyContactEmails } from '@shared/schema';
+import { authenticateToken, requireTenant, requirePermission, requestPermissions } from '../../middleware/auth-middleware';
 import { requireTrustedOrigin } from '../../middleware/trusted-origin';
 import { sanitizeString, sanitizeEmail, escapeLikePattern } from '../../utils/sanitization';
 import { LANGUAGE_NAMES } from '../../utils/translationService';
@@ -210,7 +210,7 @@ contactRoutes.get("/email-contacts", authenticateToken, requireTenant, requirePe
 });
 
 // List all upcoming scheduled emails for the tenant (dashboard widget)
-contactRoutes.get("/scheduled-emails/upcoming", authenticateToken, requireTenant, requirePermission('contacts.view'), async (req: any, res) => {
+contactRoutes.get("/scheduled-emails/upcoming", authenticateToken, requireTenant, requirePermission('contacts.view'), requirePermission('emails.view'), async (req: any, res) => {
   try {
     const tenantId = req.user.tenantId;
     const limit = Math.min(parseInt(req.query.limit as string) || 10, 50);
@@ -302,7 +302,7 @@ contactRoutes.get("/scheduled-emails/upcoming", authenticateToken, requireTenant
 });
 
 // List scheduled emails for a specific contact (timeline)
-contactRoutes.get("/email-contacts/:id/scheduled", authenticateToken, requireTenant, requirePermission('contacts.view'), async (req: any, res) => {
+contactRoutes.get("/email-contacts/:id/scheduled", authenticateToken, requireTenant, requirePermission('contacts.view'), requirePermission('emails.view'), async (req: any, res) => {
   try {
     const { id } = req.params;
     const tenantId = req.user.tenantId;
@@ -347,7 +347,7 @@ contactRoutes.get("/email-contacts/:id/scheduled", authenticateToken, requireTen
 });
 
 // Update a scheduled email for a specific contact (cancel old + create new)
-contactRoutes.put("/email-contacts/:id/scheduled/:queueId", authenticateToken, requireTenant, requirePermission('contacts.edit'), requireTrustedOrigin, async (req: any, res) => {
+contactRoutes.put("/email-contacts/:id/scheduled/:queueId", authenticateToken, requireTenant, requirePermission('emails.send'), requirePermission('contacts.edit'), requireTrustedOrigin, async (req: any, res) => {
   try {
     const { queueId, id: contactId } = req.params;
     const tenantId = req.user.tenantId;
@@ -793,43 +793,26 @@ contactRoutes.post("/email-contacts", authenticateToken, requireTenant, requireP
 
     const now = new Date();
 
+    const permissions = await requestPermissions(req);
+    // A relationship must never link a newly created contact to another
+    // tenant's tag or list, even if the caller knows its ID.
+    for (const [ids, table, allowed] of [
+      [tags, contactTags, permissions['tags.view']],
+      [lists, emailLists, permissions['segments.view']],
+    ] as const) {
+      if (ids == null) continue;
+      if (!Array.isArray(ids) || !ids.every(id => typeof id === 'string')) {
+        return res.status(400).json({ message: 'Invalid tag or list IDs' });
+      }
+      if (ids.length === 0) continue;
+      if (!allowed) return res.status(403).json({ message: 'Cannot assign tags or lists' });
+      const matches = await db.select({ id: table.id }).from(table)
+        .where(and(eq(table.tenantId, req.user.tenantId), inArray(table.id, ids)));
+      if (matches.length !== ids.length) return res.status(400).json({ message: 'Invalid tag or list IDs' });
+    }
+
     // Use a transaction for batch operations
     const result = await db.transaction(async (tx: any) => {
-      // Ensure the user exists in betterAuthUser table before setting addedByUserId
-      let userExists = false;
-      try {
-        const existingUser = await tx.query.betterAuthUser.findFirst({
-          where: sql`${betterAuthUser.id} = ${req.user.id}`,
-        });
-
-        if (!existingUser) {
-          // User doesn't exist in betterAuthUser table, create a basic record
-          console.log('🔧 Creating missing betterAuthUser record for:', req.user.email);
-          try {
-            await tx.insert(betterAuthUser).values({
-              id: req.user.id,
-              email: req.user.email,
-              name: req.user.name || req.user.email,
-              emailVerified: true, // Assume verified since they can authenticate
-              role: req.user.role || 'Employee',
-              tenantId: req.user.tenantId,
-              createdAt: new Date(),
-              updatedAt: new Date(),
-            });
-            userExists = true;
-            console.log('✅ Created betterAuthUser record successfully');
-          } catch (insertError) {
-            console.error('❌ Failed to create betterAuthUser record:', insertError);
-            userExists = false;
-          }
-        } else {
-          userExists = true;
-        }
-      } catch (error) {
-        console.warn('Could not verify user existence:', error);
-        userExists = false;
-      }
-
       // Validate status if provided
       const contactStatus = status || 'active';
       const allowedStatuses = ['active', 'unsubscribed', 'bounced', 'pending', 'suppressed'];
@@ -853,7 +836,7 @@ contactRoutes.post("/email-contacts", authenticateToken, requireTenant, requireP
         consentDate: consentGiven ? now : null,
         consentIpAddress: consentGiven ? (req.ip || req.headers['x-forwarded-for']?.split(',')[0] || null) : null,
         consentUserAgent: consentGiven ? (req.headers['user-agent'] || null) : null,
-        addedByUserId: userExists ? req.user.id : null,
+        addedByUserId: req.user.id,
         address: sanitizedAddress,
         city: sanitizedCity,
         state: sanitizedState,
@@ -916,7 +899,7 @@ contactRoutes.post("/email-contacts", authenticateToken, requireTenant, requireP
     res.status(201).json(result);
 
     // Auto-send birthday card if DOB matches today or yesterday
-    if (validatedDateOfBirth && result.status === 'active') {
+    if (validatedDateOfBirth && result.status === 'active' && permissions['emails.send'] && permissions['birthdays.manage']) {
       autoSendBirthdayCard(result, req.user.tenantId).catch(err => {
         console.error(`[AutoBirthday] Error auto-sending birthday card:`, err);
       });
@@ -941,7 +924,7 @@ const csvUpload = multer({
 }).single('file');
 
 // Bulk import contacts from CSV
-contactRoutes.post("/email-contacts/bulk-import", authenticateToken, requireTenant, requirePermission('contacts.create'), (req: any, res: any) => {
+contactRoutes.post("/email-contacts/bulk-import", authenticateToken, requireTenant, requirePermission('contacts.import'), requirePermission('contacts.create'), (req: any, res: any) => {
   csvUpload(req, res, async (uploadErr: any) => {
     if (uploadErr) {
       if (uploadErr instanceof multer.MulterError && uploadErr.code === 'LIMIT_FILE_SIZE') {
@@ -1677,7 +1660,7 @@ contactRoutes.delete("/email-contacts", authenticateToken, requireTenant, requir
 });
 
 // Get contact activity
-contactRoutes.get("/email-contacts/:contactId/activity", authenticateToken, requireTenant, requirePermission('contacts.view'), async (req: any, res) => {
+contactRoutes.get("/email-contacts/:contactId/activity", authenticateToken, requireTenant, requirePermission('contacts.view'), requirePermission('emails.view'), async (req: any, res) => {
   try {
     const { contactId } = req.params;
     const { page = 1, limit = 50, from, to } = req.query;
@@ -1782,7 +1765,7 @@ contactRoutes.get("/email-contacts/:contactId/activity", authenticateToken, requ
 });
 
 // Schedule a single B2C email for a contact (Send Later) - supports both JSON and multipart/form-data with attachments
-contactRoutes.post("/email-contacts/:id/schedule", authenticateToken, requireTenant, requirePermission('contacts.edit'), requireTrustedOrigin, (req: any, res: any, next: any) => {
+contactRoutes.post("/email-contacts/:id/schedule", authenticateToken, requireTenant, requirePermission('emails.send'), requirePermission('contacts.edit'), requireTrustedOrigin, (req: any, res: any, next: any) => {
   // Only run multer for multipart/form-data requests (when attachments are present)
   const contentType = req.headers['content-type'] || '';
   if (contentType.includes('multipart/form-data')) {
@@ -1889,7 +1872,7 @@ contactRoutes.post("/email-contacts/:id/schedule", authenticateToken, requireTen
       // SECURITY: Only allow Administrators and Owners to override unsubscribe protection
       const isAdminOrOwner = ['Administrator', 'Owner'].includes(req.user.role || '');
       const userAttemptedOverride = allowUnsubscribed === true || isTransactional === true;
-      const canOverride = isAdminOrOwner && userAttemptedOverride;
+      const canOverride = isAdminOrOwner && userAttemptedOverride && (await requestPermissions(req))['emails.manage_suppression'];
 
       if (canOverride) {
         // Audit log the override usage
@@ -1898,7 +1881,7 @@ contactRoutes.post("/email-contacts/:id/schedule", authenticateToken, requireTen
         console.log(`🚫 [ScheduleEmail] Blocked scheduling to ${contact.status} contact ${maskEmail(String(contact.email))} - override denied or not provided`);
 
         let errorMessage = `Cannot schedule email to ${contact.status} contact.`;
-        if (userAttemptedOverride && !isAdminOrOwner) {
+        if (userAttemptedOverride && !canOverride) {
           errorMessage += " Insufficient permissions to override unsubscribe protection.";
         } else {
           errorMessage += " Use allowUnsubscribed or isTransactional flag to override (Requires Administrator role).";
@@ -2363,7 +2346,7 @@ contactRoutes.post("/email-contacts/:id/send-email", authenticateToken, requireT
       // SECURITY: Only allow Administrators and Owners to override unsubscribe protection
       const isAdminOrOwner = ['Administrator', 'Owner'].includes(req.user.role || '');
       const userAttemptedOverride = allowUnsubscribed === true || isTransactional === true;
-      const canOverride = isAdminOrOwner && userAttemptedOverride;
+      const canOverride = isAdminOrOwner && userAttemptedOverride && (await requestPermissions(req))['emails.manage_suppression'];
 
       if (canOverride) {
         // Audit log the override usage
@@ -2372,7 +2355,7 @@ contactRoutes.post("/email-contacts/:id/send-email", authenticateToken, requireT
         console.log(`🚫 [SendEmail] Blocked sending to ${blockedContact.status} contact ${maskEmail(String(blockedContact.email))} - override denied or not provided`);
 
         let errorMessage = `Cannot send email to ${blockedContact.status} contact.`;
-        if (userAttemptedOverride && !isAdminOrOwner) {
+        if (userAttemptedOverride && !canOverride) {
           errorMessage += " Insufficient permissions to override unsubscribe protection.";
         } else {
           errorMessage += " Use allowUnsubscribed or isTransactional flag to override (Requires Administrator role).";

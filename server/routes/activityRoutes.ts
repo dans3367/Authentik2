@@ -8,7 +8,7 @@ import { Router } from 'express';
 import { db } from '../db';
 import { gte, lte, sql, type SQL } from 'drizzle-orm';
 import { activityLogs, betterAuthUser } from '@shared/schema';
-import { authenticateToken, requireTenant } from '../middleware/auth-middleware';
+import { authenticateToken, requireTenant, requirePermission } from '../middleware/auth-middleware';
 import { activityLogQuerySchema } from '@shared/schema';
 import { isAdmin } from '../utils/routeHelpers';
 
@@ -196,7 +196,7 @@ function buildPaginationResponse(logs: any[], pagination: { limit: number; offse
  * Fetch activity logs with optional filtering by entity type, entity ID, activity type
  * Supports pagination via limit and offset query params
  */
-activityRoutes.get("/", authenticateToken, requireTenant, async (req: any, res) => {
+activityRoutes.get("/", authenticateToken, requireTenant, requirePermission('activity.view'), async (req: any, res) => {
     try {
         const { entityType, entityId, activityType, limit, offset, startTime, endTime } = req.query;
 
@@ -221,7 +221,7 @@ activityRoutes.get("/", authenticateToken, requireTenant, async (req: any, res) 
  * Case-insensitive text search over the description, entity name and type,
  * action and the changes/metadata JSON, with the same filters as GET /.
  */
-activityRoutes.get("/search", authenticateToken, requireTenant, async (req: any, res) => {
+activityRoutes.get("/search", authenticateToken, requireTenant, requirePermission('activity.view'), async (req: any, res) => {
     try {
         const { q, entityType, activityType, limit, offset, startTime, endTime } = req.query;
         const term = typeof q === 'string' ? q.trim() : '';
@@ -259,7 +259,7 @@ activityRoutes.get("/search", authenticateToken, requireTenant, async (req: any,
  * GET /api/activity-logs/stats
  * Counts by entity type, by action and by hour for a time range (default: last 30 days).
  */
-activityRoutes.get("/stats", authenticateToken, requireTenant, async (req: any, res) => {
+activityRoutes.get("/stats", authenticateToken, requireTenant, requirePermission('activity.view'), async (req: any, res) => {
     try {
         const { startTime, endTime } = req.query;
         let filter;
@@ -302,7 +302,7 @@ activityRoutes.get("/stats", authenticateToken, requireTenant, async (req: any, 
  * GET /api/activity-logs/entity/:entityType/:entityId
  * Shorthand endpoint for fetching activities for a specific entity
  */
-activityRoutes.get("/entity/:entityType/:entityId", authenticateToken, requireTenant, async (req: any, res) => {
+activityRoutes.get("/entity/:entityType/:entityId", authenticateToken, requireTenant, requirePermission('activity.view'), async (req: any, res) => {
     try {
         const { entityType, entityId } = req.params;
         const { limit, offset } = req.query;

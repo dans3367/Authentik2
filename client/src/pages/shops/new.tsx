@@ -98,13 +98,8 @@ function NewShop() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { user, isAuthenticated, isLoading: authLoading } = useReduxAuth();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, isLoading: permissionsLoading } = usePermissions();
 
-  // Redirect if user doesn't have create permission
-  if (!hasPermission('shops.create')) {
-    navigate(routes.list);
-    return null;
-  }
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
 
@@ -266,6 +261,13 @@ function NewShop() {
     setTags(newTags);
     setValue('tags', newTags);
   };
+
+  if (permissionsLoading) return null;
+  // Redirect if user doesn't have create permission
+  if (!hasPermission('shops.create')) {
+    navigate(routes.list);
+    return null;
+  }
 
   if (authLoading) {
     return (

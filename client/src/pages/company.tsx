@@ -49,15 +49,13 @@ export default function CompanyPage() {
   const { user } = useReduxAuth();
   const [isEditing, setIsEditing] = useState(false);
 
-  // Check if user can edit company information (Owner or Administrator)
-  const canEdit = user?.role === "Owner" || user?.role === "Administrator";
-
   const { t } = useTranslation();
   const [, navigate] = useLocation();
   const [params] = useSearchParams();
   const { data: company, isLoading, isError, refetch } = useCompanyProfile();
   const { plan } = useTenantPlan();
   const { permissions, isLoading: loadingPermissions } = usePermissions();
+  const canEdit = permissions["settings.edit"] === true && (user?.role === "Owner" || user?.role === "Administrator");
   const canViewBilling = permissions["billing.view"] === true;
   const canDeleteAccount = permissions["billing.delete_account"] === true;
   const tab = params.get("tab");

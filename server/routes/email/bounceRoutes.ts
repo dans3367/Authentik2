@@ -2,18 +2,18 @@ import { Router } from 'express';
 import { db } from '../../db';
 import { sql, and, eq } from 'drizzle-orm';
 import { bouncedEmails, emailContacts } from '@shared/schema';
-import { authenticateToken, requireTenant } from '../../middleware/auth-middleware';
+import { authenticateToken, requireTenant, requirePermission } from '../../middleware/auth-middleware';
 import { sanitizeString, sanitizeEmail } from '../../utils/sanitization';
 
 export const bounceRoutes = Router();
 
 // Get bounced emails
-bounceRoutes.get("/bounced-emails", authenticateToken, requireTenant, async (req: any, res) => {
+bounceRoutes.get("/bounced-emails", authenticateToken, requireTenant, requirePermission('emails.manage_suppression'), async (req: any, res) => {
   try {
     const { page = 1, limit = 50, email, reason, startDate, endDate } = req.query;
     const offset = (Number(page) - 1) * Number(limit);
 
-    let whereClause = sql`${bouncedEmails.email} IN (SELECT ${emailContacts.email} FROM ${emailContacts} WHERE ${emailContacts.tenantId} = ${req.user.tenantId})`;
+    let whereClause = sql`${bouncedEmails.sourceTenantId} = ${req.user.tenantId} AND ${bouncedEmails.email} IN (SELECT ${emailContacts.email} FROM ${emailContacts} WHERE ${emailContacts.tenantId} = ${req.user.tenantId})`;
 
     if (email) {
       const sanitizedEmail = sanitizeEmail(email as string);
@@ -59,7 +59,7 @@ bounceRoutes.get("/bounced-emails", authenticateToken, requireTenant, async (req
 });
 
 // Check if email is bounced/suppressed
-bounceRoutes.get("/bounced-emails/check/:email", authenticateToken, requireTenant, async (req: any, res) => {
+bounceRoutes.get("/bounced-emails/check/:email", authenticateToken, requireTenant, requirePermission('contacts.view'), async (req: any, res) => {
   try {
     const { email } = req.params;
     const sanitizedEmail = sanitizeEmail(email);
@@ -89,6 +89,7 @@ bounceRoutes.get("/bounced-emails/check/:email", authenticateToken, requireTenan
     const bouncedEmail = await db.query.bouncedEmails.findFirst({
       where: and(
         sql`LOWER(${bouncedEmails.email}) = ${sanitizedEmail.toLowerCase().trim()}`,
+        eq(bouncedEmails.sourceTenantId, req.user.tenantId),
         eq(bouncedEmails.isActive, true),
       ),
     });
@@ -109,7 +110,7 @@ bounceRoutes.get("/bounced-emails/check/:email", authenticateToken, requireTenan
 });
 
 // Delete bounced email record
-bounceRoutes.delete("/bounced-emails/:email", authenticateToken, requireTenant, async (req: any, res) => {
+bounceRoutes.delete("/bounced-emails/:email", authenticateToken, requireTenant, requirePermission('emails.manage_suppression'), async (req: any, res) => {
   try {
     const { email } = req.params;
     const sanitizedEmail = sanitizeEmail(email);
@@ -149,7 +150,7 @@ bounceRoutes.delete("/bounced-emails/:email", authenticateToken, requireTenant, 
 });
 
 // Add bounced email record
-bounceRoutes.post("/bounced-emails", authenticateToken, requireTenant, async (req: any, res) => {
+bounceRoutes.post("/bounced-emails", authenticateToken, requireTenant, requirePermission('emails.manage_suppression'), async (req: any, res) => {
   try {
     const { email, reason, description } = req.body;
 
@@ -207,7 +208,7 @@ bounceRoutes.post("/bounced-emails", authenticateToken, requireTenant, async (re
 });
 
 // Get bounced email statistics
-bounceRoutes.get("/bounced-emails/stats", authenticateToken, requireTenant, async (req: any, res) => {
+bounceRoutes.get("/bounced-emails/stats", authenticateToken, requireTenant, requirePermission('emails.manage_suppression'), async (req: any, res) => {
   try {
     const stats = await db.select({
       totalBounces: sql<number>`count(*)`,
@@ -218,7 +219,7 @@ bounceRoutes.get("/bounced-emails/stats", authenticateToken, requireTenant, asyn
       softBounces: sql<number>`count(*) filter (where reason = 'soft_bounce')`,
       spamComplaints: sql<number>`count(*) filter (where reason = 'spam_complaint')`,
     }).from(bouncedEmails).where(
-      sql`${bouncedEmails.email} IN (SELECT ${emailContacts.email} FROM ${emailContacts} WHERE ${emailContacts.tenantId} = ${req.user.tenantId})`
+      sql`${bouncedEmails.sourceTenantId} = ${req.user.tenantId} AND ${bouncedEmails.email} IN (SELECT ${emailContacts.email} FROM ${emailContacts} WHERE ${emailContacts.tenantId} = ${req.user.tenantId})`
     );
 
     res.json(stats[0]);

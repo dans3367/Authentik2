@@ -1,14 +1,15 @@
 import { Router } from 'express';
 import { db } from '../db';
-import { sql, and, eq } from 'drizzle-orm';
-import { betterAuthUser, tenants, companies, forms, refreshTokens, temp2faSessions, betterAuthSession } from '@shared/schema';
-import { authenticateToken, requireTenant, requireRole } from '../middleware/auth-middleware';
-import { invalidateUserSecurity } from '../utils/userSecurityCache';
+import { sql, and, eq, inArray } from 'drizzle-orm';
+import { betterAuthUser, tenants, companies, forms, refreshTokens } from '@shared/schema';
+import { authenticateToken, requireTenant, getAssignableRoles, requireRole, requirePermission, requirePlanFeature } from '../middleware/auth-middleware';
+import { updateManagedUser, toggleManagedUser, deleteManagedUser } from './userRoutes';
+import { changeManagedRole } from './roleRoutes';
 
 export const adminRoutes = Router();
 
 // Get session statistics
-adminRoutes.get("/sessions/stats", authenticateToken, requireTenant, requireRole('Administrator'), async (req: any, res) => {
+adminRoutes.get("/sessions/stats", authenticateToken, requireTenant, requirePermission('admin.view_sessions'), requireRole('Administrator'), async (req: any, res) => {
   try {
     const stats = await db.select({
       totalSessions: sql<number>`count(*)`,
@@ -25,7 +26,7 @@ adminRoutes.get("/sessions/stats", authenticateToken, requireTenant, requireRole
 
 
 // Get all sessions (admin view)
-adminRoutes.get("/sessions", authenticateToken, requireTenant, requireRole('Administrator'), async (req: any, res) => {
+adminRoutes.get("/sessions", authenticateToken, requireTenant, requirePermission('admin.view_sessions'), requireRole('Administrator'), async (req: any, res) => {
   try {
     const { page = 1, limit = 50, userId, deviceId, ipAddress } = req.query;
     const offset = (Number(page) - 1) * Number(limit);
@@ -47,6 +48,7 @@ adminRoutes.get("/sessions", authenticateToken, requireTenant, requireRole('Admi
 
     const refreshTokenSessions = await db.query.refreshTokens.findMany({
       where: whereClause,
+      columns: { token: false },
       with: {
         user: {
           columns: {
@@ -84,7 +86,7 @@ adminRoutes.get("/sessions", authenticateToken, requireTenant, requireRole('Admi
 
 
 // Delete specific session (admin)
-adminRoutes.delete("/sessions", authenticateToken, requireTenant, requireRole('Administrator'), async (req: any, res) => {
+adminRoutes.delete("/sessions", authenticateToken, requireTenant, requirePermission('admin.manage_sessions'), requireRole('Administrator'), async (req: any, res) => {
   try {
     const { sessionId } = req.body;
 
@@ -92,10 +94,14 @@ adminRoutes.delete("/sessions", authenticateToken, requireTenant, requireRole('A
       return res.status(400).json({ message: 'Session ID required' });
     }
 
-    // Delete session
+    // Do not terminate a peer or Owner session through the admin endpoint.
+    const targets = db.select({ id: betterAuthUser.id }).from(betterAuthUser)
+      .where(and(eq(betterAuthUser.tenantId, req.user.tenantId),
+        inArray(betterAuthUser.role, getAssignableRoles(req.user.role))));
     const deletedSession = await db.delete(refreshTokens)
-      .where(and(eq(refreshTokens.id, sessionId), eq(refreshTokens.tenantId, req.user.tenantId)))
-      .returning();
+      .where(and(eq(refreshTokens.id, sessionId), eq(refreshTokens.tenantId, req.user.tenantId),
+        inArray(refreshTokens.userId, targets)))
+      .returning({ id: refreshTokens.id });
 
     if (deletedSession.length === 0) {
       return res.status(404).json({ message: 'Session not found' });
@@ -109,7 +115,7 @@ adminRoutes.delete("/sessions", authenticateToken, requireTenant, requireRole('A
 });
 
 // Get user statistics
-adminRoutes.get("/users/stats", authenticateToken, requireTenant, requireRole('Administrator'), async (req: any, res) => {
+adminRoutes.get("/users/stats", authenticateToken, requireTenant, requirePlanFeature('allowUsersManagement'), requirePermission('users.view'), requireRole('Administrator'), async (req: any, res) => {
   try {
     const userStats = await db.select({
       totalUsers: sql<number>`count(*)`,
@@ -140,7 +146,7 @@ adminRoutes.get("/users/stats", authenticateToken, requireTenant, requireRole('A
 });
 
 // Get user limits
-adminRoutes.get("/users/limits", authenticateToken, requireTenant, requireRole('Administrator'), async (req: any, res) => {
+adminRoutes.get("/users/limits", authenticateToken, requireTenant, requirePlanFeature('allowUsersManagement'), requirePermission('users.view'), requireRole('Administrator'), async (req: any, res) => {
   try {
     // Get current user count for this tenant
     const userCount = await db.select({
@@ -166,7 +172,7 @@ adminRoutes.get("/users/limits", authenticateToken, requireTenant, requireRole('
 });
 
 // Get user management data
-adminRoutes.get("/users", authenticateToken, requireTenant, requireRole('Administrator'), async (req: any, res) => {
+adminRoutes.get("/users", authenticateToken, requireTenant, requirePlanFeature('allowUsersManagement'), requirePermission('users.view'), requireRole('Administrator'), async (req: any, res) => {
   try {
     const { page = 1, limit = 50, role, emailVerified, search } = req.query;
     const offset = (Number(page) - 1) * Number(limit);
@@ -236,273 +242,14 @@ adminRoutes.get("/users", authenticateToken, requireTenant, requireRole('Adminis
   }
 });
 
-// Update user (full update)
-adminRoutes.put("/users/:userId", authenticateToken, requireTenant, requireRole('Administrator'), async (req: any, res) => {
-  try {
-    const { userId } = req.params;
-    const { firstName, lastName, email, role, isActive } = req.body;
-
-    // Validate input
-    if (!firstName || !lastName || !email || !role) {
-      return res.status(400).json({ message: 'First name, last name, email, and role are required' });
-    }
-
-    if (!['Administrator', 'Manager', 'Employee'].includes(role)) {
-      return res.status(400).json({ message: 'Invalid role' });
-    }
-
-    // Check if user exists within the same tenant
-    const existingUser = await db.query.betterAuthUser.findFirst({
-      where: and(
-        eq(betterAuthUser.id, userId),
-        eq(betterAuthUser.tenantId, req.user.tenantId)
-      ),
-    });
-
-    if (!existingUser) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-
-    // Check if email is already taken by another user
-    if (email !== existingUser.email) {
-      const emailCheck = await db.query.betterAuthUser.findFirst({
-        where: sql`${betterAuthUser.email} = ${email}`,
-      });
-
-      if (emailCheck) {
-        return res.status(400).json({ message: 'Email is already in use' });
-      }
-    }
-
-    // Owner account cannot be modified and Owner role cannot be assigned
-    if (existingUser.role === 'Owner') {
-      return res.status(403).json({ message: 'Owner account cannot be edited' });
-    }
-    if (role === 'Owner') {
-      return res.status(403).json({ message: 'There can only be one Owner per account. The Owner is assigned at signup and cannot be changed.' });
-    }
-
-    // Update user (tenant-scoped)
-    await db.update(betterAuthUser)
-      .set({
-        firstName,
-        lastName,
-        email,
-        role,
-        isActive: isActive ?? true,
-        updatedAt: new Date(),
-      })
-      .where(and(
-        eq(betterAuthUser.id, userId),
-        eq(betterAuthUser.tenantId, req.user.tenantId)
-      ));
-
-    // Invalidate security cache — role or status may have changed
-    invalidateUserSecurity(userId, 'role_change', {
-      tenantId: req.user.tenantId,
-      performedBy: req.user.id,
-      req,
-    });
-
-    res.json({ message: 'User updated successfully' });
-  } catch (error) {
-    console.error('Update user error:', error);
-    res.status(500).json({ message: 'Failed to update user' });
-  }
-});
-
-// Update user status (active/inactive)
-adminRoutes.patch("/users/:userId/status", authenticateToken, requireTenant, requireRole('Administrator'), async (req: any, res) => {
-  try {
-    const { userId } = req.params;
-    const { isActive } = req.body;
-
-    if (typeof isActive !== 'boolean') {
-      return res.status(400).json({ message: 'isActive must be a boolean value' });
-    }
-
-    // Check if user exists within the same tenant
-    const user = await db.query.betterAuthUser.findFirst({
-      where: and(
-        eq(betterAuthUser.id, userId),
-        eq(betterAuthUser.tenantId, req.user.tenantId)
-      ),
-    });
-
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-
-    // Prevent deactivating the current user
-    if (userId === req.user.id && !isActive) {
-      return res.status(400).json({ message: 'Cannot deactivate your own account' });
-    }
-
-    // Prevent deactivating the only owner
-    if (user.role === 'Owner' && !isActive) {
-      const ownerCount = await db.select({
-        count: sql<number>`count(*)`,
-      }).from(betterAuthUser).where(and(
-        eq(betterAuthUser.role, 'Owner'),
-        eq(betterAuthUser.isActive, true),
-        eq(betterAuthUser.tenantId, req.user.tenantId)
-      ));
-
-      if (ownerCount[0].count <= 1) {
-        return res.status(400).json({ message: 'Cannot deactivate the only active owner' });
-      }
-    }
-
-    // Update user status (tenant-scoped)
-    await db.update(betterAuthUser)
-      .set({
-        isActive,
-        updatedAt: new Date(),
-      })
-      .where(and(
-        eq(betterAuthUser.id, userId),
-        eq(betterAuthUser.tenantId, req.user.tenantId)
-      ));
-
-    // On deactivation, revoke all active sessions AND any in-flight temp 2FA
-    // sessions so a user who already passed credential check cannot still
-    // complete /verify-2fa within the 10-minute window.
-    if (!isActive) {
-      await db.delete(betterAuthSession)
-        .where(eq(betterAuthSession.userId, userId))
-        .catch(err => console.warn('⚠️ [Admin Status] Failed to revoke sessions:', err));
-      await db.delete(temp2faSessions)
-        .where(and(
-          eq(temp2faSessions.userId, userId),
-          eq(temp2faSessions.tenantId, req.user.tenantId)
-        ))
-        .catch(err => console.warn('⚠️ [Admin Status] Failed to revoke temp 2FA sessions:', err));
-    }
-
-    // Invalidate security cache — isActive changed
-    invalidateUserSecurity(userId, 'status_change', {
-      tenantId: req.user.tenantId,
-      performedBy: req.user.id,
-      req,
-    });
-
-    res.json({
-      message: `User ${isActive ? 'activated' : 'deactivated'} successfully`,
-      userId,
-      isActive
-    });
-  } catch (error) {
-    console.error('Update user status error:', error);
-    res.status(500).json({ message: 'Failed to update user status' });
-  }
-});
-
-// Update user role
-adminRoutes.patch("/users/:userId/role", authenticateToken, requireTenant, requireRole('Administrator'), async (req: any, res) => {
-  try {
-    const { userId } = req.params;
-    const { role } = req.body;
-
-    if (!role || !['Owner', 'Administrator', 'Manager', 'Employee'].includes(role)) {
-      return res.status(400).json({ message: 'Invalid role' });
-    }
-
-    // Check if user exists within the same tenant
-    const user = await db.query.betterAuthUser.findFirst({
-      where: and(
-        eq(betterAuthUser.id, userId),
-        eq(betterAuthUser.tenantId, req.user.tenantId)
-      ),
-    });
-
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-
-    // Prevent owner from being demoted if they're the only owner
-    if (user.role === 'Owner' && role !== 'Owner') {
-      const ownerCount = await db.select({
-        count: sql<number>`count(*)`,
-      }).from(betterAuthUser).where(and(
-        eq(betterAuthUser.role, 'Owner'),
-        eq(betterAuthUser.tenantId, req.user.tenantId)
-      ));
-
-      if (ownerCount[0].count <= 1) {
-        return res.status(400).json({ message: 'Cannot demote the only owner' });
-      }
-    }
-
-    // Update user role (tenant-scoped)
-    await db.update(betterAuthUser)
-      .set({
-        role,
-        updatedAt: new Date(),
-      })
-      .where(and(
-        eq(betterAuthUser.id, userId),
-        eq(betterAuthUser.tenantId, req.user.tenantId)
-      ));
-
-    // Invalidate security cache — role changed
-    invalidateUserSecurity(userId, 'role_change', {
-      tenantId: req.user.tenantId,
-      performedBy: req.user.id,
-      req,
-    });
-
-    res.json({ message: 'User role updated successfully' });
-  } catch (error) {
-    console.error('Update user role error:', error);
-    res.status(500).json({ message: 'Failed to update user role' });
-  }
-});
-
-// Delete user (admin)
-adminRoutes.delete("/users/:userId", authenticateToken, requireTenant, requireRole('Administrator'), async (req: any, res) => {
-  try {
-    const { userId } = req.params;
-
-    // Check if user exists within the same tenant
-    const user = await db.query.betterAuthUser.findFirst({
-      where: and(
-        eq(betterAuthUser.id, userId),
-        eq(betterAuthUser.tenantId, req.user.tenantId)
-      ),
-    });
-
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-
-    // Prevent deleting the current user
-    if (user.id === req.user.id) {
-      return res.status(400).json({ message: 'Cannot delete your own account' });
-    }
-
-    // Delete user (tenant-scoped, cascades to related records)
-    await db.delete(betterAuthUser)
-      .where(and(
-        eq(betterAuthUser.id, userId),
-        eq(betterAuthUser.tenantId, req.user.tenantId)
-      ));
-
-    // Invalidate security cache for deleted user
-    invalidateUserSecurity(userId, 'user_deleted', {
-      tenantId: req.user.tenantId,
-      performedBy: req.user.id,
-      req,
-    });
-
-    res.json({ message: 'User deleted successfully' });
-  } catch (error) {
-    console.error('Delete user error:', error);
-    res.status(500).json({ message: 'Failed to delete user' });
-  }
-});
+// Legacy paths must use exactly the same policy and writes as the main API.
+adminRoutes.put('/users/:userId', ...updateManagedUser);
+adminRoutes.patch('/users/:userId/status', ...toggleManagedUser);
+adminRoutes.patch('/users/:userId/role', ...changeManagedRole);
+adminRoutes.delete('/users/:userId', ...deleteManagedUser);
 
 // Get system statistics
-adminRoutes.get("/stats", authenticateToken, requireTenant, requireRole('Administrator'), async (req: any, res) => {
+adminRoutes.get("/stats", authenticateToken, requireTenant, requirePermission('admin.view_system_stats'), requireRole('Administrator'), async (req: any, res) => {
   try {
     const tenantId = req.user.tenantId;
 
@@ -554,7 +301,7 @@ adminRoutes.get("/stats", authenticateToken, requireTenant, requireRole('Adminis
 });
 
 // Get activity logs (if you have an activity log table)
-adminRoutes.get("/activity", authenticateToken, requireTenant, requireRole('Administrator'), async (req: any, res) => {
+adminRoutes.get("/activity", authenticateToken, requireTenant, requirePermission('admin.view_sessions'), requirePermission('activity.view'), requireRole('Administrator'), async (req: any, res) => {
   try {
     const { page = 1, limit = 50, userId, action, startDate, endDate } = req.query;
     const offset = (Number(page) - 1) * Number(limit);

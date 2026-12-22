@@ -1,3 +1,5 @@
+import { refreshNewsletters } from "@/hooks/useNewsletterReview";
+import { usePermissions } from "@/hooks/usePermissions";
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, lazy, Suspense } from "react";
 // Lazy load editor implementations to avoid loading both bundles
 import { documentSchema, missingContent, template, type NewsletterV1 } from "@shared/newsletterV1";
@@ -312,6 +314,7 @@ export default function NewsletterCreatePage() {
   const studio = editorType === 'v2' || editorType === 'v3';
 
   const { user, isLoading: loadingUser } = useAuth();
+  const { hasPermission } = usePermissions();
   const { defaultTheme, isLoading: loadingTheme, saveDefaultTheme } = useDefaultNewsletterTheme(user?.id);
   const selectedShop = useAppSelector(state => state.shop.selectedShopId);
   const { data: businessType, isLoading: loadingBusinessType } = useQuery({
@@ -578,7 +581,7 @@ export default function NewsletterCreatePage() {
         newsletterIdRef.current = result.id;
         setNewsletterId(result.id);
       }
-      queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
+      refreshNewsletters();
       queryClient.invalidateQueries({ queryKey: ['/api/newsletter-stats'] });
       if (snapshot !== documentRef.current || titleRef.current.trim() !== currentTitle || originalSubject !== subjectRef.current) {
         toast({ title: "Earlier changes saved", description: "Save your latest edits before continuing." });
@@ -614,7 +617,7 @@ export default function NewsletterCreatePage() {
         status: "draft", puckData: JSON.stringify({ ...v1Copy, attachedPromotion }),
       }, { shopId: editorShopId });
       const copy = await response.json();
-      queryClient.invalidateQueries({ queryKey: ["/api/newsletters"] });
+      refreshNewsletters();
       queryClient.invalidateQueries({ queryKey: ["/api/newsletter-stats"] });
       setV1Copy(undefined);
       setLocation(`${basePath}/create/${copy.id}`);
@@ -748,7 +751,7 @@ export default function NewsletterCreatePage() {
         selectedContactIds: segmentData.selectedContactIds,
         selectedTagIds: segmentData.selectedTagIds,
       });
-      queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
+      refreshNewsletters();
       queryClient.invalidateQueries({ queryKey: ['/api/newsletter-stats'] });
       toast({ title: t("newsletter.create.recipientsSelected", "Recipients Selected"), description: t("newsletter.create.recipientsSaved", "Your newsletter recipients have been saved.") });
       setShowSendWizard(false);
@@ -900,10 +903,10 @@ export default function NewsletterCreatePage() {
               <Eye size={15} />
               <span className="nc-label">{t("newsletter.create.preview", "Preview")}</span>
             </button>
-            <button type="button" className={editorType === "v3" ? "nc-btn" : "nc-btn nc-lilac"} disabled={rendering || writing} onClick={() => previewDocument(true)} title={t("newsletter.create.sendPreview", "Send Preview")} data-testid="button-send-preview">
+            {hasPermission("newsletters.send") && <button type="button" className={editorType === "v3" ? "nc-btn" : "nc-btn nc-lilac"} disabled={rendering || writing} onClick={() => previewDocument(true)} title={t("newsletter.create.sendPreview", "Send Preview")} data-testid="button-send-preview">
               <Mail size={15} />
               <span className="nc-label">{t("newsletter.create.sendPreview", "Send Preview")}</span>
-            </button>
+            </button>}
             <button type="button" className={editorType === "v3" ? "nc-btn" : "nc-btn nc-green"} onClick={handleSaveDraft} disabled={isSaving || writing} title={t("newsletter.create.saveDraft", "Save Draft")} data-testid="button-save-draft">
               {isSaving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
               <span className="nc-label">{t("newsletter.create.saveDraft", "Save Draft")}</span>

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { db } from '../db';
 import { eq, sql } from 'drizzle-orm';
-import { authenticateToken, requireTenant } from '../middleware/auth-middleware';
+import { authenticateToken, requireTenant, requirePermission } from '../middleware/auth-middleware';
 import {
   promotions,
   tenants,
@@ -34,7 +34,7 @@ function readCodes(raw: string | null): string[] {
 }
 
 // Get all promotions
-promotionRoutes.get("/", authenticateToken, requireTenant, async (req: any, res) => {
+promotionRoutes.get("/", authenticateToken, requireTenant, requirePermission('promotions.view'), async (req: any, res) => {
   try {
     const { page = 1, limit = 50, search, type, isActive } = req.query;
     const offset = (Number(page) - 1) * Number(limit);
@@ -93,7 +93,7 @@ promotionRoutes.get("/", authenticateToken, requireTenant, async (req: any, res)
 });
 
 // Get promotion stats
-promotionRoutes.get("/stats", authenticateToken, requireTenant, async (req: any, res) => {
+promotionRoutes.get("/stats", authenticateToken, requireTenant, requirePermission('promotions.view'), async (req: any, res) => {
   try {
     const stats = await storage.getPromotionStats(req.user.tenantId);
     res.json(stats);
@@ -104,7 +104,7 @@ promotionRoutes.get("/stats", authenticateToken, requireTenant, async (req: any,
 });
 
 // Get specific promotion
-promotionRoutes.get("/:id", authenticateToken, requireTenant, async (req: any, res) => {
+promotionRoutes.get("/:id", authenticateToken, requireTenant, requirePermission('promotions.view'), async (req: any, res) => {
   try {
     const { id } = req.params;
 
@@ -124,7 +124,7 @@ promotionRoutes.get("/:id", authenticateToken, requireTenant, async (req: any, r
 });
 
 // Create promotion
-promotionRoutes.post("/", authenticateToken, requireTenant, async (req: any, res) => {
+promotionRoutes.post("/", authenticateToken, requireTenant, requirePermission('promotions.create'), async (req: any, res) => {
   try {
     const validatedData = createPromotionSchema.parse(req.body);
 
@@ -153,7 +153,7 @@ promotionRoutes.post("/", authenticateToken, requireTenant, async (req: any, res
 });
 
 // Update promotion
-promotionRoutes.patch("/:id", authenticateToken, requireTenant, async (req: any, res) => {
+promotionRoutes.patch("/:id", authenticateToken, requireTenant, requirePermission('promotions.manage'), async (req: any, res) => {
   try {
     const { id } = req.params;
     const validatedData = updatePromotionSchema.parse(req.body);
@@ -198,7 +198,7 @@ promotionRoutes.patch("/:id", authenticateToken, requireTenant, async (req: any,
 });
 
 // Delete promotion
-promotionRoutes.delete("/:id", authenticateToken, requireTenant, async (req: any, res) => {
+promotionRoutes.delete("/:id", authenticateToken, requireTenant, requirePermission('promotions.manage'), async (req: any, res) => {
   try {
     const { id } = req.params;
 
@@ -217,7 +217,7 @@ promotionRoutes.delete("/:id", authenticateToken, requireTenant, async (req: any
 });
 
 // Increment promotion usage (called when promotion is used in campaigns)
-promotionRoutes.post("/:id/use", authenticateToken, requireTenant, async (req: any, res) => {
+promotionRoutes.post("/:id/use", authenticateToken, requireTenant, requirePermission('promotions.manage'), async (req: any, res) => {
   try {
     const { id } = req.params;
 

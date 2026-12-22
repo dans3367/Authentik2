@@ -1,6 +1,5 @@
-import { action, httpAction } from "./_generated/server";
+import { internalAction, httpAction } from "./_generated/server";
 import { v } from "convex/values";
-import { api } from "./_generated/api";
 import { internal } from "./_generated/api";
 
 // ─── RESEND ──────────────────────────────────────────────────────────────────
@@ -9,7 +8,7 @@ import { internal } from "./_generated/api";
  * Internal handler for Resend webhook events.
  * Called from Express after signature verification.
  */
-export const handleResendWebhook = action({
+export const handleResendWebhook = internalAction({
   args: { payload: v.any() },
   handler: async (ctx, { payload: event }) => {
     try {
@@ -87,7 +86,7 @@ export const handleResendWebhook = action({
  * Internal handler for Postmark webhook events.
  * Called from Express after signature verification.
  */
-export const handlePostmarkWebhook = action({
+export const handlePostmarkWebhook = internalAction({
   args: { payload: v.any() },
   handler: async (ctx, { payload: event }) => {
     try {
@@ -173,7 +172,7 @@ export const handlePostmarkWebhook = action({
  *   message.suppressed  → suppressed
  *   suppression.created → suppressed
  */
-export const handleAhaSendWebhook = action({
+export const handleAhaSendWebhook = internalAction({
   args: { payload: v.any() },
   handler: async (ctx, { payload: event }) => {
     try {
@@ -263,7 +262,7 @@ export const handleAhaSendWebhook = action({
  * Internal handler for Amazon SES webhook events (delivered via SNS).
  * Called from Express or the Convex HTTP endpoint after SNS message parsing.
  */
-export const handleSESWebhook = action({
+export const handleSESWebhook = internalAction({
   args: { payload: v.any() },
   handler: async (ctx, { payload: event }) => {
     try {
@@ -351,73 +350,7 @@ export const handleSESWebhook = action({
   },
 });
 
-/**
- * Direct HTTP endpoint for Amazon SES webhook events (via SNS).
- * Handles both SNS SubscriptionConfirmation and Notification message types.
- */
-export const sesWebhook = httpAction(async (ctx, request) => {
-  const messageType = request.headers.get("x-amz-sns-message-type");
-  const body = await request.text();
-
-  let snsMessage: any;
-  try {
-    snsMessage = JSON.parse(body);
-  } catch (error) {
-    console.error("Error parsing SES/SNS webhook body:", error);
-    return new Response("Invalid JSON body", { status: 400 });
-  }
-
-  // Handle SNS Subscription Confirmation
-  if (messageType === "SubscriptionConfirmation") {
-    const subscribeUrl = snsMessage.SubscribeURL;
-    if (subscribeUrl) {
-      console.log("Confirming SNS subscription:", subscribeUrl);
-      try {
-        await fetch(subscribeUrl);
-        console.log("SNS subscription confirmed successfully");
-      } catch (err) {
-        console.error("Failed to confirm SNS subscription:", err);
-      }
-    }
-    return new Response(JSON.stringify({ confirmed: true }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
-  }
-
-  // Handle SNS Notification (actual SES event)
-  if (messageType === "Notification") {
-    let sesEvent: any;
-    try {
-      sesEvent = typeof snsMessage.Message === "string"
-        ? JSON.parse(snsMessage.Message)
-        : snsMessage.Message;
-    } catch (err) {
-      console.error("Error parsing SES event from SNS Message:", err);
-      return new Response("Invalid SES event in SNS message", { status: 400 });
-    }
-
-    console.log("SES webhook received via SNS", {
-      eventType: sesEvent?.eventType || sesEvent?.notificationType,
-      messageId: sesEvent?.mail?.messageId,
-      destination: sesEvent?.mail?.destination,
-    });
-
-    try {
-      await ctx.runAction(api.webhookHandlers.handleSESWebhook, {
-        payload: sesEvent,
-      });
-    } catch (error) {
-      console.error("Error processing SES webhook:", error);
-      return new Response("Webhook processing failed", { status: 500 });
-    }
-  }
-
-  return new Response(JSON.stringify({ received: true }), {
-    status: 200,
-    headers: { "Content-Type": "application/json" },
-  });
-});
+// SNS is handled only by Express, which verifies signatures before forwarding.
 
 // ─── HELPERS ─────────────────────────────────────────────────────────────────
 
@@ -432,7 +365,7 @@ async function resolveIds(
 ): Promise<{ tenantId: string; campaignId: string; sendType: string } | null> {
   if (providerMessageId) {
     const send = await ctx.runQuery(
-      api.emailTracking.findSendByProviderMessageId,
+      internal.emailTracking.findSendByProviderMessageId,
       { providerMessageId },
     );
     if (send) {
@@ -441,7 +374,7 @@ async function resolveIds(
   }
 
   const send = await ctx.runQuery(
-    api.emailTracking.findSendByRecipientEmail,
+    internal.emailTracking.findSendByRecipientEmail,
     { recipientEmail },
   );
   if (send) {
@@ -658,7 +591,7 @@ export const resendWebhook = httpAction(async (ctx, request) => {
 
   try {
     const event = JSON.parse(body);
-    await ctx.runAction(api.webhookHandlers.handleResendWebhook, {
+    await ctx.runAction(internal.webhookHandlers.handleResendWebhook, {
       payload: event,
     });
   } catch (error) {
@@ -716,7 +649,7 @@ export const postmarkWebhook = httpAction(async (ctx, request) => {
   }
 
   try {
-    await ctx.runAction(api.webhookHandlers.handlePostmarkWebhook, { payload: event });
+    await ctx.runAction(internal.webhookHandlers.handlePostmarkWebhook, { payload: event });
   } catch (error) {
     console.error("Error processing Postmark webhook:", error);
     return new Response("Webhook processing failed", { status: 500 });
@@ -828,7 +761,7 @@ export const ahasendWebhook = httpAction(async (ctx, request) => {
   });
 
   try {
-    await ctx.runAction(api.webhookHandlers.handleAhaSendWebhook, {
+    await ctx.runAction(internal.webhookHandlers.handleAhaSendWebhook, {
       payload: event,
     });
   } catch (error) {

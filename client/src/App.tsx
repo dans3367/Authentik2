@@ -2,7 +2,6 @@ import { Redirect, Switch, Route, useLocation } from "wouter";
 import { Provider } from "react-redux";
 import { PersistGate } from "redux-persist/integration/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { LazyConvexProvider } from "@/components/LazyConvexProvider";
 import { store, persistor } from "@/store";
 import { queryClient } from "@/lib/queryClient";
 import { Toaster } from "@/components/ui/toaster";
@@ -24,10 +23,6 @@ import {
   subscriptionCacheKey as subscriptionCacheKeyFor,
 } from "@/lib/protectedFlagCache";
 import { FullPageSkeleton, ContentSkeleton } from "@/components/PageSkeletons";
-
-// Convex client is dynamic-imported by `LazyConvexProvider` so the
-// ~50-80 KB `convex/react` runtime no longer ships with the entry chunk.
-// See client/src/components/LazyConvexProvider.tsx.
 
 // Lazy load components for code splitting
 const AuthPage = lazy(() => import("@/pages/auth"));
@@ -482,12 +477,6 @@ function Router() {
   );
 }
 
-function AppWithProviders({ children }: { children: ReactNode }) {
-  // Convex provider mounts asynchronously — see LazyConvexProvider.
-  // Children render immediately; once Convex resolves it rewraps the tree.
-  return <LazyConvexProvider>{children}</LazyConvexProvider>;
-}
-
 function App() {
   return (
     <ErrorBoundary>
@@ -502,12 +491,10 @@ function App() {
             persistor={persistor}
           >
             <QueryClientProvider client={queryClient}>
-              <AppWithProviders>
-                <TooltipProvider>
-                  <Toaster />
-                  <Router />
-                </TooltipProvider>
-              </AppWithProviders>
+              <TooltipProvider>
+                <Toaster />
+                <Router />
+              </TooltipProvider>
             </QueryClientProvider>
           </PersistGate>
         </Provider>

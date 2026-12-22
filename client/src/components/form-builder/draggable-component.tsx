@@ -61,9 +61,7 @@ export function DraggableComponent({ item, onAddElement }: DraggableComponentPro
       title={item.description}
       onClick={() => !isDragging && onAddElement(item.type)}
     >
-      <span className="fw-icon" style={{ background: item.color }}>
-        <Icon size={16} />
-      </span>
+      <Icon size={20} strokeWidth={1.75} />
       {item.label}
     </button>
   );

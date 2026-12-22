@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { query, mutation, internalMutation } from "./_generated/server";
+import { internalQuery, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 
 // ─── INTERNAL STATS HELPERS ─────────────────────────────────────────────────
@@ -57,7 +57,7 @@ export const applyStatsDelta = internalMutation({
  * Initialize tracking for a newsletter send campaign.
  * Called once when a newsletter starts sending.
  */
-export const initNewsletterSend = mutation({
+export const initNewsletterSend = internalMutation({
   args: {
     tenantId: v.string(),
     newsletterId: v.string(),
@@ -123,7 +123,7 @@ export const initNewsletterSend = mutation({
  * Stats update is scheduled as a SEPARATE mutation to avoid write-conflicts
  * on the shared newsletterStats row.
  */
-export const trackEmailSend = mutation({
+export const trackEmailSend = internalMutation({
   args: {
     tenantId: v.string(),
     newsletterId: v.string(),
@@ -413,7 +413,7 @@ export const trackEmailEvent = internalMutation({
 /**
  * Mark a newsletter send campaign as completed.
  */
-export const completeNewsletterSend = mutation({
+export const completeNewsletterSend = internalMutation({
   args: {
     newsletterId: v.string(),
     sentCount: v.number(),
@@ -444,7 +444,7 @@ export const completeNewsletterSend = mutation({
  * Get real-time stats for a specific newsletter.
  * Frontend subscribes to this for live updates.
  */
-export const getNewsletterStats = query({
+export const getNewsletterStats = internalQuery({
   args: { newsletterId: v.string() },
   handler: async (ctx, args) => {
     return await ctx.db
@@ -457,7 +457,7 @@ export const getNewsletterStats = query({
 /**
  * Get all newsletter stats for a tenant (for dashboard overview).
  */
-export const getTenantNewsletterStats = query({
+export const getTenantNewsletterStats = internalQuery({
   args: { tenantId: v.string() },
   handler: async (ctx, args) => {
     return await ctx.db
@@ -472,7 +472,7 @@ export const getTenantNewsletterStats = query({
  * Returns the most recent N events ordered by creation time desc.
  * Client is responsible for filtering out events from archived/deleted newsletters.
  */
-export const getTenantRecentEvents = query({
+export const getTenantRecentEvents = internalQuery({
   args: {
     tenantId: v.string(),
     limit: v.optional(v.number()),
@@ -490,7 +490,7 @@ export const getTenantRecentEvents = query({
 /**
  * Get individual email sends for a newsletter (paginated).
  */
-export const getNewsletterSends = query({
+export const getNewsletterSends = internalQuery({
   args: {
     newsletterId: v.string(),
     status: v.optional(v.string()),
@@ -520,7 +520,7 @@ export const getNewsletterSends = query({
 /**
  * Get recent events for a newsletter (live event feed).
  */
-export const getNewsletterEvents = query({
+export const getNewsletterEvents = internalQuery({
   args: {
     newsletterId: v.string(),
     eventType: v.optional(v.string()),
@@ -550,7 +550,7 @@ export const getNewsletterEvents = query({
 /**
  * Get the full trajectory of a single email (all events for one recipient).
  */
-export const getEmailTrajectory = query({
+export const getEmailTrajectory = internalQuery({
   args: {
     newsletterSendId: v.id("newsletterSends"),
   },
@@ -575,7 +575,7 @@ export const getEmailTrajectory = query({
  * Find a newsletterSend record by providerMessageId.
  * Used by Convex HTTP webhook handlers to resolve tenantId/newsletterId.
  */
-export const findSendByProviderMessageId = query({
+export const findSendByProviderMessageId = internalQuery({
   args: { providerMessageId: v.string() },
   handler: async (ctx, args) => {
     return await ctx.db
@@ -591,7 +591,7 @@ export const findSendByProviderMessageId = query({
  * Find the most recent newsletterSend record by recipientEmail.
  * Fallback lookup used by Convex HTTP webhook handlers.
  */
-export const findSendByRecipientEmail = query({
+export const findSendByRecipientEmail = internalQuery({
   args: { recipientEmail: v.string() },
   handler: async (ctx, args) => {
     return await ctx.db
@@ -604,7 +604,7 @@ export const findSendByRecipientEmail = query({
   },
 });
 
-export const getStatusBreakdown = query({
+export const getStatusBreakdown = internalQuery({
   args: { newsletterId: v.string() },
   handler: async (ctx, args) => {
     const stats = await ctx.db

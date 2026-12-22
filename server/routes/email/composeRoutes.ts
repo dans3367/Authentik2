@@ -20,6 +20,7 @@ import { storage } from "../../storage";
 import {
   authenticateToken,
   getEffectivePermissions,
+  requestPermissions,
   requirePermission,
   requireTenant,
 } from "../../middleware/auth-middleware";
@@ -49,14 +50,15 @@ composeRoutes.get(
   "/",
   asyncHandler(async (req, res) => {
     const { tenantId, email } = req.user;
+    const permissions = await requestPermissions(req);
     const [business, lists, activeTemplates] = await Promise.all([
       getCustomerEmailBusiness(tenantId),
-      db
+      permissions["segments.view"] ? db
         .select({ id: emailLists.id, name: emailLists.name })
         .from(emailLists)
         .where(eq(emailLists.tenantId, tenantId))
-        .orderBy(emailLists.name),
-      db
+        .orderBy(emailLists.name) : [],
+      permissions["templates.view"] ? db
         .select({
           id: templates.id,
           name: templates.name,
@@ -65,7 +67,7 @@ composeRoutes.get(
         })
         .from(templates)
         .where(and(eq(templates.tenantId, tenantId), eq(templates.isActive, true)))
-        .orderBy(templates.name),
+        .orderBy(templates.name) : [],
     ]);
     res.json({
       lists,
@@ -182,6 +184,7 @@ async function resolveAudience(tenantId: string, shopId: string | null, { list, 
 
 composeRoutes.post(
   "/audience",
+  requirePermission("emails.send"),
   requireTrustedOrigin,
   composeAudienceRateLimiter,
   asyncHandler(async (req, res) => {

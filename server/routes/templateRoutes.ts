@@ -2,14 +2,14 @@ import { Router } from 'express';
 import { db } from '../db';
 import { sql, eq, and, ilike, or, asc, desc } from 'drizzle-orm';
 import { templates, betterAuthUser } from '@shared/schema';
-import { authenticateToken, requireTenant } from '../middleware/auth-middleware';
+import { authenticateToken, requireTenant, requirePermission } from '../middleware/auth-middleware';
 import { sanitizeString } from '../utils/sanitization';
 import type { TemplateFilters, CreateTemplateData, UpdateTemplateData } from '@shared/schema';
 
 export const templateRoutes = Router();
 
 // Get all templates for the tenant with filtering and search
-templateRoutes.get("/", authenticateToken, requireTenant, async (req: any, res) => {
+templateRoutes.get("/", authenticateToken, requireTenant, requirePermission('templates.view'), async (req: any, res) => {
   try {
     // Double-check tenant ID is present (defense in depth)
     if (!req.user?.tenantId) {
@@ -118,7 +118,7 @@ templateRoutes.get("/", authenticateToken, requireTenant, async (req: any, res) 
 });
 
 // Get template statistics
-templateRoutes.get("/stats", authenticateToken, requireTenant, async (req: any, res) => {
+templateRoutes.get("/stats", authenticateToken, requireTenant, requirePermission('templates.view'), async (req: any, res) => {
   try {
     // Double-check tenant ID is present (defense in depth)
     if (!req.user?.tenantId) {
@@ -149,7 +149,7 @@ templateRoutes.get("/stats", authenticateToken, requireTenant, async (req: any, 
 });
 
 // Get specific template by ID
-templateRoutes.get("/:id", authenticateToken, requireTenant, async (req: any, res) => {
+templateRoutes.get("/:id", authenticateToken, requireTenant, requirePermission('templates.view'), async (req: any, res) => {
   try {
     // Double-check tenant ID is present (defense in depth)
     if (!req.user?.tenantId) {
@@ -186,7 +186,7 @@ templateRoutes.get("/:id", authenticateToken, requireTenant, async (req: any, re
 });
 
 // Create new template
-templateRoutes.post("/", authenticateToken, requireTenant, async (req: any, res) => {
+templateRoutes.post("/", authenticateToken, requireTenant, requirePermission('templates.create'), async (req: any, res) => {
   try {
     // Double-check tenant ID is present (defense in depth)
     if (!req.user?.tenantId) {
@@ -253,7 +253,7 @@ templateRoutes.post("/", authenticateToken, requireTenant, async (req: any, res)
 });
 
 // Update template
-templateRoutes.patch("/:id", authenticateToken, requireTenant, async (req: any, res) => {
+templateRoutes.patch("/:id", authenticateToken, requireTenant, requirePermission('templates.edit'), async (req: any, res) => {
   try {
     // Double-check tenant ID is present (defense in depth)
     if (!req.user?.tenantId) {
@@ -332,7 +332,7 @@ templateRoutes.patch("/:id", authenticateToken, requireTenant, async (req: any, 
 });
 
 // Toggle template favorite status
-templateRoutes.post("/:id/favorite", authenticateToken, requireTenant, async (req: any, res) => {
+templateRoutes.post("/:id/favorite", authenticateToken, requireTenant, requirePermission('templates.edit'), async (req: any, res) => {
   try {
     // Double-check tenant ID is present (defense in depth)
     if (!req.user?.tenantId) {
@@ -366,7 +366,7 @@ templateRoutes.post("/:id/favorite", authenticateToken, requireTenant, async (re
 });
 
 // Use template (increment usage count)
-templateRoutes.post("/:id/use", authenticateToken, requireTenant, async (req: any, res) => {
+templateRoutes.post("/:id/use", authenticateToken, requireTenant, requirePermission('templates.view'), async (req: any, res) => {
   try {
     // Double-check tenant ID is present (defense in depth)
     if (!req.user?.tenantId) {
@@ -404,7 +404,7 @@ templateRoutes.post("/:id/use", authenticateToken, requireTenant, async (req: an
 });
 
 // Duplicate template
-templateRoutes.post("/:id/duplicate", authenticateToken, requireTenant, async (req: any, res) => {
+templateRoutes.post("/:id/duplicate", authenticateToken, requireTenant, requirePermission('templates.duplicate'), requirePermission('templates.view'), async (req: any, res) => {
   try {
     // Double-check tenant ID is present (defense in depth)
     if (!req.user?.tenantId) {
@@ -468,7 +468,7 @@ templateRoutes.post("/:id/duplicate", authenticateToken, requireTenant, async (r
 });
 
 // Delete template (soft delete by setting isActive to false)
-templateRoutes.delete("/:id", authenticateToken, requireTenant, async (req: any, res) => {
+templateRoutes.delete("/:id", authenticateToken, requireTenant, requirePermission('templates.delete'), async (req: any, res) => {
   try {
     // Double-check tenant ID is present (defense in depth)
     if (!req.user?.tenantId) {
@@ -500,7 +500,7 @@ templateRoutes.delete("/:id", authenticateToken, requireTenant, async (req: any,
 });
 
 // Hard delete template (permanent deletion - admin only)
-templateRoutes.delete("/:id/permanent", authenticateToken, requireTenant, async (req: any, res) => {
+templateRoutes.delete("/:id/permanent", authenticateToken, requireTenant, requirePermission('templates.delete'), async (req: any, res) => {
   try {
     // Double-check tenant ID is present (defense in depth)
     if (!req.user?.tenantId) {

@@ -11,7 +11,7 @@ import {
   type UserAvailability,
   type UserAvailabilityOverride,
 } from '@shared/schema';
-import { authenticateToken, requireTenant, getEffectivePermissions } from '../middleware/auth-middleware';
+import { authenticateToken, requireTenant, requirePermission, requestPermissions, getEffectivePermissions } from '../middleware/auth-middleware';
 import { logActivity } from '../utils/activityLogger';
 
 const router = Router();
@@ -275,7 +275,7 @@ router.get('/me', async (req: any, res: Response) => {
 
 // GET /api/availability/providers — tenant users + their bookable status. Powers
 // the admin provider picker and (later) the public booking provider list.
-router.get('/providers', async (req: any, res: Response) => {
+router.get('/providers', requirePermission('appointments.view'), async (req: any, res: Response) => {
   try {
     const tenantId = req.user.tenantId as string;
     const rows = await db
@@ -294,11 +294,11 @@ router.get('/providers', async (req: any, res: Response) => {
       .leftJoin(userAvailability, eq(userAvailability.userId, betterAuthUser.id))
       .where(eq(betterAuthUser.tenantId, tenantId));
 
-    const providers = rows.map((r) => ({
+    const canViewUsers = (await requestPermissions(req))['users.view'];
+    const providers = rows.filter(r => canViewUsers || r.isActive).map((r) => ({
       id: r.id,
       name: r.name,
-      email: r.email,
-      role: r.role,
+      ...(canViewUsers && { email: r.email, role: r.role }),
       isActive: r.isActive,
       hasAvailability: r.availabilityId !== null,
       timezone: r.timezone,

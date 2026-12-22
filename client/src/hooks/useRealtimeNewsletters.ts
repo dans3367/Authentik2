@@ -2,14 +2,13 @@
  * Real-time Newsletter List Hook
  *
  * Merges TanStack Query data (primary) with Convex real-time data (overlay)
- * to provide instant kanban updates without polling.
+ * to refresh kanban data through the authenticated API.
  *
  * Fallback: If Convex is unavailable, returns TanStack data as-is.
  */
 
 import { useMemo } from "react";
-import { useQuery as useConvexQuery } from "convex/react";
-import { api } from "../../../convex/_generated/api";
+import { useTrackingQuery } from "@/hooks/useTrackingQuery";
 import { useTenantNewsletterStats } from "./useNewsletterTracking";
 import type { NewsletterWithUser } from "@shared/schema";
 
@@ -38,8 +37,7 @@ export function useRealtimeNewsletters(
   emailType?: string,
 ) {
   // Subscribe to Convex real-time list items
-  const convexItems = useConvexQuery(
-    api.newsletterListItems.listByTenant,
+  const convexItems = useTrackingQuery("listByTenant",
     tenantId 
       ? { tenantId, shopId: shopId ?? undefined, archived: archived ?? false, emailType: emailType ?? "newsletter" } 
       : "skip",
@@ -64,6 +62,9 @@ export function useRealtimeNewsletters(
 
       // Remove from convexMap so we can detect Convex-only items below
       convexMap.delete(newsletter.id);
+
+      // A delayed mirror must not undo a newer approval, recall or rejection.
+      if (newsletter.updatedAt && new Date(newsletter.updatedAt).getTime() >= convexItem.updatedAt) return newsletter;
 
       // Overlay kanban-visible mutable fields
       return {

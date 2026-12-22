@@ -1,338 +1,13 @@
-import { Router } from 'express';
-import { authenticateToken, requireTenant, requireRole, requirePlanFeature, getAssignableRoles, ROLE_HIERARCHY } from '../middleware/auth-middleware';
+import { Router, type RequestHandler } from 'express';
+import { authenticateToken, requireTenant, requireRole, requirePlanFeature, canManageRoles, requirePermission } from '../middleware/auth-middleware';
 import { db } from '../db';
 import { betterAuthUser, rolePermissions } from '@shared/schema';
 import { sql, eq, and } from 'drizzle-orm';
 import { invalidateUserSecurity, invalidateTenantSecurity } from '../utils/userSecurityCache';
 
-export const roleRoutes = Router();
+import { DEFAULT_ROLE_PERMISSIONS, isRole, resolvePermissions, validOverrides } from '@shared/rolePermissions';
 
-// ─── Complete permission definitions for each role ───────────────────────────
-// Based on actual requireRole() usage across all route files in the application.
-// Owner = full access, Administrator = full ops minus billing, Manager = team/content, Employee = basic
-const DEFAULT_ROLE_PERMISSIONS: Record<string, Record<string, boolean>> = {
-  Owner: {
-    // User Management
-    'users.view': true,
-    'users.create': true,
-    'users.edit': true,
-    'users.delete': true,
-    'users.manage_roles': true,
-    'users.toggle_status': true,
-    // Shop Management
-    'shops.view': true,
-    'shops.create': true,
-    'shops.edit': true,
-    'shops.delete': true,
-    'shops.toggle_status': true,
-    // Subscriptions & Billing (Owner-only)
-    'billing.view': true,
-    'billing.manage_subscription': true,
-    'billing.delete_account': true,
-    // Tenant & Limits
-    // Email System
-    'emails.view': true,
-    'emails.send': true,
-    'emails.view_status': true,
-    'emails.manage_design': true,
-    'emails.manage_suppression': true,
-    // Newsletters
-    'newsletters.view': true,
-    'newsletters.create': true,
-    'newsletters.send': true,
-    // Campaigns
-    // Contacts
-    'contacts.view': true,
-    'contacts.create': true,
-    'contacts.edit': true,
-    'contacts.delete': true,
-    'contacts.import': true,
-    'contacts.export': true,
-    // Contact Tags
-    'tags.view': true,
-    'tags.create': true,
-    'tags.edit': true,
-    'tags.delete': true,
-    // Forms
-    'forms.view': true,
-    'forms.create': true,
-    'forms.edit': true,
-    'forms.delete': true,
-    // Promotions
-    'promotions.view': true,
-    'promotions.create': true,
-    'promotions.manage': true,
-    // Custom Cards
-    'cards.view': true,
-    'cards.create': true,
-    'cards.edit': true,
-    'cards.manage_images': true,
-    // Appointments
-    'appointments.view': true,
-    'appointments.create': true,
-    'appointments.edit': true,
-    'appointments.delete': true,
-    'appointments.manage_reminders': true,
-    'appointments.manage_notes': true,
-    'appointments.send_reschedule': true,
-    'appointments.manage_availability': true,
-    // Segments
-    'segments.view': true,
-    'segments.create': true,
-    'segments.edit': true,
-    'segments.delete': true,
-    // Templates
-    'templates.view': true,
-    'templates.create': true,
-    'templates.edit': true,
-    'templates.delete': true,
-    'templates.duplicate': true,
-    // Birthdays
-    'birthdays.view': true,
-    'birthdays.manage': true,
-    // Activity Logs
-    'activity.view': true,
-    // Analytics & Reports
-    'analytics.view_dashboard': true,
-    'analytics.view_reports': true,
-    'analytics.export': true,
-    // Account Usage
-    'account_usage.view': true,
-    // Admin Panel
-    'admin.view_sessions': true,
-    'admin.manage_sessions': true,
-    'admin.view_system_stats': true,
-    // Settings
-    'settings.view': true,
-    'settings.edit': true,
-    'settings.manage_2fa': true,
-  },
-  Administrator: {
-    'users.view': true,
-    'users.create': true,
-    'users.edit': true,
-    'users.delete': true,
-    'users.manage_roles': true,
-    'users.toggle_status': true,
-    'shops.view': true,
-    'shops.create': true,
-    'shops.edit': true,
-    'shops.delete': true,
-    'shops.toggle_status': true,
-    'billing.view': true,
-    'billing.manage_subscription': false,
-    'billing.delete_account': false,
-    'emails.view': true,
-    'emails.send': true,
-    'emails.view_status': true,
-    'emails.manage_design': true,
-    'emails.manage_suppression': true,
-    'newsletters.view': true,
-    'newsletters.create': true,
-    'newsletters.send': true,
-    'contacts.view': true,
-    'contacts.create': true,
-    'contacts.edit': true,
-    'contacts.delete': true,
-    'contacts.import': true,
-    'contacts.export': true,
-    'tags.view': true,
-    'tags.create': true,
-    'tags.edit': true,
-    'tags.delete': true,
-    'forms.view': true,
-    'forms.create': true,
-    'forms.edit': true,
-    'forms.delete': true,
-    'promotions.view': true,
-    'promotions.create': true,
-    'promotions.manage': true,
-    'cards.view': true,
-    'cards.create': true,
-    'cards.edit': true,
-    'cards.manage_images': true,
-    'appointments.view': true,
-    'appointments.create': true,
-    'appointments.edit': true,
-    'appointments.delete': true,
-    'appointments.manage_reminders': true,
-    'appointments.manage_notes': true,
-    'appointments.send_reschedule': true,
-    'appointments.manage_availability': true,
-    'segments.view': true,
-    'segments.create': true,
-    'segments.edit': true,
-    'segments.delete': true,
-    'templates.view': true,
-    'templates.create': true,
-    'templates.edit': true,
-    'templates.delete': true,
-    'templates.duplicate': true,
-    'birthdays.view': true,
-    'birthdays.manage': true,
-    'activity.view': true,
-    'analytics.view_dashboard': true,
-    'analytics.view_reports': true,
-    'analytics.export': true,
-    'account_usage.view': true,
-    'admin.view_sessions': true,
-    'admin.manage_sessions': true,
-    'admin.view_system_stats': true,
-    'settings.view': true,
-    'settings.edit': false,
-    'settings.manage_2fa': true,
-  },
-  Manager: {
-    'users.view': true,
-    'users.create': false,
-    'users.edit': false,
-    'users.delete': false,
-    'users.manage_roles': false,
-    'users.toggle_status': false,
-    'shops.view': true,
-    'shops.create': true,
-    'shops.edit': true,
-    'shops.delete': false,
-    'shops.toggle_status': true,
-    'billing.view': false,
-    'billing.manage_subscription': false,
-    'billing.delete_account': false,
-    'emails.view': true,
-    'emails.send': true,
-    'emails.view_status': false,
-    'emails.manage_design': false,
-    'emails.manage_suppression': false,
-    'newsletters.view': true,
-    'newsletters.create': true,
-    'newsletters.send': true,
-    'contacts.view': true,
-    'contacts.create': true,
-    'contacts.edit': true,
-    'contacts.delete': false,
-    'contacts.import': true,
-    'contacts.export': true,
-    'tags.view': true,
-    'tags.create': true,
-    'tags.edit': true,
-    'tags.delete': false,
-    'forms.view': true,
-    'forms.create': true,
-    'forms.edit': true,
-    'forms.delete': false,
-    'promotions.view': true,
-    'promotions.create': true,
-    'promotions.manage': false,
-    'cards.view': true,
-    'cards.create': true,
-    'cards.edit': true,
-    'cards.manage_images': true,
-    'appointments.view': true,
-    'appointments.create': true,
-    'appointments.edit': true,
-    'appointments.delete': true,
-    'appointments.manage_reminders': true,
-    'appointments.manage_notes': true,
-    'appointments.send_reschedule': true,
-    'appointments.manage_availability': false,
-    'segments.view': true,
-    'segments.create': true,
-    'segments.edit': true,
-    'segments.delete': false,
-    'templates.view': true,
-    'templates.create': true,
-    'templates.edit': true,
-    'templates.delete': false,
-    'templates.duplicate': true,
-    'birthdays.view': true,
-    'birthdays.manage': true,
-    'activity.view': true,
-    'analytics.view_dashboard': true,
-    'analytics.view_reports': true,
-    'analytics.export': false,
-    'account_usage.view': true,
-    'admin.view_sessions': false,
-    'admin.manage_sessions': false,
-    'admin.view_system_stats': false,
-    'settings.view': true,
-    'settings.edit': false,
-    'settings.manage_2fa': true,
-  },
-  Employee: {
-    'users.view': false,
-    'users.create': false,
-    'users.edit': false,
-    'users.delete': false,
-    'users.manage_roles': false,
-    'users.toggle_status': false,
-    'shops.view': true,
-    'shops.create': false,
-    'shops.edit': false,
-    'shops.delete': false,
-    'shops.toggle_status': false,
-    'billing.view': false,
-    'billing.manage_subscription': false,
-    'billing.delete_account': false,
-    'emails.view': true,
-    'emails.send': false,
-    'emails.view_status': false,
-    'emails.manage_design': false,
-    'emails.manage_suppression': false,
-    'newsletters.view': true,
-    'newsletters.create': true,
-    'newsletters.send': true,
-    'contacts.view': true,
-    'contacts.create': true,
-    'contacts.edit': false,
-    'contacts.delete': false,
-    'contacts.import': false,
-    'contacts.export': false,
-    'tags.view': true,
-    'tags.create': false,
-    'tags.edit': false,
-    'tags.delete': false,
-    'forms.view': true,
-    'forms.create': false,
-    'forms.edit': false,
-    'forms.delete': false,
-    'promotions.view': true,
-    'promotions.create': false,
-    'promotions.manage': false,
-    'cards.view': true,
-    'cards.create': false,
-    'cards.edit': false,
-    'cards.manage_images': false,
-    'appointments.view': true,
-    'appointments.create': true,
-    'appointments.edit': false,
-    'appointments.delete': false,
-    'appointments.manage_reminders': false,
-    'appointments.manage_notes': true,
-    'appointments.send_reschedule': false,
-    'appointments.manage_availability': false,
-    'segments.view': true,
-    'segments.create': false,
-    'segments.edit': false,
-    'segments.delete': false,
-    'templates.view': true,
-    'templates.create': false,
-    'templates.edit': false,
-    'templates.delete': false,
-    'templates.duplicate': false,
-    'birthdays.view': true,
-    'birthdays.manage': false,
-    'activity.view': false,
-    'analytics.view_dashboard': false,
-    'analytics.view_reports': false,
-    'analytics.export': false,
-    'account_usage.view': false,
-    'admin.view_sessions': false,
-    'admin.manage_sessions': false,
-    'admin.view_system_stats': false,
-    'settings.view': false,
-    'settings.edit': false,
-    'settings.manage_2fa': true,
-  },
-};
+export const roleRoutes = Router();
 
 // ─── Permission categories for UI grouping ───────────────────────────────────
 const PERMISSION_CATEGORIES = [
@@ -563,17 +238,8 @@ const PERMISSION_CATEGORIES = [
   },
 ];
 
-// Helper: merge default permissions with any tenant-specific overrides
-function mergePermissions(
-  defaults: Record<string, boolean>,
-  overrides?: Record<string, boolean>
-): Record<string, boolean> {
-  if (!overrides) return { ...defaults };
-  return { ...defaults, ...overrides };
-}
-
 // GET /api/roles - Get all roles with their permissions and user counts
-roleRoutes.get("/", authenticateToken, requireTenant, requireRole(['Owner', 'Administrator']), requirePlanFeature('allowRolesManagement'), async (req: any, res) => {
+roleRoutes.get("/", authenticateToken, requireTenant, requireRole('Administrator'), requirePlanFeature('allowRolesManagement'), requirePermission('users.view'), async (req: any, res) => {
   try {
     const tenantId = req.user.tenantId;
 
@@ -593,24 +259,12 @@ roleRoutes.get("/", authenticateToken, requireTenant, requireRole(['Owner', 'Adm
     });
 
     // Load any custom permission overrides for this tenant
-    let customPermissions: Record<string, Record<string, boolean>> = {};
-    let hasCustomPermissions = false;
-    try {
-      const customRows = await db.query.rolePermissions.findMany({
-        where: eq(rolePermissions.tenantId, tenantId),
-      });
-      customRows.forEach((row: any) => {
-        try {
-          customPermissions[row.role] = JSON.parse(row.permissions);
-          hasCustomPermissions = true;
-        } catch (e) {
-          console.error(`Failed to parse permissions for role ${row.role}:`, e);
-        }
-      });
-    } catch (e) {
-      // Table may not exist yet — that's fine, use defaults
-      console.log('rolePermissions table not found, using defaults');
-    }
+    const rows = await db.query.rolePermissions.findMany({
+      where: eq(rolePermissions.tenantId, tenantId),
+    });
+    const overrides = new Map(rows.filter(row => isRole(row.role) && row.role !== 'Owner')
+      .map(row => [row.role, row.permissions]));
+    const hasCustomPermissions = overrides.size > 0;
 
     const roleDefinitions = [
       { name: 'Owner', level: 4, description: 'Full system access with billing and subscription management' },
@@ -622,12 +276,9 @@ roleRoutes.get("/", authenticateToken, requireTenant, requireRole(['Owner', 'Adm
     const roles = roleDefinitions.map(def => ({
       ...def,
       userCount: roleCountMap[def.name] || 0,
-      permissions: mergePermissions(
-        DEFAULT_ROLE_PERMISSIONS[def.name],
-        customPermissions[def.name]
-      ),
+      permissions: resolvePermissions(def.name, overrides.get(def.name)),
       isSystem: true,
-      isCustomized: !!customPermissions[def.name],
+      isCustomized: overrides.has(def.name),
     }));
 
     // Count total permissions for stats
@@ -653,19 +304,12 @@ roleRoutes.put("/permissions", authenticateToken, requireTenant, requireRole(['O
     const tenantId = req.user.tenantId;
     const { role, permissions } = req.body;
 
-    if (!role || !['Administrator', 'Manager', 'Employee'].includes(role)) {
+    if (!isRole(role) || role === 'Owner') {
       return res.status(400).json({ message: 'Invalid role. Owner permissions cannot be customized.' });
     }
 
-    if (!permissions || typeof permissions !== 'object') {
-      return res.status(400).json({ message: 'Permissions object is required.' });
-    }
-
-    // Validate all permission keys exist in defaults
-    const validKeys = Object.keys(DEFAULT_ROLE_PERMISSIONS[role]);
-    const invalidKeys = Object.keys(permissions).filter(k => !validKeys.includes(k));
-    if (invalidKeys.length > 0) {
-      return res.status(400).json({ message: `Invalid permission keys: ${invalidKeys.join(', ')}` });
+    if (!validOverrides(permissions)) {
+      return res.status(400).json({ message: 'Expected known boolean permissions. Subscription management and account deletion are Owner-only.' });
     }
 
     const permissionsJson = JSON.stringify(permissions);
@@ -714,20 +358,16 @@ roleRoutes.post("/permissions/reset", authenticateToken, requireTenant, requireR
     const tenantId = req.user.tenantId;
     const { role } = req.body;
 
-    if (!role || !['Administrator', 'Manager', 'Employee'].includes(role)) {
+    if (!isRole(role) || role === 'Owner') {
       return res.status(400).json({ message: 'Invalid role. Specify Administrator, Manager, or Employee.' });
     }
 
-    try {
-      await db.delete(rolePermissions).where(
-        and(
-          eq(rolePermissions.tenantId, tenantId),
-          eq(rolePermissions.role, role)
-        )
-      );
-    } catch (e) {
-      // Table may not exist — that's fine
-    }
+    await db.delete(rolePermissions).where(
+      and(
+        eq(rolePermissions.tenantId, tenantId),
+        eq(rolePermissions.role, role)
+      )
+    );
 
     // Invalidate all cached users in the tenant — permission defaults restored
     invalidateTenantSecurity(tenantId);
@@ -748,13 +388,9 @@ roleRoutes.post("/permissions/reset-all", authenticateToken, requireTenant, requ
   try {
     const tenantId = req.user.tenantId;
 
-    try {
-      await db.delete(rolePermissions).where(
-        eq(rolePermissions.tenantId, tenantId)
-      );
-    } catch (e) {
-      // Table may not exist — that's fine
-    }
+    await db.delete(rolePermissions).where(
+      eq(rolePermissions.tenantId, tenantId)
+    );
 
     // Invalidate all cached users in the tenant — all permissions reset
     invalidateTenantSecurity(tenantId);
@@ -769,7 +405,7 @@ roleRoutes.post("/permissions/reset-all", authenticateToken, requireTenant, requ
 });
 
 // GET /api/roles/users - Get users grouped by role
-roleRoutes.get("/users", authenticateToken, requireTenant, requireRole(['Owner', 'Administrator']), requirePlanFeature('allowRolesManagement'), async (req: any, res) => {
+roleRoutes.get("/users", authenticateToken, requireTenant, requireRole('Administrator'), requirePlanFeature('allowRolesManagement'), requirePermission('users.view'), async (req: any, res) => {
   try {
     const tenantId = req.user.tenantId;
 
@@ -797,7 +433,7 @@ roleRoutes.get("/users", authenticateToken, requireTenant, requireRole(['Owner',
 
     users.forEach((user: any) => {
       const role = user.role || 'Employee';
-      if (usersByRole[role]) {
+      if (isRole(role)) {
         usersByRole[role].push(user);
       }
     });
@@ -810,17 +446,11 @@ roleRoutes.get("/users", authenticateToken, requireTenant, requireRole(['Owner',
 });
 
 // PATCH /api/roles/users/:userId/role - Update a user's role
-roleRoutes.patch("/users/:userId/role", authenticateToken, requireTenant, requireRole(['Owner', 'Administrator']), requirePlanFeature('allowRolesManagement'), async (req: any, res) => {
+export const changeManagedRole: RequestHandler[] = [authenticateToken, requireTenant, requireRole('Administrator'), requirePlanFeature('allowRolesManagement'), requirePlanFeature('allowUsersManagement'), requirePermission('users.manage_roles'), async (req: any, res) => {
   try {
     const { userId } = req.params;
     const { role } = req.body;
     const tenantId = req.user.tenantId;
-
-    // Role must be strictly below the current user's level (anti-escalation)
-    const assignable = getAssignableRoles(req.user.role);
-    if (!role || !assignable.includes(role)) {
-      return res.status(403).json({ message: `You can only assign roles below your own level (${assignable.join(', ') || 'none'})` });
-    }
 
     // Check if user exists and belongs to the same tenant
     const existingUser = await db.query.betterAuthUser.findFirst({
@@ -839,28 +469,17 @@ roleRoutes.patch("/users/:userId/role", authenticateToken, requireTenant, requir
       return res.status(400).json({ message: 'Cannot change your own role' });
     }
 
-    // Owner account cannot be modified
-    if (existingUser.role === 'Owner') {
-      return res.status(403).json({ message: 'Owner account cannot be modified. The Owner is assigned at signup.' });
+    if (!await canManageRoles(req, existingUser.role, role)) {
+      return res.status(403).json({ message: 'Cannot modify or assign this role' });
     }
-
-    // Cannot modify users at or above your own role level
-    const currentLevel = ROLE_HIERARCHY[req.user.role] || 0;
-    const targetLevel = ROLE_HIERARCHY[existingUser.role] || 0;
-    if (targetLevel >= currentLevel) {
-      return res.status(403).json({ message: 'You cannot change the role of users at or above your own role level' });
-    }
-
-    // Update user role
-    await db.update(betterAuthUser)
-      .set({
-        role,
-        updatedAt: new Date(),
-      })
+    const [updated] = await db.update(betterAuthUser)
+      .set({ role, updatedAt: new Date() })
       .where(and(
         eq(betterAuthUser.id, userId),
-        eq(betterAuthUser.tenantId, tenantId)
-      ));
+        eq(betterAuthUser.tenantId, tenantId),
+        eq(betterAuthUser.role, existingUser.role),
+      )).returning({ id: betterAuthUser.id });
+    if (!updated) return res.status(409).json({ message: 'Membership changed. Refresh and try again.' });
 
     // Invalidate security cache — role changed
     invalidateUserSecurity(userId, 'role_change', {
@@ -878,4 +497,5 @@ roleRoutes.patch("/users/:userId/role", authenticateToken, requireTenant, requir
     console.error('Update user role error:', error);
     res.status(500).json({ message: 'Failed to update user role' });
   }
-});
+}];
+roleRoutes.patch("/users/:userId/role", ...changeManagedRole);

@@ -267,13 +267,21 @@ authRoutes.patch("/profile", authenticateToken, requireTenant, async (req: any, 
     const updatedUser = await db.update(betterAuthUser)
       .set({
         ...validatedData,
+        ...(validatedData.email && validatedData.email !== req.user.email &&
+          { emailVerified: false, emailVerificationToken: null, emailVerificationExpires: null }),
         updatedAt: new Date(),
       })
       .where(and(
         eq(betterAuthUser.id, userId),
         eq(betterAuthUser.tenantId, tenantId)
       ))
-      .returning();
+      .returning({
+        id: betterAuthUser.id, name: betterAuthUser.name, email: betterAuthUser.email,
+        firstName: betterAuthUser.firstName, lastName: betterAuthUser.lastName, role: betterAuthUser.role,
+        tenantId: betterAuthUser.tenantId, emailVerified: betterAuthUser.emailVerified,
+        language: betterAuthUser.language, theme: betterAuthUser.theme, timezone: betterAuthUser.timezone,
+        avatarUrl: betterAuthUser.avatarUrl, menuExpanded: betterAuthUser.menuExpanded,
+      });
 
     if (updatedUser.length === 0) {
       return res.status(404).json({ message: 'User not found' });

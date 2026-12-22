@@ -1,13 +1,11 @@
 import { Router } from 'express';
-import { authenticateToken, requireTenant, requireRole } from '../middleware/auth-middleware';
+import { authenticateToken, requireTenant, requireRole, requirePermission } from '../middleware/auth-middleware';
 import { storage } from '../storage';
-import { createTenantLimitsSchema, updateTenantLimitsSchema } from '@shared/schema';
-import { sanitizeString } from '../utils/sanitization';
 
 export const tenantLimitsRoutes = Router();
 
 // Get tenant limits for a specific tenant
-tenantLimitsRoutes.get('/:tenantId', authenticateToken, requireTenant, requireRole(['Owner', 'Administrator']), async (req: any, res) => {
+tenantLimitsRoutes.get('/:tenantId', authenticateToken, requireTenant, requirePermission('account_usage.view'), requireRole(['Owner', 'Administrator']), async (req: any, res) => {
   try {
     const { tenantId } = req.params;
     
@@ -33,114 +31,11 @@ tenantLimitsRoutes.get('/:tenantId', authenticateToken, requireTenant, requireRo
   }
 });
 
-// Create or update tenant limits
-tenantLimitsRoutes.post('/:tenantId', authenticateToken, requireTenant, requireRole(['Owner', 'Administrator']), async (req: any, res) => {
-  try {
-    const { tenantId } = req.params;
-    
-    // Strict tenant isolation: users can only access their own tenant's limits
-    if (req.user.tenantId !== tenantId) {
-      return res.status(403).json({ message: 'Access denied' });
-    }
-    
-    const validatedData = createTenantLimitsSchema.parse(req.body);
-    
-    // Sanitize text fields
-    const sanitizedData = {
-      ...validatedData,
-      overrideReason: validatedData.overrideReason ? sanitizeString(validatedData.overrideReason) : undefined,
-      customLimits: sanitizeString(validatedData.customLimits) || '{}'
-    };
-    
-    // Check if limits already exist
-    const existingLimits = await storage.getTenantLimits(tenantId);
-    
-    let result;
-    if (existingLimits) {
-      result = await storage.updateTenantLimits(tenantId, sanitizedData);
-    } else {
-      result = await storage.createTenantLimits(tenantId, sanitizedData, req.user.id);
-    }
-    
-    res.json({
-      message: existingLimits ? 'Tenant limits updated successfully' : 'Tenant limits created successfully',
-      limits: result
-    });
-  } catch (error) {
-    console.error('Create/update tenant limits error:', error);
-    if (error instanceof Error && error.message.includes('validation')) {
-      return res.status(400).json({ message: error.message });
-    }
-    res.status(500).json({ message: 'Failed to create/update tenant limits' });
-  }
-});
-
-// Update tenant limits
-tenantLimitsRoutes.put('/:tenantId', authenticateToken, requireTenant, requireRole(['Owner', 'Administrator']), async (req: any, res) => {
-  try {
-    const { tenantId } = req.params;
-    
-    // Strict tenant isolation: users can only access their own tenant's limits
-    if (req.user.tenantId !== tenantId) {
-      return res.status(403).json({ message: 'Access denied' });
-    }
-    
-    const validatedData = updateTenantLimitsSchema.parse(req.body);
-    
-    // Sanitize text fields
-    const sanitizedData = {
-      ...validatedData,
-      overrideReason: validatedData.overrideReason ? sanitizeString(validatedData.overrideReason) : undefined,
-      ...(validatedData.customLimits && { customLimits: sanitizeString(validatedData.customLimits) })
-    };
-    
-    const result = await storage.updateTenantLimits(tenantId, sanitizedData);
-    
-    if (!result) {
-      return res.status(404).json({ message: 'Tenant limits not found' });
-    }
-    
-    res.json({
-      message: 'Tenant limits updated successfully',
-      limits: result
-    });
-  } catch (error) {
-    console.error('Update tenant limits error:', error);
-    if (error instanceof Error && error.message.includes('validation')) {
-      return res.status(400).json({ message: error.message });
-    }
-    res.status(500).json({ message: 'Failed to update tenant limits' });
-  }
-});
-
-// Delete tenant limits (revert to subscription plan limits)
-tenantLimitsRoutes.delete('/:tenantId', authenticateToken, requireTenant, requireRole(['Owner', 'Administrator']), async (req: any, res) => {
-  try {
-    const { tenantId } = req.params;
-    
-    // Strict tenant isolation: users can only access their own tenant's limits
-    if (req.user.tenantId !== tenantId) {
-      return res.status(403).json({ message: 'Access denied' });
-    }
-    
-    await storage.deleteTenantLimits(tenantId);
-    
-    // Log the limit removal event
-    const currentShops = await storage.getCurrentShopCount(tenantId);
-    await storage.logShopLimitEvent(tenantId, 'limit_decreased', currentShops, undefined, {
-      action: 'custom_limits_removed',
-      removedBy: req.user.id
-    });
-    
-    res.json({ message: 'Tenant limits removed successfully. Reverted to subscription plan limits.' });
-  } catch (error) {
-    console.error('Delete tenant limits error:', error);
-    res.status(500).json({ message: 'Failed to delete tenant limits' });
-  }
-});
+// Subscription overrides are platform operations. Tenant users, including
+// Owners, may inspect their limits but cannot grant themselves a larger plan.
 
 // Get shop limit events for analytics
-tenantLimitsRoutes.get('/:tenantId/events', authenticateToken, requireTenant, requireRole(['Owner', 'Administrator']), async (req: any, res) => {
+tenantLimitsRoutes.get('/:tenantId/events', authenticateToken, requireTenant, requirePermission('account_usage.view'), requireRole(['Owner', 'Administrator']), async (req: any, res) => {
   try {
     const { tenantId } = req.params;
     const { eventType, fromDate, toDate, limit = 50 } = req.query;
@@ -177,7 +72,7 @@ tenantLimitsRoutes.get('/:tenantId/events', authenticateToken, requireTenant, re
 });
 
 // Get current shop usage and limits summary
-tenantLimitsRoutes.get('/:tenantId/summary', authenticateToken, requireTenant, requireRole(['Owner', 'Administrator']), async (req: any, res) => {
+tenantLimitsRoutes.get('/:tenantId/summary', authenticateToken, requireTenant, requirePermission('account_usage.view'), requireRole(['Owner', 'Administrator']), async (req: any, res) => {
   try {
     const { tenantId } = req.params;
     

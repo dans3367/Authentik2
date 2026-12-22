@@ -801,7 +801,10 @@ app.patch('/admin-api/users/:id', authenticateAdmin, async (req, res) => {
       }
       updates.role = role;
     }
-    if (isActive !== undefined) updates.isActive = Boolean(isActive);
+    if (isActive !== undefined) {
+      if (typeof isActive !== 'boolean') return res.status(400).json({ error: 'Invalid active status' });
+      updates.isActive = isActive;
+    }
     if (name !== undefined) updates.name = String(name).trim();
     if (email !== undefined) {
       const trimmed = String(email).trim().toLowerCase();
@@ -811,12 +814,26 @@ app.patch('/admin-api/users/:id', authenticateAdmin, async (req, res) => {
       updates.email = trimmed;
     }
 
-    const [updated] = await db
-      .update(betterAuthUser)
-      .set(updates)
-      .where(eq(betterAuthUser.id, req.params.id))
-      .returning();
-    if (!updated) return res.status(404).json({ error: 'User not found' });
+    const result = await db.transaction(async tx => {
+      const [current] = await tx.select().from(betterAuthUser)
+        .where(eq(betterAuthUser.id, req.params.id)).for('update');
+      if (!current) return { status: 404, error: 'User not found' } as const;
+      if (role !== undefined && role !== current.role && (role === 'Owner' || current.role === 'Owner')) {
+        return { status: 403, error: 'Ownership cannot be transferred in the user editor' } as const;
+      }
+      const changedEmail = updates.email !== undefined && updates.email !== current.email;
+      if (changedEmail) updates.emailVerified = false;
+      const [user] = await tx.update(betterAuthUser).set(updates)
+        .where(eq(betterAuthUser.id, current.id)).returning();
+      if (isActive === false || changedEmail) {
+        await tx.delete(betterAuthSession).where(eq(betterAuthSession.userId, current.id));
+        await tx.execute(sql`delete from temp_2fa_sessions where user_id = ${current.id}`);
+        await tx.execute(sql`delete from refresh_tokens where user_id = ${current.id}`);
+      }
+      return { status: 200, user } as const;
+    });
+    if (result.status !== 200) return res.status(result.status).json({ error: result.error });
+    const updated = result.user;
     return res.json(updated);
   } catch (err) {
     return res.status(500).json({ error: 'Failed to update user' });
@@ -827,7 +844,8 @@ app.delete('/admin-api/users/:id', authenticateAdmin, async (req, res) => {
   try {
     const [deleted] = await db
       .delete(betterAuthUser)
-      .where(eq(betterAuthUser.id, req.params.id))
+      .where(and(eq(betterAuthUser.id, req.params.id), sql`${betterAuthUser.role} <> 'Owner'`,
+        sql`not exists (select 1 from ${companies} where ${companies.ownerId} = ${betterAuthUser.id})`))
       .returning();
     if (!deleted) return res.status(404).json({ error: 'User not found' });
     return res.json({ success: true, deleted });
@@ -844,7 +862,11 @@ app.get('/admin-api/sessions', authenticateAdmin, async (req, res) => {
     const offset = (page - 1) * limit;
 
     const sessions = await db
-      .select()
+      .select({
+        id: betterAuthSession.id, userId: betterAuthSession.userId, ipAddress: betterAuthSession.ipAddress,
+        createdAt: betterAuthSession.createdAt, updatedAt: betterAuthSession.updatedAt, expiresAt: betterAuthSession.expiresAt,
+        userAgent: sql`split_part(${betterAuthSession.userAgent}, ' [nonce:', 1)`,
+      })
       .from(betterAuthSession)
       .orderBy(desc(betterAuthSession.createdAt))
       .limit(limit)
@@ -952,7 +974,10 @@ app.patch('/admin-api/tenants/:id', authenticateAdmin, async (req, res) => {
       if (!trimmed) return res.status(400).json({ error: 'Tenant name cannot be empty' });
       updates.name = trimmed;
     }
-    if (isActive !== undefined) updates.isActive = Boolean(isActive);
+    if (isActive !== undefined) {
+      if (typeof isActive !== 'boolean') return res.status(400).json({ error: 'Invalid active status' });
+      updates.isActive = isActive;
+    }
     if (maxUsers !== undefined) {
       const parsed = parseInt(maxUsers);
       if (isNaN(parsed) || parsed < 1 || parsed > 10000) {

@@ -1,14 +1,49 @@
-import { Router } from 'express';
-import { authenticateToken, requireTenant, requirePermission, requirePlanFeature, getEffectivePermissions, getAssignableRoles, ROLE_HIERARCHY } from '../middleware/auth-middleware';
+import { Router, type RequestHandler } from 'express';
+import { authenticateToken, requireTenant, requirePermission, requirePlanFeature, canManageRoles, requestPermissions } from '../middleware/auth-middleware';
 import { validatePasswordStrength } from '../middleware/security-enhanced';
 import { storage } from '../storage';
 import { db } from '../db';
-import { betterAuthUser, betterAuthSession, subscriptionPlans, shops, createUserSchema, temp2faSessions, type User } from '@shared/schema';
+import { betterAuthUser, betterAuthSession, updateUserSchema, refreshTokens, shops, createUserSchema, temp2faSessions, type User } from '@shared/schema';
 import { defaultThemeSchema } from '@shared/newsletterV2';
-import { sql, eq, and, count } from 'drizzle-orm';
+import { sql, eq, and } from 'drizzle-orm';
 import { invalidateUserSecurity } from '../utils/userSecurityCache';
 
 export const userRoutes = Router();
+
+// Keep the management API independent of new authentication or billing columns.
+function userSummary(user: User) {
+  const { id, name, firstName, lastName, email, emailVerified, avatarUrl, role, isActive,
+    suspendedByDowngrade, suspendedAt, twoFactorEnabled, lastLoginAt, createdAt, updatedAt } = user;
+  return { id, name, firstName, lastName, email, emailVerified, avatarUrl, role, isActive,
+    suspendedByDowngrade, suspendedAt, twoFactorEnabled, lastLoginAt, createdAt, updatedAt };
+}
+
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+async function revokeSessions(tx: Transaction, userId: string) {
+  await tx.delete(betterAuthSession).where(eq(betterAuthSession.userId, userId));
+  await tx.delete(temp2faSessions).where(eq(temp2faSessions.userId, userId));
+  await tx.delete(refreshTokens).where(eq(refreshTokens.userId, userId));
+}
+
+// Match the membership that was authorized, including status. A concurrent
+// promotion or suspension must not be undone by an older form submission.
+async function updateMember(user: User, changes: Partial<User>) {
+  return db.transaction(async tx => {
+    const [updated] = await tx.update(betterAuthUser).set(changes)
+      .where(and(
+        eq(betterAuthUser.id, user.id),
+        eq(betterAuthUser.tenantId, user.tenantId),
+        eq(betterAuthUser.role, user.role),
+        sql`${betterAuthUser.isActive} is not distinct from ${user.isActive}`,
+      )).returning({ id: betterAuthUser.id });
+    if (updated && (changes.isActive === false || changes.emailVerified === false)) {
+      await revokeSessions(tx, user.id);
+    }
+    return updated;
+  });
+}
+
 
 // Get current user's dashboard layout
 userRoutes.get("/dashboard-layout", authenticateToken, requireTenant, async (req: any, res) => {
@@ -242,6 +277,8 @@ userRoutes.patch("/profile", authenticateToken, requireTenant, async (req: any, 
 
       // Email changed — require re-verification
       updateData.emailVerified = false;
+      updateData.emailVerificationToken = null;
+      updateData.emailVerificationExpires = null;
     }
 
     if (firstName !== undefined && firstName.trim()) updateData.firstName = firstName.trim();
@@ -277,31 +314,11 @@ userRoutes.patch("/profile", authenticateToken, requireTenant, async (req: any, 
     console.log('📝 [Profile] Update data:', updateData);
 
     // Update user profile
-    const updateResult = await db.update(betterAuthUser)
+    const [updatedUser] = await db.update(betterAuthUser)
       .set(updateData)
-      .where(and(
-        eq(betterAuthUser.id, userId),
-        eq(betterAuthUser.tenantId, tenantId)
-      ))
+      .where(and(eq(betterAuthUser.id, userId), eq(betterAuthUser.tenantId, tenantId)))
       .returning();
-
-    console.log('✅ [Profile] Update result:', updateResult);
-
-    // Fetch updated user to return
-    const updatedUser = await db.query.betterAuthUser.findFirst({
-      where: and(
-        eq(betterAuthUser.id, userId),
-        eq(betterAuthUser.tenantId, tenantId)
-      ),
-    });
-
-    console.log('✅ [Profile] Updated user from DB:', {
-      id: updatedUser?.id,
-      name: updatedUser?.name,
-      firstName: updatedUser?.firstName,
-      lastName: updatedUser?.lastName,
-      email: updatedUser?.email
-    });
+    if (!updatedUser) return res.status(404).json({ message: 'User not found' });
 
     // Invalidate security cache — language or other cached fields may have changed
     invalidateUserSecurity(userId, 'profile_update', {
@@ -311,7 +328,8 @@ userRoutes.patch("/profile", authenticateToken, requireTenant, async (req: any, 
 
     res.json({
       message: 'Profile updated successfully',
-      user: updatedUser
+      user: { ...userSummary(updatedUser), language: updatedUser.language, timezone: updatedUser.timezone,
+        theme: updatedUser.theme, menuExpanded: updatedUser.menuExpanded, tenantId }
     });
   } catch (error) {
     console.error('Update profile error:', error);
@@ -319,14 +337,19 @@ userRoutes.patch("/profile", authenticateToken, requireTenant, async (req: any, 
   }
 });
 
-// Lightweight list of assignable users in the tenant (id/name/email/role only).
-// Used for provider/assignee dropdowns (e.g. appointments). Available to any
-// authenticated member of the tenant — no users-management plan/permission gate.
-// Returns ALL tenant users (Owner, Administrator, Manager, Employee — active and inactive)
-// so any team member can be assigned as the provider for an appointment.
-userRoutes.get("/assignable", authenticateToken, requireTenant, async (req: any, res) => {
+// Provider pickers only need active IDs and names. Reserve management
+// fields and inactive users for callers with access to the user directory.
+userRoutes.get("/assignable", authenticateToken, requireTenant, requirePermission(['appointments.view', 'users.view']), async (req: any, res) => {
   try {
     const tenantId = req.user.tenantId;
+    const permissions = await requestPermissions(req);
+    if (!permissions['users.view']) {
+      const users = await db.select({ id: betterAuthUser.id, name: betterAuthUser.name })
+        .from(betterAuthUser)
+        .where(and(eq(betterAuthUser.tenantId, tenantId), eq(betterAuthUser.isActive, true)))
+        .orderBy(betterAuthUser.name);
+      return res.json({ users });
+    }
     const rows = await db
       .select({
         id: betterAuthUser.id,
@@ -378,7 +401,7 @@ userRoutes.get("/", authenticateToken, requireTenant, requirePlanFeature('allowU
 
     const users = await storage.getAllUsers(req.user.tenantId, filters);
 
-    res.json({ users });
+    res.json({ users: users.map(userSummary) });
   } catch (error) {
     console.error('Get users error:', error);
     res.status(500).json({ message: 'Failed to get users' });
@@ -405,10 +428,12 @@ userRoutes.post("/", authenticateToken, requireTenant, requirePlanFeature('allow
       return res.status(400).json({ message: validationError.errors?.[0]?.message || 'Invalid input' });
     }
 
-    // Role must be strictly below the current user's level (anti-escalation)
-    const assignable = getAssignableRoles(req.user.role);
-    if (parsedBody.role && !assignable.includes(parsedBody.role)) {
-      return res.status(403).json({ message: `You can only create users with roles below your own level (${assignable.join(', ') || 'none'})` });
+    if (!await canManageRoles(req, parsedBody.role)) {
+      return res.status(403).json({ message: 'You cannot create a user with that role' });
+    }
+    if (parsedBody.role !== 'Employee' && (!(await requestPermissions(req))['users.manage_roles'] ||
+        !(await storage.getTenantPlan(tenantId)).allowRolesManagement)) {
+      return res.status(403).json({ message: 'Role assignment is not allowed' });
     }
 
     // Check for duplicate email within the tenant
@@ -421,7 +446,7 @@ userRoutes.post("/", authenticateToken, requireTenant, requirePlanFeature('allow
 
     res.status(201).json({
       message: 'User created successfully',
-      user
+      user: userSummary(user)
     });
   } catch (error: any) {
     console.error('Create user error:', error);
@@ -438,7 +463,6 @@ userRoutes.post("/", authenticateToken, requireTenant, requirePlanFeature('allow
     console.error('Create user failed:', {
       error: error.message,
       stack: error.stack,
-      body: req.body,
       tenantId: req.user.tenantId
     });
 
@@ -496,21 +520,12 @@ userRoutes.get("/limits", authenticateToken, requireTenant, requirePlanFeature('
 });
 
 // Update user (full update)
-userRoutes.put("/:userId", authenticateToken, requireTenant, requirePlanFeature('allowUsersManagement'), requirePermission('users.edit'), async (req: any, res) => {
+export const updateManagedUser: RequestHandler[] = [authenticateToken, requireTenant, requirePlanFeature('allowUsersManagement'), requirePermission('users.edit'), async (req: any, res) => {
   try {
     const { userId } = req.params;
-    const { firstName, lastName, email, role, isActive } = req.body;
-
-    // Validate input
-    if (!firstName || !lastName || !email || !role) {
-      return res.status(400).json({ message: 'First name, last name, email, and role are required' });
-    }
-
-    // Role must be strictly below the current user's level (anti-escalation)
-    const assignable = getAssignableRoles(req.user.role);
-    if (!assignable.includes(role)) {
-      return res.status(403).json({ message: `You can only assign roles below your own level (${assignable.join(', ') || 'none'})` });
-    }
+    const parsed = updateUserSchema.partial({ isActive: true }).safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ message: 'Invalid user update' });
+    const { firstName, lastName, email, role, isActive } = parsed.data;
 
     // Check if user exists and belongs to the same tenant
     const existingUser = await db.query.betterAuthUser.findFirst({
@@ -524,24 +539,16 @@ userRoutes.put("/:userId", authenticateToken, requireTenant, requirePlanFeature(
       return res.status(404).json({ message: 'User not found' });
     }
 
-    // Disallow editing Owner accounts via this endpoint
-    if (existingUser.role === 'Owner') {
-      return res.status(403).json({ message: 'Owner account is view-only and cannot be edited' });
+    if (!await canManageRoles(req, existingUser.role, role)) {
+      return res.status(403).json({ message: 'Cannot edit or assign this role' });
     }
-
-    // Cannot edit users at or above your own role level (prevents horizontal privilege abuse)
-    const currentLevel = ROLE_HIERARCHY[req.user.role] || 0;
-    const targetLevel = ROLE_HIERARCHY[existingUser.role] || 0;
-    if (targetLevel >= currentLevel) {
-      return res.status(403).json({ message: 'You cannot edit users at or above your own role level' });
+    const permissions = await requestPermissions(req);
+    if (role !== existingUser.role && (!permissions['users.manage_roles'] ||
+        !(await storage.getTenantPlan(req.user.tenantId)).allowRolesManagement)) {
+      return res.status(403).json({ message: 'Role assignment is not allowed' });
     }
-
-    // If the role is being changed, require users.manage_roles permission
-    if (role !== existingUser.role) {
-      const effectivePerms = await getEffectivePermissions(req.user.role, req.user.tenantId);
-      if (effectivePerms['users.manage_roles'] !== true) {
-        return res.status(403).json({ message: 'You do not have permission to change user roles' });
-      }
+    if (isActive !== undefined && isActive !== existingUser.isActive && !permissions['users.toggle_status']) {
+      return res.status(403).json({ message: 'Cannot change account status' });
     }
 
     // Check if email is already taken by another user in the same tenant
@@ -559,8 +566,8 @@ userRoutes.put("/:userId", authenticateToken, requireTenant, requirePlanFeature(
     }
 
     // When activating a previously inactive user, check user limits
-    const targetIsActive = isActive ?? true;
-    const wasInactive = existingUser.isActive === false;
+    const targetIsActive = isActive ?? existingUser.isActive;
+    const wasInactive = existingUser.isActive !== true;
     if (targetIsActive && wasInactive) {
       try {
         await storage.validateUserCreation(req.user.tenantId);
@@ -579,6 +586,7 @@ userRoutes.put("/:userId", authenticateToken, requireTenant, requirePlanFeature(
       email,
       role,
       isActive: targetIsActive,
+      ...(email !== existingUser.email && { emailVerified: false, emailVerificationToken: null, emailVerificationExpires: null }),
       updatedAt: new Date(),
     };
 
@@ -589,12 +597,9 @@ userRoutes.put("/:userId", authenticateToken, requireTenant, requirePlanFeature(
     }
 
     // Update user
-    await db.update(betterAuthUser)
-      .set(updateData)
-      .where(and(
-        eq(betterAuthUser.id, userId),
-        eq(betterAuthUser.tenantId, req.user.tenantId)
-      ));
+    if (!await updateMember(existingUser, updateData)) {
+      return res.status(409).json({ message: 'Membership changed. Refresh and try again.' });
+    }
 
     // Invalidate security cache — role or status may have changed
     invalidateUserSecurity(userId, 'role_change', {
@@ -608,10 +613,11 @@ userRoutes.put("/:userId", authenticateToken, requireTenant, requirePlanFeature(
     console.error('Update user error:', error);
     res.status(500).json({ message: 'Failed to update user' });
   }
-});
+}];
+userRoutes.put("/:userId", ...updateManagedUser);
 
 // Update user status (active/inactive)
-userRoutes.patch("/:userId/status", authenticateToken, requireTenant, requirePlanFeature('allowUsersManagement'), requirePermission('users.toggle_status'), async (req: any, res) => {
+export const toggleManagedUser: RequestHandler[] = [authenticateToken, requireTenant, requirePlanFeature('allowUsersManagement'), requirePermission('users.toggle_status'), async (req: any, res) => {
   try {
     const { userId } = req.params;
     const { isActive } = req.body;
@@ -637,11 +643,8 @@ userRoutes.patch("/:userId/status", authenticateToken, requireTenant, requirePla
       return res.status(400).json({ message: 'Cannot deactivate your own account' });
     }
 
-    // Cannot toggle status for users at or above your own role level
-    const callerLevel = ROLE_HIERARCHY[req.user.role] || 0;
-    const targetStatusLevel = ROLE_HIERARCHY[user.role] || 0;
-    if (targetStatusLevel >= callerLevel) {
-      return res.status(403).json({ message: 'You cannot change the status of users at or above your own role level' });
+    if (!await canManageRoles(req, user.role)) {
+      return res.status(403).json({ message: 'Cannot change the status of this user' });
     }
 
     // When activating a user, check if the user limit has been reached
@@ -669,26 +672,8 @@ userRoutes.patch("/:userId/status", authenticateToken, requireTenant, requirePla
       updateData.suspendedAt = null;
     }
 
-    await db.update(betterAuthUser)
-      .set(updateData)
-      .where(and(
-        eq(betterAuthUser.id, userId),
-        eq(betterAuthUser.tenantId, req.user.tenantId)
-      ));
-
-    // On deactivation, revoke all active sessions AND any in-flight temp 2FA
-    // sessions so a user who already passed credential check cannot still
-    // complete /verify-2fa within the 10-minute window.
-    if (!isActive) {
-      await db.delete(betterAuthSession)
-        .where(eq(betterAuthSession.userId, userId))
-        .catch(err => console.warn('⚠️ [User Status] Failed to revoke sessions:', err));
-      await db.delete(temp2faSessions)
-        .where(and(
-          eq(temp2faSessions.userId, userId),
-          eq(temp2faSessions.tenantId, req.user.tenantId)
-        ))
-        .catch(err => console.warn('⚠️ [User Status] Failed to revoke temp 2FA sessions:', err));
+    if (!await updateMember(user, updateData)) {
+      return res.status(409).json({ message: 'Membership changed. Refresh and try again.' });
     }
 
     // Invalidate security cache — isActive changed
@@ -707,10 +692,11 @@ userRoutes.patch("/:userId/status", authenticateToken, requireTenant, requirePla
     console.error('Update user status error:', error);
     res.status(500).json({ message: 'Failed to update user status' });
   }
-});
+}];
+userRoutes.patch("/:userId/status", ...toggleManagedUser);
 
 // Delete user
-userRoutes.delete("/:userId", authenticateToken, requireTenant, requirePlanFeature('allowUsersManagement'), requirePermission('users.delete'), async (req: any, res) => {
+export const deleteManagedUser: RequestHandler[] = [authenticateToken, requireTenant, requirePlanFeature('allowUsersManagement'), requirePermission('users.delete'), async (req: any, res) => {
   try {
     const { userId } = req.params;
 
@@ -731,19 +717,17 @@ userRoutes.delete("/:userId", authenticateToken, requireTenant, requirePlanFeatu
       return res.status(400).json({ message: 'Cannot delete your own account' });
     }
 
-    // Cannot delete users at or above your own role level
-    const callerDelLevel = ROLE_HIERARCHY[req.user.role] || 0;
-    const targetDelLevel = ROLE_HIERARCHY[user.role] || 0;
-    if (targetDelLevel >= callerDelLevel) {
-      return res.status(403).json({ message: 'You cannot delete users at or above your own role level' });
+    if (!await canManageRoles(req, user.role)) {
+      return res.status(403).json({ message: 'Cannot delete this user' });
     }
 
-    // Delete user (this will cascade to related records)
-    await db.delete(betterAuthUser)
+    const [deleted] = await db.delete(betterAuthUser)
       .where(and(
         eq(betterAuthUser.id, userId),
-        eq(betterAuthUser.tenantId, req.user.tenantId)
-      ));
+        eq(betterAuthUser.tenantId, req.user.tenantId),
+        eq(betterAuthUser.role, user.role),
+      )).returning({ id: betterAuthUser.id });
+    if (!deleted) return res.status(409).json({ message: 'Membership changed. Refresh and try again.' });
 
     // Invalidate security cache for deleted user
     invalidateUserSecurity(userId, 'user_deleted', {
@@ -757,7 +741,8 @@ userRoutes.delete("/:userId", authenticateToken, requireTenant, requirePlanFeatu
     console.error('Delete user error:', error);
     res.status(500).json({ message: 'Failed to delete user' });
   }
-});
+}];
+userRoutes.delete("/:userId", ...deleteManagedUser);
 
 // Set password for a user (Manager+)
 // Owner accounts can only have their password set by the same owner
@@ -766,7 +751,6 @@ userRoutes.post("/:userId/set-password", authenticateToken, requireTenant, requi
     const { userId } = req.params;
     const { password, confirmPassword } = req.body;
     const tenantId = req.user.tenantId;
-    const currentUserRole = req.user.role;
     const currentUserId = req.user.id;
 
     if (!password || !confirmPassword) {
@@ -795,42 +779,26 @@ userRoutes.post("/:userId/set-password", authenticateToken, requireTenant, requi
       return res.status(404).json({ message: 'User not found' });
     }
 
-    // Owner accounts can only have their password set by the same owner
-    if (targetUser.role === 'Owner' && currentUserId !== targetUser.id) {
-      return res.status(403).json({ message: 'Owner account password can only be reset by the owner themselves' });
-    }
-
-    // Cannot set passwords for users at or above your own role level (unless it's yourself)
-    if (currentUserId !== targetUser.id) {
-      const callerLevel = ROLE_HIERARCHY[currentUserRole] || 0;
-      const targetLevel = ROLE_HIERARCHY[targetUser.role] || 0;
-      if (targetLevel >= callerLevel) {
-        return res.status(403).json({ message: 'You cannot set passwords for users at or above your own role level' });
-      }
+    if (currentUserId !== targetUser.id && !await canManageRoles(req, targetUser.role)) {
+      return res.status(403).json({ message: 'Cannot change the password of this user' });
     }
 
     // Hash new password using Better Auth's native hashing (scrypt)
     const { hashPassword } = await import('better-auth/crypto');
     const hashedPassword = await hashPassword(password);
 
-    // Update password in the credential account
-    await db.execute(
-      sql`UPDATE better_auth_account SET password = ${hashedPassword}, updated_at = NOW() WHERE user_id = ${userId} AND provider_id = 'credential'`
-    );
-
-    // Invalidate all existing sessions for the target user (except current user's session if setting own password)
-    if (currentUserId !== userId) {
-      await db.delete(betterAuthSession)
-        .where(eq(betterAuthSession.userId, userId));
-      // Also revoke in-flight temp 2FA sessions so a stale post-credential
-      // temp token cannot complete login after the password has been changed.
-      await db.delete(temp2faSessions)
-        .where(and(
-          eq(temp2faSessions.userId, userId),
-          eq(temp2faSessions.tenantId, tenantId)
-        ))
-        .catch(err => console.warn('⚠️ [Set Password] Failed to revoke temp 2FA sessions:', err));
-    }
+    const changed = await db.transaction(async tx => {
+      const [target] = await tx.select({ id: betterAuthUser.id }).from(betterAuthUser)
+        .where(and(eq(betterAuthUser.id, userId), eq(betterAuthUser.tenantId, tenantId),
+          eq(betterAuthUser.role, targetUser.role))).for('update');
+      if (!target) return false;
+      await tx.execute(
+        sql`UPDATE better_auth_account SET password = ${hashedPassword}, updated_at = NOW() WHERE user_id = ${userId} AND provider_id = 'credential'`
+      );
+      if (currentUserId !== userId) await revokeSessions(tx, userId);
+      return true;
+    });
+    if (!changed) return res.status(409).json({ message: 'Membership changed. Refresh and try again.' });
 
     console.log(`✅ [Set Password] Password set for user ${targetUser.email} by ${req.user.email}`);
     res.json({ message: 'Password has been set successfully' });

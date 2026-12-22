@@ -9,7 +9,7 @@ import { Router } from 'express';
 import { db } from '../db';
 import { sql, eq, and } from 'drizzle-orm';
 import { createHmac, timingSafeEqual } from 'crypto';
-import { authenticateToken, requireTenant } from '../middleware/auth-middleware';
+import { authenticateToken, requireTenant, requirePermission } from '../middleware/auth-middleware';
 import { newsletters, newsletterReactions, emailContacts, NEWSLETTER_REACTION_TYPES } from '@shared/schema';
 import type { NewsletterReactionType } from '@shared/schema';
 import { trackNewsletterEvent } from '../utils/convexNewsletterTracker';
@@ -436,7 +436,7 @@ newsletterReactionRoutes.post('/confirm', async (req, res) => {
  * 
  * Returns aggregated reaction counts and recent reactions for a specific newsletter.
  */
-newsletterReactionRoutes.get('/:newsletterId/stats', authenticateToken, requireTenant, async (req: any, res) => {
+newsletterReactionRoutes.get('/:newsletterId/stats', authenticateToken, requireTenant, requirePermission('newsletters.view'), async (req: any, res) => {
     try {
         const { newsletterId } = req.params;
         const tenantId = req.user.tenantId;
@@ -537,7 +537,7 @@ newsletterReactionRoutes.get('/:newsletterId/stats', authenticateToken, requireT
  * 
  * Enable or disable reactions for a specific newsletter.
  */
-newsletterReactionRoutes.put('/:newsletterId/toggle', authenticateToken, requireTenant, async (req: any, res) => {
+newsletterReactionRoutes.put('/:newsletterId/toggle', authenticateToken, requireTenant, requirePermission('newsletters.create'), async (req: any, res) => {
     try {
         const { newsletterId } = req.params;
         const { enabled } = req.body;
@@ -555,9 +555,12 @@ newsletterReactionRoutes.put('/:newsletterId/toggle', authenticateToken, require
             return res.status(404).json({ message: 'Newsletter not found' });
         }
 
-        await db.update(newsletters)
+        const [updated] = await db.update(newsletters)
             .set({ reactionsEnabled: enabled, updatedAt: new Date() })
-            .where(and(eq(newsletters.id, newsletterId), eq(newsletters.tenantId, tenantId)));
+            .where(and(eq(newsletters.id, newsletterId), eq(newsletters.tenantId, tenantId),
+                sql`${newsletters.status} in ('draft','ready_to_send') and ${newsletters.reviewStatus} is distinct from 'approved' and ${newsletters.deletedAt} is null`))
+            .returning({ id: newsletters.id });
+        if (!updated) return res.status(409).json({ message: 'This newsletter is locked for review or delivery.' });
 
         res.json({
             message: `Reactions ${enabled ? 'enabled' : 'disabled'} for newsletter`,

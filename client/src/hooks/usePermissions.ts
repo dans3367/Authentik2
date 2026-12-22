@@ -1,3 +1,4 @@
+import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -6,27 +7,29 @@ interface PermissionsData {
 }
 
 export function usePermissions() {
+  const { user, isLoading: authLoading } = useAuth();
   const { data, isLoading, error } = useQuery<PermissionsData>({
-    queryKey: ["/api/me/permissions"],
+    queryKey: ["/api/me/permissions", user?.tenantId, user?.id, user?.role],
+    enabled: !!user,
     queryFn: async () => {
       const response = await apiRequest("GET", "/api/me/permissions");
       return response.json();
     },
-    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
+    staleTime: 0,
+    refetchOnWindowFocus: true,
     retry: 1,
   });
 
-  const permissions = data?.permissions ?? {};
+  const permissions = !user || authLoading || isLoading || error ? {} : data?.permissions ?? {};
 
   const hasPermission = (permission: string): boolean => {
-    if (isLoading || error) return true; // Permissive while loading to avoid flickering
     return permissions[permission] === true;
   };
 
   return {
     permissions,
     hasPermission,
-    isLoading,
+    isLoading: authLoading || isLoading,
     error,
   };
 }

@@ -1,3 +1,5 @@
+import { refreshNewsletters, useNewsletterReview } from "@/hooks/useNewsletterReview";
+import { usePermissions } from "@/hooks/usePermissions";
 import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -42,7 +44,8 @@ interface SendNewsletterWizardModalProps {
   newsletterTitle: string;
   newsletterReviewStatus?: string | null;
   shopId?: string | null;
-  onSegmentSelected: (data: {
+  savedAudience?: boolean;
+  onSegmentSelected?: (data: {
     segmentListId: string | null;
     recipientType: "all" | "selected" | "tags";
     selectedContactIds: string[];
@@ -66,6 +69,7 @@ export function SendNewsletterWizardModal({
   newsletterId,
   newsletterTitle,
   newsletterReviewStatus,
+  savedAudience = false,
   shopId,
   initialRecipientType,
   initialSelectedContactIds,
@@ -103,19 +107,22 @@ export function SendNewsletterWizardModal({
   const [pendingSendAction, setPendingSendAction] = useState<"send" | "schedule" | null>(null);
   const prevIsOpen = useRef(false);
 
+  const { hasPermission } = usePermissions();
+  const canSend = hasPermission('newsletters.send');
+  const locked = savedAudience || newsletterReviewStatus === 'approved';
   const currentShopId = useAppSelector(state => state.shop.selectedShopId);
   const audienceShopId = currentShopId || shopId;
   const shopParam = audienceShopId ? `?shopId=${encodeURIComponent(audienceShopId)}` : "";
   const listQuery = useQuery<{ lists: AudienceList[] } | AudienceList[]>({
     queryKey: ["/api/segment-lists", { shopId: audienceShopId }],
     queryFn: async () => (await apiRequest("GET", `/api/segment-lists${shopParam}`)).json(),
-    enabled: isOpen,
+    enabled: isOpen && !locked,
     staleTime: 0,
   });
   const tagQuery = useQuery<{ tags: AudienceTag[] }>({
     queryKey: ["/api/contact-tags", { shopId: audienceShopId }],
     queryFn: async () => (await apiRequest("GET", `/api/contact-tags${shopParam}`)).json(),
-    enabled: isOpen && selectionMode === "custom" && customRecipientType === "tags",
+    enabled: isOpen && !locked && selectionMode === "custom" && customRecipientType === "tags",
     staleTime: 0,
   });
   const statsQuery = useQuery<{ stats: { activeContacts: number } }>({
@@ -124,30 +131,29 @@ export function SendNewsletterWizardModal({
       const response = await apiRequest("GET", `/api/email-contacts${shopParam ? shopParam + "&" : "?"}statsOnly=true`);
       return response.json();
     },
-    enabled: isOpen && selectionMode === "custom" && customRecipientType === "all",
+    enabled: isOpen && !locked && selectionMode === "custom" && customRecipientType === "all",
     staleTime: 0,
   });
   const activeContactCount = statsQuery.data?.stats.activeContacts ?? null;
 
-  const { data: reviewerSettings } = useQuery<{ enabled: boolean; reviewerId: string | null; reviewer: any }>({
-    queryKey: ['/api/newsletters/reviewer-settings'],
-    queryFn: async () => {
-      const response = await apiRequest("GET", "/api/newsletters/reviewer-settings");
-      return response.json();
-    },
-    enabled: isOpen,
-  });
-
-  const { data: sendConfirmationStatus } = useQuery<{ required: boolean; method?: 'password' | '2fa' }>({
+  const review = useNewsletterReview(isOpen);
+  const confirmation = useQuery<{ required: boolean; method?: 'password' | '2fa' }>({
     queryKey: ['/api/newsletters/send-confirmation-status'],
     queryFn: async () => {
       const response = await apiRequest("GET", "/api/newsletters/send-confirmation-status");
       return response.json();
     },
-    enabled: isOpen,
+    enabled: isOpen && canSend,
+    staleTime: 0,
+    retry: 1,
   });
-
-  const requiresReview = (reviewerSettings?.enabled ?? false) && newsletterReviewStatus !== 'approved';
+  const sendConfirmationStatus = confirmation.data;
+  const requiresReview = review.data?.enabled === true && newsletterReviewStatus !== 'approved';
+  const reviewError = review.isError || (canSend && !requiresReview && confirmation.isError);
+  const verified = review.isSuccess && !review.isFetching &&
+    (requiresReview || (canSend && confirmation.isSuccess && !confirmation.isFetching));
+  const selfReview = requiresReview && review.data?.isReviewer;
+  const canProceed = verified && !selfReview;
 
   const segmentLists = Array.isArray(listQuery.data) ? listQuery.data : listQuery.data?.lists ?? [];
   const selectedList = segmentLists.find(list => list.id === selectedSegmentListId);
@@ -160,10 +166,10 @@ export function SendNewsletterWizardModal({
       const hasInitialTags = initialSelectedTagIds && initialSelectedTagIds.length > 0;
       const shouldPreselect = hasInitialRecipients || hasInitialContacts || hasInitialTags;
 
-      setStep(1);
-      setSelectionMode(shouldPreselect ? "custom" : "segment_list");
+      setStep(locked ? 2 : 1);
+      setSelectionMode(locked || shouldPreselect ? "custom" : "segment_list");
       setSelectedSegmentListId(null);
-      setCustomRecipientType(initialRecipientType === "tags" || (!hasInitialContacts && hasInitialTags) ? "tags" : "selected");
+      setCustomRecipientType(locked && initialRecipientType === "all" ? "all" : initialRecipientType === "tags" || (!hasInitialContacts && hasInitialTags) ? "tags" : "selected");
       setSelectedContactIds(initialSelectedContactIds || []);
       setSelectedTagIds(initialSelectedTagIds || []);
       setIsSending(false);
@@ -182,7 +188,7 @@ export function SendNewsletterWizardModal({
       setPendingSendAction(null);
     }
     prevIsOpen.current = isOpen;
-  }, [isOpen, initialRecipientType, initialSelectedContactIds, initialSelectedTagIds]);
+  }, [isOpen, locked, initialRecipientType, initialSelectedContactIds, initialSelectedTagIds]);
 
   const reviewSettings = {
     ...(onReactionsEnabledChange && { reactionsEnabled }),
@@ -234,7 +240,7 @@ export function SendNewsletterWizardModal({
   };
 
   const handleSendNow = async (tokenOverride?: string) => {
-    if (!newsletterId) return;
+    if (!newsletterId || !canProceed) return;
 
     // Check if send confirmation is required and we don't have a token yet
     const token = tokenOverride || sendAuthToken;
@@ -250,7 +256,7 @@ export function SendNewsletterWizardModal({
       if (!segmentData) return;
       if (requiresReview) {
         // Save recipients and set status to ready_to_send, then submit for review
-        await apiRequest('PUT', `/api/newsletters/${newsletterId}`, {
+        if (!locked) await apiRequest('PUT', `/api/newsletters/${newsletterId}`, {
           recipientType: segmentData.recipientType,
           selectedContactIds: segmentData.selectedContactIds,
           selectedTagIds: segmentData.selectedTagIds,
@@ -258,17 +264,17 @@ export function SendNewsletterWizardModal({
           ...reviewSettings,
         });
         await apiRequest('POST', `/api/newsletters/${newsletterId}/submit-for-review`, {});
-        queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
+        refreshNewsletters();
         queryClient.invalidateQueries({ queryKey: ['/api/newsletter-stats'] });
         toast({
           title: `${itemLabel} Submitted for Review`,
-          description: `Your ${itemLabel.toLowerCase()} has been submitted for reviewer approval. You'll be notified once it's approved.`,
+          description: `Your ${itemLabel.toLowerCase()} is awaiting approval. The reviewer email has been queued.`,
         });
         onClose();
         onSuccess?.();
         setLocation(returnPath);
       } else {
-        await apiRequest('PUT', `/api/newsletters/${newsletterId}`, {
+        if (!locked) await apiRequest('PUT', `/api/newsletters/${newsletterId}`, {
           recipientType: segmentData.recipientType,
           selectedContactIds: segmentData.selectedContactIds,
           selectedTagIds: segmentData.selectedTagIds,
@@ -277,7 +283,7 @@ export function SendNewsletterWizardModal({
         await apiRequest('POST', `/api/newsletters/${newsletterId}/send`, {
           ...(token ? { sendAuthToken: token } : {}),
         });
-        queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
+        refreshNewsletters();
         queryClient.invalidateQueries({ queryKey: ['/api/newsletter-stats'] });
         toast({
           title: `${itemLabel} Sending`,
@@ -302,7 +308,7 @@ export function SendNewsletterWizardModal({
   };
 
   const handleScheduleSend = async (tokenOverride?: string) => {
-    if (!newsletterId || !scheduleDate || !scheduleTime) return;
+    if (!newsletterId || !scheduleDate || !scheduleTime || !canProceed || requiresReview) return;
 
     // Check if send confirmation is required and we don't have a token yet
     const token = tokenOverride || sendAuthToken;
@@ -317,7 +323,7 @@ export function SendNewsletterWizardModal({
       const segmentData = getSegmentData();
       if (!segmentData) return;
       // First save recipients
-      await apiRequest('PUT', `/api/newsletters/${newsletterId}`, {
+      if (!locked) await apiRequest('PUT', `/api/newsletters/${newsletterId}`, {
         recipientType: segmentData.recipientType,
         selectedContactIds: segmentData.selectedContactIds,
         selectedTagIds: segmentData.selectedTagIds,
@@ -332,7 +338,7 @@ export function SendNewsletterWizardModal({
       });
       const result = await response.json();
 
-      queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
+      refreshNewsletters();
       queryClient.invalidateQueries({ queryKey: ['/api/newsletter-stats'] });
       toast({
         title: `${itemLabel} Scheduled`,
@@ -421,14 +427,14 @@ export function SendNewsletterWizardModal({
     try {
       const segmentData = getSegmentData();
       if (!segmentData) return;
-      await apiRequest('PUT', `/api/newsletters/${newsletterId}`, {
+      if (!locked) await apiRequest('PUT', `/api/newsletters/${newsletterId}`, {
         recipientType: segmentData.recipientType,
         selectedContactIds: segmentData.selectedContactIds,
         selectedTagIds: segmentData.selectedTagIds,
         status: 'ready_to_send',
         ...reviewSettings,
       });
-      queryClient.invalidateQueries({ queryKey: ['/api/newsletters'] });
+      refreshNewsletters();
       queryClient.invalidateQueries({ queryKey: ['/api/newsletter-stats'] });
       toast({
         title: t("newsletter.sendWizard.toastSavedForLater", "Saved for Later"),
@@ -453,14 +459,14 @@ export function SendNewsletterWizardModal({
   const recipientCount = isSegment ? selectedList?.contactCount ?? 0
     : customRecipientType === "all" ? activeContactCount ?? 0
     : customRecipientType === "tags" ? selectedTagIds.length : selectedContactIds.length;
-  const canContinue = recipientCount > 0 && (isSegment ? !listQuery.isError
+  const canContinue = locked || recipientCount > 0 && (isSegment ? !listQuery.isError
     : customRecipientType === "tags" ? !tagQuery.isError && tags.some(tag => tag.contactCount > 0 && selectedTagIds.includes(tag.id))
     : customRecipientType !== "all" || !statsQuery.isError);
   const audienceLabel = isSegment ? selectedList?.name
     : customRecipientType === "all" ? t("newsletter.sendWizard.allActive")
     : customRecipientType === "tags" ? t("newsletter.sendWizard.byTags") : t("newsletter.sendWizard.handpicked");
   // The all-recipient send applies across shops. A scoped count only describes this view.
-  const summary = targetsEveryone && (audienceShopId || (isSegment && selectedList?.isUniversal))
+  const summary = locked && targetsEveryone ? t("newsletter.sendWizard.acrossShops") : targetsEveryone && (audienceShopId || (isSegment && selectedList?.isUniversal))
     ? t("newsletter.sendWizard.acrossShops")
     : !isSegment && customRecipientType === "tags"
       ? t("newsletter.sendWizard.tagCount", { count: recipientCount })
@@ -483,7 +489,7 @@ export function SendNewsletterWizardModal({
             </div>
           </div>
         </DialogHeader>
-        <ol className="send-steps">
+        {!locked && <ol className="send-steps">
           <li aria-current={step === 1 ? "step" : undefined}>
             <span>{step === 1 ? 1 : <Check size={14} strokeWidth={3} />}</span>
             {t("newsletter.sendWizard.stepSelectRecipients")}
@@ -491,7 +497,7 @@ export function SendNewsletterWizardModal({
           <li aria-current={step === 2 ? "step" : undefined}>
             <span>2</span>{t("newsletter.sendWizard.stepReviewSend")}
           </li>
-        </ol>
+        </ol>}
 
         {step === 1 && (
           <>
@@ -555,7 +561,7 @@ export function SendNewsletterWizardModal({
                       ))}
                     </div>
                   )}
-                  {!showSchedulePicker && onReactionsEnabledChange && (
+                  {!locked && !showSchedulePicker && onReactionsEnabledChange && (
                     <>
                       <Separator />
                       <label className="flex cursor-pointer items-center gap-2">
@@ -566,7 +572,7 @@ export function SendNewsletterWizardModal({
                       </label>
                     </>
                   )}
-                  {!showSchedulePicker && onPublishToBlogChange && (
+                  {!locked && !showSchedulePicker && onPublishToBlogChange && (
                     <>
                       <Separator />
                       <label className="flex cursor-pointer items-center gap-2">
@@ -584,7 +590,7 @@ export function SendNewsletterWizardModal({
               </div>
 
               {/* Schedule picker */}
-              {showSchedulePicker && !requiresReview && (
+              {showSchedulePicker && canProceed && !requiresReview && (
                 <div className="rounded-2xl border bg-muted p-4">
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
@@ -645,7 +651,11 @@ export function SendNewsletterWizardModal({
               {!showSchedulePicker && (
                 <div className="flex items-center gap-2.5 rounded-xl bg-[var(--yellow)] px-4 py-3 text-[13px] font-semibold">
                   {requiresReview ? <ShieldCheck className="shrink-0" size={17} /> : <AlertTriangle className="shrink-0" size={17} />}
-                  {requiresReview ? t("newsletter.sendWizard.reviewerApprovalRequired") : t("newsletter.sendWizard.sendWarning")}
+                  {reviewError ? "Could not verify sending requirements. Reopen this window to retry."
+                    : selfReview ? "You cannot review your own newsletter. Ask an administrator to choose another reviewer."
+                    : !canSend && review.data?.enabled === false ? "You can save this newsletter for someone with sending permission."
+                    : !verified ? "Checking review requirements…"
+                    : requiresReview ? t("newsletter.sendWizard.reviewerApprovalRequired") : t("newsletter.sendWizard.sendWarning")}
                 </div>
               )}
             </div>
@@ -655,14 +665,14 @@ export function SendNewsletterWizardModal({
             <DialogFooter className="send-actions shrink-0 gap-2 sm:justify-between">
               <Button
                 variant="outline"
-                onClick={() => { setShowSchedulePicker(false); setStep(1); }}
+                onClick={() => { if (locked && !showSchedulePicker) onClose(); else { setShowSchedulePicker(false); if (!locked) setStep(1); } }}
                 data-testid="button-back-to-step1"
               >
                 <ChevronLeft className="h-4 w-4 mr-1" />
                 {t("newsletter.sendWizard.back", "Back")}
               </Button>
               <div className="flex gap-2 flex-shrink-0">
-                {!requiresReview && (
+                {canProceed && !requiresReview && (
                   showSchedulePicker ? (
                     <Button
                       onClick={() => handleScheduleSend()}
@@ -694,7 +704,7 @@ export function SendNewsletterWizardModal({
                     </Button>
                   )
                 )}
-                {!showSchedulePicker && (
+                {!locked && !showSchedulePicker && (
                   <Button
                     variant="outline"
                     onClick={handleSendLater}
@@ -714,7 +724,7 @@ export function SendNewsletterWizardModal({
                     )}
                   </Button>
                 )}
-                {!showSchedulePicker && (
+                {canProceed && !showSchedulePicker && (
                   <Button
                     onClick={() => handleSendNow()}
                     disabled={!canContinue || isSending || isSavingLater || isScheduling}

@@ -1,3 +1,4 @@
+import { getAssignableRoles, isRole } from "@shared/rolePermissions";
 import { useState, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -98,25 +99,9 @@ function getRoleTranslationKey(role: string): string {
   return roleMap[role] || role;
 }
 
-const ROLE_HIERARCHY: Record<string, number> = {
-  'Employee': 1,
-  'Manager': 2,
-  'Administrator': 3,
-  'Owner': 4,
-};
-
-/** Roles strictly below the given role — the only ones this user can assign. */
-function getAssignableRoles(currentRole: string): string[] {
-  const currentLevel = ROLE_HIERARCHY[currentRole] || 0;
-  return Object.entries(ROLE_HIERARCHY)
-    .filter(([, level]) => level < currentLevel)
-    .sort(([, a], [, b]) => b - a) // highest first
-    .map(([role]) => role);
-}
-
 /** Whether the caller can act on a target user (target must be strictly below). */
 function canActOnUser(callerRole: string, targetRole: string): boolean {
-  return (ROLE_HIERARCHY[callerRole] || 0) > (ROLE_HIERARCHY[targetRole] || 0);
+  return isRole(targetRole) && getAssignableRoles(callerRole).includes(targetRole);
 }
 
 function UserSummary({ stats, limits }: { stats?: UserStats; limits?: UserLimits }) {
@@ -223,9 +208,9 @@ export default function UsersPage() {
     currentUser?.role ? canActOnUser(currentUser.role, targetRole) : false;
 
   // Roles this user is allowed to assign (strictly below their own level)
-  const assignableRoles = currentUser?.role ? getAssignableRoles(currentUser.role) : [];
+  const assignableRoles = currentUser?.role ? getAssignableRoles(currentUser.role).reverse() : [];
   const queryClient = useQueryClient();
-  const { canManageUsers, planName } = useTenantPlan();
+  const { canManageUsers, canManageRoles: planAllowsRoles, planName } = useTenantPlan();
   const [, setLocation] = useLocation();
   const [userTab, setUserTab] = useState("users");
   const [searchTerm, setSearchTerm] = useState("");
@@ -261,12 +246,12 @@ export default function UsersPage() {
   const [showConfirmNewPassword, setShowConfirmNewPassword] = useState(false);
   const [passwordConfirmed, setPasswordConfirmed] = useState(false);
 
-  const { hasPermission } = usePermissions();
+  const { hasPermission, isLoading: permissionsLoading } = usePermissions();
   const canViewUsers = hasPermission('users.view');
-  const canCreateUsers = hasPermission('users.create');
+  const canCreateUsers = assignableRoles.length > 0 && hasPermission('users.create');
   const canEditUsers = hasPermission('users.edit');
   const canDeleteUsers = hasPermission('users.delete');
-  const canManageRoles = hasPermission('users.manage_roles');
+  const canManageRoles = planAllowsRoles && hasPermission('users.manage_roles');
   const canToggleStatus = hasPermission('users.toggle_status');
 
   const isAdmin = currentUser?.role === 'Owner' || currentUser?.role === 'Administrator';
@@ -274,7 +259,7 @@ export default function UsersPage() {
 
   // Fetch users with stable query key - no search params in key
   const { data: usersData, isLoading: usersLoading, isFetching, refetch } = useQuery({
-    queryKey: ['/api/users'],
+    queryKey: ['/api/users', currentUser?.tenantId, currentUser?.id],
     queryFn: async () => {
       const params = new URLSearchParams();
       const currentParams = searchParamsRef.current;
@@ -319,7 +304,7 @@ export default function UsersPage() {
 
   // Fetch user statistics
   const { data: statsData } = useQuery({
-    queryKey: ['/api/users/stats'],
+    queryKey: ['/api/users/stats', currentUser?.tenantId, currentUser?.id],
     queryFn: async () => {
       const response = await apiRequest('GET', '/api/users/stats');
       if (!response.ok) {
@@ -333,7 +318,7 @@ export default function UsersPage() {
 
   // Fetch user limits
   const { data: limitsData, refetch: refetchLimits } = useQuery({
-    queryKey: ['/api/users/limits'],
+    queryKey: ['/api/users/limits', currentUser?.tenantId, currentUser?.id],
     queryFn: async () => {
       const response = await apiRequest('GET', '/api/users/limits');
       if (!response.ok) {
@@ -588,7 +573,7 @@ export default function UsersPage() {
   const shell = (body: ReactNode) => <UsersShell embedded={embedded}>{body}</UsersShell>;
 
   // Check authentication first
-  if (authLoading) {
+  if (authLoading || permissionsLoading) {
     return shell(
       <div className="mg-users" aria-busy="true">
         <div className="ct-empty" role="status">
@@ -1039,7 +1024,7 @@ export default function UsersPage() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>{t('users.createDialog.role')}</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select disabled={!canManageRoles} onValueChange={field.onChange} defaultValue={field.value}>
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder={t('users.createDialog.selectRole')} />

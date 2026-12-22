@@ -18,7 +18,7 @@ import { sanitizeEmailHtml, renderBirthdayTemplate, enqueuePromotionalEmailJob, 
 export const birthdayRoutes = Router();
 
 // Bulk update birthday email preferences (must be registered BEFORE the :contactId route)
-birthdayRoutes.patch("/email-contacts/birthday-email/bulk", authenticateToken, requireTenant, requirePermission('contacts.edit'), async (req: any, res) => {
+birthdayRoutes.patch("/email-contacts/birthday-email/bulk", authenticateToken, requireTenant, requirePermission('birthdays.manage'), requirePermission('contacts.edit'), async (req: any, res) => {
   try {
     const { contactIds, enabled } = req.body;
 
@@ -71,7 +71,7 @@ birthdayRoutes.patch("/email-contacts/birthday-email/bulk", authenticateToken, r
 });
 
 // Update contact's birthday email preference
-birthdayRoutes.patch("/email-contacts/:contactId/birthday-email", authenticateToken, requireTenant, requirePermission('contacts.edit'), async (req: any, res) => {
+birthdayRoutes.patch("/email-contacts/:contactId/birthday-email", authenticateToken, requireTenant, requirePermission('birthdays.manage'), requirePermission('contacts.edit'), async (req: any, res) => {
   try {
     const { contactId } = req.params;
     const { enabled } = req.body;
@@ -117,7 +117,7 @@ birthdayRoutes.patch("/email-contacts/:contactId/birthday-email", authenticateTo
 });
 
 // Get contacts with birthdays
-birthdayRoutes.get("/birthday-contacts", authenticateToken, requireTenant, async (req: any, res) => {
+birthdayRoutes.get("/birthday-contacts", authenticateToken, requireTenant, requirePermission('birthdays.view'), requirePermission('contacts.view'), async (req: any, res) => {
   try {
     const { page = 1, limit = 50, upcomingOnly = 'false' } = req.query;
     const offset = (Number(page) - 1) * Number(limit);
@@ -228,7 +228,7 @@ birthdayRoutes.get("/birthday-contacts", authenticateToken, requireTenant, async
 });
 
 // Get birthday settings
-birthdayRoutes.get("/birthday-settings", authenticateToken, requireTenant, async (req: any, res) => {
+birthdayRoutes.get("/birthday-settings", authenticateToken, requireTenant, requirePermission('birthdays.view'), async (req: any, res) => {
   try {
     const settings = await db.query.birthdaySettings.findFirst({
       where: sql`${birthdaySettings.tenantId} = ${req.user.tenantId}`,
@@ -283,7 +283,7 @@ birthdayRoutes.get("/birthday-settings", authenticateToken, requireTenant, async
 });
 
 // Update birthday settings
-birthdayRoutes.put("/birthday-settings", authenticateToken, requireTenant, async (req: any, res) => {
+birthdayRoutes.put("/birthday-settings", authenticateToken, requireTenant, requirePermission('birthdays.manage'), async (req: any, res) => {
   try {
     const {
       enabled,
@@ -469,7 +469,7 @@ birthdayRoutes.put("/birthday-settings", authenticateToken, requireTenant, async
 });
 
 // Get e-card settings
-birthdayRoutes.get("/e-card-settings", authenticateToken, requireTenant, async (req: any, res) => {
+birthdayRoutes.get("/e-card-settings", authenticateToken, requireTenant, requirePermission('birthdays.view'), async (req: any, res) => {
   try {
     const settings = await db.query.eCardSettings.findFirst({
       where: sql`${eCardSettings.tenantId} = ${req.user.tenantId}`,
@@ -506,7 +506,7 @@ birthdayRoutes.get("/e-card-settings", authenticateToken, requireTenant, async (
 });
 
 // Update e-card settings
-birthdayRoutes.put("/e-card-settings", authenticateToken, requireTenant, async (req: any, res) => {
+birthdayRoutes.put("/e-card-settings", authenticateToken, requireTenant, requirePermission('birthdays.manage'), async (req: any, res) => {
   try {
     const {
       enabled,
@@ -623,7 +623,7 @@ birthdayRoutes.put("/e-card-settings", authenticateToken, requireTenant, async (
 });
 
 // Send birthday invitation email to a contact via Trigger.dev
-birthdayRoutes.post("/birthday-invitation/:contactId", authenticateToken, requireTenant, async (req: any, res) => {
+birthdayRoutes.post("/birthday-invitation/:contactId", authenticateToken, requireTenant, requirePermission('birthdays.manage'), requirePermission('emails.send'), async (req: any, res) => {
   try {
     const { contactId } = req.params;
 
@@ -1050,7 +1050,7 @@ birthdayRoutes.post("/api/unsubscribe/birthday", async (req: any, res) => {
 });
 
 // Send manual birthday cards to selected contacts
-birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, requireTenant, requirePermission('contacts.edit'), async (req: any, res) => {
+birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, requireTenant, requirePermission('birthdays.manage'), requirePermission('emails.send'), requirePermission('contacts.edit'), async (req: any, res) => {
   try {
     const { contactIds } = req.body;
     const tenantId = req.user.tenantId;

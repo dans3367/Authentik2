@@ -3,10 +3,11 @@ import { ZodError } from 'zod';
 import { db } from '../db';
 import { sql } from 'drizzle-orm';
 import { betterAuthUser, tenants, shops, stores, companies, forms, formResponses } from '@shared/schema';
-import { authenticateToken, requireTenant, requireRole } from '../middleware/auth-middleware';
+import { authenticateToken, requireTenant, requireRole, requirePermission, requirePlanFeature } from '../middleware/auth-middleware';
 import { createCompanySchema, updateCompanySchema, completeOnboardingSchema } from '@shared/schema';
 import { sanitizeString } from '../utils/sanitization';
-import { invalidateUserSecurity } from '../utils/userSecurityCache';
+import { deleteManagedUser } from './userRoutes';
+import { changeManagedRole } from './roleRoutes';
 import { storage } from '../storage';
 import { completeOnboarding } from '../services/completeOnboarding';
 import { isSetupLogo } from '../services/initialSetup';
@@ -43,7 +44,7 @@ companyRoutes.get("/", authenticateToken, requireTenant, async (req: any, res) =
 });
 
 // Create company (for owners)
-companyRoutes.post("/", authenticateToken, requireTenant, requireRole(["Owner", "Administrator"]), async (req: any, res) => {
+companyRoutes.post("/", authenticateToken, requireTenant, requireRole('Owner'), async (req: any, res) => {
   try {
     const validatedData = createCompanySchema.parse(req.body);
     const { name, description, website, address, companyType, businessType, companyEmail, phone } = validatedData;
@@ -88,7 +89,7 @@ companyRoutes.post("/", authenticateToken, requireTenant, requireRole(["Owner", 
 });
 
 // Update company information
-companyRoutes.patch("/", authenticateToken, requireTenant, requireRole(["Owner", "Administrator"]), async (req: any, res) => {
+companyRoutes.patch("/", authenticateToken, requireTenant, requirePermission('settings.edit'), requireRole(["Owner", "Administrator"]), async (req: any, res) => {
   try {
     const validatedData = updateCompanySchema.parse(req.body);
     const { name, description, website, address, companyType, businessType, companyEmail, phone, isActive } = validatedData;
@@ -166,7 +167,7 @@ companyRoutes.patch("/", authenticateToken, requireTenant, requireRole(["Owner",
 });
 
 // Get company statistics
-companyRoutes.get("/stats", authenticateToken, requireTenant, async (req: any, res) => {
+companyRoutes.get("/stats", authenticateToken, requireTenant, requirePermission('analytics.view_dashboard'), async (req: any, res) => {
   try {
     const [
       userStats,
@@ -212,7 +213,7 @@ companyRoutes.get("/stats", authenticateToken, requireTenant, async (req: any, r
 });
 
 // Get company users
-companyRoutes.get("/users", authenticateToken, requireTenant, requireRole(["Owner", "Administrator", "Manager"]), async (req: any, res) => {
+companyRoutes.get("/users", authenticateToken, requireTenant, requirePlanFeature('allowUsersManagement'), requirePermission('users.view'), requireRole(["Owner", "Administrator", "Manager"]), async (req: any, res) => {
   try {
     const { page = 1, limit = 50, role, search } = req.query;
     const offset = (Number(page) - 1) * Number(limit);
@@ -269,105 +270,11 @@ companyRoutes.get("/users", authenticateToken, requireTenant, requireRole(["Owne
   }
 });
 
-// Update user role within company
-companyRoutes.patch("/users/:userId/role", authenticateToken, requireTenant, requireRole(["Owner", "Administrator"]), async (req: any, res) => {
-  try {
-    const { userId } = req.params;
-    const { role } = req.body;
-
-    if (!role || !['Administrator', 'Manager', 'Employee'].includes(role)) {
-      return res.status(400).json({ message: 'Invalid role' });
-    }
-
-    // Check if user exists and belongs to the same company
-    const user = await db.query.betterAuthUser.findFirst({
-      where: sql`${betterAuthUser.id} = ${userId} AND ${betterAuthUser.tenantId} = ${req.user.tenantId}`,
-    });
-
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-
-    // Owner role cannot be assigned — each tenant has exactly one Owner, created at signup
-    if (role === 'Owner') {
-      return res.status(403).json({ message: 'There can only be one Owner per account. The Owner is assigned at signup and cannot be changed.' });
-    }
-
-    // Prevent users from demoting themselves
-    if (userId === req.user.id) {
-      return res.status(400).json({ message: 'Cannot change your own role' });
-    }
-
-    // Prevent Administrators from modifying other Administrators' roles
-    if (user.role === 'Administrator' && req.user.role === 'Administrator') {
-      return res.status(403).json({ message: 'Administrators cannot modify other administrators. Contact an Owner.' });
-    }
-
-    await db.update(betterAuthUser)
-      .set({
-        role,
-        updatedAt: new Date(),
-      })
-      .where(sql`${betterAuthUser.id} = ${userId} AND ${betterAuthUser.tenantId} = ${req.user.tenantId}`);
-
-    // Invalidate security cache — role changed
-    invalidateUserSecurity(userId, 'role_change', {
-      tenantId: req.user.tenantId,
-      performedBy: req.user.id,
-      req,
-    });
-
-    res.json({ message: 'User role updated successfully' });
-  } catch (error) {
-    console.error('Update user role error:', error);
-    res.status(500).json({ message: 'Failed to update user role' });
-  }
-});
-
-// Remove user from company
-companyRoutes.delete("/users/:userId", authenticateToken, requireTenant, requireRole(["Owner", "Administrator"]), async (req: any, res) => {
-  try {
-    const { userId } = req.params;
-
-    // Check if user exists and belongs to the same company
-    const user = await db.query.betterAuthUser.findFirst({
-      where: sql`${betterAuthUser.id} = ${userId} AND ${betterAuthUser.tenantId} = ${req.user.tenantId}`,
-    });
-
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-
-    // Prevent users from removing themselves
-    if (userId === req.user.id) {
-      return res.status(400).json({ message: 'Cannot remove yourself from the company' });
-    }
-
-    // Prevent non-owners from removing owners
-    if (user.role === 'Owner' && req.user.role !== 'Owner') {
-      return res.status(403).json({ message: 'Only owners can remove other owners' });
-    }
-
-    // Delete user (this will cascade to related records)
-    await db.delete(betterAuthUser)
-      .where(sql`${betterAuthUser.id} = ${userId} AND ${betterAuthUser.tenantId} = ${req.user.tenantId}`);
-
-    // Invalidate security cache for removed user
-    invalidateUserSecurity(userId, 'user_deleted', {
-      tenantId: req.user.tenantId,
-      performedBy: req.user.id,
-      req,
-    });
-
-    res.json({ message: 'User removed from company successfully' });
-  } catch (error) {
-    console.error('Remove user error:', error);
-    res.status(500).json({ message: 'Failed to remove user from company' });
-  }
-});
+companyRoutes.patch('/users/:userId/role', ...changeManagedRole);
+companyRoutes.delete('/users/:userId', ...deleteManagedUser);
 
 // Complete onboarding wizard
-companyRoutes.post("/complete-onboarding", authenticateToken, requireTenant, async (req: any, res) => {
+companyRoutes.post("/complete-onboarding", authenticateToken, requireTenant, requireRole('Owner'), async (req: any, res) => {
   try {
     const input = completeOnboardingSchema.safeParse(req.body);
     if (!input.success) {

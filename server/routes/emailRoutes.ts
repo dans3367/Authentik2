@@ -4,7 +4,7 @@ import { enhancedEmailService } from '../emailService';
 import { db } from '../db';
 import { and, eq, sql } from 'drizzle-orm';
 import { unsubscribeTokens, emailContacts, emailActivity } from '@shared/schema';
-import { authenticateToken, requireTenant, requireRole } from '../middleware/auth-middleware';
+import { authenticateToken, requireTenant, requireRole, requirePermission } from '../middleware/auth-middleware';
 
 export const emailRoutes = Router();
 
@@ -17,7 +17,7 @@ const unsubscribeLimiter = rateLimit({
 });
 
 // Email system status endpoint
-emailRoutes.get('/status', authenticateToken, requireTenant, requireRole(['Owner', 'Administrator']), async (req: any, res) => {
+emailRoutes.get('/status', authenticateToken, requireTenant, requirePermission('emails.view_status'), requireRole(['Owner', 'Administrator']), async (req: any, res) => {
   try {
     const status = enhancedEmailService.getStatus();
     const healthCheck = await enhancedEmailService.healthCheck();
@@ -201,7 +201,7 @@ emailRoutes.post('/unsubscribe/preferences', unsubscribeLimiter, async (req, res
 
 
 // Send custom email endpoint (for testing)
-emailRoutes.post('/send', authenticateToken, requireTenant, requireRole(['Owner', 'Administrator']), async (req: any, res) => {
+emailRoutes.post('/send', authenticateToken, requireTenant, requirePermission('emails.send'), requireRole(['Owner', 'Administrator']), async (req: any, res) => {
   try {
     const {
       to,
@@ -281,7 +281,7 @@ emailRoutes.get('/health', async (req, res) => {
 });
 
 // Provider configuration endpoints (for admin use)
-emailRoutes.get('/providers', authenticateToken, requireTenant, requireRole(['Owner', 'Administrator']), async (req: any, res) => {
+emailRoutes.get('/providers', authenticateToken, requireTenant, requirePermission('emails.view_status'), requireRole(['Owner', 'Administrator']), async (req: any, res) => {
   try {
     const status = enhancedEmailService.getStatus();
 

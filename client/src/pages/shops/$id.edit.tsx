@@ -127,13 +127,8 @@ function EditShop() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, isLoading: permissionsLoading } = usePermissions();
 
-  // Redirect if user doesn't have edit permission
-  if (!hasPermission('shops.edit')) {
-    navigate(routes.detail(id ?? ""));
-    return null;
-  }
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
 
@@ -351,6 +346,13 @@ function EditShop() {
     setTags(newTags);
     setValue('tags', newTags);
   };
+
+  if (permissionsLoading) return null;
+  // Redirect if user doesn't have edit permission
+  if (!hasPermission('shops.edit')) {
+    navigate(routes.detail(id ?? ""));
+    return null;
+  }
 
   if (shopLoading) {
     return (

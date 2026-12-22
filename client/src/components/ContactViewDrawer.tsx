@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useConvex, useQuery as useConvexQuery } from "convex/react";
-import { api } from "../../../convex/_generated/api";
+import { useTrackingQuery } from "@/hooks/useTrackingQuery";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -100,10 +99,8 @@ interface ContactViewDrawerProps {
   onOpenChange: (open: boolean) => void;
 }
 
-// Appointments also mounts the profile drawer when the optional live client
-// is unavailable. Keep the REST-backed profile usable in that case.
+// Keep contact details usable when engagement tracking is unavailable.
 export default function ContactViewDrawer(props: ContactViewDrawerProps) {
-  const convex = useConvex();
   const { open } = props;
   // Callers clear contactId to close the drawer. Keep the last one on screen while it slides out.
   const [lastContactId, setLastContactId] = useState(props.contactId);
@@ -126,7 +123,7 @@ export default function ContactViewDrawer(props: ContactViewDrawerProps) {
   });
 
   const drawer = { ...props, contactId, contact: response?.contact, isLoading, error };
-  return convex ? <LiveContactDrawer {...drawer} /> : <ContactDrawer {...drawer} />;
+  return <LiveContactDrawer {...drawer} />;
 }
 
 interface DrawerProps extends ContactViewDrawerProps {
@@ -139,8 +136,7 @@ function LiveContactDrawer(props: DrawerProps) {
   const { user } = useAuth();
   const tenantId = user?.tenantId;
   const email = props.contact?.email;
-  const liveEngagement = useConvexQuery(
-    api.emailTracking.getRecipientEngagement,
+  const liveEngagement = useTrackingQuery("getRecipientEngagement",
     props.open && tenantId && email ? { tenantId, recipientEmail: email } : "skip",
   );
   return <ContactDrawer {...props} liveEngagement={liveEngagement} />;

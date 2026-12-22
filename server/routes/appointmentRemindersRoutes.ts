@@ -103,7 +103,7 @@ router.use(authenticateToken);
 router.use(requireTenant);
 
 // GET /api/appointment-reminders - List reminders
-router.get('/', async (req: Request, res: Response) => {
+router.get('/', requirePermission('appointments.view'), async (req: Request, res: Response) => {
   try {
     const { appointmentId, status, dateFrom, dateTo, page, limit: limitParam } = req.query;
     const user = (req as any).user;

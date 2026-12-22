@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { db } from '../db';
 import { sql } from 'drizzle-orm';
 import { betterAuthUser, shops } from '@shared/schema';
-import { authenticateToken, requireTenant, requirePermission, requireShopAccess } from '../middleware/auth-middleware';
+import { authenticateToken, requireTenant, requirePermission, requestPermissions, requireShopAccess } from '../middleware/auth-middleware';
 import { createShopSchema, updateShopSchema, type ShopFilters } from '@shared/schema';
 import { sanitizeString } from '../utils/sanitization';
 import { storage } from '../storage';
@@ -382,7 +382,12 @@ shopsRoutes.put("/:id", authenticateToken, requireTenant, requirePermission('sho
       }
     }
 
-    if (status !== undefined) {
+    const changingStatus = (status !== undefined && status !== existingShop.status) ||
+      (isActive !== undefined && isActive !== existingShop.isActive);
+    if (changingStatus && !(await requestPermissions(req))['shops.toggle_status']) {
+      return res.status(403).json({ message: 'Cannot change shop status' });
+    }
+    if (status !== undefined && status !== existingShop.status) {
       updateData.status = status;
     }
 
@@ -430,7 +435,7 @@ shopsRoutes.put("/:id", authenticateToken, requireTenant, requirePermission('sho
       updateData.settings = settings ? sanitizeString(settings) : null;
     }
 
-    if (isActive !== undefined) {
+    if (isActive !== undefined && isActive !== existingShop.isActive) {
       updateData.isActive = isActive;
     }
 

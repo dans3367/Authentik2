@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { db } from '../db';
 import { sql, eq, and, inArray } from 'drizzle-orm';
 import { segmentLists, emailContacts, contactTags, contactTagAssignments } from '@shared/schema';
-import { authenticateToken, requireTenant } from '../middleware/auth-middleware';
+import { authenticateToken, requireTenant, requirePermission } from '../middleware/auth-middleware';
 import { sanitizeString } from '../utils/sanitization';
 import type { CreateSegmentListData, UpdateSegmentListData } from '@shared/schema';
 
@@ -64,7 +64,7 @@ async function getSegmentContactCount(
 }
 
 // Get all segment lists
-segmentListRoutes.get("/segment-lists", authenticateToken, requireTenant, async (req: any, res) => {
+segmentListRoutes.get("/segment-lists", authenticateToken, requireTenant, requirePermission('segments.view'), async (req: any, res) => {
   try {
     const shopId = req.shopId as string | null;
 
@@ -101,7 +101,7 @@ segmentListRoutes.get("/segment-lists", authenticateToken, requireTenant, async 
 });
 
 // Get segment list stats
-segmentListRoutes.get("/segment-lists/stats", authenticateToken, requireTenant, async (req: any, res) => {
+segmentListRoutes.get("/segment-lists/stats", authenticateToken, requireTenant, requirePermission('segments.view'), async (req: any, res) => {
   try {
     const listsResult = await db
       .select({ count: sql<number>`count(*)` })
@@ -125,7 +125,7 @@ segmentListRoutes.get("/segment-lists/stats", authenticateToken, requireTenant, 
 });
 
 // Get active contact counts grouped by shop (for universal segment creation)
-segmentListRoutes.get("/segment-lists/shop-contact-counts", authenticateToken, requireTenant, async (req: any, res) => {
+segmentListRoutes.get("/segment-lists/shop-contact-counts", authenticateToken, requireTenant, requirePermission('segments.view'), async (req: any, res) => {
   try {
     const rows = await db
       .select({
@@ -149,7 +149,7 @@ segmentListRoutes.get("/segment-lists/shop-contact-counts", authenticateToken, r
 });
 
 // Get single segment list
-segmentListRoutes.get("/segment-lists/:id", authenticateToken, requireTenant, async (req: any, res) => {
+segmentListRoutes.get("/segment-lists/:id", authenticateToken, requireTenant, requirePermission('segments.view'), async (req: any, res) => {
   try {
     const { id } = req.params;
 
@@ -171,7 +171,7 @@ segmentListRoutes.get("/segment-lists/:id", authenticateToken, requireTenant, as
 });
 
 // Create segment list
-segmentListRoutes.post("/segment-lists", authenticateToken, requireTenant, async (req: any, res) => {
+segmentListRoutes.post("/segment-lists", authenticateToken, requireTenant, requirePermission('segments.create'), async (req: any, res) => {
   try {
     const data: CreateSegmentListData = req.body;
 
@@ -210,7 +210,7 @@ segmentListRoutes.post("/segment-lists", authenticateToken, requireTenant, async
 });
 
 // Update segment list
-segmentListRoutes.patch("/segment-lists/:id", authenticateToken, requireTenant, async (req: any, res) => {
+segmentListRoutes.patch("/segment-lists/:id", authenticateToken, requireTenant, requirePermission('segments.edit'), async (req: any, res) => {
   try {
     const { id } = req.params;
     const data: UpdateSegmentListData = req.body;
@@ -247,7 +247,7 @@ segmentListRoutes.patch("/segment-lists/:id", authenticateToken, requireTenant, 
 });
 
 // Delete segment list
-segmentListRoutes.delete("/segment-lists/:id", authenticateToken, requireTenant, async (req: any, res) => {
+segmentListRoutes.delete("/segment-lists/:id", authenticateToken, requireTenant, requirePermission('segments.delete'), async (req: any, res) => {
   try {
     const { id } = req.params;
 

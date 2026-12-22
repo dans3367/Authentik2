@@ -1,3 +1,4 @@
+import { nanoid } from 'nanoid';
 import { z } from 'zod';
 import { rowLayouts } from './formLayout';
 
@@ -48,3 +49,16 @@ export const formGenerationSchema = z.object({
 
 export type FormDraft = z.infer<typeof formDraftSchema>;
 export type FormGeneration = z.infer<typeof formGenerationSchema>;
+
+export function formElements(draft: FormDraft) {
+  return draft.fields.map(({ ratingMax, ...field }, index) => ({
+    ...field,
+    id: nanoid(),
+    name: `${field.type}-${index + 1}`,
+    required: field.type !== 'label' && field.required,
+    validation: field.type === 'rate-scale'
+      ? { min: 1, max: ratingMax ?? (field.rateVariant === 'stars' ? 5 : 10) }
+      : {},
+    styling: { width: 'full', size: 'medium' } as const,
+  }));
+}

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticateToken, requireTenant, requireRole } from '../middleware/auth-middleware';
+import { authenticateToken, requireTenant, requireRole, requirePermission } from '../middleware/auth-middleware';
 import { db } from '../db';
 import { bouncedEmails, emailContacts } from '@shared/schema';
 import { eq, and, sql, count, inArray, ilike } from 'drizzle-orm';
@@ -10,14 +10,14 @@ export const suppressionManagementRoutes = Router();
 const suppressionReasonColumn = sql<string | null>`COALESCE(${bouncedEmails.suppressionReason}, ${bouncedEmails.bounceReason})`;
 
 // Get suppression statistics for debugging
-suppressionManagementRoutes.get("/stats", authenticateToken, requireTenant, requireRole(['Owner', 'Administrator']), async (req: any, res) => {
+suppressionManagementRoutes.get("/stats", authenticateToken, requireTenant, requirePermission('emails.manage_suppression'), requireRole(['Owner', 'Administrator']), async (req: any, res) => {
   try {
     // Get total suppressed emails that match this tenant's contacts
     const [totalSuppressed] = await db
       .select({ count: count() })
       .from(bouncedEmails)
       .where(and(
-        eq(bouncedEmails.isActive, true),
+        and(eq(bouncedEmails.sourceTenantId, req.user.tenantId), eq(bouncedEmails.isActive, true)),
         sql`${bouncedEmails.email} IN (SELECT ${emailContacts.email} FROM ${emailContacts} WHERE ${emailContacts.tenantId} = ${req.user.tenantId})`
       ));
 
@@ -38,7 +38,7 @@ suppressionManagementRoutes.get("/stats", authenticateToken, requireTenant, requ
       })
       .from(bouncedEmails)
       .where(and(
-        eq(bouncedEmails.isActive, true),
+        and(eq(bouncedEmails.sourceTenantId, req.user.tenantId), eq(bouncedEmails.isActive, true)),
         sql`${bouncedEmails.email} IN (SELECT ${emailContacts.email} FROM ${emailContacts} WHERE ${emailContacts.tenantId} = ${req.user.tenantId})`
       ))
       .groupBy(bouncedEmails.bounceType);
@@ -54,7 +54,7 @@ suppressionManagementRoutes.get("/stats", authenticateToken, requireTenant, requ
       })
       .from(emailContacts)
       .leftJoin(bouncedEmails, 
-        sql`${emailContacts.email} = ${bouncedEmails.email} AND ${bouncedEmails.isActive} = true`
+        sql`${emailContacts.email} = ${bouncedEmails.email} AND ${bouncedEmails.sourceTenantId} = ${req.user.tenantId} AND ${bouncedEmails.isActive} = true`
       )
       .where(and(
         eq(emailContacts.tenantId, req.user.tenantId),
@@ -87,13 +87,13 @@ suppressionManagementRoutes.get("/stats", authenticateToken, requireTenant, requ
 });
 
 // Get suppressed emails for this tenant's contacts (paginated)
-suppressionManagementRoutes.get("/list", authenticateToken, requireTenant, requireRole(['Owner', 'Administrator']), async (req: any, res) => {
+suppressionManagementRoutes.get("/list", authenticateToken, requireTenant, requirePermission('emails.manage_suppression'), requireRole(['Owner', 'Administrator']), async (req: any, res) => {
   try {
     const { page = 1, limit = 50, search = '', type = '' } = req.query;
     const offset = (parseInt(page as string) - 1) * parseInt(limit as string);
 
     let whereConditions: any[] = [
-      eq(bouncedEmails.isActive, true),
+      and(eq(bouncedEmails.sourceTenantId, req.user.tenantId), eq(bouncedEmails.isActive, true)),
       sql`${bouncedEmails.email} IN (SELECT ${emailContacts.email} FROM ${emailContacts} WHERE ${emailContacts.tenantId} = ${req.user.tenantId})`,
     ];
 
@@ -148,7 +148,7 @@ suppressionManagementRoutes.get("/list", authenticateToken, requireTenant, requi
 });
 
 // Remove email from suppression list (admin only)
-suppressionManagementRoutes.delete("/remove/:email", authenticateToken, requireTenant, requireRole(['Owner', 'Administrator']), async (req: any, res) => {
+suppressionManagementRoutes.delete("/remove/:email", authenticateToken, requireTenant, requirePermission('emails.manage_suppression'), requireRole(['Owner', 'Administrator']), async (req: any, res) => {
   try {
 
     const { email } = req.params;
@@ -164,7 +164,7 @@ suppressionManagementRoutes.delete("/remove/:email", authenticateToken, requireT
     const existingSuppression = await db.query.bouncedEmails.findFirst({
       where: and(
         eq(bouncedEmails.email, emailLower),
-        eq(bouncedEmails.isActive, true)
+        and(eq(bouncedEmails.sourceTenantId, req.user.tenantId), eq(bouncedEmails.isActive, true))
       ),
     });
 
@@ -180,7 +180,7 @@ suppressionManagementRoutes.delete("/remove/:email", authenticateToken, requireT
         bounceReason: `${existingSuppression.bounceReason || ''} - ${reason}`,
         updatedAt: new Date(),
       })
-      .where(eq(bouncedEmails.id, existingSuppression.id));
+      .where(and(eq(bouncedEmails.sourceTenantId, req.user.tenantId), eq(bouncedEmails.id, existingSuppression.id)));
 
     console.log(`[Suppression] Admin ${req.user.email} removed ${emailLower} from suppression list: ${reason}`);
 
@@ -203,7 +203,7 @@ suppressionManagementRoutes.delete("/remove/:email", authenticateToken, requireT
 });
 
 // Bulk remove emails from suppression list (admin only)
-suppressionManagementRoutes.post("/bulk-remove", authenticateToken, requireTenant, requireRole(['Owner', 'Administrator']), async (req: any, res) => {
+suppressionManagementRoutes.post("/bulk-remove", authenticateToken, requireTenant, requirePermission('emails.manage_suppression'), requireRole(['Owner', 'Administrator']), async (req: any, res) => {
   try {
 
     const { emails, reason = 'Bulk removal by admin' } = req.body;
@@ -224,7 +224,7 @@ suppressionManagementRoutes.post("/bulk-remove", authenticateToken, requireTenan
       .from(bouncedEmails)
       .where(and(
         inArray(bouncedEmails.email, emailsLower),
-        eq(bouncedEmails.isActive, true)
+        and(eq(bouncedEmails.sourceTenantId, req.user.tenantId), eq(bouncedEmails.isActive, true))
       ));
 
     if (existingSuppressions.length === 0) {
@@ -239,7 +239,7 @@ suppressionManagementRoutes.post("/bulk-remove", authenticateToken, requireTenan
         bounceReason: sql`COALESCE(${bouncedEmails.bounceReason}, '') || ' - ' || ${reason}`,
         updatedAt: new Date(),
       })
-      .where(inArray(bouncedEmails.id, existingSuppressions.map(s => s.id)));
+      .where(and(eq(bouncedEmails.sourceTenantId, req.user.tenantId), inArray(bouncedEmails.id, existingSuppressions.map(s => s.id))));
 
     console.log(`[Suppression] Admin ${req.user.email} bulk removed ${existingSuppressions.length} emails from suppression list: ${reason}`);
 
@@ -262,7 +262,7 @@ suppressionManagementRoutes.post("/bulk-remove", authenticateToken, requireTenan
 });
 
 // Clear all suppressions (emergency admin function)
-suppressionManagementRoutes.post("/clear-all", authenticateToken, requireTenant, requireRole(['Owner']), async (req: any, res) => {
+suppressionManagementRoutes.post("/clear-all", authenticateToken, requireTenant, requirePermission('emails.manage_suppression'), requireRole(['Owner']), async (req: any, res) => {
   try {
 
     const { confirmationCode, reason = 'Emergency clearance by owner' } = req.body;
@@ -278,9 +278,9 @@ suppressionManagementRoutes.post("/clear-all", authenticateToken, requireTenant,
     const [beforeCount] = await db
       .select({ count: count() })
       .from(bouncedEmails)
-      .where(eq(bouncedEmails.isActive, true));
+      .where(and(eq(bouncedEmails.sourceTenantId, req.user.tenantId), eq(bouncedEmails.isActive, true)));
 
-    // Deactivate all suppression records
+    // Deactivate only this tenant’s suppression records
     await db
       .update(bouncedEmails)
       .set({
@@ -288,7 +288,7 @@ suppressionManagementRoutes.post("/clear-all", authenticateToken, requireTenant,
         bounceReason: sql`COALESCE(${bouncedEmails.bounceReason}, '') || ' - ' || ${reason}`,
         updatedAt: new Date(),
       })
-      .where(eq(bouncedEmails.isActive, true));
+      .where(and(eq(bouncedEmails.sourceTenantId, req.user.tenantId), eq(bouncedEmails.isActive, true)));
 
     console.log(`[Suppression] EMERGENCY: Owner ${req.user.email} cleared ALL ${beforeCount.count} suppressions: ${reason}`);
 
@@ -312,7 +312,7 @@ suppressionManagementRoutes.post("/clear-all", authenticateToken, requireTenant,
 });
 
 // Check specific email suppression status
-suppressionManagementRoutes.get("/check/:email", authenticateToken, requireTenant, async (req: any, res) => {
+suppressionManagementRoutes.get("/check/:email", authenticateToken, requireTenant, requirePermission('contacts.view'), async (req: any, res) => {
   try {
     const { email } = req.params;
     
@@ -326,7 +326,7 @@ suppressionManagementRoutes.get("/check/:email", authenticateToken, requireTenan
     const suppression = await db.query.bouncedEmails.findFirst({
       where: and(
         eq(bouncedEmails.email, emailLower),
-        eq(bouncedEmails.isActive, true)
+        and(eq(bouncedEmails.sourceTenantId, req.user.tenantId), eq(bouncedEmails.isActive, true))
       ),
     });
 

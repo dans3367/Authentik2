@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
-import { useQuery as useConvexQuery } from "convex/react";
-import { api } from "../../../../convex/_generated/api";
+import { useTrackingQuery } from "@/hooks/useTrackingQuery";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
 import { useAppSelector } from "@/store";
 import { Card } from "@/components/ui/card";
@@ -95,8 +94,7 @@ export function NewsletterStatsCard() {
   const tenantId = (user as any)?.tenantId as string | undefined;
   const selectedShopId = useAppSelector((state) => state.shop.selectedShopId);
 
-  const items = useConvexQuery(
-    api.newsletterListItems.listByTenant,
+  const items = useTrackingQuery("listByTenant",
     tenantId
       ? {
           tenantId,

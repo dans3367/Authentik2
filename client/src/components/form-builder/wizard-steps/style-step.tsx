@@ -1,8 +1,8 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Palette } from 'lucide-react';
+import { ArrowRight, Check, Palette } from 'lucide-react';
 import { FormBackgroundPhoto, FormHeaderPhoto } from '@shared/form-themes/header-photo';
-import { type HeaderPhoto, isFormStyle, isPhotoStyle, styleMoods } from '@shared/form-themes';
+import { type HeaderPhoto, isFormStyle, isPhotoStyle, styleCategories, type StyleCategory, styleMoods } from '@shared/form-themes';
 import { ColorCustomizer } from '@/components/form-builder/color-customizer';
 import type { CustomColors, FormTheme } from '@/types/form-builder';
 import { lightenColor } from '@/utils/theme-color-utils';
@@ -10,6 +10,14 @@ import { FormHeaderPicker, type HeaderChoice } from '../form-header-picker';
 
 type Mood = keyof typeof styleMoods;
 const filters = ['all', ...Object.keys(styleMoods)] as ('all' | Mood)[];
+/** How many styles stand for each category when all of them are listed. */
+const previewCount = 4;
+
+function inMood(theme: FormTheme, mood: 'all' | Mood) {
+  // The color customizer cannot create a photo background.
+  if (theme.id === 'custom') return mood !== 'photos';
+  return mood === 'all' || (styleMoods[mood] as readonly string[]).includes(theme.id);
+}
 
 const fonts = {
   sans: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
@@ -90,12 +98,37 @@ interface StyleStepProps {
 export function StyleStep({ themes, headerPhoto, onHeaderChange, backgrounds, onBackgroundChange, selectedTheme, onSelectTheme, onCustomizeColors, onResetColors }: StyleStepProps) {
   const { t } = useTranslation(undefined, { keyPrefix: 'formBuilder.styles' });
   const [filter, setFilter] = useState<'all' | Mood>('all');
-  // The color customizer cannot create a photo background.
-  const ids: readonly string[] | undefined = filter === 'all' ? undefined : styleMoods[filter];
-  const visible = [
-    ...themes.filter(theme => theme.id === 'custom' && filter !== 'photos'),
-    ...themes.filter(theme => theme.id !== 'custom' && (!ids || ids.includes(theme.id))),
-  ];
+  // Reopen on the category of the style picked earlier.
+  const [category, setCategory] = useState<'all' | StyleCategory>(
+    () => themes.find(theme => theme.id === selectedTheme?.id)?.category ?? 'all');
+  const catalog = useRef<HTMLDivElement>(null);
+  const categoryList = useRef<HTMLElement>(null);
+  const headingId = useId();
+
+  const matching = [
+    ...themes.filter(theme => theme.id === 'custom'),
+    ...themes.filter(theme => theme.id !== 'custom'),
+  ].filter(theme => inMood(theme, filter));
+  const groups = styleCategories.map(key => ({ key, themes: matching.filter(theme => theme.category === key) }));
+  const shown = groups.filter(group => group.themes.length && (category === 'all' || group.key === category));
+
+  // Narrow screens list the categories in one scrolling row.
+  useEffect(() => {
+    const list = categoryList.current;
+    const current = list?.querySelector<HTMLElement>('[aria-pressed=true]');
+    if (list && current) list.scrollLeft = current.offsetLeft - list.offsetLeft - (list.clientWidth - current.offsetWidth) / 2;
+  }, [category]);
+
+  const pickFilter = (mood: 'all' | Mood) => {
+    setFilter(mood);
+    // Not every category has a style in every look.
+    if (!themes.some(theme => theme.category === category && inMood(theme, mood))) setCategory('all');
+  };
+  const pickCategory = (key: 'all' | StyleCategory) => {
+    setCategory(key);
+    // A long list may be scrolled well past the start of the next one, or under the page header.
+    if (catalog.current && catalog.current.getBoundingClientRect().top < 100) catalog.current.scrollIntoView();
+  };
 
   const action = (theme: FormTheme) => {
     if (isPhotoStyle(theme.id)) {
@@ -109,6 +142,34 @@ export function StyleStep({ themes, headerPhoto, onHeaderChange, backgrounds, on
     return null;
   };
 
+  const card = (base: FormTheme) => {
+    const selected = selectedTheme?.id === base.id;
+    // The selected theme carries the colors picked so far.
+    const theme = selected ? selectedTheme : base;
+    const controls = selected && action(theme);
+    return (
+      <div key={theme.id} className="fw-theme" data-selected={selected}>
+        <button
+          type="button"
+          className="fw-theme-target"
+          aria-label={theme.name}
+          aria-pressed={selected}
+          // Selecting again would discard those colors.
+          onClick={() => !selected && onSelectTheme(base)}
+        />
+        <ThemeSample theme={theme} background={backgrounds[theme.id] ?? undefined} headerPhoto={theme.id === 'modern' ? headerPhoto : undefined} />
+        {selected && <span className="fw-theme-check"><Check size={15} strokeWidth={3} /></span>}
+        <div className="fw-theme-info">
+          <h4>
+            {theme.id === 'custom' && <Palette size={16} />}
+            {theme.name}
+          </h4>
+          {controls ? <div className="fw-theme-action">{controls}</div> : <p>{theme.description}</p>}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <section className="fw-styles">
       <div className="fw-styles-head">
@@ -120,40 +181,49 @@ export function StyleStep({ themes, headerPhoto, onHeaderChange, backgrounds, on
         </div>
         <div className="fw-filters" role="group" aria-label={t('filter')}>
           {filters.map(key => (
-            <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>
+            <button key={key} type="button" aria-pressed={filter === key} onClick={() => pickFilter(key)}>
               {t(`moods.${key}`)}
             </button>
           ))}
         </div>
       </div>
-      <div className="fw-theme-grid">
-        {visible.map(base => {
-          const selected = selectedTheme?.id === base.id;
-          // The selected theme carries the colors picked so far.
-          const theme = selected ? selectedTheme : base;
-          const controls = selected && action(theme);
-          return (
-            <div key={theme.id} className="fw-theme" data-selected={selected}>
-              <button
-                type="button"
-                className="fw-theme-target"
-                aria-label={theme.name}
-                aria-pressed={selected}
-                // Selecting again would discard those colors.
-                onClick={() => !selected && onSelectTheme(base)}
-              />
-              <ThemeSample theme={theme} background={backgrounds[theme.id] ?? undefined} headerPhoto={theme.id === 'modern' ? headerPhoto : undefined} />
-              {selected && <span className="fw-theme-check"><Check size={15} strokeWidth={3} /></span>}
-              <div className="fw-theme-info">
-                <h3>
-                  {theme.id === 'custom' && <Palette size={16} />}
-                  {theme.name}
-                </h3>
-                {controls ? <div className="fw-theme-action">{controls}</div> : <p>{theme.description}</p>}
-              </div>
-            </div>
-          );
-        })}
+      <div className="fw-browse">
+        <nav ref={categoryList} className="fw-categories" aria-label={t('categoryList')}>
+          {[{ key: 'all' as const, themes: matching }, ...groups].map(group => (
+            <button key={group.key} type="button" aria-pressed={category === group.key} disabled={!group.themes.length}
+              onClick={() => pickCategory(group.key)}>
+              {t(`categories.${group.key}`)}
+              <span>{group.themes.length}</span>
+            </button>
+          ))}
+        </nav>
+        <div ref={catalog} tabIndex={-1} className="fw-catalog">
+          {shown.map(group => {
+            const preview = category === 'all' && group.themes.length > previewCount;
+            const name = t(`categories.${group.key}`);
+            return (
+              <section key={group.key} aria-labelledby={`${headingId}-${group.key}`}>
+                <div className="fw-category-head">
+                  <h3 id={`${headingId}-${group.key}`}>{name}</h3>
+                  {preview && (
+                    <button type="button" aria-label={t('seeAllIn', { total: group.themes.length, name })}
+                      onClick={() => {
+                        pickCategory(group.key);
+                        // This button is about to go.
+                        catalog.current?.focus({ preventScroll: true });
+                      }}>
+                      {t('seeAll', { total: group.themes.length })}
+                      <ArrowRight size={15} />
+                    </button>
+                  )}
+                </div>
+                <div className="fw-theme-grid" data-preview={category === 'all'}>
+                  {(preview ? group.themes.slice(0, previewCount) : group.themes).map(card)}
+                </div>
+              </section>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

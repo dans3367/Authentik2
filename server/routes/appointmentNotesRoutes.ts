@@ -9,7 +9,7 @@ import {
   createAppointmentNoteSchema,
   updateAppointmentNoteSchema,
 } from '@shared/schema';
-import { authenticateToken, requireTenant } from '../middleware/auth-middleware';
+import { authenticateToken, requireTenant, requirePermission } from '../middleware/auth-middleware';
 
 const router = Router();
 
@@ -18,7 +18,7 @@ router.use(authenticateToken);
 router.use(requireTenant);
 
 // GET /api/appointment-notes/:appointmentId - Get all notes for an appointment
-router.get('/:appointmentId', async (req: Request, res: Response) => {
+router.get('/:appointmentId', requirePermission('appointments.view'), async (req: Request, res: Response) => {
   try {
     const { appointmentId } = req.params;
     const user = (req as any).user;
@@ -70,7 +70,7 @@ router.get('/:appointmentId', async (req: Request, res: Response) => {
 });
 
 // POST /api/appointment-notes - Create a new note
-router.post('/', async (req: Request, res: Response) => {
+router.post('/', requirePermission('appointments.manage_notes'), async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
     const tenantId = user.tenantId;
@@ -145,7 +145,7 @@ router.post('/', async (req: Request, res: Response) => {
 });
 
 // PATCH /api/appointment-notes/:id - Update a note
-router.patch('/:id', async (req: Request, res: Response) => {
+router.patch('/:id', requirePermission('appointments.manage_notes'), async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const user = (req as any).user;
@@ -219,7 +219,7 @@ router.patch('/:id', async (req: Request, res: Response) => {
 });
 
 // DELETE /api/appointment-notes/:id - Delete a note
-router.delete('/:id', async (req: Request, res: Response) => {
+router.delete('/:id', requirePermission('appointments.manage_notes'), async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const user = (req as any).user;

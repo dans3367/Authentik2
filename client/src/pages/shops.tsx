@@ -278,7 +278,7 @@ export default function ShopsPage() {
   // Kept after closing, so the name stays in the dialog while it fades out
   const [deleting, setDeleting] = useState<{ shop: ShopWithManager; open: boolean } | null>(null);
   const { maxShops, planName } = useTenantPlan();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, isLoading: permissionsLoading } = usePermissions();
   const canViewShops = hasPermission("shops.view");
   // A limit of 0 (Free, Light, Basic) still leaves the account its default shop, to
   // view and edit only. maxShops is null while loading and on unlimited plans.
@@ -351,6 +351,7 @@ export default function ShopsPage() {
     />
   );
 
+  if (permissionsLoading) return null;
   if (!canViewShops) {
     return (
       <ShopsShell>

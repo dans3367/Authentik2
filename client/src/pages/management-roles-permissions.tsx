@@ -1,3 +1,5 @@
+import { getAssignableRoles, isRole, ownerOnlyPermissions } from "@shared/rolePermissions";
+import { usePermissions } from "@/hooks/usePermissions";
 import React, { useState, useMemo, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -149,35 +151,31 @@ export default function ManagementRolesPermissions({ management = false }: { man
     role: string | null;
     resetAll: boolean;
   }>({ open: false, role: null, resetAll: false });
-  const [dangerousPermDialog, setDangerousPermDialog] = useState<{
-    open: boolean;
-    permKey: string;
-  }>({ open: false, permKey: "" });
-
+  const { hasPermission, isLoading: permissionsLoading } = usePermissions();
   const currentUser = user as { id: string; role?: string } | null;
   const isOwner = currentUser?.role === "Owner";
   const isAdmin = currentUser?.role === "Owner" || currentUser?.role === "Administrator";
 
   // Fetch roles with permissions
   const { data: rolesData, isLoading: rolesLoading } = useQuery({
-    queryKey: ["/api/roles"],
+    queryKey: ["/api/roles", currentUser?.id],
     queryFn: async () => {
       const res = await apiRequest("GET", "/api/roles");
       if (!res.ok) throw new Error("Failed to fetch roles");
       return res.json();
     },
-    enabled: isAdmin,
+    enabled: isAdmin && hasPermission("users.view"),
   });
 
   // Fetch users by role
   const { data: usersData, isLoading: usersLoading } = useQuery({
-    queryKey: ["/api/roles/users"],
+    queryKey: ["/api/roles/users", currentUser?.id],
     queryFn: async () => {
       const res = await apiRequest("GET", "/api/roles/users");
       if (!res.ok) throw new Error("Failed to fetch users");
       return res.json();
     },
-    enabled: isAdmin,
+    enabled: isAdmin && hasPermission("users.view"),
   });
 
   // Save permissions mutation
@@ -320,16 +318,7 @@ export default function ManagementRolesPermissions({ management = false }: { man
   }, [pendingChanges, editingRole, roles]);
 
   // Determine which roles the current user can assign (strictly below own level)
-  const ROLE_HIERARCHY: Record<string, number> = {
-    'Employee': 1, 'Manager': 2, 'Administrator': 3, 'Owner': 4,
-  };
-  const assignableRoles = useMemo(() => {
-    const currentLevel = ROLE_HIERARCHY[currentUser?.role || ''] || 0;
-    return Object.entries(ROLE_HIERARCHY)
-      .filter(([, level]) => level < currentLevel)
-      .sort(([, a], [, b]) => b - a)
-      .map(([role]) => role);
-  }, [currentUser?.role]);
+  const assignableRoles = getAssignableRoles(currentUser?.role ?? '').reverse();
 
   // Permission count per role
   const getPermissionCount = useCallback(
@@ -432,18 +421,7 @@ export default function ManagementRolesPermissions({ management = false }: { man
   };
 
   const togglePermission = (permKey: string) => {
-    // Warn when enabling billing.delete_account for a non-Owner role
-    if (permKey === 'billing.delete_account' && editingRole !== 'Owner' && !pendingChanges[permKey]) {
-      setDangerousPermDialog({ open: true, permKey });
-      return;
-    }
     setPendingChanges((prev) => ({ ...prev, [permKey]: !prev[permKey] }));
-  };
-
-  const confirmDangerousPermission = () => {
-    const { permKey } = dangerousPermDialog;
-    setPendingChanges((prev) => ({ ...prev, [permKey]: true }));
-    setDangerousPermDialog({ open: false, permKey: "" });
   };
 
   const resetEditingRole = () => {
@@ -473,7 +451,8 @@ export default function ManagementRolesPermissions({ management = false }: { man
     }
   };
 
-  if (!isAdmin) {
+  if (permissionsLoading) return null;
+  if (!isAdmin || !hasPermission("users.view")) {
     return (
       <div className="flex items-center justify-center py-12">
         <Card className="max-w-md">
@@ -645,7 +624,7 @@ export default function ManagementRolesPermissions({ management = false }: { man
                         )
                       : t(
                           "management.rolesPermissions.permissionsOverviewDesc",
-                          "View what each role can access across the system. Permissions are inherited from higher roles."
+                          "Each role has its own permissions. Changes apply to everyone with that role in this account."
                         )}
                   </CardDescription>
                 </div>
@@ -855,7 +834,7 @@ export default function ManagementRolesPermissions({ management = false }: { man
                                           key={role.name}
                                           className={`text-center ${hasChanged ? "bg-primary/10" : ""}`}
                                         >
-                                          {isEditingThis ? (
+                                          {isEditingThis && !ownerOnlyPermissions.has(perm.key) ? (
                                             <div className="flex justify-center">
                                               <Switch
                                                 checked={currentValue}
@@ -939,10 +918,8 @@ export default function ManagementRolesPermissions({ management = false }: { man
                               {roleUsers.map((roleUser) => {
                                 const isSelf = roleUser.id === currentUser?.id;
                                 const isOwnerUser = roleUser.role === "Owner";
-                                const callerLevel = ROLE_HIERARCHY[currentUser?.role || ''] || 0;
-                                const targetLevel = ROLE_HIERARCHY[roleUser.role] || 0;
-                                const canChangeRole =
-                                  !isSelf && targetLevel < callerLevel;
+                                const canChangeRole = !isSelf && hasPermission('users.manage_roles') &&
+                                  isRole(roleUser.role) && assignableRoles.includes(roleUser.role);
 
                                 return (
                                   <TableRow key={roleUser.id}>
@@ -1073,48 +1050,11 @@ export default function ManagementRolesPermissions({ management = false }: { man
           <p className="text-xs text-muted-foreground leading-relaxed">
             {t(
               "management.rolesPermissions.hierarchyDesc",
-              "Roles follow a hierarchical structure: Owner > Administrator > Manager > Employee. Higher roles automatically inherit access to features available to lower roles. The Owner role has full system access including billing and subscription management. Administrators have full operational access but cannot manage billing. Managers can handle team and content operations. Employees have basic access for day-to-day tasks."
+              "Roles rank from Owner to Administrator, Manager and Employee. With the required permissions, you can manage lower roles only when you have all their permissions. Only the Owner can change permissions, manage the subscription or delete the account."
             )}
           </p>
         </CardContent>
       </Card>
-
-      {/* Dangerous Permission Warning Dialog */}
-      <Dialog
-        open={dangerousPermDialog.open}
-        onOpenChange={(open) => {
-          if (!open) setDangerousPermDialog({ open: false, permKey: "" });
-        }}
-      >
-        <DialogContent className={management ? "mu-dialog sm:max-w-[450px]" : "sm:max-w-[450px]"}>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-red-600">
-              <AlertTriangle className="h-5 w-5" />
-              {t('management.rolesPermissions.dangerousPermission', 'Critical Permission Warning')}
-            </DialogTitle>
-            <DialogDescription className="pt-2 text-sm leading-relaxed">
-              {t(
-                'management.rolesPermissions.deleteAccountWarning',
-                'You are about to grant the Delete Account permission to the {{role}} role. This gives users with this role full ability to permanently delete the entire account, including all data, users, shops, and subscriptions. This action cannot be undone.',
-              ).replace('{{role}}', editingRole || '')}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button
-              variant="outline"
-              onClick={() => setDangerousPermDialog({ open: false, permKey: "" })}
-            >
-              {t('common.cancel', 'Cancel')}
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={confirmDangerousPermission}
-            >
-              {t('management.rolesPermissions.confirmEnable', 'I understand, enable it')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       {/* Confirm Role Change Dialog */}
       <Dialog

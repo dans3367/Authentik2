@@ -16,8 +16,7 @@ import {
   Appointment,
   AppointmentReminder
 } from '@shared/schema';
-import { authenticateToken, getEffectivePermissions, requireTenant } from '../middleware/auth-middleware';
-import { requireRole } from '../middleware/auth-middleware';
+import { authenticateToken, getEffectivePermissions, requireTenant, requirePermission, requestPermissions, requireRole } from '../middleware/auth-middleware';
 import { logActivity, computeChanges } from '../utils/activityLogger';
 import { randomUUID } from 'crypto';
 import { cancelReminderRun, triggerRescheduleEmail, triggerThankYouEmail } from '../lib/trigger';
@@ -36,7 +35,7 @@ const router = Router();
  * Cancels all pending reminders for an appointment when it's rescheduled.
  * This prevents old reminders from firing at incorrect times.
  */
-async function cancelPendingRemindersForAppointment(appointmentId: string): Promise<{ cancelled: number; errors: string[] }> {
+async function cancelPendingRemindersForAppointment(appointmentId: string, tenantId: string): Promise<{ cancelled: number; errors: string[] }> {
   const errors: string[] = [];
   let cancelled = 0;
 
@@ -47,6 +46,7 @@ async function cancelPendingRemindersForAppointment(appointmentId: string): Prom
       .from(appointmentReminders)
       .where(and(
         eq(appointmentReminders.appointmentId, appointmentId),
+        eq(appointmentReminders.tenantId, tenantId),
         eq(appointmentReminders.status, 'pending')
       ));
 
@@ -75,7 +75,7 @@ async function cancelPendingRemindersForAppointment(appointmentId: string): Prom
             status: 'cancelled',
             updatedAt: new Date(),
           })
-          .where(eq(appointmentReminders.id, reminder.id));
+          .where(and(eq(appointmentReminders.id, reminder.id), eq(appointmentReminders.tenantId, tenantId)));
 
         cancelled++;
         console.log(`[Reschedule] Cancelled reminder ${reminder.id}`);
@@ -189,7 +189,7 @@ router.use(authenticateToken);
 router.use(requireTenant);
 
 // GET /api/appointments - List appointments with filters
-router.get('/', async (req: Request, res: Response) => {
+router.get('/', requirePermission('appointments.view'), async (req: Request, res: Response) => {
   try {
     // Disable caching to ensure fresh data on every request
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
@@ -294,8 +294,8 @@ router.get('/', async (req: Request, res: Response) => {
         },
       })
       .from(appointments)
-      .leftJoin(emailContacts, eq(appointments.customerId, emailContacts.id))
-      .leftJoin(betterAuthUser, eq(appointments.providerId, betterAuthUser.id))
+      .leftJoin(emailContacts, and(eq(appointments.customerId, emailContacts.id), eq(appointments.tenantId, emailContacts.tenantId)))
+      .leftJoin(betterAuthUser, and(eq(appointments.providerId, betterAuthUser.id), eq(appointments.tenantId, betterAuthUser.tenantId)))
       .leftJoin(shops, eq(appointments.shopId, shops.id));
 
     // Apply search filter across multiple fields (case-insensitive)
@@ -334,8 +334,61 @@ router.get('/', async (req: Request, res: Response) => {
   }
 });
 
+// Literal paths must precede /:id for both GET and PUT.
+router.get("/auto-reminder-settings", requirePermission('appointments.manage_reminders'), requireRole(['Owner', 'Administrator']), async (req: any, res) => {
+  try {
+    const row = await db.query.appointmentAutoReminderSettings.findFirst({
+      where: eq(appointmentAutoReminderSettings.tenantId, req.user.tenantId),
+    });
+
+    res.json({ enabled: row?.enabled ?? false });
+  } catch (error) {
+    console.error('Get auto-reminder settings error:', error);
+    res.status(500).json({ message: 'Failed to get auto-reminder settings' });
+  }
+});
+
+// PUT enable/disable auto-reminder for the tenant
+router.put("/auto-reminder-settings", requirePermission('appointments.manage_reminders'), requireRole(['Owner', 'Administrator']), async (req: any, res) => {
+  try {
+    const { enabled } = req.body;
+
+    if (typeof enabled !== 'boolean') {
+      return res.status(400).json({ message: 'enabled must be a boolean' });
+    }
+
+    // Upsert: insert or update
+    await db.insert(appointmentAutoReminderSettings).values({
+      tenantId: req.user.tenantId,
+      enabled,
+      updatedAt: new Date(),
+    }).onConflictDoUpdate({
+      target: [appointmentAutoReminderSettings.tenantId],
+      set: {
+        enabled,
+        updatedAt: new Date(),
+      },
+    });
+
+    await logActivity({
+      tenantId: req.user.tenantId,
+      userId: req.user.id,
+      entityType: 'appointment',
+      activityType: 'updated',
+      description: `Appointment auto-reminder ${enabled ? 'enabled' : 'disabled'}`,
+      metadata: { enabled },
+      req,
+    });
+
+    res.json({ message: `Auto-reminder ${enabled ? 'enabled' : 'disabled'} successfully`, enabled });
+  } catch (error) {
+    console.error('Update auto-reminder settings error:', error);
+    res.status(500).json({ message: 'Failed to update auto-reminder settings' });
+  }
+});
+
 // GET /api/appointments/:id - Get specific appointment (public endpoint for confirmation)
-router.get('/:id', async (req: Request, res: Response) => {
+router.get('/:id', requirePermission('appointments.view'), async (req: Request, res: Response) => {
   // Check if this is a public confirmation request
   const { token } = req.query;
 
@@ -395,7 +448,7 @@ router.get('/:id', async (req: Request, res: Response) => {
         }
       })
       .from(appointments)
-      .leftJoin(emailContacts, eq(appointments.customerId, emailContacts.id))
+      .leftJoin(emailContacts, and(eq(appointments.customerId, emailContacts.id), eq(appointments.tenantId, emailContacts.tenantId)))
       .where(and(
         eq(appointments.id, id),
         eq(appointments.tenantId, tenantId)
@@ -414,7 +467,7 @@ router.get('/:id', async (req: Request, res: Response) => {
 });
 
 // POST /api/appointments - Create new appointment
-router.post('/', async (req: Request, res: Response) => {
+router.post('/', requirePermission('appointments.create'), async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
     const tenantId = user.tenantId;
@@ -424,6 +477,9 @@ router.post('/', async (req: Request, res: Response) => {
 
     // Validate request body
     const validatedData = createAppointmentSchema.parse(req.body);
+    if (validatedData.reminderSettings && !(await requestPermissions(req))['appointments.manage_reminders']) {
+      return res.status(403).json({ error: 'Cannot configure appointment reminders' });
+    }
 
     // Verify customer belongs to this tenant
     const customer = await db
@@ -609,7 +665,7 @@ router.post('/', async (req: Request, res: Response) => {
 });
 
 // PUT /api/appointments/:id - Update appointment (full update)
-router.put('/:id', async (req: Request, res: Response) => {
+router.put('/:id', requirePermission('appointments.edit'), async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const user = (req as any).user;
@@ -651,6 +707,14 @@ router.put('/:id', async (req: Request, res: Response) => {
 
     // Check if appointment date/time is being changed - if so, cancel pending reminders
     const existing = existingAppointment[0];
+    const grants = await requestPermissions(req);
+    if (validatedData.status === 'cancelled' && existing.status !== 'cancelled' && !grants['appointments.delete']) {
+      return res.status(403).json({ error: 'Cannot cancel appointments' });
+    }
+    if (validatedData.reminderSettings !== undefined && validatedData.reminderSettings !== existing.reminderSettings &&
+        !grants['appointments.manage_reminders']) {
+      return res.status(403).json({ error: 'Cannot configure appointment reminders' });
+    }
     const isDateChanging = validatedData.appointmentDate &&
       new Date(validatedData.appointmentDate).getTime() !== new Date(existing.appointmentDate).getTime();
     const effectiveProviderId =
@@ -678,7 +742,7 @@ router.put('/:id', async (req: Request, res: Response) => {
     let remindersCancelled = 0;
     if (isDateChanging) {
       console.log(`[Reschedule] Appointment ${id} date/time is changing, cancelling pending reminders`);
-      const cancelResult = await cancelPendingRemindersForAppointment(id);
+      const cancelResult = await cancelPendingRemindersForAppointment(id, tenantId);
       remindersCancelled = cancelResult.cancelled;
       if (cancelResult.errors.length > 0) {
         console.warn(`[Reschedule] Some reminders failed to cancel:`, cancelResult.errors);
@@ -713,7 +777,7 @@ router.put('/:id', async (req: Request, res: Response) => {
           } : {}),
           updatedAt: new Date(),
         })
-        .where(eq(appointments.id, id))
+        .where(and(eq(appointments.id, id), eq(appointments.tenantId, tenantId)))
         .returning();
 
       return { updatedAppointment };
@@ -777,7 +841,7 @@ router.put('/:id', async (req: Request, res: Response) => {
 
 // PATCH /api/appointments/:id - Partial update appointment
 // Security: Only whitelisted fields can be updated to prevent mass assignment
-router.patch('/:id', async (req: Request, res: Response) => {
+router.patch('/:id', requirePermission('appointments.edit'), async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const user = (req as any).user;
@@ -872,6 +936,14 @@ router.patch('/:id', async (req: Request, res: Response) => {
       updateData.recurrenceCount = count;
     }
 
+    if (updateData.customerId !== undefined) {
+      const customer = await db.query.emailContacts.findFirst({
+        where: and(eq(emailContacts.id, updateData.customerId), eq(emailContacts.tenantId, tenantId)),
+        columns: { id: true },
+      });
+      if (!customer) return res.status(400).json({ error: 'Invalid customer' });
+    }
+
     // Normalise providerId: empty string → null (unassign)
     if ('providerId' in updateData) {
       if (updateData.providerId === '' || updateData.providerId === undefined) {
@@ -908,6 +980,14 @@ router.patch('/:id', async (req: Request, res: Response) => {
 
     // Check if appointment date/time is being changed - if so, cancel pending reminders
     const existing = existingAppointment[0];
+    const grants = await requestPermissions(req);
+    if (updateData.status === 'cancelled' && existing.status !== 'cancelled' && !grants['appointments.delete']) {
+      return res.status(403).json({ error: 'Cannot cancel appointments' });
+    }
+    if (updateData.reminderSettings !== undefined && updateData.reminderSettings !== existing.reminderSettings &&
+        !grants['appointments.manage_reminders']) {
+      return res.status(403).json({ error: 'Cannot configure appointment reminders' });
+    }
     const isDateChanging = updateData.appointmentDate &&
       new Date(updateData.appointmentDate).getTime() !== new Date(existing.appointmentDate).getTime();
     const shouldCreateSeriesFromEdit =
@@ -915,6 +995,10 @@ router.patch('/:id', async (req: Request, res: Response) => {
       updateData.recurrenceFrequency !== 'none' &&
       !existing.recurrenceSeriesId &&
       ((updateData.recurrenceCount ?? 1) > 1 || updateData.recurrenceEndDate);
+
+    if (shouldCreateSeriesFromEdit && !grants['appointments.create']) {
+      return res.status(403).json({ error: 'Cannot create recurring appointments' });
+    }
 
     const effectiveProviderId =
       Object.prototype.hasOwnProperty.call(updateData, 'providerId')
@@ -963,7 +1047,7 @@ router.patch('/:id', async (req: Request, res: Response) => {
     let remindersCancelled = 0;
     if (isDateChanging) {
       console.log(`[Reschedule] Appointment ${id} date/time is changing, cancelling pending reminders`);
-      const cancelResult = await cancelPendingRemindersForAppointment(id);
+      const cancelResult = await cancelPendingRemindersForAppointment(id, tenantId);
       remindersCancelled = cancelResult.cancelled;
       if (cancelResult.errors.length > 0) {
         console.warn(`[Reschedule] Some reminders failed to cancel:`, cancelResult.errors);
@@ -998,7 +1082,7 @@ router.patch('/:id', async (req: Request, res: Response) => {
           } : {}),
           updatedAt: new Date(),
         })
-        .where(eq(appointments.id, id))
+        .where(and(eq(appointments.id, id), eq(appointments.tenantId, tenantId)))
         .returning();
 
       let createdSeriesOccurrences = 0;
@@ -1027,7 +1111,7 @@ router.patch('/:id', async (req: Request, res: Response) => {
           const [baseWithActualCount] = await tx
             .update(appointments)
             .set({ recurrenceCount: occurrences.length, updatedAt: new Date() })
-            .where(eq(appointments.id, id))
+            .where(and(eq(appointments.id, id), eq(appointments.tenantId, tenantId)))
             .returning();
           updatedAppointment[0] = baseWithActualCount;
         }
@@ -1104,7 +1188,7 @@ router.patch('/:id', async (req: Request, res: Response) => {
 });
 
 // DELETE /api/appointments/:id - Delete appointment
-router.delete('/:id', requireRole(['Owner', 'Administrator', 'Manager']), async (req: Request, res: Response) => {
+router.delete('/:id', requirePermission('appointments.delete'), async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const user = (req as any).user;
@@ -1126,7 +1210,7 @@ router.delete('/:id', requireRole(['Owner', 'Administrator', 'Manager']), async 
 
     // Cancel all pending Trigger.dev reminder tasks before deleting
     console.log(`[Delete] Cancelling pending reminders for appointment ${id}`);
-    const cancelResult = await cancelPendingRemindersForAppointment(id);
+    const cancelResult = await cancelPendingRemindersForAppointment(id, tenantId);
     if (cancelResult.cancelled > 0) {
       console.log(`[Delete] Cancelled ${cancelResult.cancelled} pending reminder(s)`);
     }
@@ -1137,7 +1221,7 @@ router.delete('/:id', requireRole(['Owner', 'Administrator', 'Manager']), async 
     // Delete appointment (this will cascade delete reminders from DB)
     await db
       .delete(appointments)
-      .where(eq(appointments.id, id));
+      .where(and(eq(appointments.id, id), eq(appointments.tenantId, tenantId)));
 
     // Log activity for appointment deletion after deleting
     const deletedAppointment = existingAppointment[0];
@@ -1176,7 +1260,7 @@ router.delete('/:id', requireRole(['Owner', 'Administrator', 'Manager']), async 
 // POST /api/appointments/:id/confirm - Confirm appointment via API (requires auth + valid token)
 // Note: This endpoint is behind authenticateToken middleware. For public customer confirmation,
 // use GET /api/appointments/:id/confirm?token=xxx from appointmentConfirmationRoutes
-router.post('/:id/confirm', async (req: Request, res: Response) => {
+router.post('/:id/confirm', requirePermission('appointments.edit'), async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const { token } = req.body;
@@ -1191,6 +1275,7 @@ router.post('/:id/confirm', async (req: Request, res: Response) => {
       .from(appointments)
       .where(and(
         eq(appointments.id, id),
+        eq(appointments.tenantId, (req as any).user.tenantId),
         eq(appointments.confirmationToken, token)
       ))
       .limit(1);
@@ -1209,7 +1294,8 @@ router.post('/:id/confirm', async (req: Request, res: Response) => {
         statusChangedBy: 'Customer',
         updatedAt: new Date(),
       })
-      .where(eq(appointments.id, id))
+      .where(and(eq(appointments.id, id), eq(appointments.tenantId, (req as any).user.tenantId),
+        eq(appointments.confirmationToken, token)))
       .returning();
 
     res.json({
@@ -1250,9 +1336,10 @@ async function handlePublicAppointmentView(req: Request, res: Response) {
         }
       })
       .from(appointments)
-      .leftJoin(emailContacts, eq(appointments.customerId, emailContacts.id))
+      .leftJoin(emailContacts, and(eq(appointments.customerId, emailContacts.id), eq(appointments.tenantId, emailContacts.tenantId)))
       .where(and(
         eq(appointments.id, id),
+        eq(appointments.tenantId, (req as any).user.tenantId),
         eq(appointments.confirmationToken, token as string)
       ))
       .limit(1);
@@ -1269,7 +1356,7 @@ async function handlePublicAppointmentView(req: Request, res: Response) {
 }
 
 // POST /api/appointments/:id/send-reschedule-email - Send reschedule invitation email to customer
-router.post('/:id/send-reschedule-email', requireRole(['Owner', 'Administrator', 'Manager', 'User']), async (req: Request, res: Response) => {
+router.post('/:id/send-reschedule-email', requirePermission('appointments.send_reschedule'), async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const user = (req as any).user;
@@ -1293,7 +1380,7 @@ router.post('/:id/send-reschedule-email', requireRole(['Owner', 'Administrator',
         }
       })
       .from(appointments)
-      .leftJoin(emailContacts, eq(appointments.customerId, emailContacts.id))
+      .leftJoin(emailContacts, and(eq(appointments.customerId, emailContacts.id), eq(appointments.tenantId, emailContacts.tenantId)))
       .where(and(
         eq(appointments.id, id),
         eq(appointments.tenantId, tenantId)
@@ -1372,7 +1459,7 @@ router.post('/:id/send-reschedule-email', requireRole(['Owner', 'Administrator',
 });
 
 // POST /api/appointments/:id/send-thank-you-email - Send thank-you email when appointment is completed
-router.post('/:id/send-thank-you-email', requireRole(['Owner', 'Administrator', 'Manager', 'User']), async (req: Request, res: Response) => {
+router.post('/:id/send-thank-you-email', requirePermission('emails.send'), async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const user = (req as any).user;
@@ -1396,7 +1483,7 @@ router.post('/:id/send-thank-you-email', requireRole(['Owner', 'Administrator', 
         }
       })
       .from(appointments)
-      .leftJoin(emailContacts, eq(appointments.customerId, emailContacts.id))
+      .leftJoin(emailContacts, and(eq(appointments.customerId, emailContacts.id), eq(appointments.tenantId, emailContacts.tenantId)))
       .where(and(
         eq(appointments.id, id),
         eq(appointments.tenantId, tenantId)
@@ -1486,61 +1573,6 @@ router.post('/:id/send-thank-you-email', requireRole(['Owner', 'Administrator', 
   } catch (error) {
     console.error('Failed to send thank-you email:', error);
     res.status(500).json({ error: 'Failed to send thank-you email' });
-  }
-});
-
-// ─── Auto-reminder settings ─────────────────────────────────────────────────
-
-// GET current auto-reminder settings for the tenant
-router.get("/auto-reminder-settings", authenticateToken, requireTenant, requireRole(['Owner', 'Administrator']), async (req: any, res) => {
-  try {
-    const row = await db.query.appointmentAutoReminderSettings.findFirst({
-      where: eq(appointmentAutoReminderSettings.tenantId, req.user.tenantId),
-    });
-
-    res.json({ enabled: row?.enabled ?? false });
-  } catch (error) {
-    console.error('Get auto-reminder settings error:', error);
-    res.status(500).json({ message: 'Failed to get auto-reminder settings' });
-  }
-});
-
-// PUT enable/disable auto-reminder for the tenant
-router.put("/auto-reminder-settings", authenticateToken, requireTenant, requireRole(['Owner', 'Administrator']), async (req: any, res) => {
-  try {
-    const { enabled } = req.body;
-
-    if (typeof enabled !== 'boolean') {
-      return res.status(400).json({ message: 'enabled must be a boolean' });
-    }
-
-    // Upsert: insert or update
-    await db.insert(appointmentAutoReminderSettings).values({
-      tenantId: req.user.tenantId,
-      enabled,
-      updatedAt: new Date(),
-    }).onConflictDoUpdate({
-      target: [appointmentAutoReminderSettings.tenantId],
-      set: {
-        enabled,
-        updatedAt: new Date(),
-      },
-    });
-
-    await logActivity({
-      tenantId: req.user.tenantId,
-      userId: req.user.id,
-      entityType: 'appointment',
-      activityType: 'updated',
-      description: `Appointment auto-reminder ${enabled ? 'enabled' : 'disabled'}`,
-      metadata: { enabled },
-      req,
-    });
-
-    res.json({ message: `Auto-reminder ${enabled ? 'enabled' : 'disabled'} successfully`, enabled });
-  } catch (error) {
-    console.error('Update auto-reminder settings error:', error);
-    res.status(500).json({ message: 'Failed to update auto-reminder settings' });
   }
 });
 

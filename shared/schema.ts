@@ -508,7 +508,7 @@ export const companies = pgTable("companies", {
 });
 
 
-// One explicit request creates a planning job, then four newsletter jobs.
+// An explicit request creates one job per newsletter or form in the selected style.
 // Successful jobs are removed in the same transaction that saves their drafts.
 export const initialSetupJobs = pgTable("initial_setup_jobs", {
   id: uuid("id").primaryKey().defaultRandom(),

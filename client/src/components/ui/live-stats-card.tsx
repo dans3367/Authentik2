@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useMemo, useState } from "react";
-import { useQuery as useConvexQuery } from "convex/react";
-import { api } from "../../../../convex/_generated/api";
+import { useTrackingQuery } from "@/hooks/useTrackingQuery";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTenantRecentEvents } from "@/hooks/useNewsletterTracking";
@@ -105,7 +104,7 @@ interface LiveStatsCardProps {
 export function LiveStatsCard({ tenantId, shopId, paused }: LiveStatsCardProps) {
   const { t, i18n } = useTranslation();
   const [limit, setLimit] = useState(PAGE_SIZE);
-  const activeItems = useConvexQuery(api.newsletterListItems.listByTenant, {
+  const activeItems = useTrackingQuery("listByTenant", {
     tenantId,
     shopId: shopId ?? undefined,
     archived: false,

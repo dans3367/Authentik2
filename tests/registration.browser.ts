@@ -10,10 +10,11 @@ import { chromium, type Browser } from "playwright";
 import sharp from "sharp";
 import Stripe from "stripe";
 import { toNodeHandler } from "better-auth/node";
+import { newsletterThemes } from "../shared/newsletterV2";
 import { tasks } from "@trigger.dev/sdk/v3";
 
 const origin = "http://localhost:5002";
-test("registration, verification, sign-in, onboarding and on-demand newsletter drafts", {
+test("registration, verification, sign-in, onboarding and separate styled newsletter and form batches", {
   skip: !process.env.TEST_SIGNUP_DATABASE_URL, timeout: 90000,
 }, async t => {
   const url = new URL(process.env.TEST_SIGNUP_DATABASE_URL!);
@@ -60,6 +61,8 @@ test("registration, verification, sign-in, onboarding and on-demand newsletter d
   const { auth } = await import("../server/auth");
   const { loginRoutes } = await import("../server/routes/loginRoutes");
   const { companyRoutes } = await import("../server/routes/companyRoutes");
+  const { userRoutes } = await import("../server/routes/userRoutes");
+  const { formsRoutes } = await import("../server/routes/formsRoutes");
   const { newsletterRoutes } = await import("../server/routes/newsletterRoutes");
   const { default: newsletterAIRoutes } = await import("../server/routes/newsletterAIRoutes");
   const { filterByShop } = await import("../server/middleware/shop-filter");
@@ -84,22 +87,36 @@ test("registration, verification, sign-in, onboarding and on-demand newsletter d
   });
   const email = "brave-signup@example.com";
   const password = randomUUID() + "Ae1!";
-  let releasePlan!: () => void;
-  const waitForProgress = new Promise<void>(resolve => { releasePlan = resolve; });
+  let releaseDrafts!: () => void;
+  const waitForProgress = new Promise<void>(resolve => { releaseDrafts = resolve; });
   let finishDrafts!: () => void;
   const waitForHalfway = new Promise<void>(resolve => { finishDrafts = resolve; });
+  let finishForms!: () => void;
+  const waitForForms = new Promise<void>(resolve => { finishForms = resolve; });
   const topics = ["Welcome", "Grind size", "Roasting", "Cold brew"];
   const requests: any[] = [];
   t.mock.method(globalThis, "fetch", async (target: string, options: RequestInit) => {
     assert.equal(target, "https://openrouter.ai/api/v1/chat/completions");
     const body = JSON.parse(String(options.body));
     const requestNumber = requests.push(body);
-    if (requestNumber === 1) await waitForProgress;
-    if (requestNumber > 3) await waitForHalfway;
-    const data = requestNumber === 1 ? {
-      newsletters: topics.map(topic => ({ theme: "roast", prompt: "Write about " + topic })),
-      accent: "#453121",
-    } : { title: topics[requestNumber - 2], subject: "Coffee update", html: "<p>Fresh coffee</p>" };
+    const isForm = body.messages[0].content.includes("form for customers");
+    if (isForm) await waitForForms;
+    else if (requestNumber <= 2) await waitForProgress;
+    else await waitForHalfway;
+    const signup = body.messages[0].content.includes("email-signup");
+    const survey = body.messages[0].content.includes("survey");
+    const data = signup ? {
+      title: "Coffee notes", description: "Get brewing tips in your inbox.", emailLabel: "Your email",
+      // Unusable extra fields used to leave the library stuck at 2/3.
+      fields: [{ type: "checkbox", label: "Updates", required: false }],
+    } : isForm ? {
+      title: survey ? "How was your coffee?" : "Class inquiry",
+      description: survey ? "Tell us about your visit." : "Ask about our coffee classes.",
+      fields: [{ type: "textarea", label: survey ? "How was your coffee?" : "What would you like to learn?", required: false }],
+    } : {
+      title: topics[requestNumber - 1], subject: "Coffee update",
+      letter: { kicker: "Coffee", headline: "Fresh coffee", intro: "Hello", sections: [], closing: "Thanks" },
+    };
     return Response.json({ choices: [{ message: { content: JSON.stringify(data) } }] });
   });
   app.use(generalRateLimiter, mongoSanitizer, sanitizeMiddleware);
@@ -109,10 +126,12 @@ test("registration, verification, sign-in, onboarding and on-demand newsletter d
   app.use("/api/auth", loginRoutes);
   app.use("/api/company", companyRoutes);
   app.use("/api/newsletter-images", newsletterImageRoutes);
+  app.use("/api/forms", filterByShop, formsRoutes);
   app.use("/api/newsletters/ai", filterByShop, newsletterAIRoutes);
   app.use("/api/newsletters", filterByShop, newsletterRoutes);
-  app.get("/api/me/permissions", (_, res) => res.json({ permissions: { "newsletters.create": true, "newsletters.view": true } }));
+  app.get("/api/me/permissions", (_, res) => res.json({ permissions: { "newsletters.create": true, "newsletters.view": true, "forms.view": true, "forms.create": true } }));
   app.get("/api/users/shop-preference", (_, res) => res.json({ shopId: null }));
+  app.use("/api/users", userRoutes);
   app.get("/api/shops", async (_, res) => res.json({ shops: await pool`select id, name from shops` }));
 
   // Only the Stripe SDK responses are simulated. Use the app's normal checkout
@@ -271,14 +290,46 @@ test("registration, verification, sign-in, onboarding and on-demand newsletter d
   t.diagnostic("No content or AI calls after onboarding or opening the newsletter library.");
   const accepted = page.waitForResponse("**/api/newsletters/ai/starters");
   await start.click();
+  const dialog = page.getByRole("dialog");
+  const gallery = page.getByRole("dialog", { name: "Choose a newsletter style" });
+  await gallery.waitFor();
+  assert.equal(await gallery.locator(".nt-card").count(), newsletterThemes.length);
+  await gallery.getByRole("button", { name: /^Wellness/ }).click();
+  assert.ok(await gallery.locator(".nt-card").count() < newsletterThemes.length);
+  const search = gallery.getByRole("searchbox");
+  await search.fill("hairdresser");
+  await gallery.getByRole("button", { name: "Preview Glow" }).click();
+  await gallery.getByRole("button", { name: "Use Glow" }).click();
+  assert.equal(await gallery.getByRole("button", { name: /^Choose Glow/ }).getAttribute("aria-pressed"), "true");
+  await gallery.getByRole("button", { name: "Glow as default" }).click();
+  await gallery.getByText("Default", { exact: true }).waitFor();
+  await gallery.getByText("Cancel").click();
+  await gallery.waitFor({ state: "hidden" });
+  assert.equal(requests.length, 0);
+  assert.equal((await pool`select id from initial_setup_jobs`).length, 0);
+  await start.click();
+  await gallery.waitFor();
+  assert.equal(await gallery.getByRole("button", { name: /^Choose Glow/ }).getAttribute("aria-pressed"), "true");
+  await gallery.getByRole("button", { name: /^Wellness/ }).click();
+  await preview("newsletter-styles");
+  assert.equal(requests.length, 0);
+  await page.setViewportSize({ width: 375, height: 667 });
+  await gallery.getByRole("combobox", { name: "Category" }).selectOption("Business");
+  await gallery.getByRole("button", { name: /^Choose Habitat/ }).click();
+  await preview("newsletter-styles-mobile");
+  assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.clientHeight <= innerHeight));
+  await page.setViewportSize({ width: 1280, height: 920 });
+  await dialog.getByRole("button", { name: "Generate 4 newsletters" }).click();
   assert.equal((await accepted).status(), 202);
+  assert.deepEqual((await accepted).request().postDataJSON(), { style: "habitat" });
   const status = page.locator("[data-sonner-toast] .tasky-pill");
   await status.filter({ hasText: "Working on it" }).waitFor();
   assert.equal(await status.locator("img").getAttribute("src"), "/images/zippy.webp");
   assert.equal(await status.locator(".tasky-typing i").count(), 3);
   assert.equal(await status.locator(".tasky-count").innerText(), "0/4");
   await preview("working");
-  releasePlan();
+  assert.equal(requests.length, 4, "All four writers start before the first response");
+  releaseDrafts();
   await status.filter({ hasText: "2 of 4 drafts ready" }).waitFor();
   assert.equal(await status.locator(".tasky-progress").getAttribute("stroke-dasharray"), "2 4");
   assert.equal(await page.locator(".nl-tile").count(), 2);
@@ -302,7 +353,7 @@ test("registration, verification, sign-in, onboarding and on-demand newsletter d
   await page.locator(".nl-tile").nth(3).waitFor();
   await preview("done");
   assert.equal(await start.count(), 0);
-  assert.equal(requests.length, 5);
+  assert.equal(requests.length, 4);
   assert.ok(requests.every(r => r.model === "anthropic/claude-opus-5.6"));
   const [profile, image] = requests[0].messages[1].content;
   assert.deepEqual(JSON.parse(profile.text), {
@@ -315,6 +366,37 @@ test("registration, verification, sign-in, onboarding and on-demand newsletter d
   const newsletters = await pool`select title,status,publish_to_blog,scheduled_at from newsletters where tenant_id=${tenant}`;
   assert.deepEqual(newsletters.map(n => n.title).sort(), topics.sort());
   assert.ok(newsletters.every(n => n.status === "draft" && !n.publish_to_blog && !n.scheduled_at));
+  await page.goto(origin + "/forms", { waitUntil: "domcontentloaded" });
+  const startForms = page.getByRole("button", { name: "Generate your first forms with AI" });
+  await startForms.waitFor();
+  await preview("empty-forms");
+  await startForms.click();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await dialog.getByText("Nature", { exact: true }).click();
+  await preview("form-styles-mobile");
+  assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
+  await page.setViewportSize({ width: 1280, height: 920 });
+  await preview("form-styles");
+  assert.equal(requests.length, 4);
+  await dialog.getByRole("button", { name: "Generate 3 forms" }).click();
+  await status.filter({ hasText: "0 of 3 forms ready" }).waitFor();
+  finishForms();
+  await status.filter({ hasText: "All done! Your forms are ready." }).waitFor();
+  assert.equal(await status.locator(".tasky-count").innerText(), "3/3");
+  await preview("forms-done");
+  assert.equal(await startForms.count(), 0);
+  assert.equal(requests.length, 7);
+  assert.ok(requests.slice(4).every(body => body.model === "anthropic/claude-opus-5.6" &&
+    body.messages[1].content[0].text === profile.text && body.messages[1].content[1].image_url.url === logoUrl));
+  const forms = await pool`select * from forms where tenant_id=${tenant}`;
+  assert.deepEqual(forms.map(row => row.category).sort(), ["email-signup", "intake", "survey"]);
+  const signup = JSON.parse(forms.find(row => row.category === "email-signup")!.form_data);
+  assert.equal(signup.elements.length, 1);
+  assert.equal(signup.elements[0].type, "email-input");
+  assert.equal(signup.elements[0].required, true);
+  assert.equal(signup.elements[0].label, "Your email");
+  assert.ok(forms.every(row => !row.is_active && JSON.parse(row.theme).id === "nature"));
+  assert.equal((await pool`select id from newsletters`).length, 4);
   assert.deepEqual(failures, []);
-  t.diagnostic("Tasky reported progress and completion for four private newsletter drafts. No forms were generated.");
+  t.diagnostic("Tasky reported separate progress and completion for four newsletters and three unpublished forms.");
 });

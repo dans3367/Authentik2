@@ -1,3 +1,5 @@
+import { starterStatus } from '../workers/InitialSetupWorker';
+import { startDrafts } from './starterDrafts';
 import { Router, Request, Response, NextFunction } from 'express';
 import { db } from '../db';
 import { storage } from '../storage';
@@ -363,6 +365,7 @@ formsRoutes.get("/", authenticateToken, requireTenant, requirePermission('forms.
     const { page: rawPage, limit: rawLimit, search, published, category } = req.query;
     const { page, limit, offset } = parsePagination(rawPage, rawLimit);
 
+    const starters = page === 1 ? await starterStatus(req.user.tenantId, "form", req.shopId) : null;
     let whereClause = sql`${forms.tenantId} = ${req.user.tenantId}`;
 
     // Shop-level filtering when a specific shop is selected
@@ -400,6 +403,7 @@ formsRoutes.get("/", authenticateToken, requireTenant, requirePermission('forms.
 
     res.json({
       forms: formsList,
+      starters,
       pagination: {
         page,
         limit,
@@ -436,7 +440,7 @@ formsRoutes.get("/:id", authenticateToken, requireTenant, requirePermission('for
   }
 });
 
-// Generating or revising a draft never saves a form.
+// Share the per-user limit between the wizard and the starter batch.
 const generateFormLimiter = rateLimit({
   windowMs: 60_000,
   max: 10,
@@ -445,6 +449,9 @@ const generateFormLimiter = rateLimit({
   legacyHeaders: false,
   message: { message: 'Please wait a minute before generating another form.' },
 });
+
+formsRoutes.post('/ai/starters', authenticateToken, requireTenant, requirePermission('forms.create'),
+  generateFormLimiter, startDrafts("form"));
 
 formsRoutes.post('/generate', authenticateToken, requireTenant, requirePermission('forms.create'),
   generateFormLimiter, async (req: ShopFilteredRequest, res) => {

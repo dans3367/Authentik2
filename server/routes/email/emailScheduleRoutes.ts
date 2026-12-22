@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { db } from '../../db';
 import { sql, eq, and } from 'drizzle-orm';
 import { emailContacts, bouncedEmails, emailActivity, tenants, emailSends, emailContent, companies, masterEmailDesign, triggerTasks } from '@shared/schema';
-import { authenticateToken, requireTenant, requirePermission } from '../../middleware/auth-middleware';
+import { authenticateToken, requireTenant, requirePermission, requestPermissions } from '../../middleware/auth-middleware';
 import { requireTrustedOrigin } from '../../middleware/trusted-origin';
 import { sanitizeString } from '../../utils/sanitization';
 import { asyncHandler } from '../../utils/asyncHandler';
@@ -18,7 +18,7 @@ import { sanitizeEmailHtml, sanitizeFontFamily, isValidHttpUrl, escapeHtml, mask
 export const emailScheduleRoutes = Router();
 
 // List all upcoming scheduled emails for the tenant (dashboard widget)
-emailScheduleRoutes.get("/scheduled-emails/upcoming", authenticateToken, requireTenant, requirePermission('contacts.view'), asyncHandler(async (req: any, res) => {
+emailScheduleRoutes.get("/scheduled-emails/upcoming", authenticateToken, requireTenant, requirePermission('contacts.view'), requirePermission('emails.view'), asyncHandler(async (req: any, res) => {
   const tenantId = req.user.tenantId;
   const limit = Math.min(parseInt(req.query.limit as string) || 10, 50);
 
@@ -79,7 +79,7 @@ emailScheduleRoutes.get("/scheduled-emails/upcoming", authenticateToken, require
 }));
 
 // List scheduled emails for a specific contact (timeline)
-emailScheduleRoutes.get("/email-contacts/:id/scheduled", authenticateToken, requireTenant, requirePermission('contacts.view'), asyncHandler(async (req: any, res) => {
+emailScheduleRoutes.get("/email-contacts/:id/scheduled", authenticateToken, requireTenant, requirePermission('contacts.view'), requirePermission('emails.view'), asyncHandler(async (req: any, res) => {
   const { id } = req.params;
   const tenantId = req.user.tenantId;
 
@@ -119,7 +119,7 @@ emailScheduleRoutes.get("/email-contacts/:id/scheduled", authenticateToken, requ
 }));
 
 // Update a scheduled email for a specific contact (cancel old + create new)
-emailScheduleRoutes.put("/email-contacts/:id/scheduled/:queueId", authenticateToken, requireTenant, requirePermission('contacts.edit'), requireTrustedOrigin, asyncHandler(async (req: any, res) => {
+emailScheduleRoutes.put("/email-contacts/:id/scheduled/:queueId", authenticateToken, requireTenant, requirePermission('emails.send'), requirePermission('contacts.edit'), requireTrustedOrigin, asyncHandler(async (req: any, res) => {
   const { queueId, id: contactId } = req.params;
   const tenantId = req.user.tenantId;
   const { subject, html, scheduleAt } = req.body;
@@ -350,7 +350,7 @@ emailScheduleRoutes.delete("/email-contacts/:id/scheduled/:queueId", authenticat
 }));
 
 // Schedule a single B2C email for a contact (Send Later) - supports both JSON and multipart/form-data with attachments
-emailScheduleRoutes.post("/email-contacts/:id/schedule", authenticateToken, requireTenant, requirePermission('contacts.edit'), requireTrustedOrigin, (req: any, res: any, next: any) => {
+emailScheduleRoutes.post("/email-contacts/:id/schedule", authenticateToken, requireTenant, requirePermission('emails.send'), requirePermission('contacts.edit'), requireTrustedOrigin, (req: any, res: any, next: any) => {
   // Only run multer for multipart/form-data requests (when attachments are present)
   const contentType = req.headers['content-type'] || '';
   if (contentType.includes('multipart/form-data')) {
@@ -456,7 +456,7 @@ emailScheduleRoutes.post("/email-contacts/:id/schedule", authenticateToken, requ
     // SECURITY: Only allow Administrators and Owners to override unsubscribe protection
     const isAdminOrOwner = ['Administrator', 'Owner'].includes(req.user.role || '');
     const userAttemptedOverride = allowUnsubscribed === true || isTransactional === true;
-    const canOverride = isAdminOrOwner && userAttemptedOverride;
+    const canOverride = isAdminOrOwner && userAttemptedOverride && (await requestPermissions(req))['emails.manage_suppression'];
 
     if (canOverride) {
       // Audit log the override usage
@@ -465,7 +465,7 @@ emailScheduleRoutes.post("/email-contacts/:id/schedule", authenticateToken, requ
       console.log(`🚫 [ScheduleEmail] Blocked scheduling to ${contact.status} contact ${maskEmail(String(contact.email))} - override denied or not provided`);
 
       let errorMessage = `Cannot schedule email to ${contact.status} contact.`;
-      if (userAttemptedOverride && !isAdminOrOwner) {
+      if (userAttemptedOverride && !canOverride) {
         errorMessage += " Insufficient permissions to override unsubscribe protection.";
       } else {
         errorMessage += " Use allowUnsubscribed or isTransactional flag to override (Requires Administrator role).";
@@ -743,7 +743,7 @@ emailScheduleRoutes.post("/email-contacts/:id/schedule", authenticateToken, requ
 }));
 
 // Send individual email to a contact (supports both JSON and multipart/form-data with attachments)
-emailScheduleRoutes.post("/email-contacts/:id/send-email", authenticateToken, requireTenant, requirePermission('contacts.edit'), (req: any, res: any, next: any) => {
+emailScheduleRoutes.post("/email-contacts/:id/send-email", authenticateToken, requireTenant, requirePermission('emails.send'), requirePermission('contacts.edit'), (req: any, res: any, next: any) => {
   // Only run multer for multipart/form-data requests (when attachments are present)
   const contentType = req.headers['content-type'] || '';
   if (contentType.includes('multipart/form-data')) {
@@ -839,7 +839,7 @@ emailScheduleRoutes.post("/email-contacts/:id/send-email", authenticateToken, re
     // SECURITY: Only allow Administrators and Owners to override unsubscribe protection
     const isAdminOrOwner = ['Administrator', 'Owner'].includes(req.user.role || '');
     const userAttemptedOverride = allowUnsubscribed === true || isTransactional === true;
-    const canOverride = isAdminOrOwner && userAttemptedOverride;
+    const canOverride = isAdminOrOwner && userAttemptedOverride && (await requestPermissions(req))['emails.manage_suppression'];
 
     if (canOverride) {
       // Audit log the override usage
@@ -848,7 +848,7 @@ emailScheduleRoutes.post("/email-contacts/:id/send-email", authenticateToken, re
       console.log(`🚫 [SendEmail] Blocked sending to ${contact.status} contact ${maskEmail(String(contact.email))} - override denied or not provided`);
 
       let errorMessage = `Cannot send email to ${contact.status} contact.`;
-      if (userAttemptedOverride && !isAdminOrOwner) {
+      if (userAttemptedOverride && !canOverride) {
         errorMessage += " Insufficient permissions to override unsubscribe protection.";
       } else {
         errorMessage += " Use allowUnsubscribed or isTransactional flag to override (Requires Administrator role).";

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 36">
+  <path d="M27 15h2l1.5 20h-5Z"/>
+  <g transform="translate(28 13)">
+  <path d="M-1.5-2 0-15 2-2Z" transform="rotate(0)"/>
+  <path d="M-1.5-2 0-15 2-2Z" transform="rotate(120)"/>
+  <path d="M-1.5-2 0-15 2-2Z" transform="rotate(240)"/>
+  <circle r="2.5"/>
+  </g>
+  <g transform="translate(11 21)scale(.6)">
+  <path d="M-1 2h2l1 21h-4Z"/>
+  <path d="M-1.5-2 0-15 2-2Z" transform="rotate(0)"/>
+  <path d="M-1.5-2 0-15 2-2Z" transform="rotate(120)"/>
+  <path d="M-1.5-2 0-15 2-2Z" transform="rotate(240)"/>
+  <circle r="2.5"/>
+  </g>
+  <g transform="translate(45 21)scale(.6)">
+  <path d="M-1 2h2l1 21h-4Z"/>
+  <path d="M-1.5-2 0-15 2-2Z" transform="rotate(0)"/>
+  <path d="M-1.5-2 0-15 2-2Z" transform="rotate(120)"/>
+  <path d="M-1.5-2 0-15 2-2Z" transform="rotate(240)"/>
+  <circle r="2.5"/>
+  </g>
+</svg>

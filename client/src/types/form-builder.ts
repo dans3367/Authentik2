@@ -1,3 +1,4 @@
+import type { StyleCategory } from '@shared/form-themes/categories';
 import type { RowLayout } from '@shared/formLayout';
 
 export interface FormElement {
@@ -116,6 +117,7 @@ export interface CustomColors {
 export interface FormTheme {
   id: string;
   name: string;
+  category: StyleCategory;
   description: string;
   preview: string;
   customColors?: CustomColors;

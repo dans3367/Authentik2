@@ -8,7 +8,7 @@ import { sanitizeString } from '../../utils/sanitization';
 export const contactListRoutes = Router();
 
 // Get email lists
-contactListRoutes.get("/email-lists", authenticateToken, requireTenant, async (req: any, res) => {
+contactListRoutes.get("/email-lists", authenticateToken, requireTenant, requirePermission('segments.view'), async (req: any, res) => {
   try {
     const lists = await db.query.emailLists.findMany({
       where: sql`${emailLists.tenantId} = ${req.user.tenantId}`,
@@ -23,7 +23,7 @@ contactListRoutes.get("/email-lists", authenticateToken, requireTenant, async (r
 });
 
 // Create email list
-contactListRoutes.post("/email-lists", authenticateToken, requireTenant, async (req: any, res) => {
+contactListRoutes.post("/email-lists", authenticateToken, requireTenant, requirePermission('segments.create'), async (req: any, res) => {
   try {
     const { name, description } = req.body;
 
@@ -53,7 +53,7 @@ contactListRoutes.post("/email-lists", authenticateToken, requireTenant, async (
 });
 
 // Update email list
-contactListRoutes.put("/email-lists/:id", authenticateToken, requireTenant, async (req: any, res) => {
+contactListRoutes.put("/email-lists/:id", authenticateToken, requireTenant, requirePermission('segments.edit'), async (req: any, res) => {
   try {
     const { id } = req.params;
     const { name, description } = req.body;
@@ -91,7 +91,7 @@ contactListRoutes.put("/email-lists/:id", authenticateToken, requireTenant, asyn
 });
 
 // Delete email list
-contactListRoutes.delete("/email-lists/:id", authenticateToken, requireTenant, async (req: any, res) => {
+contactListRoutes.delete("/email-lists/:id", authenticateToken, requireTenant, requirePermission('segments.delete'), async (req: any, res) => {
   try {
     const { id } = req.params;
 
@@ -193,7 +193,7 @@ contactListRoutes.delete("/email-contacts/:contactId/lists/:listId", authenticat
 });
 
 // Add contacts to list (bulk)
-contactListRoutes.post("/email-lists/:listId/contacts", authenticateToken, requireTenant, async (req: any, res) => {
+contactListRoutes.post("/email-lists/:listId/contacts", authenticateToken, requireTenant, requirePermission('contacts.edit'), async (req: any, res) => {
   try {
     const { listId } = req.params;
     const { contactIds } = req.body;

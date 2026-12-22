@@ -14,7 +14,7 @@ import { ALLOWED_HEADER_MODES, ALLOWED_LOGO_SIZES, ALLOWED_LOGO_ALIGNMENTS, ALLO
 export const emailDesignRoutes = Router();
 
 // Get master email design settings
-emailDesignRoutes.get("/master-email-design", authenticateToken, requireTenant, async (req: any, res) => {
+emailDesignRoutes.get("/master-email-design", authenticateToken, requireTenant, requirePermission('emails.view'), async (req: any, res) => {
   try {
     const design = await db.query.masterEmailDesign.findFirst({
       where: sql`${masterEmailDesign.tenantId} = ${req.user.tenantId}`,
@@ -215,7 +215,7 @@ emailDesignRoutes.put("/master-email-design", authenticateToken, requireTenant, 
 });
 
 // Get blog design settings
-emailDesignRoutes.get("/blog-design", authenticateToken, requireTenant, async (req: any, res) => {
+emailDesignRoutes.get("/blog-design", authenticateToken, requireTenant, requirePermission('emails.view'), async (req: any, res) => {
   try {
     const design = await db.query.blogDesign.findFirst({
       where: sql`${blogDesign.tenantId} = ${req.user.tenantId}`,
@@ -666,7 +666,7 @@ emailDesignRoutes.post("/internal/send-promotional-email", authenticateInternalS
 // Email Template Management Routes
 
 // Get email templates
-emailDesignRoutes.get("/email-templates", authenticateToken, requireTenant, async (req: any, res) => {
+emailDesignRoutes.get("/email-templates", authenticateToken, requireTenant, requirePermission('templates.view'), async (req: any, res) => {
   try {
     // For now, return mock data. In production, this would query a database table
     const mockTemplates = [
@@ -713,7 +713,7 @@ emailDesignRoutes.get("/email-templates", authenticateToken, requireTenant, asyn
 });
 
 // Create email template
-emailDesignRoutes.post("/email-templates", authenticateToken, requireTenant, async (req: any, res) => {
+emailDesignRoutes.post("/email-templates", authenticateToken, requireTenant, requirePermission('templates.create'), async (req: any, res) => {
   try {
     const { name, category, subject, preview, htmlContent, primaryColor, secondaryColor } = req.body;
 
@@ -754,7 +754,7 @@ emailDesignRoutes.post("/email-templates", authenticateToken, requireTenant, asy
 });
 
 // Update email template
-emailDesignRoutes.put("/email-templates/:id", authenticateToken, requireTenant, async (req: any, res) => {
+emailDesignRoutes.put("/email-templates/:id", authenticateToken, requireTenant, requirePermission('templates.edit'), async (req: any, res) => {
   try {
     const { id } = req.params;
     const { name, category, subject, preview, htmlContent, primaryColor, secondaryColor, isFavorite } = req.body;
@@ -795,7 +795,7 @@ emailDesignRoutes.put("/email-templates/:id", authenticateToken, requireTenant, 
 });
 
 // Delete email template
-emailDesignRoutes.delete("/email-templates/:id", authenticateToken, requireTenant, async (req: any, res) => {
+emailDesignRoutes.delete("/email-templates/:id", authenticateToken, requireTenant, requirePermission('templates.delete'), async (req: any, res) => {
   try {
     const { id } = req.params;
 
@@ -814,7 +814,7 @@ emailDesignRoutes.delete("/email-templates/:id", authenticateToken, requireTenan
 });
 
 // Toggle favorite status
-emailDesignRoutes.patch("/email-templates/:id/favorite", authenticateToken, requireTenant, async (req: any, res) => {
+emailDesignRoutes.patch("/email-templates/:id/favorite", authenticateToken, requireTenant, requirePermission('templates.edit'), async (req: any, res) => {
   try {
     const { id } = req.params;
     const { isFavorite } = req.body;
@@ -838,7 +838,7 @@ emailDesignRoutes.patch("/email-templates/:id/favorite", authenticateToken, requ
 // ============================================================
 
 // List all custom field definitions for the tenant
-emailDesignRoutes.get("/contact-custom-fields", authenticateToken, requireTenant, async (req: any, res) => {
+emailDesignRoutes.get("/contact-custom-fields", authenticateToken, requireTenant, requirePermission('contacts.view'), async (req: any, res) => {
   try {
     const fields = await db.select()
       .from(contactCustomFields)

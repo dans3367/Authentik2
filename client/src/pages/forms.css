@@ -316,7 +316,7 @@
     .tf-pop-art, .tf-voltage, .tf-speedway, .tf-big-deal) .forms-band { height: 42px; }
 .forms-sheet.tf-art .forms-band { height: 46px; }
 .forms-sheet:is(.tf-bauhaus, .tf-memphis, .tf-blueprint, .tf-arcade, .tf-great-wave, .tf-paper-cranes, .tf-botanical,
-  .tf-moon-phases, .tf-azulejo, .tf-kilim) {
+  .tf-moon-phases, .tf-azulejo, .tf-kilim, .tf-tartan, .tf-op-art) {
   border-radius: 2px;
 
   & i { border-radius: 0; }

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowLeft, BriefcaseBusiness, Check, ChevronDown, ChevronLeft, ChevronRight, Expand, HeartPulse,
   LayoutGrid, Newspaper, Pin, Plane, Search, ShoppingBag, Users, Utensils, X,
@@ -97,8 +97,11 @@ export function ThemePicker({ theme, disabled, onSelect, defaultTheme, onDefault
   </>;
 }
 
-export function ThemeGallery({ theme, onSelect, onClose, defaultTheme, onDefaultTheme }: DefaultThemeProps & {
+export function ThemeGallery({ theme, onSelect, onClose, defaultTheme, onDefaultTheme, title = "Choose a theme", confirmation }: DefaultThemeProps & {
   theme?: NewsletterTheme;
+  title?: string;
+  /** Keep the gallery open while choosing a theme for a separate action. */
+  confirmation?: ReactNode;
   onSelect: Props["onSelect"];
   onClose: () => void;
 }) {
@@ -131,7 +134,8 @@ export function ThemeGallery({ theme, onSelect, onClose, defaultTheme, onDefault
   }, [inspecting]);
 
   function choose(name: NewsletterTheme) {
-    onClose();
+    if (confirmation) setPreview(undefined);
+    else onClose();
     if (name !== theme) onSelect(name);
   }
   function step(by: number) {
@@ -163,7 +167,7 @@ export function ThemeGallery({ theme, onSelect, onClose, defaultTheme, onDefault
   const problem = failed && <p className="nt-error" role="alert">Couldn’t save your default theme. Please try again.</p>;
   const close = <button type="button" aria-label="Close theme gallery" className="nt-icon" onClick={onClose}><X size={19}/></button>;
 
-  return <dialog ref={dialog} className="nt-gallery" aria-label="Choose a theme"
+  return <dialog ref={dialog} className="nt-gallery" aria-label={title}
     onClick={e => { if (e.target === dialog.current) onClose(); }}
     onCancel={event => {
       if (!preview || !event.cancelable) return onClose();
@@ -182,7 +186,7 @@ export function ThemeGallery({ theme, onSelect, onClose, defaultTheme, onDefault
     }}>
     <div className="nt-browser" hidden={!!preview}>
       <div className="nt-toolbar">
-        <div className="nt-heading" role="heading" aria-level={2} tabIndex={-1}>Choose a theme</div>
+        <div className="nt-heading" role="heading" aria-level={2} tabIndex={-1}>{title}</div>
         <label className="nt-search"><Search size={17}/>
           <input type="search" aria-label="Search themes" placeholder="Search themes or industries" value={query}
             onChange={event => { setQuery(event.target.value); setCategory("All themes"); }}
@@ -226,6 +230,7 @@ export function ThemeGallery({ theme, onSelect, onClose, defaultTheme, onDefault
           </div>}
         </div>
       </div>
+      {confirmation}
     </div>
     {preview && <div className="nt-detail">
       <div className="nt-toolbar">

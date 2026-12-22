@@ -7,8 +7,7 @@
  */
 
 import 'dotenv/config';
-import { ConvexHttpClient } from 'convex/browser';
-import { api } from '../convex/_generated/api';
+import { getConvexClient, internal } from "../server/utils/convexClient";
 import { db } from '../server/db';
 import { newsletters } from '@shared/schema';
 import { sql } from 'drizzle-orm';
@@ -22,7 +21,8 @@ async function main() {
     process.exit(1);
   }
 
-  const client = new ConvexHttpClient(convexUrl);
+  const client = getConvexClient();
+  if (!client) throw new Error("Configure Convex tracking credentials");
   console.log('[SyncScript] Connected to Convex at', convexUrl);
 
   // Fetch all non-hard-deleted newsletters with user relations
@@ -42,7 +42,7 @@ async function main() {
 
     const results = await Promise.allSettled(
       batch.map((nl: any) =>
-        client.mutation(api.newsletterListItems.upsertItem, {
+        client.mutation(internal.newsletterListItems.upsertItem, {
           tenantId: nl.tenantId,
           newsletterId: nl.id,
           title: nl.title,

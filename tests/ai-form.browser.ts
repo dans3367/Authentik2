@@ -6,11 +6,11 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright';
 import postcss from 'postcss';
 import tailwindcss from 'tailwindcss';
+import { formStyles, photoStyleIds, styleCategories, type StyleCategory } from '../shared/form-themes';
 import { illustrationGallery } from '../shared/form-themes/illustrations/catalog';
-import { photoGallery } from '../shared/form-themes/photos/catalog';
+import translations from '../client/src/locales/en/translation.json';
 
 const illustrations = Object.values(illustrationGallery);
-const galleryPhotos = Object.keys(photoGallery);
 
 /** The artwork of an illustrated sheet, which each layout draws in a different place. */
 const readArt = (sheet: Element, layout: string) => {
@@ -142,37 +142,61 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   await button('Next').click();
   await button('Playful').waitFor();
   assert.ok(await button('Next').isDisabled());
+  const categories = page.getByRole('navigation', { name: 'Style categories' });
+  const openCategory = (key: 'all' | StyleCategory) =>
+    categories.getByRole('button', { name: translations.formBuilder.styles.categories[key] }).click();
+  const categoryOf = (id: string) => formStyles[id as keyof typeof formStyles].category;
+  // All styles shows a few of each category, and the rest one step away.
+  assert.equal(await page.locator('.fw-catalog > section').count(), styleCategories.length);
+  assert.ok((await page.locator('.fw-theme').count()) <= styleCategories.length * 4);
+  await page.getByRole('button', { name: /^See all \d+ Food & Drink styles$/ }).click();
+  assert.equal(await page.locator('.fw-theme').count(), Object.values(formStyles).filter(style => style.category === 'food').length);
+  assert.ok(await page.locator('.fw-catalog').evaluate(el => el === document.activeElement));
   const illustratedThemes = [
     'retro', 'neo-modern', 'aurora', 'cosmic', 'brutalist', 'pastel-dream',
     'promotional', 'brutalist-noir', 'ocean-breeze', 'vapor', 'art-deco', 'silk', 'monospace-terminal',
     'minimal', 'luxury', 'sunset-warmth', 'citrus', 'fiesta', 'tropical', 'mosaic',
     'pop-art', 'voltage', 'speedway', 'big-deal',
   ];
-  // Miniatures use a shorter banner than the full form. Its width must still match the sheet.
-  for (const id of illustratedThemes) {
-    const header = page.locator(`.fw-sample .tf-sheet.tf-${id} .tf-header`);
-    const banner = await header.evaluate(el => {
-      const art = getComputedStyle(el, '::before');
-      return { image: art.backgroundImage, width: parseFloat(art.width), sheet: parseFloat(getComputedStyle(el).width) };
-    });
-    assert.match(banner.image, /url\(/, id);
-    assert.ok(Math.abs(banner.width - banner.sheet) < 2, id);
-  }
   const checkArt = async (sheet: ReturnType<typeof page.locator>, id: string, layout: string) => {
     const art = await sheet.evaluate(readArt, layout);
     assert.match(art.image, /url\(/, id);
     assert.ok(art.height > 20 && Math.abs(art.width - art.sheet) < 3, `${id} ${JSON.stringify(art)}`);
   };
-  for (const { id, layout } of illustrations) await checkArt(page.locator(`.fw-sample .tf-sheet.tf-${id}`), id, layout);
-  const photos = ['alpine-lake', 'golden-poppies', 'blue-hour', 'sea-glass', 'reading-room', 'fresh-bread', ...galleryPhotos];
-  await button('Photos').click();
-  assert.equal(await page.locator('.fw-theme').count(), photos.length);
-  for (const id of photos) {
-    const sample = page.locator(`.fw-sample.tf-photo.tf-${id}`);
-    assert.ok(await sample.evaluate(hasPhoto), id);
+  const photos: string[] = photoStyleIds;
+  for (const key of styleCategories) {
+    await openCategory(key);
+    // Miniatures use a shorter banner than the full form. Its width must still match the sheet.
+    for (const id of illustratedThemes.filter(id => categoryOf(id) === key)) {
+      const header = page.locator(`.fw-sample .tf-sheet.tf-${id} .tf-header`);
+      const banner = await header.evaluate(el => {
+        const art = getComputedStyle(el, '::before');
+        return { image: art.backgroundImage, width: parseFloat(art.width), sheet: parseFloat(getComputedStyle(el).width) };
+      });
+      assert.match(banner.image, /url\(/, id);
+      assert.ok(Math.abs(banner.width - banner.sheet) < 2, id);
+    }
+    for (const { id, layout } of illustrations.filter(style => style.category === key)) {
+      await checkArt(page.locator(`.fw-sample .tf-sheet.tf-${id}`), id, layout);
+    }
   }
+  await button('Photos').click();
+  for (const key of styleCategories) {
+    const ids = photos.filter(id => categoryOf(id) === key);
+    if (!ids.length) {
+      assert.ok(await categories.getByRole('button', { name: translations.formBuilder.styles.categories[key] }).isDisabled(), key);
+      continue;
+    }
+    await openCategory(key);
+    assert.equal(await page.locator('.fw-theme').count(), ids.length, key);
+    for (const id of ids) {
+      assert.ok(await page.locator(`.fw-sample.tf-photo.tf-${id}`).evaluate(hasPhoto), id);
+    }
+  }
+  await openCategory('nature');
   await button('Alpine Lake').click();
   assert.equal(await button('Alpine Lake').getAttribute('aria-pressed'), 'true');
+  await openCategory('all');
   await button('Dark').click();
   assert.equal(await button('Playful').count(), 0);
   await button('Neon').click();
@@ -398,6 +422,7 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   } }));
   await page.evaluate(() => history.pushState({}, '', '/forms/add?editor=ai'));
   await button('Photos').click();
+  await openCategory('ocean');
   await button('Sea Glass').click();
   await button('Change background').click();
   await page.locator('[role=dialog] input[type=file]').setInputFiles(file);

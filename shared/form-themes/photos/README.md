@@ -1,6 +1,6 @@
 # Form photography
 
-The two WebP sizes are served locally. The picker and library use the small versions, 520 px wide (Soft Serve is a 420 px portrait). The editor and public forms use the 1600 px versions. Fresh Bread is 960 px, so its layout shows the photo as a banner no wider than that. Treetops and Amber Lake are 1280 px, because their fine detail makes larger files heavy.
+The two WebP sizes are served locally. The picker and library use the small versions, 520 px wide (Soft Serve is a 420 px portrait). The editor and public forms use the 1600 px versions. Fresh Bread is 960 px, so its layout shows the photo as a banner no wider than that. Treetops and Amber Lake are 1280 px, because their fine detail makes larger files heavy. Two Rings is a 1200 px crop that brings the rings above the form.
 
 The photographs are from [Unsplash](https://unsplash.com/license).
 
@@ -90,3 +90,23 @@ The photographs are from [Unsplash](https://unsplash.com/license).
 - [island-steps](https://images.unsplash.com/photo-1533105079780-92b9be482077)
 - [tent-view](https://images.unsplash.com/photo-1504280390367-361c6d9f38f4)
 - [sunflower](https://images.unsplash.com/photo-1470509037663-253afd7f0f51)
+- [kingfisher](https://images.unsplash.com/photo-1444464666168-49d633b86797)
+- [red-fox](https://images.unsplash.com/photo-1474511320723-9a56873867b5)
+- [dairy-farm](https://images.unsplash.com/photo-1500595046743-cd271d694d30)
+- [wind-farm](https://images.unsplash.com/photo-1466611653911-95081537e5b7)
+- [old-piano](https://images.unsplash.com/photo-1520523839897-bd0b52f945a0)
+- [chess-club](https://images.unsplash.com/photo-1529699211952-734e80c4d42b)
+- [swim-meet](https://images.unsplash.com/photo-1530549387789-4c1017266635)
+- [white-horse](https://images.unsplash.com/photo-1553284965-83fd3e82fa5a)
+- [velvet-sofa](https://images.unsplash.com/photo-1555041469-a586c61ea9bc)
+- [burger-joint](https://images.unsplash.com/photo-1568901346375-23c9450c58cd)
+- [fireworks](https://images.unsplash.com/photo-1498931299472-f7a63a5a1cfa)
+- [pink-present](https://images.unsplash.com/photo-1549465220-1a8b9238cd48)
+- [marbled-paint](https://images.unsplash.com/photo-1557672172-298e090bd0f1)
+- [waterfall](https://images.unsplash.com/photo-1433086966358-54859d0ed716)
+- [fairway](https://images.unsplash.com/photo-1593111774240-d529f12cf4bb)
+- [grand-canal](https://images.unsplash.com/photo-1523906834658-6e24ef2386f9)
+- [bright-idea](https://images.unsplash.com/photo-1493612276216-ee3925520721)
+- [two-rings](https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8)
+- [linen-rail](https://images.unsplash.com/photo-1558769132-cb1aea458c5e)
+- [fair-scales](https://images.unsplash.com/photo-1589829545856-d10d557cf95f)

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticateToken, requireTenant } from '../middleware/auth-middleware';
+import { authenticateToken, requireTenant, requirePermission } from '../middleware/auth-middleware';
 import { db } from '../db';
 import { betterAuthUser } from '@shared/schema';
 import { eq, and } from 'drizzle-orm';
@@ -55,7 +55,7 @@ export async function getUser(userId: string, tenantId: string) {
 }
 
 // Setup 2FA - Generate secret and QR code
-twoFactorRoutes.post('/setup', authenticateToken, requireTenant, async (req: any, res) => {
+twoFactorRoutes.post('/setup', authenticateToken, requireTenant, requirePermission('settings.manage_2fa'), async (req: any, res) => {
   try {
     const userId = req.user.id;
     const tenantId = req.user.tenantId;
@@ -95,7 +95,7 @@ twoFactorRoutes.post('/setup', authenticateToken, requireTenant, async (req: any
 });
 
 // Enable 2FA - Verify token and enable
-twoFactorRoutes.post('/enable', authenticateToken, requireTenant, async (req: any, res) => {
+twoFactorRoutes.post('/enable', authenticateToken, requireTenant, requirePermission('settings.manage_2fa'), async (req: any, res) => {
   try {
     const userId = req.user.id;
     const tenantId = req.user.tenantId;
@@ -182,7 +182,7 @@ twoFactorRoutes.post('/enable', authenticateToken, requireTenant, async (req: an
 });
 
 // Disable 2FA - Require current token for verification
-twoFactorRoutes.post('/disable', authenticateToken, requireTenant, async (req: any, res) => {
+twoFactorRoutes.post('/disable', authenticateToken, requireTenant, requirePermission('settings.manage_2fa'), async (req: any, res) => {
   try {
     const userId = req.user.id;
     const tenantId = req.user.tenantId;

@@ -15,10 +15,11 @@ import { subscriptionRoutes } from "./routes/subscriptionRoutes";
 import { companyRoutes } from "./routes/companyRoutes";
 import { shopsRoutes } from "./routes/shopsRoutes";
 import { emailManagementRoutes } from "./routes/email";
+import { trackingRoutes } from "./routes/trackingRoutes";
 import { newsletterRoutes } from "./routes/newsletterRoutes";
 import { cardImageRoutes } from "./routes/cardImageRoutes";
 import { newsletterImageRoutes } from "./routes/newsletterImageRoutes";
-import { authenticateToken, requireTenant, getEffectivePermissions } from "./middleware/auth-middleware";
+import { authenticateToken, requireTenant, requirePermission, getEffectivePermissions } from "./middleware/auth-middleware";
 import { filterByShop } from "./middleware/shop-filter";
 
 import { webhookRoutes } from "./routes/webhookRoutes";
@@ -42,7 +43,6 @@ import aiRoutes from "./routes/aiRoutes";
 import newsletterAIRoutes from "./routes/newsletterAIRoutes";
 import { templateRoutes } from "./routes/templateRoutes";
 import { signupRoutes } from "./routes/signupRoutes";
-import { tenantFixRoutes } from "./routes/tenantFixRoutes";
 import { segmentListRoutes } from "./routes/segmentListRoutes";
 import { activityRoutes } from "./routes/activityRoutes";
 import { accountUsageRoutes } from "./routes/accountUsageRoutes";
@@ -155,14 +155,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use("/api/appointments", appointmentConfirmationRoutes); // Public appointment confirmation/decline
 
   app.use("/api/signup", signupRoutes); // Signup helper endpoints
-  app.use("/api/tenant-fix", tenantFixRoutes); // Admin tools to fix tenant assignments
   app.use("/api/admin", adminRoutes);
 
   // Current user's effective permissions (defaults + tenant overrides)
   app.get("/api/me/permissions", authenticateToken, requireTenant, async (req: any, res) => {
     try {
       const permissions = await getEffectivePermissions(req.user.role, req.user.tenantId);
-      res.json({ permissions });
+      res.set('Cache-Control', 'private, no-store').json({ permissions });
     } catch (error) {
       console.error('Get user permissions error:', error);
       res.status(500).json({ message: 'Failed to get permissions' });
@@ -176,6 +175,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use("/api/company", companyRoutes);
   app.use("/api/shops", shopsRoutes);
   app.use("/api", emailManagementRoutes);
+  app.use("/api", trackingRoutes);
   app.use("/api/newsletters", translationRoutes);  // Must be before newsletterRoutes so /translation-languages isn't caught by /:id
   app.use("/api/newsletters/ai", newsletterAIRoutes);  // Must be before newsletterRoutes so /ai/* isn't caught by /:id
   app.use("/api/newsletters", newsletterRoutes);
@@ -202,16 +202,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.use("/api/templates", authenticateToken, requireTenant, templateRoutes);
+  app.use("/api/templates", templateRoutes);
   app.use("/api", segmentListRoutes);
-  app.use("/api/activity-logs", authenticateToken, requireTenant, activityLogRateLimiter, activityRoutes);
+  app.use("/api/activity-logs", activityLogRateLimiter, activityRoutes);
   app.use("/api/account-usage", accountUsageRoutes);
   app.use("/api/account", accountRoutes); // Self-service account deletion & data export
   app.use("/api/stats", statsRoutes);
   app.use("/api/analytics", analyticsRoutes);
 
   // Newsletter stats endpoint
-  app.get("/api/newsletter-stats", authenticateToken, requireTenant, async (req: any, res) => {
+  app.get("/api/newsletter-stats", authenticateToken, requireTenant, requirePermission('newsletters.view'), async (req: any, res) => {
     try {
       const { db } = await import('./db');
       const { newsletters } = await import('@shared/schema');
@@ -233,7 +233,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Promotion stats endpoint
-  app.get("/api/promotion-stats", authenticateToken, requireTenant, async (req: any, res) => {
+  app.get("/api/promotion-stats", authenticateToken, requireTenant, requirePermission('promotions.view'), async (req: any, res) => {
     try {
       const { storage } = await import('./storage');
       const stats = await storage.getPromotionStats(req.user.tenantId);
@@ -258,7 +258,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Birthday test endpoint - sends a test birthday card via Trigger.dev + Resend
   // Business logic extracted to server/services/birthdayTestService.ts for testability
-  app.post("/api/birthday-test", authenticateToken, requireTenant, async (req: any, res) => {
+  app.post("/api/birthday-test", authenticateToken, requireTenant, requirePermission('birthdays.manage'), requirePermission('emails.send'), async (req: any, res) => {
     try {
       const { sendBirthdayTestEmail } = await import('./services/birthdayTestService');
 
@@ -283,7 +283,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/birthday-test/:runId", authenticateToken, requireTenant, async (req: any, res) => {
+  app.get("/api/birthday-test/:runId", authenticateToken, requireTenant, requirePermission('birthdays.manage'), async (req: any, res) => {
     try {
       const { getBirthdayTestStatus } = await import('./services/birthdayTestStatus');
       const status = await getBirthdayTestStatus(req.params.runId, req.user.tenantId, req.user.id);

@@ -1,3 +1,4 @@
+import { useNewsletterReview } from "@/hooks/useNewsletterReview";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Send, Mail, Search, Loader2, User, Users, X, Check, Plus, AtSign } from "lucide-react";
@@ -86,6 +87,7 @@ export function SendPreviewDialog({
     enabled: open,
   });
 
+  const review = useNewsletterReview(open);
   const recipients = data?.recipients || [];
   const teamEmails = useMemo(() => new Set(recipients.map((r) => r.email.toLowerCase())), [recipients]);
   // Addresses outside the team need the sender to confirm they may email them.
@@ -163,7 +165,8 @@ export function SendPreviewDialog({
             Send Preview Email
           </DialogTitle>
           <DialogDescription>
-            Pick team members or type any email address, up to {MAX_RECIPIENTS} recipients.
+            {review.data?.enabled ? "Review is required. Previews can only go to active team members."
+              : `Pick team members or type any email address, up to ${MAX_RECIPIENTS} recipients.`}
           </DialogDescription>
         </DialogHeader>
 

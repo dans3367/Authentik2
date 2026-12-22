@@ -42,7 +42,7 @@ yearlyContactRoutes.get('/email-contacts/:id/yearly', authenticateToken, require
     res.json({ yearly });
   }));
 
-yearlyContactRoutes.post('/email-contacts/:id/yearly', authenticateToken, requireTenant, requirePermission('contacts.edit'), requireTrustedOrigin,
+yearlyContactRoutes.post('/email-contacts/:id/yearly', authenticateToken, requireTenant, requirePermission('emails.send'), requirePermission('contacts.edit'), requireTrustedOrigin,
   asyncHandler(async (req: any, res) => {
     const input = yearlySchema.safeParse(req.body);
     if (!input.success) return res.status(400).json({ message: 'Check the subject, message, date, time and timezone' });

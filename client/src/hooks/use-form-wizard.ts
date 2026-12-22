@@ -9,6 +9,7 @@ function editorTheme(id: FormStyle): FormTheme {
   return {
     id,
     name: theme.name,
+    category: formStyles[id].category,
     description: formStyles[id].description,
     preview: `tf-swatch tf-${id}`,
     styles: {
@@ -50,6 +51,7 @@ export const defaultThemes: FormTheme[] = [
   {
     id: 'brutalist-pop',
     name: 'Brutalist Pop',
+    category: 'bold',
     description: 'Bold brutalist design with vivid color accents and raw offset shadows',
     preview: 'bg-yellow-300 border-4 border-black shadow-[6px_6px_0_0_#000]',
     styles: {
@@ -92,6 +94,7 @@ export const defaultThemes: FormTheme[] = [
   {
     id: 'custom',
     name: 'Custom',
+    category: 'essentials',
     description: 'Design your own theme — pick every color, font, and detail from scratch',
     preview: 'bg-gradient-to-br from-slate-100 via-white to-slate-100 border-2 border-dashed border-slate-300',
     styles: {

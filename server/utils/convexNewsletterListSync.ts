@@ -6,7 +6,7 @@
  * if Convex is unavailable the PostgreSQL write has already succeeded.
  */
 
-import { getConvexClient, api } from './convexClient';
+import { getConvexClient, internal } from './convexClient';
 
 /** Fields we read from a PostgreSQL newsletter row (with user relation). */
 interface NewsletterSyncPayload {
@@ -50,7 +50,7 @@ export async function syncNewsletterToConvex(newsletter: NewsletterSyncPayload):
     const client = getConvexClient();
     if (!client) return;
 
-    await client.mutation(api.newsletterListItems.upsertItem, {
+    await client.mutation(internal.newsletterListItems.upsertItem, {
       tenantId: newsletter.tenantId,
       shopId: newsletter.shopId ?? undefined,
       newsletterId: newsletter.id,
@@ -89,7 +89,7 @@ export async function removeNewsletterFromConvex(newsletterId: string): Promise<
     const client = getConvexClient();
     if (!client) return;
 
-    await client.mutation(api.newsletterListItems.removeItem, {
+    await client.mutation(internal.newsletterListItems.removeItem, {
       newsletterId,
     });
   } catch (error) {

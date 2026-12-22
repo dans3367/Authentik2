@@ -5,10 +5,9 @@ import { SummarySparkline } from "@/components/SummarySparkline";
 import { useState, useEffect, useRef } from "react";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
 import { useLocation } from "wouter";
-import { useQuery as useConvexQuery } from "convex/react";
+import { useTrackingQuery } from "@/hooks/useTrackingQuery";
 import { LiveIndicator, readLivePaused } from "@/components/ui/live-indicator";
 import { useQueryClient } from "@tanstack/react-query";
-import { api } from "../../../convex/_generated/api";
 import { useAppSelector } from "@/store";
 import { NewsletterCard } from "@/components/ui/newsletter-card";
 import { UpcomingBirthdaysCard } from "@/components/ui/upcoming-birthdays-card";
@@ -252,8 +251,7 @@ export default function Dashboard() {
 
   const tenantId = (user as any)?.tenantId as string | undefined;
   const selectedShopId = useAppSelector((state) => state.shop.selectedShopId);
-  const activeNewsletters = useConvexQuery(
-    api.newsletterListItems.listByTenant,
+  const activeNewsletters = useTrackingQuery("listByTenant",
     tenantId
       ? {
           tenantId,

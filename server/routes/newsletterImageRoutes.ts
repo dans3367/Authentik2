@@ -36,6 +36,7 @@ newsletterImageRoutes.post(
   '/upload',
   authenticateToken,
   requireTenant,
+  requirePermission('newsletters.create'),
   avatarUpload,
   async (req: any, res) => {
     try {
@@ -66,6 +67,7 @@ newsletterImageRoutes.post(
   '/upload-logo',
   authenticateToken,
   requireTenant,
+  requirePermission(['emails.manage_design', 'newsletters.create']),
   avatarUpload,
   async (req: any, res) => {
     try {

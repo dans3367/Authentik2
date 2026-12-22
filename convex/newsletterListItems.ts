@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { query, mutation } from "./_generated/server";
+import { internalQuery, internalMutation } from "./_generated/server";
 
 // ─── MUTATIONS ───────────────────────────────────────────────────────────────
 
@@ -8,7 +8,7 @@ import { query, mutation } from "./_generated/server";
  * Lookup by newsletterId index; patch if exists, insert if not.
  * Single write path used by all backend routes.
  */
-export const upsertItem = mutation({
+export const upsertItem = internalMutation({
   args: {
     tenantId: v.string(),
     shopId: v.optional(v.string()),
@@ -75,7 +75,7 @@ export const upsertItem = mutation({
 /**
  * Hard-delete the row (for hard-deleted drafts).
  */
-export const removeItem = mutation({
+export const removeItem = internalMutation({
   args: {
     newsletterId: v.string(),
   },
@@ -98,7 +98,7 @@ export const removeItem = mutation({
  * Filters out deletedAt items. If archived is false (default), also filters out archivedAt items.
  * Sorted by updatedAt desc.
  */
-export const listByTenant = query({
+export const listByTenant = internalQuery({
   args: {
     tenantId: v.string(),
     shopId: v.optional(v.string()),

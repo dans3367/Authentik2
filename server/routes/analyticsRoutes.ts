@@ -11,12 +11,12 @@ import {
   convexNewsletterStats,
   convexNewsletterSends,
 } from '@shared/schema';
-import { authenticateToken, requireTenant } from '../middleware/auth-middleware';
+import { authenticateToken, requireTenant, requirePermission } from '../middleware/auth-middleware';
 
 export const analyticsRoutes = Router();
 
 // Get all available items (newsletters, forms, promotions) for selection
-analyticsRoutes.get("/items", authenticateToken, requireTenant, async (req: any, res) => {
+analyticsRoutes.get("/items", authenticateToken, requireTenant, requirePermission('analytics.view_reports'), async (req: any, res) => {
   try {
     const tenantId = req.user.tenantId;
 
@@ -84,7 +84,7 @@ analyticsRoutes.get("/items", authenticateToken, requireTenant, async (req: any,
 });
 
 // Get aggregated analytics for selected items within a date range
-analyticsRoutes.post("/aggregate", authenticateToken, requireTenant, async (req: any, res) => {
+analyticsRoutes.post("/aggregate", authenticateToken, requireTenant, requirePermission('analytics.view_reports'), async (req: any, res) => {
   try {
     const tenantId = req.user.tenantId;
     const { selectedItems, startDate, endDate } = req.body;

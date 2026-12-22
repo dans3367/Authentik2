@@ -1,3 +1,4 @@
+import { canDispatch, changedMessage, designatedReviewer, eligibleReviewer, newsletterResponseColumns, readForTransition, unchanged } from '../utils/newsletterReview';
 import { starterStatus } from '../workers/InitialSetupWorker';
 import { Router, type RequestHandler } from 'express';
 import { z, ZodError } from 'zod';
@@ -9,8 +10,9 @@ import { renderNewsletterV2 } from '../utils/renderNewsletterV2';
 import { missingContent } from '@shared/newsletterV1';
 import { readEditorDocument, renderNewsletterV1, safeV1Document } from '../utils/newsletterV1';
 import { db } from '../db';
+import { storage } from '../storage';
 import { sql, eq, ne, and, like, desc, inArray } from 'drizzle-orm';
-import { authenticateToken, requireTenant, requireRole, requirePermission } from '../middleware/auth-middleware';
+import { authenticateToken, requireTenant, requireRole, requirePermission, requestPermissions, getEffectivePermissions, getMembership, validTenantId } from '../middleware/auth-middleware';
 import { createRateLimiter } from '../middleware/security';
 import { authenticateInternalService } from '../middleware/internal-service-auth';
 import { createNewsletterSchema, updateNewsletterSchema, insertNewsletterSchema, newsletters, newsletterTaskStatus, newsletterReviewerSettings, newsletterSendConfirmation, betterAuthUser, betterAuthAccount, emailContacts, contactTagAssignments, bouncedEmails, unsubscribeTokens, masterEmailDesign, companies, activityLogs } from '@shared/schema';
@@ -104,7 +106,7 @@ setInterval(() => {
       approvalCodeRateLimit.delete(key);
     }
   }
-}, 5 * 60 * 1000);
+}, 5 * 60 * 1000).unref();
 
 /**
  * Check rate limiting for approval code attempts
@@ -352,7 +354,8 @@ newsletterRoutes.get("/preview-recipients", authenticateToken, requireTenant, re
     const limit = 1000; // Reasonable limit to prevent large responses
     console.log('[Newsletter Preview] Fetching preview recipients for tenant:', tenantId);
 
-    // Get all tenant users from betterAuthUser (all roles)
+    // Without directory access, only suggest the sender's own address.
+    const canViewUsers = (await requestPermissions(req))['users.view'];
     const users = await db
       .select({
         id: betterAuthUser.id,
@@ -363,7 +366,8 @@ newsletterRoutes.get("/preview-recipients", authenticateToken, requireTenant, re
         role: betterAuthUser.role,
       })
       .from(betterAuthUser)
-      .where(eq(betterAuthUser.tenantId, tenantId))
+      .where(and(eq(betterAuthUser.tenantId, tenantId), eq(betterAuthUser.isActive, true),
+        canViewUsers ? undefined : eq(betterAuthUser.id, req.user.id)))
       .limit(limit + 1); // Fetch one extra to detect if there are more
 
     const hasMore = users.length > limit;
@@ -447,10 +451,16 @@ newsletterRoutes.post("/send-preview", authenticateToken, previewSendRateLimiter
       .from(betterAuthUser)
       .where(and(
         eq(betterAuthUser.tenantId, req.user.tenantId),
+        eq(betterAuthUser.isActive, true),
         inArray(sql`lower(${betterAuthUser.email})`, recipients),
       ));
     const teamEmails = new Set(team.map((u) => u.email.toLowerCase()));
     const outside = recipients.filter((email) => !teamEmails.has(email));
+    if (outside.length && (await db.query.newsletterReviewerSettings.findFirst({
+      where: eq(newsletterReviewerSettings.tenantId, req.user.tenantId),
+    }))?.enabled) {
+      return res.status(403).json({ message: 'When review is required, previews can only go to active team members.' });
+    }
     if (outside.length > 0 && sendPermission?.version !== previewSendPermission.version) {
       return res.status(400).json({
         code: 'SEND_PERMISSION_REQUIRED',
@@ -593,7 +603,7 @@ newsletterRoutes.get("/page-data", newsletterListRateLimiter, authenticateToken,
     };
 
     // Read jobs before drafts. A completed job commits its draft atomically.
-    const starters = resolvedType === 'newsletter' ? await starterStatus(tenantId, shopId as string | undefined) : null;
+    const starters = resolvedType === 'newsletter' ? await starterStatus(tenantId, "newsletter", shopId as string | undefined) : null;
     // Run all queries in parallel. Archived rows are lazy-loaded via
     // GET /api/newsletters/page-data/archived when the user expands the section,
     // so only the count is fetched here.
@@ -608,6 +618,7 @@ newsletterRoutes.get("/page-data", newsletterListRateLimiter, authenticateToken,
     ] = await Promise.all([
       db.query.newsletters.findMany({
         where: activeWhere,
+      columns: { reviewerApprovalCode: false },
         orderBy: desc(newsletters.createdAt),
         limit: 50,
         with: withRelations,
@@ -689,6 +700,7 @@ newsletterRoutes.get("/page-data/archived", newsletterListRateLimiter, authentic
 
     const archivedNewsletters = await db.query.newsletters.findMany({
       where: archivedWhere,
+      columns: { reviewerApprovalCode: false },
       orderBy: desc(newsletters.createdAt),
       limit: 200,
       with: {
@@ -743,6 +755,7 @@ newsletterRoutes.get("/", newsletterListRateLimiter, authenticateToken, requireT
 
     const allNewsletters = await db.query.newsletters.findMany({
       where: whereClause,
+      columns: { reviewerApprovalCode: false },
       orderBy: desc(newsletters.createdAt),
       limit: Number(limit),
       offset,
@@ -835,8 +848,24 @@ newsletterRoutes.get("/reviews", newsletterListRateLimiter, authenticateToken, r
 // IMPORTANT: These must be defined BEFORE /:id to avoid Express matching
 // "/reviewer-settings" as a newsletter ID parameter.
 
+// Authors only need the decision, never the settings editor or reviewer profile.
+newsletterRoutes.get("/review-status", authenticateToken, requireTenant,
+  requirePermission(['newsletters.view', 'newsletters.create', 'newsletters.send']), async (req: any, res) => {
+    try {
+      const settings = await db.query.newsletterReviewerSettings.findFirst({
+        where: eq(newsletterReviewerSettings.tenantId, req.user.tenantId),
+      });
+      res.set('Cache-Control', 'private, no-store').json({
+        enabled: settings?.enabled === true,
+        isReviewer: settings?.reviewerId === req.user.id,
+      });
+    } catch {
+      res.status(503).json({ message: 'Could not verify review requirements.' });
+    }
+  });
+
 // Get tenant reviewer settings
-newsletterRoutes.get("/reviewer-settings", authenticateToken, requireTenant, requireRole(['Owner', 'Administrator']), async (req: any, res) => {
+newsletterRoutes.get("/reviewer-settings", authenticateToken, requireTenant, requirePermission('settings.view'), requireRole(['Owner', 'Administrator']), async (req: any, res) => {
   try {
     const tenantId = req.user.tenantId;
 
@@ -891,10 +920,12 @@ newsletterRoutes.get("/reviewer-settings", authenticateToken, requireTenant, req
 });
 
 // Update tenant reviewer settings
-newsletterRoutes.put("/reviewer-settings", authenticateToken, requireTenant, requireRole(['Owner', 'Administrator']), async (req: any, res) => {
+newsletterRoutes.put("/reviewer-settings", authenticateToken, requireTenant, requirePermission('settings.edit'), requireRole(['Owner', 'Administrator']), async (req: any, res) => {
   try {
     const tenantId = req.user.tenantId;
-    const { enabled, reviewerId } = req.body;
+    const parsed = z.object({ enabled: z.boolean(), reviewerId: z.string().min(1).nullish() }).safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ message: 'Invalid review settings' });
+    const { enabled, reviewerId } = parsed.data;
 
     // Get existing settings to compute effective reviewerId
     const existing = await db.query.newsletterReviewerSettings.findFirst({
@@ -902,35 +933,15 @@ newsletterRoutes.put("/reviewer-settings", authenticateToken, requireTenant, req
     });
 
     // Compute effective reviewerId (use incoming if provided, otherwise existing)
-    const effectiveReviewerId = reviewerId !== undefined ? (reviewerId || null) : (existing?.reviewerId || null);
+    const effectiveReviewerId = reviewerId !== undefined ? reviewerId : (existing?.reviewerId ?? null);
 
-    // If enabling, validate reviewer exists, belongs to tenant, and has an eligible role
-    if (enabled && effectiveReviewerId) {
-      const reviewerUser = await db.query.betterAuthUser.findFirst({
-        where: and(
-          eq(betterAuthUser.id, effectiveReviewerId),
-          eq(betterAuthUser.tenantId, tenantId)
-        ),
-      });
-
-      if (!reviewerUser) {
-        return res.status(400).json({ message: 'Selected reviewer not found in your organization' });
-      }
-
-      // Ensure reviewer has an eligible role (Owner, Administrator, or Manager only)
-      if (!['Owner', 'Administrator', 'Manager'].includes(reviewerUser.role || '')) {
-        return res.status(400).json({ message: 'Reviewer must have Owner, Administrator, or Manager role' });
-      }
-
-      // Prevent admins from setting themselves as the reviewer
-      if (effectiveReviewerId === req.user.id) {
-        return res.status(400).json({ message: 'You cannot set yourself as the designated reviewer' });
-      }
+    if (effectiveReviewerId && (enabled || effectiveReviewerId !== existing?.reviewerId) && !(await eligibleReviewer(tenantId, effectiveReviewerId))) {
+      return res.status(400).json({ message: 'Choose an active Manager, Administrator or Owner with newsletter viewing and sending permissions.' });
     }
-
-    // If enabling without a valid reviewerId, reject the request
-    if (enabled && !effectiveReviewerId) {
-      return res.status(400).json({ message: 'Cannot enable reviewer settings without selecting a valid reviewer' });
+    // An Owner may review other team members' work. Both submission and
+    // approval independently prohibit reviewing one's own newsletter.
+    if (enabled && (!effectiveReviewerId || (effectiveReviewerId === req.user.id && req.user.role !== 'Owner'))) {
+      return res.status(400).json({ message: 'Choose another eligible team member to review newsletters.' });
     }
 
     // Upsert settings
@@ -1004,7 +1015,7 @@ newsletterRoutes.put("/reviewer-settings", authenticateToken, requireTenant, req
 // ─── Newsletter send confirmation settings ──────────────────────────────────
 
 // Get send confirmation setting for tenant
-newsletterRoutes.get("/send-confirmation-settings", authenticateToken, requireTenant, requireRole(['Owner', 'Administrator']), async (req: any, res) => {
+newsletterRoutes.get("/send-confirmation-settings", authenticateToken, requireTenant, requirePermission('settings.view'), requireRole(['Owner', 'Administrator']), async (req: any, res) => {
   try {
     const tenantId = req.user.tenantId;
     const settings = await db.query.newsletterSendConfirmation.findFirst({
@@ -1018,7 +1029,7 @@ newsletterRoutes.get("/send-confirmation-settings", authenticateToken, requireTe
 });
 
 // Update send confirmation setting for tenant
-newsletterRoutes.put("/send-confirmation-settings", authenticateToken, requireTenant, requireRole(['Owner', 'Administrator']), async (req: any, res) => {
+newsletterRoutes.put("/send-confirmation-settings", authenticateToken, requireTenant, requirePermission('settings.edit'), requireRole(['Owner', 'Administrator']), async (req: any, res) => {
   try {
     const tenantId = req.user.tenantId;
     const { enabled } = req.body;
@@ -1193,6 +1204,7 @@ newsletterRoutes.get("/:id", authenticateToken, requireTenant, requirePermission
     const { id } = req.params;
 
     const newsletter = await db.query.newsletters.findFirst({
+      columns: { reviewerApprovalCode: false },
       where: sql`${newsletters.id} = ${id} AND ${newsletters.tenantId} = ${req.user.tenantId} AND ${newsletters.deletedAt} IS NULL`,
       with: {
         user: { columns: { id: true, firstName: true, lastName: true } },
@@ -1521,12 +1533,7 @@ newsletterRoutes.put("/:id", authenticateToken, requireTenant, requirePermission
     const validatedData = updateNewsletterSchema.parse(req.body);
     const { title, subject, content, puckData, scheduledAt, status, recipientType, selectedContactIds, selectedTagIds, reactionsEnabled, publishToBlog } = validatedData;
 
-    const newsletter = await db.query.newsletters.findFirst({
-      where: sql`${newsletters.id} = ${id} AND ${newsletters.tenantId} = ${req.user.tenantId} AND ${newsletters.deletedAt} IS NULL`,
-      with: {
-        user: { columns: { id: true, firstName: true, lastName: true } },
-      }
-    });
+    const newsletter = await readForTransition(req.user.tenantId, id);
 
     if (!newsletter) {
       return res.status(404).json({ message: 'Newsletter not found' });
@@ -1626,8 +1633,9 @@ newsletterRoutes.put("/:id", authenticateToken, requireTenant, requirePermission
 
     const updatedNewsletter = await db.update(newsletters)
       .set(updateData)
-      .where(sql`${newsletters.id} = ${id} AND ${newsletters.tenantId} = ${req.user.tenantId}`)
-      .returning();
+      .where(unchanged(newsletter))
+      .returning(newsletterResponseColumns);
+    if (!updatedNewsletter.length) return res.status(409).json(changedMessage);
 
     // Log activity: newsletter updated (compute changed fields)
     const changes = computeChanges(newsletter as Record<string, any>, updateData, NEWSLETTER_TRACKED_FIELDS);
@@ -1645,7 +1653,7 @@ newsletterRoutes.put("/:id", authenticateToken, requireTenant, requirePermission
     });
 
     // Sync to Convex for real-time kanban updates (fire-and-forget)
-    syncNewsletterToConvex({ ...updatedNewsletter[0], user: newsletter.user });
+    syncNewsletterToConvex(updatedNewsletter[0]);
 
     res.json(updatedNewsletter[0]);
   } catch (error) {
@@ -1659,20 +1667,15 @@ newsletterRoutes.delete("/:id", authenticateToken, requireTenant, requirePermiss
   try {
     const { id } = req.params;
 
-    const newsletter = await db.query.newsletters.findFirst({
-      where: sql`${newsletters.id} = ${id} AND ${newsletters.tenantId} = ${req.user.tenantId} AND ${newsletters.deletedAt} IS NULL`,
-      with: {
-        user: { columns: { id: true, firstName: true, lastName: true } },
-      }
-    });
+    const newsletter = await readForTransition(req.user.tenantId, id);
 
     if (!newsletter) {
       return res.status(404).json({ message: 'Newsletter not found' });
     }
 
-    // Prevent deletion of newsletters that are currently being sent
-    if (newsletter.status === 'sending') {
-      return res.status(403).json({ message: 'This newsletter is currently being sent and cannot be deleted.' });
+    // Require an explicit recall or cancellation before deleting a queued newsletter.
+    if (['sending', 'scheduled', 'pending_review'].includes(newsletter.status)) {
+      return res.status(403).json({ message: 'Cancel delivery or recall the review before deleting this newsletter.' });
     }
 
     // Log activity: newsletter deleted
@@ -1695,15 +1698,17 @@ newsletterRoutes.delete("/:id", authenticateToken, requireTenant, requirePermiss
 
     if (newsletter.status === 'draft' || newsletter.status === 'ready_to_send') {
       // Hard delete: drafts have no analytics or send history to preserve
-      await db.delete(newsletters)
-        .where(sql`${newsletters.id} = ${id} AND ${newsletters.tenantId} = ${req.user.tenantId}`);
+      const [removed] = await db.delete(newsletters)
+        .where(unchanged(newsletter)).returning({ id: newsletters.id });
+      if (!removed) return res.status(409).json(changedMessage);
       // Remove from Convex (fire-and-forget)
       removeNewsletterFromConvex(id);
     } else {
       // Soft delete: preserve the row for analytics and task data
-      await db.update(newsletters)
+      const [removed] = await db.update(newsletters)
         .set({ deletedAt: new Date(), updatedAt: new Date() })
-        .where(sql`${newsletters.id} = ${id} AND ${newsletters.tenantId} = ${req.user.tenantId}`);
+        .where(unchanged(newsletter)).returning({ id: newsletters.id });
+      if (!removed) return res.status(409).json(changedMessage);
       // Sync soft-delete to Convex (fire-and-forget)
       syncNewsletterToConvex({ ...newsletter, deletedAt: new Date(), updatedAt: new Date() });
     }
@@ -1722,6 +1727,7 @@ newsletterRoutes.get("/:id/detailed-stats", authenticateToken, requireTenant, re
     const { id } = req.params;
 
     const newsletter = await db.query.newsletters.findFirst({
+      columns: { reviewerApprovalCode: false },
       where: sql`${newsletters.id} = ${id} AND ${newsletters.tenantId} = ${req.user.tenantId} AND ${newsletters.deletedAt} IS NULL`,
     });
 
@@ -1730,8 +1736,8 @@ newsletterRoutes.get("/:id/detailed-stats", authenticateToken, requireTenant, re
     }
 
     // Get real stats from Convex
-    const convexStats = await getNewsletterStats(id);
-    const sends = await getNewsletterSends(id, 200);
+    const convexStats = await getNewsletterStats(req.user.tenantId, id);
+    const sends = await getNewsletterSends(req.user.tenantId, id, 200);
 
     // Calculate rates
     const totalSent = convexStats?.sent ?? newsletter.recipientCount ?? 0;
@@ -1793,7 +1799,7 @@ newsletterRoutes.get("/emails/:resendId/trajectory", authenticateToken, requireT
     const { resendId } = req.params;
 
     // Fetch real events from Convex using the provider message ID
-    const events = await getNewsletterEvents(resendId, 50);
+    const events = await getNewsletterEvents(req.user.tenantId, resendId, 50);
 
     // If no events found, try to look up by the resendId as a newsletter send ID
     if (events.length === 0) {
@@ -1846,7 +1852,7 @@ newsletterRoutes.get("/:id/task-status", authenticateToken, requireTenant, requi
 
     // If no task statuses exist, derive from newsletter status and Convex stats
     if (dbTaskStatuses.length === 0) {
-      const convexStats = await getNewsletterStats(id);
+      const convexStats = await getNewsletterStats(req.user.tenantId, id);
       const taskStatuses = [];
 
       // Derive status based on newsletter state
@@ -2072,7 +2078,7 @@ newsletterRoutes.put("/:newsletterId/task-status/:taskId", authenticateToken, re
 });
 
 // Initialize newsletter tasks
-newsletterRoutes.post("/:id/initialize-tasks", authenticateToken, requireTenant, requirePermission('newsletters.view'), async (req: any, res) => {
+newsletterRoutes.post("/:id/initialize-tasks", authenticateToken, requireTenant, requirePermission('newsletters.create'), async (req: any, res) => {
   try {
     const { id } = req.params;
 
@@ -2149,19 +2155,14 @@ newsletterRoutes.post("/:id/initialize-tasks", authenticateToken, requireTenant,
 newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePermission('newsletters.send'), async (req: any, res) => {
   try {
     const { id } = req.params;
-    const { testEmail } = req.body;
+    const { testEmail } = req.body ?? {};
 
     // Execute Auth Ver checks (from flowchart)
     if (!req.user || !req.user.tenantId) {
       return res.status(401).json({ message: 'Authentication verification failed' });
     }
 
-    const newsletter = await db.query.newsletters.findFirst({
-      where: and(
-        eq(newsletters.id, id),
-        eq(newsletters.tenantId, req.user.tenantId)
-      ),
-    });
+    const newsletter = await readForTransition(req.user.tenantId, id);
 
     if (!newsletter) {
       return res.status(404).json({ message: 'Newsletter not found' });
@@ -2169,6 +2170,10 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
 
     if (newsletter.status === 'sent') {
       return res.status(400).json({ message: 'Newsletter has already been sent' });
+    }
+
+    if (!['draft', 'ready_to_send', 'pending_review'].includes(newsletter.status)) {
+      return res.status(409).json({ message: 'Delivery is already scheduled or in progress.' });
     }
 
     if (newsletter.status === 'pending_review') {
@@ -2206,7 +2211,7 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
         where: eq(newsletterSendConfirmation.tenantId, req.user.tenantId),
       });
       if (confirmSettings?.enabled) {
-        const { sendAuthToken } = req.body;
+        const { sendAuthToken } = req.body ?? {};
         if (!sendAuthToken || !validateSendAuthToken(sendAuthToken, req.user.id, req.user.tenantId)) {
           return res.status(403).json({
             message: 'Password or 2FA confirmation is required before sending newsletters.',
@@ -2251,16 +2256,10 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
       return;
     }
 
-    // Save Newsletter to DB (update status) - don't set sentAt yet, only when actually sent
-    await db.update(newsletters)
-      .set({
-        status: 'sending',
-        updatedAt: new Date(),
-      })
-      .where(and(
-        eq(newsletters.id, id),
-        eq(newsletters.tenantId, req.user.tenantId)
-      ));
+    const [reserved] = await db.update(newsletters)
+      .set({ status: 'sending', updatedAt: new Date() })
+      .where(canDispatch(newsletter)).returning({ id: newsletters.id });
+    if (!reserved) return res.status(409).json(changedMessage);
 
     // Log activity: newsletter send initiated
     await logActivity({
@@ -2320,7 +2319,7 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
       if (recipients.length === 0) {
         await db.update(newsletters)
           .set({
-            status: 'draft',
+            status: newsletter.status,
             updatedAt: new Date(),
           })
           .where(and(
@@ -2335,7 +2334,7 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
 
       if (allowedRecipients.length === 0) {
         await db.update(newsletters)
-          .set({ status: 'draft', updatedAt: new Date() })
+          .set({ status: newsletter.status, updatedAt: new Date() })
           .where(and(
             eq(newsletters.id, id),
             eq(newsletters.tenantId, req.user.tenantId)
@@ -2715,7 +2714,7 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
       // Update newsletter status back to draft on failure, clear sentAt if it was set
       await db.update(newsletters)
         .set({
-          status: 'draft',
+          status: newsletter.status,
           sentAt: null,
           updatedAt: new Date(),
         })
@@ -2773,12 +2772,7 @@ newsletterRoutes.post("/:id/schedule", authenticateToken, requireTenant, require
       return res.status(401).json({ message: 'Authentication verification failed' });
     }
 
-    const newsletter = await db.query.newsletters.findFirst({
-      where: and(
-        eq(newsletters.id, id),
-        eq(newsletters.tenantId, req.user.tenantId)
-      ),
-    });
+    const newsletter = await readForTransition(req.user.tenantId, id);
 
     if (!newsletter) {
       return res.status(404).json({ message: 'Newsletter not found' });
@@ -2790,6 +2784,10 @@ newsletterRoutes.post("/:id/schedule", authenticateToken, requireTenant, require
 
     if (newsletter.status === 'sending') {
       return res.status(400).json({ message: 'Newsletter is currently being sent' });
+    }
+
+    if (!['draft', 'ready_to_send', 'pending_review'].includes(newsletter.status)) {
+      return res.status(409).json({ message: 'Delivery is already scheduled or in progress.' });
     }
 
     if (newsletter.status === 'pending_review') {
@@ -2825,7 +2823,7 @@ newsletterRoutes.post("/:id/schedule", authenticateToken, requireTenant, require
       where: eq(newsletterSendConfirmation.tenantId, req.user.tenantId),
     });
     if (confirmSettings?.enabled) {
-      const { sendAuthToken } = req.body;
+      const { sendAuthToken } = req.body ?? {};
       if (!sendAuthToken || !validateSendAuthToken(sendAuthToken, req.user.id, req.user.tenantId)) {
         return res.status(403).json({
           message: 'Password or 2FA confirmation is required before scheduling newsletters.',
@@ -2917,28 +2915,39 @@ newsletterRoutes.post("/:id/schedule", authenticateToken, requireTenant, require
     // Trigger the schedule task via Trigger.dev
     const { scheduleNewsletterTask } = await import('../../src/trigger/newsletter');
 
-    const handle = await scheduleNewsletterTask.trigger({
-      jobId: `newsletter-${newsletter.id}-${Date.now()}`,
-      newsletterId: newsletter.id,
-      tenantId: req.user.tenantId,
-      userId: req.user.id,
-      groupUUID,
-      subject: newsletter.subject,
-      content: wrappedContent,
-      recipients: allowedRecipients.map((contact: { id: string; email: string; firstName?: string; lastName?: string; phoneNumber?: string; address?: string }) => ({
-        id: contact.id,
-        email: contact.email,
-        firstName: contact.firstName || '',
-        lastName: contact.lastName || '',
-        phoneNumber: contact.phoneNumber || '',
-        address: contact.address || '',
-      })),
-      batchSize: 25,
-      priority: 'normal' as const,
-      scheduledFor: scheduledDate.toISOString(),
-      reactionsEnabled: newsletter.reactionsEnabled ?? true,
-      baseUrl: `${req.protocol}://${req.get('host')}`,
-    });
+    const [reservation] = await db.update(newsletters)
+      .set({ status: 'scheduled', scheduledAt: scheduledDate, triggerRunId: null, updatedAt: new Date() })
+      .where(canDispatch(newsletter)).returning({ version: sql<string>`xmin::text` });
+    if (!reservation) return res.status(409).json(changedMessage);
+    const reserved = unchanged({ ...newsletter, version: reservation.version });
+    let handle;
+    try {
+      handle = await scheduleNewsletterTask.trigger({
+        jobId: `newsletter-${newsletter.id}-${Date.now()}`,
+        newsletterId: newsletter.id,
+        tenantId: req.user.tenantId,
+        userId: req.user.id,
+        groupUUID,
+        subject: newsletter.subject,
+        content: wrappedContent,
+        recipients: allowedRecipients.map((contact: { id: string; email: string; firstName?: string; lastName?: string; phoneNumber?: string; address?: string }) => ({
+          id: contact.id,
+          email: contact.email,
+          firstName: contact.firstName || '',
+          lastName: contact.lastName || '',
+          phoneNumber: contact.phoneNumber || '',
+          address: contact.address || '',
+        })),
+        batchSize: 25,
+        priority: 'normal' as const,
+        scheduledFor: scheduledDate.toISOString(),
+        reactionsEnabled: newsletter.reactionsEnabled ?? true,
+        baseUrl: `${req.protocol}://${req.get('host')}`,
+      });
+    } catch (error) {
+      await db.update(newsletters).set({ status: newsletter.status, scheduledAt: null, updatedAt: new Date() }).where(reserved);
+      throw error;
+    }
 
     console.log(`[Newsletter] Schedule task triggered:`, {
       runId: handle.id,
@@ -2947,19 +2956,10 @@ newsletterRoutes.post("/:id/schedule", authenticateToken, requireTenant, require
       recipientCount: allowedRecipients.length,
     });
 
-    // Update newsletter status to 'scheduled' and store the run ID
-    await db.update(newsletters)
-      .set({
-        status: 'scheduled',
-        scheduledAt: scheduledDate,
-        triggerRunId: handle.id,
-        recipientCount: allowedRecipients.length,
-        updatedAt: new Date(),
-      })
-      .where(and(
-        eq(newsletters.id, id),
-        eq(newsletters.tenantId, req.user.tenantId)
-      ));
+    const [scheduled] = await db.update(newsletters)
+      .set({ triggerRunId: handle.id, recipientCount: allowedRecipients.length, updatedAt: new Date() })
+      .where(reserved).returning({ id: newsletters.id });
+    if (!scheduled) return res.status(409).json(changedMessage);
 
     // Sync to Convex for real-time kanban updates (fire-and-forget)
     syncNewsletterToConvex({ ...newsletter, status: 'scheduled', scheduledAt: scheduledDate, recipientCount: allowedRecipients.length, updatedAt: new Date() });
@@ -3000,12 +3000,7 @@ newsletterRoutes.post("/:id/cancel-schedule", authenticateToken, requireTenant, 
   try {
     const { id } = req.params;
 
-    const newsletter = await db.query.newsletters.findFirst({
-      where: and(
-        eq(newsletters.id, id),
-        eq(newsletters.tenantId, req.user.tenantId)
-      ),
-    });
+    const newsletter = await readForTransition(req.user.tenantId, id);
 
     if (!newsletter) {
       return res.status(404).json({ message: 'Newsletter not found' });
@@ -3014,6 +3009,12 @@ newsletterRoutes.post("/:id/cancel-schedule", authenticateToken, requireTenant, 
     if (newsletter.status !== 'scheduled') {
       return res.status(400).json({ message: 'Newsletter is not currently scheduled' });
     }
+
+    const [cancelled] = await db.update(newsletters)
+      .set({ status: 'ready_to_send', scheduledAt: null, triggerRunId: null, updatedAt: new Date() })
+      .where(unchanged(newsletter)).returning(newsletterResponseColumns);
+    if (!cancelled) return res.status(409).json(changedMessage);
+    syncNewsletterToConvex(cancelled);
 
     // Cancel the Trigger.dev run if we have a run ID
     if (newsletter.triggerRunId) {
@@ -3025,19 +3026,6 @@ newsletterRoutes.post("/:id/cancel-schedule", authenticateToken, requireTenant, 
         console.warn(`[Newsletter] Failed to cancel Trigger.dev run ${newsletter.triggerRunId} (may have already started):`, cancelErr);
       }
     }
-
-    // Revert newsletter status to draft
-    await db.update(newsletters)
-      .set({
-        status: 'draft',
-        scheduledAt: null,
-        triggerRunId: null,
-        updatedAt: new Date(),
-      })
-      .where(and(
-        eq(newsletters.id, id),
-        eq(newsletters.tenantId, req.user.tenantId)
-      ));
 
     // Log activity
     await logActivity({
@@ -3055,17 +3043,52 @@ newsletterRoutes.post("/:id/cancel-schedule", authenticateToken, requireTenant, 
       req,
     });
 
-    // Sync to Convex for real-time kanban updates (fire-and-forget)
-    syncNewsletterToConvex({ ...newsletter, status: 'draft', scheduledAt: null, updatedAt: new Date() });
-
     res.json({
       message: 'Scheduled send cancelled successfully',
       newsletterId: id,
-      status: 'draft',
+      status: cancelled.status,
     });
   } catch (error) {
     console.error('Cancel schedule error:', error);
     res.status(500).json({ message: 'Failed to cancel scheduled send' });
+  }
+});
+
+// Trigger.dev calls this after the delay. A cancelled or replaced job must
+// never deliver an old payload, even if remote cancellation was unsuccessful.
+newsletterRoutes.post('/internal/:id/claim-schedule', authenticateInternalService, async (req, res) => {
+  const { tenantId, userId, newsletterId, runId, action } = req.body;
+  if (action !== 'claim-schedule' || newsletterId !== req.params.id || !validTenantId(tenantId) ||
+      typeof userId !== 'string' || !runId || typeof runId !== 'string') return res.sendStatus(400);
+  try {
+    const row = await readForTransition(tenantId, newsletterId);
+    if (!row || row.status !== 'scheduled' || row.triggerRunId !== runId) return res.sendStatus(409);
+    if (!row.scheduledAt || row.scheduledAt.getTime() > Date.now()) return res.sendStatus(425);
+
+    const sender = await getMembership(userId);
+    const allowed = sender?.tenantId === tenantId && sender.isActive && sender.tenantActive &&
+      sender.validOwner && !sender.deletionScheduledAt && !(await storage.isLightTenant(tenantId)) &&
+      (await getEffectivePermissions(sender.role, tenantId))['newsletters.send'];
+    if (allowed) {
+      const [claimed] = await db.update(newsletters)
+        .set({ status: 'sending', updatedAt: new Date() })
+        .where(canDispatch(row)).returning(newsletterResponseColumns);
+      if (claimed) {
+        syncNewsletterToConvex(claimed);
+        return res.json({ allowed: true });
+      }
+    }
+    const [blocked] = await db.update(newsletters)
+      .set({ status: 'ready_to_send', triggerRunId: null, scheduledAt: null, updatedAt: new Date() })
+      .where(unchanged(row)).returning(newsletterResponseColumns);
+    if (blocked) {
+      syncNewsletterToConvex(blocked);
+      await logActivity({ tenantId, userId, entityType: 'newsletter', entityId: newsletterId,
+        activityType: 'schedule_cancelled', description: 'Scheduled delivery blocked by current permissions or review requirements.' });
+    }
+    return res.sendStatus(403);
+  } catch {
+    return res.status(503).json({ message: 'Could not verify scheduled delivery.' });
   }
 });
 
@@ -3343,9 +3366,7 @@ newsletterRoutes.post("/:id/submit-for-review", authenticateToken, requireTenant
     const { id } = req.params;
     const tenantId = req.user.tenantId;
 
-    const newsletter = await db.query.newsletters.findFirst({
-      where: sql`${newsletters.id} = ${id} AND ${newsletters.tenantId} = ${tenantId} AND ${newsletters.deletedAt} IS NULL`,
-    });
+    const newsletter = await readForTransition(req.user.tenantId, id);
 
     if (!newsletter) {
       return res.status(404).json({ message: 'Newsletter not found' });
@@ -3355,7 +3376,7 @@ newsletterRoutes.post("/:id/submit-for-review", authenticateToken, requireTenant
       return res.status(400).json({ message: 'Newsletter is already pending review. It cannot be re-submitted until the current review is resolved.' });
     }
 
-    if (newsletter.status !== 'ready_to_send') {
+    if (newsletter.status !== 'ready_to_send' || newsletter.reviewStatus === 'approved') {
       return res.status(400).json({ message: 'Newsletter must be in "Ready to Send" status with recipients selected before submitting for review' });
     }
 
@@ -3377,9 +3398,12 @@ newsletterRoutes.post("/:id/submit-for-review", authenticateToken, requireTenant
       return res.status(400).json({ message: 'Newsletter reviewer is not configured for this organization' });
     }
 
+    const reviewer = await eligibleReviewer(tenantId, settings.reviewerId);
+    if (!reviewer) return res.status(409).json({ message: 'Ask an administrator to select an active, eligible reviewer.' });
+
     // Prevent users from submitting themselves as the reviewer
-    if (settings.reviewerId === req.user.id) {
-      return res.status(400).json({ message: 'You cannot submit a newsletter for review when you are the designated reviewer. This would allow self-approval and bypass the review workflow.' });
+    if (settings.reviewerId === req.user.id || settings.reviewerId === newsletter.userId) {
+      return res.status(400).json({ message: 'The reviewer must be different from both the author and the person submitting the newsletter.' });
     }
 
     // Generate a random 6-digit numeric approval code (900k possible values)
@@ -3399,8 +3423,41 @@ newsletterRoutes.post("/:id/submit-for-review", authenticateToken, requireTenant
         reviewerApprovalCode: approvalCodeHash,
         updatedAt: new Date(),
       })
-      .where(and(eq(newsletters.id, id), eq(newsletters.tenantId, tenantId)))
-      .returning();
+      .where(and(unchanged(newsletter), designatedReviewer(tenantId, reviewer.id)))
+      .returning(newsletterResponseColumns);
+    if (!updated) return res.status(409).json(changedMessage);
+
+    try {
+      const submitterName = [req.user.firstName, req.user.lastName].filter(Boolean).join(' ') || req.user.name || req.user.email;
+      const reviewerName = [reviewer.firstName, reviewer.lastName].filter(Boolean).join(' ') || reviewer.name || reviewer.email;
+
+      const { sendReviewNotificationTask } = await import('../../src/trigger/newsletterReviewNotification');
+      await sendReviewNotificationTask.trigger({
+        promotion: isPromotionEmail(newsletter.emailType),
+        newsletterId: id,
+        newsletterTitle: newsletter.title,
+        newsletterSubject: newsletter.subject,
+        tenantId,
+        submitterName,
+        submitterEmail: req.user.email,
+        reviewerEmail: reviewer.email,
+        reviewerName,
+        submittedAt: new Date().toISOString(),
+        approvalCode,
+      });
+    } catch {
+      // No usable review without a notification. Invalidate only this attempt.
+      const [restored] = await db.update(newsletters).set({
+        status: 'ready_to_send', reviewerApprovalCode: null, reviewerId: null,
+        requiresReviewerApproval: newsletter.requiresReviewerApproval, reviewStatus: newsletter.reviewStatus,
+        reviewNotes: newsletter.reviewNotes, reviewedAt: newsletter.reviewedAt, updatedAt: new Date(),
+      }).where(and(eq(newsletters.id, id), eq(newsletters.tenantId, tenantId),
+        eq(newsletters.status, 'pending_review'), eq(newsletters.reviewerApprovalCode, approvalCodeHash)))
+        .returning(newsletterResponseColumns);
+      if (restored) syncNewsletterToConvex(restored);
+      return res.status(503).json({ message: 'Could not queue the reviewer email. Please submit for review again.' });
+    }
+    clearApprovalCodeRateLimit(reviewer.id, id);
 
     // Log activity
     await logActivity({
@@ -3418,43 +3475,6 @@ newsletterRoutes.post("/:id/submit-for-review", authenticateToken, requireTenant
     // Sync to Convex for real-time kanban updates (fire-and-forget)
     syncNewsletterToConvex(updated);
 
-    // Trigger review notification email to the reviewer
-    try {
-      // Fetch reviewer details
-      const reviewer = await db.query.betterAuthUser.findFirst({
-        where: and(
-          eq(betterAuthUser.id, settings.reviewerId),
-          eq(betterAuthUser.tenantId, tenantId)
-        ),
-        columns: { id: true, email: true, firstName: true, lastName: true, name: true },
-      });
-
-      if (reviewer?.email) {
-        const submitterName = [req.user.firstName, req.user.lastName].filter(Boolean).join(' ') || req.user.name || req.user.email;
-        const reviewerName = [reviewer.firstName, reviewer.lastName].filter(Boolean).join(' ') || reviewer.name || reviewer.email;
-
-        const { sendReviewNotificationTask } = await import('../../src/trigger/newsletterReviewNotification');
-        await sendReviewNotificationTask.trigger({
-          promotion: isPromotionEmail(newsletter.emailType),
-          newsletterId: id,
-          newsletterTitle: newsletter.title,
-          newsletterSubject: newsletter.subject,
-          newsletterContent: newsletter.content,
-          tenantId,
-          submitterName,
-          submitterEmail: req.user.email,
-          reviewerEmail: reviewer.email,
-          reviewerName,
-          submittedAt: new Date().toISOString(),
-          approvalCode,
-        });
-        console.log(`[Newsletter] Review notification triggered for reviewer ${reviewer.email}`);
-      }
-    } catch (notifError) {
-      // Non-fatal: don't block the submission if notification fails
-      console.error('[Newsletter] Failed to trigger review notification:', notifError);
-    }
-
     res.json({ message: 'Newsletter submitted for review', newsletter: updated });
   } catch (error) {
     console.error('Submit for review error:', error);
@@ -3463,15 +3483,13 @@ newsletterRoutes.post("/:id/submit-for-review", authenticateToken, requireTenant
 });
 
 // Approve newsletter (requires 6-digit approval code verification)
-newsletterRoutes.post("/:id/approve", authenticateToken, requireTenant, async (req: any, res) => {
+newsletterRoutes.post(["/:id/approve", "/:id/approve-and-send"], authenticateToken, requireTenant, requireRole('Manager'), requirePermission('newsletters.view'), requirePermission('newsletters.send'), async (req: any, res) => {
   try {
     const { id } = req.params;
-    const { notes, approvalCode } = req.body;
+    const { notes, approvalCode } = req.body ?? {};
     const tenantId = req.user.tenantId;
 
-    const newsletter = await db.query.newsletters.findFirst({
-      where: sql`${newsletters.id} = ${id} AND ${newsletters.tenantId} = ${tenantId} AND ${newsletters.deletedAt} IS NULL`,
-    });
+    const newsletter = await readForTransition(req.user.tenantId, id);
 
     if (!newsletter) {
       return res.status(404).json({ message: 'Newsletter not found' });
@@ -3482,7 +3500,7 @@ newsletterRoutes.post("/:id/approve", authenticateToken, requireTenant, async (r
     }
 
     // Check that the current user is the assigned reviewer
-    if (newsletter.reviewerId !== req.user.id) {
+    if (newsletter.reviewerId !== req.user.id || newsletter.userId === req.user.id || !newsletter.requiresReviewerApproval) {
       return res.status(403).json({ message: 'Only the assigned reviewer can approve this newsletter' });
     }
 
@@ -3490,7 +3508,7 @@ newsletterRoutes.post("/:id/approve", authenticateToken, requireTenant, async (r
     const currentSettings = await db.query.newsletterReviewerSettings.findFirst({
       where: eq(newsletterReviewerSettings.tenantId, tenantId),
     });
-    if (currentSettings?.enabled && currentSettings.reviewerId !== req.user.id) {
+    if (!currentSettings?.enabled || currentSettings.reviewerId !== req.user.id) {
       return res.status(403).json({ message: 'You are no longer the designated reviewer. The reviewer settings have been updated since this newsletter was submitted.' });
     }
 
@@ -3501,7 +3519,7 @@ newsletterRoutes.post("/:id/approve", authenticateToken, requireTenant, async (r
         // Max attempts exceeded — invalidate the code and force re-submission
         await db.update(newsletters)
           .set({ reviewerApprovalCode: null, status: 'draft', reviewStatus: 'pending', updatedAt: new Date() })
-          .where(and(eq(newsletters.id, id), eq(newsletters.tenantId, tenantId)));
+          .where(unchanged(newsletter));
         clearApprovalCodeRateLimit(req.user.id, id);
         return res.status(403).json({
           message: 'Too many failed approval code attempts. The approval code has been invalidated. The newsletter must be re-submitted for review.',
@@ -3548,8 +3566,9 @@ newsletterRoutes.post("/:id/approve", authenticateToken, requireTenant, async (r
         reviewerApprovalCode: null, // Clear the code after use
         updatedAt: new Date(),
       })
-      .where(and(eq(newsletters.id, id), eq(newsletters.tenantId, tenantId)))
-      .returning();
+      .where(and(unchanged(newsletter), designatedReviewer(tenantId, req.user.id)))
+      .returning(newsletterResponseColumns);
+    if (!updated) return res.status(409).json(changedMessage);
 
     // Log activity
     await logActivity({
@@ -3567,118 +3586,9 @@ newsletterRoutes.post("/:id/approve", authenticateToken, requireTenant, async (r
     // Sync to Convex for real-time kanban updates (fire-and-forget)
     syncNewsletterToConvex(updated);
 
-    res.json({ message: 'Newsletter approved', newsletter: updated });
-  } catch (error) {
-    console.error('Approve newsletter error:', error);
-    res.status(500).json({ message: 'Failed to approve newsletter' });
-  }
-});
-
-// Approve & Send newsletter in one step (reviewer enters code via email link)
-newsletterRoutes.post("/:id/approve-and-send", authenticateToken, requireTenant, async (req: any, res) => {
-  try {
-    const { id } = req.params;
-    const { approvalCode, notes } = req.body;
-    const tenantId = req.user.tenantId;
-
-    const newsletter = await db.query.newsletters.findFirst({
-      where: sql`${newsletters.id} = ${id} AND ${newsletters.tenantId} = ${tenantId} AND ${newsletters.deletedAt} IS NULL`,
-    });
-
-    if (!newsletter) {
-      return res.status(404).json({ message: 'Newsletter not found' });
+    if (!req.path.toLowerCase().replace(/\/$/, '').endsWith('/approve-and-send')) {
+      return res.json({ message: 'Newsletter approved', newsletter: updated });
     }
-
-    if (newsletter.status !== 'pending_review') {
-      return res.status(400).json({ message: 'Newsletter is not pending review' });
-    }
-
-    // Check that the current user is the assigned reviewer
-    if (newsletter.reviewerId !== req.user.id) {
-      return res.status(403).json({ message: 'Only the assigned reviewer can approve this newsletter' });
-    }
-
-    // Cross-check: verify the user is still the current designated reviewer in tenant settings
-    const currentSettings = await db.query.newsletterReviewerSettings.findFirst({
-      where: eq(newsletterReviewerSettings.tenantId, tenantId),
-    });
-    if (currentSettings?.enabled && currentSettings.reviewerId !== req.user.id) {
-      return res.status(403).json({ message: 'You are no longer the designated reviewer. The reviewer settings have been updated since this newsletter was submitted.' });
-    }
-
-    // Check rate limiting for approval code attempts
-    const rateLimitCheck = checkApprovalCodeRateLimit(req.user.id, id);
-    if (!rateLimitCheck.allowed) {
-      if (rateLimitCheck.exhausted) {
-        // Max attempts exceeded — invalidate the code and force re-submission
-        await db.update(newsletters)
-          .set({ reviewerApprovalCode: null, status: 'draft', reviewStatus: 'pending', updatedAt: new Date() })
-          .where(and(eq(newsletters.id, id), eq(newsletters.tenantId, tenantId)));
-        clearApprovalCodeRateLimit(req.user.id, id);
-        return res.status(403).json({
-          message: 'Too many failed approval code attempts. The approval code has been invalidated. The newsletter must be re-submitted for review.',
-          codeInvalidated: true,
-        });
-      }
-      return res.status(429).json({
-        message: `Too many incorrect approval code attempts. Please wait ${rateLimitCheck.retryAfter || 1} minute${(rateLimitCheck.retryAfter || 1) > 1 ? 's' : ''} before trying again.`,
-        retryAfter: rateLimitCheck.retryAfter,
-        nextAllowedAt: rateLimitCheck.nextAllowedAt?.toISOString()
-      });
-    }
-
-    // Strict server-side validation: code must be exactly 6 digits
-    const codeStrAS = String(approvalCode || '').trim();
-    if (!codeStrAS || !/^\d{6}$/.test(codeStrAS)) {
-      recordFailedApprovalCodeAttempt(req.user.id, id);
-      return res.status(400).json({ message: 'Invalid approval code. Please enter the correct 6-digit code.' });
-    }
-
-    // Compare provided code hash against stored hash (approval codes are stored hashed)
-    const providedCodeHashAS = crypto.createHash('sha256').update(codeStrAS).digest('hex');
-    const expectedCodeHashAS = String(newsletter.reviewerApprovalCode || '');
-
-    const providedBufAS = Buffer.from(providedCodeHashAS, 'utf8');
-    const expectedBufAS = Buffer.from(expectedCodeHashAS, 'utf8');
-
-    // Use constant-time comparison to prevent timing attacks
-    if (providedBufAS.length !== expectedBufAS.length || !crypto.timingSafeEqual(providedBufAS, expectedBufAS)) {
-      // Record failed attempt for rate limiting
-      recordFailedApprovalCodeAttempt(req.user.id, id);
-      return res.status(400).json({ message: 'Invalid approval code. Please enter the correct 6-digit code.' });
-    }
-
-    // Clear rate limit after successful approval
-    clearApprovalCodeRateLimit(req.user.id, id);
-
-    // Approve the newsletter
-    const [updated] = await db.update(newsletters)
-      .set({
-        status: 'ready_to_send',
-        reviewStatus: 'approved',
-        reviewedAt: new Date(),
-        reviewNotes: notes || null,
-        reviewerApprovalCode: null, // Clear the code after use
-        updatedAt: new Date(),
-      })
-      .where(and(eq(newsletters.id, id), eq(newsletters.tenantId, tenantId)))
-      .returning();
-
-    // Log activity
-    await logActivity({
-      tenantId,
-      userId: req.user.id,
-      entityType: 'newsletter',
-      entityId: id,
-      entityName: newsletter.title,
-      activityType: 'approved',
-      description: `Approved newsletter "${newsletter.title}"`,
-      metadata: { reviewStatus: 'approved' },
-      req,
-    });
-
-    // Sync to Convex for real-time kanban updates (fire-and-forget)
-    syncNewsletterToConvex(updated);
 
     // Immediately trigger the send server-side so the client doesn't need to fire a second request.
     // This prevents a race condition where a network failure would leave the newsletter stuck at ready_to_send.
@@ -3698,7 +3608,11 @@ newsletterRoutes.post("/:id/approve-and-send", authenticateToken, requireTenant,
       if (!sendResponse.ok) {
         console.warn(`[Newsletter] approve-and-send: send triggered but returned ${sendResponse.status}:`, sendData?.message);
       }
-      res.json({ message: 'Newsletter approved and sending', newsletter: updated, sendReady: true, sendTriggered: sendResponse.ok, sendMessage: sendData?.message });
+      res.json({
+        message: sendResponse.ok ? 'Newsletter approved and sending' : 'Newsletter approved. Sending still required.',
+        newsletter: updated, sendReady: true, sendTriggered: sendResponse.ok,
+        sendMessage: sendData?.message, requiresSendConfirmation: sendData?.requiresSendConfirmation === true,
+      });
     } catch (sendErr) {
       console.error('[Newsletter] approve-and-send: failed to auto-trigger send:', sendErr);
       // Non-fatal: newsletter is approved and in ready_to_send state; user can manually send
@@ -3711,10 +3625,10 @@ newsletterRoutes.post("/:id/approve-and-send", authenticateToken, requireTenant,
 });
 
 // Reject newsletter
-newsletterRoutes.post("/:id/reject", authenticateToken, requireTenant, async (req: any, res) => {
+newsletterRoutes.post("/:id/reject", authenticateToken, requireTenant, requireRole('Manager'), requirePermission('newsletters.view'), requirePermission('newsletters.send'), async (req: any, res) => {
   try {
     const { id } = req.params;
-    const { notes } = req.body;
+    const { notes } = req.body ?? {};
     const tenantId = req.user.tenantId;
 
     if (!notes || typeof notes !== 'string') {
@@ -3729,9 +3643,7 @@ newsletterRoutes.post("/:id/reject", authenticateToken, requireTenant, async (re
       return res.status(400).json({ message: 'Rejection notes must be 2000 characters or less' });
     }
 
-    const newsletter = await db.query.newsletters.findFirst({
-      where: sql`${newsletters.id} = ${id} AND ${newsletters.tenantId} = ${tenantId} AND ${newsletters.deletedAt} IS NULL`,
-    });
+    const newsletter = await readForTransition(req.user.tenantId, id);
 
     if (!newsletter) {
       return res.status(404).json({ message: 'Newsletter not found' });
@@ -3742,7 +3654,7 @@ newsletterRoutes.post("/:id/reject", authenticateToken, requireTenant, async (re
     }
 
     // Check that the current user is the assigned reviewer
-    if (newsletter.reviewerId !== req.user.id) {
+    if (newsletter.reviewerId !== req.user.id || newsletter.userId === req.user.id || !newsletter.requiresReviewerApproval) {
       return res.status(403).json({ message: 'Only the assigned reviewer can reject this newsletter' });
     }
 
@@ -3750,7 +3662,7 @@ newsletterRoutes.post("/:id/reject", authenticateToken, requireTenant, async (re
     const currentSettings = await db.query.newsletterReviewerSettings.findFirst({
       where: eq(newsletterReviewerSettings.tenantId, tenantId),
     });
-    if (currentSettings?.enabled && currentSettings.reviewerId !== req.user.id) {
+    if (!currentSettings?.enabled || currentSettings.reviewerId !== req.user.id) {
       return res.status(403).json({ message: 'You are no longer the designated reviewer. The reviewer settings have been updated since this newsletter was submitted.' });
     }
 
@@ -3763,8 +3675,9 @@ newsletterRoutes.post("/:id/reject", authenticateToken, requireTenant, async (re
         reviewerApprovalCode: null, // Invalidate the code on rejection
         updatedAt: new Date(),
       })
-      .where(and(eq(newsletters.id, id), eq(newsletters.tenantId, tenantId)))
-      .returning();
+      .where(and(unchanged(newsletter), designatedReviewer(tenantId, req.user.id)))
+      .returning(newsletterResponseColumns);
+    if (!updated) return res.status(409).json(changedMessage);
 
     // Log activity
     await logActivity({
@@ -3795,9 +3708,7 @@ newsletterRoutes.post("/:id/recall-review", authenticateToken, requireTenant, re
     const { id } = req.params;
     const tenantId = req.user.tenantId;
 
-    const newsletter = await db.query.newsletters.findFirst({
-      where: sql`${newsletters.id} = ${id} AND ${newsletters.tenantId} = ${tenantId} AND ${newsletters.deletedAt} IS NULL`,
-    });
+    const newsletter = await readForTransition(req.user.tenantId, id);
 
     if (!newsletter) {
       return res.status(404).json({ message: 'Newsletter not found' });
@@ -3816,6 +3727,7 @@ newsletterRoutes.post("/:id/recall-review", authenticateToken, requireTenant, re
     const [updated] = await db.update(newsletters)
       .set({
         status: 'draft',
+        requiresReviewerApproval: false,
         reviewStatus: null,
         reviewedAt: null,
         reviewNotes: null,
@@ -3823,8 +3735,9 @@ newsletterRoutes.post("/:id/recall-review", authenticateToken, requireTenant, re
         reviewerId: null,
         updatedAt: new Date(),
       })
-      .where(and(eq(newsletters.id, id), eq(newsletters.tenantId, tenantId)))
-      .returning();
+      .where(unchanged(newsletter))
+      .returning(newsletterResponseColumns);
+    if (!updated) return res.status(409).json(changedMessage);
 
     // Log activity
     await logActivity({
@@ -3928,17 +3841,17 @@ setInterval(() => {
   finalizeStuckNewsletters().catch(err =>
     console.error('❌ [Newsletter Safety Net] Interval error:', err)
   );
-}, 10 * 60 * 1000);
+}, 10 * 60 * 1000).unref();
 
 // Also run once on startup (after a short delay to let the server initialize)
 setTimeout(() => {
   finalizeStuckNewsletters().catch(err =>
     console.error('❌ [Newsletter Safety Net] Startup check error:', err)
   );
-}, 15_000);
+}, 15_000).unref();
 
 // Manual trigger endpoint for admins
-newsletterRoutes.post('/fix-stuck-sending', authenticateToken, requireTenant, requireRole(['Owner', 'Administrator']), async (req: any, res) => {
+newsletterRoutes.post('/fix-stuck-sending', authenticateToken, requireTenant, requirePermission('newsletters.send'), requireRole(['Owner', 'Administrator']), async (req: any, res) => {
   try {
     const count = await finalizeStuckNewsletters();
     res.json({ message: `Finalized ${count} stuck newsletter(s)`, count });

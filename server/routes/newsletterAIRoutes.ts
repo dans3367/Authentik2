@@ -1,4 +1,4 @@
-import { requestStarters, runInitialSetupWorker } from '../workers/InitialSetupWorker';
+import { startDrafts } from './starterDrafts';
 import { Router } from 'express';
 import { v3GenerationSchema, v3StreamType } from '@shared/newsletterV3';
 import { generateNewsletterV3, type DraftProgress } from '../utils/newsletterV3';
@@ -46,22 +46,7 @@ function logSafe(label: string, error: unknown): void {
 
 const editorAiLimit = createRateLimiter({ name: "newsletter-v1-ai", perUser: true, windowMs: 60_000, max: 12 });
 
-router.post('/starters', authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req: ShopFilteredRequest, res) => {
-  const { tenantId, id } = req.user!;
-  try {
-    const result = await requestStarters(tenantId, id, req.shopId);
-    if (result === "unavailable") return res.status(503).json({ message: "Newsletter generation is unavailable right now." });
-    if (result === "onboarding") return res.status(409).json({ message: "Finish setting up your company first." });
-    if (result === "shop") return res.status(400).json({ message: "Choose an active shop." });
-    if (result === "busy") return res.status(409).json({ message: "Another shop is already generating newsletters." });
-    if (result === "exists") return res.status(409).json({ message: "Your first newsletter already exists." });
-    runInitialSetupWorker();
-    res.status(202).json({ status: "working" });
-  } catch (error) {
-    logSafe("[Starter newsletters]", error);
-    res.status(500).json({ message: "Couldn’t start your newsletters. Please try again." });
-  }
-});
+router.post('/starters', authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, startDrafts("newsletter"));
 
 router.get('/editor-v3/ideas', authenticateToken, requireTenant, requirePermission('newsletters.create'), async (req: ShopFilteredRequest, res) => {
   const input = ideaHistoryQuerySchema.safeParse(req.query);

@@ -1,3 +1,4 @@
+import { usePermissions } from "@/hooks/usePermissions";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -46,6 +47,7 @@ interface ReviewerUser {
   lastName: string | null;
   name: string;
   role: string;
+  isActive: boolean;
   avatarUrl: string | null;
 }
 
@@ -89,6 +91,9 @@ export default function ManagementReviewAndSend() {
   const currentUser = user as { id: string; role?: string } | null;
   const isAdmin =
     currentUser?.role === "Owner" || currentUser?.role === "Administrator";
+
+  const { hasPermission } = usePermissions();
+  const canEdit = isAdmin && hasPermission("settings.edit");
 
   const [reviewerEnabled, setReviewerEnabled] = useState(false);
   const [selectedReviewerId, setSelectedReviewerId] = useState<string | null>(
@@ -161,6 +166,8 @@ export default function ManagementReviewAndSend() {
     },
     onSuccess: (data: ReviewerSettings) => {
       queryClient.setQueryData(["/api/newsletters/reviewer-settings"], data);
+      queryClient.invalidateQueries({ queryKey: ["/api/newsletters/review-status"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/newsletters/page-data"] });
       setReviewerHasChanges(false);
     },
   });
@@ -182,6 +189,7 @@ export default function ManagementReviewAndSend() {
       queryClient.invalidateQueries({
         queryKey: ["/api/newsletters/page-data"],
       });
+      queryClient.invalidateQueries({ queryKey: ["/api/newsletters/send-confirmation-status"] });
       setSendConfirmHasChanges(false);
     },
   });
@@ -255,11 +263,11 @@ export default function ManagementReviewAndSend() {
     });
   };
 
-  // You can't review your own newsletters, so the current user is left out.
+  // Owners can review other team members’ submissions.
   const availableReviewers = (usersData?.users || []).filter(
     (u) =>
-      ["Owner", "Administrator", "Manager"].includes(u.role) &&
-      u.id !== currentUser?.id,
+      u.isActive && ["Owner", "Administrator", "Manager"].includes(u.role) &&
+      (u.id !== currentUser?.id || currentUser.role === "Owner"),
   );
   const selectedReviewer = availableReviewers.find(
     (u) => u.id === selectedReviewerId,
@@ -361,13 +369,7 @@ export default function ManagementReviewAndSend() {
             type="button"
             className="nl-btn nl-primary"
             onClick={handleSave}
-            disabled={
-              !hasChanges ||
-              isSaving ||
-              (!isFreePlan &&
-                reviewerEnabled &&
-                selectedReviewerId === currentUser?.id)
-            }
+            disabled={!canEdit || !hasChanges || isSaving}
           >
             {isSaving ? (
               <Loader2 size={16} className="animate-spin" />
@@ -445,6 +447,7 @@ export default function ManagementReviewAndSend() {
                   </div>
                   <Switch
                     id="reviewer-enabled"
+                    disabled={!canEdit}
                     checked={reviewerEnabled}
                     onCheckedChange={(checked) => {
                       setReviewerEnabled(checked);
@@ -463,7 +466,7 @@ export default function ManagementReviewAndSend() {
                   <p>
                     {t(
                       "newsletterReviewer.designatedReviewerDesc",
-                      "Select the team member who will review and approve newsletters. Only Owners, Administrators, and Managers are eligible.",
+                      "Choose an active Owner, Administrator or Manager with permission to view and send newsletters. Reviewers cannot approve their own work.",
                     )}
                   </p>
                   <Select
@@ -472,7 +475,7 @@ export default function ManagementReviewAndSend() {
                       setSelectedReviewerId(value === "none" ? null : value);
                       setReviewerHasChanges(true);
                     }}
-                    disabled={!reviewerEnabled}
+                    disabled={!canEdit || !reviewerEnabled}
                   >
                     <SelectTrigger id="reviewer-select">
                       <SelectValue
@@ -618,6 +621,7 @@ export default function ManagementReviewAndSend() {
               </div>
               <Switch
                 id="send-confirm-enabled"
+                disabled={!canEdit}
                 checked={sendConfirmEnabled}
                 onCheckedChange={(checked) => {
                   setSendConfirmEnabled(checked);

@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { query, mutation, internalMutation } from "./_generated/server";
+import { internalQuery, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 
 // Unified live tracking for both newsletter campaigns and individual
@@ -49,7 +49,7 @@ export const applyStatsDelta = internalMutation({
 
 // ─── MUTATIONS ───────────────────────────────────────────────────────────────
 
-export const initEmailCampaign = mutation({
+export const initEmailCampaign = internalMutation({
   args: {
     tenantId: v.string(),
     sendType: v.string(),
@@ -109,7 +109,7 @@ export const initEmailCampaign = mutation({
   },
 });
 
-export const trackEmailSend = mutation({
+export const trackEmailSend = internalMutation({
   args: {
     tenantId: v.string(),
     sendType: v.string(),
@@ -370,7 +370,7 @@ export const trackEmailEvent = internalMutation({
   },
 });
 
-export const completeEmailCampaign = mutation({
+export const completeEmailCampaign = internalMutation({
   args: {
     campaignId: v.string(),
     sentCount: v.number(),
@@ -397,17 +397,18 @@ export const completeEmailCampaign = mutation({
 
 // ─── QUERIES ─────────────────────────────────────────────────────────────────
 
-export const getCampaignStats = query({
-  args: { campaignId: v.string() },
+export const getCampaignStats = internalQuery({
+  args: { tenantId: v.string(), campaignId: v.string() },
   handler: async (ctx, args) => {
     return await ctx.db
       .query("trackedEmailStats")
       .withIndex("by_campaign", (q) => q.eq("campaignId", args.campaignId))
+      .filter((q) => q.and(q.eq(q.field("tenantId"), args.tenantId), q.eq(q.field("sendType"), "newsletter")))
       .first();
   },
 });
 
-export const getTenantCampaignStats = query({
+export const getTenantCampaignStats = internalQuery({
   args: {
     tenantId: v.string(),
     sendType: v.optional(v.string()),
@@ -428,7 +429,7 @@ export const getTenantCampaignStats = query({
   },
 });
 
-export const getTenantRecentEvents = query({
+export const getTenantRecentEvents = internalQuery({
   args: {
     tenantId: v.string(),
     sendType: v.optional(v.string()),
@@ -453,8 +454,9 @@ export const getTenantRecentEvents = query({
   },
 });
 
-export const getCampaignSends = query({
+export const getCampaignSends = internalQuery({
   args: {
+    tenantId: v.string(),
     campaignId: v.string(),
     status: v.optional(v.string()),
     limit: v.optional(v.number()),
@@ -469,6 +471,7 @@ export const getCampaignSends = query({
           q.eq("campaignId", args.campaignId).eq("status", args.status!)
         )
         .order("desc")
+        .filter((q) => q.and(q.eq(q.field("tenantId"), args.tenantId), q.eq(q.field("sendType"), "newsletter")))
         .take(limit);
     }
 
@@ -476,12 +479,14 @@ export const getCampaignSends = query({
       .query("trackedEmailSends")
       .withIndex("by_campaign", (q) => q.eq("campaignId", args.campaignId))
       .order("desc")
+      .filter((q) => q.and(q.eq(q.field("tenantId"), args.tenantId), q.eq(q.field("sendType"), "newsletter")))
       .take(limit);
   },
 });
 
-export const getCampaignEvents = query({
+export const getCampaignEvents = internalQuery({
   args: {
+    tenantId: v.string(),
     campaignId: v.string(),
     eventType: v.optional(v.string()),
     limit: v.optional(v.number()),
@@ -496,6 +501,7 @@ export const getCampaignEvents = query({
           q.eq("campaignId", args.campaignId).eq("eventType", args.eventType!)
         )
         .order("desc")
+        .filter((q) => q.and(q.eq(q.field("tenantId"), args.tenantId), q.eq(q.field("sendType"), "newsletter")))
         .take(limit);
     }
 
@@ -503,29 +509,32 @@ export const getCampaignEvents = query({
       .query("trackedEmailEvents")
       .withIndex("by_campaign", (q) => q.eq("campaignId", args.campaignId))
       .order("desc")
+      .filter((q) => q.and(q.eq(q.field("tenantId"), args.tenantId), q.eq(q.field("sendType"), "newsletter")))
       .take(limit);
   },
 });
 
-export const getEmailTrajectory = query({
+export const getEmailTrajectory = internalQuery({
   args: {
+    tenantId: v.string(),
     trackedSendId: v.id("trackedEmailSends"),
   },
   handler: async (ctx, args) => {
     const send = await ctx.db.get(args.trackedSendId);
-    if (!send) return null;
+    if (!send || send.tenantId !== args.tenantId || send.sendType !== "newsletter") return null;
 
     const events = await ctx.db
       .query("trackedEmailEvents")
       .withIndex("by_send", (q) => q.eq("trackedSendId", args.trackedSendId))
       .order("asc")
+      .filter((q) => q.and(q.eq(q.field("tenantId"), args.tenantId), q.eq(q.field("sendType"), "newsletter")))
       .collect();
 
     return { send, events };
   },
 });
 
-export const findSendByProviderMessageId = query({
+export const findSendByProviderMessageId = internalQuery({
   args: { providerMessageId: v.string() },
   handler: async (ctx, args) => {
     return await ctx.db
@@ -537,7 +546,7 @@ export const findSendByProviderMessageId = query({
   },
 });
 
-export const findSendByRecipientEmail = query({
+export const findSendByRecipientEmail = internalQuery({
   args: { recipientEmail: v.string() },
   handler: async (ctx, args) => {
     return await ctx.db
@@ -553,7 +562,7 @@ export const findSendByRecipientEmail = query({
 // Live aggregate for a single recipient across all their tracked sends.
 // Used by the contact-detail Engagement Statistics panel so counters update
 // the moment a webhook fires, without round-tripping through Postgres.
-export const getRecipientEngagement = query({
+export const getRecipientEngagement = internalQuery({
   args: { tenantId: v.string(), recipientEmail: v.string() },
   handler: async (ctx, args) => {
     const sends = await ctx.db
@@ -597,12 +606,13 @@ export const getRecipientEngagement = query({
   },
 });
 
-export const getStatusBreakdown = query({
-  args: { campaignId: v.string() },
+export const getStatusBreakdown = internalQuery({
+  args: { tenantId: v.string(), campaignId: v.string() },
   handler: async (ctx, args) => {
     const stats = await ctx.db
       .query("trackedEmailStats")
       .withIndex("by_campaign", (q) => q.eq("campaignId", args.campaignId))
+      .filter((q) => q.and(q.eq(q.field("tenantId"), args.tenantId), q.eq(q.field("sendType"), "newsletter")))
       .first();
 
     if (!stats) return null;

@@ -1,27 +1,13 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, ClipboardList, FileQuestion, Loader2, Mail, Pencil, Sparkles, Undo2 } from 'lucide-react';
-import { nanoid } from 'nanoid';
-import { formDraftSchema, formPromptLimit, type FormDraft } from '@shared/aiForm';
-import type { FormCategory, FormElement, WizardState } from '@/types/form-builder';
+import { formElements, formDraftSchema, formPromptLimit, type FormDraft } from '@shared/aiForm';
+import type { FormCategory, WizardState } from '@/types/form-builder';
 import { apiRequest } from '@/lib/queryClient';
 import { RowPrompt } from './row-prompt';
 import './ai-form-prompt.css';
 
 type Version = { draft: FormDraft; language: string; category: FormCategory; prompt: string };
-
-function formElements(draft: FormDraft): FormElement[] {
-  return draft.fields.map(({ ratingMax, ...field }, index) => ({
-    ...field,
-    id: nanoid(),
-    name: `${field.type}-${index + 1}`,
-    required: field.type !== 'label' && field.required,
-    validation: field.type === 'rate-scale'
-      ? { min: 1, max: ratingMax ?? (field.rateVariant === 'stars' ? 5 : 10) }
-      : {},
-    styling: { width: 'full', size: 'medium' },
-  }));
-}
 
 export function useAiForm(initialCategory: FormCategory, shopId: string | undefined,
   onApply: (data: WizardState['formData']) => void) {

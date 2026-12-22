@@ -1,4 +1,4 @@
-import { query } from "./_generated/server";
+import { internalQuery } from "./_generated/server";
 import { v } from "convex/values";
 
 /**
@@ -14,7 +14,7 @@ function getPageSize(limit?: number) {
   return Math.min(Math.max(Math.floor(limit), 1), MAX_EXPORT_PAGE_SIZE);
 }
 
-export const exportAllSends = query({
+export const exportAllSends = internalQuery({
   args: {
     cursor: v.optional(v.union(v.string(), v.null())),
     limit: v.optional(v.number()),
@@ -27,7 +27,7 @@ export const exportAllSends = query({
   },
 });
 
-export const exportAllEvents = query({
+export const exportAllEvents = internalQuery({
   args: {
     cursor: v.optional(v.union(v.string(), v.null())),
     limit: v.optional(v.number()),
@@ -40,7 +40,7 @@ export const exportAllEvents = query({
   },
 });
 
-export const exportAllStats = query({
+export const exportAllStats = internalQuery({
   args: {
     cursor: v.optional(v.union(v.string(), v.null())),
     limit: v.optional(v.number()),
@@ -55,7 +55,7 @@ export const exportAllStats = query({
 
 // Unified trackedEmail* exports. New data (newsletter + individual) flows here.
 // Use these in place of the legacy newsletter* exports above once migration completes.
-export const exportAllTrackedSends = query({
+export const exportAllTrackedSends = internalQuery({
   args: {
     cursor: v.optional(v.union(v.string(), v.null())),
     limit: v.optional(v.number()),
@@ -68,7 +68,7 @@ export const exportAllTrackedSends = query({
   },
 });
 
-export const exportAllTrackedEvents = query({
+export const exportAllTrackedEvents = internalQuery({
   args: {
     cursor: v.optional(v.union(v.string(), v.null())),
     limit: v.optional(v.number()),
@@ -81,7 +81,7 @@ export const exportAllTrackedEvents = query({
   },
 });
 
-export const exportAllTrackedStats = query({
+export const exportAllTrackedStats = internalQuery({
   args: {
     cursor: v.optional(v.union(v.string(), v.null())),
     limit: v.optional(v.number()),

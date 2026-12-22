@@ -6,7 +6,7 @@
  * than blocking the email send.
  */
 
-import { getConvexClient, api, internal } from './convexClient';
+import { getConvexClient, internal } from './convexClient';
 
 export type SendType = 'newsletter' | 'individual';
 
@@ -24,7 +24,7 @@ export async function initEmailCampaign(params: {
     try {
         const client = getConvexClient();
         if (!client) return;
-        await client.mutation(api.emailTracking.initEmailCampaign, {
+        await client.mutation(internal.emailTracking.initEmailCampaign, {
             tenantId: params.tenantId,
             sendType: params.sendType,
             campaignId: params.campaignId,
@@ -51,7 +51,7 @@ export async function trackEmailCampaignSend(params: {
     try {
         const client = getConvexClient();
         if (!client) return;
-        await client.mutation(api.emailTracking.trackEmailSend, {
+        await client.mutation(internal.emailTracking.trackEmailSend, {
             tenantId: params.tenantId,
             sendType: params.sendType,
             campaignId: params.campaignId,
@@ -80,7 +80,7 @@ export async function trackEmailCampaignEvent(params: {
     try {
         const client = getConvexClient();
         if (!client) return;
-        await client.mutation(internal.emailTracking.trackEmailEvent as any, {
+        await client.mutation(internal.emailTracking.trackEmailEvent, {
             tenantId: params.tenantId,
             sendType: params.sendType,
             campaignId: params.campaignId,
@@ -102,7 +102,7 @@ export async function completeEmailCampaign(params: {
     try {
         const client = getConvexClient();
         if (!client) return;
-        await client.mutation(api.emailTracking.completeEmailCampaign, {
+        await client.mutation(internal.emailTracking.completeEmailCampaign, {
             campaignId: params.campaignId,
             sentCount: params.sentCount,
             failedCount: params.failedCount,
@@ -112,7 +112,7 @@ export async function completeEmailCampaign(params: {
     }
 }
 
-export async function getCampaignStats(campaignId: string): Promise<{
+export async function getCampaignStats(tenantId: string, campaignId: string): Promise<{
     totalRecipients: number;
     sent: number;
     delivered: number;
@@ -130,8 +130,8 @@ export async function getCampaignStats(campaignId: string): Promise<{
         const client = getConvexClient();
         if (!client) return null;
 
-        const stats = await client.query(api.emailTracking.getCampaignStats, {
-            campaignId,
+        const stats = await client.query(internal.emailTracking.getCampaignStats, {
+            tenantId, campaignId,
         });
 
         if (!stats) return null;
@@ -156,7 +156,7 @@ export async function getCampaignStats(campaignId: string): Promise<{
     }
 }
 
-export async function getCampaignSends(campaignId: string, limit: number = 100): Promise<Array<{
+export async function getCampaignSends(tenantId: string, campaignId: string, limit: number = 100): Promise<Array<{
     recipientEmail: string;
     recipientId?: string;
     status: string;
@@ -172,8 +172,8 @@ export async function getCampaignSends(campaignId: string, limit: number = 100):
         const client = getConvexClient();
         if (!client) return [];
 
-        const sends = await client.query(api.emailTracking.getCampaignSends, {
-            campaignId,
+        const sends = await client.query(internal.emailTracking.getCampaignSends, {
+            tenantId, campaignId,
             limit,
         });
 
@@ -184,7 +184,7 @@ export async function getCampaignSends(campaignId: string, limit: number = 100):
     }
 }
 
-export async function getCampaignEvents(campaignId: string, limit: number = 50): Promise<Array<{
+export async function getCampaignEvents(tenantId: string, campaignId: string, limit: number = 50): Promise<Array<{
     recipientEmail: string;
     eventType: string;
     occurredAt: number;
@@ -194,8 +194,8 @@ export async function getCampaignEvents(campaignId: string, limit: number = 50):
         const client = getConvexClient();
         if (!client) return [];
 
-        const events = await client.query(api.emailTracking.getCampaignEvents, {
-            campaignId,
+        const events = await client.query(internal.emailTracking.getCampaignEvents, {
+            tenantId, campaignId,
             limit,
         });
 

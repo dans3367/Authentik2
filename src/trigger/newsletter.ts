@@ -2,19 +2,9 @@ import { task, wait, logger, metadata, retry } from "@trigger.dev/sdk/v3";
 import { sendVerifiedBatch, sendVerifiedEmail } from "../../shared/resendDelivery";
 import { createHmac } from "crypto";
 import { z } from "zod";
-import { ConvexHttpClient } from "convex/browser";
+import { getConvexClient as getConvex, internal } from "../../server/utils/convexClient";
 import { DB_RETRY_CONFIG, dbConnectionCatchError } from "./retryStrategy";
 import { buildReactionButtonsHtml } from "./newsletterReactionHtml";
-
-// Convex client for newsletter tracking (lazy init)
-let convexClient: ConvexHttpClient | null = null;
-function getConvex(): ConvexHttpClient | null {
-  if (convexClient) return convexClient;
-  const url = process.env.CONVEX_URL;
-  if (!url) return null;
-  convexClient = new ConvexHttpClient(url);
-  return convexClient;
-}
 
 // Threshold: 5+ emails in a batch triggers bulk send via batch API
 const BULK_THRESHOLD = 5;
@@ -592,7 +582,7 @@ export const sendNewsletterTask = task({
       try {
         const convex = getConvex();
         if (convex) {
-          await convex.mutation("emailTracking:completeEmailCampaign" as any, {
+          await convex.mutation(internal.emailTracking.completeEmailCampaign, {
             campaignId: data.newsletterId,
             sentCount: 0,
             failedCount: 0,
@@ -703,7 +693,7 @@ export const sendNewsletterTask = task({
                 try {
                   const convex = getConvex();
                   if (convex) {
-                    await convex.mutation("emailTracking:trackEmailSend" as any, {
+                    await convex.mutation(internal.emailTracking.trackEmailSend, {
                       tenantId: data.tenantId,
                       sendType: "newsletter",
                       campaignId: data.newsletterId,
@@ -721,7 +711,7 @@ export const sendNewsletterTask = task({
                 try {
                   const convex = getConvex();
                   if (convex) {
-                    await convex.mutation("emailTracking:trackEmailSend" as any, {
+                    await convex.mutation(internal.emailTracking.trackEmailSend, {
                       tenantId: data.tenantId,
                       sendType: "newsletter",
                       campaignId: data.newsletterId,
@@ -799,7 +789,7 @@ export const sendNewsletterTask = task({
               try {
                 const convex = getConvex();
                 if (convex) {
-                  await convex.mutation("emailTracking:trackEmailSend" as any, {
+                  await convex.mutation(internal.emailTracking.trackEmailSend, {
                     tenantId: data.tenantId,
                     sendType: "newsletter",
                     campaignId: data.newsletterId,
@@ -816,7 +806,7 @@ export const sendNewsletterTask = task({
               try {
                 const convex = getConvex();
                 if (convex) {
-                  await convex.mutation("emailTracking:trackEmailSend" as any, {
+                  await convex.mutation(internal.emailTracking.trackEmailSend, {
                     tenantId: data.tenantId,
                     sendType: "newsletter",
                     campaignId: data.newsletterId,
@@ -836,7 +826,7 @@ export const sendNewsletterTask = task({
             try {
               const convex = getConvex();
               if (convex) {
-                await convex.mutation("emailTracking:trackEmailSend" as any, {
+                await convex.mutation(internal.emailTracking.trackEmailSend, {
                   tenantId: data.tenantId,
                   sendType: "newsletter",
                   campaignId: data.newsletterId,
@@ -896,7 +886,7 @@ export const sendNewsletterTask = task({
     try {
       const convex = getConvex();
       if (convex) {
-        await convex.mutation("emailTracking:completeEmailCampaign" as any, {
+        await convex.mutation(internal.emailTracking.completeEmailCampaign, {
           campaignId: data.newsletterId,
           sentCount: totalSent,
           failedCount: totalFailed,
@@ -951,7 +941,7 @@ export const scheduleNewsletterTask = task({
   maxDuration: 86400, // 24 hours max
   retry: DB_RETRY_CONFIG,
   catchError: dbConnectionCatchError,
-  run: async (payload: NewsletterJobPayload & { scheduledFor: string }) => {
+  run: async (payload: NewsletterJobPayload & { scheduledFor: string }, { ctx }) => {
     const data = newsletterJobSchema.parse(payload);
 
     if (!data.scheduledFor) {
@@ -977,6 +967,29 @@ export const scheduleNewsletterTask = task({
       jobId: data.jobId,
       newsletterId: data.newsletterId,
     });
+
+    // Only the recorded run can reserve this scheduled send. The server
+    // checks current permissions, tenant membership and review policy again.
+    const secret = process.env.INTERNAL_SERVICE_SECRET;
+    const apiUrl = process.env.API_URL || process.env.BASE_URL;
+    if (!secret || !apiUrl) throw new Error("Scheduled sends require a server URL and INTERNAL_SERVICE_SECRET");
+    const body = JSON.stringify({
+      action: "claim-schedule", newsletterId: data.newsletterId, tenantId: data.tenantId,
+      userId: data.userId, runId: ctx.run.id,
+    });
+    const timestamp = String(Date.now());
+    const response = await fetch(new URL(`/api/newsletters/internal/${data.newsletterId}/claim-schedule`, apiUrl), {
+      method: "POST", redirect: "error",
+      headers: {
+        "content-type": "application/json", "x-internal-service": "trigger.dev",
+        "x-internal-timestamp": timestamp,
+        "x-internal-signature": createHmac("sha256", secret).update(timestamp + "." + body).digest("hex"),
+      },
+      body,
+    });
+    if (!response.ok || (await response.json()).allowed !== true) {
+      throw new Error(`Scheduled delivery not authorized (${response.status})`);
+    }
 
     // Trigger the main send task
     const result = await sendNewsletterTask.triggerAndWait({

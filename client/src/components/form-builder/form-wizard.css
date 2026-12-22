@@ -411,8 +411,22 @@
 .fw-element .fw-done { border-radius: 30px; font-weight: 700; }
 .fw-palette { padding: 18px 14px; }
 .fw-palette .fw-heading { padding-inline: 4px; }
-.fw-palette p, .fw-palette h3 { margin: 3px 4px 0; color: var(--nl-muted); font-size: 12px; }
-.fw-palette h3 { margin: 16px 4px 8px; font-weight: 700; }
+.fw-palette p { margin: 3px 4px 12px; color: var(--nl-muted); font-size: 12px; }
+.fw-group { border-top: 1px solid var(--nl-line); }
+.fw-group summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 13px 4px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 700;
+}
+.fw-group summary::-webkit-details-marker { display: none; }
+.fw-group summary svg { color: var(--nl-muted); }
+.fw-group[open] summary svg { transform: rotate(180deg); }
+.fw-group .fw-tiles { padding-bottom: 14px; }
 .fw-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
 .fw-item {
   flex-direction: column;
@@ -428,7 +442,6 @@
   text-align: center;
   cursor: grab;
 }
-.fw-item .fw-icon { width: 30px; height: 30px; }
 .fw-item:hover { border-color: var(--nl-muted); background: var(--nl-surface); }
 .fw-item[data-dragging=true] { opacity: .4; }
 .fw-theme {
@@ -460,7 +473,7 @@
   box-shadow: 0 0 0 2px var(--nl-panel);
 }
 .fw-theme-info { padding: 13px 16px 15px; }
-.fw-theme-info h3 { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 800; letter-spacing: -.02em; }
+.fw-theme-info h4 { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 800; letter-spacing: -.02em; }
 /* The description and the button that replaces it are the same height. */
 .fw-theme-info p {
   display: -webkit-box;
@@ -504,10 +517,54 @@
 }
 .fw-filters button:hover { border-color: var(--nl-muted); }
 .fw-filters button[aria-pressed=true] { border-color: var(--nl-ink); background: var(--nl-ink); color: var(--nl-panel); }
+.fw-browse { display: grid; grid-template-columns: 218px minmax(0, 1fr); align-items: start; gap: 28px; }
+.fw-categories {
+  position: sticky;
+  top: var(--fw-top);
+  display: grid;
+  gap: 2px;
+  max-height: calc(100dvh - var(--fw-top) - 20px);
+  overflow: auto;
+}
+.fw-categories button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 99px;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+}
+.fw-categories button span { color: var(--nl-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.fw-categories button:hover:enabled { background: var(--nl-surface); }
+.fw-categories button:disabled { opacity: .45; }
+.fw-categories button[aria-pressed=true] { background: var(--nl-ink); color: var(--nl-panel); }
+.fw-categories button[aria-pressed=true] span { color: inherit; opacity: .7; }
+.fw-catalog { display: grid; gap: 34px; scroll-margin-top: calc(var(--fw-top) + 12px); outline: none; }
+.fw-category-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; margin-bottom: 10px; }
+.fw-category-head h3 { font-size: 17px; font-weight: 800; letter-spacing: -.03em; }
+.fw-category-head button { display: flex; align-items: center; gap: 5px; flex: none; min-height: 36px; font-size: 13px; font-weight: 700; }
+.fw-category-head button:hover { text-decoration: underline; text-underline-offset: 3px; }
 .fw-theme-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
   gap: var(--fw-gap);
+}
+/* Four previews fill one row, or two rows of two. */
+.fw-theme-grid[data-preview=true] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1279px) {
+  .fw-theme-grid[data-preview=true] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 1023px) {
+  .fw-browse { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .fw-categories { position: static; display: flex; gap: 6px; max-height: none; scrollbar-width: none; }
+  /* Keep the row of categories in view above the list. */
+  .fw-catalog { scroll-margin-top: calc(var(--fw-top) + 90px); }
+  .fw-categories button { flex: none; border: 1px solid var(--nl-line); }
+  .fw-categories button[aria-pressed=true] { border-color: var(--nl-ink); }
 }
 /* Each card holds a miniature of the actual form. */
 .fw-sample {
@@ -599,14 +656,14 @@
 .fw-styles .fw-sample .tf-art .tf-header::before { min-height: 0; margin-bottom: 9px; }
 .fw-styles .fw-sample .tf-art-footer::after { margin-top: 12px; }
 .fw-styles .fw-sample .tf-sheet:is(.tf-bauhaus, .tf-memphis, .tf-blueprint, .tf-arcade, .tf-great-wave, .tf-paper-cranes, .tf-botanical,
-  .tf-moon-phases, .tf-azulejo, .tf-kilim) {
+  .tf-moon-phases, .tf-azulejo, .tf-kilim, .tf-tartan, .tf-op-art) {
   --tf-radius: 3px;
   --tf-corner: 0px;
 }
 .fw-styles .fw-sample .tf-memphis { box-shadow: 0 0 0 2px var(--tf-ink), 5px 5px 0 2px #ff5c8a; }
 .fw-styles .fw-sample .tf-memphis .tf-button { box-shadow: 2px 2px #ffd23f, 2px 2px 0 1px var(--tf-ink); }
 .fw-styles .fw-sample .tf-chalkboard { box-shadow: 0 0 0 5px #b9834f, 0 14px 28px -10px #4a321899; }
-.fw-styles .fw-sample :is(.tf-chalkboard, .tf-blueprint, .tf-arcade, .tf-robot-lab, .tf-circuit-board, .tf-film-set) .tf-title { font-size: 18px; }
+.fw-styles .fw-sample :is(.tf-chalkboard, .tf-blueprint, .tf-arcade, .tf-robot-lab, .tf-circuit-board, .tf-film-set, .tf-ufo-night) .tf-title { font-size: 18px; }
 .fw-styles .fw-sample :is(.tf-bauhaus, .tf-memphis, .tf-record-club) .tf-title { font-size: 25px; }
 .fw-styles .fw-sample .tf-modern .tf-header::before { height: 52px; margin-bottom: 12px; }
 .fw-styles .fw-sample .tf-playful .tf-header::before { min-height: 52px; margin-bottom: 10px; }
@@ -709,7 +766,7 @@
   .fw-sample.tf-photo:is(.tf-photo-split-left, .tf-photo-split-right) .fw-mini { zoom: .25; }
   .fw-sample.tf-photo:is(.tf-photo-banner, .tf-photo-arch) .fw-mini { zoom: .33; }
   .fw-theme-info { padding: 10px 12px 12px; }
-  .fw-theme-info h3 { font-size: 14px; }
+  .fw-theme-info h4 { font-size: 14px; }
   .fw-theme-info p { display: none; }
   .fw-theme-action > button > div, .fw-theme-action > button > svg { display: none; }
   .fw-page .fw-theme-action > button { padding-inline: 4px; font-size: 11px; }

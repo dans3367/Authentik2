@@ -87,14 +87,14 @@ export async function completeNewsletterTracking(params: {
     });
 }
 
-export async function getNewsletterStats(newsletterId: string) {
-    return getCampaignStats(newsletterId);
+export async function getNewsletterStats(tenantId: string, newsletterId: string) {
+    return getCampaignStats(tenantId, newsletterId);
 }
 
-export async function getNewsletterSends(newsletterId: string, limit: number = 100) {
-    return getCampaignSends(newsletterId, limit);
+export async function getNewsletterSends(tenantId: string, newsletterId: string, limit: number = 100) {
+    return getCampaignSends(tenantId, newsletterId, limit);
 }
 
-export async function getNewsletterEvents(newsletterId: string, limit: number = 50) {
-    return getCampaignEvents(newsletterId, limit);
+export async function getNewsletterEvents(tenantId: string, newsletterId: string, limit: number = 50) {
+    return getCampaignEvents(tenantId, newsletterId, limit);
 }

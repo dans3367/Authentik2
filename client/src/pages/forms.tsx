@@ -1,9 +1,14 @@
+import { useStarterDrafts } from "@/components/StarterDrafts";
+import { starterFormStyles, type StarterStatus } from "@shared/starters";
+import { formStyles } from "@shared/form-themes";
 import { useEffect, useState } from "react";
 import { useLocation, useSearchParams } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
+  Check,
+  Sparkles,
   CheckCircle2,
   ClipboardList,
   Eye,
@@ -49,7 +54,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { NewFormDialog } from "@/components/form-builder/new-form-dialog";
 import { FormPreviewModal } from "@/components/form-preview-modal";
 import { FormQRCode } from "@/components/form-builder/form-qr-code";
@@ -90,17 +95,55 @@ const updatedTime = (form: Form) => new Date(form.updatedAt || form.createdAt).g
 // The server paginates forms. Search and overview totals cover the entire selected shop.
 async function loadForms({ signal }: { signal: AbortSignal }) {
   const forms: Form[] = [];
+  let starters: StarterStatus | null = null;
   let page = 1;
   let pages = 1;
   do {
     signal.throwIfAborted();
     const response = await apiRequest("GET", `/api/forms?limit=100&page=${page}`);
     const data = await response.json();
+    if (page === 1) starters = data.starters ?? null;
     forms.push(...data.forms);
     pages = data.pagination?.pages ?? 1;
     page++;
   } while (page <= pages);
-  return forms;
+  return { forms, starters };
+}
+
+function FormStarterPicker({ onGenerate }: { onGenerate: (style: string) => void }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const [selected, setSelected] = useState<typeof starterFormStyles[number]>(starterFormStyles[0]);
+  const prefix = "formsPage.starters";
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <button className="nl-btn"><Sparkles size={18}/>{t(`${prefix}.generate`)}</button>
+      </DialogTrigger>
+      <DialogContent className="starter-picker">
+        <div className="starter-heading">
+          <DialogTitle>{t(`${prefix}.title`)}</DialogTitle>
+          <DialogDescription>{t(`${prefix}.styleDescription`)}</DialogDescription>
+        </div>
+        <div className="starter-gallery" role="radiogroup" aria-label={t(`${prefix}.title`)}>
+          {starterFormStyles.map(style => (
+            <label key={style} className="starter-style">
+              <input type="radio" name="starter-style" className="sr-only" aria-label={formStyles[style].name}
+                checked={selected === style} onChange={() => setSelected(style)}/>
+              <FormCover theme={style} fields={[]}/>
+              <span className="starter-label">{formStyles[style].name}<i>{selected === style && <Check size={14} strokeWidth={3}/>}</i></span>
+            </label>
+          ))}
+        </div>
+        <div className="starter-footer">
+          <button onClick={() => setOpen(false)}>{t("common.cancel")}</button>
+          <button onClick={() => { setOpen(false); onGenerate(selected); }}>
+            <Sparkles size={17}/>{t(`${prefix}.confirm`)}
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 export default function FormsPage() {
@@ -130,13 +173,22 @@ export default function FormsPage() {
     setParams(next);
   };
 
+  const libraryKey = ["/api/forms", selectedShopId];
   const { data, isLoading, isFetching, error, refetch } = useQuery({
-    queryKey: ["/api/forms", selectedShopId],
+    queryKey: libraryKey,
+    refetchInterval: query => query.state.data?.starters && !query.state.data.starters.failed ? 2000 : false,
     queryFn: loadForms,
     enabled: isAuthenticated && isInitialized && !permissionsLoading && canView,
     staleTime: 30000,
     // Pick up edits made in another tab when returning to a stale library.
     refetchOnWindowFocus: true,
+  });
+
+  const allForms = data?.forms ?? [];
+  const { button, status, working } = useStarterDrafts({
+    kind: "form", libraryKey, canCreate: canCreate && !shopsLoading,
+    starters: error ? null : data?.starters, hasDrafts: !error && !!allForms.length,
+    picker: onGenerate => <FormStarterPicker onGenerate={onGenerate}/>,
   });
 
   useEffect(() => {
@@ -191,7 +243,6 @@ export default function FormsPage() {
     );
   }
 
-  const allForms = data ?? [];
   const forms =
     category === "all" ? allForms : allForms.filter((form) => formType(form) === category);
   const active = forms.filter((form) => form.isActive).length;
@@ -304,6 +355,7 @@ export default function FormsPage() {
         ))}
       </AudienceToolbar>
 
+      {!!allForms.length && status}
       {isLoading ? (
         <div className="ct-grid" role="status" aria-label={t("common.loading")}>
           {[0, 1, 2].map((index) => (
@@ -327,11 +379,18 @@ export default function FormsPage() {
           <span className="forms-empty-icon" data-kind={category}>
             <EmptyIcon size={26} />
           </span>
-          <h2>{t(category === "all" ? "formsPage.noForms" : `formsPage.none.${category}`)}</h2>
-          {canCreate && (
-            <p>{t(category === "all" ? "formsPage.emptyHint" : `formsPage.noneHint.${category}`)}</p>
-          )}
-          {createButton}
+          {!allForms.length && (working || data?.starters?.failed) ? (
+            <h2 role="status">{t(working ? "formsPage.starters.working" : "formsPage.starters.failed")}</h2>
+          ) : <>
+            <h2>{t(category === "all" ? "formsPage.noForms" : `formsPage.none.${category}`)}</h2>
+            {canCreate && (
+              <p>{t(category === "all" ? "formsPage.emptyHint" : `formsPage.noneHint.${category}`)}</p>
+            )}
+          </>}
+          <div className="nl-starter-actions">
+            {createButton}
+            {!allForms.length && button}
+          </div>
         </div>
       ) : !filtered.length ? (
         <div className="ct-empty" role="status">

@@ -1,0 +1,199 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160">
+  <path fill="#e4ede6" d="M0 0h640v160H0Z"/>
+  <path fill="#fffdf8" d="M0 138h640v22H0Z"/>
+  <path fill="#f3e4dc" d="M0 138q20 14 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0v6H0Z"/>
+  <path fill="none" stroke="#7fa58a" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M-10 4q90 48 180 6m300 0q90 42 180-6"/>
+  <path fill="#7fa58a" d="M14 16q2.05 7.65-8.4 14.55Q6.35 18.05 14 16M626 16q7.65 2.05 8.4 14.55-10.45-6.9-8.4-14.55M40 27q7.65 2.05 8.4 14.55Q37.95 34.65 40 27M600 27q2.05 7.65-8.4 14.55.75-12.5 8.4-14.55M66 33q2.05 7.65-8.4 14.55.75-12.5 8.4-14.55M574 33q7.65 2.05 8.4 14.55-10.45-6.9-8.4-14.55M94 32q7.65 2.05 8.4 14.55Q91.95 39.65 94 32M546 32q2.05 7.65-8.4 14.55.75-12.5 8.4-14.55M122 27q2.05 7.65-8.4 14.55.75-12.5 8.4-14.55M518 27q7.65 2.05 8.4 14.55-10.45-6.9-8.4-14.55M148 19q7.65 2.05 8.4 14.55-10.45-6.9-8.4-14.55M492 19q2.05 7.65-8.4 14.55.75-12.5 8.4-14.55"/>
+  <g transform="matrix(.9 0 0 .9 28 22)">
+    <circle cy="-7" r="5.5" fill="#f6b8bd"/>
+    <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(60)"/>
+    <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(120)"/>
+    <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(180)"/>
+    <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(240)"/>
+    <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(300)"/>
+    <circle r="5" fill="#e88a94"/>
+  </g>
+  <g transform="matrix(1.1 0 0 1.1 82 34)">
+    <circle cy="-7" r="5.5" fill="#fff"/>
+    <circle cy="-7" r="5.5" fill="#fff" transform="rotate(60)"/>
+    <circle cy="-7" r="5.5" fill="#fff" transform="rotate(120)"/>
+    <circle cy="-7" r="5.5" fill="#fff" transform="rotate(180)"/>
+    <circle cy="-7" r="5.5" fill="#fff" transform="rotate(240)"/>
+    <circle cy="-7" r="5.5" fill="#fff" transform="rotate(300)"/>
+    <circle r="5" fill="#f3cf7a"/>
+  </g>
+  <g transform="matrix(.9 0 0 .9 136 24)">
+    <circle cy="-7" r="5.5" fill="#f6b8bd"/>
+    <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(60)"/>
+    <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(120)"/>
+    <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(180)"/>
+    <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(240)"/>
+    <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(300)"/>
+    <circle r="5" fill="#e88a94"/>
+  </g>
+  <g transform="matrix(.9 0 0 .9 612 22)">
+    <circle cy="-7" r="5.5" fill="#f6b8bd"/>
+    <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(60)"/>
+    <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(120)"/>
+    <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(180)"/>
+    <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(240)"/>
+    <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(300)"/>
+    <circle r="5" fill="#e88a94"/>
+  </g>
+  <g transform="matrix(1.1 0 0 1.1 558 34)">
+    <circle cy="-7" r="5.5" fill="#fff"/>
+    <circle cy="-7" r="5.5" fill="#fff" transform="rotate(60)"/>
+    <circle cy="-7" r="5.5" fill="#fff" transform="rotate(120)"/>
+    <circle cy="-7" r="5.5" fill="#fff" transform="rotate(180)"/>
+    <circle cy="-7" r="5.5" fill="#fff" transform="rotate(240)"/>
+    <circle cy="-7" r="5.5" fill="#fff" transform="rotate(300)"/>
+    <circle r="5" fill="#f3cf7a"/>
+  </g>
+  <g transform="matrix(.9 0 0 .9 504 24)">
+    <circle cy="-7" r="5.5" fill="#f6b8bd"/>
+    <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(60)"/>
+    <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(120)"/>
+    <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(180)"/>
+    <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(240)"/>
+    <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(300)"/>
+    <circle r="5" fill="#e88a94"/>
+  </g>
+  <g transform="translate(320 140)">
+    <rect width="116" height="8" x="-58" y="-6" fill="#d9b05c" rx="3"/>
+    <rect width="100" height="40" x="-50" y="-46" fill="#fff" rx="4"/>
+    <rect width="72" height="36" x="-36" y="-82" fill="#fff7f2" rx="4"/>
+    <rect width="46" height="30" x="-23" y="-112" fill="#fff" rx="4"/>
+    <path fill="#f8cfd0" d="M-50-46H50v8q-6 8-12.5 0T25-38t-12.5 0T0-38t-12.5 0-12.5 0-12.5 0-12.5 0Z"/>
+    <path fill="#d9b05c" d="M-36-82h72v6q-6 7-12 0t-12 0-12 0-12 0-12 0-12 0Z"/>
+    <path fill="#f8cfd0" d="M-23-112h46v6q-4 6-7.7 0t-7.7 0-7.6 0-7.7 0-7.6 0-7.7 0Z"/>
+    <circle cx="-44" cy="-14" r="2" fill="#d9b05c"/>
+    <circle cx="-33" cy="-14" r="2" fill="#d9b05c"/>
+    <circle cx="-22" cy="-14" r="2" fill="#d9b05c"/>
+    <circle cx="-11" cy="-14" r="2" fill="#d9b05c"/>
+    <circle cy="-14" r="2" fill="#d9b05c"/>
+    <circle cx="11" cy="-14" r="2" fill="#d9b05c"/>
+    <circle cx="22" cy="-14" r="2" fill="#d9b05c"/>
+    <circle cx="33" cy="-14" r="2" fill="#d9b05c"/>
+    <circle cx="44" cy="-14" r="2" fill="#d9b05c"/>
+    <g transform="translate(-30 -50)">
+      <circle cy="-7" r="5.5" fill="#f6b8bd"/>
+      <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(60)"/>
+      <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(120)"/>
+      <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(180)"/>
+      <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(240)"/>
+      <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(300)"/>
+      <circle r="5" fill="#e88a94"/>
+    </g>
+    <g transform="matrix(.7 0 0 .7 -16 -46)">
+      <circle cy="-7" r="5.5" fill="#fff0c8"/>
+      <circle cy="-7" r="5.5" fill="#fff0c8" transform="rotate(60)"/>
+      <circle cy="-7" r="5.5" fill="#fff0c8" transform="rotate(120)"/>
+      <circle cy="-7" r="5.5" fill="#fff0c8" transform="rotate(180)"/>
+      <circle cy="-7" r="5.5" fill="#fff0c8" transform="rotate(240)"/>
+      <circle cy="-7" r="5.5" fill="#fff0c8" transform="rotate(300)"/>
+      <circle r="5" fill="#f3cf7a"/>
+    </g>
+    <g transform="matrix(.9 0 0 .9 27 -86)">
+      <circle cy="-7" r="5.5" fill="#f6b8bd"/>
+      <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(60)"/>
+      <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(120)"/>
+      <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(180)"/>
+      <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(240)"/>
+      <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(300)"/>
+      <circle r="5" fill="#e88a94"/>
+    </g>
+    <g transform="matrix(.6 0 0 .6 16 -82)">
+      <circle cy="-7" r="5.5" fill="#fff0c8"/>
+      <circle cy="-7" r="5.5" fill="#fff0c8" transform="rotate(60)"/>
+      <circle cy="-7" r="5.5" fill="#fff0c8" transform="rotate(120)"/>
+      <circle cy="-7" r="5.5" fill="#fff0c8" transform="rotate(180)"/>
+      <circle cy="-7" r="5.5" fill="#fff0c8" transform="rotate(240)"/>
+      <circle cy="-7" r="5.5" fill="#fff0c8" transform="rotate(300)"/>
+      <circle r="5" fill="#f3cf7a"/>
+    </g>
+    <path fill="#7fa58a" d="M-40-46q-2.869 6.152-13.532 4.925Q-46.152-48.869-40-46M36-84q5.56-3.894 14.181 2.5Q39.894-78.44 36-84"/>
+    <path fill="#e2606f" d="M0-116q-15-10-9-18 5-5 9 2 4-7 9-2 6 8-9 18"/>
+  </g>
+  <g transform="rotate(8 -896.047 1571.57)">
+    <path fill="#fdfaf0" d="M-10-86h20q2 34-10 40-12-6-10-40" opacity=".85"/>
+    <path fill="#f5cd6a" d="M-10-72h20q0 20-10 24-10-4-10-24"/>
+    <path fill="none" stroke="#b9c9c0" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M0-46v40m-11 3h22"/>
+    <circle cx="-3" cy="-62" r="1.5" fill="#fff"/>
+    <circle cx="3" cy="-68" r="1.5" fill="#fff"/>
+    <circle cx="1" cy="-56" r="1.2" fill="#fff"/>
+  </g>
+  <g transform="rotate(-8 1122.047 -1660.38)">
+    <path fill="#fdfaf0" d="M-10-86h20q2 34-10 40-12-6-10-40" opacity=".85"/>
+    <path fill="#f5cd6a" d="M-10-72h20q0 20-10 24-10-4-10-24"/>
+    <path fill="none" stroke="#b9c9c0" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M0-46v40m-11 3h22"/>
+    <circle cx="-3" cy="-62" r="1.5" fill="#fff"/>
+    <circle cx="3" cy="-68" r="1.5" fill="#fff"/>
+    <circle cx="1" cy="-56" r="1.2" fill="#fff"/>
+  </g>
+  <path fill="#7fa58a" d="M418 102h16l8 38h-32Z"/>
+  <path fill="#f6b8bd" d="M413 106h26v10h-26Z"/>
+  <path fill="#7fa58a" d="M412 86q-11.28 5.26-24.808-9.03Q406.74 74.72 412 86M440 86q5.26-11.28 24.808-9.03Q451.279 91.26 440 86M420 66q-10.928-2.928-12-20.785Q422.928 55.072 420 66M434 64q-2.928-10.928 12-20.785Q444.928 61.072 434 64"/>
+  <g transform="translate(408 90)scale(1.25)">
+    <circle cy="-7" r="5.5" fill="#f6b8bd"/>
+    <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(60)"/>
+    <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(120)"/>
+    <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(180)"/>
+    <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(240)"/>
+    <circle cy="-7" r="5.5" fill="#f6b8bd" transform="rotate(300)"/>
+    <circle r="5" fill="#e88a94"/>
+  </g>
+  <g transform="translate(442 90)scale(1.25)">
+    <circle cy="-7" r="5.5" fill="#fff"/>
+    <circle cy="-7" r="5.5" fill="#fff" transform="rotate(60)"/>
+    <circle cy="-7" r="5.5" fill="#fff" transform="rotate(120)"/>
+    <circle cy="-7" r="5.5" fill="#fff" transform="rotate(180)"/>
+    <circle cy="-7" r="5.5" fill="#fff" transform="rotate(240)"/>
+    <circle cy="-7" r="5.5" fill="#fff" transform="rotate(300)"/>
+    <circle r="5" fill="#f3cf7a"/>
+  </g>
+  <g transform="translate(426 76)scale(1.35)">
+    <circle cy="-7" r="5.5" fill="#e88a94"/>
+    <circle cy="-7" r="5.5" fill="#e88a94" transform="rotate(60)"/>
+    <circle cy="-7" r="5.5" fill="#e88a94" transform="rotate(120)"/>
+    <circle cy="-7" r="5.5" fill="#e88a94" transform="rotate(180)"/>
+    <circle cy="-7" r="5.5" fill="#e88a94" transform="rotate(240)"/>
+    <circle cy="-7" r="5.5" fill="#e88a94" transform="rotate(300)"/>
+    <circle r="5" fill="#c4596a"/>
+  </g>
+  <g transform="matrix(1.1 0 0 1.1 426 98)">
+    <circle cy="-7" r="5.5" fill="#fff0c8"/>
+    <circle cy="-7" r="5.5" fill="#fff0c8" transform="rotate(60)"/>
+    <circle cy="-7" r="5.5" fill="#fff0c8" transform="rotate(120)"/>
+    <circle cy="-7" r="5.5" fill="#fff0c8" transform="rotate(180)"/>
+    <circle cy="-7" r="5.5" fill="#fff0c8" transform="rotate(240)"/>
+    <circle cy="-7" r="5.5" fill="#fff0c8" transform="rotate(300)"/>
+    <circle r="5" fill="#f3cf7a"/>
+  </g>
+  <defs>
+    <g id="dv">
+      <path fill="#fff" d="M-30 4Q-14-8 2-4q8-12 20-8 6 2 4 8l6 2-7 3Q20 14 4 14q-16 2-34-10"/>
+      <path fill="#f4f7f4" d="M-4 0q-18-14-16-34 18 6 30 30Z"/>
+      <circle cx="21" cy="-6" r="1.5" fill="#3b4a42"/>
+      <path fill="#f3b04a" d="m27-4 7 2-7 2Z"/>
+    </g>
+  </defs>
+  <use href="#dv" transform="rotate(-6 907.57 -1253.517)scale(1.05)"/>
+  <use href="#dv" transform="matrix(-1.05 0 0 1.05 508 88)"/>
+  <g transform="translate(52 140)">
+    <path fill="none" stroke="#d9b05c" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" d="M-13-40v38m26-38v38"/>
+    <rect width="40" height="6" x="-20" y="-44" fill="#d9b05c" rx="3"/>
+    <path fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="8" d="M-13-46v-20m26 20v-14"/>
+    <path fill="#ffb84a" d="M-13-70q-5-6 0-13 5 7 0 13m26 6q-5-6 0-13 5 7 0 13"/>
+  </g>
+  <g transform="translate(588 140)">
+    <rect width="48" height="34" x="-24" y="-34" fill="#f8cfd0" rx="2"/>
+    <rect width="54" height="10" x="-27" y="-42" fill="#f3b3b8" rx="2"/>
+    <path fill="#d9b05c" d="M-4-42h8V0h-8zM0-42q-18-18-20-6 2 6 20 6m0 0q18-18 20-6-2 6-20 6"/>
+  </g>
+  <path fill="#e88a94" d="M184 46.4q-8.32-5.12-6.4-10.24 3.2-3.84 6.4 1.28 3.2-5.12 6.4-1.28 1.92 5.12-6.4 10.24"/>
+  <path fill="#f6b8bd" d="M270 34q-10.4-6.4-8-12.8 4-4.8 8 1.6 4-6.4 8-1.6 2.4 6.4-8 12.8"/>
+  <path fill="#e88a94" d="M374 39.6q-12.48-7.68-9.6-15.36 4.8-5.76 9.6 1.92 4.8-7.68 9.6-1.92 2.88 7.68-9.6 15.36"/>
+  <path fill="#f6b8bd" d="M462 52.4q-8.32-5.12-6.4-10.24 3.2-3.84 6.4 1.28 3.2-5.12 6.4-1.28 1.92 5.12-6.4 10.24"/>
+  <path fill="#e88a94" d="M100 74q-10.4-6.4-8-12.8 4-4.8 8 1.6 4-6.4 8-1.6 2.4 6.4-8 12.8"/>
+  <path fill="#f6b8bd" d="M540 71.6q-12.48-7.68-9.6-15.36 4.8-5.76 9.6 1.92 4.8-7.68 9.6-1.92 2.88 7.68-9.6 15.36"/>
+</svg>

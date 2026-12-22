@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { newsletterThemes } from "../shared/newsletterV2";
 import { R2_CONFIG } from "../server/config/r2";
-import { createSetupNewsletter, createSetupPlan, isSetupLogo } from "../server/services/initialSetup";
+import { createSetupNewsletter, createSetupForm, starterBriefs, isSetupLogo } from "../server/services/initialSetup";
+import { pickCover, resolveStarterCover } from "../server/utils/newsletterV2";
 import { safeV3Document } from "../server/utils/newsletterHtml";
 
 const ai = { apiKey: "mock", model: "anthropic/claude-opus-5.6" };
@@ -12,14 +15,56 @@ const profile = {
   region: "south-america", language: "es" as const,
 };
 const logo = `${R2_CONFIG.publicUrl}/newsletter-logos/tenant/logo.png`;
-const plan = {
-  accent: "#784124",
-  newsletters: ["Welcome", "Grinding", "Brewing", "Roasting"].map(topic => ({
-    theme: "roast", prompt: `Write about ${topic}`,
-  })),
+const form = {
+  title: "Café", description: "Comentarios", compactMode: false, showProgressBar: false,
+  fields: [{ type: "rate-scale", label: "Calidad", required: true, ratingMax: 5 }],
 };
 const reply = (value: unknown) => Response.json({ choices: [{ message: { content: JSON.stringify(value) } }] });
-const letter = { title: "Café", subject: "El café", html: "<p>Hola</p><script>bad()</script>" };
+const letter = { title: "Café", subject: "El café", letter: { kicker: "Café", headline: "Hola", intro: "Hola", sections: [], closing: "Gracias" } };
+
+function stockPhoto(id: string, crop = "regular") {
+  return {
+    id, alt_description: "Coffee " + id,
+    urls: { regular: `https://images.unsplash.com/photo-${id}?fit=${crop}`, small: "" },
+    links: { download_location: `https://api.unsplash.com/photos/${id}/download` },
+    user: { name: "Photographer", links: { html: "https://unsplash.com/@studio" } },
+  };
+}
+
+test("random starter covers respect cached search order, prior choices and missing photos", async t => {
+  const original = process.env.UNSPLASH_ACCESS_KEY;
+  process.env.UNSPLASH_ACCESS_KEY = "starter-cover-test";
+  t.after(() => {
+    if (original) process.env.UNSPLASH_ACCESS_KEY = original;
+    else delete process.env.UNSPLASH_ACCESS_KEY;
+  });
+  const searches: string[] = [];
+  const downloads: string[] = [];
+  t.mock.method(globalThis, "fetch", async (target: string) => {
+    const url = new URL(target);
+    if (url.pathname.endsWith("/download")) {
+      downloads.push(url.pathname);
+      return Response.json({});
+    }
+    const query = url.searchParams.get("query")!;
+    searches.push(query);
+    if (query === "offline") throw new Error("no connection");
+    return Response.json({ results: query === "empty" ? [] : [
+      stockPhoto("a"), stockPhoto("b"), stockPhoto("a", "alternate"),
+    ] });
+  });
+  let random = 0.99;
+  t.mock.method(Math, "random", () => random);
+  const [last] = await resolveStarterCover(["beans", "spare"]);
+  assert.match(last.src, /photo-b/);
+  random = 0;
+  const [first] = await resolveStarterCover(["empty", "beans"]);
+  assert.match(first.src, /photo-a/);
+  assert.deepEqual(await resolveStarterCover(["beans"], async keys => pickCover(keys, ["/photo-a", "/photo-b"])), []);
+  assert.deepEqual(await resolveStarterCover(["offline"]), []);
+  assert.deepEqual(searches, ["beans", "empty", "offline"]);
+  assert.deepEqual(downloads, ["/photos/b/download", "/photos/a/download"]);
+});
 
 test("only an uploaded logo belonging to the company is accepted", () => {
   assert.ok(isSetupLogo(logo, "tenant"));
@@ -28,41 +73,83 @@ test("only an uploaded logo belonging to the company is accepted", () => {
   assert.ok(!isSetupLogo("https://example.com/newsletter-logos/tenant/logo.png", "tenant"));
 });
 
-test("the setup model sees the logo once and produces four private, editable V3 drafts", async t => {
+test("four distinct copy requests use a fixed layout and save editable V3 drafts", async t => {
   const bodies: any[] = [];
   t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
     bodies.push(JSON.parse(String(init.body)));
-    return reply(bodies.length === 1 ? plan : letter);
+    return reply({ ...letter, letter: { ...letter.letter, theme: "spectrum", action: { href: "https://example.com/" } } });
   });
-  const briefs = await createSetupPlan(profile, logo, ai);
-  assert.deepEqual(bodies[0].messages[1].content, [
-    { type: "text", text: JSON.stringify(profile) }, { type: "image_url", image_url: { url: logo } },
-  ]);
-  assert.equal(briefs.length, 4);
-  for (const brief of briefs) {
-    const draft = await createSetupNewsletter(brief, profile, ai);
-    const input = JSON.parse(bodies.at(-1).messages[1].content);
-    assert.ok(input.templateHtml && input.prompt.includes(brief.prompt) && input.prompt.includes(plan.accent));
+  const briefs = starterBriefs("newsletter", "roast");
+  assert.equal(new Set(briefs.map(b => "prompt" in b && b.prompt)).size, 4);
+  const drafts = await Promise.all(briefs.map(b => createSetupNewsletter(b, profile, ai, logo)));
+  assert.equal(bodies.length, 4);
+  for (const draft of drafts) {
     assert.equal(draft.status, "draft");
     assert.equal(draft.publishToBlog, false);
-    assert.equal(draft.content, "<p>Hola</p>");
+    assert.match(draft.content, /Hola/);
+    assert.doesNotMatch(draft.content, /example.com/);
     assert.deepEqual(safeV3Document.parse(JSON.parse(draft.puckData)), { editor: "v3", html: draft.content });
   }
-  assert.equal(bodies.length, 5);
-  assert.ok(bodies.every(b => b.model === ai.model && b.messages[0].content.includes("Spanish")));
+  for (const body of bodies) {
+    assert.deepEqual(body.messages[1].content, [
+      { type: "text", text: JSON.stringify(profile) }, { type: "image_url", image_url: { url: logo } },
+    ]);
+    assert.equal(body.model, ai.model);
+    assert.match(body.messages[0].content, /Spanish/);
+    assert.doesNotMatch(body.messages[0].content, /templateHtml|Pick a fitting theme/);
+  }
+  const layouts = await Promise.all(newsletterThemes.map(style =>
+    createSetupNewsletter(starterBriefs("newsletter", style)[0], profile, ai)));
+  assert.equal(new Set(layouts.map(n => n.content)).size, newsletterThemes.length);
+  assert.equal(layouts[newsletterThemes.indexOf("roast")].content, drafts[0].content);
+  assert.equal(bodies.at(-1).messages[1].content, JSON.stringify(profile));
 });
 
-test("no logo requires no image part, and incomplete or duplicate plans fail validation", async t => {
-  let result = plan;
-  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
-    assert.equal(JSON.parse(String(init.body)).messages[1].content, JSON.stringify(profile));
-    return reply(result);
-  });
-  await createSetupPlan(profile, undefined, ai);
-  for (const newsletters of [plan.newsletters.slice(1), Array(4).fill(plan.newsletters[0])]) {
-    result = { ...plan, newsletters };
-    await assert.rejects(createSetupPlan(profile, undefined, ai), { name: "ZodError" });
+test("only supported styles are accepted and the three forms use editable wizard fields", async t => {
+  assert.throws(() => starterBriefs("newsletter", "modern"));
+  assert.throws(() => starterBriefs("form", "roast"));
+  assert.throws(() => starterBriefs("form", undefined));
+  t.mock.method(globalThis, "fetch", async () => reply(form));
+  const drafts = await Promise.all(starterBriefs("form", "modern").map(b => createSetupForm(b, profile, ai)));
+  assert.deepEqual(drafts.map(row => row.category), ["intake", "survey", "email-signup"]);
+  for (const draft of drafts) {
+    const { elements, settings } = JSON.parse(draft.formData);
+    assert.equal(draft.isActive, false);
+    assert.equal(JSON.parse(draft.theme).id, "modern");
+    assert.equal(settings.language, "es");
+    assert.equal(elements.at(-1).type, "email-input");
+    assert.equal(elements.at(-1).required, draft.category === "email-signup");
+    if (draft.category === "email-signup") assert.equal(elements.length, 1);
+    else assert.equal(elements[0].validation.max, 5);
   }
+});
+
+test("signup accepts just the copy and ignores invalid fields the editor cannot use", async t => {
+  const signup = starterBriefs("form", "modern").find(b => "category" in b && b.category === "email-signup");
+  const copy = { title: "Noticias", description: "Recibe novedades", emailLabel: "Tu correo" };
+  const extra = { ...form, ...copy, fields: [
+    ...Array(5).fill(form.fields[0]), { type: "checkbox", label: "Extras", required: false },
+  ] };
+  const replies = [copy, extra, { ...copy, emailLabel: "<script>" }, { ...copy, title: "<script>" }];
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    const system = JSON.parse(String(init.body)).messages[0].content;
+    assert.match(system, /emailLabel/);
+    assert.doesNotMatch(system, /"fields"|rowLayout|compactMode/);
+    return reply(replies.shift());
+  });
+  for (let i = 0; i < 2; i++) {
+    const draft = await createSetupForm(signup, profile, ai);
+    const { elements, settings } = JSON.parse(draft.formData);
+    assert.equal(elements.length, 1);
+    assert.equal(elements[0].type, "email-input");
+    assert.equal(elements[0].label, copy.emailLabel);
+    assert.equal(elements[0].required, true);
+    assert.equal(settings.compactMode, false);
+    assert.equal(settings.showProgressBar, false);
+  }
+  const fallback = await createSetupForm(signup, profile, ai);
+  assert.equal(JSON.parse(fallback.formData).elements[0].label, "Correo electrónico");
+  await assert.rejects(createSetupForm(signup, profile, ai), { name: "ZodError" });
 });
 
 // Opt in with a local development DB. Clone table structures only into a disposable schema.
@@ -88,7 +175,7 @@ test("onboarding generates nothing, concurrent clicks and retries produce four n
   });
   await pool`create schema ${pool(schema)}`;
   assert.equal((await pool`select current_schema() as name`)[0].name, schema);
-  for (const table of ["companies", "better_auth_user", "shops", "master_email_design", "blog_design", "forms", "newsletters"]) {
+  for (const table of ["companies", "better_auth_user", "shops", "master_email_design", "blog_design", "forms", "form_responses", "newsletters"]) {
     await pool`create table ${pool(table)} (like public.${pool(table)} including defaults including indexes)`;
   }
   await pool.unsafe(await readFile(new URL("../migrations/058_initial_setup_jobs.sql", import.meta.url), "utf8"));
@@ -104,41 +191,110 @@ test("onboarding generates nothing, concurrent clicks and retries produce four n
   assert.ok(await completeOnboarding("light", "other", data));
   const complete = () => completeOnboarding("company", "tenant", { ...data, logoUrl: logo });
   assert.equal((await Promise.all([complete(), complete()])).filter(Boolean).length, 1);
-  assert.equal(await starterStatus("tenant"), null);
+  assert.equal(await starterStatus("tenant", "newsletter"), null);
   assert.equal(await processSetupJob(), false);
-  assert.equal(await requestStarters("tenant", "owner", "foreign"), "shop");
-  const click = () => requestStarters("tenant", "owner");
+  assert.equal(await requestStarters("tenant", "owner", "newsletter", { style: "roast" }, "foreign"), "shop");
+  assert.equal(await requestStarters("tenant", "owner", "form", { retry: true }), "finished");
+  const click = () => requestStarters("tenant", "owner", "newsletter", { style: "roast" });
   assert.deepEqual((await Promise.all([click(), click()])).sort(), ["pending", "queued"]);
-  assert.deepEqual(await starterStatus("tenant"), { ready: 0, failed: false });
-  assert.equal(await starterStatus("other"), null);
-  assert.equal(await starterStatus("tenant", "foreign"), null);
+  assert.deepEqual(await starterStatus("tenant", "newsletter"), { ready: 0, failed: false });
+  assert.equal(await starterStatus("other", "newsletter"), null);
+  assert.equal(await starterStatus("tenant", "newsletter", "foreign"), null);
   const requests: any[] = [];
+  let signupAttempts = 0;
+  process.env.UNSPLASH_ACCESS_KEY = "setup-worker-test";
+  const searches: string[] = [];
+  const downloads: string[] = [];
   t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    const endpoint = new URL(_url);
+    if (endpoint.hostname === "api.unsplash.com") {
+      if (endpoint.pathname.endsWith("/download")) {
+        downloads.push(endpoint.pathname);
+        return Response.json({});
+      }
+      const query = endpoint.searchParams.get("query")!;
+      searches.push(query);
+      // All writers get the same two results. The backup search overlaps
+      // the first, including a resized version of the same underlying photo.
+      return Response.json({ results: query === "coffee beans"
+        ? [stockPhoto("a"), stockPhoto("b")] : [stockPhoto("a", "wide"), stockPhoto("c"), stockPhoto("d")] });
+    }
     requests.push(JSON.parse(String(init.body)));
-    if (requests.length === 1) return reply(plan);
+    const system = requests.at(-1).messages[0].content;
+    if (system.includes("email-signup")) {
+      signupAttempts++;
+      return signupAttempts <= 3 ? reply({}) : reply({ title: "Noticias", description: "Suscríbete" });
+    }
+    if (system.includes("form for customers")) return reply(form);
     if (requests.length === 2) return reply({});
-    return reply({ ...letter, title: "Letter " + requests.length });
+    return reply({ ...letter, title: "Letter " + requests.length, cover: "coffee beans", alternateCover: "coffee grinder" });
   });
   await processSetupJob();
-  assert.deepEqual(await starterStatus("tenant"), { ready: 0, failed: false });
+  assert.deepEqual(await starterStatus("tenant", "newsletter"), { ready: 1, failed: false });
   await Promise.all(Array.from({ length: 6 }, () => processSetupJob()));
   assert.equal((await pool`select * from newsletters`).length, 3);
-  assert.deepEqual(await starterStatus("tenant"), { ready: 3, failed: false });
+  assert.deepEqual(await starterStatus("tenant", "newsletter"), { ready: 3, failed: false });
   await pool`update initial_setup_jobs set attempts = 3, run_after = now()`;
-  assert.deepEqual(await starterStatus("tenant"), { ready: 3, failed: true });
-  assert.equal(await click(), "pending");
+  assert.deepEqual(await starterStatus("tenant", "newsletter"), { ready: 3, failed: true });
+  const formsClick = () => requestStarters("tenant", "owner", "form", { style: "nature" });
+  assert.deepEqual((await Promise.all([formsClick(), formsClick()])).sort(), ["pending", "queued"]);
+  assert.deepEqual(await starterStatus("tenant", "form"), { ready: 0, failed: false });
+  await Promise.all(Array.from({ length: 3 }, () => processSetupJob()));
+  assert.deepEqual(await starterStatus("tenant", "form"), { ready: 2, failed: false });
+  // Malformed form output is immediately retryable, without advancing the DB clock.
+  assert.equal(await processSetupJob(), true);
+  assert.equal(typeof requests.at(-1).messages[1].content, "string");
+  assert.equal(await processSetupJob(), true);
+  assert.deepEqual(await starterStatus("tenant", "form"), { ready: 2, failed: true });
+  assert.equal(await processSetupJob(), false);
+  assert.equal(await requestStarters("tenant", "owner", "form", { retry: true }), "pending");
+  assert.equal(await processSetupJob(), true);
+  assert.equal(signupAttempts, 4);
+  assert.equal(await starterStatus("tenant", "form"), null);
+  assert.equal(await formsClick(), "exists");
+  assert.deepEqual(await starterStatus("tenant", "newsletter"), { ready: 3, failed: true });
+  assert.equal(await requestStarters("tenant", "owner", "newsletter", { retry: true }), "pending");
   await processSetupJob();
   assert.equal(await processSetupJob(), false);
-  assert.equal(await starterStatus("tenant"), null);
+  assert.equal(await starterStatus("tenant", "newsletter"), null);
   assert.equal(await click(), "exists");
-  assert.equal(requests.length, 6);
+  assert.equal(requests.length, 11);
   assert.ok(requests.every(r => r.model === "setup-only"));
   assert.deepEqual(JSON.parse(requests[0].messages[1].content[0].text), profile);
   assert.equal(requests[0].messages[1].content[1].image_url.url, logo);
   const forms = await pool`select * from forms`;
   const newsletters = await pool`select * from newsletters`;
-  assert.equal(forms.length, 0);
+  assert.equal(forms.length, 3);
+  assert.ok(forms.every(row => !row.is_active && JSON.parse(row.theme).id === "nature"));
   assert.equal(newsletters.length, 4);
+  assert.deepEqual(searches, ["coffee beans", "coffee grinder"]);
+  assert.equal(new Set(downloads).size, 4);
+  assert.equal(downloads.length, 4);
+  assert.deepEqual(newsletters.map(n => n.content.match(/photo-([a-d])\?/)[1]).sort(), ["a", "b", "c", "d"]);
   assert.ok(newsletters.every(row => row.tenant_id === "tenant" && row.user_id === "owner" && row.shop_id === "shop"));
   assert.ok(newsletters.every(n => n.status === "draft" && !n.scheduled_at && !n.publish_to_blog));
+
+  // Exercise the actual CLI against this disposable schema only.
+  await pool`update better_auth_user set email='david1@zendwise.com' where id='owner'`;
+  const reset = (...args: string[]) => execFileSync(process.execPath,
+    ["--import", "tsx", "scripts/reset-david.ts", ...args], {
+      encoding: "utf8", env: { ...process.env, DATABASE_URL: url.href, NODE_ENV: "test", CONVEX_URL: "" },
+    });
+  assert.match(reset(), /4 newsletters, 3 forms, 0 pending jobs/);
+  assert.equal((await pool`select id from newsletters`).length, 4);
+  assert.match(reset("--apply", "--forms"), /0 newsletters, 3 forms/);
+  assert.equal((await pool`select id from forms`).length, 0);
+  assert.equal((await pool`select id from newsletters`).length, 4);
+  assert.equal(await formsClick(), "queued");
+  await processSetupJob();
+  const [received] = await pool`select id from forms`;
+  await pool`insert into form_responses (tenant_id, form_id, response_data) values ('tenant',${received.id},'{}')`;
+  await pool`update newsletters set updated_at=created_at + interval '1 minute' where id=${newsletters[0].id}`;
+  await pool`update newsletters set puck_data='{}' where id=${newsletters[1].id}`;
+  assert.match(reset("--apply", "--newsletters"), /2 newsletters, 0 forms, 0 pending jobs/);
+  assert.match(reset("--apply"), /0 newsletters, 0 forms, 2 pending jobs/);
+  assert.match(reset("--apply"), /0 newsletters, 0 forms, 0 pending jobs/);
+  assert.equal((await pool`select id from forms`).length, 1);
+  assert.equal((await pool`select id from newsletters`).length, 2);
+  assert.equal((await pool`select email_verified from better_auth_user where id='owner'`)[0].email_verified, true);
 });
