@@ -1,5 +1,5 @@
 "use client"
-import { birthdayArtwork, defaultThemeImages } from "@shared/cardEmail";
+import { birthdayArtwork, birthdayCopy, defaultBirthdayMessage, defaultThemeImages } from "@shared/cardEmail";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -30,7 +30,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { CardSettingsPanel } from "@/components/CardSettingsPanel";
 import { useAppSelector } from "@/store";
 import { useTenantPlan } from "@/hooks/useTenantPlan";
-import { CardsOverview, ThemeCard } from "@/components/ThemeCard";
+import { CardsOverview, FeaturedCard, ThemeCard } from "@/components/ThemeCard";
+import { plainCopy } from "@/lib/cardCopy";
 import { CardDesignerDialog } from "@/components/CardDesignerDialog";
 import { PromotionSelector } from "@/components/PromotionSelector";
 
@@ -1068,6 +1069,16 @@ export function BirthdayCardsContent() {
     } catch {}
     setDesignerOpen(true);
   };
+  const previewOf = (id: string) => themePreviewData[id] ?? (id === "custom" ? customThemePreview : null);
+  const artworkOf = ({ id, image }: (typeof birthdayDesigns)[number]) => {
+    const preview = previewOf(id);
+    return preview?.hideCover ? undefined : birthdayArtwork(id, preview?.imageUrl || image);
+  };
+  const activePreview = previewOf(activeDesign.id);
+  const activeCopy = birthdayCopy(
+    activePreview?.title || t("cards.ui.greeting"),
+    activePreview?.message || birthdaySettings?.customMessage || defaultBirthdayMessage,
+  );
   const tabs = [
     { id: "themes", icon: Palette, label: t("cards.ui.templates") },
     { id: "settings", icon: Settings, label: t("birthdays.tabs.settings") },
@@ -1117,45 +1128,50 @@ export function BirthdayCardsContent() {
             </button>
           ))}
         </div>
-        {activeTab === "themes" && (
-          <button
-            className="nl-btn nl-primary"
-            disabled={updateSettingsMutation.isPending}
-            onClick={() => openDesign(activeDesign.id)}
-          >
-            <Edit size={17} />
-            {t("cards.ui.editTheme")}
-          </button>
-        )}
       </div>
 
       {activeTab === "themes" && (
-        <section>
-          <div className="gc-heading">
-            <h2>{t("cards.ui.birthdayGallery")}</h2>
-            <p>{t("cards.ui.chooseTheme")}</p>
-          </div>
-          <div className="gc-gallery">
-            {birthdayDesigns.map(({ id, image }) => {
-              const preview = themePreviewData[id] ?? (id === "custom" ? customThemePreview : null);
-              return (
-                <ThemeCard
-                  key={id}
-                  design={id}
-                  name={t("cards.ui." + id)}
-                  title={
-                    preview?.title ||
-                    t(id === "custom" && !preview?.imageUrl ? "cards.ui.noDesign" : "cards.ui.greeting")
-                  }
-                  image={preview?.hideCover ? undefined : birthdayArtwork(id, preview?.imageUrl || image)}
-                  active={activeDesign.id === id}
-                  disabled={updateSettingsMutation.isPending}
-                  onClick={() => openDesign(id)}
-                />
-              );
-            })}
-          </div>
-        </section>
+        <>
+          <FeaturedCard
+            badge={t("ecards.cards.active")}
+            label={t("cards.ui." + activeDesign.id)}
+            design={activeDesign.id}
+            title={plainCopy(activeCopy.title, company?.name)}
+            message={plainCopy(activeCopy.message, company?.name)}
+            image={artworkOf(activeDesign)}
+            sending={birthdaySettings?.enabled ?? false}
+            status={t("cards.ui.sendingOn")}
+            disabled={updateSettingsMutation.isPending}
+            onEdit={() => openDesign(activeDesign.id)}
+            onTest={() => setActiveTab("test")}
+            onSettings={() => setActiveTab("settings")}
+          />
+          <section>
+            <div className="gc-heading">
+              <h2>{t("cards.ui.otherDesigns")}</h2>
+              <p>{t("cards.ui.chooseTheme")}</p>
+            </div>
+            <div className="gc-gallery gc-designs">
+              {birthdayDesigns
+                .filter(({ id }) => id !== activeDesign.id)
+                .map((design) => {
+                  const preview = previewOf(design.id);
+                  const blank = design.id === "custom" && !preview?.imageUrl;
+                  return (
+                    <ThemeCard
+                      key={design.id}
+                      design={design.id}
+                      name={t("cards.ui." + design.id)}
+                      subtitle={preview?.title || t(blank ? "cards.ui.noDesign" : "cards.ui.greeting")}
+                      image={artworkOf(design)}
+                      disabled={updateSettingsMutation.isPending}
+                      onClick={() => openDesign(design.id)}
+                    />
+                  );
+                })}
+            </div>
+          </section>
+        </>
       )}
 
         {/* Card Designer */}

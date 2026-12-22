@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
-import { formStyles, isFormStyle, isPhotoStyle, savedFormBackground, savedFormHeader } from "@shared/form-themes";
+import { formStyles, isFormStyle, savedFormHeader } from "@shared/form-themes";
+import { libraryTheme } from "./library-theme";
 import { FormBackgroundPhoto } from "@shared/form-themes/header-photo";
 import "@shared/form-themes/styles.css";
 import type { FormElement } from "@/types/form-builder";
@@ -19,29 +20,19 @@ export function parseFields(formData: string): FormElement[] {
   }
 }
 
-function themeId(theme: string) {
-  try {
-    const id = JSON.parse(theme)?.id;
-    if (typeof id === "string") return id;
-  } catch {
-    // Older forms store just the theme id.
-  }
-  return theme || "minimal";
-}
-
 /** A decorative miniature of the form: its theme artwork and first few questions. */
 export function FormCover({ theme, fields }: { theme: string; fields: FormElement[] }) {
-  const id = themeId(theme);
+  const { id, background, photoClass } = libraryTheme(theme);
   const style = isFormStyle(id) ? formStyles[id] : undefined;
   const photo = savedFormHeader(theme);
   const questions = fields.filter(({ type }) => type !== "spacer" && type !== "image").slice(0, 3);
   return (
     <span
-      className={style && isPhotoStyle(id) ? `forms-cover-art tf-photo tf-${id}` : "forms-cover-art"}
+      className={`forms-cover-art ${photoClass}`}
       aria-hidden
       style={{ "--swatch": style?.swatch ?? themeSwatches[id] ?? formStyles.minimal.swatch } as CSSProperties}
     >
-      <FormBackgroundPhoto photo={savedFormBackground(theme)} />
+      <FormBackgroundPhoto photo={background} />
       <span className={style ? `forms-sheet tf-${style.id}` : "forms-sheet"} data-theme={style?.id}>
         <span className="forms-band">
           {photo && (

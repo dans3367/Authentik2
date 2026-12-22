@@ -30,6 +30,12 @@ const photoStyles = {
     description: 'A lamplit library, bookish serif type and oxblood details',
     swatch: 'linear-gradient(135deg, #43272b 36%, #f4e3c7 36% 62%, #822f35 62%)',
   },
+  'fresh-bread': {
+    id: 'fresh-bread',
+    name: 'Fresh Bread',
+    description: 'Rustic loaves and wheat above a cream form with crusty browns',
+    swatch: 'linear-gradient(135deg, #2f2a28 32%, #8f4a1f 32% 58%, #e2b777 58% 76%, #fffaf0 76%)',
+  },
 } as const;
 
 export const photoStyleIds = Object.values(photoStyles).map(style => style.id);
@@ -299,14 +305,19 @@ export function savedFormHeader(theme?: string | null): HeaderPhoto | undefined 
 }
 
 // Backgrounds use the same position and zoom as headers, with height set by the layout.
+export function parseBackgroundPhoto(theme: { backgroundImageUrl?: unknown; backgroundFrame?: unknown }): HeaderPhoto | undefined {
+  const url = theme.backgroundImageUrl;
+  if (typeof url !== 'string' || !/^https?:\/\//.test(url)) return;
+  return { url, frame: parseHeaderFrame(theme.backgroundFrame) ?? defaultHeaderFrame };
+}
+
 export function savedFormBackground(theme?: string | null): (HeaderPhoto & { themeId: string }) | undefined {
   if (!theme) return;
   try {
     const parsed = JSON.parse(theme);
     if (typeof parsed?.id !== 'string' || !isPhotoStyle(parsed.id)) return;
-    const url = parsed.backgroundImageUrl;
-    if (typeof url !== 'string' || !/^https?:\/\//.test(url)) return;
-    return { themeId: parsed.id, url, frame: parseHeaderFrame(parsed.backgroundFrame) ?? defaultHeaderFrame };
+    const photo = parseBackgroundPhoto(parsed);
+    if (photo) return { themeId: parsed.id, ...photo };
   } catch {
     // Legacy plain IDs use the theme's bundled photograph.
   }

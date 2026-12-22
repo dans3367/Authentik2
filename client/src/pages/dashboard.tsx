@@ -4,7 +4,7 @@ import { DashboardSummary } from "@/components/DashboardSummary";
 import { SummarySparkline } from "@/components/SummarySparkline";
 import { useState, useEffect, useRef } from "react";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
-import { Link, useLocation } from "wouter";
+import { useLocation } from "wouter";
 import { useQuery as useConvexQuery } from "convex/react";
 import { LiveIndicator, readLivePaused } from "@/components/ui/live-indicator";
 import { useQueryClient } from "@tanstack/react-query";
@@ -45,7 +45,6 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
-  ArrowUpRight,
   LayoutDashboard,
   Activity,
   Sparkles,
@@ -77,7 +76,6 @@ import {
   arrangeCards, availableCards, cardSpan, defaultCards, parseCards, visibleCards,
   MAX_COL_SPAN, MIN_COL_SPAN, type CardId, type DashboardCards,
 } from "@/lib/dashboardLayout";
-import { prefetchOn } from "@/lib/routePrefetch";
 import { useTenantPlan } from "@/hooks/useTenantPlan";
 import { useRefreshCooldown } from "@/hooks/useRefreshCooldown";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -397,15 +395,12 @@ export default function Dashboard() {
       icon: Users,
       metric: highlights?.totalContacts,
       caption: t("dashboard.home.total"),
-      href: "/contacts",
     },
     {
       label: t("dashboard.highlights.emailsSent"),
       icon: Mail,
       metric: highlights?.emailsSentThisMonth,
       caption: t("dashboard.home.thisMonth"),
-      // Light does not include analytics.
-      href: isLight ? undefined : "/analytics",
     },
     ...(isLight ? [] : [
       {
@@ -413,7 +408,6 @@ export default function Dashboard() {
         icon: Newspaper,
         metric: highlights?.newslettersSent,
         caption: t("dashboard.home.thisMonth"),
-        href: "/newsletter",
       },
     ]),
     ...(hasAppointments ? [
@@ -422,7 +416,6 @@ export default function Dashboard() {
         icon: CalendarCheck,
         metric: highlights?.upcomingAppointments,
         caption: t("dashboard.home.upcoming"),
-        href: "/appointments",
       },
     ] : []),
   ];
@@ -472,7 +465,7 @@ export default function Dashboard() {
   const stats = (
     <div className="db-stats">
       <div className="nl-summary" style={{ ["--stats" as string]: statCards.length }}>
-        {statCards.map(({ label, icon: Icon, metric, caption, href }, index) => {
+        {statCards.map(({ label, icon: Icon, metric, caption }, index) => {
           const change = metric?.change;
           return (
             <section key={label} data-testid={`stat-card-${index}`}>
@@ -481,17 +474,6 @@ export default function Dashboard() {
                   <Icon size={19} />
                 </span>
                 {label}
-                {href && (
-                  <Link
-                    href={href}
-                    className="db-stat-link"
-                    aria-label={label}
-                    title={change != null ? t("dashboard.home.comparison") : undefined}
-                    {...prefetchOn(href)}
-                  >
-                    <ArrowUpRight size={16} aria-hidden />
-                  </Link>
-                )}
               </h3>
               <div className="nl-figure">
                 {highlightsLoading || isRefreshing ? (

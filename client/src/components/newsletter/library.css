@@ -306,7 +306,8 @@
 .nl-col-date{width:14%}
 .nl-col-recipients,.nl-col-openRate,.nl-col-clickRate{width:11%}
 .nl-col-actions{width:96px}
-.nl-list tbody tr{position:relative}
+/* Safari ignores position:relative on table rows, so without the transform each title link would cover the whole page. */
+.nl-list tbody tr{position:relative;transform:translate(0)}
 .nl-list tbody tr:is(:hover,:focus-within){background:var(--nl-surface)}
 .nl-list a:focus-visible{outline:none}
 .nl-list a:focus-visible:after{outline:3px solid #8861e5;outline-offset:-3px;border-radius:10px}

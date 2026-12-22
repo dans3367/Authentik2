@@ -90,13 +90,15 @@ function TagFormDialog({
   onSubmit: (draft: TagDraft) => void;
 }) {
   const { t } = useTranslation();
-  const editing = tag !== null;
   const [draft, setDraft] = useState<TagDraft>({ name: "", color: DEFAULT_COLOR, description: "" });
   const [seed, setSeed] = useState<{ open: boolean; tag: TagItem | null }>({ open: false, tag: null });
 
   // Reset the form whenever the dialog opens, from the tag being edited if any.
-  if (seed.open !== open || seed.tag !== tag) {
-    setSeed({ open, tag });
+  // Closing clears `tag`, so keep the last one until the dialog has faded out.
+  const shownTag = open ? tag : seed.tag;
+  const editing = shownTag !== null;
+  if (seed.open !== open || seed.tag !== shownTag) {
+    setSeed({ open, tag: shownTag });
     if (open) {
       setDraft({
         name: tag?.name ?? "",
@@ -159,8 +161,8 @@ function TagFormDialog({
               </span>
               {editing && (
                 <small>
-                  {(tag?.contactCount ?? 0).toLocaleString()}{" "}
-                  {tag?.contactCount === 1
+                  {(shownTag?.contactCount ?? 0).toLocaleString()}{" "}
+                  {shownTag?.contactCount === 1
                     ? t("management.tags.contact", "contact")
                     : t("management.tags.contacts", "contacts")}
                 </small>
@@ -229,6 +231,10 @@ export default function ManagementTags() {
   const [createShopId, setCreateShopId] = useState<string | null>(null);
   const [editingTag, setEditingTag] = useState<TagItem | null>(null);
   const [deletingTag, setDeletingTag] = useState<TagItem | null>(null);
+  // Closing clears deletingTag, so keep the last one until the dialog has faded out.
+  const [lastDeletingTag, setLastDeletingTag] = useState<TagItem | null>(null);
+  if (deletingTag && deletingTag !== lastDeletingTag) setLastDeletingTag(deletingTag);
+  const shownDeletingTag = deletingTag ?? lastDeletingTag;
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["/api/contact-tags", selectedShopId],
@@ -598,7 +604,7 @@ export default function ManagementTags() {
             <p>
               {t(
                 "management.tags.help.step2Desc",
-                "Add tags from a contact's profile, or select several contacts and tag them together.",
+                "Open a contact and choose Manage Tags to add or remove tags.",
               )}
             </p>
           </li>
@@ -693,15 +699,15 @@ export default function ManagementTags() {
             description={t(
               "management.tags.deleteDialog.description",
               'Are you sure you want to delete "{{name}}"? This will remove the tag from all contacts. This action cannot be undone.',
-              { name: deletingTag?.name },
+              { name: shownDeletingTag?.name },
             )}
           />
-          {deletingTag && (
+          {shownDeletingTag && (
             <div className="mp-preview">
-              <span className="mt-pill" style={tagStyle(deletingTag.color)}>
-                {deletingTag.name}
+              <span className="mt-pill" style={tagStyle(shownDeletingTag.color)}>
+                {shownDeletingTag.name}
               </span>
-              {(deletingTag.contactCount ?? 0) > 0 && <small>{contactsLabel(deletingTag.contactCount ?? 0)}</small>}
+              {contactsOf(shownDeletingTag) > 0 && <small>{contactsLabel(contactsOf(shownDeletingTag))}</small>}
             </div>
           )}
           <div className="mp-dialog-foot">

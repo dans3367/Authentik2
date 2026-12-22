@@ -46,12 +46,25 @@ async function checkLayout(widths) {
 async function checkInteractions(width) {
   const page = await open()
   await page.setViewportSize({ width, height: 900 })
-  if (width < 900) await page.getByRole('button', { name: 'Menu', exact: true }).click()
-  await page.locator('nav summary').first().click()
+  const small = width <= 960
+  const menu = page.getByRole('button', { name: 'Menu', exact: true })
+  const current = name => page.locator('nav [aria-current]', { hasText: name }).waitFor({ state: small ? 'attached' : 'visible' })
+  assert.equal(await page.locator('nav [aria-current]').count(), 0)
+  assert.equal(await menu.isVisible(), small)
+  if (small) {
+    await menu.click()
+    assert(await page.locator('nav').isVisible())
+    await page.keyboard.press('Escape')
+    assert(await page.locator('nav').isHidden())
+    await menu.click()
+  }
   await page.locator('nav [data-tab=birthdays]').click()
+  assert.equal(await page.locator('nav').isVisible(), !small)
   assert.equal(await page.locator('[aria-selected=true]').innerText(), 'Birthdays')
+  await current('Birthdays')
   await page.keyboard.press('ArrowRight')
   assert.equal(await page.locator('[aria-selected=true]').innerText(), 'Appointments')
+  await current('Appointments')
   for (const tab of ['contacts', 'birthdays', 'appointments', 'newsletters']) {
     await page.locator('#' + tab).click()
     assert.equal(await page.locator('#preview').getAttribute('aria-labelledby'), tab)
@@ -71,9 +84,11 @@ async function checkInteractions(width) {
   await page.locator('#compose').click()
   await page.locator('#cancel').click()
   assert(await page.locator('#editor').isHidden())
-  if (width < 900) await page.locator('.menu').click()
-  await page.locator('nav a[href="#return-visits"]').click()
-  assert.equal(new URL(page.url()).hash, '#return-visits')
+  if (small) await menu.click()
+  await page.locator('nav a[href="#pricing"]').click()
+  assert.equal(new URL(page.url()).hash, '#pricing')
+  await current('Pricing')
+  assert.equal(await page.locator('nav [aria-current]').count(), 1)
   for (const name of ['birthday', 'booking', 'favorite']) {
     const option = page.locator(`button[aria-controls="${name}-note"]`)
     await option.click()

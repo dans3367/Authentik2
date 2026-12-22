@@ -220,8 +220,8 @@ export function NewsletterHeader({
   const { t } = useTranslation();
   const [detail, params] = useRoute("/newsletters/:id");
   const [promotion, promotionParams] = useRoute("/promotion-campaigns/:id");
-  const { primary, management } = useAppNavigation(onAddContact);
-  const navigation = [...primary, management];
+  const { primary, utilities } = useAppNavigation(onAddContact);
+  const navigation = [...primary, ...utilities];
   return (
     <header className="nl-header nl-width">
       <Link className="nl-brand" href="/">
@@ -250,16 +250,19 @@ export function NewsletterHeader({
             </Link>
           ),
         )}
-        <Link
-          href={management.href}
-          title={management.name}
-          aria-label={management.name}
-          aria-current={management.active ? "page" : undefined}
-          className={management.active ? "nl-management is-current" : "nl-management"}
-          {...prefetchOn(management.href)}
-        >
-          <management.icon size={19} />
-        </Link>
+        {utilities.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            title={item.name}
+            aria-label={item.name}
+            aria-current={item.active ? "page" : undefined}
+            className={item.active ? "nl-nav-icon is-current" : "nl-nav-icon"}
+            {...prefetchOn(item.href)}
+          >
+            <item.icon size={19} />
+          </Link>
+        ))}
       </nav>
       <div className="nl-tools">
         {promotion && <DetailTools id={promotionParams.id} links={navigationLinks(navigation)} />}

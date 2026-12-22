@@ -33,7 +33,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 export function AppSidebar({ onAddContact }: { onAddContact: () => void }) {
   const { user } = useReduxAuth();
   const { t } = useTranslation();
-  const { primary, management } = useAppNavigation(onAddContact);
+  const { primary, utilities } = useAppNavigation(onAddContact);
   const { state, isMobile } = useSidebar();
   if (!user || isMobile) return null;
   const isCollapsed = state === "collapsed";
@@ -69,10 +69,10 @@ export function AppSidebar({ onAddContact }: { onAddContact: () => void }) {
           <SidebarGroupContent>
             <nav aria-label={t("newsletter.ui.menu")}>
               <SidebarMenu className="w-full space-y-1">
-                {[...primary, management].map((item) => (
+                {[...primary, ...utilities].map((item) => (
                   <SidebarMenuItem
                     key={item.name}
-                    className={item === management ? "border-t pt-2" : undefined}
+                    className={item === utilities[0] ? "border-t pt-2" : undefined}
                   >
                     {"children" in item ? (
                       <NavigationDropdown group={item} side="right">

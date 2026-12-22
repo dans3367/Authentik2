@@ -113,6 +113,9 @@
 .gc-filters button + button::before {
   background: #e39156;
 }
+.nl-summary.gc-overview {
+  margin-bottom: 32px;
+}
 .nl-summary.gc-overview section {
   padding: 0;
 }
@@ -147,7 +150,7 @@
   font-size: clamp(23px, 2vw, 30px);
 }
 .gc-toolbar {
-  margin-bottom: 34px;
+  margin-bottom: 24px;
 }
 .gc-content .gc-toolbar .nl-btn {
   min-height: 43px;
@@ -187,6 +190,83 @@
   border-radius: 28px;
   background: var(--nl-panel);
 }
+.gc-feature {
+  --tint: var(--lilac);
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(20px, 3vw, 48px);
+  padding: 14px;
+  margin-bottom: 42px;
+  border-radius: 32px;
+  background: var(--nl-surface);
+}
+.gc-feature .gc-art {
+  border-radius: 22px;
+}
+.gc-feature-body {
+  min-width: 0;
+  padding: 14px clamp(10px, 2vw, 32px) 14px 0;
+}
+.gc-feature-name,
+.gc-feature-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.gc-feature-name {
+  font-weight: 700;
+}
+.gc-content .gc-feature h2 {
+  margin-top: 16px;
+  font-size: clamp(24px, 2.3vw, 34px);
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+.gc-feature-message {
+  margin-top: 8px;
+  max-width: 52ch;
+  color: var(--nl-muted);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.gc-sending {
+  position: relative;
+  padding-left: 17px;
+  margin-top: 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.gc-sending::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.45em;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e39156;
+}
+.gc-sending[data-on="true"]::before {
+  background: #4fc986;
+}
+.gc-sending button {
+  margin-left: 6px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.gc-feature-actions {
+  margin-top: 22px;
+}
+.gc-designs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 .gc-design:nth-child(2n) {
   --tint: var(--yellow);
 }
@@ -196,15 +276,11 @@
 .gc-design:nth-child(4n) {
   --tint: var(--lilac);
 }
-.gc-design[data-active="true"] {
-  border-color: var(--nl-ink);
-  box-shadow: 0 0 0 1px var(--nl-ink);
-}
 button.gc-design:hover {
   border-color: var(--nl-ink);
 }
 .gc-art {
-  aspect-ratio: 1.3;
+  aspect-ratio: 16 / 9;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -216,49 +292,18 @@ button.gc-design:hover {
   background: var(--tint);
   border-radius: 19px;
 }
-.gc-art img,
-.gc-art[data-photo="true"]::after {
+.gc-art img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  z-index: -1;
-}
-.gc-art[data-photo="true"]::after {
-  content: "";
-  background: linear-gradient(transparent 12%, #12142220 35%, #101121aa);
 }
 .gc-art > svg {
   width: 37%;
   max-height: 39%;
 }
-.gc-design[data-active="true"] .gc-art > svg {
-  margin-top: 22px;
-}
-.gc-greeting {
-  font-size: clamp(17px, 1.45vw, 24px);
-  font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: -0.04em;
-  text-align: center;
-  max-width: 90%;
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
-.gc-art[data-photo="true"] .gc-greeting {
-  position: absolute;
-  bottom: 10%;
-  color: #fff;
-  text-shadow: 0 1px 6px #0007;
-}
 .gc-active {
-  position: absolute;
-  top: 12px;
-  left: 12px;
   color: var(--nl-ink);
   background: var(--green);
   gap: 4px;
@@ -278,6 +323,15 @@ button.gc-design:hover {
   letter-spacing: -0.035em;
   overflow-wrap: anywhere;
 }
+.gc-caption > span:first-child {
+  min-width: 0;
+}
+.gc-caption small {
+  display: block;
+  color: var(--nl-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
 .gc-design p {
   margin: 0 6px 4px;
   overflow-wrap: anywhere;
@@ -286,9 +340,14 @@ button.gc-design:hover {
   margin: auto 5px 5px;
   padding-top: 14px;
 }
-.gc-gallery article {
+.gc-gallery article,
+.gc-design-body {
   display: flex;
   flex-direction: column;
+}
+.gc-design-body {
+  flex: 1;
+  min-width: 0;
 }
 .gc-actions button:first-child {
   flex: 1;
@@ -541,18 +600,7 @@ button.gc-design:hover {
 .gc-dialog h2 {
   font-size: 23px;
 }
-@media (min-width: 1260px) {
-  .gc-holidays {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-  .gc-holidays .gc-art {
-    aspect-ratio: 1.05;
-  }
-}
 @media (max-width: 1100px) {
-  .gc-toolbar {
-    margin-bottom: 26px;
-  }
   .gc-overview button {
     padding: 16px 13px;
     gap: 8px;
@@ -581,7 +629,7 @@ button.gc-design:hover {
   }
 }
 @media (max-width: 960px) {
-  .gc-gallery {
+  .gc-gallery:not(.gc-designs) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .gc-settings {
@@ -668,11 +716,46 @@ button.gc-design:hover {
   .gc-art {
     border-radius: 15px;
   }
-  .gc-active {
-    top: 7px;
-    left: 7px;
-    font-size: 10px;
-    padding: 3px 7px;
+  .gc-feature {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 10px;
+    margin-bottom: 32px;
+    border-radius: 24px;
+  }
+  .gc-feature .gc-art {
+    border-radius: 16px;
+  }
+  .gc-feature-body {
+    padding: 12px 8px 8px;
+  }
+  .gc-feature-actions .nl-btn {
+    flex: 1;
+  }
+  /* Rows keep the artwork uncropped and avoid a gap when the count is odd. */
+  .gc-gallery,
+  .gc-gallery:not(.gc-designs) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gc-gallery .gc-design {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: center;
+    gap: 10px;
+  }
+  .gc-gallery .gc-caption {
+    margin: 0 4px 0 0;
+  }
+  .gc-gallery .gc-design p {
+    margin-inline: 0;
+  }
+  .gc-gallery .gc-actions {
+    margin: 0;
+    padding-top: 10px;
+  }
+  .gc-gallery .gc-caption .nl-round {
+    width: 36px;
+    height: 36px;
   }
 }
 @media (max-width: 520px) {
@@ -697,11 +780,7 @@ button.gc-design:hover {
     width: 100%;
   }
   .gc-art {
-    aspect-ratio: 1;
     gap: 5px;
-  }
-  .gc-greeting {
-    font-size: 14px;
   }
   .gc-caption strong {
     font-size: 14px;

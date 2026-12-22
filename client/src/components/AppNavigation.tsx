@@ -81,7 +81,6 @@ export function useAppNavigation(onAddContact: () => void) {
     group(t("newsletter.ui.audience"), Users, [
       link(t("navigation.contacts"), UserCheck, "/contacts"),
       link(t("navigation.segmentation"), Target, "/segmentation"),
-      link(t("navigation.forms"), ClipboardList, "/forms"),
       link(t("navigation.composeEmail"), Mail, "/email-compose"),
       { name: t("emailContacts.addContact"), icon: UserPlus, onSelect: onAddContact, active: false },
     ]),
@@ -99,16 +98,22 @@ export function useAppNavigation(onAddContact: () => void) {
         { ...link(t("navigation.templatesEmail"), Mail, "/templates"), fullName: t("navigation.emailTemplates") },
       ]),
     ]),
+    link(t("navigation.forms"), ClipboardList, "/forms"),
     link(t("navigation.reminders"), CalendarDays, "/appointments"),
-    link(t("navigation.analytics"), ChartNoAxesColumn, "/analytics"),
   ];
-  const management = link(
-    t("navigation.management"),
-    Settings,
-    "/management",
-    matches("/management") || matches("/shops") || matches("/users"),
-  );
-  return { primary: isLight ? lightNavigation(primary) : primary, management };
+  // Shown as icons after the main items.
+  const utilities = [
+    link(t("navigation.analytics"), ChartNoAxesColumn, "/analytics"),
+    link(
+      t("navigation.management"),
+      Settings,
+      "/management",
+      matches("/management") || matches("/shops") || matches("/users"),
+    ),
+  ];
+  return isLight
+    ? { primary: lightNavigation(primary), utilities: lightNavigation(utilities) }
+    : { primary, utilities };
 }
 
 export function navigationLinks(items: NavItem[]): NavLink[] {

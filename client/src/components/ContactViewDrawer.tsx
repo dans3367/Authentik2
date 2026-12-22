@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useConvex, useQuery as useConvexQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
@@ -103,7 +104,11 @@ interface ContactViewDrawerProps {
 // is unavailable. Keep the REST-backed profile usable in that case.
 export default function ContactViewDrawer(props: ContactViewDrawerProps) {
   const convex = useConvex();
-  const { contactId, open } = props;
+  const { open } = props;
+  // Callers clear contactId to close the drawer. Keep the last one on screen while it slides out.
+  const [lastContactId, setLastContactId] = useState(props.contactId);
+  if (props.contactId && props.contactId !== lastContactId) setLastContactId(props.contactId);
+  const contactId = props.contactId ?? (open ? null : lastContactId);
   const { data: response, isLoading, error } = useQuery({
     queryKey: ['/api/email-contacts', contactId],
     queryFn: async () => {
@@ -120,7 +125,7 @@ export default function ContactViewDrawer(props: ContactViewDrawerProps) {
     enabled: !!contactId && open,
   });
 
-  const drawer = { ...props, contact: response?.contact, isLoading, error };
+  const drawer = { ...props, contactId, contact: response?.contact, isLoading, error };
   return convex ? <LiveContactDrawer {...drawer} /> : <ContactDrawer {...drawer} />;
 }
 

@@ -186,6 +186,16 @@ export function extractThemeColors(theme: FormTheme): CustomColors {
       borderRadius = 'large';
       containerShadow = 'large';
       break;
+    case 'fresh-bread':
+      text = label = inputText = header = '#3d2415';
+      button = progressBar = '#8f4a1f';
+      background = '#f0e2cb';
+      font = 'serif';
+      inputBackground = '#fffefb';
+      inputBorder = '#d6bd9c';
+      borderRadius = 'large';
+      containerShadow = 'large';
+      break;
     case 'fiesta':
       text = label = inputText = '#43153a';
       header = button = progressBar = '#b5126a';

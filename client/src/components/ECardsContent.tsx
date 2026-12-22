@@ -11,11 +11,13 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { Users, Settings, Plus, Trash2, Edit, CheckCircle, XCircle, Eye, CakeIcon, Palette } from "lucide-react";
+import { CalendarDays, Users, Settings, Plus, Trash2, Edit, CheckCircle, XCircle, Eye, CakeIcon, Palette } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CardSettingsPanel } from "@/components/CardSettingsPanel";
 import { useAppSelector } from "@/store";
-import { ThemeCard, CardsOverview, CardArtwork } from "@/components/ThemeCard";
+import { CardArtwork, CardsOverview, FeaturedCard, ThemeCard } from "@/components/ThemeCard";
+import { plainCopy } from "@/lib/cardCopy";
+import { nextHolidayDate } from "@/lib/holidayDates";
 
 const ECardDesignerDialog = lazy(() =>
   import("@/components/ECardDesignerDialog").then((mod) => ({ default: mod.ECardDesignerDialog }))
@@ -1326,17 +1328,47 @@ export function ECardsContent() {
     }
   };
 
-  const presets = holidaySections.flatMap((section) =>
-    section.themes.map((theme) => ({
-      theme,
-      title: section.defaultTitle,
-      active: !disabledSet.has(section.id),
-    })),
-  );
+  const today = new Date(new Date().setHours(0, 0, 0, 0));
+  const presets = holidaySections
+    .flatMap((section) =>
+      section.themes.map((theme) => {
+        const preview = themePreviewData[theme.id];
+        const saved = parsedCustomThemeData.themes[theme.id];
+        return {
+          id: theme.id,
+          name: theme.name,
+          occasion: section.label,
+          title: preview?.title || saved?.title || section.defaultTitle,
+          message: preview?.message || saved?.message || "",
+          image: savedHolidayCover(preview?.imageUrl || saved?.imageUrl) || theme.image,
+          date: nextHolidayDate(section.id, today),
+          active: !disabledSet.has(section.id),
+        };
+      }),
+    )
+    .sort((a, b) => Number(a.date) - Number(b.date));
+  const custom = customCards.map((card) => ({
+    id: card.id,
+    name: card.name,
+    occasion: card.occasionType || card.name,
+    title: card.data.title || card.name,
+    message: card.data.message || "",
+    image: card.data.imageUrl,
+    date: card.sendDate ? parseLocalDate(card.sendDate) : undefined,
+    active: card.active,
+  }));
+  // Several holiday cards are active at once, so feature the one whose day comes first.
+  const next = [...custom, ...presets]
+    .filter((card) => card.active && card.date && card.date >= today)
+    .sort((a, b) => Number(a.date) - Number(b.date))[0];
   const activeCount = presets.filter((p) => p.active).length + customCards.filter((c) => c.active).length;
   const counts = { active: activeCount, inactive: presets.length + customCards.length - activeCount };
-  const visiblePresets = presets.filter((p) => p.active === (cardFilter === "active"));
-  const visibleCustom = customCards.filter((c) => c.active === (cardFilter === "active"));
+  const isListed = (card: { id: string; active: boolean }) =>
+    card.active === (cardFilter === "active") && card.id !== next?.id;
+  const visiblePresets = presets.filter(isListed);
+  const visibleCustom = custom.filter(isListed);
+  const onlyCustomIsFeatured =
+    cardFilter === "active" && !visibleCustom.length && custom.some((card) => card.id === next?.id);
   const showCards = (filter: "active" | "inactive") => {
     setActiveTab("themes");
     setCardFilter(filter);
@@ -1398,9 +1430,25 @@ export function ECardsContent() {
 
       {activeTab === "themes" && (
         <>
+          {next?.date && (
+            <FeaturedCard
+              badge={t("cards.ui.nextUp")}
+              icon={CalendarDays}
+              label={`${next.occasion} · ${next.date.toLocaleDateString(currentLanguage, { month: "long", day: "numeric" })}`}
+              design={next.id}
+              title={plainCopy(next.title, company?.name)}
+              message={plainCopy(next.message, company?.name)}
+              image={next.image}
+              sending={eCardSettings?.enabled ?? false}
+              status={t("cards.ui.sendingEnabled")}
+              disabled={updateSettingsMutation.isPending}
+              onEdit={() => handleOpenDesigner(next.id)}
+              onSettings={() => setActiveTab("settings")}
+            />
+          )}
           <section>
             <div className="gc-heading">
-              <h2>{t("cards.ui.holidayGallery")}</h2>
+              <h2>{t(next && cardFilter === "active" ? "cards.ui.otherDesigns" : "cards.ui.holidayGallery")}</h2>
               <div className="gc-tabs gc-filters">
                 {(["active", "inactive"] as const).map((filter) => (
                   <button
@@ -1408,98 +1456,98 @@ export function ECardsContent() {
                     aria-pressed={cardFilter === filter}
                     onClick={() => setCardFilter(filter)}
                   >
-                    {t("ecards.cards." + filter)} <span>{customCardsLoading ? "—" : counts[filter]}</span>
+                    {t("ecards.cards." + filter)}
                   </button>
                 ))}
               </div>
             </div>
             {visiblePresets.length ? (
-              <div className="gc-gallery gc-holidays">
-                {visiblePresets.map(({ theme, title }) => {
-                  const preview = themePreviewData[theme.id];
-                  const saved = parsedCustomThemeData.themes[theme.id];
-                  return (
-                    <ThemeCard
-                      key={theme.id}
-                      design={theme.id}
-                      name={theme.name}
-                      title={preview?.title || saved?.title || title}
-                      image={savedHolidayCover(preview?.imageUrl || saved?.imageUrl) || theme.image}
-                      onClick={() => handleOpenDesigner(theme.id)}
-                      disabled={updateSettingsMutation.isPending}
-                    />
-                  );
-                })}
+              <div className="gc-gallery">
+                {visiblePresets.map(({ id, name, title, image }) => (
+                  <ThemeCard
+                    key={id}
+                    design={id}
+                    name={name}
+                    subtitle={title}
+                    image={image}
+                    onClick={() => handleOpenDesigner(id)}
+                    disabled={updateSettingsMutation.isPending}
+                  />
+                ))}
               </div>
             ) : (
               <p className="gc-empty">{t("cards.ui.none")}</p>
             )}
           </section>
-          <section id="gc-custom">
-            <div className="gc-heading">
-              <h2>{t(cardFilter === "active" ? "ecards.cards.custom" : "ecards.cards.inactiveCustom")}</h2>
-            </div>
-            {customCardsLoading ? (
-              <div className="gc-empty" aria-busy="true">
-                …
+          {!onlyCustomIsFeatured && (
+            <section id="gc-custom">
+              <div className="gc-heading">
+                <h2>{t(cardFilter === "active" ? "ecards.cards.custom" : "ecards.cards.inactiveCustom")}</h2>
               </div>
-            ) : visibleCustom.length ? (
-              <div className="gc-gallery">
-                {visibleCustom.map((card) => (
-                  <article key={card.id} className="gc-design">
-                    <CardArtwork src={card.data.imageUrl} title={card.data.title || card.name} />
-                    <div className="gc-caption">
-                      <strong>{card.name}</strong>
-                    </div>
-                    {card.occasionType && <p>{card.occasionType}</p>}
-                    <p>
-                      {t("ecards.cards.sendsOn")}{" "}
-                      {card.sendDate
-                        ? parseLocalDate(card.sendDate).toLocaleDateString(currentLanguage)
-                        : "—"}
-                    </p>
-                    <div className="gc-actions">
-                      <button className="nl-btn" onClick={() => handleOpenDesigner(card.id)}>
-                        <Edit size={15} />
-                        {t("common.edit")}
-                      </button>
-                      {card.active && (
-                        <button
-                          className="nl-btn"
-                          aria-label={t("cards.ui.delete", { name: card.name })}
-                          onClick={() => deleteCard(card)}
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      )}
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <div className="gc-empty">
-                <span className="gc-icon">
-                  <Palette size={21} />
-                </span>
-                <strong>
-                  {t(cardFilter === "active" ? "ecards.cards.noCustomCards" : "ecards.cards.noInactiveCards")}
-                </strong>
-                <p>
-                  {t(
-                    cardFilter === "active"
-                      ? "ecards.cards.noCustomCardsDescription"
-                      : "ecards.cards.noInactiveCardsDescription",
+              {customCardsLoading ? (
+                <div className="gc-empty" aria-busy="true">
+                  …
+                </div>
+              ) : visibleCustom.length ? (
+                <div className="gc-gallery gc-designs">
+                  {visibleCustom.map((card) => (
+                    <article key={card.id} className="gc-design">
+                      <CardArtwork src={card.image} />
+                      <div className="gc-design-body">
+                        <div className="gc-caption">
+                          <span>
+                            <strong>{card.name}</strong>
+                            {card.title !== card.name && <small>{card.title}</small>}
+                          </span>
+                        </div>
+                        {card.occasion !== card.name && <p>{card.occasion}</p>}
+                        <p>
+                          {t("ecards.cards.sendsOn")} {card.date?.toLocaleDateString(currentLanguage) ?? "—"}
+                        </p>
+                        <div className="gc-actions">
+                          <button className="nl-btn" onClick={() => handleOpenDesigner(card.id)}>
+                            <Edit size={15} />
+                            {t("common.edit")}
+                          </button>
+                          {card.active && (
+                            <button
+                              className="nl-btn"
+                              aria-label={t("cards.ui.delete", { name: card.name })}
+                              onClick={() => deleteCard(card)}
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <div className="gc-empty">
+                  <span className="gc-icon">
+                    <Palette size={21} />
+                  </span>
+                  <strong>
+                    {t(cardFilter === "active" ? "ecards.cards.noCustomCards" : "ecards.cards.noInactiveCards")}
+                  </strong>
+                  <p>
+                    {t(
+                      cardFilter === "active"
+                        ? "ecards.cards.noCustomCardsDescription"
+                        : "ecards.cards.noInactiveCardsDescription",
+                    )}
+                  </p>
+                  {cardFilter === "active" && (
+                    <button className="nl-btn" onClick={() => handleOpenDesigner(`custom-${Date.now()}`)}>
+                      <Plus size={17} />
+                      {t("ecards.cards.createFirstCard")}
+                    </button>
                   )}
-                </p>
-                {cardFilter === "active" && (
-                  <button className="nl-btn" onClick={() => handleOpenDesigner(`custom-${Date.now()}`)}>
-                    <Plus size={17} />
-                    {t("ecards.cards.createFirstCard")}
-                  </button>
-                )}
-              </div>
-            )}
-          </section>
+                </div>
+              )}
+            </section>
+          )}
         </>
       )}
 

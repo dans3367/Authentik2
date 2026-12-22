@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import { useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import {
@@ -6,6 +6,7 @@ import {
   Calendar,
   CircleCheck,
   CirclePause,
+  CirclePlay,
   Eye,
   FileText,
   Gift,
@@ -70,6 +71,37 @@ const promotionTypes: Record<PromotionType, typeof Mail> = {
   sale: TrendingUp,
   event: Calendar,
 };
+
+/** Shows the email at its full height, so only the stage around it scrolls. */
+function EmailFrame({ html, title }: { html: string; title: string }) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const observer = useRef<ResizeObserver | null>(null);
+  useEffect(() => () => observer.current?.disconnect(), []);
+
+  const fit = () => {
+    observer.current?.disconnect();
+    const root = frame.current?.contentDocument?.documentElement;
+    const body = frame.current?.contentDocument?.body;
+    if (!root || !body) return;
+    // The preview document is height: 100%; let it take its content's height instead.
+    root.style.height = body.style.height = 'auto';
+    // Also refits when images load or the device width changes.
+    observer.current = new ResizeObserver(() => {
+      if (frame.current) frame.current.style.height = `${root.offsetHeight}px`;
+    });
+    observer.current.observe(root);
+  };
+
+  return (
+    <iframe
+      ref={frame}
+      srcDoc={html}
+      title={title}
+      onLoad={fit}
+      sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+    />
+  );
+}
 
 export default function PromotionsPage() {
   const [, setLocation] = useLocation();
@@ -198,12 +230,14 @@ export default function PromotionsPage() {
   });
 
   const promotions = promotionsData?.promotions ?? [];
+  const audienceLabel = (audience: string) =>
+    audience && t(`promotionsPage.createPage.targetOptions.${audience}`, { defaultValue: audience });
   const term = search.trim().toLocaleLowerCase(i18n.language);
   const filtered = promotions.filter((promotion) => {
     if (type !== 'all' && promotion.type !== type) return false;
     return (
       !term ||
-      [promotion.title, promotion.description, promotion.targetAudience].some((value) =>
+      [promotion.title, promotion.description, audienceLabel(promotion.targetAudience)].some((value) =>
         value?.toLocaleLowerCase(i18n.language).includes(term),
       )
     );
@@ -370,7 +404,7 @@ export default function PromotionsPage() {
                   {promotion.targetAudience && (
                     <span>
                       <Users size={14} />
-                      {promotion.targetAudience}
+                      {audienceLabel(promotion.targetAudience)}
                     </span>
                   )}
                   {codes > 0 && (
@@ -411,7 +445,7 @@ export default function PromotionsPage() {
                       disabled={togglePromotionMutation.isPending}
                       onClick={() => togglePromotionMutation.mutate({ id: promotion.id, isActive: !promotion.isActive })}
                     >
-                      {promotion.isActive ? <CirclePause size={16} /> : <CircleCheck size={16} />}
+                      {promotion.isActive ? <CirclePause size={16} /> : <CirclePlay size={16} />}
                     </button>
                     <button
                       className="ct-remove"
@@ -450,7 +484,7 @@ export default function PromotionsPage() {
             <AlertDialogFooter>
               <AlertDialogCancel>{t('promotionsPage.confirmDelete.cancel')}</AlertDialogCancel>
               <AlertDialogAction
-                className="bg-red-600 hover:bg-red-700"
+                className="bg-red-600 hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700"
                 onClick={() => deletePromotionMutation.mutate(deleting.id)}
               >
                 {t('promotionsPage.confirmDelete.delete')}
@@ -463,7 +497,7 @@ export default function PromotionsPage() {
       {/* Promotion Email Preview Dialog */}
       <Dialog open={!!previewPromotion} onOpenChange={(open) => !open && setPreviewPromotion(null)}>
         <DialogContent className="tasky-dialog pr-preview">
-          <DialogHeader>
+          <DialogHeader className="text-left">
             <DialogTitle>{t('promotionsPage.preview.title')}</DialogTitle>
             <DialogDescription>{t('promotionsPage.preview.description')}</DialogDescription>
           </DialogHeader>
@@ -488,11 +522,7 @@ export default function PromotionsPage() {
                   </div>
                 )}
               </dl>
-              <iframe
-                srcDoc={wrappedPreviewHtml}
-                title={t('promotionsPage.preview.title')}
-                sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-              />
+              <EmailFrame html={wrappedPreviewHtml} title={t('promotionsPage.preview.title')} />
             </div>
           </div>
         </DialogContent>

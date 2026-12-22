@@ -2,14 +2,15 @@ import { FormBackgroundPhoto } from '@shared/form-themes/header-photo';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { FormElement, FormTheme, CustomColors } from '@/types/form-builder';
+import { FormElement, FormTheme } from '@/types/form-builder';
 import { ThemedFormRenderer } from '@/components/form-builder/themed-form-renderer';
 import { lightenColor } from '@/utils/theme-color-utils';
 import { Eye, RotateCcw } from 'lucide-react';
 
 import { defaultThemes } from '@/hooks/use-form-wizard';
 import { FormThemeHeading } from './form-builder/form-theme-heading';
-import { isFormStyle, savedFormBackground, savedFormHeader } from '@shared/form-themes';
+import { isFormStyle, savedFormHeader } from '@shared/form-themes';
+import { libraryTheme } from './form-builder/library-theme';
 
 import { formRows } from '@shared/formLayout';
 import { previewElements } from './form-builder/preview-elements';
@@ -39,6 +40,7 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
   const [selectedTheme, setSelectedTheme] = useState<FormTheme | null>(null);
   const [elements, setElements] = useState<FormElement[]>([]);
   const [parsedFormSettings, setParsedFormSettings] = useState<any>({});
+  const theme = useMemo(() => libraryTheme(form.theme), [form.theme]);
 
   // Parse form data and theme on mount
   useEffect(() => {
@@ -76,32 +78,14 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
       const storedSettings = parsedFormData.settings || {};
       setParsedFormSettings(storedSettings);
 
-      // Parse theme
-      let themeData: { id: string; name: string; customColors?: CustomColors } = { id: 'minimal', name: 'Minimal' };
-      try {
-        themeData = JSON.parse(form.theme);
-      } catch (themeParseError) {
-        // If theme parsing fails, use string as theme ID
-        themeData = { id: form.theme || 'minimal', name: form.theme || 'Minimal' };
-      }
-
-      const matchedTheme = defaultThemes.find(t => t.id === themeData.id) || defaultThemes[0];
-
-      // Apply custom colors if they exist
-      if (themeData.customColors) {
-        setSelectedTheme({
-          ...matchedTheme,
-          customColors: themeData.customColors
-        });
-      } else {
-        setSelectedTheme(matchedTheme);
-      }
+      const matchedTheme = defaultThemes.find(t => t.id === theme.id) || defaultThemes[0];
+      setSelectedTheme(theme.customColors ? { ...matchedTheme, customColors: theme.customColors } : matchedTheme);
     } catch (error) {
       console.error('FormPreviewModal: Error parsing form data:', error);
       // Fallback to minimal theme
       setSelectedTheme(defaultThemes[0]);
     }
-  }, [form]);
+  }, [form, theme]);
 
   const elementsWithButtons = elements.length && selectedTheme
     ? previewElements(elements, selectedTheme.id)
@@ -332,7 +316,8 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
 
   const { pageStyle, formStyle } = getBackgroundStyles();
   const themeStyles = selectedTheme.styles;
-  const backgroundPhoto = savedFormBackground(form.theme);
+  const pageBackground = theme.photoClass ? `tf-background ${theme.photoClass}`
+    : selectedTheme.customColors ? '' : themeStyles.background;
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -362,10 +347,10 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
 
         <div className="overflow-y-auto max-h-[calc(90vh-80px)]">
           <div 
-            className={`p-6 ${backgroundPhoto || !selectedTheme.customColors ? themeStyles.background : ''}`}
-            style={!backgroundPhoto && selectedTheme.customColors ? pageStyle : undefined}
+            className={`p-6 ${pageBackground}`}
+            style={!theme.photoClass && selectedTheme.customColors ? pageStyle : undefined}
           >
-            <FormBackgroundPhoto photo={backgroundPhoto} />
+            <FormBackgroundPhoto photo={theme.background} />
             <form 
               id="form-preview-form"
               className={`${themeStyles.container} ${selectedTheme.customColors ? 'custom-theme-wrapper-modal' : ''}`}

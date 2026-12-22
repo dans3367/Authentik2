@@ -132,14 +132,14 @@ main.newsletter-shell {
 .newsletter-shell .nl-header nav>*{font-weight:600;padding:0 clamp(9px,1.1vw,17px);height:42px;gap:8px;color:inherit;font-size:13.5px;white-space:nowrap}
 .newsletter-shell .nl-header nav>:is(:hover,[data-state=open]){background:#ffffff20}
 .newsletter-shell .nl-header nav .is-current{background:white;color:#14151c}
-.newsletter-shell .nl-header nav .nl-management {
+.newsletter-shell .nl-header nav .nl-nav-icon {
   position:relative;
   justify-content:center;
   width:42px;
-  margin-left:10px;
   padding:0;
 }
-.nl-management::before {
+.nl-header nav :not(.nl-nav-icon) + .nl-nav-icon{margin-left:10px}
+.nl-header nav :not(.nl-nav-icon) + .nl-nav-icon::before {
   content:"";
   position:absolute;
   left:-6px;

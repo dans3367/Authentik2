@@ -225,6 +225,21 @@
   padding-top: 52px;
 }
 .forms-cover-art.tf-photo:has(> .tf-scene) { background-image: none; }
+/* Fresh Bread uses a banner above the paper, including for replacement photos. */
+.forms-cover-art.tf-fresh-bread {
+  background: var(--tf-backdrop);
+}
+.forms-cover-art.tf-fresh-bread:not(:has(> .tf-scene))::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--tf-thumbnail) 50% 32% / cover;
+}
+.forms-cover-art.tf-fresh-bread:not(:has(> .tf-scene))::before,
+.forms-cover-art.tf-fresh-bread > .tf-scene {
+  bottom: 35%;
+  border-radius: 0 0 12px 12px;
+}
 .forms-cover-art.tf-photo .forms-sheet {
   position: relative;
   background: var(--tf-paper);
@@ -238,6 +253,13 @@
   background: var(--tf-control);
   border-color: var(--tf-line);
 }
+/* A saved photo with an unknown style has no matching emblem or illustration. */
+.forms-cover-art.tf-photo.tf-minimal .forms-band,
+.tf-background.tf-photo.tf-minimal .tf-header::before {
+  display: none;
+}
+.forms-cover-art.tf-photo.tf-minimal .forms-sheet { padding-top: 14px; }
+.tf-background.tf-photo.tf-minimal .tf-header { padding-top: var(--tf-pad); }
 .forms-sheet.tf-art-deco {
   border-radius: 0;
   box-shadow: 0 0 0 1px var(--tf-accent);

@@ -135,6 +135,8 @@ export default function FormsPage() {
     queryFn: loadForms,
     enabled: isAuthenticated && isInitialized && !permissionsLoading && canView,
     staleTime: 30000,
+    // Pick up edits made in another tab when returning to a stale library.
+    refetchOnWindowFocus: true,
   });
 
   useEffect(() => {
@@ -489,7 +491,7 @@ export default function FormsPage() {
         <FormPreviewModal
           isOpen
           onClose={() => setAction(null)}
-          form={action.form}
+          form={allForms.find(form => form.id === action.form.id) ?? action.form}
           formSettings={{ showProgressBar: true, showFormTitle: true, allowSaveProgress: false }}
         />
       )}

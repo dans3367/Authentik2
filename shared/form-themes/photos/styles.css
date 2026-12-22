@@ -70,6 +70,20 @@
   --tf-radius: 8px;
   --tf-corner: 4px;
 }
+.tf-fresh-bread {
+  --tf-scene: url("./fresh-bread.webp");
+  --tf-thumbnail: url("./fresh-bread-small.webp");
+  --tf-mark: url("./wheat.svg");
+  --tf-backdrop: #f0e2cb;
+  --tf-paper: #fffaf0;
+  --tf-ink: #3d2415;
+  --tf-muted: #715641;
+  --tf-line: #d6bd9c;
+  --tf-accent: #8f4a1f;
+  --tf-control: #fffefb;
+  --tf-radius: 22px;
+  --tf-corner: 10px;
+}
 
 /* A narrow preview may be inside a desktop modal. Size the scene to its own container. */
 .tf-background.tf-photo:not(.fw-sample) {
@@ -214,4 +228,32 @@
     height: clamp(275px, 68cqw, 440px);
     mask-image: linear-gradient(black 60%, transparent);
   }
+}
+
+/* Fresh Bread hangs its photo across the top of the page, with the form overlapping the lower edge. */
+.tf-fresh-bread { --tf-banner: clamp(230px, 42cqw, 400px); }
+.tf-background.tf-photo.tf-fresh-bread:not(.fw-sample) > .tf-scene,
+.tf-background.tf-photo.tf-fresh-bread:not(.fw-sample)::before {
+  position: absolute;
+  inset: 0 0 auto;
+  width: min(100%, 960px);
+  height: var(--tf-banner);
+  margin-inline: auto;
+  border-radius: 0 0 28px 28px;
+  background-position: 50% 32%;
+  mask-image: none;
+}
+.tf-page.tf-fresh-bread { align-content: start; }
+.tf-background.tf-photo.tf-fresh-bread > :is(.container, .tf-editor) {
+  margin: calc(var(--tf-banner) - 170px) auto 0;
+}
+.tf-sheet.tf-fresh-bread {
+  background: var(--tf-paper);
+  backdrop-filter: none;
+  box-shadow: 0 0 0 1px #8f4a1f1f, 0 24px 56px -22px #4a2a1380;
+}
+.tf-fresh-bread .tf-title { font-weight: 700; }
+.tf-fresh-bread .tf-button:not([type=reset]) {
+  background: linear-gradient(105deg, #7d3d17, #a1561f);
+  box-shadow: 0 10px 20px -12px #6b3413b3;
 }

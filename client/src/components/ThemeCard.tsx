@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import {
   ArrowUpRight,
   Check,
@@ -6,7 +6,9 @@ import {
   Clover,
   Egg,
   Heart,
+  Mail,
   PartyPopper,
+  Pencil,
   Sparkles,
   Star,
   type LucideIcon,
@@ -96,28 +98,15 @@ function Illustration({ design }: { design?: string }) {
   );
 }
 
-export function CardArtwork({
-  src,
-  title,
-  design,
-  children,
-}: {
-  src?: string | null;
-  title: string;
-  design?: string;
-  children?: ReactNode;
-}) {
+export function CardArtwork({ src, design }: { src?: string | null; design?: string }) {
   const [failed, setFailed] = useState<string>();
-  const hasImage = src && src !== failed;
   return (
-    <span className="gc-art" data-photo={!!hasImage}>
-      {hasImage ? (
+    <span className="gc-art">
+      {src && src !== failed ? (
         <img loading="lazy" src={src} alt="" onError={() => setFailed(src)} />
       ) : (
         <Illustration design={design} />
       )}
-      <span className="gc-greeting">{title}</span>
-      {children}
     </span>
   );
 }
@@ -125,31 +114,98 @@ export function CardArtwork({
 interface ThemeCardProps {
   design: string;
   name: string;
-  title: string;
+  subtitle: string;
   image?: string | null;
-  active?: boolean;
   disabled?: boolean;
   onClick: () => void;
 }
 
-export function ThemeCard({ design, name, title, image, active, disabled, onClick }: ThemeCardProps) {
-  const { t } = useTranslation();
+export function ThemeCard({ design, name, subtitle, image, disabled, onClick }: ThemeCardProps) {
   return (
-    <button type="button" disabled={disabled} className="gc-design" data-active={active} onClick={onClick}>
-      <CardArtwork design={design} src={image} title={title}>
-        {active && (
-          <span className="gc-active">
-            <Check size={14} />
-            {t("ecards.cards.active")}
-          </span>
-        )}
-      </CardArtwork>
+    <button type="button" disabled={disabled} className="gc-design" onClick={onClick}>
+      <CardArtwork design={design} src={image} />
       <span className="gc-caption">
-        <strong>{name}</strong>
+        <span>
+          <strong>{name}</strong>
+          <small>{subtitle}</small>
+        </span>
         <span className="nl-round">
-          <ArrowUpRight size={18} />
+          <Pencil size={16} />
         </span>
       </span>
     </button>
+  );
+}
+
+interface FeaturedCardProps {
+  /** Why this card is singled out, such as "Active". */
+  badge: string;
+  icon?: LucideIcon;
+  label: string;
+  design?: string;
+  title: string;
+  message: string;
+  image?: string | null;
+  sending: boolean;
+  /** Shown while automatic sending is on. */
+  status: string;
+  disabled?: boolean;
+  onEdit: () => void;
+  onTest?: () => void;
+  onSettings: () => void;
+}
+
+/** The card that matters most right now, with its copy beside the artwork. */
+export function FeaturedCard({
+  badge,
+  icon: Icon = Check,
+  label,
+  design,
+  title,
+  message,
+  image,
+  sending,
+  status,
+  disabled,
+  onEdit,
+  onTest,
+  onSettings,
+}: FeaturedCardProps) {
+  const { t } = useTranslation();
+  return (
+    <section className="gc-feature" aria-label={badge}>
+      <CardArtwork design={design} src={image} />
+      <div className="gc-feature-body">
+        <div className="gc-feature-name">
+          <span className="gc-active">
+            <Icon size={14} />
+            {badge}
+          </span>
+          {label}
+        </div>
+        <h2>{title}</h2>
+        {message && <p className="gc-feature-message">{message}</p>}
+        <p className="gc-sending" data-on={sending}>
+          {sending ? status : t("cards.ui.sendingOff")}
+          {!sending && (
+            <button type="button" onClick={onSettings}>
+              {t("cards.ui.openSettings")}
+            </button>
+          )}
+        </p>
+        <div className="gc-feature-actions">
+          <button type="button" className="nl-btn nl-primary" disabled={disabled} onClick={onEdit}>
+            <Pencil size={16} />
+            {t("cards.ui.editTheme")}
+          </button>
+          {onTest && (
+            <button type="button" className="nl-btn" onClick={onTest}>
+              <Mail size={16} />
+              {t("cards.ui.sendTest")}
+            </button>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }

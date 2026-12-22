@@ -42,7 +42,7 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
           resolveDir: process.cwd(),
           contents: `
             import { QueryClient } from '@tanstack/react-query';
-            export const queryClient = new QueryClient();
+            export const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } });
             export const usePermissions = () => ({hasPermission: () => true});
             export const useReduxAuth = () => ({isAuthenticated:true, isInitialized:true});
             export const useAppSelector = () => null;
@@ -143,7 +143,7 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
     assert.match(banner.image, /url\(/, id);
     assert.ok(Math.abs(banner.width - banner.sheet) < 2, id);
   }
-  const photos = ['alpine-lake', 'golden-poppies', 'blue-hour', 'sea-glass', 'reading-room'];
+  const photos = ['alpine-lake', 'golden-poppies', 'blue-hour', 'sea-glass', 'reading-room', 'fresh-bread'];
   await button('Photos').click();
   assert.equal(await page.locator('.fw-theme').count(), photos.length);
   for (const id of photos) {
@@ -221,6 +221,37 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
     }
   };
   await checkRows();
+  const checkEmailPreview = async (title: string) => {
+    const modal = page.getByRole('dialog');
+    await page.locator('input[type=email]').fill('visitor@example.org');
+    await page.getByRole('button', { name: '⭐' }).nth(3).click();
+    await page.locator('input[type=number]').fill('3');
+    await page.locator('input[type=date]').fill('2026-09-23');
+    for (const option of ['Tours', 'Exhibits']) await page.getByRole('checkbox', { name: option }).click();
+    await button('Submit').click();
+    await modal.getByRole('heading', { name: `New form submission: ${title}` }).waitFor();
+    await modal.evaluate(el => el.getAnimations().forEach(a => a.finish()));
+    const answers = await modal.locator('dl > div').evaluateAll(rows =>
+      Object.fromEntries(rows.map(row => [...row.children].map(cell => cell.textContent))));
+    assert.deepEqual(answers, {
+      'Your email': 'visitor@example.org', 'Your rating': '4 / 5', 'Group size': '3', 'Visit date': 'Sep 23, 2026',
+      Services: 'Tours, Exhibits', 'Would you return?': 'No', 'Any comments?': 'Not provided', 'Phone Number': 'Not provided',
+    });
+    for (const [width, height] of [[375, 667], [1440, 960]]) {
+      await page.setViewportSize({ width, height });
+      const box = (await modal.boundingBox())!;
+      assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= height);
+      // Only the message scrolls, so the actions stay in view.
+      assert.ok(await modal.evaluate(el => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth));
+      assert.ok(await modal.getByRole('button', { name: 'Copy' }).isVisible());
+    }
+    await modal.getByRole('button', { name: 'JSON' }).click();
+    assert.deepEqual(Object.values(JSON.parse((await modal.locator('pre').textContent())!).formData),
+      ['visitor@example.org', 4, 3, '2026-09-23', ['Tours', 'Exhibits'], false, null, null]);
+    await modal.locator('.fw-mail-done').click();
+    await modal.waitFor({ state: 'hidden' });
+  };
+  await checkEmailPreview(draft.title);
   await page.setViewportSize({ width: 375, height: 812 });
   await checkRows(true);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -234,6 +265,7 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   await page.locator('#form-title').fill('My edited survey');
   await button('Preview').click();
   await checkRows();
+  await checkEmailPreview('My edited survey');
   await button('Save form').click();
   await button('Create Another Form').waitFor();
   assert.equal(saves.length, 1);
@@ -379,5 +411,53 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   await button('Save form').click();
   await button('Create Another Form').waitFor();
   assert.equal(update.backgroundImage, null);
+
+  // A library tab can predate a new photo style. Its saved image and crop still belong to the form.
+  const backgroundFrame = { x: 25, y: 70, zoom: 140, height: 100 };
+  const libraryForms = photos.map((id, index) => ({
+    ...form, id, title: id, theme: index === 0 ? id : JSON.stringify({ id }),
+  }));
+  for (const id of ['fresh-bread', 'new-photo-style']) {
+    libraryForms.push({
+      ...form, id: 'custom-' + id, title: 'custom-' + id,
+      theme: JSON.stringify({ id, backgroundImageUrl: photoUrl, backgroundFrame }),
+    });
+  }
+  await page.route('**/api/forms?*', route => route.fulfill({ json: { forms: libraryForms } }));
+  await button('Return to Forms').click();
+  for (const id of photos) {
+    const cover = button('Preview ' + id).locator('.forms-cover-art.tf-photo');
+    const image = await cover.evaluate((el, banner) =>
+      getComputedStyle(el, banner ? '::before' : null).backgroundImage, id === 'fresh-bread');
+    assert.match(image, /data:image\/webp/, id);
+    assert.ok(await cover.locator('.forms-band').evaluate(el => getComputedStyle(el).maskImage.includes('url(')), id);
+  }
+  for (const id of ['fresh-bread', 'new-photo-style']) {
+    const open = button('Preview custom-' + id);
+    const cover = open.locator('.forms-cover-art.tf-photo > .tf-scene img');
+    const modal = page.getByRole('dialog').locator('.tf-background.tf-photo > .tf-scene img');
+    const checkCrop = async (image: typeof cover) => {
+      await image.waitFor();
+      assert.equal(await image.getAttribute('src'), photoUrl);
+      await image.evaluate(el => (el as HTMLImageElement).decode());
+      assert.equal(await image.evaluate(el => getComputedStyle(el).objectPosition), '25% 70%');
+      assert.equal(await image.evaluate(el => (el as HTMLElement).style.transform), 'scale(1.4)');
+    };
+    await checkCrop(cover);
+    await open.click();
+    await checkCrop(modal);
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  }
+  // Returning to a stale library should update both the open preview and its card.
+  await button('Preview alpine-lake').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.locator('.tf-background.tf-alpine-lake').waitFor();
+  libraryForms[0].theme = JSON.stringify({ id: 'fresh-bread', backgroundImageUrl: photoUrl });
+  await page.clock.setFixedTime(new Date(Date.now() + 60000));
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
+  await dialog.locator('.tf-fresh-bread > .tf-scene img').waitFor();
+  await page.keyboard.press('Escape');
+  await button('Preview alpine-lake').locator('.tf-fresh-bread > .tf-scene img').waitFor();
   assert.deepEqual(errors, []);
 });

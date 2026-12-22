@@ -47,6 +47,8 @@ const tabs = [...document.querySelectorAll('[role=tab]')]
 const editor = $('#editor')
 const [subject, message] = [$('#editor input'), $('#editor textarea')]
 let current = tabs[0]
+const navLinks = [...document.querySelectorAll('nav a[href^="#"]')]
+let section
 
 // Every value goes in as text, so typed drafts are never parsed as markup.
 function element(tag, className, ...children) {
@@ -149,8 +151,18 @@ $('#cancel').onclick = () => {
   $('#compose').focus()
 }
 
+// Three links share the tour, so the open tab decides which one is current.
+function markCurrent() {
+  for (const link of navLinks) {
+    const { tab } = link.dataset
+    if (link.hash === section && (!tab || tab === current.id)) link.setAttribute('aria-current', 'true')
+    else link.removeAttribute('aria-current')
+  }
+}
+
 function selectFeature(tab) {
   current = tab
+  markCurrent()
   const { description, totals, examples } = features[tab.id]
   for (const button of tabs) {
     button.setAttribute('aria-selected', button === tab)
@@ -243,24 +255,23 @@ for (const button of cycles) {
   }
 }
 
-const bar = $('.bar')
-const markScrolled = () => bar.classList.toggle('scrolled', scrollY > 20)
-addEventListener('scroll', markScrolled, { passive: true })
-markScrolled()
+const spy = new IntersectionObserver(entries => {
+  for (const { target, isIntersecting } of entries) {
+    const hash = '#' + target.id
+    if (isIntersecting) section = hash
+    else if (section === hash) section = undefined
+  }
+  markCurrent()
+}, { rootMargin: '-45% 0px -50%' })
+for (const hash of new Set(navLinks.map(link => link.hash))) spy.observe($(hash))
 
 const menu = $('.menu')
-const nav = $('nav')
-function closeMenus() {
-  menu.setAttribute('aria-expanded', 'false')
-  nav.querySelectorAll('details').forEach(dropdown => dropdown.open = false)
-}
-menu.onclick = () => {
-  if (menu.getAttribute('aria-expanded') === 'true') closeMenus()
-  else menu.setAttribute('aria-expanded', 'true')
-}
+const setMenu = open => menu.setAttribute('aria-expanded', open)
+const menuOpen = () => menu.getAttribute('aria-expanded') === 'true'
+menu.onclick = () => setMenu(!menuOpen())
 document.addEventListener('click', event => {
   const link = event.target.closest('a')
-  if (link || !event.target.closest('header')) closeMenus()
+  if (link || !event.target.closest('.bar')) setMenu(false)
   if (link?.dataset.tab && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
     event.preventDefault()
     const tab = document.getElementById(link.dataset.tab)
@@ -271,19 +282,10 @@ document.addEventListener('click', event => {
   }
 })
 document.addEventListener('focusin', event => {
-  if (!event.target.closest('header')) closeMenus()
-  nav.querySelectorAll('details[open]').forEach(dropdown => {
-    if (!dropdown.contains(event.target)) dropdown.open = false
-  })
+  if (!event.target.closest('.bar')) setMenu(false)
 })
 document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape') return
-  const dropdown = $('nav details[open]')
-  if (dropdown) {
-    dropdown.open = false
-    dropdown.querySelector('summary').focus()
-  } else if (menu.getAttribute('aria-expanded') === 'true') {
-    closeMenus()
-    menu.focus()
-  }
+  if (event.key !== 'Escape' || !menuOpen()) return
+  setMenu(false)
+  menu.focus()
 })
