@@ -14,6 +14,7 @@ import { libraryTheme } from './form-builder/library-theme';
 
 import { formRows } from '@shared/formLayout';
 import { previewElements } from './form-builder/preview-elements';
+import { SubmissionPreview, readSubmission, type Submission } from './form-builder/submission-preview';
 
 interface FormPreviewModalProps {
   isOpen: boolean;
@@ -37,6 +38,7 @@ interface FormPreviewModalProps {
 
 export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: FormPreviewModalProps) {
   const [liveFormData, setLiveFormData] = useState<Record<string, any>>({});
+  const [submission, setSubmission] = useState<Submission | null>(null);
   const [selectedTheme, setSelectedTheme] = useState<FormTheme | null>(null);
   const [elements, setElements] = useState<FormElement[]>([]);
   const [parsedFormSettings, setParsedFormSettings] = useState<any>({});
@@ -355,7 +357,10 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
               id="form-preview-form"
               className={`${themeStyles.container} ${selectedTheme.customColors ? 'custom-theme-wrapper-modal' : ''}`}
               style={selectedTheme.customColors ? formStyle : {}}
-              onSubmit={(e) => e.preventDefault()}
+              onSubmit={(e) => {
+                e.preventDefault();
+                setSubmission(readSubmission(e.currentTarget, elements));
+              }}
             >
               <FormThemeHeading theme={selectedTheme} title={form.title} description={form.description || parsedFormSettings.description}
                 showTitle={parsedFormSettings.showFormTitle} headerPhoto={savedFormHeader(form.theme)} />
@@ -389,9 +394,15 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
                 </div>
               )}
             </form>
-
-                      </div>
+          </div>
         </div>
+        <SubmissionPreview
+          open={!!submission}
+          onClose={() => setSubmission(null)}
+          formTitle={form.title}
+          elements={elements}
+          submission={submission}
+        />
       </DialogContent>
     </Dialog>
   );

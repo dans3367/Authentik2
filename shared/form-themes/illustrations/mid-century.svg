@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160">
+  <path fill="#f4ecd8" d="M0 0h640v160H0Z"/>
+  <defs>
+    <g id="sb">
+      <path fill="none" stroke="#33302b" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M0-30v60M-30 0h60m-51-21 42 42m0-42-42 42"/>
+      <path fill="none" stroke="#33302b" stroke-linecap="round" stroke-linejoin="round" d="M-8-19 8 19M-19 8 19-8M8-19-8 19M-19-8 19 8"/>
+      <circle cy="-32" r="4" fill="#e07a2c"/>
+      <circle cy="-32" r="4" fill="#2f8f8a" transform="rotate(90)"/>
+      <circle cy="-32" r="4" fill="#e07a2c" transform="rotate(180)"/>
+      <circle cy="-32" r="4" fill="#2f8f8a" transform="rotate(270)"/>
+      <circle cy="-31" r="3" fill="#c9a227" transform="rotate(45)"/>
+      <circle cy="-31" r="3" fill="#c9a227" transform="rotate(135)"/>
+      <circle cy="-31" r="3" fill="#c9a227" transform="rotate(225)"/>
+      <circle cy="-31" r="3" fill="#c9a227" transform="rotate(315)"/>
+      <circle r="4" fill="#33302b"/>
+    </g>
+    <g id="di">
+      <path fill="currentColor" d="M0-34 13 0 0 34-13 0Z"/>
+      <path fill="none" stroke="#33302b" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M0-44v88"/>
+    </g>
+    <path id="bo" fill="currentColor" d="M-34 22Q-40 6-20-8t38-20q16-4 18 10Q34-6 16-4T-8 14q-14 20-26 8"/>
+  </defs>
+  <path fill="#2f8f8a" d="M0 0h92q-6 60-40 90T0 124Z"/>
+  <path fill="#e07a2c" d="M640 160H540q0-60 40-88t60-28Z"/>
+  <path fill="#c9a227" d="M250 160q-4-46 34-54t62 10 64 0 40 44Z"/>
+  <path fill="#7f8f4a" d="M412 0q-6 34 24 38t44-14 40-24Z"/>
+  <use color="#e07a2c" href="#bo" transform="rotate(-10 404.472 -805.394)scale(1.1)"/>
+  <use color="#2f8f8a" href="#bo" transform="rotate(160 190.242 78.913)"/>
+  <use color="#2f8f8a" href="#bo" transform="rotate(40 228.555 816.021)scale(.9)"/>
+  <use color="#7f8f4a" href="#di" transform="translate(200 104)"/>
+  <use color="#e07a2c" href="#di" transform="matrix(.8 0 0 .8 228 88)"/>
+  <use color="#c9a227" href="#di" transform="translate(470 96)scale(1.05)"/>
+  <use color="#e07a2c" href="#di" transform="matrix(.75 0 0 .75 500 80)"/>
+  <use href="#sb" transform="translate(62 60)scale(1.05)"/>
+  <use href="#sb" transform="translate(312 54)scale(1.35)"/>
+  <use href="#sb" transform="translate(548 114)"/>
+  <use href="#sb" transform="matrix(.55 0 0 .55 440 30)"/>
+  <use href="#sb" transform="matrix(.7 0 0 .7 118 124)"/>
+  <path fill="none" stroke="#33302b" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 142h60m-60 6h44"/>
+  <circle cx="260" cy="28" r="7" fill="#2f8f8a"/>
+  <circle cx="372" cy="30" r="5" fill="#e07a2c"/>
+  <circle cx="196" cy="30" r="5" fill="#c9a227"/>
+  <circle cx="612" cy="132" r="8" fill="#f4ecd8"/>
+  <circle cx="612" cy="132" r="3" fill="#33302b"/>
+  <circle cx="350" cy="134" r="9" fill="#f4ecd8"/>
+  <circle cx="350" cy="134" r="3.5" fill="#33302b"/>
+  <circle cx="296" cy="140" r="5" fill="#f4ecd8"/>
+</svg>

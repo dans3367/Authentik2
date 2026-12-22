@@ -1,0 +1,52 @@
+/* Shared rules for the photo gallery and the vector illustrations. A style sets the properties below
+   and only needs its own selectors for a detail that no other style has. */
+.tf-gallery {
+  --tf-serif: Georgia, "Times New Roman", serif;
+  --tf-book: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --tf-display: Didot, "Bodoni MT", "Playfair Display", Georgia, serif;
+  --tf-slab: Rockwell, "Rockwell Nova", "Roboto Slab", Georgia, serif;
+  --tf-round: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", Jakarta, sans-serif;
+  --tf-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --tf-required: #b52633;
+}
+.tf-gallery.tf-dark { --tf-required: #ffa497; }
+.tf-sheet.tf-gallery { --tf-focus: 0 0 0 5px color-mix(in srgb, var(--tf-accent) 18%, transparent); }
+.tf-sheet.tf-gallery.tf-dark { color-scheme: dark; }
+.tf-sheet.tf-gallery .tf-header { text-align: var(--tf-align, center); }
+.tf-gallery .tf-title {
+  color: var(--tf-title-ink, var(--tf-ink));
+  font-family: var(--tf-face, inherit);
+  font-size: var(--tf-size, clamp(30px, 5vw, 44px));
+  font-style: var(--tf-slant, normal);
+  font-weight: var(--tf-weight, 800);
+  line-height: var(--tf-leading, 1.1);
+  letter-spacing: var(--tf-tracking, -.04em);
+  text-transform: var(--tf-case, none);
+  text-wrap: balance;
+}
+.tf-sheet.tf-gallery .tf-description {
+  max-width: 50ch;
+  margin-inline: var(--tf-inset, auto);
+  text-wrap: pretty;
+}
+.tf-sheet.tf-gallery .tf-label {
+  color: var(--tf-label-ink, var(--tf-ink));
+  font-weight: var(--tf-label-weight, 700);
+  letter-spacing: var(--tf-label-tracking, 0);
+  text-transform: var(--tf-label-case, none);
+}
+.tf-sheet.tf-gallery :is(.tf-input, .phone-input > button) { border-width: var(--tf-rule, 1px); }
+.tf-sheet.tf-gallery .phone-input > button { border-right-width: 0; }
+.tf-gallery .phone-input > button *,
+.tf-gallery .tf-field > .text-gray-500 { color: var(--tf-muted); }
+.tf-sheet.tf-gallery .text-red-500 { color: var(--tf-required); }
+.tf-gallery .tf-button:not([type=reset]) {
+  border-radius: var(--tf-button-radius, var(--tf-corner));
+  background: var(--tf-fill, var(--tf-accent));
+  color: var(--tf-fill-ink, var(--tf-on-accent, white));
+  box-shadow: var(--tf-lift, none);
+  font-family: var(--tf-button-face, inherit);
+  letter-spacing: var(--tf-label-tracking, 0);
+  text-transform: var(--tf-label-case, none);
+}
+.tf-sheet.tf-gallery .tf-progress { background: color-mix(in srgb, var(--tf-accent) 18%, var(--tf-paper)); }

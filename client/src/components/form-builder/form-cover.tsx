@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { formStyles, isFormStyle, savedFormHeader } from "@shared/form-themes";
+import { formStyleClass, formStyles, isFormStyle, savedFormHeader } from "@shared/form-themes";
 import { libraryTheme } from "./library-theme";
 import { FormBackgroundPhoto } from "@shared/form-themes/header-photo";
 import "@shared/form-themes/styles.css";
@@ -33,7 +33,7 @@ export function FormCover({ theme, fields }: { theme: string; fields: FormElemen
       style={{ "--swatch": style?.swatch ?? themeSwatches[id] ?? formStyles.minimal.swatch } as CSSProperties}
     >
       <FormBackgroundPhoto photo={background} />
-      <span className={style ? `forms-sheet tf-${style.id}` : "forms-sheet"} data-theme={style?.id}>
+      <span className={style ? `forms-sheet ${formStyleClass(style.id)}` : "forms-sheet"} data-theme={style?.id}>
         <span className="forms-band">
           {photo && (
             <img

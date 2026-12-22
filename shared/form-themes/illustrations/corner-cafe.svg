@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160">
+  <path fill="#f7dfc3" d="M0 0h640v160H0Z"/>
+  <defs>
+    <g id="br" fill="#efcfae">
+      <rect width="20" height="8" rx="2"/>
+      <rect width="20" height="8" x="24" rx="2"/>
+      <rect width="20" height="8" x="12" y="12" rx="2"/>
+    </g>
+    <g id="cup">
+      <path fill="#fff" d="M-9 0H9q0 12-9 12T-9 0"/>
+      <path fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 2q7 0 5 5t-7 3"/>
+      <rect width="24" height="3" x="-12" y="12" fill="#e9d6c2" rx="1.5"/>
+      <path fill="none" stroke="#c9a78a" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M-3-4q-3-4 0-8m7 8q-3-4 0-8"/>
+    </g>
+    <g id="pot">
+      <path fill="#c4603b" d="M-12 0h24L9 20H-9Z"/>
+      <rect width="28" height="6" x="-14" y="-4" fill="#d87650" rx="2"/>
+      <path fill="#3f8a5f" d="M0-4q-22-10-20-30Q-4-28 0-4q2-30 14-36Q20-20 0-4q18-12 28-12Q20-2 0-4"/>
+      <path fill="none" stroke="#2f6d4a" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M0-4q-10-14-17-25M0-4q8-14 13-32"/>
+    </g>
+    <path id="chair" fill="none" stroke="#2f5d50" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M0 0v44m0-20h22m0 0v20M0 2q-4 10 0 20"/>
+  </defs>
+  <use href="#br" transform="translate(20 60)"/>
+  <use href="#br" transform="translate(300 84)"/>
+  <use href="#br" transform="translate(590 64)"/>
+  <use href="#br" transform="translate(10 104)"/>
+  <use href="#br" transform="translate(330 52)"/>
+  <rect width="176" height="86" x="58" y="46" fill="#2f5d50" rx="6"/>
+  <rect width="160" height="70" x="66" y="54" fill="#bfe3dc" rx="3"/>
+  <path fill="#d9f1ec" d="M66 54h52l-34 70H66Zm74 0h22l-34 70h-22Z"/>
+  <path fill="#8a4b2f" d="M66 102h160v5H66z"/>
+  <path fill="#f3a6b2" d="M84 102q0-16 14-16t14 16Z"/>
+  <circle cx="98" cy="84" r="3" fill="#d63c4a"/>
+  <rect width="26" height="12" x="124" y="90" fill="#7a4028" rx="2"/>
+  <path fill="#fff2dd" d="M124 90h26l-3 5h-4l-2 4-3-4h-14Z"/>
+  <path fill="#f0b84d" d="m164 102 4-16h18l4 16Z"/>
+  <path fill="#fff6e4" d="M166 88q11-14 22 0Z"/>
+  <ellipse cx="208" cy="97" fill="#c98242" rx="10" ry="5"/>
+  <path fill="none" stroke="#9a5b2a" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="m202 96 3 3m3-4 3 3"/>
+  <rect width="54" height="96" x="246" y="50" fill="#a63a26" rx="4"/>
+  <rect width="38" height="46" x="254" y="58" fill="#bfe3dc" rx="2"/>
+  <path fill="#d9f1ec" d="M254 58h16l-16 34Z"/>
+  <circle cx="292" cy="112" r="3" fill="#ffd27a"/>
+  <rect width="22" height="14" x="262" y="72" fill="#fff8ec" rx="2"/>
+  <path fill="none" stroke="#a63a26" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M266 79h14"/>
+  <path fill="none" stroke="#5a3324" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M352 34v18m52-18v18"/>
+  <rect width="80" height="32" x="338" y="52" fill="#5a3324" rx="6"/>
+  <rect width="72" height="24" x="342" y="56" fill="#fff3dd" rx="4"/>
+  <use href="#cup" transform="matrix(.8 0 0 .8 378 64)"/>
+  <use href="#chair" transform="translate(452 98)"/>
+  <use href="#chair" transform="matrix(-1 0 0 1 604 98)"/>
+  <rect width="84" height="6" x="486" y="98" fill="#fffaf1" rx="3"/>
+  <path fill="none" stroke="#2f5d50" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M528 104v38m-16 2h32"/>
+  <use href="#cup" transform="translate(510 83)"/>
+  <use href="#cup" transform="translate(546 83)"/>
+  <use href="#pot" transform="matrix(.95 0 0 .95 336 126)"/>
+  <use href="#pot" transform="matrix(.9 0 0 .9 30 126)"/>
+  <use href="#pot" transform="matrix(.72 0 0 .72 424 128)"/>
+  <path fill="#d9a27a" d="M0 146h640v14H0z"/>
+  <path fill="#c1855c" d="M0 146h640v3H0Z"/>
+  <path fill="#fff6e6" d="M0 0h640v26H0Z"/>
+  <path fill="#c9472f" d="M0 0h40v26a20 14 0 0 1-40 0Zm80 0h40v26a20 14 0 0 1-40 0Zm80 0h40v26a20 14 0 0 1-40 0Zm80 0h40v26a20 14 0 0 1-40 0Zm80 0h40v26a20 14 0 0 1-40 0Zm80 0h40v26a20 14 0 0 1-40 0Zm80 0h40v26a20 14 0 0 1-40 0Zm80 0h40v26a20 14 0 0 1-40 0Z"/>
+  <path fill="#fff6e6" d="M40 0h40v26a20 14 0 0 1-40 0Zm80 0h40v26a20 14 0 0 1-40 0Zm80 0h40v26a20 14 0 0 1-40 0Zm80 0h40v26a20 14 0 0 1-40 0Zm80 0h40v26a20 14 0 0 1-40 0Zm80 0h40v26a20 14 0 0 1-40 0Zm80 0h40v26a20 14 0 0 1-40 0Zm80 0h40v26a20 14 0 0 1-40 0Z"/>
+  <path fill="#a63a26" d="M0 0h640v7H0Z"/>
+</svg>

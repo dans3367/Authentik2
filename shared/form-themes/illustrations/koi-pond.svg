@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160">
+  <path fill="#1d7a80" d="M0 0h640v160H0Z"/>
+  <defs>
+    <g id="pad">
+      <path fill="#4fa86b" d="m0 0 24-8a25 19 0 1 0 1 13Z"/>
+      <path fill="none" stroke="#7fcb8b" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="m0 0-22-3M0 0l-14 12M0 0l6 17M0 0l-8-16M0 0l12-15"/>
+    </g>
+    <g id="lotus">
+      <path fill="#f59ab8" d="M0 2q-22 0-24-14 14 0 24 14 10-14 24-14Q22 2 0 2"/>
+      <path fill="#ffc4d6" d="M0 2Q-14-8-12-22 0-14 0 2q0-16 12-24Q14-8 0 2"/>
+      <path fill="#ffe3ec" d="M0 2q-8-14 0-28Q8-12 0 2"/>
+      <circle cy="-1" r="3" fill="#ffd45c"/>
+    </g>
+    <g id="k1">
+      <path fill="#fff6ea" d="M-6-9q-4-12-14-12 0 8 4 13Zm0 18q-4 12-14 12 0-8 4-13ZM-34-4q-20-14-26-10 8 6 8 14t-8 14q6 4 26-10Z" opacity=".8"/>
+      <path fill="#fff6ea" d="M34 0Q22 13-4 11-24 9-36 0q12-9 32-11 26-2 38 11"/>
+      <path fill="#f2622e" d="M20-9Q10-3 14 8 4 12-4 11 2 0-6-11q14-2 26 2m-34 0q-8 8-2 18-10-2-20-9 10-7 22-9"/>
+      <circle cx="25" cy="-5" r="1.6" fill="#1c2430"/>
+      <circle cx="25" cy="5" r="1.6" fill="#1c2430"/>
+      <path fill="none" stroke="#fff6ea" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="m33-3 6-4M33 3l6 4"/>
+    </g>
+    <g id="k2">
+      <path fill="#f7892f" d="M-6-9q-4-12-14-12 0 8 4 13Zm0 18q-4 12-14 12 0-8 4-13ZM-34-4q-20-14-26-10 8 6 8 14t-8 14q6 4 26-10Z" opacity=".8"/>
+      <path fill="#f7892f" d="M34 0Q22 13-4 11-24 9-36 0q12-9 32-11 26-2 38 11"/>
+      <path fill="#ffd9a0" d="M20-9Q10-3 14 8 4 12-4 11 2 0-6-11q14-2 26 2m-34 0q-8 8-2 18-10-2-20-9 10-7 22-9"/>
+      <circle cx="25" cy="-5" r="1.6" fill="#1c2430"/>
+      <circle cx="25" cy="5" r="1.6" fill="#1c2430"/>
+      <path fill="none" stroke="#f7892f" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="m33-3 6-4M33 3l6 4"/>
+    </g>
+    <g id="k3">
+      <path fill="#fffaf3" d="M-6-9q-4-12-14-12 0 8 4 13Zm0 18q-4 12-14 12 0-8 4-13ZM-34-4q-20-14-26-10 8 6 8 14t-8 14q6 4 26-10Z" opacity=".8"/>
+      <path fill="#fffaf3" d="M34 0Q22 13-4 11-24 9-36 0q12-9 32-11 26-2 38 11"/>
+      <path fill="#26313d" d="M20-9Q10-3 14 8 4 12-4 11 2 0-6-11q14-2 26 2m-34 0q-8 8-2 18-10-2-20-9 10-7 22-9"/>
+      <circle cx="25" cy="-5" r="1.6" fill="#1c2430"/>
+      <circle cx="25" cy="5" r="1.6" fill="#1c2430"/>
+      <path fill="none" stroke="#fffaf3" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="m33-3 6-4M33 3l6 4"/>
+    </g>
+  </defs>
+  <path fill="#23898d" d="M0 0h640v22q-120 30-260 4t-240 8T0 28Z"/>
+  <path fill="#176a72" d="M0 160v-26q120-30 260-8t380-14v48Z"/>
+  <g fill="none" stroke="#6fc4bd" opacity=".55">
+    <ellipse cx="90" cy="104" rx="30" ry="16.5"/>
+    <ellipse cx="90" cy="104" rx="51" ry="28.5"/>
+  </g>
+  <g fill="none" stroke="#6fc4bd" opacity=".55">
+    <ellipse cx="262" cy="40" rx="22" ry="12.1"/>
+    <ellipse cx="262" cy="40" rx="37.4" ry="20.9"/>
+  </g>
+  <g fill="none" stroke="#6fc4bd" opacity=".55">
+    <ellipse cx="404" cy="118" rx="34" ry="18.7"/>
+    <ellipse cx="404" cy="118" rx="57.8" ry="32.3"/>
+  </g>
+  <g fill="none" stroke="#6fc4bd" opacity=".55">
+    <ellipse cx="566" cy="52" rx="26" ry="14.3"/>
+    <ellipse cx="566" cy="52" rx="44.2" ry="24.7"/>
+  </g>
+  <g fill="none" stroke="#6fc4bd" opacity=".55">
+    <ellipse cx="322" cy="96" rx="14" ry="7.7"/>
+    <ellipse cx="322" cy="96" rx="23.8" ry="13.3"/>
+  </g>
+  <use href="#k1" transform="rotate(24 -45.434 457.121)scale(1.05)"/>
+  <use href="#k2" transform="rotate(192 170.886 38.658)scale(1.1)"/>
+  <use href="#k3" transform="rotate(-28 377.377 -915.555)scale(1.05)"/>
+  <use href="#k2" transform="rotate(-20 391.948 -199.879)scale(.7)"/>
+  <use href="#k1" transform="rotate(196 288.573 21.649)scale(.85)"/>
+  <use href="#pad" transform="rotate(20 -79.412 113.412)scale(1.3)"/>
+  <use href="#pad" transform="rotate(140 38.452 21.923)scale(.9)"/>
+  <use href="#pad" transform="rotate(-20 540.004 -641.582)scale(1.1)"/>
+  <use href="#pad" transform="rotate(120 294.917 188.937)scale(1.4)"/>
+  <use href="#pad" transform="rotate(30 259.072 1026.582)scale(.9)"/>
+  <use href="#pad" transform="rotate(200 203.763 -25.618)"/>
+  <use href="#pad" transform="rotate(-60 429.78 -472.4)scale(1.2)"/>
+  <use href="#pad" transform="rotate(40 -187.323 83.737)scale(1.2)"/>
+  <use href="#lotus" transform="translate(36 34)scale(1.05)"/>
+  <use href="#lotus" transform="translate(606 30)scale(1.15)"/>
+  <use href="#lotus" transform="matrix(.85 0 0 .85 252 146)"/>
+  <path fill="#ffc4d6" d="M300 34q3-7 6 0-3 5-6 0m140 104q3-7 6 0-3 5-6 0m-290-20q3-7 6 0-3 5-6 0"/>
+</svg>

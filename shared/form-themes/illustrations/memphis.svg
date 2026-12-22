@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160">
+  <path fill="#ffe9ec" d="M0 0h640v160H0Z"/>
+  <defs>
+    <pattern id="dt" width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="2" fill="#1c1b2e"/>
+      <circle cx="9" cy="9" r="2" fill="#1c1b2e"/>
+    </pattern>
+    <pattern id="st" width="10" height="10" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+      <path fill="#1c1b2e" d="M0 0h4v10H0Z"/>
+    </pattern>
+  </defs>
+  <path fill="#26c2bd" d="M0 0h150L70 160H0Z"/>
+  <path fill="#7a4be0" d="M640 160H500L570 0h70Z"/>
+  <circle cx="92" cy="58" r="40" fill="#ffd23f"/>
+  <circle cx="104" cy="68" r="40" fill="url(#dt)"/>
+  <path fill="#ff5c8a" d="m210 116 44-76 44 76Z"/>
+  <path fill="none" stroke="#1c1b2e" stroke-linejoin="round" stroke-width="3" d="m222 126 44-76 44 76Z"/>
+  <path fill="#ffd23f" d="m364.042 17.488 68.47 14.554-14.554 68.47-68.47-14.554z"/>
+  <path fill="url(#st)" d="M368 38h70v70h-70z" transform="rotate(12 403 73)"/>
+  <path fill="none" stroke="#1c1b2e" stroke-linecap="round" stroke-linejoin="round" stroke-width="6" d="m160 28 14 14 14-14 14 14 14-14 14 14 14-14"/>
+  <path fill="none" stroke="#ff5c8a" stroke-linecap="round" stroke-linejoin="round" stroke-width="7" d="M452 128q10-22 20 0t20 0 20 0 20 0"/>
+  <path fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="6" d="m24 128 12-12 12 12 12-12 12 12 12-12"/>
+  <path fill="#ff8a3d" d="M544 78a36 36 0 0 1 72 0Z"/>
+  <path fill="url(#dt)" d="M552 88a36 36 0 0 0 72 0Z"/>
+  <path fill="#fff" d="M552 88a36 36 0 0 0 72 0Z" opacity=".12"/>
+  <circle cx="332" cy="36" r="13" fill="none" stroke="#26c2bd" stroke-width="7"/>
+  <circle cx="486" cy="42" r="16" fill="#26c2bd"/>
+  <circle cx="150" cy="118" r="12" fill="none" stroke="#7a4be0" stroke-width="7"/>
+  <path fill="#7a4be0" d="M326 122h16v-16h12v16h16v12h-16v16h-12v-16h-16Z"/>
+  <path fill="#1c1b2e" d="m448 60 6-20 16 14ZM296 24l12 4-9 9Zm304-4 14 10-16 6ZM196 146l8-14 8 14ZM526 22l10-10 4 14Z"/>
+  <path fill="none" stroke="#1c1b2e" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M30 18h26M30 28h26M30 38h26"/>
+  <path fill="none" stroke="#ffd23f" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M590 132h34m-34 10h34m-34 10h34"/>
+</svg>

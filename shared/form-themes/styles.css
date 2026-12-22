@@ -1,4 +1,7 @@
 @import "./photos/styles.css";
+@import "./gallery.css";
+@import "./photos/gallery.css";
+@import "./illustrations/styles.css";
 
 .tf-modern {
   --tf-ink: #211b41;
@@ -494,7 +497,7 @@
 :is(.tf-retro, .tf-neo-modern, .tf-aurora, .tf-cosmic, .tf-brutalist, .tf-pastel-dream,
     .tf-promotional, .tf-brutalist-noir, .tf-ocean-breeze, .tf-vapor, .tf-art-deco, .tf-silk, .tf-monospace-terminal,
     .tf-minimal, .tf-luxury, .tf-sunset-warmth, .tf-citrus, .tf-fiesta, .tf-tropical, .tf-mosaic,
-    .tf-pop-art, .tf-voltage, .tf-speedway, .tf-big-deal, .tf-photo) .tf-privacy {
+    .tf-pop-art, .tf-voltage, .tf-speedway, .tf-big-deal, .tf-photo, .tf-art) .tf-privacy {
   background: color-mix(in srgb, var(--tf-control) 72%, transparent);
   border-radius: var(--tf-radius);
   padding-inline: clamp(18px, 4vw, 40px);

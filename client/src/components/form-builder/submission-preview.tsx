@@ -4,6 +4,10 @@ import { Check, Copy, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { FormElement } from '@/types/form-builder';
+// The dialog's colors and base styles, which not every page that opens it loads.
+import '@/components/audience.css';
+import '@/pages/forms.css';
+import './submission-preview.css';
 
 type Value = string | number | boolean | string[] | null;
 

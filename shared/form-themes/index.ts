@@ -1,3 +1,6 @@
+import { illustrationGallery } from './illustrations/catalog';
+import { photoGallery } from './photos/catalog';
+
 // The editor and both public renderers use the same class names and artwork.
 const photoStyles = {
   'alpine-lake': {
@@ -36,6 +39,7 @@ const photoStyles = {
     description: 'Rustic loaves and wheat above a cream form with crusty browns',
     swatch: 'linear-gradient(135deg, #2f2a28 32%, #8f4a1f 32% 58%, #e2b777 58% 76%, #fffaf0 76%)',
   },
+  ...photoGallery,
 } as const;
 
 export const photoStyleIds = Object.values(photoStyles).map(style => style.id);
@@ -43,6 +47,8 @@ export const photoStyleIds = Object.values(photoStyles).map(style => style.id);
 export function isPhotoStyle(id: string) {
   return Object.prototype.hasOwnProperty.call(photoStyles, id);
 }
+
+export const illustrationStyleIds = Object.values(illustrationGallery).map(style => style.id);
 
 export const formStyles = {
   minimal: {
@@ -231,6 +237,7 @@ export const formStyles = {
     description: 'Gifts, price tags and a coupon button for your next big offer',
     swatch: 'linear-gradient(135deg, #ffd21f 34%, #ff6a1f 34% 56%, #ff2e7e 56% 78%, #00a68f 78%)',
   },
+  ...illustrationGallery,
   ...photoStyles,
 } as const;
 
@@ -240,8 +247,18 @@ export function isFormStyle(id: string): id is FormStyle {
   return Object.prototype.hasOwnProperty.call(formStyles, id);
 }
 
+const galleryStyles: Record<string, { layout: string; dark?: boolean }> = { ...illustrationGallery, ...photoGallery };
+
+/** The class names that draw a style, on a page, a sheet or a miniature. */
+export function formStyleClass(id: FormStyle) {
+  const kind = isPhotoStyle(id) ? 'tf-photo' : 'tf-art';
+  const gallery = Object.prototype.hasOwnProperty.call(galleryStyles, id) ? galleryStyles[id] : undefined;
+  if (!gallery) return kind === 'tf-photo' ? `tf-photo tf-${id}` : `tf-${id}`;
+  return `tf-gallery ${kind} ${kind}-${gallery.layout}${gallery.dark ? ' tf-dark' : ''} tf-${id}`;
+}
+
 export function publicFormTheme(id: FormStyle) {
-  const classes = isPhotoStyle(id) ? `tf-photo tf-${id}` : `tf-${id}`;
+  const classes = formStyleClass(id);
   return {
     id,
     name: formStyles[id].name,

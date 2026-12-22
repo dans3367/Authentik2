@@ -209,7 +209,7 @@
 .forms-sheet:is(.tf-cosmic, .tf-brutalist, .tf-pastel-dream, .tf-promotional, .tf-brutalist-noir,
     .tf-ocean-breeze, .tf-vapor, .tf-art-deco, .tf-silk, .tf-monospace-terminal,
     .tf-minimal, .tf-luxury, .tf-sunset-warmth, .tf-citrus, .tf-fiesta, .tf-tropical, .tf-mosaic,
-    .tf-pop-art, .tf-voltage, .tf-speedway, .tf-big-deal) {
+    .tf-pop-art, .tf-voltage, .tf-speedway, .tf-big-deal, .tf-art) {
   background: var(--tf-paper);
   color: var(--tf-ink);
 
@@ -253,6 +253,38 @@
   background: var(--tf-control);
   border-color: var(--tf-line);
 }
+/* Gallery covers place the photo and the sheet as the page does. */
+.forms-cover-art.tf-photo.tf-gallery { background: var(--tf-backdrop); }
+.forms-cover-art.tf-photo.tf-gallery:not(:has(> .tf-scene))::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--tf-thumbnail) var(--tf-spot, center) / cover;
+}
+.forms-cover-art.tf-photo:is(.tf-photo-left, .tf-photo-split-right) .forms-sheet { margin-left: 7%; }
+.forms-cover-art.tf-photo:is(.tf-photo-right, .tf-photo-split-left) .forms-sheet { margin-right: 7%; }
+.forms-cover-art.tf-photo:is(.tf-photo-split-left, .tf-photo-split-right) {
+  padding-top: 24px;
+
+  & .forms-sheet { width: 41%; }
+}
+.forms-cover-art.tf-photo.tf-photo-split-left:not(:has(> .tf-scene))::before,
+.forms-cover-art.tf-photo.tf-photo-split-left > .tf-scene { right: 55%; }
+.forms-cover-art.tf-photo.tf-photo-split-right:not(:has(> .tf-scene))::before,
+.forms-cover-art.tf-photo.tf-photo-split-right > .tf-scene { left: 55%; }
+.forms-cover-art.tf-photo:is(.tf-photo-banner, .tf-photo-arch) { padding-top: 74px; }
+.forms-cover-art.tf-photo.tf-photo-banner:not(:has(> .tf-scene))::before,
+.forms-cover-art.tf-photo.tf-photo-banner > .tf-scene {
+  bottom: 38%;
+  border-radius: 19px 19px 0 0;
+}
+.forms-cover-art.tf-photo.tf-photo-arch:not(:has(> .tf-scene))::before,
+.forms-cover-art.tf-photo.tf-photo-arch > .tf-scene {
+  inset: 12px 0 0;
+  width: 70%;
+  margin-inline: auto;
+  border-radius: 999px 999px 0 0;
+}
 /* A saved photo with an unknown style has no matching emblem or illustration. */
 .forms-cover-art.tf-photo.tf-minimal .forms-band,
 .tf-background.tf-photo.tf-minimal .tf-header::before {
@@ -282,6 +314,12 @@
 .forms-sheet:is(.tf-cosmic, .tf-pastel-dream, .tf-promotional, .tf-brutalist-noir, .tf-ocean-breeze, .tf-vapor, .tf-art-deco, .tf-silk, .tf-monospace-terminal,
     .tf-luxury, .tf-sunset-warmth, .tf-citrus, .tf-fiesta, .tf-tropical, .tf-mosaic,
     .tf-pop-art, .tf-voltage, .tf-speedway, .tf-big-deal) .forms-band { height: 42px; }
+.forms-sheet.tf-art .forms-band { height: 46px; }
+.forms-sheet:is(.tf-bauhaus, .tf-memphis, .tf-blueprint, .tf-arcade, .tf-great-wave, .tf-paper-cranes, .tf-botanical) {
+  border-radius: 2px;
+
+  & i { border-radius: 0; }
+}
 .forms-sheet.tf-pop-art {
   border-radius: 5px;
   box-shadow: 0 0 0 1px var(--tf-ink), 3px 3px 0 1px #f01c36;

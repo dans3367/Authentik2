@@ -50,6 +50,8 @@ export default defineConfig({
   build: {
     outDir: path.resolve(__dirname, "dist/public"),
     emptyOutDir: true,
+    // Each form shows one theme, so its artwork stays out of the shared stylesheet.
+    assetsInlineLimit: file => file.includes('/form-themes/') ? false : undefined,
     rollupOptions: {
       output: {
         // Vite 8 bundles with Rolldown, which only accepts manualChunks

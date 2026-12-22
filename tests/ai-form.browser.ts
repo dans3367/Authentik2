@@ -6,6 +6,21 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright';
 import postcss from 'postcss';
 import tailwindcss from 'tailwindcss';
+import { illustrationGallery } from '../shared/form-themes/illustrations/catalog';
+import { photoGallery } from '../shared/form-themes/photos/catalog';
+
+const illustrations = Object.values(illustrationGallery);
+const galleryPhotos = Object.keys(photoGallery);
+
+/** The artwork of an illustrated sheet, which each layout draws in a different place. */
+const readArt = (sheet: Element, layout: string) => {
+  const footer = layout === 'footer';
+  const owner = footer ? sheet : sheet.querySelector('.tf-header')!;
+  const art = getComputedStyle(owner, layout === 'banner' ? '::before' : '::after');
+  return { image: art.backgroundImage, width: parseFloat(art.width), height: parseFloat(art.height), sheet: sheet.clientWidth };
+};
+const hasPhoto = (el: Element) => [null, '::before'].some(pseudo =>
+  getComputedStyle(el, pseudo).backgroundImage.includes('data:image/webp'));
 
 test('new forms support style selection, AI revisions, handoff, and saving without overwriting manual work', async t => {
   const { outputFiles } = await build({
@@ -143,12 +158,18 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
     assert.match(banner.image, /url\(/, id);
     assert.ok(Math.abs(banner.width - banner.sheet) < 2, id);
   }
-  const photos = ['alpine-lake', 'golden-poppies', 'blue-hour', 'sea-glass', 'reading-room', 'fresh-bread'];
+  const checkArt = async (sheet: ReturnType<typeof page.locator>, id: string, layout: string) => {
+    const art = await sheet.evaluate(readArt, layout);
+    assert.match(art.image, /url\(/, id);
+    assert.ok(art.height > 20 && Math.abs(art.width - art.sheet) < 3, `${id} ${JSON.stringify(art)}`);
+  };
+  for (const { id, layout } of illustrations) await checkArt(page.locator(`.fw-sample .tf-sheet.tf-${id}`), id, layout);
+  const photos = ['alpine-lake', 'golden-poppies', 'blue-hour', 'sea-glass', 'reading-room', 'fresh-bread', ...galleryPhotos];
   await button('Photos').click();
   assert.equal(await page.locator('.fw-theme').count(), photos.length);
   for (const id of photos) {
     const sample = page.locator(`.fw-sample.tf-photo.tf-${id}`);
-    assert.ok(await sample.evaluate(el => getComputedStyle(el).backgroundImage.includes('data:image/webp')), id);
+    assert.ok(await sample.evaluate(hasPhoto), id);
   }
   await button('Alpine Lake').click();
   assert.equal(await button('Alpine Lake').getAttribute('aria-pressed'), 'true');
@@ -222,7 +243,8 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   };
   await checkRows();
   const checkEmailPreview = async (title: string) => {
-    const modal = page.getByRole('dialog');
+    // From the forms list it opens over the form preview, which is also a dialog.
+    const modal = page.locator('.fw-mail');
     await page.locator('input[type=email]').fill('visitor@example.org');
     await page.getByRole('button', { name: '⭐' }).nth(3).click();
     await page.locator('input[type=number]').fill('3');
@@ -230,7 +252,6 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
     for (const option of ['Tours', 'Exhibits']) await page.getByRole('checkbox', { name: option }).click();
     await button('Submit').click();
     await modal.getByRole('heading', { name: `New form submission: ${title}` }).waitFor();
-    await modal.evaluate(el => el.getAnimations().forEach(a => a.finish()));
     const answers = await modal.locator('dl > div').evaluateAll(rows =>
       Object.fromEntries(rows.map(row => [...row.children].map(cell => cell.textContent))));
     assert.deepEqual(answers, {
@@ -239,8 +260,10 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
     });
     for (const [width, height] of [[375, 667], [1440, 960]]) {
       await page.setViewportSize({ width, height });
+      // Opening and resizing both animate the dialog.
+      await modal.evaluate(el => el.getAnimations().forEach(a => a.finish()));
       const box = (await modal.boundingBox())!;
-      assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= height);
+      assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= height, JSON.stringify(box));
       // Only the message scrolls, so the actions stay in view.
       assert.ok(await modal.evaluate(el => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth));
       assert.ok(await modal.getByRole('button', { name: 'Copy' }).isVisible());
@@ -289,10 +312,19 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
     await page.evaluate(id => history.pushState({}, '', '/form/' + id), id);
     await page.locator(`.tf-page .tf-sheet.tf-${id} .tf-input`).first().waitFor();
     if (photos.includes(id)) {
-      assert.ok(await page.locator('.tf-page').evaluate(el =>
-        getComputedStyle(el, '::before').backgroundImage.includes('data:image/webp')), id);
+      assert.ok(await page.locator('.tf-page').evaluate(hasPhoto), id);
     }
   }
+  const desktop = page.viewportSize()!;
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const { id, layout } of illustrations) {
+    await page.route(`**/api/forms/public/${id}`, route => route.fulfill({ json: { ...saves[0], theme: JSON.stringify({ id }) } }));
+    await page.evaluate(id => history.pushState({}, '', '/form/' + id), id);
+    const sheet = page.locator(`.tf-page .tf-sheet.tf-${id}`);
+    await sheet.locator('.tf-input').first().waitFor();
+    await checkArt(sheet, id, layout);
+  }
+  await page.setViewportSize(desktop);
   await page.evaluate(() => history.pushState({}, '', '/form/created'));
   await page.locator('.tf-page .tf-sheet.tf-playful').waitFor();
   await page.getByText('Visit details').waitFor();
@@ -342,6 +374,9 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   await page.getByRole('dialog').evaluate(el => el.getAnimations().forEach(a => a.finish()));
   await checkRows();
   await checkPhoneJoin();
+  await checkEmailPreview('My edited survey');
+  // Closing the email returns to the form preview with its answers intact.
+  assert.equal(await page.locator('#form-preview-form input[type=email]').inputValue(), 'visitor@example.org');
   for (const [country, number, international] of [
     [/United Kingdom/, '07700900123', '+447700900123'],
     [/Iceland/, '6111234', '+3546111234'],
@@ -417,6 +452,7 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   const libraryForms = photos.map((id, index) => ({
     ...form, id, title: id, theme: index === 0 ? id : JSON.stringify({ id }),
   }));
+  for (const { id } of illustrations) libraryForms.push({ ...form, id, title: id, theme: JSON.stringify({ id }) });
   for (const id of ['fresh-bread', 'new-photo-style']) {
     libraryForms.push({
       ...form, id: 'custom-' + id, title: 'custom-' + id,
@@ -427,10 +463,12 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   await button('Return to Forms').click();
   for (const id of photos) {
     const cover = button('Preview ' + id).locator('.forms-cover-art.tf-photo');
-    const image = await cover.evaluate((el, banner) =>
-      getComputedStyle(el, banner ? '::before' : null).backgroundImage, id === 'fresh-bread');
-    assert.match(image, /data:image\/webp/, id);
+    assert.ok(await cover.evaluate(hasPhoto), id);
     assert.ok(await cover.locator('.forms-band').evaluate(el => getComputedStyle(el).maskImage.includes('url(')), id);
+  }
+  for (const { id } of illustrations) {
+    const band = button('Preview ' + id).locator(`.forms-sheet.tf-${id} .forms-band`);
+    assert.match(await band.evaluate(el => getComputedStyle(el).backgroundImage), /url\(/, id);
   }
   for (const id of ['fresh-bread', 'new-photo-style']) {
     const open = button('Preview custom-' + id);

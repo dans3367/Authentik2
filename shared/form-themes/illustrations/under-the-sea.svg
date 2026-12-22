@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160">
+  <path fill="#0c7290" d="M0 0h640v160H0Z"/>
+  <defs>
+    <g id="f">
+      <path fill="currentColor" d="M22 0Q8-16-12-6l-14-8 4 14-4 14 14-8Q8 16 22 0"/>
+      <circle cx="12" cy="-3" r="2.5" fill="#fff"/>
+      <circle cx="12.5" cy="-3" r="1.3" fill="#10243a"/>
+    </g>
+    <g id="weed" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path stroke="#1fa37d" stroke-width="6" d="M0 0q-10-14 0-28t0-28 2-22"/>
+      <path stroke="#2dbd8f" stroke-width="5" d="M12 0q8-12 0-24t2-26"/>
+    </g>
+    <linearGradient id="w" x2="0" y2="1">
+      <stop offset="0" stop-color="#0c7290"/>
+      <stop offset="1" stop-color="#0a4d74"/>
+    </linearGradient>
+    <path id="coral" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="7" d="M0 0v-30m0 18q-16-4-16-24M0-18q16-4 16-26m-32 18q-8-4-9-14m41 8q8-4 8-14"/>
+  </defs>
+  <path fill="url(#w)" d="M0 0h640v160H0Z"/>
+  <path fill="#fff" d="M80 0h60L60 160H-40Zm170 0h34l-60 160h-70Zm220 0h70l70 160h-90Z" opacity=".07"/>
+  <path fill="#0b3f66" d="M0 128q60-34 120-12t110 4 150-6 140 8 120-14v52H0Z"/>
+  <use href="#weed" transform="translate(34 146)"/>
+  <use href="#weed" transform="matrix(.7 0 0 .7 208 150)"/>
+  <use href="#weed" transform="matrix(1.1 0 0 1.1 596 148)"/>
+  <use href="#weed" transform="matrix(.8 0 0 .8 428 150)"/>
+  <use color="#ff7a6b" href="#coral" transform="translate(86 146)scale(1.15)"/>
+  <use color="#f7a23b" href="#coral" transform="matrix(1.2 0 0 1.2 536 148)"/>
+  <use color="#e65f9c" href="#coral" transform="matrix(.8 0 0 .8 258 150)"/>
+  <g color="#ffb42e" transform="translate(170 62)">
+    <use href="#f" transform="scale(1.3)"/>
+    <path fill="#fff" d="M-6-10Q0 0-6 11l7 1Q7 1 2-12ZM10-10q3 9 1 20l4-3q3-7 0-14Z"/>
+  </g>
+  <use color="#ff6f7d" href="#f" transform="matrix(-1.1 0 0 1.1 488 46)"/>
+  <use color="#ffd45c" href="#f" transform="matrix(-.7 0 0 .7 528 66)"/>
+  <use color="#8fe3d8" href="#f" transform="matrix(-.75 0 0 .75 452 74)"/>
+  <use color="#8fe3d8" href="#f" transform="matrix(.65 0 0 .65 100 34)"/>
+  <use color="#f79ac0" href="#f" transform="matrix(.7 0 0 .7 238 96)"/>
+  <g transform="translate(344 96)">
+    <path fill="none" stroke="#b58be8" stroke-linecap="round" stroke-linejoin="round" stroke-width="8" d="M-20 24q-6 22-26 18m36-14q-4 20-18 24m38-24q4 20 18 24m-8-28q6 22 26 18M0 28v24"/>
+    <path fill="#c9a3f5" d="M-28 6a28 32 0 0 1 56 0q0 24-10 26h-36q-10-2-10-26"/>
+    <circle cx="-10" cy="4" r="6" fill="#fff"/>
+    <circle cx="10" cy="4" r="6" fill="#fff"/>
+    <circle cx="-9" cy="5" r="3" fill="#2b1c4a"/>
+    <circle cx="9" cy="5" r="3" fill="#2b1c4a"/>
+    <path fill="none" stroke="#2b1c4a" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M-5 16q5 5 10 0"/>
+    <ellipse cx="-18" cy="13" fill="#f79ac0" rx="4" ry="2.5"/>
+    <ellipse cx="18" cy="13" fill="#f79ac0" rx="4" ry="2.5"/>
+  </g>
+  <path fill="#f0d9a0" d="M0 144q120-16 280-6t360-4v26H0Z"/>
+  <path fill="#e0c07c" d="M0 154q170-10 330-4t310-4v14H0Z"/>
+  <path fill="#ff8a5c" d="m150 137 2.9 7 7.6.6-5.7 4.9 1.7 7.4-6.5-3.9-6.5 3.9 1.7-7.4-5.7-4.9 7.6-.6Z"/>
+  <path fill="#ffd9e3" d="M476 152a11 9 0 0 1 22 0Z"/>
+  <path fill="none" stroke="#e58aa6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.3" d="M487 152v-8m-6 8 2-7m10 7-2-7"/>
+  <g fill="none" stroke="#c6f1f5" stroke-width="1.8">
+    <circle cx="435" cy="95" r="3"/>
+    <circle cx="395" cy="18" r="4"/>
+    <circle cx="454" cy="59" r="6"/>
+    <circle cx="155" cy="95" r="5"/>
+    <circle cx="418" cy="10" r="4"/>
+    <circle cx="199" cy="108" r="3"/>
+    <circle cx="475" cy="89" r="3"/>
+    <circle cx="28" cy="97" r="3"/>
+    <circle cx="182" cy="22" r="4"/>
+    <circle cx="619" cy="35" r="2"/>
+    <circle cx="532" cy="44" r="4"/>
+    <circle cx="615" cy="38" r="4"/>
+    <circle cx="148" cy="105" r="5"/>
+    <circle cx="550" cy="65" r="5"/>
+    <circle cx="411" cy="24" r="5"/>
+    <circle cx="367" cy="43" r="5"/>
+  </g>
+</svg>

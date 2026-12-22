@@ -2,7 +2,7 @@ import { useCallback, useState, useEffect } from 'react';
 import { WizardStep, WizardState, FormTheme, FormElement, CustomColors, FormCategory } from '@/types/form-builder';
 import { applyCustomColors } from '@/utils/theme-color-utils';
 
-import { formStyles, isFormStyle, photoStyleIds, publicFormTheme, type FormStyle } from '@shared/form-themes';
+import { formStyles, illustrationStyleIds, isFormStyle, photoStyleIds, publicFormTheme, type FormStyle } from '@shared/form-themes';
 
 function editorTheme(id: FormStyle): FormTheme {
   const theme = publicFormTheme(id);
@@ -87,6 +87,7 @@ export const defaultThemes: FormTheme[] = [
   editorTheme('silk'),
   editorTheme('art-deco'),
   editorTheme('vapor'),
+  ...illustrationStyleIds.map(editorTheme),
   ...photoStyleIds.map(editorTheme),
   {
     id: 'custom',

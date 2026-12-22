@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160">
+  <defs>
+    <g id="pk">
+      <path fill="#e8762c" d="M0-32q-34-8-38 16t24 30h28q28-6 24-30T0-32"/>
+      <path fill="#f59340" d="M0-32q-18 2-18 24t10 22H8q10 0 10-22T0-32"/>
+      <path fill="none" stroke="#c85a1a" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M-26-22q-8 18 4 32m48-32q8 18-4 32"/>
+      <path fill="#5f7a34" d="M-4-30q0-12-10-16l7-4Q3-44 4-30Z"/>
+    </g>
+    <g id="oak">
+      <path fill="currentColor" d="M0 0q-10-2-9-10-8-4-2-11-5-8 4-11 1-8 7-8t7 8q9 3 4 11 6 7-2 11 1 8-9 10"/>
+      <path fill="none" stroke="#7a3a16" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M0 6v-34"/>
+    </g>
+    <g id="wh">
+      <path fill="none" stroke="#c39a45" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M0 0q-2-40 6-70"/>
+      <path fill="#e3b955" d="M2-36q-9-3-8-11 8 3 8 11 9-3 9-11-8 2-9 11m.8-6q-9-3-8-11 8 3 8 11 9-3 9-11-8 2-9 11m.8-6q-9-3-8-11 8 3 8 11 9-3 9-11-8 2-9 11m.8-6q-9-3-8-11 8 3 8 11 9-3 9-11-8 2-9 11m.8-6q-9-3-8-11 8 3 8 11 9-3 9-11-8 2-9 11m.8-6q-9-3-8-11 8 3 8 11 9-3 9-11-8 2-9 11"/>
+    </g>
+    <path id="lf" fill="#7f9a3e" d="M0 0q-4-16-18-14 4-8-2-14 12 2 16 8Q0-30 8-32q-2 10 2 14 10-4 14 0Q10-16 0 0"/>
+  </defs>
+  <path fill="#f3dfb4" d="M0 122q110-26 240-12t240-6 160-6v62H0Z"/>
+  <use href="#wh" transform="rotate(-6 1441.085 -115.811)scale(1.05)"/>
+  <use href="#wh" transform="rotate(2 -4278.747 1106.22)scale(1.15)"/>
+  <use href="#wh" transform="rotate(10 -831.254 372.181)"/>
+  <use href="#wh" transform="rotate(-10 1151.254 -3285.435)"/>
+  <use href="#wh" transform="translate(604 150)scale(1.15)"/>
+  <use href="#wh" transform="rotate(8 -762.55 4508.207)scale(1.05)"/>
+  <path fill="none" stroke="#7f9a3e" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M96 146q40-26 84-12t90 6 120-4 90 4 80-8"/>
+  <path fill="none" stroke="#7f9a3e" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M196 134q6-16 18-12t4 12m202 0q-4-18-16-14"/>
+  <use href="#pk" transform="translate(122 132)scale(1.25)"/>
+  <use href="#pk" transform="matrix(.7 0 0 .7 196 140)"/>
+  <use href="#pk" transform="translate(330 130)scale(1.05)"/>
+  <use href="#pk" transform="matrix(.72 0 0 .72 402 140)"/>
+  <use href="#pk" transform="translate(516 130)scale(1.35)"/>
+  <use href="#pk" transform="matrix(.62 0 0 .62 452 142)"/>
+  <path fill="#f1e2c8" d="M262 104q-28-4-32 20t24 24h18q24-4 20-26t-30-18"/>
+  <path fill="none" stroke="#d5bf9a" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M250 107q-8 20 0 38m24-38q8 20 0 38"/>
+  <path fill="#5f7a34" d="M259 106q0-10-7-14l7-3q8 6 8 17Z"/>
+  <use href="#lf" transform="rotate(-10 779.233 -876.264)scale(.9)"/>
+  <use href="#lf" transform="rotate(30 -111.512 613.88)scale(.8)"/>
+  <use href="#lf" transform="matrix(.69282 -.4 .4 .69282 384 122)"/>
+  <use href="#lf" transform="rotate(20 -102.647 1672.973)scale(.9)"/>
+  <use href="#lf" transform="rotate(-20 441.661 -150.18)scale(.8)"/>
+  <use color="#d9572b" href="#oak" transform="rotate(40 27.828 341.465)scale(.8)"/>
+  <use color="#c98a1f" href="#oak" transform="rotate(-50 273.19 -423.491)scale(.75)"/>
+  <use color="#c98a1f" href="#oak" transform="rotate(20 -127.138 273.865)scale(.6)"/>
+  <use color="#d9572b" href="#oak" transform="rotate(70 245.012 435.022)scale(.6)"/>
+  <g transform="translate(330 80)">
+    <path fill="#2f2a33" d="M-24-2q12-18 30-14 10-10 18-4l9 4-9 2Q22 4 4 6q-14 0-28-8l-14 4 6-8Z"/>
+    <circle cx="18" cy="-16" r="1.6" fill="#fff"/>
+    <path fill="#4b4452" d="M-10-4Q0 4 10-6 6 4-4 2Z"/>
+    <path fill="none" stroke="#c98a1f" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2 6v8m6-9v9"/>
+  </g>
+  <path fill="#a8743a" d="M0 146q160-12 320-6t320-4v24H0Z"/>
+  <path fill="#8a5a2a" d="M0 154q180-8 340-4t300-4v14H0Z"/>
+</svg>

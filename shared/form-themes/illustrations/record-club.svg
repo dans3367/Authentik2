@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160">
+  <path fill="#ff9a3d" d="M0 0h640v160H0Z"/>
+  <path fill="#f2542d" d="M0 0h210L90 160H0Z"/>
+  <path fill="#5a2a82" d="M640 160H430L560 0h80Z"/>
+  <defs>
+    <g id="v">
+      <circle r="72" fill="#17141f"/>
+      <g fill="none" stroke="#3b3548" stroke-width="1.5">
+        <circle r="64"/>
+        <circle r="56"/>
+        <circle r="48"/>
+        <circle r="40"/>
+        <circle r="32"/>
+      </g>
+      <path fill="#fff" d="m0 0-26-64a70 70 0 0 1 30-5Zm0 0 26 64a70 70 0 0 1-30 5Z" opacity=".12"/>
+    </g>
+  </defs>
+  <use href="#v" transform="translate(84 92)scale(1.15)"/>
+  <circle cx="84" cy="92" r="27" fill="#ffd45c"/>
+  <circle cx="84" cy="92" r="17" fill="#f2542d"/>
+  <circle cx="84" cy="92" r="4" fill="#fff4e0"/>
+  <g transform="rotate(-7 811.694 -2001.732)">
+    <use href="#v" transform="translate(42)scale(.82)"/>
+    <circle cx="42" r="19" fill="#1fb5a8"/>
+    <circle cx="42" r="3" fill="#fff4e0"/>
+    <rect width="108" height="112" x="-58" y="-56" fill="#fff4e0" rx="3"/>
+    <path fill="#1fb5a8" d="M-50-48h92v96h-92z"/>
+    <circle cx="-4" r="38" fill="#fff4e0"/>
+    <circle cx="-4" r="25" fill="#f2542d"/>
+    <circle cx="-4" r="12" fill="#ffd45c"/>
+  </g>
+  <g transform="rotate(6 -599.408 3896.39)">
+    <rect width="108" height="112" x="-54" y="-56" fill="#17141f" rx="3"/>
+    <path fill="#ff5d8f" d="M-54-56H54L-54 52Z"/>
+    <path fill="#ffd45c" d="M-46 48V14h14v34Zm24 0V-8h14v56Zm24 0V26h14v22Zm24 0V2h14v46Z"/>
+    <circle cx="30" cy="-28" r="14" fill="#fff4e0"/>
+  </g>
+  <use href="#v" transform="matrix(1.2 0 0 1.2 568 74)"/>
+  <circle cx="568" cy="74" r="28" fill="#ff5d8f"/>
+  <circle cx="568" cy="74" r="17" fill="#fff4e0"/>
+  <circle cx="568" cy="74" r="4" fill="#17141f"/>
+  <path fill="none" stroke="#d9d3e6" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" d="m632 8-22 62-18 14"/>
+  <rect width="18" height="11" x="580" y="78" fill="#fff4e0" rx="2" transform="rotate(38 589 84)"/>
+  <circle cx="632" cy="8" r="10" fill="#fff4e0"/>
+  <path fill="#fff4e0" d="m160 30 4-16 16-4v5l-11 3-3 14a5 4 0 1 1-6-2m170 110 3-13 13-3v4l-9 2-3 12a4 3 0 1 1-4-2"/>
+</svg>

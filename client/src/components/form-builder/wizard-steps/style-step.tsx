@@ -9,12 +9,16 @@ import { lightenColor } from '@/utils/theme-color-utils';
 import { FormHeaderPicker, type HeaderChoice } from '../form-header-picker';
 
 const moods = {
-  clean: ['minimal', 'professional', 'silk'],
+  clean: ['minimal', 'professional', 'silk', 'botanical', 'paper-cranes', 'tea-time'],
   colorful: ['modern', 'playful', 'nature', 'aurora', 'pastel-dream', 'ocean-breeze', 'sunset-warmth', 'citrus',
-    'fiesta', 'tropical', 'mosaic'],
+    'fiesta', 'tropical', 'mosaic', 'corner-cafe', 'koi-pond', 'toadstool', 'winter-village', 'plant-shop',
+    'under-the-sea', 'sweet-shop', 'paws', 'rainy-day', 'folk-garden', 'pumpkin-patch', 'airmail', 'robot-lab',
+    'bookshelf', 'barnyard', 'sunday-ride', 'picnic', 'dino-park', 'honeybee', 'steam-train', 'desert-bloom'],
   bold: ['modern-bold', 'retro', 'brutalist', 'brutalist-pop', 'pop-art', 'voltage', 'speedway',
-    'promotional', 'big-deal'],
-  dark: ['elegant', 'neon', 'luxury', 'neo-modern', 'cosmic', 'brutalist-noir', 'monospace-terminal', 'art-deco', 'vapor'],
+    'promotional', 'big-deal', 'record-club', 'bauhaus', 'big-top', 'great-wave', 'workshop', 'memphis',
+    'lift-off', 'sushi-bar', 'mid-century'],
+  dark: ['elegant', 'neon', 'luxury', 'neo-modern', 'cosmic', 'brutalist-noir', 'monospace-terminal', 'art-deco', 'vapor',
+    'campfire', 'blueprint', 'chalkboard', 'stained-glass', 'night-market', 'arcade', 'jazz-club'],
   photos: photoStyleIds,
 };
 type Mood = keyof typeof moods;

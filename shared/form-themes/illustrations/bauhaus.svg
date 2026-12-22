@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160">
+  <path fill="#f3b61f" d="M0 0h80v80H0z"/>
+  <path fill="#1b1b1b" d="M0 0h80A80 80 0 0 1 0 80Z"/>
+  <path fill="#f4ead5" d="M0 80h80v80H0z"/>
+  <circle cx="40" cy="120" r="40" fill="#d8342c"/>
+  <circle cx="40" cy="120" r="18" fill="#f4ead5"/>
+  <path fill="#1d4f9e" d="M80 0h80v80H80z"/>
+  <path fill="#f4ead5" d="m80 80 40-80 40 80Z"/>
+  <path fill="#1b1b1b" d="M80 80h80v80H80z"/>
+  <path fill="#f3b61f" d="M80 160a80 80 0 0 1 80-80v80Z"/>
+  <path fill="#f4ead5" d="M160 0h80v80h-80z"/>
+  <path fill="#d8342c" d="M160 0h80v16h-80Zm0 32h80v16h-80Zm0 32h80v16h-80Z"/>
+  <path fill="#1d4f9e" d="M160 80h80v80h-80z"/>
+  <circle cx="200" cy="120" r="28" fill="#f4ead5"/>
+  <path fill="#d8342c" d="M172 120a28 28 0 0 0 56 0Z"/>
+  <path fill="#f4ead5" d="M240 0h160v160H240z"/>
+  <circle cx="320" cy="80" r="80" fill="#f3b61f"/>
+  <path fill="#d8342c" d="M320 0a80 80 0 0 1 0 160Z"/>
+  <circle cx="320" cy="80" r="34" fill="#1b1b1b"/>
+  <path fill="#f4ead5" d="M320 46a34 34 0 0 1 0 68Z"/>
+  <path fill="#1b1b1b" d="M400 0h80v80h-80z"/>
+  <path fill="#1d4f9e" d="M400 0q40 0 40 40t40 40h-80Z"/>
+  <path fill="#f3b61f" d="M480 0v80q-40 0-40-40T400 0Z"/>
+  <path fill="#d8342c" d="M400 80h80v80h-80z"/>
+  <path fill="#f4ead5" d="m400 160 80-80v80ZM480 0h80v80h-80z"/>
+  <circle cx="500" cy="20" r="14" fill="#1b1b1b"/>
+  <circle cx="540" cy="20" r="14" fill="#d8342c"/>
+  <circle cx="500" cy="60" r="14" fill="#1d4f9e"/>
+  <circle cx="540" cy="60" r="14" fill="#1b1b1b"/>
+  <path fill="#f3b61f" d="M480 80h80v80h-80z"/>
+  <path fill="#1b1b1b" d="M480 80h80l-40 40Z"/>
+  <path fill="#1d4f9e" d="M480 160h80l-40-40Z"/>
+  <path fill="#d8342c" d="M560 0h80v80h-80z"/>
+  <path fill="#f4ead5" d="M560 0a80 80 0 0 0 80 80V0Z"/>
+  <path fill="#1b1b1b" d="M600 0a40 40 0 0 0 40 40V0Z"/>
+  <path fill="#f4ead5" d="M560 80h80v80h-80z"/>
+  <path fill="#1d4f9e" d="M560 160V80h16v80Zm32 0V80h16v80Zm32 0V80h16v80Z"/>
+</svg>

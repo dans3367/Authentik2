@@ -17,6 +17,8 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
+    // Each form shows one theme, so its artwork stays out of the shared stylesheet.
+    assetsInlineLimit: file => file.includes('/form-themes/') ? false : undefined,
     sourcemap: false
   },
   server: {
