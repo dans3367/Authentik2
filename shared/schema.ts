@@ -508,6 +508,20 @@ export const companies = pgTable("companies", {
 });
 
 
+// One explicit request creates a planning job, then four newsletter jobs.
+// Successful jobs are removed in the same transaction that saves their drafts.
+export const initialSetupJobs = pgTable("initial_setup_jobs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  companyId: varchar("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+  requestedBy: text("requested_by").references(() => betterAuthUser.id, { onDelete: "cascade" }),
+  shopId: varchar("shop_id").references(() => shops.id, { onDelete: "cascade" }),
+  brief: jsonb("brief"),
+  attempts: integer("attempts").notNull().default(0),
+  runAfter: timestamp("run_after", { withTimezone: true }).notNull().defaultNow(),
+}, table => ({
+  due: index("initial_setup_jobs_due_idx").on(table.runAfter),
+}));
+
 // Forms table for DragFormMaster integration with multi-tenancy
 export const forms = pgTable("forms", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -1066,23 +1080,7 @@ export const loginSchema = z.object({
   rememberMe: z.boolean().optional().default(false),
 });
 
-export const registerSchema = z.object({
-  email: z.string().email("Please enter a valid email address"),
-  password: z.string()
-    .min(10, "Password must be at least 10 characters")
-    .regex(/[a-z]/, "Password must contain at least one lowercase letter")
-    .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
-    .regex(/[0-9]/, "Password must contain at least one number")
-    .regex(/[!@#$%^&*(),.?":{}|<>]/, "Password must contain at least one special character"),
-  firstName: z.string().min(1, "First name is required"),
-  lastName: z.string().min(1, "Last name is required"),
-  companyName: z.string().min(2, "Company name must be at least 2 characters"),
-  confirmPassword: z.string(),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "Passwords don't match",
-  path: ["confirmPassword"],
-
-});
+export { registerSchema, type RegisterData } from "./registration";
 
 export const resetPasswordSchema = z.object({
   token: z.string().min(1, "Reset token is required"),
@@ -1216,7 +1214,6 @@ export const userFiltersSchema = z.object({
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof betterAuthUser.$inferSelect;
 export type LoginCredentials = z.infer<typeof loginSchema>;
-export type RegisterData = z.infer<typeof registerSchema>;
 export type RegisterOwnerData = z.infer<typeof registerOwnerSchema>;
 export type ForgotPasswordData = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordData = z.infer<typeof resetPasswordSchema>;

@@ -598,14 +598,15 @@
 .fw-styles .fw-sample .tf-gallery .tf-label { font-size: 11px; }
 .fw-styles .fw-sample .tf-art .tf-header::before { min-height: 0; margin-bottom: 9px; }
 .fw-styles .fw-sample .tf-art-footer::after { margin-top: 12px; }
-.fw-styles .fw-sample .tf-sheet:is(.tf-bauhaus, .tf-memphis, .tf-blueprint, .tf-arcade, .tf-great-wave, .tf-paper-cranes, .tf-botanical) {
+.fw-styles .fw-sample .tf-sheet:is(.tf-bauhaus, .tf-memphis, .tf-blueprint, .tf-arcade, .tf-great-wave, .tf-paper-cranes, .tf-botanical,
+  .tf-moon-phases, .tf-azulejo, .tf-kilim) {
   --tf-radius: 3px;
   --tf-corner: 0px;
 }
 .fw-styles .fw-sample .tf-memphis { box-shadow: 0 0 0 2px var(--tf-ink), 5px 5px 0 2px #ff5c8a; }
 .fw-styles .fw-sample .tf-memphis .tf-button { box-shadow: 2px 2px #ffd23f, 2px 2px 0 1px var(--tf-ink); }
 .fw-styles .fw-sample .tf-chalkboard { box-shadow: 0 0 0 5px #b9834f, 0 14px 28px -10px #4a321899; }
-.fw-styles .fw-sample :is(.tf-chalkboard, .tf-blueprint, .tf-arcade, .tf-robot-lab) .tf-title { font-size: 18px; }
+.fw-styles .fw-sample :is(.tf-chalkboard, .tf-blueprint, .tf-arcade, .tf-robot-lab, .tf-circuit-board, .tf-film-set) .tf-title { font-size: 18px; }
 .fw-styles .fw-sample :is(.tf-bauhaus, .tf-memphis, .tf-record-club) .tf-title { font-size: 25px; }
 .fw-styles .fw-sample .tf-modern .tf-header::before { height: 52px; margin-bottom: 12px; }
 .fw-styles .fw-sample .tf-playful .tf-header::before { min-height: 52px; margin-bottom: 10px; }

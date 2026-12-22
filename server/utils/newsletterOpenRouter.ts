@@ -30,8 +30,8 @@ function logProviderError(provider: string, status: unknown, model: string, body
 
 export async function requestNewsletterJson(
   task: string, system: string, input: unknown, model: string, apiKey: string,
-  { maxTokens = 6000, timeoutMs = 60000, signal, reasoningEffort }: {
-    maxTokens?: number; timeoutMs?: number; signal?: AbortSignal; reasoningEffort?: "low";
+  { maxTokens = 6000, timeoutMs = 60000, signal, reasoningEffort, imageUrl }: {
+    maxTokens?: number; timeoutMs?: number; signal?: AbortSignal; reasoningEffort?: "low"; imageUrl?: string;
   } = {},
 ): Promise<unknown> {
   const provider = newsletterAiProvider();
@@ -78,7 +78,10 @@ export async function requestNewsletterJson(
       ...(reasoningEffort && { reasoning: { effort: reasoningEffort } }),
       messages: [
         { role: "system", content: system },
-        { role: "user", content: userContent },
+        { role: "user", content: imageUrl ? [
+          { type: "text", text: userContent },
+          { type: "image_url", image_url: { url: imageUrl } },
+        ] : userContent },
       ],
     }),
   }).catch(logFailure);

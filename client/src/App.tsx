@@ -325,6 +325,10 @@ function Router() {
   const { isAuthenticated, isLoading, user, isInitialized } = useReduxAuth();
   const { handleAuthError } = useAuthErrorHandler();
   const [currentLocation] = useLocation();
+  const [sessionChecked, setSessionChecked] = useState(false);
+  useEffect(() => {
+    if (isInitialized) setSessionChecked(true);
+  }, [isInitialized]);
 
   // Set up global auth error handler
   useEffect(() => {
@@ -374,7 +378,9 @@ function Router() {
     );
   }
 
-  if (isLoading && !isInitialized) {
+  // Signing out a previous session during signup refetches the session.
+  // Keep the form mounted so the in-flight submission can report any error.
+  if (isLoading && !isInitialized && !(currentLocation === "/auth" && sessionChecked)) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>

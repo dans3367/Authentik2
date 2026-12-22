@@ -175,6 +175,7 @@ export function FormWizard({ editMode = false, startWithAI = false, formData: ex
     return () => cancelAnimationFrame(frame);
   }, [wizardState.currentStep]);
 
+  const isDraft = editMode && existingFormData?.isActive === false;
   const handleSave = async () => {
     if (!wizardState.selectedTheme) {
       toast({
@@ -199,6 +200,7 @@ export function FormWizard({ editMode = false, startWithAI = false, formData: ex
     try {
       // Prepare form data for saving
       const formDataToSave = {
+        ...(isDraft && { published: true }),
         title: wizardState.formData.title,
         description: wizardState.formData.settings?.description || '',
         category: wizardState.formData.category || 'intake',
@@ -372,7 +374,7 @@ export function FormWizard({ editMode = false, startWithAI = false, formData: ex
           {editMode || current === 2 ? (
             <button className="nl-btn nl-primary" disabled={busy || !!hint} onClick={handleSave}>
               {isSaving ? <Loader2 className="animate-spin" size={17} /> : <Save size={17} />}
-              {isSaving ? t('formBuilder.wizard.saving', 'Saving…') : t('formBuilder.wizard.save', 'Save form')}
+              {isSaving ? t('formBuilder.wizard.saving', 'Saving…') : isDraft ? t('formBuilder.wizard.publish', 'Save and publish') : t('formBuilder.wizard.save', 'Save form')}
             </button>
           ) : currentStep === 'describe' && !ai.hasDraft ? null : (
             <button

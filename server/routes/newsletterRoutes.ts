@@ -1,3 +1,4 @@
+import { starterStatus } from '../workers/InitialSetupWorker';
 import { Router, type RequestHandler } from 'express';
 import { z, ZodError } from 'zod';
 import { acceptsCampaign, isPromotionEmail } from '../utils/campaignPreferences';
@@ -591,6 +592,8 @@ newsletterRoutes.get("/page-data", newsletterListRateLimiter, authenticateToken,
       shop: { columns: { id: true, name: true } as const },
     };
 
+    // Read jobs before drafts. A completed job commits its draft atomically.
+    const starters = resolvedType === 'newsletter' ? await starterStatus(tenantId, shopId as string | undefined) : null;
     // Run all queries in parallel. Archived rows are lazy-loaded via
     // GET /api/newsletters/page-data/archived when the user expands the section,
     // so only the count is fetched here.
@@ -640,6 +643,7 @@ newsletterRoutes.get("/page-data", newsletterListRateLimiter, authenticateToken,
 
     res.json({
       newsletters: activeNewsletters,
+      starters,
       activeCount: activeCountResult[0]?.count ?? 0,
       archivedCount: archivedCountResult[0]?.count ?? 0,
       reviewerSettings: {

@@ -567,8 +567,8 @@ formsRoutes.put("/:id", authenticateToken, requireTenant, requirePermission('for
       }
     }
 
-    if (published !== undefined) {
-      updateData.published = published;
+    if (typeof published === 'boolean') {
+      updateData.isActive = published;
     }
 
     if (category !== undefined) {

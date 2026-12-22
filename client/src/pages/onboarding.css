@@ -216,3 +216,9 @@ main.newsletter-shell.ob-shell {
   .ob-actions .nl-btn { flex: 1 }
   .ob-actions > span:empty { display: none }
 }
+
+.ob-field .me-upload { display: flex; align-items: center; flex-wrap: wrap; gap: 10px }
+.ob-field .me-upload .nl-btn { flex: 1; border-style: dashed }
+.ob-field .me-upload img, .ob-logo-preview {
+  width: 64px; height: 46px; object-fit: contain; border-radius: 8px; background: white;
+}

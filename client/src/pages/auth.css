@@ -240,6 +240,27 @@ main.auth-page {
   border-color: var(--nl-muted);
 }
 
+.auth-alert {
+  --auth-danger: #c92a3c;
+  display: flex;
+  gap: 10px;
+  padding: 13px 16px;
+  border-radius: 16px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--auth-danger);
+  background: color-mix(in srgb, var(--auth-danger) 10%, var(--nl-panel));
+}
+
+.dark .auth-alert {
+  --auth-danger: #ff8b94;
+}
+
+.auth-alert svg {
+  flex: none;
+}
+
 .auth-options {
   display: flex;
   align-items: center;

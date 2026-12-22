@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160">
+  <path fill="#f4ddd8" d="M0 0h640v160H0Z"/>
+  <path fill="#f4ddd8" d="M0 0h640v160H0Z"/>
+  <path fill="none" stroke="#ecccc6" stroke-linecap="round" stroke-linejoin="round" d="M0 0h640M0 20h640M0 40h640M0 60h640M0 80h640M0 100h640M0 120h640M0 140h640M0 160h640M0 0v160M20 0v160M40 0v160M60 0v160M80 0v160M100 0v160M120 0v160M140 0v160M160 0v160M180 0v160M200 0v160M220 0v160M240 0v160M260 0v160M280 0v160M300 0v160M320 0v160M340 0v160M360 0v160M380 0v160M400 0v160M420 0v160M440 0v160M460 0v160M480 0v160M500 0v160M520 0v160M540 0v160M560 0v160M580 0v160M600 0v160M620 0v160M640 0v160"/>
+  <defs>
+    <g id="sp">
+      <rect width="36" height="52" x="-18" y="-26" fill="currentColor" rx="3"/>
+      <path fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M-18-18h36m-36 8h36m-36 8h36m-36 8h36m-36 8h36m-36 7h36" opacity=".35"/>
+      <rect width="46" height="11" x="-23" y="-36" fill="#d6a66e" rx="4"/>
+      <rect width="46" height="11" x="-23" y="25" fill="#d6a66e" rx="4"/>
+      <rect width="46" height="4" x="-23" y="-36" fill="#e8c290" rx="2"/>
+    </g>
+    <g id="bt">
+      <circle r="15" fill="currentColor"/>
+      <circle r="10.5" fill="none" stroke="#fff" stroke-width="1.5" opacity=".6"/>
+      <circle cx="-4" cy="-4" r="2" fill="#5a3340"/>
+      <circle cx="4" cy="-4" r="2" fill="#5a3340"/>
+      <circle cx="-4" cy="4" r="2" fill="#5a3340"/>
+      <circle cx="4" cy="4" r="2" fill="#5a3340"/>
+    </g>
+  </defs>
+  <path fill="none" stroke="#c4405e" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6" d="M96 50q40-44 76 0t70 40 60-16 44-18"/>
+  <use color="#c4405e" href="#sp" transform="translate(76 82)scale(1.25)"/>
+  <use color="#3f7f8c" href="#sp" transform="translate(564 86)scale(1.15)"/>
+  <use color="#e0a02f" href="#sp" transform="matrix(.85 0 0 .85 612 96)"/>
+  <path fill="none" stroke="#8b93a5" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="m346 56 50-30"/>
+  <ellipse cx="392" cy="28.5" fill="#f4ddd8" rx="5" ry="1.6" transform="rotate(-31 392 28.5)"/>
+  <g transform="rotate(-20 371.865 -682.924)">
+    <path fill="#aab2c4" d="m-6-4 68-18 4 6L-2 8Zm0 8 68 18 4-6L-2-8Z"/>
+    <circle cx="4" r="3.5" fill="#6b7488"/>
+    <circle cx="-24" cy="-16" r="14" fill="none" stroke="#3f7f8c" stroke-width="7"/>
+    <circle cx="-24" cy="16" r="14" fill="none" stroke="#3f7f8c" stroke-width="7"/>
+  </g>
+  <path fill="#f7d35c" d="M-10 132h660v20H-10z"/>
+  <path fill="none" stroke="#5a3340" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M8 152v-12m18 12v-7m18 7v-12m18 12v-7m18 7v-12m18 12v-7m18 7v-12m18 12v-7m18 7v-12m18 12v-7m18 7v-12m18 12v-7m18 7v-12m18 12v-7m18 7v-12m18 12v-7m18 7v-12m18 12v-7m18 7v-12m18 12v-7m18 7v-12m18 12v-7m18 7v-12m18 12v-7m18 7v-12m18 12v-7m18 7v-12m18 12v-7m18 7v-12m18 12v-7m18 7v-12m18 12v-7m18 7v-12m18 12v-7m18 7v-12m18 12v-7"/>
+  <g transform="translate(498 106)">
+    <path fill="#d8485e" d="M-44 14q-2-40 44-42t44 42Q40 30 0 30t-44-16"/>
+    <path fill="none" stroke="#a92f45" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M0-28v58m-22-52q-10 26 0 50m44-50q10 26 0 50"/>
+    <path fill="#4f9a6b" d="M0-28q-14-6-20 4 12 4 20-4m0 0q14-6 20 4-12 4-20-4m0 0q-2-14 4-14 4 8-4 14"/>
+    <path fill="none" stroke="#8b93a5" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m-20-20-12-32M4-24l4-38m16 44 18-30"/>
+    <circle cx="-32" cy="-53" r="5" fill="#f7d35c"/>
+    <circle cx="8" cy="-63" r="5" fill="#7fb9e6"/>
+    <circle cx="42" cy="-49" r="5" fill="#fff"/>
+  </g>
+  <use color="#3f7f8c" href="#bt" transform="translate(160 34)"/>
+  <use color="#e0a02f" href="#bt" transform="rotate(20 -246.592 458.661)scale(.8)"/>
+  <use color="#8a5fae" href="#bt" transform="rotate(10 -587.803 1180.145)scale(.9)"/>
+  <use color="#c4405e" href="#bt" transform="matrix(.85 0 0 .85 434 34)"/>
+  <use color="#8a5fae" href="#bt" transform="matrix(.85 0 0 .85 560 28)"/>
+  <use color="#3f7f8c" href="#bt" transform="rotate(30 -18.067 708.84)scale(.9)"/>
+  <use color="#e0a02f" href="#bt" transform="matrix(.65 0 0 .65 384 76)"/>
+  <use color="#8a5fae" href="#bt" transform="matrix(.8 0 0 .8 26 28)"/>
+  <use color="#e0a02f" href="#bt" transform="matrix(.7 0 0 .7 624 42)"/>
+  <use color="#c4405e" href="#bt" transform="rotate(12 7.285 1442.155)scale(.7)"/>
+</svg>

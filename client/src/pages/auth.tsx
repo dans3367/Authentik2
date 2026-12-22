@@ -9,10 +9,10 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { useLogin, useRegister } from "@/hooks/useAuth";
-import { loginSchema, registerSchema, forgotPasswordSchema } from "@shared/schema";
-import type { LoginCredentials, RegisterData, ForgotPasswordData } from "@shared/schema";
-import { calculatePasswordStrength, getPasswordStrengthText } from "@/lib/authUtils";
-import { ArrowLeft, ArrowRight, Eye, EyeOff, Loader2, LockKeyhole, Mail, Moon, Sun } from "lucide-react";
+import { loginSchema, forgotPasswordSchema } from "@shared/schema";
+import type { LoginCredentials, ForgotPasswordData } from "@shared/schema";
+import { passwordHint, registerSchema, signupPassword, type RegisterData } from "@shared/registration";
+import { ArrowLeft, ArrowRight, CircleAlert, Eye, EyeOff, Loader2, LockKeyhole, Mail, Moon, Sun } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import logoUrl from "@assets/logo.png";
 import "@/components/newsletter/newsletter.css";
@@ -53,7 +53,6 @@ export default function AuthPage() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [showRegisterPassword, setShowRegisterPassword] = useState(false);
-  const [passwordStrength, setPasswordStrength] = useState(0);
   const [rememberMe, setRememberMe] = useState(false);
   // The temp 2FA session token is now carried server-side in an HttpOnly
   // cookie set by /check-2fa-requirement; we only track `rememberMe` here so
@@ -174,10 +173,15 @@ export default function AuthPage() {
   const handleRegister = async (data: RegisterData) => {
     try {
       await registerMutation.mutateAsync(data);
-      sessionStorage.removeItem(REGISTER_STORAGE_KEY);
     } catch (error) {
-      console.error("Registration failed:", error);
+      registerForm.setError("root.server", {
+        message: error instanceof TypeError
+          ? "Couldn’t reach the signup server. Check your connection and try again."
+          : error instanceof Error ? error.message : "Couldn’t create your account. Please try again.",
+      });
+      return;
     }
+    try { sessionStorage.removeItem(REGISTER_STORAGE_KEY); } catch {}
   };
 
   const forgotForm = useForm<ForgotPasswordData>({
@@ -201,13 +205,11 @@ export default function AuthPage() {
     } catch {}
   }, [watchAllRegister]);
 
-  const watchPassword = registerForm.watch("password");
-
-  useEffect(() => {
-    if (watchPassword) {
-      setPasswordStrength(calculatePasswordStrength(watchPassword));
-    }
-  }, [watchPassword]);
+  const passwordCheck = signupPassword.safeParse(watchAllRegister.password);
+  const passwordError = registerForm.formState.errors.password;
+  const passwordHelp = !watchAllRegister.password ? passwordHint
+    : passwordCheck.success ? "Password meets all requirements."
+    : passwordCheck.error.issues[0].message;
 
   const onForgotPassword = async (data: ForgotPasswordData) => {
     try {
@@ -291,38 +293,6 @@ export default function AuthPage() {
       setIs2FAVerifying(false);
     }
   };
-
-  const strengthFillClass =
-    passwordStrength >= 4
-      ? "bg-emerald-500"
-      : passwordStrength === 3
-      ? "bg-lime-500"
-      : passwordStrength === 2
-      ? "bg-amber-500"
-      : "bg-red-500";
-
-  const strengthTextClass =
-    passwordStrength >= 4
-      ? "text-emerald-600 dark:text-emerald-400"
-      : passwordStrength === 3
-      ? "text-lime-600 dark:text-lime-400"
-      : passwordStrength === 2
-      ? "text-amber-600 dark:text-amber-400"
-      : "text-red-600 dark:text-red-400";
-
-  const renderPasswordStrength = () => (
-    <div className="mt-2">
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-        <div
-          className={`h-full rounded-full transition-all duration-300 ${strengthFillClass}`}
-          style={{ width: `${(passwordStrength / 4) * 100}%` }}
-        />
-      </div>
-      <p className={`mt-1 text-xs font-medium transition-colors duration-300 ${strengthTextClass}`}>
-        {getPasswordStrengthText(passwordStrength)}
-      </p>
-    </div>
-  );
 
   const themeLabel = theme === "light" ? "Switch to dark mode" : "Switch to light mode";
   const { title, description } = {
@@ -564,6 +534,8 @@ export default function AuthPage() {
               <div className="relative mt-1.5">
                 <Input
                   id="registerPassword"
+                  aria-describedby="signup-password-help"
+                  aria-invalid={!!passwordError}
                   autoComplete="new-password"
                   type={showRegisterPassword ? "text" : "password"}
                   placeholder="Create a strong password"
@@ -579,12 +551,10 @@ export default function AuthPage() {
                   {showRegisterPassword ? <EyeOff className="h-4 w-4" strokeWidth={1.5} /> : <Eye className="h-4 w-4" strokeWidth={1.5} />}
                 </button>
               </div>
-              {registerForm.formState.errors.password && (
-                <p className="mt-1 text-xs text-destructive">
-                  {registerForm.formState.errors.password.message}
-                </p>
-              )}
-              {watchPassword && renderPasswordStrength()}
+              <p id="signup-password-help" aria-live="polite"
+                className={`mt-1.5 text-xs ${passwordError ? "text-destructive" : passwordCheck.success ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"}`}>
+                {passwordHelp}
+              </p>
             </div>
 
             <div>
@@ -621,6 +591,13 @@ export default function AuthPage() {
                 </a>
               </Label>
             </div>
+
+            {registerForm.formState.errors.root?.server?.message && (
+              <p className="auth-alert" role="alert">
+                <CircleAlert size={18} aria-hidden />
+                {registerForm.formState.errors.root.server.message}
+              </p>
+            )}
 
             <button
               type="submit"

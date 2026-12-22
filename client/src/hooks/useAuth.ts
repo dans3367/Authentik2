@@ -5,9 +5,9 @@ import { useQuery } from "@tanstack/react-query";
 import { getApiBaseUrl } from "@/lib/apiConfig";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { clearAllAuthState, clearClientCaches, setIntentionalLogout } from "@/lib/clearAuthState";
+import { maxSignupCompany, passwordHint, type RegisterData } from "@shared/registration";
 import type {
   LoginCredentials,
-  RegisterData,
   UpdateProfileData,
   ChangePasswordData,
 } from "@shared/schema";
@@ -76,6 +76,24 @@ export function useLogin() {
   };
 }
 
+function registrationMessage({ code, status }: { code?: string; status: number }) {
+  if (code === "USER_ALREADY_EXISTS" || code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL" || status === 409) {
+    return "This email already has an account. Sign in to continue or reset your password.";
+  }
+  if (code === "INVALID_EMAIL") return "Enter a valid email address.";
+  if (code === "PASSWORD_TOO_SHORT" || code === "PASSWORD_TOO_LONG" ||
+      code === "PASSWORD_REQUIREMENTS" || code === "INVALID_PASSWORD") {
+    return `Check your password. ${passwordHint}`;
+  }
+  if (code === "COMPANY_NAME_TOO_LONG") return `Use at most ${maxSignupCompany} characters for your company name.`;
+  if (code === "EMAIL_PASSWORD_SIGN_UP_DISABLED") return "Email signup is currently unavailable.";
+  if (code === "FAILED_TO_CREATE_SESSION") return "Your account may already be created. Sign in to continue.";
+  if (status === 429) return "Too many signup attempts. Please wait before trying again.";
+  if (status === 403) return "The server rejected this signup request. Reload the page and try again.";
+  if (status === 400) return "The server couldn't accept this signup. Reload the page and try again.";
+  return `The server couldn’t create your account (HTTP ${status}). Please try again later.`;
+}
+
 export function useRegister() {
   const { toast } = useToast();
   const [isPending, setIsPending] = useState(false);
@@ -83,32 +101,12 @@ export function useRegister() {
   const mutateAsync = async (data: RegisterData) => {
     setIsPending(true);
     try {
-      // Step 0: Clear any existing session/cookies/cache from a previously logged-in user
+      // Clear any existing session/cookies/cache from a previously logged-in user
       // This prevents the new account from inheriting the old user's dashboard
       await clearAllAuthState();
 
-      // Step 1: Store company name on the server before signup.
-      // This is now a best-effort fallback — the primary path passes
-      // `pendingCompanyName` directly to Better Auth below so it is persisted
-      // atomically on the user row, but we still populate the in-memory map
-      // for any legacy code paths that read from it.
-      try {
-        await fetch(`${getApiBaseUrl()}/api/signup/store-company-name`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            email: data.email,
-            companyName: data.companyName,
-          }),
-        });
-      } catch {
-        // Ignore — the atomic signUp.email call below carries the name.
-      }
-
-      // Step 2: Proceed with Better Auth signup, passing the company name as
-      // an additional field so it lands on the user row in the same insert.
+      // Persist the company on the new user in the same request. A rejected
+      // signup must never stage a new company name for an existing account.
       const result = await signUp.email({
         email: data.email,
         password: data.password,
@@ -116,9 +114,7 @@ export function useRegister() {
         pendingCompanyName: data.companyName,
       } as any);
 
-      if (result.error) {
-        throw new Error(result.error.message);
-      }
+      if (result.error) throw new Error(registrationMessage(result.error));
 
       toast({
         title: "Account Created!",
@@ -126,22 +122,6 @@ export function useRegister() {
       });
 
       return result.data;
-    } catch (error: any) {
-      let message = "Registration failed. Please try again.";
-
-      if (error.message.includes("409") || error.message.includes("exists")) {
-        message = "An account with this email already exists.";
-      } else if (error.message.includes("400")) {
-        message = "Please check your input and try again.";
-      }
-
-      toast({
-        title: "Registration Failed",
-        description: message,
-        variant: "destructive",
-      });
-
-      throw error;
     } finally {
       setIsPending(false);
     }

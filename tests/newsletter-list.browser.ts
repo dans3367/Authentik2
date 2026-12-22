@@ -12,6 +12,7 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
     stdin: {
       contents: `
       import { createRoot } from "react-dom/client";
+      import { Toaster } from "sonner";
       import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
       import "@/i18n";
       import "@/components/newsletter/newsletter.css";
@@ -26,6 +27,7 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
       createRoot(document.querySelector("main")).render(
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { queryFn: ({ queryKey }) => fetch(queryKey[0]).then(r => r.json()) } } })}>
           <Menu />
+          <Toaster theme="dark" />
           <Route path="/promotions"><Templates /></Route>
           <Route path="/promotion-campaigns"><NewsletterPage /></Route>
           <Route path="/newsletter"><NewsletterPage /></Route>
@@ -145,6 +147,7 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
   }));
   const clones: string[] = [];
   let emptyOffers = false;
+  let failedStarters = false;
   await page.route("**/*", (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path === "/newsletter")
@@ -162,6 +165,13 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
       if (path.endsWith("/archived")) return route.fulfill({ json: { archivedNewsletters: [{ ...offer, id: "past" }] } });
       return route.fulfill({ json: { newsletters: [offer], archivedCount: 1 } });
     }
+    if (path === "/api/newsletters/ai/starters" && route.request().method() === "POST") {
+      failedStarters = false;
+      return route.fulfill({ status: 202, json: { status: "working" } });
+    }
+    if (path === "/api/newsletters/page-data" && failedStarters) return route.fulfill({
+      json: { newsletters: [newsletters[1]], archivedCount: "0", starters: { ready: 1, failed: true } },
+    });
     if (path === "/api/newsletters/page-data") return route.fulfill({ json: { newsletters, archivedCount: 1 } });
     if (path === "/api/newsletters/page-data/archived")
       return route.fulfill({ json: { archivedNewsletters: [{ ...newsletters[2], id: "archived" }] } });
@@ -371,11 +381,24 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
   await button("Campaigns").click();
   await page.getByRole("menuitem", { name: "Promotions", exact: true }).click();
   await page.getByRole("heading", { name: "What would you like to promote?" }).waitFor();
+  assert.equal(await button("Generate my first newsletters").count(), 0);
   assert.equal(await page.locator(".nl-summary").count(), 0);
   await page.setViewportSize({ width: 360, height: 900 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await button("Create your first promotion").click();
   await page.getByTestId("editor-picker-v3").click();
   await page.waitForURL("**/promotion-campaigns/create?editor=v3");
+  failedStarters = true;
+  await loadPage();
+  const tasky = page.locator(".tasky-pill");
+  await tasky.filter({ hasText: "We couldn’t finish your newsletters." }).waitFor();
+  assert.equal(await tasky.locator(".tasky-count").innerText(), "1/4");
+  assert.equal(await tasky.locator(".tasky-typing").count(), 0);
+  await button("Retry unfinished drafts").click();
+  await button("Retry unfinished drafts").waitFor({ state: "detached" });
+  assert.equal(failedStarters, false);
+  await tasky.filter({ hasText: "All done!" }).waitFor();
+  await tasky.click();
+  await tasky.waitFor({ state: "detached" });
   assert.deepEqual(errors, []);
 });

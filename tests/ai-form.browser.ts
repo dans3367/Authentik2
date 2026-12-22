@@ -497,5 +497,15 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   await dialog.locator('.tf-fresh-bread > .tf-scene img').waitFor();
   await page.keyboard.press('Escape');
   await button('Preview alpine-lake').locator('.tf-fresh-bread > .tf-scene img').waitFor();
+  // A starter form stays private until the user explicitly publishes it.
+  const starter = { ...form, id: 'starter', isActive: false, theme: '{"id":"modern"}' };
+  await page.route('**/api/forms/starter', route => {
+    if (route.request().method() === 'PUT') update = route.request().postDataJSON();
+    return route.fulfill({ json: starter });
+  });
+  await page.evaluate(() => history.pushState({}, '', '/forms/starter/edit'));
+  await button('Save and publish').click();
+  await button('Create Another Form').waitFor();
+  assert.equal(update.published, true);
   assert.deepEqual(errors, []);
 });

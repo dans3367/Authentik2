@@ -241,6 +241,26 @@ export const formStyles = {
   ...photoStyles,
 } as const;
 
+/** The style filters in the form editor and on the marketing page. */
+export const styleMoods = {
+  clean: ['minimal', 'professional', 'silk', 'botanical', 'paper-cranes', 'tea-time', 'azulejo', 'terrazzo',
+    'patisserie', 'check-up', 'bright-smile'],
+  colorful: ['modern', 'playful', 'nature', 'aurora', 'pastel-dream', 'ocean-breeze', 'sunset-warmth', 'citrus',
+    'fiesta', 'tropical', 'mosaic', 'corner-cafe', 'koi-pond', 'toadstool', 'winter-village', 'plant-shop',
+    'under-the-sea', 'sweet-shop', 'paws', 'rainy-day', 'folk-garden', 'pumpkin-patch', 'airmail', 'robot-lab',
+    'bookshelf', 'barnyard', 'sunday-ride', 'picnic', 'dino-park', 'honeybee', 'steam-train', 'desert-bloom',
+    'ramen-shop', 'butterfly-garden', 'sewing-box', 'laundry-day', 'science-lab', 'nursery', 'flamingos', 'treasure-map',
+    'lighthouse', 'safari', 'kite-day', 'cable-car', 'fairy-tale', 'penguin-parade', 'taco-truck', 'veggie-patch',
+    'gingerbread', 'pencil-case', 'moving-day', 'beach-day'],
+  bold: ['modern-bold', 'retro', 'brutalist', 'brutalist-pop', 'pop-art', 'voltage', 'speedway',
+    'promotional', 'big-deal', 'record-club', 'bauhaus', 'big-top', 'great-wave', 'workshop', 'memphis',
+    'lift-off', 'sushi-bar', 'mid-century', 'strike', 'game-night', 'groovy', 'kilim', 'lunar-new-year', 'regatta', 'crane-site'],
+  dark: ['elegant', 'neon', 'luxury', 'neo-modern', 'cosmic', 'brutalist-noir', 'monospace-terminal', 'art-deco', 'vapor',
+    'campfire', 'blueprint', 'chalkboard', 'stained-glass', 'night-market', 'arcade', 'jazz-club', 'jungle',
+    'moon-phases', 'film-set', 'circuit-board', 'festival-lamps', 'haunted-house', 'crescent-night', 'owl-woods'],
+  photos: photoStyleIds,
+};
+
 export type FormStyle = keyof typeof formStyles;
 
 export function isFormStyle(id: string): id is FormStyle {

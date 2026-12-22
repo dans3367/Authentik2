@@ -28,6 +28,7 @@ import { betterAuth, APIError } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware } from "better-auth/api";
 import { db } from "./db";
+import { maxSignupCompany, maxSignupPassword, minSignupPassword, signupPassword } from "@shared/registration";
 import { betterAuthUser, betterAuthSession, betterAuthAccount, betterAuthVerification } from "@shared/schema";
 import { triggerTransactionalEmail } from "./lib/trigger";
 import { eq } from "drizzle-orm";
@@ -55,8 +56,8 @@ const authInstance = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
-    minPasswordLength: 10,
-    maxPasswordLength: 128,
+    minPasswordLength: minSignupPassword,
+    maxPasswordLength: maxSignupPassword,
     // Password reset functionality will be handled by custom implementation
     // Better Auth hooks will manage tenant synchronization
   },
@@ -224,15 +225,13 @@ const authInstance = betterAuth({
       const path = ctx.path || "";
       // Enforce password complexity on sign-up (Better Auth only checks length)
       if (path.includes("sign-up") && ctx.body?.password) {
-        const pw: string = ctx.body.password;
-        const errors: string[] = [];
-        if (!/[A-Z]/.test(pw)) errors.push("one uppercase letter");
-        if (!/[a-z]/.test(pw)) errors.push("one lowercase letter");
-        if (!/[0-9]/.test(pw)) errors.push("one number");
-        if (!/[!@#$%^&*(),.?":{}|<>]/.test(pw)) errors.push("one special character");
-        if (errors.length > 0) {
+        const password = signupPassword.safeParse(ctx.body.password);
+        if (!password.success) {
+          const issue = password.error.issues[0];
           throw new APIError("BAD_REQUEST", {
-            message: `Password must contain at least ${errors.join(", ")}`,
+            code: issue.code === "too_small" ? "PASSWORD_TOO_SHORT"
+              : issue.code === "too_big" ? "PASSWORD_TOO_LONG" : "PASSWORD_REQUIREMENTS",
+            message: issue.message,
           });
         }
       }
@@ -249,8 +248,8 @@ const authInstance = betterAuth({
           const trimmed = raw.trim();
           if (!trimmed) {
             delete ctx.body.pendingCompanyName;
-          } else if (trimmed.length > 200) {
-            throw new APIError("BAD_REQUEST", { message: "Company name too long" });
+          } else if (trimmed.length > maxSignupCompany) {
+            throw new APIError("BAD_REQUEST", { code: "COMPANY_NAME_TOO_LONG", message: "Company name too long" });
           } else {
             ctx.body.pendingCompanyName = trimmed;
           }
@@ -281,11 +280,13 @@ const authInstance = betterAuth({
         // Post sign-up: parse name into firstName/lastName
         if (!path.includes("sign-up")) return;
 
-        const email = ctx.body?.email || (ctx.context.returned as any)?.user?.email;
-        if (!email) return;
+        // Better Auth also runs after-hooks on rejected registrations. Only
+        // the user returned by a successful signup may receive these updates.
+        const created = (ctx.context.returned as { user?: { id: string } } | undefined)?.user;
+        if (!created?.id) return;
 
         const userRecord = await db.query.betterAuthUser.findFirst({
-          where: eq(betterAuthUser.email, email.toLowerCase())
+          where: eq(betterAuthUser.id, created.id)
         });
 
         if (!userRecord) return;
@@ -298,7 +299,6 @@ const authInstance = betterAuth({
           await db.update(betterAuthUser)
             .set({ firstName, lastName, updatedAt: new Date() })
             .where(eq(betterAuthUser.id, userRecord.id));
-          console.log(`📝 [Signup Hook] Parsed name for ${email}: firstName=${firstName}, lastName=${lastName}`);
         }
 
         // Persist the pending company name captured via /api/signup/store-company-name
@@ -319,11 +319,10 @@ const authInstance = betterAuth({
               .set({ pendingCompanyName: pendingName, updatedAt: new Date() })
               .where(eq(betterAuthUser.id, userRecord.id));
             (global as any).pendingCompanyNames?.delete?.(pendingStoreKey);
-            console.log(`📝 [Signup Hook] Persisted pending company name for ${email}`);
           }
         }
 
-        console.log(`✅ [Signup Hook] User created: ${email} (tenant will be created after payment)`);
+        console.log("[Signup Hook] Account created, awaiting verification and checkout");
       } catch (error) {
         console.error('❌ [Signup Hook] Error in post-signup/signin hook:', error);
         // Don't throw — auth should still succeed

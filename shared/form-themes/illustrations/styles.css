@@ -690,3 +690,662 @@
   --tf-tracking: -.01em;
   --tf-title-ink: #ffd98a;
 }
+.tf-ramen-shop {
+  --tf-art: url("./ramen-shop.svg");
+  --tf-page: repeating-linear-gradient(90deg, #f8dfb8 0 56px, #f5d6a6 56px 112px);
+  --tf-paper: #fffaf1;
+  --tf-ink: #43201a;
+  --tf-muted: #785548;
+  --tf-line: #e6c8a8;
+  --tf-accent: #b8281f;
+  --tf-control: #ffffff;
+  --tf-radius: 14px;
+  --tf-corner: 7px;
+  --tf-face: var(--tf-slab);
+  --tf-weight: 700;
+  --tf-title-ink: #a5231b;
+}
+.tf-jungle {
+  --tf-art: url("./jungle.svg");
+  --tf-page: radial-gradient(ellipse at 50% 0, #1c5f49, transparent 64%), #0a2a21;
+  --tf-paper: #10382d;
+  --tf-ink: #f4fbe9;
+  --tf-muted: #b4d2bd;
+  --tf-line: #3f7561;
+  --tf-accent: #ff8a5c;
+  --tf-on-accent: #2c0e03;
+  --tf-control: #18473a;
+  --tf-radius: 24px;
+  --tf-corner: 12px;
+  --tf-face: var(--tf-round);
+  --tf-title-ink: #ffd98a;
+}
+.tf-butterfly-garden {
+  --tf-art: url("./butterfly-garden.svg");
+  --tf-page: radial-gradient(#ffffffd9 2.5px, transparent 3px) 0 0 / 30px 30px, #e2daf4;
+  --tf-paper: #fefcff;
+  --tf-ink: #33264f;
+  --tf-muted: #675a80;
+  --tf-line: #d5caeb;
+  --tf-accent: #7a3fb0;
+  --tf-control: #ffffff;
+  --tf-radius: 28px;
+  --tf-corner: 14px;
+  --tf-face: var(--tf-serif);
+  --tf-weight: 700;
+  --tf-slant: italic;
+  --tf-size: clamp(34px, 5.4vw, 48px);
+}
+.tf-sewing-box {
+  --tf-art: url("./sewing-box.svg");
+  --tf-page: linear-gradient(#e9c5bf73 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, #e9c5bf73 1px, transparent 1px) 0 0 / 22px 22px, #f8e8e4;
+  --tf-paper: #fffbf9;
+  --tf-ink: #4a2833;
+  --tf-muted: #7b5963;
+  --tf-line: #e6c9c9;
+  --tf-accent: #a8324f;
+  --tf-control: #ffffff;
+  --tf-radius: 18px;
+  --tf-corner: 9px;
+  --tf-face: var(--tf-book);
+  --tf-weight: 600;
+}
+.tf-laundry-day {
+  --tf-art: url("./laundry-day.svg");
+  --tf-page: linear-gradient(#cfeaf7, #e3f3da);
+  --tf-paper: #fbfeff;
+  --tf-ink: #1f3c50;
+  --tf-muted: #547082;
+  --tf-line: #bdd8e6;
+  --tf-accent: #c73a30;
+  --tf-control: #ffffff;
+  --tf-radius: 30px;
+  --tf-corner: 15px;
+  --tf-face: var(--tf-round);
+  --tf-button-radius: 99px;
+}
+.tf-science-lab {
+  --tf-art: url("./science-lab.svg");
+  --tf-page: linear-gradient(#c7dfea 1px, transparent 1px) 0 0 / 26px 26px, linear-gradient(90deg, #c7dfea 1px, transparent 1px) 0 0 / 26px 26px, #ebf5f9;
+  --tf-paper: #fcfeff;
+  --tf-ink: #1f3558;
+  --tf-muted: #566a88;
+  --tf-line: #c3d6e4;
+  --tf-accent: #16796e;
+  --tf-control: #ffffff;
+  --tf-radius: 14px;
+  --tf-corner: 7px;
+  --tf-weight: 700;
+  --tf-align: left;
+  --tf-inset: 0;
+}
+.tf-strike {
+  --tf-art: url("./strike.svg");
+  --tf-page: repeating-conic-gradient(from 4deg at 50% 0, #25919a 0 8deg, #1f7f86 8deg 16deg);
+  --tf-paper: #fff9ec;
+  --tf-ink: #2a1d50;
+  --tf-muted: #62577c;
+  --tf-line: #2a1d50;
+  --tf-accent: #c4302b;
+  --tf-control: #ffffff;
+  --tf-radius: 12px;
+  --tf-corner: 6px;
+  --tf-slant: italic;
+  --tf-size: clamp(34px, 5.4vw, 48px);
+  --tf-leading: 1;
+  --tf-case: uppercase;
+  --tf-lift: 0 4px #ffcf3f;
+  --tf-align: left;
+  --tf-inset: 0;
+  --tf-rule: 2px;
+}
+.tf-game-night {
+  --tf-art: url("./game-night.svg");
+  --tf-page: radial-gradient(#ffffff24 3px, transparent 3.5px) 0 0 / 32px 32px, #3b4a94;
+  --tf-paper: #fffaf0;
+  --tf-ink: #26316b;
+  --tf-muted: #5e6690;
+  --tf-line: #cdd0e6;
+  --tf-accent: #c93a2c;
+  --tf-control: #ffffff;
+  --tf-radius: 26px;
+  --tf-corner: 13px;
+  --tf-face: var(--tf-round);
+  --tf-lift: 0 4px #ffc53d;
+}
+.tf-moon-phases {
+  --tf-art: url("./moon-phases.svg");
+  --tf-page: radial-gradient(#e9c57c8c 1px, transparent 1.5px) 0 0 / 46px 46px, #12162f;
+  --tf-paper: #1b2145;
+  --tf-ink: #f8f1df;
+  --tf-muted: #bdbfd8;
+  --tf-line: #555d91;
+  --tf-accent: #e9c57c;
+  --tf-on-accent: #2a1f08;
+  --tf-control: #242b55;
+  --tf-radius: 4px;
+  --tf-corner: 2px;
+  --tf-face: var(--tf-display);
+  --tf-weight: 400;
+  --tf-size: clamp(34px, 5.4vw, 48px);
+  --tf-tracking: -.015em;
+  --tf-title-ink: #f3d798;
+  --tf-label-case: uppercase;
+  --tf-label-tracking: .06em;
+}
+.tf-terrazzo {
+  --tf-art: url("./terrazzo.svg");
+  --tf-page: radial-gradient(#c9b9a3 1.5px, transparent 2px) 0 0 / 22px 22px, radial-gradient(#e07a5f66 2.5px, transparent 3px) 11px 11px / 66px 66px, #f3eadd;
+  --tf-paper: #fffdf9;
+  --tf-ink: #2f4858;
+  --tf-muted: #5f7079;
+  --tf-line: #d9cdbd;
+  --tf-accent: #a84a33;
+  --tf-control: #ffffff;
+  --tf-radius: 6px;
+  --tf-corner: 3px;
+  --tf-weight: 600;
+  --tf-align: left;
+  --tf-inset: 0;
+}
+.tf-groovy {
+  --tf-art: url("./groovy.svg");
+  --tf-page: repeating-radial-gradient(circle at 50% 108%, #ffe2a6 0 46px, #ffd28c 46px 92px, #ffc07a 92px 138px, #ffd28c 138px 184px);
+  --tf-paper: #fffaec;
+  --tf-ink: #4a2342;
+  --tf-muted: #77566d;
+  --tf-line: #edcf9f;
+  --tf-accent: #b83a1f;
+  --tf-control: #ffffff;
+  --tf-radius: 36px;
+  --tf-corner: 18px;
+  --tf-face: "Cooper Black", "Bookman Old Style", Georgia, serif;
+  --tf-weight: 700;
+  --tf-tracking: -.03em;
+  --tf-title-ink: #b83a1f;
+  --tf-lift: 0 4px #ffc145;
+  --tf-button-radius: 99px;
+}
+.tf-azulejo {
+  --tf-art: url("./azulejo.svg");
+  --tf-page: linear-gradient(45deg, #d3e0f3 25%, transparent 25% 75%, #d3e0f3 75%) 0 0 / 40px 40px, linear-gradient(45deg, #d3e0f3 25%, transparent 25% 75%, #d3e0f3 75%) 20px 20px / 40px 40px, #eaf1fa;
+  --tf-paper: #fdfcf8;
+  --tf-ink: #17356b;
+  --tf-muted: #56688e;
+  --tf-line: #bccbe4;
+  --tf-accent: #1f4e9c;
+  --tf-control: #ffffff;
+  --tf-radius: 2px;
+  --tf-corner: 0px;
+  --tf-face: "Baskerville", "Libre Baskerville", Georgia, serif;
+  --tf-weight: 400;
+  --tf-size: clamp(34px, 5.4vw, 48px);
+  --tf-tracking: -.02em;
+}
+.tf-kilim {
+  --tf-art: url("./kilim.svg");
+  --tf-page: repeating-linear-gradient(90deg, #e2cea2 0 6px, #ead9b4 6px 12px);
+  --tf-paper: #fbf3e0;
+  --tf-ink: #22324f;
+  --tf-muted: #5b6476;
+  --tf-line: #d0ba8c;
+  --tf-accent: #a12e25;
+  --tf-control: #fffbf0;
+  --tf-radius: 0px;
+  --tf-corner: 0px;
+  --tf-face: var(--tf-slab);
+  --tf-weight: 700;
+  --tf-title-ink: #a12e25;
+  --tf-align: left;
+  --tf-inset: 0;
+  --tf-rule: 2px;
+}
+.tf-lunar-new-year {
+  --tf-art: url("./lunar-new-year.svg");
+  --tf-page: radial-gradient(circle at 50% 100%, transparent 17px, #a81f1d 17.5px 20px, transparent 20.5px 26px, #a81f1d 26.5px 29px, transparent 29.5px) 0 0 / 60px 30px, #bd2925;
+  --tf-paper: #fffaf0;
+  --tf-ink: #4f1512;
+  --tf-muted: #835049;
+  --tf-line: #eccaa4;
+  --tf-accent: #b3221e;
+  --tf-control: #ffffff;
+  --tf-radius: 20px;
+  --tf-corner: 10px;
+  --tf-face: var(--tf-serif);
+  --tf-weight: 700;
+  --tf-title-ink: #a81d1a;
+  --tf-lift: 0 4px #f0bd4e;
+}
+.tf-nursery {
+  --tf-art: url("./nursery.svg");
+  --tf-page: radial-gradient(#f4d3a3 3px, transparent 3.5px) 0 0 / 36px 36px, #fdf3e2;
+  --tf-paper: #fffdf8;
+  --tf-ink: #4a4560;
+  --tf-muted: #716b86;
+  --tf-line: #e8dac6;
+  --tf-accent: #5a6bab;
+  --tf-control: #ffffff;
+  --tf-radius: 36px;
+  --tf-corner: 18px;
+  --tf-face: var(--tf-round);
+  --tf-button-radius: 99px;
+}
+.tf-bright-smile {
+  --tf-art: url("./bright-smile.svg");
+  --tf-page: radial-gradient(circle, #ffffffb8 6px, transparent 6.5px) 0 0 / 64px 64px, radial-gradient(circle, #ffffff8c 3px, transparent 3.5px) 32px 32px / 64px 64px, #d0eeee;
+  --tf-paper: #fcffff;
+  --tf-ink: #14424e;
+  --tf-muted: #4d707a;
+  --tf-line: #b5dcde;
+  --tf-accent: #0c7077;
+  --tf-control: #ffffff;
+  --tf-radius: 28px;
+  --tf-corner: 14px;
+  --tf-weight: 700;
+  --tf-button-radius: 99px;
+}
+.tf-film-set {
+  --tf-art: url("./film-set.svg");
+  --tf-page: radial-gradient(ellipse at 50% 0, #3b3448, transparent 62%), #121016;
+  --tf-paper: #231f2c;
+  --tf-ink: #fbf6ea;
+  --tf-muted: #bfb8c9;
+  --tf-line: #554e66;
+  --tf-accent: #ffc857;
+  --tf-on-accent: #2b1d02;
+  --tf-control: #2d2838;
+  --tf-radius: 8px;
+  --tf-corner: 4px;
+  --tf-size: clamp(25px, 4.1vw, 36px);
+  --tf-tracking: .01em;
+  --tf-case: uppercase;
+  --tf-title-ink: #ffd57f;
+}
+.tf-flamingos {
+  --tf-art: url("./flamingos.svg");
+  --tf-page: linear-gradient(#ffdcd2, #c8efe9);
+  --tf-paper: #fffaf8;
+  --tf-ink: #56202f;
+  --tf-muted: #865663;
+  --tf-line: #f3c9c6;
+  --tf-accent: #bf2f56;
+  --tf-control: #ffffff;
+  --tf-radius: 32px;
+  --tf-corner: 16px;
+  --tf-face: var(--tf-book);
+  --tf-weight: 600;
+  --tf-slant: italic;
+  --tf-size: clamp(34px, 5.4vw, 48px);
+  --tf-button-radius: 99px;
+}
+.tf-patisserie {
+  --tf-art: url("./patisserie.svg");
+  --tf-page: repeating-linear-gradient(90deg, #dbe7ef 0 34px, #ebf2f6 34px 68px);
+  --tf-paper: #fffdf9;
+  --tf-ink: #3b3a4a;
+  --tf-muted: #686778;
+  --tf-line: #d3dce4;
+  --tf-accent: #3a6a8c;
+  --tf-control: #ffffff;
+  --tf-radius: 20px;
+  --tf-corner: 10px;
+  --tf-face: var(--tf-display);
+  --tf-weight: 400;
+  --tf-slant: italic;
+  --tf-size: clamp(36px, 5.6vw, 52px);
+  --tf-tracking: -.02em;
+}
+.tf-treasure-map {
+  --tf-art: url("./treasure-map.svg");
+  --tf-page: radial-gradient(ellipse at 20% 10%, #f1deb0, transparent 46%), radial-gradient(ellipse at 90% 90%, #c9a869, transparent 52%), #dfc48f;
+  --tf-paper: #fbf0d3;
+  --tf-ink: #4a2d17;
+  --tf-muted: #775a3e;
+  --tf-line: #d5b985;
+  --tf-accent: #9c2b21;
+  --tf-control: #fffaea;
+  --tf-radius: 6px;
+  --tf-corner: 3px;
+  --tf-face: var(--tf-slab);
+  --tf-weight: 700;
+}
+.tf-check-up {
+  --tf-art: url("./check-up.svg");
+  --tf-page: linear-gradient(#c9def3, #c9def3) 0 0 / 18px 6px, linear-gradient(#c9def3, #c9def3) 0 0 / 6px 18px, #e4eefa;
+  --tf-paper: #fdfeff;
+  --tf-ink: #1d3557;
+  --tf-muted: #546a8a;
+  --tf-line: #c2d4e8;
+  --tf-accent: #1f5fa8;
+  --tf-control: #ffffff;
+  --tf-radius: 22px;
+  --tf-corner: 11px;
+  --tf-weight: 700;
+}
+.tf-circuit-board {
+  --tf-art: url("./circuit-board.svg");
+  --tf-page: linear-gradient(#3ddc970f 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, #3ddc970f 1px, transparent 1px) 0 0 / 28px 28px, #081f1f;
+  --tf-paper: #0f3230;
+  --tf-ink: #eafff6;
+  --tf-muted: #a3c9bd;
+  --tf-line: #33695f;
+  --tf-accent: #3ddc97;
+  --tf-on-accent: #03261a;
+  --tf-control: #143d3a;
+  --tf-radius: 6px;
+  --tf-corner: 3px;
+  --tf-face: var(--tf-mono);
+  --tf-weight: 700;
+  --tf-size: clamp(25px, 4.1vw, 36px);
+  --tf-button-face: var(--tf-mono);
+  --tf-align: left;
+  --tf-inset: 0;
+  --tf-label-case: uppercase;
+  --tf-label-tracking: .06em;
+}
+.tf-festival-lamps {
+  --tf-art: url("./festival-lamps.svg");
+  --tf-page: radial-gradient(ellipse at 50% 100%, #8a2f6b, transparent 62%), #2c0c2d;
+  --tf-paper: #3f1240;
+  --tf-ink: #fff3e2;
+  --tf-muted: #dcb8cf;
+  --tf-line: #7d4276;
+  --tf-accent: #ffc857;
+  --tf-on-accent: #3a1d02;
+  --tf-control: #4e1a4d;
+  --tf-radius: 24px;
+  --tf-corner: 12px;
+  --tf-face: var(--tf-serif);
+  --tf-weight: 700;
+  --tf-title-ink: #ffd98a;
+  --tf-fill: linear-gradient(105deg, #ffd36b, #ff9f45);
+}
+.tf-lighthouse {
+  --tf-art: url("./lighthouse.svg");
+  --tf-page: linear-gradient(#ffe6d3, #bcdae4);
+  --tf-paper: #fffbf6;
+  --tf-ink: #24394d;
+  --tf-muted: #586b7b;
+  --tf-line: #d5cfc6;
+  --tf-accent: #b5362a;
+  --tf-control: #ffffff;
+  --tf-radius: 20px;
+  --tf-corner: 10px;
+  --tf-face: var(--tf-slab);
+  --tf-weight: 700;
+  --tf-title-ink: #8a2a1d;
+  --tf-sky: #ffd9bd;
+  --tf-blurb-ink: #5e4238;
+}
+.tf-safari {
+  --tf-art: url("./safari.svg");
+  --tf-page: linear-gradient(#ffdba6, #f6dcae 55%, #ecc48a);
+  --tf-paper: #fffaf0;
+  --tf-ink: #44291a;
+  --tf-muted: #765843;
+  --tf-line: #e2c59c;
+  --tf-accent: #9a4a16;
+  --tf-control: #ffffff;
+  --tf-radius: 22px;
+  --tf-corner: 11px;
+  --tf-face: var(--tf-book);
+  --tf-weight: 600;
+  --tf-title-ink: #6b3413;
+  --tf-sky: #ffd08c;
+  --tf-blurb-ink: #5f3d1e;
+}
+.tf-kite-day {
+  --tf-art: url("./kite-day.svg");
+  --tf-page: linear-gradient(#d2eefa, #d9efcb);
+  --tf-paper: #fcfeff;
+  --tf-ink: #1d3a52;
+  --tf-muted: #536d80;
+  --tf-line: #bdd9e8;
+  --tf-accent: #c22f42;
+  --tf-control: #ffffff;
+  --tf-radius: 32px;
+  --tf-corner: 16px;
+  --tf-face: var(--tf-round);
+  --tf-title-ink: #123f66;
+  --tf-sky: #a9dcf5;
+  --tf-blurb-ink: #234862;
+  --tf-button-radius: 99px;
+}
+.tf-regatta {
+  --tf-art: url("./regatta.svg");
+  --tf-page: repeating-linear-gradient(#e9f4f9 0 26px, #d3e7f1 26px 52px);
+  --tf-paper: #fcfeff;
+  --tf-ink: #14394f;
+  --tf-muted: #4f6c7d;
+  --tf-line: #bcd5e1;
+  --tf-accent: #1c6590;
+  --tf-control: #ffffff;
+  --tf-radius: 8px;
+  --tf-corner: 4px;
+  --tf-slant: italic;
+  --tf-size: clamp(34px, 5.4vw, 48px);
+  --tf-title-ink: #123f5c;
+  --tf-sky: #d3edf5;
+  --tf-blurb-ink: #3b5a6b;
+  --tf-align: left;
+  --tf-inset: 0;
+}
+.tf-cable-car {
+  --tf-art: url("./cable-car.svg");
+  --tf-page: linear-gradient(150deg, #dbe7f5 40%, transparent calc(40% + 1px)), linear-gradient(28deg, #b9cce6 32%, transparent calc(32% + 1px)), #cbdaee;
+  --tf-paper: #fbfdff;
+  --tf-ink: #22304c;
+  --tf-muted: #586784;
+  --tf-line: #c5d3e6;
+  --tf-accent: #bf3242;
+  --tf-control: #ffffff;
+  --tf-radius: 14px;
+  --tf-corner: 7px;
+  --tf-face: "Futura", "Century Gothic", "Avenir Next", Jakarta, sans-serif;
+  --tf-weight: 700;
+  --tf-tracking: -.03em;
+  --tf-title-ink: #24406e;
+  --tf-sky: #d8e8f8;
+  --tf-blurb-ink: #46597a;
+}
+.tf-haunted-house {
+  --tf-art: url("./haunted-house.svg");
+  --tf-page: radial-gradient(ellipse at 50% 100%, #4b2f7a, transparent 60%), #150b28;
+  --tf-paper: #1f1238;
+  --tf-ink: #f7f0ff;
+  --tf-muted: #c3b2de;
+  --tf-line: #5a4489;
+  --tf-accent: #ff9440;
+  --tf-on-accent: #2b1002;
+  --tf-control: #291a47;
+  --tf-radius: 16px;
+  --tf-corner: 8px;
+  --tf-face: var(--tf-slab);
+  --tf-weight: 700;
+  --tf-title-ink: #ffc24b;
+  --tf-sky: #33205a;
+  --tf-blurb-ink: #dccbf5;
+}
+.tf-crescent-night {
+  --tf-art: url("./crescent-night.svg");
+  --tf-page: radial-gradient(#f5cf7a80 1.2px, transparent 1.8px) 0 0 / 48px 48px, radial-gradient(ellipse at 50% 100%, #1b5563, transparent 60%), #0a2730;
+  --tf-paper: #0e323d;
+  --tf-ink: #f3faf3;
+  --tf-muted: #aecbc9;
+  --tf-line: #3c6c74;
+  --tf-accent: #f0c76e;
+  --tf-on-accent: #2b1f04;
+  --tf-control: #154350;
+  --tf-radius: 18px;
+  --tf-corner: 9px;
+  --tf-face: "Baskerville", "Libre Baskerville", Georgia, serif;
+  --tf-weight: 400;
+  --tf-size: clamp(34px, 5.4vw, 48px);
+  --tf-tracking: -.02em;
+  --tf-title-ink: #f8dc98;
+  --tf-sky: #123f4c;
+  --tf-blurb-ink: #cfe6e2;
+}
+.tf-owl-woods {
+  --tf-art: url("./owl-woods.svg");
+  --tf-page: radial-gradient(ellipse at 50% 0, #2f4c74, transparent 60%), #101b2d;
+  --tf-paper: #17263e;
+  --tf-ink: #f3f6fd;
+  --tf-muted: #b4c1d8;
+  --tf-line: #47608a;
+  --tf-accent: #ffbe5c;
+  --tf-on-accent: #2c1a02;
+  --tf-control: #1e314f;
+  --tf-radius: 28px;
+  --tf-corner: 14px;
+  --tf-face: var(--tf-round);
+  --tf-title-ink: #fdf0c4;
+  --tf-sky: #1f3350;
+  --tf-blurb-ink: #c9d6ea;
+  --tf-button-radius: 99px;
+}
+.tf-fairy-tale {
+  --tf-art: url("./fairy-tale.svg");
+  --tf-page: repeating-linear-gradient(90deg, #f7e2f1 0 30px, #f1d8ee 30px 60px);
+  --tf-paper: #fffbfe;
+  --tf-ink: #482c62;
+  --tf-muted: #775d8c;
+  --tf-line: #e3cdea;
+  --tf-accent: #8a4bb8;
+  --tf-control: #ffffff;
+  --tf-radius: 30px;
+  --tf-corner: 15px;
+  --tf-face: var(--tf-serif);
+  --tf-weight: 700;
+  --tf-slant: italic;
+  --tf-size: clamp(34px, 5.4vw, 48px);
+  --tf-title-ink: #6a3f9a;
+  --tf-sky: #fbd3e2;
+  --tf-blurb-ink: #6b4a72;
+  --tf-lift: 0 4px #ffc3d9;
+  --tf-button-radius: 99px;
+}
+.tf-penguin-parade {
+  --tf-art: url("./penguin-parade.svg");
+  --tf-page: radial-gradient(#ffffff 2.5px, transparent 3px) 0 0 / 40px 40px, radial-gradient(#ffffffb3 1.8px, transparent 2.3px) 20px 20px / 40px 40px, #c6dcee;
+  --tf-paper: #fbfdff;
+  --tf-ink: #1f3150;
+  --tf-muted: #566884;
+  --tf-line: #c3d6e6;
+  --tf-accent: #c2334a;
+  --tf-control: #ffffff;
+  --tf-radius: 30px;
+  --tf-corner: 15px;
+  --tf-face: var(--tf-round);
+  --tf-button-radius: 99px;
+}
+.tf-taco-truck {
+  --tf-art: url("./taco-truck.svg");
+  --tf-page: repeating-linear-gradient(90deg, #fbdf9f 0 22px, #f8d385 22px 44px, #f9c48b 44px 66px, #f8d385 66px 88px);
+  --tf-paper: #fffbf2;
+  --tf-ink: #3f2a1c;
+  --tf-muted: #725a48;
+  --tf-line: #e6ceaa;
+  --tf-accent: #14776f;
+  --tf-control: #ffffff;
+  --tf-radius: 18px;
+  --tf-corner: 9px;
+  --tf-face: var(--tf-slab);
+  --tf-weight: 700;
+  --tf-title-ink: #b92b3b;
+}
+.tf-crane-site {
+  --tf-art: url("./crane-site.svg");
+  --tf-page: repeating-linear-gradient(135deg, #f4c755 0 30px, #edba3f 30px 60px);
+  --tf-paper: #fffdf8;
+  --tf-ink: #2b303b;
+  --tf-muted: #616774;
+  --tf-line: #cfcabd;
+  --tf-accent: #2b303b;
+  --tf-control: #ffffff;
+  --tf-radius: 8px;
+  --tf-corner: 4px;
+  --tf-tracking: -.02em;
+  --tf-case: uppercase;
+  --tf-fill: #ffbe2e;
+  --tf-fill-ink: #2a2008;
+  --tf-align: left;
+  --tf-inset: 0;
+  --tf-rule: 2px;
+}
+.tf-veggie-patch {
+  --tf-art: url("./veggie-patch.svg");
+  --tf-page: repeating-linear-gradient(100deg, #e0ebc4 0 30px, #d6e4b5 30px 60px);
+  --tf-paper: #fffdf4;
+  --tf-ink: #2f3a20;
+  --tf-muted: #636b50;
+  --tf-line: #cfd5ae;
+  --tf-accent: #b0430e;
+  --tf-control: #ffffff;
+  --tf-radius: 22px;
+  --tf-corner: 11px;
+  --tf-face: var(--tf-serif);
+  --tf-weight: 700;
+  --tf-title-ink: #3f6a22;
+}
+.tf-gingerbread {
+  --tf-art: url("./gingerbread.svg");
+  --tf-page: repeating-linear-gradient(45deg, #fbdeda 0 14px, #fff5f1 14px 34px, #d9eddc 34px 48px, #fff5f1 48px 68px);
+  --tf-paper: #fffaf3;
+  --tf-ink: #4a2614;
+  --tf-muted: #7a5742;
+  --tf-line: #e7cfb6;
+  --tf-accent: #b02a38;
+  --tf-control: #ffffff;
+  --tf-radius: 32px;
+  --tf-corner: 16px;
+  --tf-face: var(--tf-round);
+  --tf-title-ink: #8f4a1f;
+  --tf-button-radius: 99px;
+}
+.tf-pencil-case {
+  --tf-art: url("./pencil-case.svg");
+  --tf-page: linear-gradient(90deg, transparent 6%, #f3a0a8 6% calc(6% + 2px), transparent calc(6% + 2px)), repeating-linear-gradient(#fbfbf4 0 30px, #c6d8ec 30px 32px);
+  --tf-paper: #fffdf7;
+  --tf-ink: #2a3152;
+  --tf-muted: #5f6582;
+  --tf-line: #cfd4e6;
+  --tf-accent: #2f4a7a;
+  --tf-control: #ffffff;
+  --tf-radius: 16px;
+  --tf-corner: 8px;
+  --tf-face: var(--tf-round);
+  --tf-align: left;
+  --tf-inset: 0;
+}
+.tf-moving-day {
+  --tf-art: url("./moving-day.svg");
+  --tf-page: linear-gradient(90deg, transparent calc(50% - 70px), #efd8b2 calc(50% - 70px) calc(50% + 70px), transparent calc(50% + 70px)), repeating-linear-gradient(90deg, #e2c094 0 5px, #dfbc8e 5px 10px);
+  --tf-paper: #fffdf9;
+  --tf-ink: #2c3446;
+  --tf-muted: #626a7b;
+  --tf-line: #d8d0c4;
+  --tf-accent: #b5451a;
+  --tf-control: #ffffff;
+  --tf-radius: 12px;
+  --tf-corner: 6px;
+  --tf-weight: 800;
+  --tf-align: left;
+  --tf-inset: 0;
+}
+.tf-beach-day {
+  --tf-art: url("./beach-day.svg");
+  --tf-page: linear-gradient(#bfe9f1, #f8e3b4);
+  --tf-paper: #fffdf6;
+  --tf-ink: #17414c;
+  --tf-muted: #52717a;
+  --tf-line: #cfdcd2;
+  --tf-accent: #c23340;
+  --tf-control: #ffffff;
+  --tf-radius: 28px;
+  --tf-corner: 14px;
+  --tf-face: "Futura", "Century Gothic", "Avenir Next", Jakarta, sans-serif;
+  --tf-weight: 700;
+  --tf-tracking: -.03em;
+  --tf-button-radius: 99px;
+}

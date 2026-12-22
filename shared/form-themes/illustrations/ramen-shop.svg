@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160">
+  <path fill="#fbe0b6" d="M0 0h640v160H0Z"/>
+  <path fill="#f5cf94" d="M-20 160a60 60 0 0 1 120 0H86a46 46 0 0 0-92 0Zm40 0a20 20 0 0 1 40 0Zm40 0a60 60 0 0 1 120 0h-14a46 46 0 0 0-92 0Zm40 0a20 20 0 0 1 40 0Zm40 0a60 60 0 0 1 120 0h-14a46 46 0 0 0-92 0Zm40 0a20 20 0 0 1 40 0Zm40 0a60 60 0 0 1 120 0h-14a46 46 0 0 0-92 0Zm40 0a20 20 0 0 1 40 0Zm40 0a60 60 0 0 1 120 0h-14a46 46 0 0 0-92 0Zm40 0a20 20 0 0 1 40 0Zm40 0a60 60 0 0 1 120 0h-14a46 46 0 0 0-92 0Zm40 0a20 20 0 0 1 40 0Zm40 0a60 60 0 0 1 120 0h-14a46 46 0 0 0-92 0Zm40 0a20 20 0 0 1 40 0Zm40 0a60 60 0 0 1 120 0h-14a46 46 0 0 0-92 0Zm40 0a20 20 0 0 1 40 0Zm40 0a60 60 0 0 1 120 0h-14a46 46 0 0 0-92 0Zm40 0a20 20 0 0 1 40 0Z"/>
+  <defs>
+    <g id="bowl">
+      <path fill="#24382f" d="m20-8 5-32h22L42-2Z"/>
+      <path fill="none" stroke="#3c5a4c" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M29-34 26-8m12-26L35-8"/>
+      <ellipse cy="-2" fill="#8f2018" rx="58" ry="13"/>
+      <ellipse cy="-2" fill="#eda844" rx="53" ry="10"/>
+      <path fill="none" stroke="#ffe9a8" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" d="M-40-2q9-7 18 0t18 0 18 0 18 0m-64 5q8-6 16 0T0 3t16 0"/>
+      <ellipse cx="-24" cy="-7" fill="#fff" rx="12" ry="7.5"/>
+      <circle cx="-24" cy="-7" r="4.5" fill="#f59a23"/>
+      <circle cx="4" cy="-8" r="8.5" fill="#fff"/>
+      <path fill="none" stroke="#ef5f85" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M0-8a4 4 0 1 1 4 4"/>
+      <circle cx="-44" r="2.2" fill="#5fa84a"/>
+      <circle cx="-8" cy="-3" r="2.2" fill="#5fa84a"/>
+      <circle cx="18" r="2.2" fill="#5fa84a"/>
+      <circle cx="30" cy="-2" r="2.2" fill="#5fa84a"/>
+      <circle cx="-36" cy="4" r="2.2" fill="#5fa84a"/>
+      <circle cx="12" cy="4" r="2.2" fill="#5fa84a"/>
+      <circle cx="40" cy="3" r="2.2" fill="#5fa84a"/>
+      <path fill="#c9342b" d="M-58-2q4 40 34 44h48q30-4 34-44Q40 11 0 11T-58-2"/>
+      <path fill="none" stroke="#ffe2b0" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M-49 20h12v8h-7v-4m19 0h12v8h-7v-4m20-3h12v8H5v-4m21-6h12v8h-7v-4"/>
+      <rect width="40" height="6" x="-20" y="42" fill="#8f2018" rx="2"/>
+    </g>
+    <g id="gy">
+      <path fill="#fff1cf" d="M-15 5q-1-17 15-18T15 5Q0 9-15 5"/>
+      <path fill="none" stroke="#dcb878" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m-9-7 2 5m4-9 1 6m6-6v6m6-2L8-2"/>
+      <path fill="#d8954a" d="M-15 5Q0 9 15 5l-2-4Q0 5-13 1Z"/>
+    </g>
+    <path id="st" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M-14 0q-9-10 0-20t0-18M4-4q-9-10 0-20t0-18M22 0q-9-10 0-20t0-18" opacity=".9"/>
+  </defs>
+  <use href="#st" transform="translate(320 72)"/>
+  <use href="#bowl" transform="translate(320 92)"/>
+  <path fill="none" stroke="#7a3d22" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="m344 66 80-36m-76 42 82-30"/>
+  <use href="#bowl" transform="matrix(.72 0 0 .72 130 104)"/>
+  <use href="#st" transform="matrix(.7 0 0 .7 128 86)"/>
+  <g transform="translate(500 134)">
+    <ellipse cy="4" fill="#fff" rx="62" ry="8"/>
+    <ellipse cy="3" fill="#e6d6bd" rx="50" ry="5"/>
+    <use href="#gy" transform="translate(-32 -2)"/>
+    <use href="#gy" transform="translate(-2 -3)"/>
+    <use href="#gy" transform="translate(28 -2)"/>
+  </g>
+  <g transform="translate(222 140)">
+    <rect width="24" height="44" x="-12" y="-44" fill="#3a211a" rx="5"/>
+    <rect width="14" height="12" x="-7" y="-54" fill="#c9342b" rx="2"/>
+    <path fill="#ffe2b0" d="M-12-30h24v16h-24z"/>
+    <path fill="none" stroke="#c9342b" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M-5-22H5"/>
+  </g>
+  <path fill="none" stroke="#c98a4a" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" d="m588 106-6-40m12 40V62m7 44 7-40m-2 40 10-36"/>
+  <path fill="#2c6e6a" d="M580 102h34l-4 38h-26Z"/>
+  <path fill="none" stroke="#8fd0c4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M582 114h30m-29 10h27"/>
+  <g transform="translate(38 140)">
+    <rect width="32" height="38" x="-16" y="-38" fill="#2c6e6a" rx="5"/>
+    <path fill="#fff1cf" d="M-16-28h32v14h-32z"/>
+    <path fill="none" stroke="#c9342b" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M-16-20q8-7 16 0t16 0"/>
+  </g>
+  <path fill="#8a4b2c" d="M0 140h640v20H0z"/>
+  <path fill="#b06a40" d="M0 140h640v4H0z"/>
+  <path fill="#5a2a1c" d="M0 0h640v10H0Z"/>
+  <path fill="#b52a23" d="M2 6h76v36q-38 5-76 0Z"/>
+  <circle cx="40" cy="25" r="11" fill="#fff1cf"/>
+  <path fill="none" stroke="#c9342b" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M33 27q3.5-5 7 0t7 0m-14-5q3.5-5 7 0t7 0"/>
+  <path fill="#c9342b" d="M82 6h76v36q-38 5-76 0Z"/>
+  <circle cx="120" cy="25" r="11" fill="#fff1cf"/>
+  <path fill="#c9342b" d="m120 17 1.9 5.3 5.7.2-4.5 3.5 1.6 5.5-4.7-3.2-4.7 3.2 1.6-5.5-4.5-3.5 5.7-.2Z"/>
+  <path fill="#b52a23" d="M162 6h76v36q-38 5-76 0Z"/>
+  <circle cx="200" cy="25" r="11" fill="#fff1cf"/>
+  <path fill="none" stroke="#c9342b" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M193 27q3.5-5 7 0t7 0m-14-5q3.5-5 7 0t7 0"/>
+  <path fill="#c9342b" d="M242 6h76v36q-38 5-76 0Z"/>
+  <circle cx="280" cy="25" r="11" fill="#fff1cf"/>
+  <path fill="#c9342b" d="m280 17 1.9 5.3 5.7.2-4.5 3.5 1.6 5.5-4.7-3.2-4.7 3.2 1.6-5.5-4.5-3.5 5.7-.2Z"/>
+  <path fill="#b52a23" d="M322 6h76v36q-38 5-76 0Z"/>
+  <circle cx="360" cy="25" r="11" fill="#fff1cf"/>
+  <path fill="none" stroke="#c9342b" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M353 27q3.5-5 7 0t7 0m-14-5q3.5-5 7 0t7 0"/>
+  <path fill="#c9342b" d="M402 6h76v36q-38 5-76 0Z"/>
+  <circle cx="440" cy="25" r="11" fill="#fff1cf"/>
+  <path fill="#c9342b" d="m440 17 1.9 5.3 5.7.2-4.5 3.5 1.6 5.5-4.7-3.2-4.7 3.2 1.6-5.5-4.5-3.5 5.7-.2Z"/>
+  <path fill="#b52a23" d="M482 6h76v36q-38 5-76 0Z"/>
+  <circle cx="520" cy="25" r="11" fill="#fff1cf"/>
+  <path fill="none" stroke="#c9342b" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M513 27q3.5-5 7 0t7 0m-14-5q3.5-5 7 0t7 0"/>
+  <path fill="#c9342b" d="M562 6h76v36q-38 5-76 0Z"/>
+  <circle cx="600" cy="25" r="11" fill="#fff1cf"/>
+  <path fill="#c9342b" d="m600 17 1.9 5.3 5.7.2-4.5 3.5 1.6 5.5-4.7-3.2-4.7 3.2 1.6-5.5-4.5-3.5 5.7-.2Z"/>
+</svg>

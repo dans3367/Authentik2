@@ -41,7 +41,7 @@ export function newsletterAiProvider() {
 }
 
 /** Settings for a newsletter AI request, or the reason they can't be used. */
-export function newsletterAiConfig():
+export function newsletterAiConfig(model = process.env.NEWSLETTER_V1_MODEL):
   { ready: true; name: string; model: string; apiKey: string } | { ready: false; needs: string } {
   let provider;
   try {
@@ -51,7 +51,6 @@ export function newsletterAiConfig():
     return { ready: false, needs: "a valid AI provider setting" };
   }
   const apiKey = process.env[provider.keyVariable]?.trim();
-  const model = process.env.NEWSLETTER_V1_MODEL;
   if (!apiKey || !model) return { ready: false, needs: `${provider.name} configuration` };
   return { ready: true, name: provider.name, model, apiKey };
 }

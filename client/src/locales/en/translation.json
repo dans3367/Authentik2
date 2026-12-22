@@ -2280,6 +2280,7 @@
     },
     "wizard": {
       "save": "Save form",
+      "publish": "Save and publish",
       "saving": "Saving…",
       "build": "Build",
       "style": "Style",
@@ -4425,6 +4426,18 @@
       "rate": "Open rate",
       "actions": "Actions for {{title}}",
       "blog": "Preview article on blog"
+    },
+    "starters": {
+      "generate": "Generate my first newsletters",
+      "dismiss": "Dismiss notification",
+      "description": "Write your own or let AI draft four newsletters for your business. You can edit each one before sending.",
+      "working": "Working on it…",
+      "planning": "Finding four topics for your business.",
+      "progress": "{{ready}} of 4 drafts ready",
+      "done": "All done! Your newsletters are ready.",
+      "failed": "We couldn’t finish your newsletters.",
+      "retry": "Retry unfinished drafts",
+      "startError": "Couldn’t start your newsletters"
     },
     "noNewslettersYet": "No newsletters yet",
     "noNewslettersDesc": "Create your first email newsletter to start engaging with your subscribers.",

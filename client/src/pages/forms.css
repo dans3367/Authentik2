@@ -315,7 +315,8 @@
     .tf-luxury, .tf-sunset-warmth, .tf-citrus, .tf-fiesta, .tf-tropical, .tf-mosaic,
     .tf-pop-art, .tf-voltage, .tf-speedway, .tf-big-deal) .forms-band { height: 42px; }
 .forms-sheet.tf-art .forms-band { height: 46px; }
-.forms-sheet:is(.tf-bauhaus, .tf-memphis, .tf-blueprint, .tf-arcade, .tf-great-wave, .tf-paper-cranes, .tf-botanical) {
+.forms-sheet:is(.tf-bauhaus, .tf-memphis, .tf-blueprint, .tf-arcade, .tf-great-wave, .tf-paper-cranes, .tf-botanical,
+  .tf-moon-phases, .tf-azulejo, .tf-kilim) {
   border-radius: 2px;
 
   & i { border-radius: 0; }

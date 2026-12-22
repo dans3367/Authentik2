@@ -20,6 +20,7 @@ import { serverLogger } from "./logger";
 import { startSessionCleanupWorker, stopSessionCleanupWorker } from "./workers/SessionCleanupWorker";
 import { startAppointmentAutoReminderWorker, stopAppointmentAutoReminderWorker } from "./workers/AppointmentAutoReminderWorker";
 import { startTenantPurgeWorker, stopTenantPurgeWorker } from "./workers/TenantPurgeWorker";
+import { startInitialSetupWorker, stopInitialSetupWorker } from "./workers/InitialSetupWorker";
 import { startYearlyContactWorker, stopYearlyContactWorker } from "./workers/YearlyContactWorker";
 import { flushSecurityCache } from "./utils/userSecurityCache";
 
@@ -253,6 +254,7 @@ app.use((req, res, next) => {
     startAppointmentAutoReminderWorker();
     startTenantPurgeWorker();
     startYearlyContactWorker();
+    startInitialSetupWorker();
   });
 
   // Graceful shutdown
@@ -262,6 +264,7 @@ app.use((req, res, next) => {
     stopAppointmentAutoReminderWorker();
     stopTenantPurgeWorker();
     stopYearlyContactWorker();
+    stopInitialSetupWorker();
     flushSecurityCache();
   };
   process.on('SIGINT', shutdown);

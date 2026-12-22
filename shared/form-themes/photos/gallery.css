@@ -785,6 +785,753 @@
   --tf-inset: 0;
   --tf-spot: 50% 62%;
 }
+.tf-garden-bowl {
+  --tf-scene: url("./garden-bowl.webp");
+  --tf-thumbnail: url("./garden-bowl-small.webp");
+  --tf-mark: url("./marks/bowl.svg");
+  --tf-backdrop: #eaf0dc;
+  --tf-paper: #fefff9;
+  --tf-ink: #23331c;
+  --tf-muted: #5a6a50;
+  --tf-line: #c5d3ae;
+  --tf-accent: #47701c;
+  --tf-control: #ffffff;
+  --tf-radius: 26px;
+  --tf-corner: 13px;
+  --tf-face: var(--tf-round);
+  --tf-title-ink: #3c6214;
+  --tf-button-radius: 99px;
+}
+.tf-highland-dawn {
+  --tf-scene: url("./highland-dawn.webp");
+  --tf-thumbnail: url("./highland-dawn-small.webp");
+  --tf-mark: url("./marks/hills.svg");
+  --tf-backdrop: #8d9a72;
+  --tf-paper: #fbfcf5;
+  --tf-ink: #263224;
+  --tf-muted: #5d6a58;
+  --tf-line: #c6cfb6;
+  --tf-accent: #4b6332;
+  --tf-control: #ffffff;
+  --tf-radius: 8px;
+  --tf-corner: 4px;
+  --tf-face: "Baskerville", "Libre Baskerville", Georgia, serif;
+  --tf-weight: 400;
+  --tf-size: clamp(34px, 5.4vw, 48px);
+  --tf-tracking: -.02em;
+  --tf-align: left;
+  --tf-inset: 0;
+}
+.tf-forest-path {
+  --tf-scene: url("./forest-path.webp");
+  --tf-thumbnail: url("./forest-path-small.webp");
+  --tf-mark: url("./marks/trail.svg");
+  --tf-backdrop: #1b2716;
+  --tf-paper: #18231a;
+  --tf-ink: #f7f7e6;
+  --tf-muted: #b9c5a8;
+  --tf-line: #526546;
+  --tf-accent: #e6c65a;
+  --tf-on-accent: #262008;
+  --tf-control: #223024;
+  --tf-radius: 16px;
+  --tf-corner: 8px;
+  --tf-face: var(--tf-book);
+  --tf-weight: 600;
+}
+.tf-violet-night {
+  --tf-scene: url("./violet-night.webp");
+  --tf-thumbnail: url("./violet-night-small.webp");
+  --tf-mark: url("./marks/comet.svg");
+  --tf-backdrop: #2a0f3f;
+  --tf-paper: #1f0d31;
+  --tf-ink: #fdf0ff;
+  --tf-muted: #cdb2dc;
+  --tf-line: #6a4584;
+  --tf-accent: #ff9ad5;
+  --tf-on-accent: #38082a;
+  --tf-control: #2c1643;
+  --tf-radius: 30px;
+  --tf-corner: 15px;
+  --tf-weight: 500;
+  --tf-button-radius: 99px;
+  --tf-fill: linear-gradient(105deg, #c79bff, #ff9ac8);
+}
+.tf-candy-tulips {
+  --tf-scene: url("./candy-tulips.webp");
+  --tf-thumbnail: url("./candy-tulips-small.webp");
+  --tf-mark: url("./marks/petals.svg");
+  --tf-backdrop: #dfe9f7;
+  --tf-paper: #fffdfd;
+  --tf-ink: #461526;
+  --tf-muted: #7c5361;
+  --tf-line: #e8c3cd;
+  --tf-accent: #b01f40;
+  --tf-control: #ffffff;
+  --tf-radius: 30px;
+  --tf-corner: 15px;
+  --tf-face: var(--tf-serif);
+  --tf-weight: 700;
+  --tf-slant: italic;
+  --tf-spot: 50% 32%;
+}
+.tf-dog-walk {
+  --tf-scene: url("./dog-walk.webp");
+  --tf-thumbnail: url("./dog-walk-small.webp");
+  --tf-mark: url("./marks/bone.svg");
+  --tf-backdrop: #f5e6d8;
+  --tf-paper: #fffaf5;
+  --tf-ink: #42281a;
+  --tf-muted: #775a49;
+  --tf-line: #e2c6b0;
+  --tf-accent: #a84a1c;
+  --tf-control: #ffffff;
+  --tf-radius: 32px;
+  --tf-corner: 18px;
+  --tf-face: var(--tf-round);
+  --tf-button-radius: 99px;
+  --tf-spot: 50% 30%;
+}
+.tf-city-sunrise {
+  --tf-scene: url("./city-sunrise.webp");
+  --tf-thumbnail: url("./city-sunrise-small.webp");
+  --tf-mark: url("./marks/skyline.svg");
+  --tf-backdrop: #e9ebee;
+  --tf-paper: #ffffff;
+  --tf-ink: #202b38;
+  --tf-muted: #5a6674;
+  --tf-line: #c5ccd5;
+  --tf-accent: #a4530d;
+  --tf-control: #ffffff;
+  --tf-radius: 10px;
+  --tf-corner: 5px;
+  --tf-weight: 700;
+  --tf-align: left;
+  --tf-inset: 0;
+  --tf-spot: 50% 58%;
+}
+.tf-kyoto-evening {
+  --tf-scene: url("./kyoto-evening.webp");
+  --tf-thumbnail: url("./kyoto-evening-small.webp");
+  --tf-mark: url("./marks/pagoda.svg");
+  --tf-backdrop: #1f1512;
+  --tf-paper: #1f1613;
+  --tf-ink: #fff2e6;
+  --tf-muted: #d2b7a6;
+  --tf-line: #6f4d3e;
+  --tf-accent: #ff8f5e;
+  --tf-on-accent: #2c0f04;
+  --tf-control: #2b1f1a;
+  --tf-radius: 6px;
+  --tf-corner: 3px;
+  --tf-face: var(--tf-book);
+  --tf-weight: 500;
+  --tf-size: clamp(34px, 5.4vw, 48px);
+}
+.tf-treetops {
+  --tf-scene: url("./treetops.webp");
+  --tf-thumbnail: url("./treetops-small.webp");
+  --tf-mark: url("./marks/fern.svg");
+  --tf-backdrop: #d5e6d6;
+  --tf-paper: #fbfffa;
+  --tf-ink: #17331f;
+  --tf-muted: #4f6a56;
+  --tf-line: #b6d0ba;
+  --tf-accent: #1f6b41;
+  --tf-control: #ffffff;
+  --tf-radius: 20px;
+  --tf-corner: 10px;
+  --tf-weight: 700;
+}
+.tf-amber-lake {
+  --tf-scene: url("./amber-lake.webp");
+  --tf-thumbnail: url("./amber-lake-small.webp");
+  --tf-mark: url("./marks/leaf.svg");
+  --tf-backdrop: #f4e2ca;
+  --tf-paper: #fffaf1;
+  --tf-ink: #40230f;
+  --tf-muted: #785a41;
+  --tf-line: #dfc29c;
+  --tf-accent: #9c440c;
+  --tf-control: #ffffff;
+  --tf-radius: 14px;
+  --tf-corner: 7px;
+  --tf-face: var(--tf-serif);
+  --tf-weight: 700;
+  --tf-title-ink: #95400b;
+  --tf-spot: 50% 46%;
+}
+.tf-first-snow {
+  --tf-scene: url("./first-snow.webp");
+  --tf-thumbnail: url("./first-snow-small.webp");
+  --tf-mark: url("./marks/peaks.svg");
+  --tf-backdrop: #dde5ec;
+  --tf-paper: #ffffff;
+  --tf-ink: #223544;
+  --tf-muted: #5c6e7c;
+  --tf-line: #c4d1db;
+  --tf-accent: #2f6485;
+  --tf-control: #fafcfe;
+  --tf-radius: 2px;
+  --tf-corner: 2px;
+  --tf-weight: 300;
+  --tf-size: clamp(36px, 5.6vw, 52px);
+  --tf-tracking: -.05em;
+  --tf-align: left;
+  --tf-inset: 0;
+}
+.tf-holiday-glow {
+  --tf-scene: url("./holiday-glow.webp");
+  --tf-thumbnail: url("./holiday-glow-small.webp");
+  --tf-mark: url("./marks/bauble.svg");
+  --tf-backdrop: #241812;
+  --tf-paper: #21170f;
+  --tf-ink: #fff3df;
+  --tf-muted: #d3bba0;
+  --tf-line: #6d5239;
+  --tf-accent: #f0c069;
+  --tf-on-accent: #2a1a05;
+  --tf-control: #2e2117;
+  --tf-radius: 18px;
+  --tf-corner: 9px;
+  --tf-face: var(--tf-serif);
+  --tf-weight: 400;
+  --tf-slant: italic;
+  --tf-size: clamp(36px, 5.6vw, 52px);
+  --tf-fill: linear-gradient(105deg, #f3d083, #e2a54a);
+}
+.tf-home-office {
+  --tf-scene: url("./home-office.webp");
+  --tf-thumbnail: url("./home-office-small.webp");
+  --tf-mark: url("./marks/lamp.svg");
+  --tf-backdrop: #eeeaf2;
+  --tf-paper: #ffffff;
+  --tf-ink: #2c2838;
+  --tf-muted: #655f74;
+  --tf-line: #d0cadb;
+  --tf-accent: #584a8c;
+  --tf-control: #ffffff;
+  --tf-radius: 18px;
+  --tf-corner: 9px;
+  --tf-weight: 700;
+  --tf-align: left;
+  --tf-inset: 0;
+  --tf-spot: 60% 50%;
+}
+.tf-chocolate-cake {
+  --tf-scene: url("./chocolate-cake.webp");
+  --tf-thumbnail: url("./chocolate-cake-small.webp");
+  --tf-mark: url("./marks/cake.svg");
+  --tf-backdrop: #eadfd2;
+  --tf-paper: #fffaf4;
+  --tf-ink: #381c10;
+  --tf-muted: #71523f;
+  --tf-line: #d8bfa9;
+  --tf-accent: #6b2f16;
+  --tf-control: #ffffff;
+  --tf-radius: 28px;
+  --tf-corner: 14px;
+  --tf-face: var(--tf-display);
+  --tf-weight: 400;
+  --tf-size: clamp(36px, 5.6vw, 52px);
+  --tf-tracking: -.02em;
+  --tf-fill: linear-gradient(105deg, #4d1f0e, #83401f);
+}
+.tf-cupcake-counter {
+  --tf-scene: url("./cupcake-counter.webp");
+  --tf-thumbnail: url("./cupcake-counter-small.webp");
+  --tf-mark: url("./marks/cupcake.svg");
+  --tf-backdrop: #f9e4e1;
+  --tf-paper: #fffaf9;
+  --tf-ink: #4d1f2a;
+  --tf-muted: #80565f;
+  --tf-line: #ecc7c8;
+  --tf-accent: #b52f55;
+  --tf-control: #ffffff;
+  --tf-radius: 36px;
+  --tf-corner: 18px;
+  --tf-face: var(--tf-round);
+  --tf-title-ink: #a92a4d;
+  --tf-button-radius: 99px;
+  --tf-lift: 0 4px #f3b6c2;
+  --tf-spot: 50% 70%;
+}
+.tf-berry-parfait {
+  --tf-scene: url("./berry-parfait.webp");
+  --tf-thumbnail: url("./berry-parfait-small.webp");
+  --tf-mark: url("./marks/strawberry.svg");
+  --tf-backdrop: #f3f1f1;
+  --tf-paper: #ffffff;
+  --tf-ink: #3d1a1d;
+  --tf-muted: #755658;
+  --tf-line: #e4cccd;
+  --tf-accent: #c0272f;
+  --tf-control: #ffffff;
+  --tf-radius: 22px;
+  --tf-corner: 11px;
+  --tf-face: var(--tf-book);
+  --tf-weight: 500;
+  --tf-size: clamp(34px, 5.4vw, 48px);
+}
+.tf-seedlings {
+  --tf-scene: url("./seedlings.webp");
+  --tf-thumbnail: url("./seedlings-small.webp");
+  --tf-mark: url("./marks/sprout.svg");
+  --tf-backdrop: #18241b;
+  --tf-paper: #1c2a20;
+  --tf-ink: #f1fbe9;
+  --tf-muted: #b3c9ae;
+  --tf-line: #4b6650;
+  --tf-accent: #a5de6b;
+  --tf-on-accent: #142407;
+  --tf-control: #243529;
+  --tf-radius: 14px;
+  --tf-corner: 7px;
+  --tf-weight: 700;
+  --tf-align: left;
+  --tf-inset: 0;
+}
+.tf-mint-planter {
+  --tf-scene: url("./mint-planter.webp");
+  --tf-thumbnail: url("./mint-planter-small.webp");
+  --tf-mark: url("./marks/planter.svg");
+  --tf-backdrop: #f2f5f4;
+  --tf-paper: #ffffff;
+  --tf-ink: #1f3a36;
+  --tf-muted: #566d69;
+  --tf-line: #c6d8d4;
+  --tf-accent: #1d6f64;
+  --tf-control: #ffffff;
+  --tf-radius: 24px;
+  --tf-corner: 12px;
+  --tf-weight: 600;
+  --tf-spot: 50% 60%;
+}
+.tf-tokyo-crossing {
+  --tf-scene: url("./tokyo-crossing.webp");
+  --tf-thumbnail: url("./tokyo-crossing-small.webp");
+  --tf-mark: url("./marks/crossing.svg");
+  --tf-backdrop: #07333a;
+  --tf-paper: #082a31;
+  --tf-ink: #effdff;
+  --tf-muted: #a5c8cd;
+  --tf-line: #356771;
+  --tf-accent: #ff7f78;
+  --tf-on-accent: #33070a;
+  --tf-control: #0e363e;
+  --tf-radius: 4px;
+  --tf-corner: 2px;
+  --tf-size: clamp(27px, 4.4vw, 38px);
+  --tf-case: uppercase;
+  --tf-align: left;
+  --tf-inset: 0;
+  --tf-label-case: uppercase;
+  --tf-label-tracking: .06em;
+}
+.tf-confetti-drop {
+  --tf-scene: url("./confetti-drop.webp");
+  --tf-thumbnail: url("./confetti-drop-small.webp");
+  --tf-mark: url("./marks/confetti.svg");
+  --tf-backdrop: #0e8794;
+  --tf-paper: #ffffff;
+  --tf-ink: #0c3b45;
+  --tf-muted: #48696f;
+  --tf-line: #b3d5d9;
+  --tf-accent: #c22461;
+  --tf-control: #ffffff;
+  --tf-radius: 34px;
+  --tf-corner: 17px;
+  --tf-size: clamp(36px, 6.4vw, 58px);
+  --tf-leading: 1;
+  --tf-title-ink: #0b6470;
+  --tf-button-radius: 99px;
+}
+.tf-study-hall {
+  --tf-scene: url("./study-hall.webp");
+  --tf-thumbnail: url("./study-hall-small.webp");
+  --tf-mark: url("./marks/openbook.svg");
+  --tf-backdrop: #ece6ea;
+  --tf-paper: #fffdfc;
+  --tf-ink: #2a2440;
+  --tf-muted: #635c75;
+  --tf-line: #cfc7d4;
+  --tf-accent: #433a86;
+  --tf-control: #ffffff;
+  --tf-radius: 8px;
+  --tf-corner: 4px;
+  --tf-face: var(--tf-serif);
+  --tf-weight: 700;
+  --tf-align: left;
+  --tf-inset: 0;
+  --tf-spot: 50% 62%;
+}
+.tf-night-garage {
+  --tf-scene: url("./night-garage.webp");
+  --tf-thumbnail: url("./night-garage-small.webp");
+  --tf-mark: url("./marks/coupe.svg");
+  --tf-backdrop: #0a0b11;
+  --tf-paper: #101219;
+  --tf-ink: #f4f6fb;
+  --tf-muted: #a9afbf;
+  --tf-line: #474d60;
+  --tf-accent: #dfe5f5;
+  --tf-on-accent: #12141c;
+  --tf-control: #1a1d27;
+  --tf-radius: 4px;
+  --tf-corner: 2px;
+  --tf-slant: italic;
+  --tf-size: clamp(36px, 5.6vw, 52px);
+  --tf-leading: 1;
+  --tf-case: uppercase;
+  --tf-align: left;
+  --tf-inset: 0;
+  --tf-label-case: uppercase;
+  --tf-label-tracking: .06em;
+}
+.tf-still-life {
+  --tf-scene: url("./still-life.webp");
+  --tf-thumbnail: url("./still-life-small.webp");
+  --tf-mark: url("./marks/vase.svg");
+  --tf-backdrop: #2b2c31;
+  --tf-paper: #2a2b30;
+  --tf-ink: #f5f1ec;
+  --tf-muted: #b9b5b1;
+  --tf-line: #5c5d64;
+  --tf-accent: #d9c3ab;
+  --tf-on-accent: #2a2018;
+  --tf-control: #34353b;
+  --tf-radius: 2px;
+  --tf-corner: 0px;
+  --tf-weight: 300;
+  --tf-size: clamp(34px, 5.4vw, 48px);
+  --tf-tracking: -.03em;
+  --tf-label-case: uppercase;
+  --tf-label-tracking: .06em;
+}
+.tf-craft-table {
+  --tf-scene: url("./craft-table.webp");
+  --tf-thumbnail: url("./craft-table-small.webp");
+  --tf-mark: url("./marks/scissors.svg");
+  --tf-backdrop: #2f86a4;
+  --tf-paper: #fffdf8;
+  --tf-ink: #173a4a;
+  --tf-muted: #4f6b77;
+  --tf-line: #bcd3da;
+  --tf-accent: #bd4319;
+  --tf-control: #ffffff;
+  --tf-radius: 18px;
+  --tf-corner: 9px;
+  --tf-face: var(--tf-round);
+  --tf-align: left;
+  --tf-inset: 0;
+  --tf-lift: 0 4px #f6c65b;
+}
+.tf-guest-suite {
+  --tf-scene: url("./guest-suite.webp");
+  --tf-thumbnail: url("./guest-suite-small.webp");
+  --tf-mark: url("./marks/bed.svg");
+  --tf-backdrop: #ece4d8;
+  --tf-paper: #fffdf9;
+  --tf-ink: #352c24;
+  --tf-muted: #6e6256;
+  --tf-line: #d4c7b6;
+  --tf-accent: #7a5a2f;
+  --tf-control: #ffffff;
+  --tf-radius: 4px;
+  --tf-corner: 2px;
+  --tf-face: var(--tf-display);
+  --tf-weight: 400;
+  --tf-size: clamp(36px, 5.6vw, 52px);
+  --tf-tracking: -.02em;
+  --tf-label-case: uppercase;
+  --tf-label-tracking: .06em;
+}
+.tf-new-keys {
+  --tf-scene: url("./new-keys.webp");
+  --tf-thumbnail: url("./new-keys-small.webp");
+  --tf-mark: url("./marks/key.svg");
+  --tf-backdrop: #efe0cb;
+  --tf-paper: #fffbf5;
+  --tf-ink: #38291f;
+  --tf-muted: #6f5d50;
+  --tf-line: #dac5ac;
+  --tf-accent: #b02a24;
+  --tf-control: #ffffff;
+  --tf-radius: 20px;
+  --tf-corner: 10px;
+  --tf-weight: 700;
+  --tf-spot: 70% 50%;
+}
+.tf-ski-day {
+  --tf-scene: url("./ski-day.webp");
+  --tf-thumbnail: url("./ski-day-small.webp");
+  --tf-mark: url("./marks/skis.svg");
+  --tf-backdrop: #3f7fb5;
+  --tf-paper: #ffffff;
+  --tf-ink: #12304c;
+  --tf-muted: #4c657c;
+  --tf-line: #b9cedf;
+  --tf-accent: #c8281f;
+  --tf-control: #ffffff;
+  --tf-radius: 14px;
+  --tf-corner: 7px;
+  --tf-slant: italic;
+  --tf-size: clamp(34px, 5.4vw, 48px);
+  --tf-leading: 1;
+  --tf-case: uppercase;
+  --tf-title-ink: #14538a;
+  --tf-align: left;
+  --tf-inset: 0;
+}
+.tf-match-day {
+  --tf-scene: url("./match-day.webp");
+  --tf-thumbnail: url("./match-day-small.webp");
+  --tf-mark: url("./marks/football.svg");
+  --tf-backdrop: #5da80a;
+  --tf-paper: #ffffff;
+  --tf-ink: #14290c;
+  --tf-muted: #4d6144;
+  --tf-line: #bed3ae;
+  --tf-accent: #2c6a0e;
+  --tf-control: #ffffff;
+  --tf-radius: 6px;
+  --tf-corner: 3px;
+  --tf-size: clamp(36px, 5.6vw, 52px);
+  --tf-leading: 1;
+  --tf-case: uppercase;
+  --tf-align: left;
+  --tf-inset: 0;
+  --tf-rule: 2px;
+}
+.tf-buzzer-beater {
+  --tf-scene: url("./buzzer-beater.webp");
+  --tf-thumbnail: url("./buzzer-beater-small.webp");
+  --tf-mark: url("./marks/hoop.svg");
+  --tf-backdrop: #0d0a09;
+  --tf-paper: #161110;
+  --tf-ink: #fff4ec;
+  --tf-muted: #c6b2a7;
+  --tf-line: #63493d;
+  --tf-accent: #ff8b45;
+  --tf-on-accent: #2b1003;
+  --tf-control: #211917;
+  --tf-radius: 10px;
+  --tf-corner: 5px;
+  --tf-size: clamp(36px, 6.4vw, 58px);
+  --tf-leading: 0.98;
+  --tf-case: uppercase;
+  --tf-lift: 0 0 30px -8px #ff8b45a6;
+}
+.tf-clay-court {
+  --tf-scene: url("./clay-court.webp");
+  --tf-thumbnail: url("./clay-court-small.webp");
+  --tf-mark: url("./marks/racket.svg");
+  --tf-backdrop: #f0d9c6;
+  --tf-paper: #fffaf4;
+  --tf-ink: #3f1f12;
+  --tf-muted: #775545;
+  --tf-line: #e0bfa9;
+  --tf-accent: #23603f;
+  --tf-control: #ffffff;
+  --tf-radius: 0px;
+  --tf-corner: 0px;
+  --tf-face: "Futura", "Century Gothic", "Avenir Next", Jakarta, sans-serif;
+  --tf-weight: 600;
+  --tf-tracking: -.03em;
+  --tf-title-ink: #a53f12;
+  --tf-align: left;
+  --tf-inset: 0;
+  --tf-rule: 2px;
+  --tf-spot: 51% 50%;
+}
+.tf-barrel-wave {
+  --tf-scene: url("./barrel-wave.webp");
+  --tf-thumbnail: url("./barrel-wave-small.webp");
+  --tf-mark: url("./marks/surf.svg");
+  --tf-backdrop: #d9f0ec;
+  --tf-paper: #fbfffe;
+  --tf-ink: #0c3d40;
+  --tf-muted: #46686a;
+  --tf-line: #a9d3cf;
+  --tf-accent: #04696c;
+  --tf-control: #ffffff;
+  --tf-radius: 28px;
+  --tf-corner: 14px;
+  --tf-weight: 800;
+  --tf-slant: italic;
+  --tf-size: clamp(34px, 5.4vw, 48px);
+  --tf-align: left;
+  --tf-inset: 0;
+  --tf-spot: 48% 50%;
+}
+.tf-reef-dive {
+  --tf-scene: url("./reef-dive.webp");
+  --tf-thumbnail: url("./reef-dive-small.webp");
+  --tf-mark: url("./marks/mask.svg");
+  --tf-backdrop: #0a2334;
+  --tf-paper: #0c2a40;
+  --tf-ink: #effaff;
+  --tf-muted: #a7c6d8;
+  --tf-line: #38617c;
+  --tf-accent: #ffd84a;
+  --tf-on-accent: #2b2103;
+  --tf-control: #123650;
+  --tf-radius: 24px;
+  --tf-corner: 12px;
+  --tf-weight: 700;
+  --tf-spot: 50% 42%;
+}
+.tf-rainbow-roses {
+  --tf-scene: url("./rainbow-roses.webp");
+  --tf-thumbnail: url("./rainbow-roses-small.webp");
+  --tf-mark: url("./marks/rosebud.svg");
+  --tf-backdrop: #1f1433;
+  --tf-paper: #1a1130;
+  --tf-ink: #fff5fd;
+  --tf-muted: #c9b7da;
+  --tf-line: #5f4a80;
+  --tf-accent: #ff8fd0;
+  --tf-on-accent: #3a0828;
+  --tf-control: #281b45;
+  --tf-radius: 28px;
+  --tf-corner: 14px;
+  --tf-face: var(--tf-serif);
+  --tf-weight: 700;
+  --tf-slant: italic;
+  --tf-button-radius: 99px;
+  --tf-fill: linear-gradient(100deg, #ffd35c, #ff8fc4 52%, #8fd3ff);
+  --tf-fill-ink: #2a1033;
+}
+.tf-happy-hour {
+  --tf-scene: url("./happy-hour.webp");
+  --tf-thumbnail: url("./happy-hour-small.webp");
+  --tf-mark: url("./marks/cocktail.svg");
+  --tf-backdrop: #fbe6c8;
+  --tf-paper: #fffaf2;
+  --tf-ink: #44201a;
+  --tf-muted: #7b574a;
+  --tf-line: #e8c8a4;
+  --tf-accent: #a81c49;
+  --tf-control: #ffffff;
+  --tf-radius: 30px;
+  --tf-corner: 15px;
+  --tf-face: var(--tf-slab);
+  --tf-weight: 700;
+  --tf-tracking: -.03em;
+  --tf-button-radius: 99px;
+  --tf-spot: 50% 58%;
+}
+.tf-fountain-pen {
+  --tf-scene: url("./fountain-pen.webp");
+  --tf-thumbnail: url("./fountain-pen-small.webp");
+  --tf-mark: url("./marks/nib.svg");
+  --tf-backdrop: #e6e0d6;
+  --tf-paper: #fffefa;
+  --tf-ink: #26262e;
+  --tf-muted: #625f63;
+  --tf-line: #cdc6ba;
+  --tf-accent: #27406e;
+  --tf-control: #ffffff;
+  --tf-radius: 4px;
+  --tf-corner: 2px;
+  --tf-face: "Baskerville", "Libre Baskerville", Georgia, serif;
+  --tf-weight: 400;
+  --tf-size: clamp(34px, 5.4vw, 48px);
+  --tf-tracking: -.02em;
+  --tf-align: left;
+  --tf-inset: 0;
+  --tf-spot: 66% 60%;
+}
+.tf-nordic-nook {
+  --tf-scene: url("./nordic-nook.webp");
+  --tf-thumbnail: url("./nordic-nook-small.webp");
+  --tf-mark: url("./marks/sprig.svg");
+  --tf-backdrop: #edefec;
+  --tf-paper: #ffffff;
+  --tf-ink: #2f3b34;
+  --tf-muted: #66716a;
+  --tf-line: #cdd5cf;
+  --tf-accent: #47614f;
+  --tf-control: #ffffff;
+  --tf-radius: 14px;
+  --tf-corner: 7px;
+  --tf-weight: 300;
+  --tf-size: clamp(36px, 5.6vw, 52px);
+  --tf-tracking: -.045em;
+}
+.tf-quiet-dock {
+  --tf-scene: url("./quiet-dock.webp");
+  --tf-thumbnail: url("./quiet-dock-small.webp");
+  --tf-mark: url("./marks/dock.svg");
+  --tf-backdrop: #1d1833;
+  --tf-paper: #1f1a36;
+  --tf-ink: #fff1e3;
+  --tf-muted: #c9b8c6;
+  --tf-line: #5c4f77;
+  --tf-accent: #ffab4c;
+  --tf-on-accent: #301602;
+  --tf-control: #2a2446;
+  --tf-radius: 24px;
+  --tf-corner: 12px;
+  --tf-face: var(--tf-book);
+  --tf-weight: 500;
+  --tf-spot: 50% 40%;
+}
+.tf-island-steps {
+  --tf-scene: url("./island-steps.webp");
+  --tf-thumbnail: url("./island-steps-small.webp");
+  --tf-mark: url("./marks/dome.svg");
+  --tf-backdrop: #dcebf7;
+  --tf-paper: #ffffff;
+  --tf-ink: #133a5e;
+  --tf-muted: #4d6a84;
+  --tf-line: #b7cfe3;
+  --tf-accent: #14609f;
+  --tf-control: #ffffff;
+  --tf-radius: 28px;
+  --tf-corner: 14px;
+  --tf-face: var(--tf-serif);
+  --tf-weight: 700;
+  --tf-spot: 50% 34%;
+}
+.tf-tent-view {
+  --tf-scene: url("./tent-view.webp");
+  --tf-thumbnail: url("./tent-view-small.webp");
+  --tf-mark: url("./marks/tent.svg");
+  --tf-backdrop: #14211c;
+  --tf-paper: #17261f;
+  --tf-ink: #fff5e6;
+  --tf-muted: #bccabd;
+  --tf-line: #4c6757;
+  --tf-accent: #ffa548;
+  --tf-on-accent: #2c1602;
+  --tf-control: #1f3229;
+  --tf-radius: 20px;
+  --tf-corner: 10px;
+  --tf-face: var(--tf-slab);
+  --tf-weight: 700;
+  --tf-tracking: -.03em;
+  --tf-spot: 50% 40%;
+}
+.tf-sunflower {
+  --tf-scene: url("./sunflower.webp");
+  --tf-thumbnail: url("./sunflower-small.webp");
+  --tf-mark: url("./marks/sunflower.svg");
+  --tf-backdrop: #fff3c9;
+  --tf-paper: #fffdf5;
+  --tf-ink: #3d2c0a;
+  --tf-muted: #705d35;
+  --tf-line: #e7d49b;
+  --tf-accent: #7a5200;
+  --tf-control: #ffffff;
+  --tf-radius: 32px;
+  --tf-corner: 16px;
+  --tf-size: clamp(36px, 5.6vw, 52px);
+  --tf-button-radius: 99px;
+  --tf-fill: linear-gradient(#ffd23c, #f7b813);
+  --tf-fill-ink: #332305;
+  --tf-spot: 50% 20%;
+}
 .tf-wet-paint .tf-header .tf-title {
   background: linear-gradient(95deg, #1f5fae, #6b3fa8 40%, #b22f55 74%, #c4570f);
   background-clip: text;

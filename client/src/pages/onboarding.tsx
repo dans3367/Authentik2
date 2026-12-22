@@ -1,3 +1,5 @@
+import { useTenantPlan } from '@/hooks/useTenantPlan';
+import { LogoUpload, useLogoUpload } from './management-design-logo';
 import { BusinessTypeField } from '@/components/BusinessTypeField';
 import { businessTypeSchema } from '@shared/companySchemas';
 import { useState, useEffect, useRef } from 'react';
@@ -30,6 +32,7 @@ interface OnboardingData {
     language: string;
     businessType: string;
     businessDescription: string;
+    logoUrl?: string;
 }
 
 const LANGUAGES = [
@@ -62,6 +65,7 @@ const STEPS = [
 ];
 
 export default function OnboardingPage() {
+    const { isLight } = useTenantPlan();
     const [step, setStep] = useState(1);
     const [loading, setLoading] = useState(false);
     const [checkingStatus, setCheckingStatus] = useState(true);
@@ -77,6 +81,7 @@ export default function OnboardingPage() {
         businessDescription: '',
     });
 
+    const upload = useLogoUpload(logoUrl => setFormData(data => ({ ...data, logoUrl })));
     const [errors, setErrors] = useState<Partial<Record<keyof OnboardingData, string>>>({});
 
     const cacheOnboardingCompleted = () => {
@@ -328,7 +333,7 @@ export default function OnboardingPage() {
                         <div className="ob-step">
                             <div className="ob-intro">
                                 <h1 ref={headingRef} tabIndex={-1}>Tell us about your <mark>business</mark></h1>
-                                <p>Helps us tailor communications and AI features for you.</p>
+                                <p>Tell us what you do so we can personalize your account.</p>
                             </div>
 
                             <div className="ob-field">
@@ -361,8 +366,14 @@ export default function OnboardingPage() {
                                     data-testid="input-business-description"
                                 />
                                 {errors.businessDescription && <p className="ob-error" role="alert">{errors.businessDescription}</p>}
-                                <p className="ob-hint">This helps our AI provide better context-aware assistance.</p>
                             </div>
+
+                            {!isLight && <div className="ob-field">
+                                <span>Company logo (optional)</span>
+                                <LogoUpload upload={upload} logoUrl={formData.logoUrl} disabled={upload.isPending}
+                                    onRemove={() => setFormData(data => ({ ...data, logoUrl: undefined }))} />
+                                <p className="ob-hint">Your logo appears in email headers. If you generate newsletters, it also helps match your brand colors.</p>
+                            </div>}
 
                             {language && (
                                 <div className="ob-note">
@@ -387,6 +398,8 @@ export default function OnboardingPage() {
                                 <ReviewItem tone="lilac" icon={<Languages className="h-3.5 w-3.5" />} label="Language" value={language?.label || ''} />
                                 <ReviewItem tone="peach" icon={<Building2 className="h-3.5 w-3.5" />} label="Business Type" value={formData.businessType.trim()} />
                                 <ReviewItem tone="peach" icon={<Building2 className="h-3.5 w-3.5" />} label="Business Description" value={formData.businessDescription} />
+                                {formData.logoUrl && <ReviewItem tone="blue" icon={<Building2 className="h-3.5 w-3.5" />} label="Company logo"
+                                    value={<img className="ob-logo-preview" src={formData.logoUrl} alt="Company logo" />} />}
                             </dl>
                         </div>
                     )}
@@ -403,7 +416,7 @@ export default function OnboardingPage() {
                         )}
 
                         {step < 3 ? (
-                            <button type="button" className="nl-btn nl-primary" onClick={handleNext} disabled={loading} data-testid="button-continue">
+                            <button type="button" className="nl-btn nl-primary" onClick={handleNext} disabled={loading || upload.isPending} data-testid="button-continue">
                                 Continue
                                 <ArrowRight className="h-4 w-4" />
                             </button>

@@ -27,6 +27,7 @@ export const updateCompanySchema = createCompanySchema.extend({
 
 // Onboarding wizard schemas
 export const completeOnboardingSchema = z.object({
+  logoUrl: z.string().url().max(2048).optional(),
   geographicalLocation: z.string().min(1, "Geographical location is required"),
   language: z.string().min(1, "Language is required"),
   businessType: businessTypeSchema,

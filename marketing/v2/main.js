@@ -1,5 +1,6 @@
 import pastries from './assets/pastries.webp'
 import zippy from './assets/zippy.webp'
+import { element } from './common.js'
 
 // Example fields: title, subtitle, status, body, then what only that feature shows.
 const features = {
@@ -49,14 +50,6 @@ const [subject, message] = [$('#editor input'), $('#editor textarea')]
 let current = tabs[0]
 const navLinks = [...document.querySelectorAll('nav a[href^="#"]')]
 let section
-
-// Every value goes in as text, so typed drafts are never parsed as markup.
-function element(tag, className, ...children) {
-  const node = document.createElement(tag)
-  if (className) node.className = className
-  node.append(...children)
-  return node
-}
 
 function picture(src) {
   const image = element('img')
@@ -206,7 +199,9 @@ tabs.forEach((tab, index) => {
     tabs[next].focus()
   }
 })
-selectFeature(tabs[0])
+// Other pages link to a tab with ?show=birthdays#tour.
+const shown = new URLSearchParams(location.search).get('show')
+selectFeature(tabs.find(tab => tab.id === shown) ?? tabs[0])
 
 const visitIdeas = document.querySelectorAll('.visit-ideas button')
 for (const idea of visitIdeas) {
@@ -265,13 +260,8 @@ const spy = new IntersectionObserver(entries => {
 }, { rootMargin: '-45% 0px -50%' })
 for (const hash of new Set(navLinks.map(link => link.hash))) spy.observe($(hash))
 
-const menu = $('.menu')
-const setMenu = open => menu.setAttribute('aria-expanded', open)
-const menuOpen = () => menu.getAttribute('aria-expanded') === 'true'
-menu.onclick = () => setMenu(!menuOpen())
 document.addEventListener('click', event => {
   const link = event.target.closest('a')
-  if (link || !event.target.closest('.bar')) setMenu(false)
   if (link?.dataset.tab && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
     event.preventDefault()
     const tab = document.getElementById(link.dataset.tab)
@@ -280,12 +270,4 @@ document.addEventListener('click', event => {
     $('#tour').scrollIntoView()
     tab.focus({ preventScroll: true })
   }
-})
-document.addEventListener('focusin', event => {
-  if (!event.target.closest('.bar')) setMenu(false)
-})
-document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || !menuOpen()) return
-  setMenu(false)
-  menu.focus()
 })

@@ -2,27 +2,14 @@ import { useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Palette } from 'lucide-react';
 import { FormBackgroundPhoto, FormHeaderPhoto } from '@shared/form-themes/header-photo';
-import { type HeaderPhoto, isFormStyle, isPhotoStyle, photoStyleIds } from '@shared/form-themes';
+import { type HeaderPhoto, isFormStyle, isPhotoStyle, styleMoods } from '@shared/form-themes';
 import { ColorCustomizer } from '@/components/form-builder/color-customizer';
 import type { CustomColors, FormTheme } from '@/types/form-builder';
 import { lightenColor } from '@/utils/theme-color-utils';
 import { FormHeaderPicker, type HeaderChoice } from '../form-header-picker';
 
-const moods = {
-  clean: ['minimal', 'professional', 'silk', 'botanical', 'paper-cranes', 'tea-time'],
-  colorful: ['modern', 'playful', 'nature', 'aurora', 'pastel-dream', 'ocean-breeze', 'sunset-warmth', 'citrus',
-    'fiesta', 'tropical', 'mosaic', 'corner-cafe', 'koi-pond', 'toadstool', 'winter-village', 'plant-shop',
-    'under-the-sea', 'sweet-shop', 'paws', 'rainy-day', 'folk-garden', 'pumpkin-patch', 'airmail', 'robot-lab',
-    'bookshelf', 'barnyard', 'sunday-ride', 'picnic', 'dino-park', 'honeybee', 'steam-train', 'desert-bloom'],
-  bold: ['modern-bold', 'retro', 'brutalist', 'brutalist-pop', 'pop-art', 'voltage', 'speedway',
-    'promotional', 'big-deal', 'record-club', 'bauhaus', 'big-top', 'great-wave', 'workshop', 'memphis',
-    'lift-off', 'sushi-bar', 'mid-century'],
-  dark: ['elegant', 'neon', 'luxury', 'neo-modern', 'cosmic', 'brutalist-noir', 'monospace-terminal', 'art-deco', 'vapor',
-    'campfire', 'blueprint', 'chalkboard', 'stained-glass', 'night-market', 'arcade', 'jazz-club'],
-  photos: photoStyleIds,
-};
-type Mood = keyof typeof moods;
-const filters = ['all', ...Object.keys(moods)] as ('all' | Mood)[];
+type Mood = keyof typeof styleMoods;
+const filters = ['all', ...Object.keys(styleMoods)] as ('all' | Mood)[];
 
 const fonts = {
   sans: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
@@ -104,7 +91,7 @@ export function StyleStep({ themes, headerPhoto, onHeaderChange, backgrounds, on
   const { t } = useTranslation(undefined, { keyPrefix: 'formBuilder.styles' });
   const [filter, setFilter] = useState<'all' | Mood>('all');
   // The color customizer cannot create a photo background.
-  const ids: readonly string[] | undefined = filter === 'all' ? undefined : moods[filter];
+  const ids: readonly string[] | undefined = filter === 'all' ? undefined : styleMoods[filter];
   const visible = [
     ...themes.filter(theme => theme.id === 'custom' && filter !== 'photos'),
     ...themes.filter(theme => theme.id !== 'custom' && (!ids || ids.includes(theme.id))),

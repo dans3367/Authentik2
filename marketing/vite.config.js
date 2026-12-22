@@ -4,10 +4,10 @@ import { defineConfig } from 'vite'
 
 const file = path => fileURLToPath(new URL(path, import.meta.url))
 
-// The pages use relative paths, so /v2 and /v3 need their trailing slash.
+// The pages use relative paths, so their addresses need the trailing slash.
 const addSlash = ({ middlewares }) => {
   middlewares.use((req, res, next) => {
-    const match = /^\/(v2|v3)(\?.*)?$/.exec(req.url)
+    const match = /^\/(v2(?:\/forms)?|v3)(\?.*)?$/.exec(req.url)
     if (!match) return next()
     res.writeHead(302, { Location: `/${match[1]}/${match[2] || ''}` }).end()
   })
@@ -20,7 +20,15 @@ export default defineConfig(({ command }) => {
   return {
     base: './',
     css: { postcss: { plugins: [] } },
-    build: { rollupOptions: { input: [file('./index.html'), file('./v2/index.html'), file('./v3/index.html')] } },
+    // The forms page draws the app's own form styles.
+    server: { fs: { allow: ['.', '../shared', '../node_modules'].map(file) } },
+    build: {
+      // Inlining would put every form style's artwork in the stylesheet.
+      assetsInlineLimit: path => path.includes('form-themes') ? false : undefined,
+      rollupOptions: {
+        input: ['./index.html', './v2/index.html', './v2/forms/index.html', './v3/index.html'].map(file),
+      },
+    },
     plugins: [{
       name: 'authentik-links',
       configureServer: addSlash,

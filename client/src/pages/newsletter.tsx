@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useStarterNotification } from "@/components/newsletter/StarterNotification";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
 import { useCampaign } from "@/hooks/useCampaign";
@@ -6,6 +7,7 @@ import { MegaphoneIllustration } from "@/components/promotions/PromotionsShell";
 import { useLanguage } from "@/hooks/useLanguage";
 import {
   Plus,
+  Sparkles,
   TicketPercent,
   Mail,
   Eye,
@@ -170,19 +172,43 @@ export default function NewsletterPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [dateRange, setDateRange] = useState(ANY_DATE);
 
+  const libraryKey = ['/api/newsletters/page-data', { emailType, shopId: selectedShopId }];
   const { data: pageData, isLoading, error, refetch } = useQuery({
-    queryKey: ['/api/newsletters/page-data', { emailType, shopId: selectedShopId }],
+    queryKey: libraryKey,
     queryFn: async () => {
       const params = new URLSearchParams({ emailType });
       if (selectedShopId) params.set('shopId', selectedShopId);
       const response = await apiRequest('GET', `/api/newsletters/page-data?${params}`);
       return response.json();
     },
+    refetchInterval: query => query.state.data?.starters && !query.state.data.starters.failed ? 4000 : false,
     staleTime: 5000,
     refetchOnMount: 'always',
     refetchOnWindowFocus: true,
     retry: 2,
   });
+
+  const generate = useMutation({
+    mutationFn: async () => {
+      await apiRequest("POST", "/api/newsletters/ai/starters");
+    },
+    onSuccess: async () => {
+      await queryClient.cancelQueries({ queryKey: libraryKey });
+      queryClient.setQueryData(libraryKey, (data: typeof pageData) => data && ({
+        ...data, starters: { ready: data.starters?.ready ?? 0, failed: false },
+      }));
+      void queryClient.invalidateQueries({ queryKey: ["/api/newsletters/page-data"] });
+    },
+    onError: (err: Error & { data?: { message?: string } }) => {
+      toast({ title: t("newsletter.starters.startError"), description: err.data?.message, variant: "destructive" });
+      void refetch();
+    },
+  });
+  const starters: { ready: number; failed: boolean } | null = isPromotion ? null : pageData?.starters;
+  const working = generate.isPending || (!!starters && !starters.failed);
+  const progress = t("newsletter.starters.progress", { ready: starters?.ready ?? 0 });
+  const taskId = `starters-${tenantId}-${selectedShopId ?? "all"}-${emailType}`;
+  useStarterNotification(taskId, error ? null : starters, !error && !!pageData?.newsletters?.length);
 
   const newslettersData = pageData?.newsletters;
   const reviewerSettings = pageData?.reviewerSettings as { enabled: boolean; reviewerId: string | null; reviewer: any } | undefined;
@@ -373,7 +399,7 @@ export default function NewsletterPage() {
 
   // Lazy-load archived newsletters only after the user expands the section.
   // The badge count comes from /page-data so it stays accurate without fetching rows.
-  const archivedCount: number = pageData?.archivedCount ?? 0;
+  const archivedCount = Number(pageData?.archivedCount ?? 0);
   const { data: archivedData, isLoading: isArchivedLoading, isError: archiveError, refetch: retryArchive } = useQuery({
     queryKey: ['/api/newsletters/page-data/archived', { emailType, shopId: selectedShopId }],
     queryFn: async () => {
@@ -668,14 +694,41 @@ export default function NewsletterPage() {
             )}
           </div>
         </div>
+        {!showArchived && !firstRun && (working || starters?.failed) && (
+          <div className="nl-starter-status" role="status">
+            {working ? <Loader2 className="animate-spin" size={18}/> : <XCircle size={18}/>}
+            <strong>{t(working ? "newsletter.starters.working" : "newsletter.starters.failed")}</strong>
+            {progress}
+            {!working && canCreate && (
+              <button className="nl-btn" onClick={() => generate.mutate()}>{t("newsletter.starters.retry")}</button>
+            )}
+          </div>
+        )}
         {firstRun && (
           <section className="nl-panel nl-empty nl-offer-start">
             {isPromotion ? <TicketPercent aria-hidden size={40} /> : <PaperPlane />}
-            <h2>{t(isPromotion ? "promotionCampaign.start" : "newsletter.noNewslettersYet")}</h2>
-            <p>{t("newsletter.noNewslettersDesc")}</p>
-            <button className="nl-btn nl-primary" onClick={() => setShowEditorPicker(true)}>
-              <Plus size={18}/>{t("newsletter.createFirst")}
-            </button>
+            {working ? (
+              <div role="status">
+                <h2>{t("newsletter.starters.working")}</h2>
+                <p>{t("newsletter.starters.planning")}</p>
+              </div>
+            ) : starters?.failed ? (
+              <h2 role="alert">{t("newsletter.starters.failed")}</h2>
+            ) : <>
+              <h2>{t(isPromotion ? "promotionCampaign.start" : "newsletter.noNewslettersYet")}</h2>
+              <p>{t(isPromotion || archivedCount ? "newsletter.noNewslettersDesc" : "newsletter.starters.description")}</p>
+            </>}
+            <div className="nl-starter-actions">
+              <button className="nl-btn nl-primary" onClick={() => setShowEditorPicker(true)}>
+                <Plus size={18}/>{t("newsletter.createFirst")}
+              </button>
+              {!isPromotion && (!archivedCount || starters) && (
+                <button className="nl-btn" disabled={working} onClick={() => generate.mutate()}>
+                  {working ? <Loader2 className="animate-spin" size={18}/> : <Sparkles size={18}/>}
+                  {working ? progress : t(starters?.failed ? "newsletter.starters.retry" : "newsletter.starters.generate")}
+                </button>
+              )}
+            </div>
           </section>
         )}
         {!showArchived && !firstRun && <NewsletterSummary data={analytics}/>}

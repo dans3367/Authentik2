@@ -7,6 +7,9 @@ import { authenticateToken, requireTenant, requireRole } from '../middleware/aut
 import { createCompanySchema, updateCompanySchema, completeOnboardingSchema } from '@shared/schema';
 import { sanitizeString } from '../utils/sanitization';
 import { invalidateUserSecurity } from '../utils/userSecurityCache';
+import { storage } from '../storage';
+import { completeOnboarding } from '../services/completeOnboarding';
+import { isSetupLogo } from '../services/initialSetup';
 
 export const companyRoutes = Router();
 
@@ -366,65 +369,27 @@ companyRoutes.delete("/users/:userId", authenticateToken, requireTenant, require
 // Complete onboarding wizard
 companyRoutes.post("/complete-onboarding", authenticateToken, requireTenant, async (req: any, res) => {
   try {
-    console.log('📝 [Onboarding] Request body:', req.body);
-    console.log('👤 [Onboarding] User:', { id: req.user?.id, tenantId: req.user?.tenantId });
-
-    // Validate request body
-    let validatedData;
-    try {
-      validatedData = completeOnboardingSchema.parse(req.body);
-    } catch (validationError: any) {
-      console.error('❌ [Onboarding] Validation error:', validationError);
-      return res.status(400).json({
-        message: 'Validation failed',
-        errors: validationError.errors || validationError.message
-      });
+    const input = completeOnboardingSchema.safeParse(req.body);
+    if (!input.success) {
+      return res.status(400).json({ message: 'Validation failed', errors: input.error.issues });
     }
 
-    const { geographicalLocation, language, businessType, businessDescription } = validatedData;
-
+    const { tenantId, id } = req.user;
     const company = await db.query.companies.findFirst({
-      where: sql`${companies.tenantId} = ${req.user.tenantId}`,
+      where: sql`${companies.tenantId} = ${tenantId}`,
     });
-
-    console.log('🏢 [Onboarding] Found company:', company ? company.id : 'none');
-
-    if (!company) {
-      return res.status(404).json({ message: 'Company not found' });
+    if (!company) return res.status(404).json({ message: 'Company not found' });
+    if (input.data.logoUrl && (company.ownerId !== id || await storage.isLightTenant(tenantId))) {
+      return res.status(403).json({ message: 'Logo upload is unavailable for this account.' });
+    }
+    if (input.data.logoUrl && !isSetupLogo(input.data.logoUrl, tenantId)) {
+      return res.status(400).json({ message: 'Choose a logo uploaded for this company.' });
     }
 
-    if (company.setupCompleted) {
-      return res.status(400).json({ message: 'Onboarding already completed' });
-    }
+    const updated = await completeOnboarding(company.id, tenantId, input.data);
+    if (!updated) return res.status(400).json({ message: 'Onboarding already completed' });
 
-    const sanitizedLocation = sanitizeString(geographicalLocation);
-    const sanitizedLanguage = sanitizeString(language);
-    const sanitizedDescription = sanitizeString(businessDescription);
-
-    console.log('💾 [Onboarding] Updating company with:', {
-      location: sanitizedLocation,
-      language: sanitizedLanguage,
-      descriptionLength: sanitizedDescription?.length
-    });
-
-    const updatedCompany = await db.update(companies)
-      .set({
-        geographicalLocation: sanitizedLocation,
-        language: sanitizedLanguage,
-        businessType,
-        businessDescription: sanitizedDescription,
-        setupCompleted: true,
-        updatedAt: new Date(),
-      })
-      .where(sql`${companies.tenantId} = ${req.user.tenantId}`)
-      .returning();
-
-    console.log('✅ [Onboarding] Successfully updated company');
-
-    res.json({
-      message: 'Onboarding completed successfully',
-      company: updatedCompany[0],
-    });
+    res.json({ message: 'Onboarding completed successfully', company: updated });
   } catch (error) {
     console.error('❌ [Onboarding] Unexpected error:', error);
     res.status(500).json({
