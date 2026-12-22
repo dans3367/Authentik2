@@ -46,6 +46,8 @@ interface ActivityProps {
   refreshing: boolean;
   error: boolean;
   refresh: () => void;
+  /** Set while a manual refresh is on cooldown. */
+  cooldownTitle?: string;
   totalOpens?: number;
   totalClicks?: number;
 }
@@ -210,6 +212,7 @@ function RecipientActivity({
   loading,
   refreshing,
   refresh,
+  cooldownTitle,
   error,
   totalOpens,
   totalClicks,
@@ -254,9 +257,9 @@ function RecipientActivity({
           </label>
           <button
             type="button"
-            disabled={refreshing}
+            disabled={refreshing || !!cooldownTitle}
             aria-label={t("newsletter.view.refresh")}
-            title={t("newsletter.view.refresh")}
+            title={cooldownTitle ?? t("newsletter.view.refresh")}
             onClick={() => refresh()}
           >
             <RefreshCw size={16} className={refreshing ? "motion-safe:animate-spin" : ""} />

@@ -17,6 +17,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { AccountUsage, useAccountUsage } from "@/components/ui/account-usage-card";
 import { useManagementAccess } from "@/hooks/useManagementAccess";
 import { useTenantPlan } from "@/hooks/useTenantPlan";
+import { useRefreshCooldown } from "@/hooks/useRefreshCooldown";
 import UsersPage from "@/pages/users";
 import ShopsPage from "@/pages/shops";
 import NewShopPage from "@/pages/shops/new";
@@ -156,18 +157,22 @@ const refreshKeys: Record<Exclude<ManagementTab, "bulk-import">, Set<string>> = 
   "activity-logs": activityQueries,
 };
 
-function RefreshQueries({ keys }: { keys: Set<string> }) {
+function RefreshQueries({ tab, keys }: { tab: string; keys: Set<string> }) {
   const { t } = useTranslation();
   const client = useQueryClient();
   const filters = {
     predicate: (query: { queryKey: readonly unknown[] }) => keys.has(String(query.queryKey[0])),
   };
   const busy = useIsFetching(filters) > 0;
+  const { refresh, coolingDown, cooldownTitle } = useRefreshCooldown(`management:${tab}`, () =>
+    client.refetchQueries({ ...filters, type: "active" }),
+  );
   return (
     <button
       className="nl-btn"
-      disabled={busy}
-      onClick={() => client.refetchQueries({ ...filters, type: "active" })}
+      disabled={busy || coolingDown}
+      title={cooldownTitle}
+      onClick={refresh}
     >
       <RefreshCw size={16} className={busy ? "animate-spin" : ""} />
       {t("management.accountUsage.refresh")}
@@ -239,7 +244,7 @@ export default function ManagementPage() {
           </div>
         ) : (
           <div className="nl-actions">
-            <RefreshQueries keys={refreshKeys[active]} />
+            <RefreshQueries tab={active} keys={refreshKeys[active]} />
             {canManagePlan && (
               <Link href="/company?tab=subscription" className="nl-btn nl-primary">
                 {t("management.accountUsage.managePlan")}

@@ -8,6 +8,7 @@
   "common": {
     "permissionDenied": "Permission denied",
     "permissionDeniedDescription": "Contact your administrator to request access.",
+    "refreshCooldown": "Just refreshed. You can refresh again in a few seconds.",
     "save": "Save",
     "cancel": "Cancel",
     "delete": "Delete",
@@ -2116,6 +2117,68 @@
     "error": "Could not load forms."
   },
   "formBuilder": {
+    "styles": {
+      "heading": "Choose a form style",
+      "hint": "Select a style to continue. You can adjust its colors later.",
+      "selected": "{{name}} selected. You can adjust its colors later.",
+      "filter": "Filter styles",
+      "moods": {
+        "all": "All",
+        "clean": "Clean",
+        "colorful": "Colorful",
+        "bold": "Bold",
+        "dark": "Dark"
+      },
+      "sample": {
+        "title": "Get in touch",
+        "name": "Name",
+        "nameHint": "Your name",
+        "email": "Email",
+        "submit": "Submit"
+      }
+    },
+    "ai": {
+      "choose": "Choose how to create your form.",
+      "manual": "Form Editor",
+      "manualHint": "Add fields, arrange them, and choose a style.",
+      "creator": "AI Form Creator",
+      "creatorHint": "Choose a style and describe your form. Preview it and ask for changes.",
+      "describe": "Describe",
+      "describeTitle": "What kind of form do you need?",
+      "describeHint": "Describe the fields, their order, and which ones are required. Every form includes an email field.",
+      "full": "Own row",
+      "pair": "Two columns",
+      "field": "Field name",
+      "left": "Left column",
+      "right": "Right column",
+      "firstExample": "City",
+      "secondExample": "Postal code",
+      "insert": "Add to prompt",
+      "fullRequest": "Put “{{field}}” on its own row.",
+      "pairRequest": "Place “{{left}}” on the left and “{{right}}” on the right in the same two-column row.",
+      "tooLong": "Shorten the prompt to make room for this instruction.",
+      "signupHint": "Email signups collect only an email address. Describe what people will receive and how often.",
+      "example": {
+        "intake": "Create a workshop registration form. Put the required name and email fields on separate rows. Let guests choose a morning or afternoon session, then ask about dietary needs.",
+        "survey": "Ask customers to rate their visit from 1 to 5 stars, choose which service they used, and suggest one improvement. Make email optional.",
+        "email-signup": "Invite readers to get a short Friday email with local events and early access to tickets. Keep it friendly."
+      },
+      "useExample": "Use this example",
+      "generate": "Generate form",
+      "generating": "Building your form…",
+      "regenerate": "Generate a new draft",
+      "returnPreview": "View draft",
+      "revise": "Ask for changes",
+      "reviseHint": "Describe what to add, remove, or rearrange in this draft.",
+      "change": "Put email and phone side by side, with comments on a separate row.",
+      "signupChange": "Shorten the title and make the invitation warmer.",
+      "update": "Update preview",
+      "undo": "Undo last change",
+      "openEditor": "Open in Form Editor",
+      "error": "We couldn’t generate the form. Try again or continue in Form Editor.",
+      "limit": "Please wait a minute before trying again.",
+      "unavailable": "AI is unavailable right now. You can continue in Form Editor."
+    },
     "headerImage": {
       "change": "Change header",
       "hint": "Choose a wide photo, then adjust the framing.",

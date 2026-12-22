@@ -25,6 +25,7 @@ import {
 import ActivityIcon from "@assets/28_new.svg";
 import { useEffect, useRef, useState } from "react";
 import { addDays, format } from "date-fns";
+import { useRefreshCooldown } from "@/hooks/useRefreshCooldown";
 
 interface EmailActivity {
   id: string;
@@ -187,7 +188,7 @@ export default function EmailActivityTimeline({ contactId, pageSize = 20, initia
   };
   const totalPages = pagination.pages || 0;
 
-  const handleRefresh = () => {
+  const { refresh: handleRefresh, coolingDown, cooldownTitle } = useRefreshCooldown(`contact-activity:${contactId}`, () => {
     // Show loading spinner for 2 seconds minimum
     setShowManualLoading(true);
     setTimeout(() => setShowManualLoading(false), 2000);
@@ -197,7 +198,7 @@ export default function EmailActivityTimeline({ contactId, pageSize = 20, initia
       queryKey: ['/api/email-contacts', contactId, 'activity']
     });
     refetch();
-  };
+  });
 
   const clearDateFilter = () => {
     setDateRange({});
@@ -524,7 +525,8 @@ export default function EmailActivityTimeline({ contactId, pageSize = 20, initia
                 variant="outline"
                 size="sm"
                 onClick={handleRefresh}
-                disabled={isLoading || showManualLoading}
+                disabled={isLoading || showManualLoading || coolingDown}
+                title={cooldownTitle}
               >
                 <RefreshCw className={`w-4 h-4 mr-2 ${(isLoading || showManualLoading) ? 'animate-spin' : ''}`} />
                 Refresh
@@ -725,7 +727,8 @@ export default function EmailActivityTimeline({ contactId, pageSize = 20, initia
               variant="outline"
               size="sm"
               onClick={handleRefresh}
-              disabled={isLoading || showManualLoading}
+              disabled={isLoading || showManualLoading || coolingDown}
+                title={cooldownTitle}
             >
               <RefreshCw className={`w-4 h-4 mr-2 ${(isLoading || showManualLoading) ? 'animate-spin' : ''}`} />
               Refresh

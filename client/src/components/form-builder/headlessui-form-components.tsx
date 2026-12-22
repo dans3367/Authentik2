@@ -597,10 +597,12 @@ export function HeadlessUIDateTimePicker({
 
   return (
     <div className={cn("space-y-2", className)}>
-      <label className={cn(themeStyles.label)}>
-        {label}
-        {required && <span className="text-red-500 ml-1">*</span>}
-      </label>
+      {label && (
+        <label className={themeStyles.label}>
+          {label}
+          {required && <span className="text-red-500 ml-1">*</span>}
+        </label>
+      )}
       <input
         type={getInputType()}
         name={name}

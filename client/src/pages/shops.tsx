@@ -60,6 +60,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useTenantPlan } from "@/hooks/useTenantPlan";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useRefreshCooldown } from "@/hooks/useRefreshCooldown";
 import { useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { cn } from "@/lib/utils";
@@ -760,6 +761,8 @@ export default function ShopsPage() {
   const pageClass = "mg-shops";
 
   // Show permission denied if user doesn't have shops.view
+  const { refresh, coolingDown, cooldownTitle } = useRefreshCooldown("management:shops", refetch);
+
   if (!canViewShops) {
     return (
       <ShopsShell>
@@ -818,15 +821,15 @@ export default function ShopsPage() {
     )
   );
 
-  const refresh = (
-    <button className="nl-btn" disabled={isFetching} onClick={() => refetch()}>
+  const refreshButton = (
+    <button className="nl-btn" disabled={isFetching || coolingDown} title={cooldownTitle} onClick={refresh}>
       <RefreshCw size={16} className={isFetching ? "animate-spin" : ""} />
       {t('management.accountUsage.refresh')}
     </button>
   );
 
   return (
-    <ShopsShell actions={<>{refresh}{heroAddShop}</>}>
+    <ShopsShell actions={<>{refreshButton}{heroAddShop}</>}>
     <div className={pageClass}>
       <div>
         <div className="space-y-6">

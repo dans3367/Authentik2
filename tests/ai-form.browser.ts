@@ -1,0 +1,275 @@
+// node --import tsx --test tests/ai-form.browser.ts
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import { build } from 'esbuild';
+import { chromium } from 'playwright';
+import postcss from 'postcss';
+import tailwindcss from 'tailwindcss';
+
+test('new forms support style selection, AI revisions, handoff, and saving without overwriting manual work', async t => {
+  const { outputFiles } = await build({
+    stdin: {
+      contents: `
+        import { createRoot } from 'react-dom/client';
+        import { QueryClientProvider } from '@tanstack/react-query';
+        import { queryClient } from '@/lib/queryClient';
+        import { Route } from 'wouter';
+        import '@/i18n';
+        import '@/components/newsletter/newsletter.css';
+        import Forms from '@/pages/forms';
+        import Add from '@/pages/forms/add';
+        import PublicForm from '@/pages/public-form';
+        createRoot(document.querySelector('main')).render(<QueryClientProvider client={queryClient}>
+          <Route path="/forms" component={Forms}/>
+          <Route path="/forms/add" component={Add}/>
+          <Route path="/form/:id" component={PublicForm}/>
+        </QueryClientProvider>);
+      `,
+      loader: 'tsx', resolveDir: process.cwd(),
+    },
+    jsx: 'automatic', bundle: true, write: false, outdir: 'out',
+    loader: { '.svg': 'dataurl' }, external: ['/fonts/*', '/images/*'],
+    define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' },
+    plugins: [{
+      name: 'form-fixtures',
+      setup(b) {
+        b.onResolve({ filter: /^@\/(hooks\/(useReduxAuth|usePermissions)|store|lib\/queryClient|components\/ShopSelector)$/ },
+          () => ({ path: 'fixture', namespace: 'test' }));
+        b.onLoad({ filter: /.*/, namespace: 'test' }, () => ({
+          resolveDir: process.cwd(),
+          contents: `
+            import { QueryClient } from '@tanstack/react-query';
+            export const queryClient = new QueryClient();
+            export const usePermissions = () => ({hasPermission: () => true});
+            export const useReduxAuth = () => ({isAuthenticated:true, isInitialized:true});
+            export const useAppSelector = () => null;
+            export const ShopSelector = () => null;
+            export const useShops = () => ({shops: ['First', 'Second'].map(name => ({name, id:name, status:'active'}))});
+            export const apiRequest = async (method, url, data, options) => {
+              const r = await fetch(url, {method, body: JSON.stringify(data), headers: {'x-shop-id': options?.shopId || ''}});
+              if (!r.ok) throw new Error('Failed');
+              return r;
+            };
+          `,
+        }));
+      },
+    }],
+  });
+  const base = await postcss([tailwindcss('./tailwind.config.ts')]).process(await readFile('client/src/index.css', 'utf8'), { from: undefined });
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1440, height: 960 } });
+  page.setDefaultTimeout(4500);
+  const errors: Error[] = [];
+  page.on('pageerror', e => errors.push(e));
+  const draft = {
+    title: 'Visit feedback', description: 'Tell us about your visit.', compactMode: false, showProgressBar: false,
+    fields: [
+      { type: 'email-input', label: 'Your email', required: true, rowLayout: 'full' },
+      { type: 'rate-scale', label: 'Your rating', rateVariant: 'stars', ratingMax: 5, required: true },
+    ],
+  };
+  const revised = { ...draft, compactMode: false, showProgressBar: true, fields: [
+    ...draft.fields,
+    { type: 'label', label: 'Visit details', labelSize: 'h2', required: false },
+    { type: 'number-input', label: 'Group size', required: true, rowLayout: 'left' },
+    { type: 'datetime-picker', label: 'Visit date', required: true, rowLayout: 'right', dateTimeVariant: 'date-only' },
+    { type: 'checkbox', label: 'Services', required: true, options: ['Tours', 'Exhibits'] },
+    { type: 'boolean-switch', label: 'Would you return?', required: false },
+    { type: 'textarea', label: 'Any comments?', required: false, rowLayout: 'full' },
+    { type: 'number-input', label: 'Phone Number', numberVariant: 'country-phone', required: false },
+  ] };
+  const requests: any[] = [];
+  const saves: any[] = [];
+  const submissions: any[] = [];
+  await page.route('**/*', route => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    if (path === '/forms') return route.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><main class="newsletter-shell"></main>' });
+    if (path === '/api/forms/public/created') return route.fulfill({ json: saves[0] });
+    if (path === '/api/forms/public/created/submit') {
+      submissions.push(req.postDataJSON().data);
+      return route.fulfill({ json: { success: true } });
+    }
+    if (path === '/api/forms/generate') {
+      requests.push({ ...req.postDataJSON(), shop: req.headers()['x-shop-id'] });
+      if (requests.length === 2) return route.fulfill({ status: 502, json: {} });
+      return route.fulfill({ json: { draft: req.postDataJSON().current ? revised : draft, language: 'en' } });
+    }
+    if (path === '/api/forms' && req.method() === 'POST') {
+      saves.push(req.postDataJSON());
+      return route.fulfill({ json: { id: 'created' } });
+    }
+    if (path === '/api/forms') {
+      const forms = saves.map((form, index) => ({ ...form, id: String(index), updatedAt: '2026-09-23', isActive: true }));
+      return route.fulfill({ json: { forms, pagination: { pages: 1 } } });
+    }
+    if (path.startsWith('/api/')) return route.fulfill({ json: {} });
+    if (path.startsWith('/fonts/')) return route.fulfill({ path: 'client/public' + path });
+    return route.abort();
+  });
+  await page.goto('http://localhost/forms?category=survey');
+  const manual = JSON.stringify({ currentStep: 'build', selectedTheme: null, isComplete: false,
+    formData: { title: 'Manual draft', category: 'intake', elements: [] } });
+  await page.evaluate(value => localStorage.setItem('form-wizard-data', value), manual);
+  await page.addStyleTag({ content: base.css });
+  await page.addStyleTag({ content: outputFiles.find(f => f.path.endsWith('.css'))!.text });
+  await page.addScriptTag({ content: outputFiles.find(f => f.path.endsWith('.js'))!.text });
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const prompt = page.locator('#ai-prompt');
+  await button('New Form').first().click();
+  await page.getByTestId('editor-picker-ai').waitFor();
+  await page.getByTestId('editor-picker-ai').click();
+  await button('Second').click();
+  await button('Next').click();
+  await button('Playful').waitFor();
+  assert.ok(await button('Next').isDisabled());
+  await button('Dark').click();
+  assert.equal(await button('Playful').count(), 0);
+  await button('Neon').click();
+  await button('Colorful').click();
+  // A style hidden by the filter stays selected until another is chosen.
+  await page.getByText('Neon selected', { exact: false }).waitFor();
+  await button('Playful').click();
+  assert.equal(await button('Playful').getAttribute('aria-pressed'), 'true');
+  await button('Next').click();
+  assert.ok(await button('Generate form').isDisabled());
+  await button('Use this example').click();
+  await button('Own row').click();
+  await page.getByLabel('Field name', { exact: true }).fill('Your email');
+  await button('Add to prompt').click();
+  assert.match(await prompt.inputValue(), /Put “Your email” on its own row/);
+  assert.equal(requests.length, 0);
+  await button('Generate form').click();
+  await button('Update preview').waitFor();
+  assert.equal(requests[0].category, 'survey');
+  assert.equal(requests[0].shop, 'Second');
+  assert.equal(saves.length, 0);
+  await prompt.fill('Add comments on its own row.');
+  await button('Two columns').click();
+  await page.getByLabel('Left column').fill('Group size');
+  await page.getByLabel('Right column').fill('Visit date');
+  await button('Add to prompt').click();
+  const change = await prompt.inputValue();
+  assert.match(change, /Group size.*left.*Visit date.*right/);
+  await button('Update preview').click();
+  await page.getByRole('alert').waitFor();
+  assert.equal(await prompt.inputValue(), change);
+  assert.equal(await page.locator('.fw-title h1').textContent(), draft.title);
+  await button('Update preview').click();
+  await page.getByText('Any comments?', { exact: false }).first().waitFor();
+  assert.deepEqual(requests[2].current, draft);
+  await button('Undo last change').click();
+  assert.equal(await page.getByText('Any comments?').count(), 0);
+  await prompt.fill(change);
+  await button('Update preview').click();
+  await button('Undo last change').waitFor();
+  const checkRows = async (stacked = false) => {
+    const positions = await Promise.all(['Group size', 'Visit date', 'Any comments?'].map(async name => {
+      const label = page.locator('label').filter({ hasText: name }).first();
+      await label.waitFor();
+      return (await label.boundingBox())!;
+    }));
+    const [left, right, full] = positions;
+    if (stacked) assert.ok(left.y < right.y);
+    else {
+      assert.equal(left.y, right.y);
+      const controls = await page.locator('input[type=number],input[type=date]').evaluateAll(inputs =>
+        inputs.map(input => input.getBoundingClientRect().top));
+      assert.equal(controls.length, 2);
+      assert.equal(controls[0], controls[1]);
+      assert.ok(left.x < right.x);
+      assert.ok(full.width > left.width * 1.9);
+    }
+  };
+  await checkRows();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await checkRows(true);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await button('Ask for changes').click();
+  assert.ok(await prompt.isVisible());
+  await button('Open in Form Editor').click();
+  await page.locator('#form-title').waitFor();
+  assert.equal(await page.locator('#form-title').inputValue(), draft.title);
+  await page.setViewportSize({ width: 1440, height: 960 });
+  assert.equal(await page.locator('.fw-field-grid [data-paired=true]').count(), 2);
+  await page.locator('#form-title').fill('My edited survey');
+  await button('Preview').click();
+  await checkRows();
+  await button('Save form').click();
+  await button('Create Another Form').waitFor();
+  assert.equal(saves.length, 1);
+  assert.equal(saves[0].shopId, 'Second');
+  assert.equal(saves[0].category, 'survey');
+  assert.equal(saves[0].title, 'My edited survey');
+  assert.equal(JSON.parse(saves[0].theme).id, 'playful');
+  const fields = JSON.parse(saves[0].formData).elements;
+  assert.deepEqual(fields.map((f: any) => f.label), revised.fields.map(f => f.label));
+  assert.equal(fields[1].validation.max, 5);
+  assert.deepEqual(fields.map((f: any) => f.rowLayout), revised.fields.map(f => f.rowLayout));
+  assert.equal(await page.evaluate(() => localStorage.getItem('form-wizard-data')), manual);
+  await button('Create Another Form').click();
+  await page.getByTestId('editor-picker-manual').click();
+  await page.locator('#form-title').waitFor();
+  assert.equal(await page.locator('#form-title').inputValue(), 'Manual draft');
+  await page.evaluate(() => history.pushState({}, '', '/form/created'));
+  await page.getByText('Visit details').waitFor();
+  await checkRows();
+  await page.setViewportSize({ width: 375, height: 812 });
+  const phone = page.locator('.phone-input input[type=tel]');
+  const checkPhoneJoin = async () => {
+    const corners = await phone.evaluate(input => {
+      const css = getComputedStyle(input);
+      return [css.borderTopLeftRadius, css.borderBottomLeftRadius, css.borderTopRightRadius];
+    });
+    assert.deepEqual(corners.slice(0, 2), ['0px', '0px']);
+    assert.notEqual(corners[2], '0px');
+  };
+  await checkPhoneJoin();
+  await phone.fill('2015550123');
+  await page.getByLabel('Your email').fill('visitor@example.org');
+  await page.getByRole('button', { name: '⭐' }).first().click();
+  await page.getByLabel('Group size', { exact: false }).fill('3');
+  await page.getByLabel('Visit date', { exact: false }).fill('2026-09-23');
+  await page.getByRole('switch').click();
+  await button('Submit Form').click();
+  await page.getByText('This field is required').waitFor();
+  assert.equal(submissions.length, 0);
+  await page.getByLabel('Tours').check();
+  await page.getByLabel('Exhibits').check();
+  await button('Submit Form').click();
+  await page.getByText('Success!').waitFor();
+  assert.equal(submissions[0][fields[3].id], '3');
+  assert.equal(submissions[0][fields[4].id], '2026-09-23');
+  assert.deepEqual(submissions[0][fields[5].id], ['Tours', 'Exhibits']);
+  assert.equal(submissions[0][fields[6].id], true);
+  assert.equal(submissions[0][fields[8].id], '+12015550123');
+  await page.evaluate(() => history.pushState({}, '', '/forms/add?editor=ai'));
+  await button('Modern').click();
+  await button('Next').click();
+  await prompt.fill('Create a visit feedback form.');
+  await button('Generate form').click();
+  await button('Save form').click();
+  await button('Create Another Form').waitFor();
+  assert.equal(saves.length, 2);
+  assert.equal(saves[1].title, draft.title);
+  assert.equal(JSON.parse(saves[1].theme).id, 'modern');
+  await page.setViewportSize({ width: 1334, height: 760 });
+  await button('Return to Forms').click();
+  await button('Preview My edited survey').click();
+  await page.getByRole('dialog').evaluate(el => el.getAnimations().forEach(a => a.finish()));
+  await checkRows();
+  await checkPhoneJoin();
+  for (const [country, number, international] of [
+    [/United Kingdom/, '07700900123', '+447700900123'],
+    [/Iceland/, '6111234', '+3546111234'],
+  ] as const) {
+    await page.getByTestId('phone-country-select').click();
+    await page.getByRole('option', { name: country }).click();
+    await phone.fill(number);
+    assert.equal(await page.locator('.phone-input input[type=hidden]').inputValue(), international);
+    await checkPhoneJoin();
+  }
+  assert.deepEqual(errors, []);
+});

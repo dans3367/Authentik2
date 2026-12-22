@@ -6,7 +6,11 @@ import { useRoute } from 'wouter';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useBotDetection } from '@/hooks/useBotDetection';
 import TurnstileWidget from '@/components/TurnstileWidget';
+import { Switch } from '@/components/ui/switch';
 import { RateScale } from '@/components/ui/rate-scale';
+import { formRows } from '@shared/formLayout';
+import { getFormTranslations } from '@/utils/form-translations';
+import type { FormElement as EditorField } from '@/types/form-builder';
 import { PhoneInput } from '@/components/ui/phone-input';
 
 // ─── Theme System ────────────────────────────────────────────────────────────
@@ -316,7 +320,7 @@ function FullName({
     <div className="grid grid-cols-2 gap-3">
       <div className="space-y-2">
         <label htmlFor={`${id}-first`} className={theme?.label || 'text-sm font-medium text-gray-700'}>
-          First Name {required && <span className="text-red-500">*</span>}
+          {firstNamePlaceholder} {required && <span className="text-red-500">*</span>}
         </label>
         <input
           id={`${id}-first`}
@@ -330,7 +334,7 @@ function FullName({
       </div>
       <div className="space-y-2">
         <label htmlFor={`${id}-last`} className={theme?.label || 'text-sm font-medium text-gray-700'}>
-          Last Name {required && <span className="text-red-500">*</span>}
+          {lastNamePlaceholder} {required && <span className="text-red-500">*</span>}
         </label>
         <input
           id={`${id}-last`}
@@ -371,6 +375,11 @@ interface FormElement {
   required?: boolean;
   placeholder?: string;
   options?: string[];
+  rowLayout?: EditorField['rowLayout'];
+  dateTimeVariant?: EditorField['dateTimeVariant'];
+  labelSize?: EditorField['labelSize'];
+  labelSubtext?: string;
+  helpText?: string;
   disabled?: boolean;
   rateVariant?: 'numbers' | 'stars' | 'faces';
   numberVariant?: 'number' | 'phone' | 'country-phone' | 'currency';
@@ -551,7 +560,8 @@ const PublicFormPage: React.FC = () => {
         // Initialize form values
         const initialValues: Record<string, any> = {};
         formData.elements?.forEach((element: FormElement) => {
-          initialValues[element.id] = '';
+          if (element.type === 'label') return;
+          initialValues[element.id] = element.type === 'boolean-switch' ? false : '';
         });
         setFormValues(initialValues);
       } catch (err) {
@@ -587,10 +597,10 @@ const PublicFormPage: React.FC = () => {
       const isEmailField = element.type === 'email' || element.type === 'email-input';
       const isRequired = element.required || (form.category === 'email-signup' && isEmailField);
 
-      if (!isRequired) continue;
+      if (!isRequired || element.type === 'label') continue;
 
       const val = formValues[element.id];
-      const isEmpty = val === undefined || val === null || val === '';
+      const isEmpty = val === undefined || val === null || val === '' || (Array.isArray(val) && !val.length);
       if (element.type === 'full-name') {
         if (!formValues[`${element.id}_first`] || !formValues[`${element.id}_last`]) {
           errors[element.id] = 'This field is required';
@@ -679,15 +689,27 @@ const PublicFormPage: React.FC = () => {
       case 'tel':
         return renderPhoneField(element);
 
+      case 'label': {
+        const sizes = { h1: 'text-3xl font-bold', h2: 'text-2xl font-bold', h3: 'text-xl font-semibold',
+          h4: 'text-lg font-semibold', body: 'text-base', small: 'text-sm' };
+        return (
+          <div key={id}>
+            <p className={sizes[element.labelSize || 'body']}>{label}</p>
+            {element.labelSubtext && <p className="mt-1 text-sm">{element.labelSubtext}</p>}
+          </div>
+        );
+      }
       case 'number-input':
-        if (element.numberVariant === 'phone' || element.numberVariant === 'country-phone') {
-          return renderPhoneField(element);
-        }
-        return null;
-
+      case 'datetime-picker':
       case 'text':
       case 'text-input':
-      case 'url':
+      case 'url': {
+        if (type === 'number-input' && (element.numberVariant === 'phone' || element.numberVariant === 'country-phone')) {
+          return renderPhoneField(element);
+        }
+        const inputType = type === 'datetime-picker'
+          ? element.dateTimeVariant === 'datetime' ? 'datetime-local' : element.dateTimeVariant === 'time-only' ? 'time' : 'date'
+          : type === 'number-input' ? 'number' : type === 'text-input' ? 'text' : type;
         return (
           <div key={id} className="space-y-2">
             <label htmlFor={id} className={theme?.label || 'text-sm font-medium text-gray-700'}>
@@ -695,7 +717,10 @@ const PublicFormPage: React.FC = () => {
             </label>
             <input
               id={id}
-              type={type === 'text-input' ? 'text' : type}
+              type={inputType}
+              min={element.validation?.min}
+              max={element.validation?.max}
+              step={inputType === 'number' ? 'any' : undefined}
               placeholder={placeholder}
               required={required}
               value={formValues[id] || ''}
@@ -705,6 +730,7 @@ const PublicFormPage: React.FC = () => {
             {renderFieldError(id)}
           </div>
         );
+      }
 
       case 'email':
       case 'email-input':
@@ -729,7 +755,8 @@ const PublicFormPage: React.FC = () => {
 
       case 'full-name':
         return (
-          <div key={id} className="space-y-2">
+          <fieldset key={id} className="space-y-2">
+            <legend className={theme?.label}>{label}</legend>
             <FullName
               id={id}
               required={required}
@@ -737,12 +764,12 @@ const PublicFormPage: React.FC = () => {
               lastNameValue={formValues[`${id}_last`] || ''}
               onFirstNameChange={(value) => handleInputChange(`${id}_first`, value)}
               onLastNameChange={(value) => handleInputChange(`${id}_last`, value)}
-              firstNamePlaceholder="First Name"
-              lastNamePlaceholder="Last Name"
+              firstNamePlaceholder={formText.firstName}
+              lastNamePlaceholder={formText.lastName}
               theme={theme}
             />
             {renderFieldError(id)}
-          </div>
+          </fieldset>
         );
 
       case 'first-name':
@@ -797,7 +824,7 @@ const PublicFormPage: React.FC = () => {
               onChange={(e) => handleInputChange(id, e.target.value)}
               className={theme?.select || 'w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500'}
             >
-              <option value="">Select an option...</option>
+              <option value="">{placeholder || formText.selectOption}</option>
               {options?.map((option, index) => (
                 <option key={index} value={option}>{option}</option>
               ))}
@@ -835,7 +862,34 @@ const PublicFormPage: React.FC = () => {
           </div>
         );
 
+      case 'boolean-switch':
+        return (
+          <label key={id} className="flex items-center gap-3">
+            <Switch aria-label={label} checked={!!formValues[id]}
+              className="data-[state=checked]:bg-[var(--tf-accent,#4f46e5)] data-[state=unchecked]:bg-gray-300"
+              onCheckedChange={value => handleInputChange(id, value)} />
+            <span className={theme?.label}>{label}</span>
+          </label>
+        );
+
       case 'checkbox':
+        if (options?.length) {
+          const selected: string[] = Array.isArray(formValues[id]) ? formValues[id] : [];
+          return (
+            <fieldset key={id} className="space-y-2">
+              <legend className={theme?.label}>{label} {required && <span className="text-red-500">*</span>}</legend>
+              {options.map((option, index) => (
+                <label key={index} className="flex items-center gap-2">
+                  <input type="checkbox" className={theme?.checkbox} checked={selected.includes(option)}
+                    onChange={event => handleInputChange(id, event.target.checked
+                      ? [...selected, option] : selected.filter(item => item !== option))} />
+                  <span className={theme?.label}>{option}</span>
+                </label>
+              ))}
+              {renderFieldError(id)}
+            </fieldset>
+          );
+        }
         return (
           <div key={id} className="space-y-2">
             <div className="flex items-center space-x-2">
@@ -934,6 +988,22 @@ const PublicFormPage: React.FC = () => {
     );
   }
 
+  const fields = form.formData.elements || [];
+  const settings = form.formData.settings;
+  const formText = getFormTranslations(settings?.language);
+  const renderField = (field: FormElement) => {
+    const control = renderFormElement(field);
+    if (!control || !field.helpText) return control;
+    return <div key={field.id}>{control}<p className="mt-1 text-sm opacity-80">{field.helpText}</p></div>;
+  };
+  const inputs = fields.flatMap(field => {
+    if (['image', 'label', 'spacer'].includes(field.type)) return [];
+    if (field.type === 'full-name') return [formValues[`${field.id}_first`], formValues[`${field.id}_last`]];
+    return [formValues[field.id]];
+  });
+  const filled = inputs.filter(value => Array.isArray(value) ? value.length : value !== '' && value != null).length;
+  const progress = inputs.length ? Math.round(100 * filled / inputs.length) : 0;
+
   return (
     <div className={`${theme?.container || 'min-h-screen py-8'} ${theme?.background || 'bg-gray-50'}`}>
       <div className="container mx-auto px-4 max-w-2xl">
@@ -974,7 +1044,19 @@ const PublicFormPage: React.FC = () => {
                 />
               </div>
 
-              {form.formData.elements?.map(renderFormElement)}
+              {settings?.showProgressBar && (
+                <div>
+                  <div className="flex justify-between text-sm"><span>{formText.formProgress}</span>{progress}%</div>
+                  <div className="tf-progress mt-2 h-1.5 rounded-full bg-gray-200">
+                    <div className="h-full rounded-full bg-indigo-500" style={{ width: progress + '%' }} />
+                  </div>
+                </div>
+              )}
+              {formRows(fields, settings?.compactMode).map(row => row.length === 1 ? renderField(row[0]) : (
+                <div key={row[0].id} className="grid md:grid-cols-2 gap-4 items-start">
+                  {row.map(renderField)}
+                </div>
+              ))}
 
               {form.category === 'email-signup' && (
                 <div className="tf-consent p-4 bg-gray-50 border border-gray-200 rounded-lg">

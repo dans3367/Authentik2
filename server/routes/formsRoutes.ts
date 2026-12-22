@@ -18,6 +18,11 @@ import { getDefaultShopId, resolveShopId } from '../utils/defaultShop';
 import { parseHeaderFrame } from '@shared/form-themes';
 import { FormHeaderError, formHeaderKey, planFormHeader, prepareFormHeader } from '../lib/formHeader';
 import { deleteFromR2 } from '../config/r2';
+import { formGenerationSchema } from '@shared/aiForm';
+import { editorContext } from '../services/editorContext';
+import { aiGatewayApiKey } from '../utils/aiGateway';
+import { generateFormDraft } from '../utils/aiForm';
+import type { ShopFilteredRequest } from '../middleware/shop-filter';
 import { searchUnsplashPhotos } from './unsplashSearch';
 
 export const formsRoutes = Router();
@@ -429,6 +434,33 @@ formsRoutes.get("/:id", authenticateToken, requireTenant, requirePermission('for
     res.status(500).json({ message: 'Failed to get form' });
   }
 });
+
+// Generating or revising a draft never saves a form.
+const generateFormLimiter = rateLimit({
+  windowMs: 60_000,
+  max: 10,
+  keyGenerator: (req: ShopFilteredRequest) => req.user!.id,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Please wait a minute before generating another form.' },
+});
+
+formsRoutes.post('/generate', authenticateToken, requireTenant, requirePermission('forms.create'),
+  generateFormLimiter, async (req: ShopFilteredRequest, res) => {
+    const input = formGenerationSchema.safeParse(req.body);
+    if (!input.success) return res.status(400).json({ message: 'Invalid form request.' });
+    if (!aiGatewayApiKey()) return res.status(503).json({ message: 'AI form generation is unavailable.' });
+    try {
+      const context = await editorContext(req.user!.tenantId, req.shopId);
+      if (!context) return res.status(400).json({ message: 'Check the selected shop.' });
+      const draft = await generateFormDraft(input.data, context.language);
+      res.json({ draft, language: context.language });
+    } catch (error) {
+      // Provider errors can contain the user's prompt and generated content.
+      console.error('Form generation failed', error instanceof Error ? error.name : 'Unknown error');
+      res.status(502).json({ message: 'Could not generate a form. Please try again.' });
+    }
+  });
 
 // Create new form
 formsRoutes.post("/", authenticateToken, requireTenant, requirePermission('forms.create'), async (req: any, res) => {

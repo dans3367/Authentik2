@@ -1,6 +1,6 @@
 import { useCallback, useState, useEffect } from 'react';
 import { WizardStep, WizardState, FormTheme, FormElement, CustomColors, FormCategory } from '@/types/form-builder';
-import { applyCustomColors, extractThemeColors } from '@/utils/theme-color-utils';
+import { applyCustomColors } from '@/utils/theme-color-utils';
 
 import { formStyles, publicFormTheme, type FormStyle } from '@shared/form-themes';
 
@@ -631,7 +631,14 @@ interface ExistingFormData {
   updatedAt: string;
 }
 
-export function useFormWizard(existingForm?: ExistingFormData, newCategory: FormCategory = 'intake') {
+export function startingFields(category: FormCategory): FormElement[] {
+  // Email signups have no component palette, so seed their only field.
+  return category === 'email-signup' ? [
+    { id: 'email', name: 'email', type: 'email-input', label: 'Email', required: true },
+  ] : [];
+}
+
+export function useFormWizard(existingForm?: ExistingFormData, newCategory: FormCategory = 'intake', startWithAI = false) {
   const isEditMode = !!existingForm;
   // Initialize state from storage, existing form, or default values
   const getInitialState = (): WizardState => {
@@ -673,14 +680,16 @@ export function useFormWizard(existingForm?: ExistingFormData, newCategory: Form
       }
     }
     
-    // Fallback to saved state or defaults
-    const saved = !existingForm ? loadFromStorage() : null;
-    return saved || {
-      currentStep: 'build',
+    // AI drafts stay in this wizard, including after switching to the manual
+    // editor. They must never load, overwrite or clear a separate manual draft.
+    const saved = !existingForm && !startWithAI ? loadFromStorage() : null;
+    if (saved && !saved.isComplete) return saved;
+    return {
+      currentStep: startWithAI ? 'style' : 'build',
       formData: {
         title: 'Untitled Form',
         category: newCategory,
-        elements: [],
+        elements: startWithAI ? [] : startingFields(newCategory),
         tags: [],
         settings: {
           description: '',
@@ -698,138 +707,56 @@ export function useFormWizard(existingForm?: ExistingFormData, newCategory: Form
 
   const [wizardState, setWizardState] = useState<WizardState>(getInitialState);
 
+  // Persist only newly created manual forms. An AI session (even after
+  // handoff) or an existing form must leave the user's other draft alone.
+  useEffect(() => {
+    if (isEditMode || startWithAI) return;
+    if (wizardState.isComplete) clearStorage();
+    else saveToStorage(wizardState);
+  }, [wizardState, isEditMode, startWithAI]);
+
+  useEffect(() => {
+    if (!startWithAI || wizardState.isComplete || !wizardState.selectedTheme) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [startWithAI, wizardState.isComplete, wizardState.selectedTheme]);
+
   const goToStep = (currentStep: WizardStep) => {
-    setWizardState(prev => {
-      if (prev.currentStep === currentStep) return prev;
-      const next = { ...prev, currentStep };
-      saveToStorage(next);
-      return next;
-    });
+    setWizardState(prev => prev.currentStep === currentStep ? prev : { ...prev, currentStep });
   };
 
   const updateFormData = useCallback((title: string, elements: FormElement[], settings?: WizardState['formData']['settings'], tags?: string[], category?: FormCategory) => {
-    setWizardState(prev => {
-      const newState = {
-        ...prev,
-        formData: { 
-          title, 
-          category: category !== undefined ? category : prev.formData.category || 'intake',
-          elements,
-          tags: tags !== undefined ? tags : prev.formData.tags || [],
-          settings: settings || prev.formData.settings
-        }
-      };
-      saveToStorage(newState);
-      return newState;
-    });
+    setWizardState(prev => ({
+      ...prev,
+      formData: {
+        title,
+        category: category ?? prev.formData.category ?? 'intake',
+        elements,
+        tags: tags ?? prev.formData.tags ?? [],
+        settings: settings ?? prev.formData.settings,
+      },
+    }));
   }, []);
 
   const selectTheme = (theme: FormTheme) => {
-    setWizardState(prev => {
-      const newState = {
-        ...prev,
-        selectedTheme: theme
-      };
-      saveToStorage(newState);
-      return newState;
-    });
+    setWizardState(prev => ({ ...prev, selectedTheme: theme }));
   };
 
   const customizeThemeColors = (colors: CustomColors) => {
-    setWizardState(prev => {
-      if (!prev.selectedTheme) return prev;
-      
-      const customizedTheme = applyCustomColors(prev.selectedTheme, colors);
-      const newState = {
-        ...prev,
-        selectedTheme: customizedTheme
-      };
-      saveToStorage(newState);
-      return newState;
-    });
+    setWizardState(prev => prev.selectedTheme
+      ? { ...prev, selectedTheme: applyCustomColors(prev.selectedTheme, colors) }
+      : prev);
   };
 
   const resetThemeColors = () => {
-    setWizardState(prev => {
-      if (!prev.selectedTheme) return prev;
-      
-      // Find the original theme from defaultThemes
-      const originalTheme = defaultThemes.find(t => t.id === prev.selectedTheme!.id);
-      if (!originalTheme) return prev;
-      
-      const newState = {
-        ...prev,
-        selectedTheme: { ...originalTheme, customColors: undefined }
-      };
-      saveToStorage(newState);
-      return newState;
-    });
+    const theme = defaultThemes.find(t => t.id === wizardState.selectedTheme?.id);
+    if (theme) selectTheme(theme);
   };
 
   const completeWizard = () => {
-    setWizardState(prev => ({
-      ...prev,
-      isComplete: true
-    }));
+    setWizardState(prev => ({ ...prev, isComplete: true }));
   };
-
-  const resetWizard = () => {
-    const newState = {
-      currentStep: 'build' as const,
-      formData: {
-        title: 'Untitled Form',
-        category: 'intake' as FormCategory,
-        elements: [],
-        tags: [],
-        settings: {
-          description: '',
-          showProgressBar: false,
-          allowSaveProgress: false,
-          showFormTitle: true,
-          compactMode: false,
-        }
-      },
-      selectedTheme: null,
-      isComplete: false
-    };
-    clearStorage();
-    setWizardState(newState);
-  };
-
-  // Save or clear data before page unload
-  useEffect(() => {
-    const handleBeforeUnload = () => {
-      if (isEditMode) {
-        // When editing, do not persist unfinished changes on page unload
-        clearStorage();
-      } else {
-        saveToStorage(wizardState);
-      }
-    };
-
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [wizardState, isEditMode]);
-
-  // Debug function to check storage state
-  const checkStorageState = () => {
-    const localData = localStorage.getItem(STORAGE_KEY);
-    const sessionData = sessionStorage.getItem(STORAGE_KEY);
-    console.log('🔍 Storage Debug:', {
-      localStorage: localData ? 'HAS DATA' : 'EMPTY',
-      sessionStorage: sessionData ? 'HAS DATA' : 'EMPTY',
-      localDataPreview: localData ? JSON.parse(localData).formData?.title : null
-    });
-  };
-
-  // Optionally clear storage on unmount when editing and not completed
-  useEffect(() => {
-    return () => {
-      if (isEditMode) {
-        clearStorage();
-      }
-    };
-  }, [isEditMode]);
 
   return {
     wizardState,
@@ -840,7 +767,5 @@ export function useFormWizard(existingForm?: ExistingFormData, newCategory: Form
     customizeThemeColors,
     resetThemeColors,
     completeWizard,
-    resetWizard,
-    checkStorageState
   };
 }

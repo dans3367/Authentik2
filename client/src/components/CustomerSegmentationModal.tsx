@@ -25,6 +25,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import type { EmailContactWithDetails, ContactTagWithCount } from "@shared/schema";
+import { useRefreshCooldown } from "@/hooks/useRefreshCooldown";
 
 interface ShopOption {
   id: string;
@@ -112,14 +113,14 @@ export function CustomerSegmentationModal({
     : "—";
 
   // Refresh tags data
-  const handleRefreshTags = async () => {
+  const { refresh: handleRefreshTags, coolingDown, cooldownTitle } = useRefreshCooldown("contact-tags", async () => {
     setIsRefreshing(true);
     try {
       await queryClient.invalidateQueries({ queryKey: ['/api/contact-tags'] });
     } finally {
       setIsRefreshing(false);
     }
-  };
+  });
 
   // Filter contacts based on search and shop filter
   const filteredContacts = contacts.filter(contact => {
@@ -563,8 +564,8 @@ export function CustomerSegmentationModal({
                     size="sm"
                     className="h-9"
                     onClick={handleRefreshTags}
-                    disabled={isRefreshing || tagsLoading}
-                    title={t("segmentation.segmentationModal.refreshTags", "Refresh tag counts")}
+                    disabled={isRefreshing || tagsLoading || coolingDown}
+                    title={cooldownTitle ?? t("segmentation.segmentationModal.refreshTags", "Refresh tag counts")}
                   >
                     <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
                   </Button>

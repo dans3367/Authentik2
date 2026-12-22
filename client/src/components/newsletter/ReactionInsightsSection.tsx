@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowUpRight, Smile, TrendingUp, Heart, ThumbsUp, ThumbsDown, RefreshCw } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { useRefreshCooldown } from "@/hooks/useRefreshCooldown";
 
 // ── Reaction metadata ──────────────────────────────────────────────────
 
@@ -136,6 +137,8 @@ export function ReactionInsightsSection({ newsletterId, onViewReactions }: Props
         staleTime: 30000, // Consider data fresh for 30 seconds
     });
 
+    const { refresh, coolingDown, cooldownTitle } = useRefreshCooldown(`newsletter-reactions:${newsletterId}`, refetch);
+
     if (onViewReactions) {
         return (
             <button type="button" className="nd-live" onClick={onViewReactions}>
@@ -227,10 +230,10 @@ export function ReactionInsightsSection({ newsletterId, onViewReactions }: Props
                             </Badge>
                         )}
                         <button
-                            onClick={() => refetch()}
-                            disabled={isFetching}
+                            onClick={refresh}
+                            disabled={isFetching || coolingDown}
                             className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors disabled:opacity-50"
-                            title={t("newsletter.view.reactionInsights.refreshTitle")}
+                            title={cooldownTitle ?? t("newsletter.view.reactionInsights.refreshTitle")}
                         >
                             <RefreshCw className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} />
                         </button>
@@ -253,9 +256,10 @@ export function ReactionInsightsSection({ newsletterId, onViewReactions }: Props
                             {t("newsletter.view.reactionInsights.noReactionsDesc")}
                         </p>
                         <button
-                            onClick={() => refetch()}
-                            disabled={isFetching}
+                            onClick={refresh}
+                            disabled={isFetching || coolingDown}
                             className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors disabled:opacity-50"
+                            title={cooldownTitle}
                         >
                             <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
                             {isFetching ? t("newsletter.view.reactionInsights.checking") : t("newsletter.view.reactionInsights.checkForReactions")}

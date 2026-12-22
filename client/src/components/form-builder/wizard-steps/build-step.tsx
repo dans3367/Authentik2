@@ -126,6 +126,9 @@ export function BuildStep({
           }
 
           const rect = container.rect.current;
+          // In a paired row both insertion targets share a vertical position.
+          if (rect.width < canvasRect.width * 0.75 &&
+              (pointerCoordinates.x < rect.left || pointerCoordinates.x > rect.right)) continue;
           const centerY = rect.top + rect.height / 2;
           const distanceY = Math.abs(pointerCoordinates.y - centerY);
 

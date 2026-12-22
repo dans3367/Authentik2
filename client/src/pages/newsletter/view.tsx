@@ -65,6 +65,7 @@ import { NewsletterTasks } from "@/components/newsletter/NewsletterTasks";
 import { LiveTrackingPanel } from "@/components/newsletter/LiveTrackingPanel";
 import { ReactionInsightsSection } from "@/components/newsletter/ReactionInsightsSection";
 import { useNewsletterStats } from "@/hooks/useNewsletterTracking";
+import { useRefreshCooldown } from "@/hooks/useRefreshCooldown";
 import type { NewsletterWithUser, NewsletterTaskStatus } from "@shared/schema";
 
 import { ShopSelector, useShops } from "@/components/ShopSelector";
@@ -385,6 +386,8 @@ export default function NewsletterViewPage() {
     retry: 3,
     retryDelay: 1000,
   });
+
+  const statsRefresh = useRefreshCooldown(`newsletter-stats:${id}`, refreshStats);
 
   // Initialize tasks if they don't exist
   const initializeTasksMutation = useMutation({
@@ -1024,7 +1027,8 @@ export default function NewsletterViewPage() {
               loading={isDetailedStatsLoading}
               refreshing={refreshingStats}
               error={statsError}
-              refresh={refreshStats}
+              refresh={statsRefresh.refresh}
+              cooldownTitle={statsRefresh.cooldownTitle}
             />
           </TabsContent>
         </Tabs>

@@ -2,6 +2,7 @@
   "common": {
     "permissionDenied": "Acceso denegado",
     "permissionDeniedDescription": "Solicita acceso al administrador para realizar esta acción.",
+    "refreshCooldown": "Recién actualizado. Podrás volver a actualizar en unos segundos.",
     "save": "Guardar",
     "cancel": "Cancelar",
     "delete": "Eliminar",
@@ -2043,6 +2044,68 @@
     "error": "No se pudieron cargar los formularios."
   },
   "formBuilder": {
+    "styles": {
+      "heading": "Elige un estilo de formulario",
+      "hint": "Selecciona un estilo para continuar. Podrás ajustar los colores después.",
+      "selected": "Estilo seleccionado: {{name}}. Podrás ajustar los colores después.",
+      "filter": "Filtrar estilos",
+      "moods": {
+        "all": "Todos",
+        "clean": "Sobrios",
+        "colorful": "Coloridos",
+        "bold": "Audaces",
+        "dark": "Oscuros"
+      },
+      "sample": {
+        "title": "Contáctanos",
+        "name": "Nombre",
+        "nameHint": "Tu nombre",
+        "email": "Correo",
+        "submit": "Enviar"
+      }
+    },
+    "ai": {
+      "choose": "Elige cómo crear tu formulario.",
+      "manual": "Editor de formularios",
+      "manualHint": "Agrega campos, ordénalos y elige un estilo.",
+      "creator": "Creador de formularios con IA",
+      "creatorHint": "Elige un estilo y describe tu formulario. Revisa la vista previa y pide cambios.",
+      "describe": "Describir",
+      "describeTitle": "¿Qué tipo de formulario necesitas?",
+      "describeHint": "Describe los campos, su orden y cuáles son obligatorios. Todos los formularios incluyen un campo de correo electrónico.",
+      "full": "Fila propia",
+      "pair": "Dos columnas",
+      "field": "Nombre del campo",
+      "left": "Columna izquierda",
+      "right": "Columna derecha",
+      "firstExample": "Ciudad",
+      "secondExample": "Código postal",
+      "insert": "Añadir a la solicitud",
+      "fullRequest": "Coloca «{{field}}» en su propia fila.",
+      "pairRequest": "Coloca «{{left}}» a la izquierda y «{{right}}» a la derecha en una misma fila de dos columnas.",
+      "tooLong": "Acorta la solicitud para añadir esta instrucción.",
+      "signupHint": "Las suscripciones solo recopilan el correo electrónico. Describe qué recibirán los suscriptores y con qué frecuencia.",
+      "example": {
+        "intake": "Crea un registro para un taller. Pide el nombre completo y el correo como campos obligatorios en filas separadas. Ofrece un turno de mañana o tarde y pregunta por las restricciones alimentarias.",
+        "survey": "Pide a los clientes que califiquen su visita de 1 a 5 estrellas, elijan el servicio que usaron y sugieran una mejora. El correo debe ser opcional.",
+        "email-signup": "Invita a recibir un correo breve cada viernes con eventos locales y acceso anticipado a la venta de entradas. Usa un tono cercano."
+      },
+      "useExample": "Usar este ejemplo",
+      "generate": "Generar formulario",
+      "generating": "Creando tu formulario…",
+      "regenerate": "Generar otro borrador",
+      "returnPreview": "Ver borrador",
+      "revise": "Pedir cambios",
+      "reviseHint": "Describe qué quieres agregar, quitar o reordenar en este borrador.",
+      "change": "Coloca el correo y el teléfono en la misma fila y los comentarios en su propia fila.",
+      "signupChange": "Acorta el título y usa un tono más cercano.",
+      "update": "Actualizar vista previa",
+      "undo": "Deshacer último cambio",
+      "openEditor": "Abrir en el editor de formularios",
+      "error": "No se pudo generar el formulario. Inténtalo de nuevo o continúa en el editor.",
+      "limit": "Espera un minuto antes de intentarlo de nuevo.",
+      "unavailable": "La IA no está disponible en este momento. Puedes continuar en el editor."
+    },
     "headerImage": {
       "change": "Cambiar encabezado",
       "hint": "Elige una foto panorámica y ajusta el encuadre.",

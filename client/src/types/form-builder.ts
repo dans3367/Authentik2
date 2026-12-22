@@ -1,6 +1,9 @@
+import type { RowLayout } from '@shared/formLayout';
+
 export interface FormElement {
   id: string;
   type: FormElementType;
+  rowLayout?: RowLayout;
   label: string;
   labelTranslations?: Record<string, string>; // language code -> translated label
   placeholder?: string;
@@ -84,7 +87,7 @@ export interface FormBuilderState {
   previewMode: boolean;
 }
 
-export type WizardStep = 'build' | 'style' | 'preview';
+export type WizardStep = 'build' | 'style' | 'describe' | 'preview';
 
 export type FormCategory = 'intake' | 'survey' | 'email-signup';
 

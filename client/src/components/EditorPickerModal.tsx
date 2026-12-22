@@ -5,7 +5,7 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { useAppSelector, useAppDispatch } from "@/store";
 import { setSelectedShop } from "@/store/shopSlice";
 import { apiRequest } from "@/lib/queryClient";
-import { Sparkles, ArrowRight, Store, ArrowUpRight, PanelsTopLeft } from "lucide-react";
+import { ArrowRight, Store } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { EditorChoices } from "./EditorChoices";
 import { Button } from "@/components/ui/button";
 
 interface Shop {
@@ -146,45 +147,20 @@ export function EditorPickerModal({ open, onOpenChange, createBasePath = '/newsl
               </DialogDescription>
             </DialogHeader>
 
-            <div className="grid grid-cols-2 gap-2.5 overflow-y-auto px-3 pb-3 pt-5 sm:gap-4 sm:p-6">
-              {([
-                {
-                  version: "v1",
-                  label: t("newsletter.editorPicker.v1", "Manual Editor"),
-                  description: t("newsletter.editorPicker.v1Desc", "Drag and drop blocks, then edit text in place."),
-                  Icon: PanelsTopLeft,
-                  colors: "border-neutral-200 bg-white text-black hover:border-neutral-500",
-                },
-                {
-                  version: "v3",
-                  label: t("newsletter.editorPicker.v3", "AI Editor"),
-                  description: t("newsletter.editorPicker.v3Desc", "Describe your idea. AI writes and designs the email."),
-                  Icon: Sparkles,
-                  colors: "border-neutral-900 bg-neutral-900 text-white hover:bg-black dark:border-neutral-600",
-                },
-              ] as const).map(({ version, label, description, Icon, colors }) => (
-                <button
-                  key={version}
-                  type="button"
-                  data-testid={`editor-picker-${version}`}
-                  onClick={() => openEditor(version)}
-                  className={`group relative flex flex-col items-center rounded-2xl border px-2 pb-6 pt-12 text-center transition hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground motion-safe:hover:-translate-y-0.5 sm:px-6 sm:pb-9 sm:pt-14 ${colors}`}
-                >
-                  <Icon className="mb-4 h-10 w-10 sm:mb-5 sm:h-14 sm:w-14" strokeWidth={1.5} aria-hidden="true" />
-                  <span className="text-base font-semibold tracking-tight sm:text-xl">{label}</span>
-                  <span className="absolute left-3 top-3 rounded-full border border-current px-2 text-xs font-medium opacity-70 sm:left-4 sm:top-4">
-                    {version}
-                  </span>
-                  <span className="mt-2 max-w-[13rem] text-pretty text-xs leading-relaxed opacity-75 sm:text-sm">
-                    {description}
-                  </span>
-                  <ArrowUpRight
-                    className="absolute right-3 top-3 h-5 w-5 opacity-60 transition group-hover:opacity-100 sm:right-4 sm:top-4"
-                    aria-hidden="true"
-                  />
-                </button>
-              ))}
-            </div>
+            <EditorChoices
+              manual={{
+                badge: "v1",
+                label: t("newsletter.editorPicker.v1", "Manual Editor"),
+                description: t("newsletter.editorPicker.v1Desc", "Drag and drop blocks, then edit text in place."),
+                onClick: () => openEditor("v1"),
+              }}
+              ai={{
+                badge: "v3",
+                label: t("newsletter.editorPicker.v3", "AI Editor"),
+                description: t("newsletter.editorPicker.v3Desc", "Describe your idea. AI writes and designs the email."),
+                onClick: () => openEditor("v3"),
+              }}
+            />
           </>
         )}
       </DialogContent>

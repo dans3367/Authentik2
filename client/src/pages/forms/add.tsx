@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { FormWizard } from '@/components/form-builder/form-wizard';
-import { useLocation } from 'wouter';
+import { FormEditorPicker } from '@/components/form-builder/form-editor-picker';
+import { useLocation, useSearchParams } from 'wouter';
 import { Loader2 } from 'lucide-react';
 import { useReduxAuth } from '@/hooks/useReduxAuth';
 import { useTranslation as useI18n } from 'react-i18next';
@@ -9,6 +10,8 @@ import { usePermissions } from '@/hooks/usePermissions';
 export default function AddForm() {
   const { isAuthenticated, isLoading: authLoading, isInitialized } = useReduxAuth();
   const [, setLocation] = useLocation();
+  const [params, setParams] = useSearchParams();
+  const editor = params.get('editor');
   const { t } = useI18n();
   const { hasPermission, isLoading: permsLoading } = usePermissions();
 
@@ -37,7 +40,19 @@ export default function AddForm() {
 
   return (
     <div className="min-h-screen">
-      <FormWizard />
+      {editor === 'ai' || editor === 'manual' ? (
+        <FormWizard key={editor} startWithAI={editor === 'ai'} />
+      ) : (
+        <FormEditorPicker
+          open
+          onClose={() => setLocation('/forms')}
+          onChoose={choice => {
+            const next = new URLSearchParams(params);
+            next.set('editor', choice);
+            setParams(next, { replace: true });
+          }}
+        />
+      )}
     </div>
   );
 }

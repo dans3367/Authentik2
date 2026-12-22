@@ -74,6 +74,7 @@ import {
   MAX_COL_SPAN, MIN_COL_SPAN, type CardId, type DashboardCards,
 } from "@/lib/dashboardLayout";
 import { useTenantPlan } from "@/hooks/useTenantPlan";
+import { useRefreshCooldown } from "@/hooks/useRefreshCooldown";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AddContactDialog } from "@/components/AddContactDialog";
 import { EditorPickerModal } from "@/components/EditorPickerModal";
@@ -282,15 +283,14 @@ export default function Dashboard() {
   const gridRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
 
-  const handleRefresh = async () => {
-    if (isRefreshing) return;
+  const { refresh: handleRefresh, coolingDown, cooldownTitle } = useRefreshCooldown("dashboard", async () => {
     setIsRefreshing(true);
     try {
       await queryClient.refetchQueries({ type: "active" });
     } finally {
       setIsRefreshing(false);
     }
-  };
+  });
 
   const { layout: serverLayout, isFetched: layoutFetched, saveLayout, showMascot } = useDashboardLayout();
 
@@ -642,9 +642,9 @@ export default function Dashboard() {
               <button
                 type="button"
                 onClick={handleRefresh}
-                disabled={isRefreshing}
+                disabled={isRefreshing || coolingDown}
                 aria-label={t("dashboard.home.refresh")}
-                title={t("dashboard.home.refresh")}
+                title={cooldownTitle ?? t("dashboard.home.refresh")}
                 className="nl-btn db-square"
                 data-testid="dashboard-refresh"
               >

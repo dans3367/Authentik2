@@ -1,5 +1,6 @@
 import { useDroppable } from '@dnd-kit/core';
-import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { formRows } from '@shared/formLayout';
+import { SortableContext, rectSortingStrategy, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { FormElement, FormElementType } from '@/types/form-builder';
 import { SortableFormElement } from './sortable-form-element';
 import { DropInsertionIndicator } from './drop-insertion-indicator';
@@ -42,6 +43,7 @@ function EndDropZone({ elementCount }: { elementCount: number }) {
 }
 
 interface DroppableCanvasProps {
+  compactMode?: boolean;
   elements: FormElement[];
   selectedElementId: string | null;
   onSelectElement: (id: string | null) => void;
@@ -56,6 +58,7 @@ interface DroppableCanvasProps {
 }
 
 export function DroppableCanvas({
+  compactMode,
   elements,
   selectedElementId,
   onSelectElement,
@@ -72,6 +75,7 @@ export function DroppableCanvas({
     id: 'form-canvas',
   });
   const { t } = useTranslation();
+  const paired = new Set(formRows(elements, compactMode).filter(row => row.length === 2).flat());
   const isMobile = window.innerWidth < 1024; // lg breakpoint
 
   return (
@@ -83,8 +87,8 @@ export function DroppableCanvas({
           <p className="lg:hidden">{t('formBuilder.canvas.heroSubtitleMobile')}</p>
         </div>
       ) : (
-        <SortableContext items={elements.map((el) => el.id)} strategy={verticalListSortingStrategy}>
-          <div>
+        <SortableContext items={elements.map((el) => el.id)} strategy={paired.size ? rectSortingStrategy : verticalListSortingStrategy}>
+          <div className={paired.size ? 'fw-field-grid' : undefined}>
             {/* First element drop zone */}
             {isDragging && elements.length > 0 && (
               <DropInsertionIndicator
@@ -103,7 +107,7 @@ export function DroppableCanvas({
                 showMoveIndicators && moveDirection === 'down' && moveFromIndex === index - 1;
 
               return (
-                <div key={element.id} className="relative group">
+                <div key={element.id} className="relative group" data-paired={paired.has(element)}>
                   {/* Move indicator above */}
                   {showMoveIndicatorAbove && (
                     <div className="h-6 flex items-center justify-center mb-2">

@@ -13,6 +13,7 @@ import { useDowngradeDialog } from "@/components/DowngradeDialog";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
+import { useRefreshCooldown } from "@/hooks/useRefreshCooldown";
 import { clearCachedFlag, subscriptionCacheKey } from "@/lib/protectedFlagCache";
 import type { SubscriptionPlan, UserSubscriptionResponse } from "@shared/schema";
 import "./subscribe.css";
@@ -357,6 +358,8 @@ export default function Subscribe() {
     retry: 3,
   });
 
+  const { refresh, coolingDown, cooldownTitle } = useRefreshCooldown("subscription-plans", refetchPlans);
+
   // Stripe Checkout redirect mutation — used for both new signups and upgrades
   // Server creates a Stripe Checkout Session and returns the URL to redirect to
   const upgradeSubscriptionMutation = useMutation({
@@ -518,7 +521,7 @@ export default function Subscribe() {
     return (
       <SubscribeState title="No plans available">
         <p>Subscription plans are currently not available. Please check back later.</p>
-        <button type="button" className="nl-btn" onClick={() => refetchPlans()}>
+        <button type="button" className="nl-btn" onClick={refresh} disabled={coolingDown} title={cooldownTitle}>
           Refresh
         </button>
       </SubscribeState>

@@ -31,6 +31,7 @@ import { AudienceSummary, AudienceToolbar } from "@/components/Audience";
 import { PromotionsShell } from "@/components/promotions/PromotionsShell";
 import { DeviceSwitch } from "@/components/TaskyPage";
 import { useToast } from '@/hooks/use-toast';
+import { useRefreshCooldown } from '@/hooks/useRefreshCooldown';
 import { wrapInEmailPreview } from '@/utils/email-preview-wrapper';
 import { renderPromotionEmailWrapper } from '@shared/promotionTypeTheme';
 
@@ -212,6 +213,18 @@ export default function PromotionsPage() {
   const total = stats?.totalPromotions ?? promotions.length;
   const active = stats?.activePromotions ?? promotions.filter((promotion) => promotion.isActive).length;
 
+  const { refresh, coolingDown, cooldownTitle } = useRefreshCooldown("promotions", async () => {
+    queryClient.invalidateQueries({ queryKey: ['/api/promotion-stats'] });
+    const result = await refetch();
+    if (result.isSuccess) {
+      toast({
+        title: t('promotionsPage.list.refreshed', {
+          time: new Date(result.dataUpdatedAt).toLocaleTimeString(i18n.language),
+        }),
+      });
+    }
+  });
+
   const createButton = (
     <button className="nl-btn nl-primary" onClick={() => setLocation('/promotions/create')}>
       <Plus size={18} />
@@ -226,18 +239,9 @@ export default function PromotionsPage() {
         <>
           <button
             className="nl-btn"
-            disabled={isFetching}
-            onClick={async () => {
-              queryClient.invalidateQueries({ queryKey: ['/api/promotion-stats'] });
-              const result = await refetch();
-              if (result.isSuccess) {
-                toast({
-                  title: t('promotionsPage.list.refreshed', {
-                    time: new Date(result.dataUpdatedAt).toLocaleTimeString(i18n.language),
-                  }),
-                });
-              }
-            }}
+            disabled={isFetching || coolingDown}
+            title={cooldownTitle}
+            onClick={refresh}
           >
             <RefreshCw size={16} className={isFetching ? 'animate-spin' : ''} />
             {t('promotionsPage.list.refresh')}
@@ -306,7 +310,7 @@ export default function PromotionsPage() {
         <div className="ct-empty" role="alert">
           <AlertTriangle />
           <h2>{t('promotionsPage.toasts.loadError')}</h2>
-          <button className="nl-btn" onClick={() => refetch()}>
+          <button className="nl-btn" onClick={refresh} disabled={isFetching || coolingDown} title={cooldownTitle}>
             <RefreshCw size={16} />
             {t('promotionsPage.list.refresh')}
           </button>

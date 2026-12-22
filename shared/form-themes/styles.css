@@ -214,7 +214,8 @@
   font-size: 14px;
   padding-inline: 10px;
 }
-.tf-sheet .phone-input > button + .tf-input { border-radius: 0 var(--tf-corner) var(--tf-corner) 0; }
+/* Named phone fields include a hidden submission value between the picker and the visible input. */
+.tf-sheet .phone-input > button ~ .tf-input { border-radius: 0 var(--tf-corner) var(--tf-corner) 0; }
 .tf-sheet .tf-input::placeholder { color: var(--tf-muted); opacity: .95; }
 .tf-sheet .tf-input:focus, .tf-sheet .phone-input > button:focus-visible {
   outline: 2px solid var(--tf-accent);

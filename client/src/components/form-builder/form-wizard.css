@@ -149,6 +149,11 @@
 .fw-sheet-head span { display: block; }
 .fw-sheet-head span:first-child { font-size: 27px; font-weight: 800; line-height: 1.2; letter-spacing: -.05em; }
 .fw-sheet-head span + span { margin-top: 6px; color: var(--nl-muted); white-space: pre-line; }
+.fw-drop { container-type: inline-size; }
+@container (min-width: 480px) {
+  .fw-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fw-field-grid > :not([data-paired=true]) { grid-column: 1 / -1; }
+}
 .fw-drop[data-dragging=true] { outline: 2px dashed var(--nl-line); outline-offset: 6px; border-radius: 14px; }
 .fw-drop[data-over=true] { outline-color: var(--nl-muted); }
 .fw-empty {
@@ -201,10 +206,7 @@
 .fw-field [role=checkbox] + label { font-weight: 500; }
 .fw-build .fw-field .phone-input button { height: 43px; border: 1px solid var(--nl-line); border-radius: 13px 0 0 13px; }
 .fw-build .fw-field .phone-input input { border-left: 0; border-radius: 0 13px 13px 0; }
-/* A ten point scale is wider than a phone. */
-.fw-field .space-x-2:has(> .flex-col) { flex-wrap: wrap; gap: 8px; }
-.fw-field .space-x-2:has(> .flex-col) > * { margin: 0; }
-.fw-field .space-x-2 > .flex-col > button { background: transparent; color: inherit; }
+.fw-field .flex-wrap > .flex-col > button { background: transparent; color: inherit; }
 .fw-submit {
   width: fit-content;
   margin: 16px 14px 6px;
@@ -431,13 +433,48 @@
 .fw-item[data-dragging=true] { opacity: .4; }
 .fw-theme {
   position: relative;
-  border-radius: var(--fw-radius);
-  border: 1px solid var(--nl-line);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--nl-panel);
+  box-shadow: 0 0 0 1px var(--nl-line);
+  transition: box-shadow .15s, transform .15s;
 }
-.fw-theme:hover { border-color: var(--nl-muted); }
-.fw-theme[data-selected=true] { border-color: var(--nl-ink); box-shadow: 0 0 0 1px var(--nl-ink); }
-.fw-theme-target { position: absolute; inset: 0; border-radius: inherit; z-index: 1; }
-.fw-page .fw-theme .fw-icon { background: var(--lilac); }
+.fw-theme:hover { box-shadow: 0 0 0 1px var(--nl-muted), 0 18px 30px -24px #1a1b2580; }
+.fw-theme[data-selected=true] { box-shadow: 0 0 0 3px var(--nl-ink); }
+.fw-theme:has(> .fw-theme-target:focus-visible) { outline: 3px solid #8861e5; outline-offset: 4px; }
+.newsletter-shell .fw-theme-target { position: absolute; inset: 0; z-index: 1; outline: none; }
+.fw-theme-check {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--nl-ink);
+  color: var(--nl-panel);
+  box-shadow: 0 0 0 2px var(--nl-panel);
+}
+.fw-theme-info { padding: 13px 16px 15px; }
+.fw-theme-info h3 { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 800; letter-spacing: -.02em; }
+/* The description and the button that replaces it are the same height. */
+.fw-theme-info p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 4px;
+  min-height: 36px;
+  color: var(--nl-muted);
+  font-size: 12px;
+  line-height: 18px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.fw-theme-action { position: relative; z-index: 2; margin-top: 4px; }
+.fw-page .fw-theme-action > button { width: 100%; height: 36px; padding-inline: 10px; font-size: 12px; }
 .fw-page :is(.fw-theme, .fw-theme-bar) button[aria-haspopup=dialog] {
   background: var(--nl-panel);
   color: var(--nl-ink);
@@ -446,13 +483,43 @@
 }
 
 .fw-styles { padding-top: 10px; }
-/* Illustrated themes use a miniature of the actual form. */
-.fw-styles .fw-sample {
-  padding: 22px clamp(15px, 2vw, 30px);
+.fw-styles-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+  margin-bottom: var(--fw-gap);
+}
+.fw-styles-head h2 { font-size: clamp(20px, 2vw, 26px); font-weight: 800; line-height: 1.2; letter-spacing: -.04em; }
+.fw-styles-head p { margin-top: 5px; color: var(--nl-muted); font-size: 13.5px; }
+.fw-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.fw-filters button {
+  height: 38px;
+  padding-inline: 15px;
+  border: 1px solid var(--nl-line);
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.fw-filters button:hover { border-color: var(--nl-muted); }
+.fw-filters button[aria-pressed=true] { border-color: var(--nl-ink); background: var(--nl-ink); color: var(--nl-panel); }
+.fw-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: var(--fw-gap);
+}
+/* Each card holds a miniature of the actual form. */
+.fw-sample {
   display: grid;
   place-items: center;
-  height: 338px;
+  height: 240px;
+  overflow: hidden;
 }
+/* Forms are light unless the theme says otherwise, whatever the app's mode. */
+.fw-mini { width: 500px; zoom: .45; color: #1f2937; }
+.fw-mini[data-illustrated=true] { width: 315px; zoom: .74; }
+.fw-sample:has(.tf-header-photo) { place-items: start center; padding-top: 16px; }
 .fw-styles .fw-sample .tf-sheet {
   --tf-pad: 20px;
   --tf-radius: 15px;
@@ -462,7 +529,6 @@
 }
 .fw-styles .fw-sample :is(.tf-professional, .tf-elegant) { --tf-radius: 8px; --tf-corner: 4px; }
 .fw-styles .fw-sample .tf-header { margin-bottom: 14px; }
-.fw-styles .fw-sample:has(.tf-header-photo) { height: auto; min-height: 338px; }
 .fw-styles .fw-sample .tf-header-photo { margin-bottom: 12px; }
 .fw-styles .fw-sample .tf-modern .tf-header::before { height: 52px; margin-bottom: 12px; }
 .fw-styles .fw-sample .tf-playful .tf-header::before { min-height: 52px; margin-bottom: 10px; }
@@ -480,3 +546,20 @@
 .fw-styles .fw-sample .tf-input { color: var(--tf-muted); }
 .fw-styles .fw-sample .tf-button { margin-top: 14px; gap: 6px; }
 .fw-styles .fw-sample .tf-button::after { width: 12px; height: 12px; }
+@media (max-width: 600px) {
+  .fw-theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .fw-theme { border-radius: 16px; }
+  .fw-sample { height: 158px; }
+  .fw-mini { zoom: .29; }
+  .fw-mini[data-illustrated=true] { zoom: .48; }
+  .fw-theme-info { padding: 10px 12px 12px; }
+  .fw-theme-info h3 { font-size: 14px; }
+  .fw-theme-info p { display: none; }
+  .fw-theme-action > button > div { display: none; }
+  .fw-page .fw-theme-action > button { padding-inline: 4px; font-size: 11px; }
+  .fw-filters { width: 100%; }
+  .fw-filters button { flex: 1 1 auto; padding-inline: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fw-theme { transition: none; }
+}

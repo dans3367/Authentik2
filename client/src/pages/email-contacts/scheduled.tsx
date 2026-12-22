@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { TemplateSelector } from "@/components/TemplateSelector";
 import { useToast } from "@/hooks/use-toast";
 import { useTenantPlan } from "@/hooks/useTenantPlan";
+import { useRefreshCooldown } from "@/hooks/useRefreshCooldown";
 import { TaskyPage } from "@/components/TaskyPage";
 import { ContactIllustration } from "@/components/tasky-illustrations";
 import "./contact.css";
@@ -83,6 +84,8 @@ export default function ScheduledEmailsTimelinePage() {
     refetchOnReconnect: "always",
     refetchInterval: 15000,
   });
+
+  const { refresh, coolingDown, cooldownTitle } = useRefreshCooldown(`scheduled-emails:${id}`, refetch);
 
   const scheduled = data?.scheduled || [];
 
@@ -163,7 +166,7 @@ export default function ScheduledEmailsTimelinePage() {
             <ArrowLeft size={16} />
             Back to Contact
           </button>
-          <button className="nl-btn" onClick={() => refetch()} disabled={isFetching}>
+          <button className="nl-btn" onClick={refresh} disabled={isFetching || coolingDown} title={cooldownTitle}>
             <RefreshCw size={16} className={isFetching ? "animate-spin" : undefined} />
             Refresh
           </button>

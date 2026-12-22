@@ -26,6 +26,7 @@ import { useReduxAuth } from "@/hooks/useReduxAuth";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useTenantPlan } from "@/hooks/useTenantPlan";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useRefreshCooldown } from "@/hooks/useRefreshCooldown";
 import { useLocation, useRoute } from "wouter";
 import { useIsFetching } from "@tanstack/react-query";
 import { AudienceHeader } from "@/components/Audience";
@@ -186,6 +187,9 @@ function UsersShell({ embedded, children }: { embedded: boolean; children: React
     },
   };
   const busy = useIsFetching(filters) > 0;
+  const { refresh, coolingDown, cooldownTitle } = useRefreshCooldown("management:users", () =>
+    client.refetchQueries({ ...filters, type: "active" }),
+  );
   if (embedded) return <>{children}</>;
   return (
     <div className="nl-width nl-page management-page users-page" lang={i18n.language}>
@@ -193,8 +197,9 @@ function UsersShell({ embedded, children }: { embedded: boolean; children: React
         <div className="nl-actions">
           <button
             className="nl-btn"
-            disabled={busy}
-            onClick={() => client.refetchQueries({ ...filters, type: "active" })}
+            disabled={busy || coolingDown}
+            title={cooldownTitle}
+            onClick={refresh}
           >
             <RefreshCw size={16} className={busy ? "animate-spin" : ""} />
             {t("management.accountUsage.refresh")}

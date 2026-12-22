@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import CustomCalendar, { type EmailActivityType as ApiActivityType } from "@/components/CustomCalendar";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import ActivityIcon from "@assets/28_new.svg";
+import { useRefreshCooldown } from "@/hooks/useRefreshCooldown";
 
 interface ApiActivity {
   id: string;
@@ -208,6 +209,8 @@ export function ContactRecentActivity({ contactId, addedDate, limit = 50 }: Cont
     staleTime: 5000,
   });
 
+  const { refresh, coolingDown, cooldownTitle } = useRefreshCooldown(`contact-activity:${contactId}`, refetch);
+
   // All-activities query for the calendar's dot indicators (independent of date filter)
   const { data: allActivitiesData } = useQuery({
     queryKey: ["/api/email-contacts", contactId, "activity", "all"],
@@ -340,8 +343,9 @@ export function ContactRecentActivity({ contactId, addedDate, limit = 50 }: Cont
           <Button
             variant="outline"
             size="sm"
-            onClick={() => refetch()}
-            disabled={isLoading || isFetching}
+            onClick={refresh}
+            disabled={isLoading || isFetching || coolingDown}
+            title={cooldownTitle}
           >
             <RefreshCw className={`w-4 h-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />
             Refresh

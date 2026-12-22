@@ -30,6 +30,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { LiveIndicator } from "@/components/ui/live-indicator";
 import { useToast } from "@/hooks/use-toast";
+import { useRefreshCooldown } from "@/hooks/useRefreshCooldown";
 import { PanelSkeleton, PanelState } from "./management-panel-parts";
 import phoneMockup from "@assets/phone_14.svg";
 import { BLOG_TEMPLATES, resolveBlogTemplate, type BlogTemplate } from "@shared/blogTemplates";
@@ -571,6 +572,8 @@ export default function ManagementBlogDesign() {
     select: readDesign,
   });
 
+  const { refresh, coolingDown, cooldownTitle } = useRefreshCooldown("blog-design", refetch);
+
   const [previewDark, setPreviewDark] = useState(false);
   const changeLogo = (field: LogoField, url: string) => {
     setChanges((prev) => ({ ...prev, [field]: url }));
@@ -621,7 +624,7 @@ export default function ManagementBlogDesign() {
   if (!data) {
     return (
       <PanelState icon={BookOpen} title={t("management.blogDesign.loadError")}>
-        <button type="button" className="nl-btn" onClick={() => refetch()}>
+        <button type="button" className="nl-btn" onClick={refresh} disabled={coolingDown} title={cooldownTitle}>
           <RotateCcw size={16} />
           {t("management.accountUsage.refresh")}
         </button>

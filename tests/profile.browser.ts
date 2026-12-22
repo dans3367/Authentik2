@@ -140,7 +140,8 @@ test("team members have personal settings and separate permission-gated company 
     await loadPage("/dashboard");
     await page.getByTestId("text-dashboard-title").waitFor();
     await page.getByTestId("dashboard-refresh").click();
-    await page.locator('[data-testid=dashboard-refresh]:enabled').waitFor();
+    // The button stays disabled for its cooldown, so wait for the spinner instead.
+    await page.locator('[data-testid=dashboard-refresh] .animate-spin').waitFor({ state: "detached" });
     assert.equal(await page.locator(".db-zippy, [data-testid=dashboard-summary]").count(), 0);
     await page.getByTestId("menu-quick-add").waitFor();
     if (process.env.SHOTS) await page.screenshot({ animations: "disabled", path: process.env.SHOTS + "/" + role + "-hidden.png" });

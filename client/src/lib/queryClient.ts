@@ -195,6 +195,9 @@ export const queryClient = new QueryClient({
           return false;
         }
         
+        // Retrying a rate-limited request only uses up more of the limit
+        if (error?.status === 429) return false;
+        
         return failureCount < 1;
       },
       retryDelay: 1000,

@@ -10,6 +10,7 @@ import { defaultThemes } from '@/hooks/use-form-wizard';
 import { FormThemeHeading } from './form-builder/form-theme-heading';
 import { isFormStyle, savedFormHeader } from '@shared/form-themes';
 
+import { formRows } from '@shared/formLayout';
 import { previewElements } from './form-builder/preview-elements';
 
 interface FormPreviewModalProps {
@@ -324,7 +325,6 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
 
   const { pageStyle, formStyle } = getBackgroundStyles();
   const themeStyles = selectedTheme.styles;
-  const responsiveGrid = isFormStyle(selectedTheme.id);
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -368,48 +368,21 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
 
               <ThemedProgressBar />
 
-              {parsedFormSettings.compactMode ? (
-                // Compact mode: 2 fields per row
-                <div className={responsiveGrid ? "grid sm:grid-cols-2 gap-4" : "grid grid-cols-2 gap-4"}>
-                  {elementsWithButtons.map((element) => {
-                    // Special handling for certain elements that should span full width
-                    const elementType = element.type as string;
-                    const shouldSpanFullWidth = elementType === 'submit-button' || 
-                                              elementType === 'reset-button' || 
-                                              elementType === 'spacer' ||
-                                              elementType === 'image' ||
-                                              elementType === 'full-name';
-                    
-                    return (
-                      <div 
-                        key={element.id} 
-                        className={`${elementType === 'spacer' ? 'h-6' : themeStyles.field} ${
-                          shouldSpanFullWidth ? (responsiveGrid ? 'sm:col-span-2' : 'col-span-2') : ''
-                        }`}
-                      >
-                        <ThemedFormRenderer
-                          element={element}
-                          themeStyles={themeStyles}
-                          onChange={handleFormChange}
-                          onReset={handleFormReset}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                // Normal mode: 1 field per row
-                elementsWithButtons.map((element) => (
-                  <div key={element.id} className={element.type === 'spacer' ? 'h-6' : themeStyles.field}>
-                    <ThemedFormRenderer
-                      element={element}
-                      themeStyles={themeStyles}
-                      onChange={handleFormChange}
-                      onReset={handleFormReset}
-                    />
+              {formRows(elementsWithButtons, parsedFormSettings.compactMode).map(row => (
+                <div key={row[0].id} className={row[0].type === 'spacer' ? 'h-6' : themeStyles.field}>
+                  <div className={row.length === 2 ? 'grid md:grid-cols-2 gap-4 items-start' : undefined}>
+                    {row.map(element => (
+                      <ThemedFormRenderer
+                        key={element.id}
+                        element={element}
+                        themeStyles={themeStyles}
+                        onChange={handleFormChange}
+                        onReset={handleFormReset}
+                      />
+                    ))}
                   </div>
-                ))
-              )}
+                </div>
+              ))}
 
               {form.category === 'email-signup' && (
                 <div className="tf-consent mt-4 p-4 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-lg">

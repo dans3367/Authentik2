@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
+import { useRefreshCooldown } from '@/hooks/useRefreshCooldown';
 import { apiRequest } from '@/lib/queryClient';
 import {
   AlertTriangle,
@@ -119,6 +120,11 @@ export const SuppressionDebugger: React.FC<SuppressionDebuggerProps> = ({ newsle
         variant: 'destructive',
       });
     },
+  });
+
+  const { refresh, coolingDown, cooldownTitle } = useRefreshCooldown(`suppression:${newsletterId ?? ""}`, () => {
+    refetchStats();
+    if (newsletterId) refetchDebug();
   });
 
   const handleCheckEmail = () => {
@@ -278,11 +284,9 @@ export const SuppressionDebugger: React.FC<SuppressionDebuggerProps> = ({ newsle
             <Button
               variant="outline"
               size="sm"
-              onClick={() => {
-                refetchStats();
-                refetchDebug();
-              }}
-              disabled={statsLoading}
+              onClick={refresh}
+              disabled={statsLoading || coolingDown}
+              title={cooldownTitle}
             >
               <RefreshCw className={`h-4 w-4 mr-2 ${statsLoading ? 'animate-spin' : ''}`} />
               Refresh

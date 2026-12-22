@@ -30,6 +30,7 @@ import { useAppSelector } from "@/store";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useRefreshCooldown } from "@/hooks/useRefreshCooldown";
 import { AudienceHeader, AudienceSummary, AudienceToolbar } from "@/components/Audience";
 import { useShops } from "@/components/ShopSelector";
 import { SelectItem } from "@/components/ui/select";
@@ -51,6 +52,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { FormEditorPicker, type FormEditor } from "@/components/form-builder/form-editor-picker";
 import { FormPreviewModal } from "@/components/form-preview-modal";
 import { FormQRCode } from "@/components/form-builder/form-qr-code";
 import { FormResponses } from "@/components/form-builder/form-responses";
@@ -117,7 +119,8 @@ export default function FormsPage() {
   const selectedShopId = useAppSelector((state) => state.shop.selectedShopId);
   const { shops, isLoading: shopsLoading } = useShops();
   const [action, setAction] = useState<FormAction | null>(null);
-  const [shopPickerOpen, setShopPickerOpen] = useState(false);
+  const [pickingEditor, setPickingEditor] = useState(false);
+  const [shopPickerEditor, setShopPickerEditor] = useState<FormEditor | null>(null);
   const [shopChoice, setShopChoice] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<Sort>("recent");
@@ -160,6 +163,17 @@ export default function FormsPage() {
         description: error.message,
         variant: "destructive",
       }),
+  });
+
+  const { refresh, coolingDown, cooldownTitle } = useRefreshCooldown("forms", async () => {
+    const result = await refetch();
+    if (result.isSuccess) {
+      toast({
+        title: t("formsPage.refreshed", {
+          time: new Date(result.dataUpdatedAt).toLocaleTimeString(i18n.language),
+        }),
+      });
+    }
   });
 
   if (!isInitialized || authLoading || permissionsLoading) {
@@ -212,8 +226,8 @@ export default function FormsPage() {
     );
   });
   filtered.sort(sorts[sort]);
-  const newFormPath = (shopId?: string) => {
-    const query = new URLSearchParams();
+  const newFormPath = (editor: FormEditor, shopId?: string) => {
+    const query = new URLSearchParams({ editor });
     if (category !== "all") query.set("category", category);
     if (shopId) query.set("shopId", shopId);
     return `/forms/add${query.size ? `?${query}` : ""}`;
@@ -233,14 +247,7 @@ export default function FormsPage() {
     <button
       className="nl-btn nl-primary"
       disabled={shopsLoading}
-      onClick={() => {
-        if (!selectedShopId && shops.length > 1) {
-          setShopChoice(null);
-          setShopPickerOpen(true);
-        } else {
-          navigate(newFormPath());
-        }
-      }}
+      onClick={() => setPickingEditor(true)}
     >
       <Plus size={18} />
       {t("formsPage.new")}
@@ -257,17 +264,9 @@ export default function FormsPage() {
         <div className="nl-actions">
           <button
             className="nl-btn"
-            disabled={isFetching}
-            onClick={async () => {
-              const result = await refetch();
-              if (result.isSuccess) {
-                toast({
-                  title: t("formsPage.refreshed", {
-                    time: new Date(result.dataUpdatedAt).toLocaleTimeString(i18n.language),
-                  }),
-                });
-              }
-            }}
+            disabled={isFetching || coolingDown}
+            title={cooldownTitle}
+            onClick={refresh}
           >
             <RefreshCw size={16} className={isFetching ? "animate-spin" : ""} />
             {t("formsPage.refresh")}
@@ -545,7 +544,20 @@ export default function FormsPage() {
           </AlertDialogContent>
         </AlertDialog>
       )}
-      <Dialog open={shopPickerOpen} onOpenChange={setShopPickerOpen}>
+      <FormEditorPicker
+        open={pickingEditor}
+        onClose={() => setPickingEditor(false)}
+        onChoose={(editor) => {
+          setPickingEditor(false);
+          if (!selectedShopId && shops.length > 1) {
+            setShopChoice(null);
+            setShopPickerEditor(editor);
+          } else {
+            navigate(newFormPath(editor));
+          }
+        }}
+      />
+      <Dialog open={!!shopPickerEditor} onOpenChange={open => !open && setShopPickerEditor(null)}>
         <DialogContent className="forms-dialog">
           <DialogHeader>
             <DialogTitle>{t("formsPage.chooseShop")}</DialogTitle>
@@ -567,10 +579,10 @@ export default function FormsPage() {
             ))}
           </div>
           <div className="forms-buttons">
-            <button onClick={() => setShopPickerOpen(false)}>{t("common.cancel")}</button>
+            <button onClick={() => setShopPickerEditor(null)}>{t("common.cancel")}</button>
             <button
               disabled={!shopChoice}
-              onClick={() => shopChoice && navigate(newFormPath(shopChoice))}
+              onClick={() => shopChoice && shopPickerEditor && navigate(newFormPath(shopPickerEditor, shopChoice))}
             >
               {t("common.next")}
               <ArrowRight size={16} />

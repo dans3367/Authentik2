@@ -1,38 +1,82 @@
-import { FormHeaderPhoto } from '@shared/form-themes/header-photo';
-import { FormHeaderPicker, type HeaderChoice } from '../form-header-picker';
-import { type HeaderPhoto, isFormStyle } from '@shared/form-themes';
-import { FormTheme, CustomColors } from '@/types/form-builder';
+import { useState, type CSSProperties } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Check, Palette } from 'lucide-react';
+import { FormHeaderPhoto } from '@shared/form-themes/header-photo';
+import { type HeaderPhoto, isFormStyle } from '@shared/form-themes';
 import { ColorCustomizer } from '@/components/form-builder/color-customizer';
+import type { CustomColors, FormTheme } from '@/types/form-builder';
+import { lightenColor } from '@/utils/theme-color-utils';
+import { FormHeaderPicker, type HeaderChoice } from '../form-header-picker';
 
-function ThemeSample({ theme, headerPhoto, onHeaderChange }: {
-  theme: FormTheme;
-  headerPhoto?: HeaderPhoto;
-  onHeaderChange: (choice: HeaderChoice) => void;
-}) {
+const moods = {
+  clean: ['minimal', 'professional', 'silk'],
+  colorful: ['modern', 'playful', 'nature', 'aurora', 'pastel-dream', 'ocean-breeze', 'sunset-warmth'],
+  bold: ['modern-bold', 'retro', 'brutalist', 'brutalist-pop', 'promotional'],
+  dark: ['elegant', 'neon', 'luxury', 'neo-modern', 'cosmic', 'brutalist-noir', 'monospace-terminal', 'art-deco', 'vapor'],
+};
+type Mood = keyof typeof moods;
+const filters = ['all', ...Object.keys(moods)] as ('all' | Mood)[];
+
+const fonts = {
+  sans: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+  serif: 'Georgia, "Times New Roman", Times, serif',
+  mono: 'ui-monospace, SFMono-Regular, Consolas, monospace',
+};
+const corners = { none: 0, small: 2, medium: 6, large: 8, full: 24 };
+
+const gradientText = (gradient?: string): CSSProperties | undefined => gradient
+  ? { backgroundImage: gradient, backgroundClip: 'text', WebkitBackgroundClip: 'text', color: 'transparent' }
+  : undefined;
+
+/** The picked colors, laid over the theme's own classes. */
+function customStyles(colors?: CustomColors | null): Partial<Record<'page' | 'sheet' | 'title' | 'label' | 'input' | 'button', CSSProperties>> {
+  if (!colors) return {};
+  const borderRadius = corners[colors.borderRadius ?? 'medium'];
+  return {
+    page: { background: colors.backgroundGradient || colors.background },
+    // The same tint the preview step puts behind the fields.
+    sheet: {
+      background: colors.backgroundGradient ? 'rgba(255, 255, 255, 0.85)' : lightenColor(colors.background, 85),
+      fontFamily: fonts[colors.font],
+    },
+    title: { color: colors.header, fontFamily: 'inherit', ...gradientText(colors.headerGradient) },
+    label: { color: colors.label || colors.text, fontFamily: 'inherit' },
+    input: { background: colors.inputBackground, borderColor: colors.inputBorder, color: colors.inputText, borderRadius, fontFamily: 'inherit' },
+    button: { background: colors.buttonGradient || colors.button, color: 'white', borderRadius, fontFamily: 'inherit' },
+  };
+}
+
+/** A small copy of the form, drawn with the theme's own classes. */
+function ThemeSample({ theme, headerPhoto }: { theme: FormTheme; headerPhoto?: HeaderPhoto }) {
+  const { t } = useTranslation(undefined, { keyPrefix: 'formBuilder.styles.sample' });
+  const { styles } = theme;
+  const custom = customStyles(theme.customColors);
+  const illustrated = isFormStyle(theme.id);
+  const fields = [[t('name'), t('nameHint')], [t('email'), 'you@example.com']];
   return (
-    <>
-      <div aria-hidden className={`fw-sample ${theme.styles.background}`}>
-        <div className={theme.styles.container}>
-          <div className="tf-header">
-            <FormHeaderPhoto photo={headerPhoto} />
-            <div className="tf-title">Get in touch</div>
-          </div>
-          <div className="tf-label">Name</div>
-          <div className="tf-input">Your name</div>
-          <div className="tf-label">Email</div>
-          <div className="tf-input">you@example.com</div>
-          <div className="tf-button">Submit</div>
+    <div aria-hidden className={`fw-sample ${styles.background}`} style={custom.page}>
+      <div className="fw-mini" data-illustrated={illustrated}>
+        <div className={styles.container} style={custom.sheet}>
+          {illustrated ? (
+            <div className="tf-header">
+              <FormHeaderPhoto photo={headerPhoto} />
+              <div className="tf-title" style={custom.title}>{t('title')}</div>
+            </div>
+          ) : (
+            <div className={styles.header} style={custom.title}>{t('title')}</div>
+          )}
+          {fields.map(([label, hint]) => (
+            <div key={label} className={illustrated ? undefined : styles.field}>
+              <div className={styles.label} style={custom.label}>{label}</div>
+              <div className={illustrated ? styles.input : `${styles.input} flex items-center`} style={custom.input}>
+                <span className="opacity-70">{hint}</span>
+              </div>
+            </div>
+          ))}
+          <div className={illustrated ? styles.button : `${styles.button} text-center`} style={custom.button}>{t('submit')}</div>
         </div>
       </div>
-      <div className="p-4">
-        <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-lg font-extrabold tracking-tight">{theme.name}</h3>
-          {theme.id === 'modern' && <FormHeaderPicker photo={headerPhoto} onChange={onHeaderChange} />}
-        </div>
-        <p className="text-xs text-[var(--nl-muted)]">{theme.description}</p>
-      </div>
-    </>
+    </div>
   );
 }
 
@@ -47,295 +91,67 @@ interface StyleStepProps {
 }
 
 export function StyleStep({ themes, headerPhoto, onHeaderChange, selectedTheme, onSelectTheme, onCustomizeColors, onResetColors }: StyleStepProps) {
-  const customTheme = themes.find(t => t.id === 'custom');
-  const otherThemes = themes.filter(t => t.id !== 'custom');
-  const isCustomSelected = selectedTheme?.id === 'custom';
+  const { t } = useTranslation(undefined, { keyPrefix: 'formBuilder.styles' });
+  const [filter, setFilter] = useState<'all' | Mood>('all');
+  // Custom starts every list: it can become any of them.
+  const visible = [
+    ...themes.filter(theme => theme.id === 'custom'),
+    ...themes.filter(theme => theme.id !== 'custom' && (filter === 'all' || moods[filter].includes(theme.id))),
+  ];
+
+  const action = (theme: FormTheme) => {
+    if (theme.id === 'modern') return <FormHeaderPicker photo={headerPhoto} onChange={onHeaderChange} />;
+    if (theme.id === 'custom' && onCustomizeColors && onResetColors) {
+      return <ColorCustomizer theme={theme} onColorsChange={onCustomizeColors} onResetColors={onResetColors} />;
+    }
+    return null;
+  };
 
   return (
     <section className="fw-styles">
-      <h2 className="fw-heading mb-5">Choose Your Form Style</h2>
-      {/* Custom Theme Card - Full Width at Top */}
-      {customTheme && (
-        <div className="mb-6">
-          <div
-            className="fw-theme"
-            data-selected={isCustomSelected}
-          >
-            <button
-              className="fw-theme-target"
-              aria-label={customTheme.name}
-              aria-pressed={isCustomSelected}
-              onClick={() => onSelectTheme(customTheme)}
-            />
-            <div className="overflow-hidden rounded-[inherit]">
-              <div className="flex items-center flex-wrap gap-4 justify-between p-5">
-                <div className="flex items-center gap-4">
-                  <div className="fw-icon">
-                    <Palette className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-extrabold text-[var(--nl-ink)] tracking-tight">Custom Theme</h3>
-                    <p className="text-xs text-[var(--nl-muted)]">Design your own — pick every color, font, and detail</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  {isCustomSelected && onCustomizeColors && onResetColors && (
-                    <div className="relative z-10">
-                      <ColorCustomizer
-                        theme={selectedTheme!}
-                        onColorsChange={onCustomizeColors}
-                        onResetColors={onResetColors}
-                      />
-                    </div>
-                  )}
-                  {isCustomSelected && (
-                    <div className="w-7 h-7 bg-[#14151c] rounded-full flex items-center justify-center">
-                      <Check className="w-4 h-4 text-white" />
-                    </div>
-                  )}
-                </div>
-              </div>
-              {isCustomSelected && selectedTheme?.customColors && (
-                <div className="px-5 py-3.5 bg-stone-50/50 dark:bg-neutral-800/50">
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <span className="text-[10px] font-semibold text-[var(--nl-muted)] uppercase tracking-widest">Active colors:</span>
-                    {[
-                      { label: 'Background', color: selectedTheme.customColors.background },
-                      { label: 'Header', color: selectedTheme.customColors.header },
-                      { label: 'Text', color: selectedTheme.customColors.text },
-                      { label: 'Button', color: selectedTheme.customColors.button },
-                      { label: 'Label', color: selectedTheme.customColors.label },
-                      { label: 'Input BG', color: selectedTheme.customColors.inputBackground },
-                      { label: 'Input Border', color: selectedTheme.customColors.inputBorder },
-                      { label: 'Input Text', color: selectedTheme.customColors.inputText },
-                    ].filter(s => s.color).map((swatch) => (
-                      <div key={swatch.label} className="flex items-center gap-1.5">
-                        <div
-                          className="w-5 h-5 rounded border border-slate-200 shadow-sm"
-                          style={{ backgroundColor: swatch.color }}
-                        />
-                        <span className="text-xs text-[var(--nl-muted)]">{swatch.label}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
+      <div className="fw-styles-head">
+        <div>
+          <h2>{t('heading')}</h2>
+          <p role="status">
+            {selectedTheme ? t('selected', { name: selectedTheme.name }) : t('hint')}
+          </p>
         </div>
-      )}
-
-      {/* Preset Themes Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {otherThemes.map((theme) => (
-          <div
-            key={theme.id}
-            className="fw-theme"
-            data-selected={selectedTheme?.id === theme.id}
-          >
-            <button
-              className="fw-theme-target"
-              aria-label={theme.name}
-              aria-pressed={selectedTheme?.id === theme.id}
-              onClick={() => onSelectTheme(theme)}
-            />
-            <div className="overflow-hidden rounded-[inherit]">
-              {selectedTheme?.id === theme.id && (
-                <div className="absolute z-[1] pointer-events-none top-2.5 right-2.5 w-6 h-6 bg-[#14151c] rounded-full flex items-center justify-center shadow-md">
-                  <Check className="w-3.5 h-3.5 text-white" />
-                </div>
-              )}
-
-              {isFormStyle(theme.id) ? (
-                <ThemeSample
-                  theme={theme}
-                  headerPhoto={theme.id === 'modern' ? headerPhoto : undefined}
-                  onHeaderChange={choice => {
-                    if (selectedTheme?.id !== theme.id) onSelectTheme(theme);
-                    onHeaderChange(choice);
-                  }}
-                />
-              ) : (
-                <>
-                  {/* Preview */}
-                  <div className={`h-36 ${theme.preview} relative flex items-center justify-center overflow-hidden`}>
-                    {/* Theme-specific preview content */}
-                    <div className="text-center px-4">
-                      {theme.id === 'neon' && (
-                        <div className="text-cyan-400 font-bold text-lg tracking-wider drop-shadow-lg">
-                          CYBER<span className="text-green-400">FORM</span>
-                        </div>
-                      )}
-                      {theme.id === 'nature' && (
-                        <div className="text-white font-semibold text-lg">
-                          🌿 Natural Forms 🌿
-                        </div>
-                      )}
-                      {theme.id === 'luxury' && (
-                        <div className="text-yellow-400 font-light text-lg tracking-widest font-serif">
-                          LUXURY DESIGN
-                        </div>
-                      )}
-                      {theme.id === 'retro' && (
-                        <div className="text-white font-black text-lg tracking-wider transform -skew-x-12 uppercase">
-                          80S STYLE
-                        </div>
-                      )}
-                      {theme.id === 'cosmic' && (
-                        <div className="text-purple-300 font-bold text-lg tracking-wider drop-shadow-lg">
-                          <span className="text-cyan-400">✦</span> COSMIC <span className="text-pink-400">✦</span>
-                        </div>
-                      )}
-                      {theme.id === 'brutalist' && (
-                        <div className="text-white font-black text-lg tracking-wider uppercase border-4 border-white px-4 py-2">
-                          BRUTALIST
-                        </div>
-                      )}
-                      {theme.id === 'pastel-dream' && (
-                        <div className="text-purple-600 font-medium text-lg tracking-wide">
-                          ✨ Pastel Dreams ✨
-                        </div>
-                      )}
-                      {theme.id === 'ocean-breeze' && (
-                        <div className="text-white font-bold text-lg tracking-wide drop-shadow-lg">
-                          <span className="text-cyan-100">~</span> Ocean Breeze <span className="text-cyan-100">~</span>
-                        </div>
-                      )}
-                      {theme.id === 'sunset-warmth' && (
-                        <div className="text-white font-bold text-lg tracking-wide drop-shadow-lg">
-                          Sunset Warmth
-                        </div>
-                      )}
-                      {theme.id === 'monospace-terminal' && (
-                        <div className="text-green-400 font-mono font-bold text-lg tracking-widest">
-                          &gt;_ TERMINAL
-                        </div>
-                      )}
-                      {theme.id === 'silk' && (
-                        <div className="text-stone-600 font-serif font-light text-lg tracking-wide">
-                          Silk
-                        </div>
-                      )}
-                      {theme.id === 'neo-modern' && (
-                        <div className="text-green-400 font-mono font-bold text-lg tracking-wider">
-                          &gt; NEO_MODERN.exe
-                        </div>
-                      )}
-                      {theme.id === 'modern-bold' && (
-                        <div className="text-white font-black text-xl tracking-wider drop-shadow-lg">
-                          MODERN BOLD
-                        </div>
-                      )}
-                      {theme.id === 'aurora' && (
-                        <div className="text-white font-extrabold text-lg tracking-wide">
-                          Aurora
-                        </div>
-                      )}
-                      {theme.id === 'minimal' && (
-                        <div className="text-gray-800 font-light text-lg tracking-wide">
-                          MINIMAL
-                        </div>
-                      )}
-                      {theme.id === 'art-deco' && (
-                        <div className="text-[#c9a84c] font-serif font-bold text-lg uppercase tracking-[0.3em]">
-                          ART DECO
-                        </div>
-                      )}
-                      {theme.id === 'vapor' && (
-                        <div className="font-bold text-lg tracking-wider bg-gradient-to-r from-[#ff2d95] via-[#ff71ce] to-[#01cdfe] bg-clip-text text-transparent">
-                          VAPOR
-                        </div>
-                      )}
-                      {!['neon', 'nature', 'luxury', 'retro', 'cosmic', 'brutalist', 'pastel-dream', 'ocean-breeze', 'sunset-warmth', 'monospace-terminal', 'silk', 'neo-modern', 'minimal', 'modern-bold', 'aurora', 'art-deco', 'vapor'].includes(theme.id) && (
-                        <>
-                          <div className="text-white font-semibold opacity-90 text-lg">{theme.name}</div>
-                          <div className="text-white text-sm opacity-60 mt-1">Theme Preview</div>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Content */}
-                  <div className="p-4">
-                    <h3 className="text-lg font-extrabold text-[var(--nl-ink)] tracking-tight mb-1">{theme.name}</h3>
-                    <p className="text-xs text-[var(--nl-muted)] mb-3 line-clamp-1">{theme.description}</p>
-
-                    {/* Enhanced sample form preview */}
-                    <div className="space-y-2.5 p-3 bg-stone-50 dark:bg-neutral-800/50 rounded-lg border border-stone-100 dark:border-neutral-800 overflow-hidden">
-                      <div className="space-y-1">
-                        <div className="text-xs font-medium text-slate-700 dark:text-slate-300">Name</div>
-                        <div className={`h-8 px-3 flex items-center text-xs ${
-                          theme.id === 'neon' ? 'bg-gray-900 border-2 border-cyan-400 text-cyan-100' :
-                          theme.id === 'nature' ? 'bg-white border-2 border-green-300 rounded-2xl' :
-                          theme.id === 'luxury' ? 'bg-purple-800/50 border border-yellow-400 text-white' :
-                          theme.id === 'retro' ? 'bg-yellow-50 border-3 border-orange-400' :
-                          theme.id === 'cosmic' ? 'bg-black/40 border border-purple-500/40 text-purple-200 rounded-lg' :
-                          theme.id === 'brutalist' ? 'bg-white border-4 border-black' :
-                          theme.id === 'pastel-dream' ? 'bg-white/70 border-2 border-purple-200 rounded-2xl' :
-                          theme.id === 'neo-modern' ? 'bg-black/50 border border-green-400/30 text-green-100 font-mono' :
-                          theme.id === 'modern-bold' ? 'bg-gradient-to-r from-white to-gray-50 border-3 border-orange-500/30 text-gray-900 font-semibold rounded-2xl shadow-lg' :
-                          theme.id === 'ocean-breeze' ? 'bg-white/70 border-2 border-cyan-200 rounded-2xl backdrop-blur-sm' :
-                          theme.id === 'sunset-warmth' ? 'bg-white/80 border-2 border-amber-200 rounded-xl' :
-                          theme.id === 'art-deco' ? 'bg-[#0f1a2e] border-2 border-[#c9a84c]/40 text-[#d4c5a0] font-serif' :
-                          theme.id === 'vapor' ? 'bg-[#120826] border border-[#b967ff]/40 rounded-lg text-[#ff71ce]' :
-                          'bg-white border border-gray-300 rounded-lg'
-                        }`}>
-                          <div className={theme.id === 'neon' || theme.id === 'luxury' || theme.id === 'cosmic' || theme.id === 'neo-modern' || theme.id === 'art-deco' || theme.id === 'vapor' ? 'text-gray-300' : theme.id === 'brutalist' || theme.id === 'modern-bold' ? 'text-black' : 'text-slate-400'}>
-                            Enter your name
-                          </div>
-                        </div>
-                      </div>
-                      <div className="space-y-1">
-                        <div className="text-xs font-medium text-slate-700 dark:text-slate-300">Email</div>
-                        <div className={`h-8 px-3 flex items-center text-xs ${
-                          theme.id === 'neon' ? 'bg-gray-900 border-2 border-green-400 text-green-100' :
-                          theme.id === 'nature' ? 'bg-white border-2 border-emerald-300 rounded-2xl' :
-                          theme.id === 'luxury' ? 'bg-purple-800/50 border border-yellow-400 text-white' :
-                          theme.id === 'retro' ? 'bg-yellow-50 border-3 border-pink-400' :
-                          theme.id === 'cosmic' ? 'bg-black/40 border border-purple-500/40 text-purple-200 rounded-lg' :
-                          theme.id === 'brutalist' ? 'bg-white border-4 border-black' :
-                          theme.id === 'pastel-dream' ? 'bg-white/70 border-2 border-purple-200 rounded-2xl' :
-                          theme.id === 'neo-modern' ? 'bg-black/50 border border-green-400/30 text-green-100 font-mono' :
-                          theme.id === 'modern-bold' ? 'bg-gradient-to-r from-white to-gray-50 border-3 border-orange-500/30 text-gray-900 font-semibold rounded-2xl shadow-lg' :
-                          theme.id === 'ocean-breeze' ? 'bg-white/70 border-2 border-cyan-200 rounded-2xl backdrop-blur-sm' :
-                          theme.id === 'sunset-warmth' ? 'bg-white/80 border-2 border-amber-200 rounded-xl' :
-                          theme.id === 'art-deco' ? 'bg-[#0f1a2e] border-2 border-[#c9a84c]/40 text-[#d4c5a0] font-serif' :
-                          theme.id === 'vapor' ? 'bg-[#120826] border border-[#b967ff]/40 rounded-lg text-[#ff71ce]' :
-                          'bg-white border border-gray-300 rounded-lg'
-                        }`}>
-                          <div className={theme.id === 'neon' || theme.id === 'luxury' || theme.id === 'cosmic' || theme.id === 'neo-modern' || theme.id === 'art-deco' || theme.id === 'vapor' ? 'text-gray-300' : theme.id === 'brutalist' || theme.id === 'modern-bold' ? 'text-black' : 'text-slate-400'}>
-                            Enter your email
-                          </div>
-                        </div>
-                      </div>
-                      <div className={`h-8 flex items-center justify-center text-xs font-medium ${
-                        theme.id === 'neon' ? 'bg-gradient-to-r from-cyan-400 to-green-400 text-black rounded-lg' :
-                        theme.id === 'nature' ? 'bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-2xl' :
-                        theme.id === 'luxury' ? 'bg-gradient-to-r from-yellow-400 to-yellow-500 text-purple-900 rounded-lg' :
-                        theme.id === 'retro' ? 'bg-gradient-to-r from-orange-500 to-pink-500 text-white' :
-
-                        theme.id === 'cosmic' ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg' :
-                        theme.id === 'brutalist' ? 'bg-black text-white border-4 border-black' :
-                        theme.id === 'pastel-dream' ? 'bg-gradient-to-r from-purple-400 to-pink-400 text-white rounded-2xl' :
-                        theme.id === 'neo-modern' ? 'bg-gradient-to-r from-green-600 to-emerald-600 text-black font-mono border border-green-400/50' :
-                        theme.id === 'modern-bold' ? 'bg-gradient-to-r from-orange-500 via-red-500 to-purple-600 text-white font-black text-xs uppercase tracking-widest rounded-2xl shadow-2xl border-2 border-white/20' :
-                        theme.id === 'ocean-breeze' ? 'bg-gradient-to-r from-cyan-500 via-teal-500 to-blue-600 text-white rounded-2xl' :
-                        theme.id === 'sunset-warmth' ? 'bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white rounded-xl' :
-                        theme.id === 'art-deco' ? 'bg-[#c9a84c] text-[#0c1525] font-serif font-bold uppercase tracking-[0.2em] border-2 border-[#c9a84c]' :
-                        theme.id === 'vapor' ? 'bg-gradient-to-r from-[#ff2d95] via-[#b967ff] to-[#01cdfe] text-white font-bold tracking-wider rounded-lg' :
-                        'bg-gray-900 text-white rounded-lg'
-                      }`}>
-                        Submit
-                      </div>
-                    </div>
-
-
-                  </div>
-                </>
-              )}
+        <div className="fw-filters" role="group" aria-label={t('filter')}>
+          {filters.map(key => (
+            <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>
+              {t(`moods.${key}`)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="fw-theme-grid">
+        {visible.map(base => {
+          const selected = selectedTheme?.id === base.id;
+          // The selected theme carries the colors picked so far.
+          const theme = selected ? selectedTheme : base;
+          const controls = selected && action(theme);
+          return (
+            <div key={theme.id} className="fw-theme" data-selected={selected}>
+              <button
+                type="button"
+                className="fw-theme-target"
+                aria-label={theme.name}
+                aria-pressed={selected}
+                // Selecting again would discard those colors.
+                onClick={() => !selected && onSelectTheme(base)}
+              />
+              <ThemeSample theme={theme} headerPhoto={theme.id === 'modern' ? headerPhoto : undefined} />
+              {selected && <span className="fw-theme-check"><Check size={15} strokeWidth={3} /></span>}
+              <div className="fw-theme-info">
+                <h3>
+                  {theme.id === 'custom' && <Palette size={16} />}
+                  {theme.name}
+                </h3>
+                {controls ? <div className="fw-theme-action">{controls}</div> : <p>{theme.description}</p>}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );

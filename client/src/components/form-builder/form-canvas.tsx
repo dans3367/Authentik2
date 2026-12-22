@@ -58,6 +58,7 @@ export function FormCanvas({
           </button>
         )}
         <DroppableCanvas
+          compactMode={settings.compactMode}
           elements={elements}
           selectedElementId={selectedElementId}
           onSelectElement={onSelectElement}

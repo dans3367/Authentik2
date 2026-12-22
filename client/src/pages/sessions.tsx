@@ -5,6 +5,7 @@ import { useReduxAuth } from "@/hooks/useReduxAuth";
 import { useSession } from "@/lib/betterAuthClient";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useRefreshCooldown } from "@/hooks/useRefreshCooldown";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -117,6 +118,8 @@ export default function Sessions() {
     },
   });
 
+  const { refresh, coolingDown, cooldownTitle } = useRefreshCooldown("sessions", refetch);
+
   // Redirect after render, not during it.
   useEffect(() => {
     if (!checkingAuth && !user) setLocation("/auth");
@@ -141,7 +144,7 @@ export default function Sessions() {
       className="sessions-page"
       actions={
         <>
-          <button className="nl-btn" onClick={() => refetch()} disabled={loading || isFetching}>
+          <button className="nl-btn" onClick={refresh} disabled={loading || isFetching || coolingDown} title={cooldownTitle}>
             <RefreshCw size={16} className={isFetching ? "animate-spin" : undefined} />
             Refresh
           </button>

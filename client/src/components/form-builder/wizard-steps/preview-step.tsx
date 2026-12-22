@@ -8,7 +8,8 @@ import { useState, useMemo, useCallback, useEffect } from 'react';
 import { lightenColor } from '@/utils/theme-color-utils';
 import { FormLanguage, getFormTranslations } from '@/utils/form-translations';
 
-import { previewElements, type PreviewFormElement } from '../preview-elements';
+import { formRows } from '@shared/formLayout';
+import { previewElements } from '../preview-elements';
 import { FormThemeHeading } from '../form-theme-heading';
 
 interface PreviewStepProps {
@@ -238,6 +239,7 @@ export function PreviewStep({
         case 'full-name':
           return acc + 2;
         case 'image':
+        case 'label':
         case 'spacer':
           return acc; // not input fields
         default:
@@ -266,6 +268,7 @@ export function PreviewStep({
           return acc + unit1 + unit2;
         }
         case 'image':
+        case 'label':
         case 'spacer':
           return acc;
         case 'rate-scale': {
@@ -419,72 +422,20 @@ export function PreviewStep({
           <ThemedProgressBar />
           
           <form className="space-y-4" onSubmit={handleFormSubmit}>
-            {formSettings.compactMode ? (
-              // Compact mode: Group elements into rows of 2, excluding components that already have 2 items
-              (() => {
-                const shouldExcludeFromCompact = (element: PreviewFormElement) => {
-                  return element.type === 'full-name' || 
-                         element.type === 'submit-button' || 
-                         element.type === 'reset-button' || 
-                         element.type === 'spacer' ||
-                         element.type === 'rate-scale' ||
-                         element.type === 'image';
-                };
+            {formRows(elementsWithButtons, formSettings.compactMode).map(row => (
+              <div key={row[0].id} className={row.length === 2 ? 'grid md:grid-cols-2 gap-4 items-start' : undefined}>
+                {row.map(element => (
+                  <CustomThemedForm
+                    key={element.id}
+                    theme={selectedTheme}
+                    element={element as FormElement}
+                    onChange={handleFormChange}
+                    onReset={handleFormReset}
+                  />
+                ))}
+              </div>
+            ))}
 
-                const rows: PreviewFormElement[][] = [];
-                let currentRow: PreviewFormElement[] = [];
-
-                elementsWithButtons.forEach((element) => {
-                  if (shouldExcludeFromCompact(element)) {
-                    // Add current row if it has elements
-                    if (currentRow.length > 0) {
-                      rows.push([...currentRow]);
-                      currentRow = [];
-                    }
-                    // Add the excluded element as its own row
-                    rows.push([element]);
-                  } else {
-                    currentRow.push(element);
-                    // When row has 2 elements, add to rows and start new row
-                    if (currentRow.length === 2) {
-                      rows.push([...currentRow]);
-                      currentRow = [];
-                    }
-                  }
-                });
-
-                // Add remaining elements in currentRow
-                if (currentRow.length > 0) {
-                  rows.push(currentRow);
-                }
-
-                return rows.map((row, rowIndex) => (
-                  <div key={`row-${rowIndex}`} className={row.length > 1 ? "grid grid-cols-1 md:grid-cols-2 gap-4 items-start" : ""}>
-                    {row.map((element) => (
-                      <CustomThemedForm
-                        key={element.id}
-                        theme={selectedTheme}
-                        element={element as FormElement}
-                        onChange={handleFormChange}
-                        onReset={handleFormReset}
-                      />
-                    ))}
-                  </div>
-                ));
-              })()
-            ) : (
-              // Normal mode: Single column layout
-              elementsWithButtons.map((element) => (
-                <CustomThemedForm
-                  key={element.id}
-                  theme={selectedTheme}
-                  element={element as FormElement}
-                  onChange={handleFormChange}
-                  onReset={handleFormReset}
-                />
-              ))
-            )}
-            
             {formCategory === 'email-signup' && (
               <div className="tf-consent mt-4 p-4 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-lg">
                 <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">

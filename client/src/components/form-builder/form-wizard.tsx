@@ -14,7 +14,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import '@/pages/forms.css';
 import './form-wizard.css';
-import { useFormWizard } from '@/hooks/use-form-wizard';
+import { startingFields, useFormWizard } from '@/hooks/use-form-wizard';
+import { AiFormPrompt, useAiForm } from './ai-form-prompt';
 import { BuildStep } from './wizard-steps/build-step';
 import { StyleStep } from './wizard-steps/style-step';
 import { PreviewStep } from './wizard-steps/preview-step';
@@ -27,6 +28,7 @@ import {
   Store,
   Blocks,
   Palette,
+  Sparkles,
   Eye,
   Save,
   Info,
@@ -43,6 +45,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 
 interface FormWizardProps {
   editMode?: boolean;
+  startWithAI?: boolean;
   formData?: {
     id: string;
     title: string;
@@ -57,7 +60,8 @@ interface FormWizardProps {
   };
 }
 
-export function FormWizard({ editMode = false, formData: existingFormData }: FormWizardProps) {
+export function FormWizard({ editMode = false, startWithAI = false, formData: existingFormData }: FormWizardProps) {
+  const [aiMode, setAiMode] = useState(startWithAI);
   const { isInitialized, isAuthenticated, isLoading: authLoading } = useReduxAuth();
   const selectedShopId = useAppSelector((state) => state.shop.selectedShopId);
   const [, setLocation] = useLocation();
@@ -111,33 +115,47 @@ export function FormWizard({ editMode = false, formData: existingFormData }: For
     customizeThemeColors,
     resetThemeColors,
     completeWizard,
-    resetWizard,
-    checkStorageState,
-  } = useFormWizard(editMode ? existingFormData : undefined, newCategory);
+  } = useFormWizard(editMode ? existingFormData : undefined, newCategory, startWithAI);
 
-  const canProceedToStyle = wizardState.formData.elements.some((element) => element.type === 'email-input');
-  const canProceedToPreview = wizardState.selectedTheme !== null;
+  const ai = useAiForm(newCategory, chosenShopId || selectedShopId || undefined, data => {
+    updateFormData(data.title, data.elements, data.settings, [], data.category);
+    scrollPositions.current.preview = 0;
+    goToStep('preview');
+    window.scrollTo(0, 0);
+  });
+  const busy = isSaving || ai.pending;
+  const openEditor = () => {
+    if (!ai.hasDraft) {
+      updateFormData(wizardState.formData.title, startingFields(ai.category), undefined, [], ai.category);
+    }
+    setAiMode(false);
+    goToStep('build');
+  };
 
-  const steps = [
-    { key: 'build', title: t('formBuilder.wizard.build', 'Build'), icon: Blocks },
-    { key: 'style', title: t('formBuilder.wizard.style', 'Style'), icon: Palette },
-    { key: 'preview', title: t('formBuilder.wizard.preview', 'Preview'), icon: Eye },
-  ] as const;
-  const current = steps.findIndex((step) => step.key === wizardState.currentStep);
-  const { formData, selectedTheme } = wizardState;
-  const category =
-    formData.category === 'survey' || formData.category === 'email-signup' ? formData.category : 'intake';
-  // What still blocks saving. A new form only hears about the theme once it reaches that step.
-  const hint = !canProceedToStyle
+  const { formData, selectedTheme, currentStep } = wizardState;
+  const hasEmail = formData.elements.some(element => element.type === 'email-input');
+  const style = { key: 'style', title: t('formBuilder.wizard.style'), icon: Palette } as const;
+  const preview = { key: 'preview', title: t('formBuilder.wizard.preview'), icon: Eye } as const;
+  const steps = aiMode
+    ? [style, { key: 'describe', title: t('formBuilder.ai.describe'), icon: Sparkles }, preview] as const
+    : [{ key: 'build', title: t('formBuilder.wizard.build'), icon: Blocks }, style, preview] as const;
+  const current = steps.findIndex(step => step.key === currentStep);
+  const category = aiMode && currentStep !== 'preview' ? ai.category : formData.category;
+  const heading = aiMode && currentStep !== 'preview' ? t('formBuilder.ai.creator') : formData.title || t('formsPage.new');
+  const hint = !aiMode && !hasEmail
     ? t('formBuilder.wizard.buildHint')
-    : !canProceedToPreview && (editMode || current === 1)
+    : !selectedTheme && (editMode || currentStep === 'style')
       ? t('formBuilder.wizard.styleHint')
       : null;
-  const canVisit = (index: number) =>
-    index <= current || (canProceedToStyle && (index === 1 || canProceedToPreview));
+  const canVisit = (index: number) => {
+    if (aiMode) return index === 0 || (!!selectedTheme && (index === 1 || ai.hasDraft));
+    return index <= current || (hasEmail && (index === 1 || !!selectedTheme));
+  };
 
   const navigate = (index: number) => {
-    if (isSaving || current === index || !canVisit(index)) return;
+    if (busy || current === index || !canVisit(index)) return;
+    ai.clearError();
+    if (aiMode && steps[index].key === 'preview') ai.setCategory(formData.category);
     scrollPositions.current[wizardState.currentStep] = window.scrollY;
     goToStep(steps[index].key);
   };
@@ -170,10 +188,6 @@ export function FormWizard({ editMode = false, formData: existingFormData }: For
 
     setIsSaving(true);
 
-    // Check storage state before saving
-    console.log('📝 Before saving form:');
-    checkStorageState();
-
     try {
       // Prepare form data for saving
       const formDataToSave = {
@@ -203,8 +217,6 @@ export function FormWizard({ editMode = false, formData: existingFormData }: For
       const response = await apiRequest(method, url, { ...formDataToSave, headerImage });
       const result = await response.json();
 
-      console.log(`Form ${editMode ? 'updated' : 'created'} successfully:`, result);
-
       // Invalidate the forms cache to refresh the forms list
       queryClient.invalidateQueries({ queryKey: ['/api/forms'] });
       queryClient.invalidateQueries({ queryKey: ['/api/forms', selectedShopId] });
@@ -225,18 +237,6 @@ export function FormWizard({ editMode = false, formData: existingFormData }: For
         title: wizardState.formData.title,
       });
 
-      // Clear the form data from storage and reset wizard state (only for new forms)
-      if (!editMode) {
-        console.log('🧹 Clearing form wizard data from storage...');
-        resetWizard();
-        console.log('✅ Form wizard data cleared from storage');
-
-        // Verify storage is cleared
-        console.log('🔍 After clearing storage:');
-        checkStorageState();
-      }
-
-      // Complete the wizard and show success dialog
       completeWizard();
     } catch (error: any) {
       console.error('Error saving form:', error);
@@ -286,7 +286,7 @@ export function FormWizard({ editMode = false, formData: existingFormData }: For
             </button>
             <button
               className="nl-btn nl-primary"
-              onClick={() => (editMode ? setLocation('/forms/add') : resetWizard())}
+              onClick={() => setLocation('/forms/add')}
             >
               Create Another Form
             </button>
@@ -324,7 +324,7 @@ export function FormWizard({ editMode = false, formData: existingFormData }: For
           </AlertDialogContent>
         </AlertDialog>
           <div className="min-w-0">
-            <h1 title={formData.title}>{formData.title || t('formsPage.new')}</h1>
+            <h1 title={heading}>{heading}</h1>
             <div className="fw-meta">
               {editMode && (
                 <span className="fw-status" data-active={existingFormData?.isActive}>
@@ -332,17 +332,19 @@ export function FormWizard({ editMode = false, formData: existingFormData }: For
                 </span>
               )}
               <span>{t(`formsPage.${category}`)}</span>
-              <span>{t('formsPage.fields', { count: formData.elements.length })}</span>
+              {aiMode && currentStep !== 'preview'
+                ? <span>{t('formBuilder.wizard.stepOf', { current: current + 1, total: steps.length })}</span>
+                : <span>{t('formsPage.fields', { count: formData.elements.length })}</span>}
             </div>
           </div>
         </div>
-        <nav aria-label="Form editor">
+        <nav aria-label={t(aiMode ? 'formBuilder.ai.creator' : 'formBuilder.ai.manual')}>
           {steps.map(({ key, title, icon: Icon }, index) => (
             <button
               key={key}
               aria-current={current === index ? 'step' : undefined}
               className={current === index ? 'is-current' : undefined}
-              disabled={isSaving || !canVisit(index)}
+              disabled={busy || !canVisit(index)}
               onClick={() => navigate(index)}
             >
               {index < current ? <Check size={16} /> : <Icon size={16} />}
@@ -352,34 +354,35 @@ export function FormWizard({ editMode = false, formData: existingFormData }: For
         </nav>
         <div className="fw-actions">
           {!editMode && current > 0 && (
-            <button className="nl-btn" disabled={isSaving} onClick={() => navigate(current - 1)}>
+            <button className="nl-btn" disabled={busy} onClick={() => navigate(current - 1)}>
               <ArrowLeft size={16} />
               {t('formBuilder.wizard.previous', 'Previous')}
             </button>
           )}
           {editMode || current === 2 ? (
-            <button className="nl-btn nl-primary" disabled={isSaving || !!hint} onClick={handleSave}>
+            <button className="nl-btn nl-primary" disabled={busy || !!hint} onClick={handleSave}>
               {isSaving ? <Loader2 className="animate-spin" size={17} /> : <Save size={17} />}
               {isSaving ? t('formBuilder.wizard.saving', 'Saving…') : t('formBuilder.wizard.save', 'Save form')}
             </button>
-          ) : (
+          ) : currentStep === 'describe' && !ai.hasDraft ? null : (
             <button
               className="nl-btn nl-primary"
-              disabled={!canVisit(current + 1)}
+              disabled={busy || !canVisit(current + 1)}
               onClick={() => navigate(current + 1)}
             >
-              {t('formBuilder.wizard.next', 'Next')} <ArrowRight size={17} />
+              {t(currentStep === 'describe' ? 'formBuilder.ai.returnPreview' : 'formBuilder.wizard.next')} <ArrowRight size={17} />
             </button>
           )}
         </div>
       </header>
-      {hint && (
+      {/* The style step has its own prompt to pick a theme. */}
+      {hint && (currentStep !== 'style' || (!aiMode && !hasEmail)) && (
         <p className="fw-hint" role="status">
           <Info size={16} />
           {hint}
         </p>
       )}
-      {current === 2 && selectedTheme && (
+      {(currentStep === 'preview' || currentStep === 'describe') && selectedTheme && (
         <div className="fw-theme-bar">
           <span
             className={`fw-swatch ${selectedTheme.preview}`}
@@ -418,15 +421,23 @@ export function FormWizard({ editMode = false, formData: existingFormData }: For
           />
         )}
 
-        {wizardState.currentStep === 'preview' && (
-          <PreviewStep
-            formTitle={wizardState.formData.title}
-            headerPhoto={selectedTheme?.id === 'modern' ? headerPhoto : undefined}
-            elements={wizardState.formData.elements}
-            selectedTheme={wizardState.selectedTheme}
-            formSettings={wizardState.formData.settings}
-            formCategory={wizardState.formData.category}
-          />
+        {currentStep === 'describe' && (
+          <div className="fw-desk fw-ai-desk">
+            <AiFormPrompt ai={ai} disabled={busy} onEdit={openEditor} />
+          </div>
+        )}
+        {currentStep === 'preview' && (
+          <div className={aiMode ? 'fw-ai-review' : undefined} key={formData.elements[0]?.id}>
+            {aiMode && <AiFormPrompt ai={ai} revising disabled={busy} onEdit={openEditor} />}
+            <PreviewStep
+              formTitle={wizardState.formData.title}
+              headerPhoto={selectedTheme?.id === 'modern' ? headerPhoto : undefined}
+              elements={wizardState.formData.elements}
+              selectedTheme={wizardState.selectedTheme}
+              formSettings={wizardState.formData.settings}
+              formCategory={wizardState.formData.category}
+            />
+          </div>
         )}
       </div>
       {/* ──────── SHOP PICKER DIALOG FALLBACK ──────── */}
