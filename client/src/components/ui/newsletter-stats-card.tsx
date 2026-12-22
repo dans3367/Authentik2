@@ -1,30 +1,21 @@
 import { useMemo, useState } from "react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
-import { useTrackingQuery } from "@/hooks/useTrackingQuery";
+import { useQuery } from "@tanstack/react-query";
+import { useRealtimeNewsletters } from "@/hooks/useRealtimeNewsletters";
+import { apiRequest } from "@/lib/queryClient";
+import type { LibraryItem } from "@/utils/newsletter-report";
+import { NewsletterCard } from "@/components/ui/newsletter-card";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
 import { useAppSelector } from "@/store";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowUpRight } from "lucide-react";
 
-type NewsletterItem = {
-  _id: string;
-  newsletterId: string;
-  title: string;
-  subject: string;
-  status: string;
-  emailType: string;
-  recipientCount: number;
-  openCount: number;
-  uniqueOpenCount: number;
-  clickCount: number;
-  scheduledAt?: number;
-  sentAt?: number;
-  createdAt: number;
-  updatedAt: number;
-  recipientType?: string;
-};
+type NewsletterSummary = Pick<LibraryItem,
+  "id" | "title" | "subject" | "status" | "recipientType" | "recipientCount" |
+  "uniqueOpenCount" | "opens" | "clickCount" | "sentAt" | "scheduledAt" | "updatedAt" | "createdAt"
+>;
 
 type FilterKey = "all" | "sent" | "scheduled" | "draft" | "live";
 
@@ -43,7 +34,7 @@ const STATUS_KEYS: Record<string, string> = {
 
 const DRAFT_STATUSES = new Set(["draft", "ready_to_send", "pending_review"]);
 
-function matchesFilter(item: NewsletterItem, filter: FilterKey): boolean {
+function matchesFilter(item: NewsletterSummary, filter: FilterKey): boolean {
   switch (filter) {
     case "all":
       return true;
@@ -77,13 +68,17 @@ function RateBar({ value, label }: { value: number | null; label: string }) {
   );
 }
 
-function getRates(item: NewsletterItem) {
+function getRates(item: NewsletterSummary) {
   if (item.status !== "sent" || !item.recipientCount) {
     return { openRate: null as number | null, clickRate: null as number | null };
   }
-  const openRate = (item.uniqueOpenCount / item.recipientCount) * 100;
-  const clickRate = (item.clickCount / item.recipientCount) * 100;
+  const openRate = ((item.opens ?? item.uniqueOpenCount ?? 0) / item.recipientCount) * 100;
+  const clickRate = ((item.clickCount ?? 0) / item.recipientCount) * 100;
   return { openRate, clickRate };
+}
+
+function timestamp(item: NewsletterSummary) {
+  return new Date(item.sentAt ?? item.scheduledAt ?? item.updatedAt ?? item.createdAt ?? 0).getTime();
 }
 
 const MAX_ROWS = 6;
@@ -91,24 +86,24 @@ const MAX_ROWS = 6;
 export function NewsletterStatsCard() {
   const { t, i18n } = useTranslation();
   const { user } = useReduxAuth();
-  const tenantId = (user as any)?.tenantId as string | undefined;
   const selectedShopId = useAppSelector((state) => state.shop.selectedShopId);
 
-  const items = useTrackingQuery("listByTenant",
-    tenantId
-      ? {
-          tenantId,
-          shopId: selectedShopId ?? undefined,
-          archived: false,
-          emailType: "newsletter",
-        }
-      : "skip",
-  ) as NewsletterItem[] | undefined;
+  // The saved list is available even when live tracking is offline.
+  const { data, isLoading, refetch } = useQuery<{ newsletters: NewsletterSummary[] }>({
+    queryKey: ["/api/newsletters", "dashboard", user?.tenantId, user?.id, user?.role, selectedShopId],
+    queryFn: async ({ signal }) => {
+      const response = await apiRequest("GET", "/api/newsletters?emailType=newsletter&view=dashboard", undefined, { signal });
+      return response.json();
+    },
+    enabled: !!user,
+    staleTime: 5000,
+    retry: 1,
+  });
+  const { newsletters: items } = useRealtimeNewsletters(data?.newsletters, user?.tenantId, selectedShopId);
 
   const [filter, setFilter] = useState<FilterKey>("all");
 
   const sorted = useMemo(() => {
-    if (!items) return [];
     const rank: Record<string, number> = {
       sending: 0,
       scheduled: 1,
@@ -121,9 +116,7 @@ export function NewsletterStatsCard() {
       const ra = rank[a.status] ?? 5;
       const rb = rank[b.status] ?? 5;
       if (ra !== rb) return ra - rb;
-      const ta = a.sentAt ?? a.scheduledAt ?? a.updatedAt;
-      const tb = b.sentAt ?? b.scheduledAt ?? b.updatedAt;
-      return tb - ta;
+      return timestamp(b) - timestamp(a);
     });
   }, [items]);
 
@@ -132,7 +125,17 @@ export function NewsletterStatsCard() {
   const rows = filtered.slice(0, MAX_ROWS);
   const total = sorted.length;
 
-  const isLoading = items === undefined;
+  if (!total && !isLoading) {
+    if (data) return <NewsletterCard />;
+    return (
+      <Card className="db-card db-start" role="alert">
+        <h2>{t("newsletter.error.loadFailed")}</h2>
+        <button className="nl-btn" onClick={() => refetch()}>{t("newsletter.error.tryAgain")}</button>
+      </Card>
+    );
+  }
+
+  const loading = isLoading && !total;
 
   const openLabel = t("newsletter.ui.rate");
   const clickLabel = t("newsletter.view.clickRate");
@@ -143,7 +146,7 @@ export function NewsletterStatsCard() {
       <div className="db-heading db-head">
         <h3 className="db-title">
           {t("dashboard.home.recent")}
-          {!isLoading && <span className="db-count">{total}</span>}
+          {!loading && <span className="db-count">{total}</span>}
         </h3>
         <div className="db-seg" role="group" aria-label={t("dashboard.home.recent")}>
           {(Object.keys(FILTERS) as FilterKey[]).map((key) => (
@@ -156,7 +159,7 @@ export function NewsletterStatsCard() {
           {t("dashboard.home.viewAll")} <ArrowUpRight size={15} />
         </Link>
       </div>
-      {isLoading ? (
+      {loading ? (
         <div className="space-y-2 p-5">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-12 rounded-xl" />
@@ -183,7 +186,7 @@ export function NewsletterStatsCard() {
                   ? t("dashboard.home.audienceSelected")
                   : t("dashboard.home.audienceAll");
             return (
-              <Link key={item._id} href={`/newsletters/${item.newsletterId}`} className="db-row">
+              <Link key={item.id} href={`/newsletters/${item.id}`} className="db-row">
                 <span className="db-subject">
                   <strong>{item.title || item.subject || t("newsletter.ui.untitled")}</strong>
                   <small>

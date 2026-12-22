@@ -7,7 +7,7 @@ import { ThemedFormRenderer } from '@/components/form-builder/themed-form-render
 import { lightenColor } from '@/utils/theme-color-utils';
 import { Eye, RotateCcw } from 'lucide-react';
 
-import { defaultThemes } from '@/hooks/use-form-wizard';
+import { defaultThemes, editorTheme } from '@/hooks/use-form-wizard';
 import { FormThemeHeading } from './form-builder/form-theme-heading';
 import { isFormStyle, savedFormHeader } from '@shared/form-themes';
 import { libraryTheme } from './form-builder/library-theme';
@@ -80,7 +80,9 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
       const storedSettings = parsedFormData.settings || {};
       setParsedFormSettings(storedSettings);
 
-      const matchedTheme = defaultThemes.find(t => t.id === theme.id) || defaultThemes[0];
+      const matchedTheme = theme.icon && isFormStyle(theme.id)
+        ? editorTheme(theme.id, theme.icon)
+        : defaultThemes.find(t => t.id === theme.id) || defaultThemes[0];
       setSelectedTheme(theme.customColors ? { ...matchedTheme, customColors: theme.customColors } : matchedTheme);
     } catch (error) {
       console.error('FormPreviewModal: Error parsing form data:', error);

@@ -2,10 +2,11 @@ import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Check, Palette } from 'lucide-react';
 import { FormBackgroundPhoto, FormHeaderPhoto } from '@shared/form-themes/header-photo';
-import { type HeaderPhoto, isFormStyle, isPhotoStyle, styleCategories, type StyleCategory, styleMoods } from '@shared/form-themes';
+import { type HeaderPhoto, type PhotoIcon, isFormStyle, isPhotoStyle, styleCategories, type StyleCategory, styleMoods } from '@shared/form-themes';
 import { ColorCustomizer } from '@/components/form-builder/color-customizer';
 import type { CustomColors, FormTheme } from '@/types/form-builder';
 import { lightenColor } from '@/utils/theme-color-utils';
+import { PhotoStyleActions } from '../photo-style-actions';
 import { FormHeaderPicker, type HeaderChoice } from '../form-header-picker';
 
 type Mood = keyof typeof styleMoods;
@@ -87,6 +88,8 @@ interface StyleStepProps {
   themes: FormTheme[];
   headerPhoto?: HeaderPhoto;
   onHeaderChange: (choice: HeaderChoice) => void;
+  icons?: Record<string, PhotoIcon | undefined>;
+  onIconChange: (id: string, icon?: PhotoIcon) => void;
   backgrounds: Record<string, HeaderChoice>;
   onBackgroundChange: (id: string, choice: HeaderChoice) => void;
   selectedTheme: FormTheme | null;
@@ -95,7 +98,7 @@ interface StyleStepProps {
   onResetColors?: () => void;
 }
 
-export function StyleStep({ themes, headerPhoto, onHeaderChange, backgrounds, onBackgroundChange, selectedTheme, onSelectTheme, onCustomizeColors, onResetColors }: StyleStepProps) {
+export function StyleStep({ themes, headerPhoto, onHeaderChange, icons, onIconChange, backgrounds, onBackgroundChange, selectedTheme, onSelectTheme, onCustomizeColors, onResetColors }: StyleStepProps) {
   const { t } = useTranslation(undefined, { keyPrefix: 'formBuilder.styles' });
   const [filter, setFilter] = useState<'all' | Mood>('all');
   // Reopen on the category of the style picked earlier.
@@ -132,8 +135,8 @@ export function StyleStep({ themes, headerPhoto, onHeaderChange, backgrounds, on
 
   const action = (theme: FormTheme) => {
     if (isPhotoStyle(theme.id)) {
-      return <FormHeaderPicker backgroundTheme={theme.id} photo={backgrounds[theme.id] ?? undefined}
-        onChange={choice => onBackgroundChange(theme.id, choice)} />;
+      return <PhotoStyleActions id={theme.id} photo={backgrounds[theme.id]} icon={icons?.[theme.id]}
+        onBackgroundChange={onBackgroundChange} onIconChange={onIconChange} />;
     }
     if (theme.id === 'modern') return <FormHeaderPicker photo={headerPhoto} onChange={onHeaderChange} />;
     if (theme.id === 'custom' && onCustomizeColors && onResetColors) {

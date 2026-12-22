@@ -22,7 +22,7 @@ export function parseFields(formData: string): FormElement[] {
 
 /** A decorative miniature of the form: its theme artwork and first few questions. */
 export function FormCover({ theme, fields }: { theme: string; fields: FormElement[] }) {
-  const { id, background, photoClass } = libraryTheme(theme);
+  const { id, background, photoClass, icon } = libraryTheme(theme);
   const style = isFormStyle(id) ? formStyles[id] : undefined;
   const photo = savedFormHeader(theme);
   const questions = fields.filter(({ type }) => type !== "spacer" && type !== "image").slice(0, 3);
@@ -33,7 +33,7 @@ export function FormCover({ theme, fields }: { theme: string; fields: FormElemen
       style={{ "--swatch": style?.swatch ?? themeSwatches[id] ?? formStyles.minimal.swatch } as CSSProperties}
     >
       <FormBackgroundPhoto photo={background} />
-      <span className={style ? `forms-sheet ${formStyleClass(style.id)}` : "forms-sheet"} data-theme={style?.id}>
+      <span className={style ? `forms-sheet ${formStyleClass(style.id, icon)}` : "forms-sheet"} data-theme={style?.id}>
         <span className="forms-band">
           {photo && (
             <img

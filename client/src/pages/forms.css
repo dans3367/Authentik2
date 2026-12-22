@@ -316,7 +316,7 @@
     .tf-pop-art, .tf-voltage, .tf-speedway, .tf-big-deal) .forms-band { height: 42px; }
 .forms-sheet.tf-art .forms-band { height: 46px; }
 .forms-sheet:is(.tf-bauhaus, .tf-memphis, .tf-blueprint, .tf-arcade, .tf-great-wave, .tf-paper-cranes, .tf-botanical,
-  .tf-moon-phases, .tf-azulejo, .tf-kilim, .tf-tartan, .tf-op-art) {
+  .tf-moon-phases, .tf-azulejo, .tf-kilim, .tf-tartan, .tf-op-art, .tf-halftone) {
   border-radius: 2px;
 
   & i { border-radius: 0; }
@@ -495,9 +495,12 @@
   font-size: 13px;
 }
 .forms-page .forms-body .ct-entry-footer {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
 }
-@container (max-width: 325px) {
+.forms-page .ct-entry-tools {
+  margin-left: auto;
+}
+@container (max-width: 365px) {
   .forms-page .ct-entry-tools .forms-edit {
     justify-content: center;
     width: 36px;

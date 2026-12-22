@@ -1,4 +1,5 @@
-import { FormHeaderPicker, type HeaderChoice } from './form-header-picker';
+import type { HeaderChoice } from './form-header-picker';
+import { PhotoStyleActions } from './photo-style-actions';
 import { formStyles, isFormStyle, isPhotoStyle, savedFormBackground, savedFormHeader } from '@shared/form-themes';
 import { ColorCustomizer } from './color-customizer';
 import {
@@ -119,6 +120,7 @@ export function FormWizard({ editMode = false, startWithAI = false, formData: ex
     goToStep,
     updateFormData,
     selectTheme,
+    changeIcon,
     customizeThemeColors,
     resetThemeColors,
     completeWizard,
@@ -210,6 +212,7 @@ export function FormWizard({ editMode = false, startWithAI = false, formData: ex
         }),
         theme: JSON.stringify({
           id: wizardState.selectedTheme.id,
+          icon: wizardState.photoIcons?.[wizardState.selectedTheme.id],
           backgroundFrame: background?.frame,
           headerFrame: selectedTheme?.id === 'modern' ? headerChoice?.frame : undefined,
           name: wizardState.selectedTheme.name,
@@ -402,8 +405,8 @@ export function FormWizard({ editMode = false, startWithAI = false, formData: ex
           />
           {selectedTheme.name}
           {isPhotoStyle(selectedTheme.id) && (
-            <FormHeaderPicker backgroundTheme={selectedTheme.id} photo={background ?? undefined}
-              onChange={choice => changeBackground(selectedTheme.id, choice)} />
+            <PhotoStyleActions id={selectedTheme.id} photo={background} icon={wizardState.photoIcons?.[selectedTheme.id]}
+              onBackgroundChange={changeBackground} onIconChange={changeIcon} />
           )}
           <ColorCustomizer
             theme={selectedTheme}
@@ -430,6 +433,8 @@ export function FormWizard({ editMode = false, startWithAI = false, formData: ex
             themes={themes}
             headerPhoto={headerPhoto}
             onHeaderChange={setHeaderChoice}
+            icons={wizardState.photoIcons}
+            onIconChange={changeIcon}
             backgrounds={backgroundChoices}
             onBackgroundChange={changeBackground}
             selectedTheme={wizardState.selectedTheme}

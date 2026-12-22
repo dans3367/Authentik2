@@ -1,6 +1,6 @@
 # Form photography
 
-The two WebP sizes are served locally. The picker and library use the small versions, 520 px wide (Soft Serve is a 420 px portrait). The editor and public forms use the 1600 px versions. Fresh Bread is 960 px, so its layout shows the photo as a banner no wider than that. Treetops and Amber Lake are 1280 px, because their fine detail makes larger files heavy. Two Rings is a 1200 px crop that brings the rings above the form.
+The two WebP sizes are served locally. The picker and library use the small versions, 520 px wide (Soft Serve is a 420 px portrait). The editor and public forms use the 1600 px versions. Fresh Bread is 960 px, so its layout shows the photo as a banner no wider than that. Treetops and Amber Lake are 1280 px, because their fine detail makes larger files heavy. Two Rings is a 1200 px crop that brings the rings above the form. The upright and close crops (Teddy Bear, Candlelight, Strawberry Pop, Cinnamon Rolls, Dutch Bouquet, Potter's Wheel and Rotary Phone) are 900 to 1540 px. Reel Room (1270 px) and Yellow Guitar (1300 px) are cropped to leave out maker names, and Full Moon has extra black sky added on the left to make room for the form.
 
 The photographs are from [Unsplash](https://unsplash.com/license).
 
@@ -110,3 +110,23 @@ The photographs are from [Unsplash](https://unsplash.com/license).
 - [two-rings](https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8)
 - [linen-rail](https://images.unsplash.com/photo-1558769132-cb1aea458c5e)
 - [fair-scales](https://images.unsplash.com/photo-1589829545856-d10d557cf95f)
+- [rotary-phone](https://images.unsplash.com/photo-1520923642038-b4259acecbd7)
+- [reel-room](https://images.unsplash.com/photo-1440404653325-ab127d49abc1)
+- [toy-trains](https://images.unsplash.com/photo-1596461404969-9ae70f2830c1)
+- [teddy-bear](https://images.unsplash.com/photo-1602734846297-9299fc2d4703)
+- [cotton-clouds](https://images.unsplash.com/photo-1501630834273-4b5604d2ee31)
+- [full-moon](https://images.unsplash.com/photo-1532693322450-2cb5c511067d)
+- [octopus](https://images.unsplash.com/photo-1545671913-b89ac1b4ac10)
+- [red-cabin](https://images.unsplash.com/photo-1518780664697-55e3ad937233)
+- [candlelight](https://images.unsplash.com/photo-1603006905003-be475563bc59)
+- [yarn-basket](https://images.unsplash.com/photo-1584992236310-6edddc08acff)
+- [potters-wheel](https://images.unsplash.com/photo-1493106641515-6b5631de4bb9)
+- [strawberry-pop](https://images.unsplash.com/photo-1601004890684-d8cbf643f5f2)
+- [blue-curve](https://images.unsplash.com/photo-1518005020951-eccb494ad742)
+- [zebra](https://images.unsplash.com/photo-1526095179574-86e545346ae6)
+- [polar-bear](https://images.unsplash.com/photo-1589656966895-2f33e7653819)
+- [cinnamon-rolls](https://images.unsplash.com/photo-1509365465985-25d11c17e812)
+- [colosseum](https://images.unsplash.com/photo-1552832230-c0197dd311b5)
+- [beach-volley](https://images.unsplash.com/photo-1612872087720-bb876e2e67d1)
+- [yellow-guitar](https://images.unsplash.com/photo-1558098329-a11cff621064)
+- [dutch-bouquet](https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5)

@@ -5,11 +5,9 @@ import { SummarySparkline } from "@/components/SummarySparkline";
 import { useState, useEffect, useRef } from "react";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
 import { useLocation } from "wouter";
-import { useTrackingQuery } from "@/hooks/useTrackingQuery";
 import { LiveIndicator, readLivePaused } from "@/components/ui/live-indicator";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAppSelector } from "@/store";
-import { NewsletterCard } from "@/components/ui/newsletter-card";
 import { UpcomingBirthdaysCard } from "@/components/ui/upcoming-birthdays-card";
 import { ComingUpCard, ScheduledEmailsCard } from "@/components/ui/agenda-card";
 import { NewsletterStatsCard } from "@/components/ui/newsletter-stats-card";
@@ -223,7 +221,8 @@ export default function Dashboard() {
   const [, setLocation] = useLocation();
   const { user, isLoading } = useReduxAuth();
   const { isLight, hasAppointments, isLoading: planLoading } = useTenantPlan();
-  const features = { newsletters: !isLight, appointments: hasAppointments };
+  const { hasPermission } = usePermissions();
+  const features = { newsletters: !isLight && hasPermission("newsletters.view"), appointments: hasAppointments };
   const cardIds = availableCards(features);
   const { t, i18n } = useTranslation();
   const hour = new Date().getHours();
@@ -238,7 +237,6 @@ export default function Dashboard() {
   const [showEditorPicker, setShowEditorPicker] = useState(false);
   const [showPromotionPicker, setShowPromotionPicker] = useState(false);
   const [newFormOpen, setNewFormOpen] = useState(false);
-  const { hasPermission } = usePermissions();
   const [addContactOpen, setAddContactOpen] = useState(false);
   const [livePaused, setLivePaused] = useState(readLivePaused);
 
@@ -249,30 +247,7 @@ export default function Dashboard() {
     return () => window.removeEventListener("storage", sync);
   }, []);
 
-  const tenantId = (user as any)?.tenantId as string | undefined;
   const selectedShopId = useAppSelector((state) => state.shop.selectedShopId);
-  const activeNewsletters = useTrackingQuery("listByTenant",
-    tenantId
-      ? {
-          tenantId,
-          shopId: selectedShopId ?? undefined,
-          archived: false,
-          emailType: "newsletter",
-        }
-      : "skip",
-  );
-  // Stale-while-revalidate: keep the last resolved value during shop changes
-  // so the dashboard doesn't flash back to the "empty" layout while Convex
-  // re-queries for the newly selected shop.
-  const lastActiveRef = useRef<typeof activeNewsletters>(undefined);
-  useEffect(() => {
-    if (activeNewsletters !== undefined) {
-      lastActiveRef.current = activeNewsletters;
-    }
-  }, [activeNewsletters]);
-  const effectiveActive = activeNewsletters ?? lastActiveRef.current;
-  const activeNewslettersResolved = effectiveActive !== undefined;
-  const hasActiveNewsletter = !!effectiveActive && effectiveActive.length > 0;
 
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -450,7 +425,7 @@ export default function Dashboard() {
   const renderCard = (id: CardId) => {
     switch (id) {
       case "mainSlot":
-        return hasActiveNewsletter && tenantId ? <NewsletterStatsCard /> : <NewsletterCard />;
+        return <NewsletterStatsCard />;
       case "comingUp":
         return <ComingUpCard />;
       case "scheduledEmails":
@@ -697,7 +672,7 @@ export default function Dashboard() {
         </div>
 
         {/* Reorderable Bento Grid */}
-        {planLoading || isRefreshing || (features.newsletters && !activeNewslettersResolved) ? (
+        {planLoading ? (
           <div className="db-line">
             <div className="db-col" style={spanStyle(8)}>
               {stats}

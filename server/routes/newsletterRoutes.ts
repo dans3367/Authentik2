@@ -753,6 +753,19 @@ newsletterRoutes.get("/", newsletterListRateLimiter, authenticateToken, requireT
     const resolvedType = (emailType as string) || 'newsletter';
     whereClause = sql`${whereClause} AND ${emailTypeFilter(resolvedType)}`;
 
+    // Dashboard filters and counts span the entire list, but never need email bodies or recipient lists.
+    if (req.query.view === 'dashboard') {
+      const summaries = await db.query.newsletters.findMany({
+        where: whereClause,
+        columns: {
+          id: true, title: true, subject: true, status: true, recipientType: true,
+          recipientCount: true, uniqueOpenCount: true, clickCount: true,
+          sentAt: true, scheduledAt: true, updatedAt: true, createdAt: true,
+        },
+      });
+      return res.json({ newsletters: summaries });
+    }
+
     const allNewsletters = await db.query.newsletters.findMany({
       where: whereClause,
       columns: { reviewerApprovalCode: false },

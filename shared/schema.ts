@@ -534,7 +534,8 @@ export const forms = pgTable("forms", {
   formData: text("form_data").notNull(), // JSON string of form structure
   theme: text("theme").default('modern'),
   isActive: boolean("is_active").default(true),
-  isEmbeddable: boolean("is_embeddable").default(true), // Allow form to be embedded on external sites
+  isEmbeddable: boolean("is_embeddable").default(false),
+  embedOrigins: text("embed_origins").array().notNull().default(sql`'{}'::text[]`),
   responseCount: integer("response_count").default(0),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -1333,7 +1334,7 @@ export const createFormSchema = z.object({
   category: z.enum(['intake', 'survey']).default('intake'),
   formData: z.string().min(1, "Form structure is required"),
   theme: z.string().default('modern'),
-  isEmbeddable: z.boolean().default(true),
+  isEmbeddable: z.boolean().default(false),
 });
 
 export const updateFormSchema = z.object({

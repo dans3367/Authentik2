@@ -171,16 +171,11 @@ Client (Form Builder) → Main Server → Database → Client (Updated State)
 5. UI reflects new form state
 
 ### 3. Public Form Embedding Flow
-```
-External Site → Form Server/Main Server → Database → External Site
-```
 
-**Process**:
-1. External site loads `authentik-forms.js` widget
-2. Widget requests form data from public API
-3. Server validates form access and returns data
-4. Widget renders form with applied theming
-5. Form submissions sent back to public API
+1. An editor approves HTTPS origins for an active form in the [form library](FORM_EMBEDDING.md).
+2. The host loads the integrity-pinned script from `/api/forms/js/embed-v1.js`.
+3. The script inserts a sandboxed iframe for `/embed/forms/:id`. Express checks publication, plan and embed settings and limits framing to the saved origins.
+4. The frame loads and submits the public form on the app origin. A dedicated message channel reports height changes to the host.
 
 ### 4. Subscription Management Flow
 ```

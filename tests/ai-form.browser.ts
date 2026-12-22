@@ -6,7 +6,7 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright';
 import postcss from 'postcss';
 import tailwindcss from 'tailwindcss';
-import { formStyles, photoStyleIds, styleCategories, type StyleCategory } from '../shared/form-themes';
+import { formStyles, photoIcons, photoStyleIds, styleCategories, type StyleCategory } from '../shared/form-themes';
 import { illustrationGallery } from '../shared/form-themes/illustrations/catalog';
 import translations from '../client/src/locales/en/translation.json';
 
@@ -206,6 +206,7 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   await button('Citrus').click();
   assert.equal(await button('Citrus').getAttribute('aria-pressed'), 'true');
   await button('Playful').click();
+  assert.equal(await button('Change icon').count(), 0);
   assert.equal(await button('Playful').getAttribute('aria-pressed'), 'true');
   await button('Next').click();
   assert.ok(await button('Generate form').isDisabled());
@@ -422,8 +423,46 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   } }));
   await page.evaluate(() => history.pushState({}, '', '/forms/add?editor=ai'));
   await button('Photos').click();
+  const mask = (el: Element) => getComputedStyle(el, '::before').maskImage;
+  await openCategory('home');
+  await button('New Keys').click();
+  const keyHeader = page.locator('.fw-sample.tf-new-keys .tf-header');
+  const keyMask = await keyHeader.evaluate(mask);
+  assert.match(keyMask, /url\(/);
+  await page.setViewportSize({ width: 375, height: 812 });
+  const changeIcon = button('Change icon');
+  assert.ok((await changeIcon.boundingBox())!.y > (await button('Change background').boundingBox())!.y);
+  await changeIcon.click();
+  const picker = page.getByRole('dialog', { name: 'Change icon' });
+  await picker.waitFor();
+  assert.equal(await picker.locator('button[aria-pressed]').count(), photoIcons.size);
+  assert.equal(await button('Key').getAttribute('aria-pressed'), 'true');
+  assert.ok(await picker.evaluate(el => el.scrollWidth <= el.clientWidth));
+  const iconSearch = picker.getByRole('searchbox');
+  assert.ok(await iconSearch.evaluate(el => el !== document.activeElement));
+  await iconSearch.fill('no-such-icon');
+  await picker.getByRole('status').waitFor();
+  await iconSearch.fill('Star');
+  await button('Star').click();
+  const starMask = await keyHeader.evaluate(mask);
+  assert.match(starMask, /url\(/);
+  assert.notEqual(starMask, keyMask);
+  await page.setViewportSize({ width: 1334, height: 760 });
   await openCategory('ocean');
   await button('Sea Glass').click();
+  const seaHeader = page.locator('.fw-sample.tf-sea-glass .tf-header');
+  const wavesMask = await seaHeader.evaluate(mask);
+  assert.notEqual(wavesMask, starMask);
+  await changeIcon.click();
+  await iconSearch.fill('key');
+  await button('Key').click();
+  assert.equal(await seaHeader.evaluate(mask), keyMask);
+  await openCategory('home');
+  await button('New Keys').click();
+  assert.equal(await keyHeader.evaluate(mask), starMask);
+  await openCategory('ocean');
+  await button('Sea Glass').click();
+  assert.equal(await seaHeader.evaluate(mask), keyMask);
   await button('Change background').click();
   await page.locator('[role=dialog] input[type=file]').setInputFiles(file);
   await page.getByRole('slider', { name: 'Zoom' }).press('ArrowRight');
@@ -436,6 +475,8 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   await button('Generate form').click();
   const preview = page.locator('.tf-background.tf-sea-glass > .tf-scene img');
   await preview.waitFor();
+  const previewHeader = page.locator('.tf-background.tf-sea-glass .tf-header');
+  assert.equal(await previewHeader.evaluate(mask), keyMask);
   assert.equal(await preview.evaluate(img => (img as HTMLElement).style.transform), 'scale(1.01)');
   await button('Change background').click();
   await button('Browse Unsplash').click();
@@ -451,12 +492,14 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   assert.deepEqual(saved.backgroundImage, { photoId: 'forest' });
   assert.equal(saved.headerImage, undefined);
   assert.equal(JSON.parse(saved.theme).backgroundFrame.zoom, 100);
+  assert.equal(JSON.parse(saved.theme).icon, 'key');
   assert.ok(!saved.theme.includes(photoUrl) && !saved.theme.includes('data:image'));
   const theme = JSON.stringify({ ...JSON.parse(saved.theme), backgroundImageUrl: photoUrl });
   const form = { ...saved, theme, id: 'forest', isActive: true };
   await page.route('**/api/forms/public/forest', route => route.fulfill({ json: form }));
   await page.evaluate(() => history.pushState({}, '', '/form/forest'));
   assert.equal(await page.locator('.tf-page > .tf-scene img').getAttribute('src'), photoUrl);
+  assert.equal(await page.locator('.tf-page .tf-header').evaluate(mask), keyMask);
   let update: any;
   await page.route('**/api/forms/forest', route => {
     if (route.request().method() === 'PUT') update = route.request().postDataJSON();
@@ -468,9 +511,14 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   await button('Change background').click();
   await button('Restore original photo').click();
   await preview.waitFor({ state: 'detached' });
+  assert.equal(await previewHeader.evaluate(mask), keyMask);
+  await changeIcon.click();
+  await button('Restore original icon').click();
+  assert.equal(await previewHeader.evaluate(mask), wavesMask);
   await button('Save form').click();
   await button('Create Another Form').waitFor();
   assert.equal(update.backgroundImage, null);
+  assert.equal(JSON.parse(update.theme).icon, undefined);
 
   // A library tab can predate a new photo style. Its saved image and crop still belong to the form.
   const backgroundFrame = { x: 25, y: 70, zoom: 140, height: 100 };
@@ -484,8 +532,15 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
       theme: JSON.stringify({ id, backgroundImageUrl: photoUrl, backgroundFrame }),
     });
   }
+  libraryForms.push({ ...form, title: 'custom-icon' });
   await page.route('**/api/forms?*', route => route.fulfill({ json: { forms: libraryForms } }));
   await button('Return to Forms').click();
+  const customIcon = button('Preview custom-icon');
+  assert.equal(await customIcon.locator('.forms-band').evaluate(el => getComputedStyle(el).maskImage), keyMask);
+  await customIcon.click();
+  assert.equal(await page.getByRole('dialog').locator('.tf-header').evaluate(mask), keyMask);
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
   for (const id of photos) {
     const cover = button('Preview ' + id).locator('.forms-cover-art.tf-photo');
     assert.ok(await cover.evaluate(hasPhoto), id);

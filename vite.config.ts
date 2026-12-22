@@ -53,6 +53,10 @@ export default defineConfig({
     // Each form shows one theme, so its artwork stays out of the shared stylesheet.
     assetsInlineLimit: file => file.includes('/form-themes/') ? false : undefined,
     rollupOptions: {
+      input: {
+        app: path.resolve(__dirname, 'client/index.html'),
+        embed: path.resolve(__dirname, 'client/form-embed.html'),
+      },
       output: {
         // Vite 8 bundles with Rolldown, which only accepts manualChunks
         // as a function. Each module is assigned by the npm package it

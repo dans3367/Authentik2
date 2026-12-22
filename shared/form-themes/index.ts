@@ -1,8 +1,10 @@
 import type { StyleEntry } from './categories';
 import { illustrationGallery } from './illustrations/catalog';
+import { defaultPhotoIcon, parsePhotoIcon } from './photos/icons';
 import { photoGallery } from './photos/catalog';
 
 export * from './categories';
+export * from './photos/icons';
 
 // The editor and both public renderers use the same class names and artwork.
 const photoStyles = {
@@ -53,7 +55,7 @@ const photoStyles = {
 
 export const photoStyleIds = Object.values(photoStyles).map(style => style.id);
 
-export function isPhotoStyle(id: string) {
+export function isPhotoStyle(id: string): id is keyof typeof photoStyles {
   return Object.prototype.hasOwnProperty.call(photoStyles, id);
 }
 
@@ -284,7 +286,7 @@ export const formStyles = {
 /** Looks that cut across the categories: filters in the form editor and on the marketing page. */
 export const styleMoods = {
   clean: ['minimal', 'professional', 'silk', 'botanical', 'paper-cranes', 'tea-time', 'azulejo', 'terrazzo',
-    'patisserie', 'check-up', 'bright-smile', 'metro-map', 'wedding-day', 'growth-chart'],
+    'patisserie', 'check-up', 'bright-smile', 'metro-map', 'wedding-day', 'growth-chart', 'newsroom', 'paper-layers'],
   colorful: ['modern', 'playful', 'nature', 'aurora', 'pastel-dream', 'ocean-breeze', 'sunset-warmth', 'citrus',
     'fiesta', 'tropical', 'mosaic', 'corner-cafe', 'koi-pond', 'toadstool', 'winter-village', 'plant-shop',
     'under-the-sea', 'sweet-shop', 'paws', 'rainy-day', 'folk-garden', 'pumpkin-patch', 'airmail', 'robot-lab',
@@ -292,15 +294,17 @@ export const styleMoods = {
     'ramen-shop', 'butterfly-garden', 'sewing-box', 'laundry-day', 'science-lab', 'nursery', 'flamingos', 'treasure-map',
     'lighthouse', 'safari', 'kite-day', 'cable-car', 'fairy-tale', 'penguin-parade', 'taco-truck', 'veggie-patch',
     'gingerbread', 'pencil-case', 'moving-day', 'beach-day', 'orchestra', 'beauty-counter', 'panda-grove', 'ice-pops',
-    'brunch-table', 'whale-song', 'desert-caravan', 'cap-and-gown', 'helping-hands', 'row-houses', 'acorn-woods', 'egg-hunt'],
+    'brunch-table', 'whale-song', 'desert-caravan', 'cap-and-gown', 'helping-hands', 'row-houses', 'acorn-woods', 'egg-hunt',
+    'bubble-bath', 'birthday-bash', 'fireside', 'chairlift', 'tulip-fields', 'volcano-island', 'frog-chorus', 'playground',
+    'monster-party', 'nesting-dolls', 'lemonade-stand'],
   bold: ['modern-bold', 'retro', 'brutalist', 'brutalist-pop', 'pop-art', 'voltage', 'speedway',
     'promotional', 'big-deal', 'record-club', 'bauhaus', 'big-top', 'great-wave', 'workshop', 'memphis',
     'lift-off', 'sushi-bar', 'mid-century', 'strike', 'game-night', 'groovy', 'kilim', 'lunar-new-year', 'regatta', 'crane-site',
-    'tartan', 'op-art', 'fire-station'],
+    'tartan', 'op-art', 'fire-station', 'mixtape', 'diner-counter', 'halftone'],
   dark: ['elegant', 'neon', 'luxury', 'neo-modern', 'cosmic', 'brutalist-noir', 'monospace-terminal', 'art-deco', 'vapor',
     'campfire', 'blueprint', 'chalkboard', 'stained-glass', 'night-market', 'arcade', 'jazz-club', 'jungle',
     'moon-phases', 'film-set', 'circuit-board', 'festival-lamps', 'haunted-house', 'crescent-night', 'owl-woods',
-    'roller-disco', 'ufo-night'],
+    'roller-disco', 'ufo-night', 'drive-in', 'submarine', 'peacock', 'stargazers'],
   photos: photoStyleIds,
 };
 
@@ -313,15 +317,17 @@ export function isFormStyle(id: string): id is FormStyle {
 const galleryStyles: Record<string, { layout: string; dark?: boolean }> = { ...illustrationGallery, ...photoGallery };
 
 /** The class names that draw a style, on a page, a sheet or a miniature. */
-export function formStyleClass(id: FormStyle) {
+export function formStyleClass(id: FormStyle, icon?: unknown) {
   const kind = isPhotoStyle(id) ? 'tf-photo' : 'tf-art';
   const gallery = Object.prototype.hasOwnProperty.call(galleryStyles, id) ? galleryStyles[id] : undefined;
-  if (!gallery) return kind === 'tf-photo' ? `tf-photo tf-${id}` : `tf-${id}`;
-  return `tf-gallery ${kind} ${kind}-${gallery.layout}${gallery.dark ? ' tf-dark' : ''} tf-${id}`;
+  const symbol = parsePhotoIcon(id, icon) ?? defaultPhotoIcon(id);
+  const style = symbol ? `tf-${id} tf-icon-${symbol}` : `tf-${id}`;
+  if (!gallery) return kind === 'tf-photo' ? `tf-photo ${style}` : style;
+  return `tf-gallery ${kind} ${kind}-${gallery.layout}${gallery.dark ? ' tf-dark' : ''} ${style}`;
 }
 
-export function publicFormTheme(id: FormStyle) {
-  const classes = formStyleClass(id);
+export function publicFormTheme(id: FormStyle, icon?: unknown) {
+  const classes = formStyleClass(id, icon);
   return {
     id,
     name: formStyles[id].name,

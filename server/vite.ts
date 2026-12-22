@@ -66,7 +66,7 @@ export async function setupVite(app: Express, server: Server) {
         __dirname,
         "..",
         "client",
-        "index.html",
+        res.locals.formEmbed ? "form-embed.html" : "index.html",
       );
 
       // always reload the index.html file from disk incase it changes
@@ -107,6 +107,6 @@ export function serveStatic(app: Express) {
     if (req.originalUrl.startsWith('/api')) {
       return next();
     }
-    res.sendFile(path.resolve(distPath, "index.html"));
+    res.sendFile(path.resolve(distPath, res.locals.formEmbed ? "form-embed.html" : "index.html"));
   });
 }

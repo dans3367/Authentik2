@@ -17,7 +17,7 @@ import { z } from 'zod';
 import rateLimit from 'express-rate-limit';
 import { verifyTurnstileToken } from '../utils/turnstile';
 import { getDefaultShopId, resolveShopId } from '../utils/defaultShop';
-import { isPhotoStyle, parseHeaderFrame } from '@shared/form-themes';
+import { isPhotoStyle, parseHeaderFrame, parsePhotoIcon } from '@shared/form-themes';
 import { FormHeaderError, formHeaderKey, planFormHeader, prepareFormImage } from '../lib/formHeader';
 import { deleteFromR2 } from '../config/r2';
 import { formGenerationSchema } from '@shared/aiForm';
@@ -25,6 +25,8 @@ import { editorContext } from '../services/editorContext';
 import { aiGatewayApiKey } from '../utils/aiGateway';
 import { generateFormDraft } from '../utils/aiForm';
 import type { ShopFilteredRequest } from '../middleware/shop-filter';
+import { parseEmbedOrigins } from '@shared/formEmbed';
+import { allowFormFrame, serveEmbedScript } from '../lib/formEmbed';
 import { searchUnsplashPhotos } from './unsplashSearch';
 
 export const formsRoutes = Router();
@@ -350,7 +352,10 @@ function sanitizeTheme(theme: unknown): string | null {
     if (typeof parsed.name === 'string') safe.name = sanitizeString(parsed.name) ?? '';
     if (parsed.customColors !== undefined) safe.customColors = parsed.customColors;
     if (safe.id === 'modern') safe.headerFrame = parseHeaderFrame(parsed.headerFrame);
-    if (typeof safe.id === 'string' && isPhotoStyle(safe.id)) safe.backgroundFrame = parseHeaderFrame(parsed.backgroundFrame);
+    if (typeof safe.id === 'string' && isPhotoStyle(safe.id)) {
+      safe.backgroundFrame = parseHeaderFrame(parsed.backgroundFrame);
+      safe.icon = parsePhotoIcon(safe.id, parsed.icon);
+    }
     return JSON.stringify(safe);
   } catch {
     return null;
@@ -1145,18 +1150,47 @@ formsRoutes.post("/public/:id/submit", publicSubmitLimiter, validateUuidParam, a
   }
 });
 
-// Serve form embed script
-formsRoutes.get("/js/authentik-forms.js", (req: any, res) => {
-  const script = `
-    (function() {
-      // Authentik Forms Embed Script
-      console.log('Authentik Forms script loaded');
-    })();
-  `;
+formsRoutes.get(['/js/embed-v1.js', '/js/authentik-forms.js'], serveEmbedScript);
 
-  res.setHeader('Content-Type', 'application/javascript');
-  res.send(script);
-});
+formsRoutes.put('/:id/embed', authenticateToken, requireTenant, requirePermission('forms.edit'),
+  validateUuidParam, async (req: ShopFilteredRequest, res) => {
+    const origins = parseEmbedOrigins(req.body?.origins);
+    if (!origins) return res.status(400).json({ message: 'Invalid website list' });
+
+    try {
+      const [saved] = await db.update(forms)
+        .set({ embedOrigins: origins, isEmbeddable: origins.length > 0, updatedAt: new Date() })
+        .where(and(
+          eq(forms.id, req.params.id),
+          eq(forms.tenantId, req.user!.tenantId),
+          req.shopId ? eq(forms.shopId, req.shopId) : undefined,
+          eq(forms.isActive, true),
+        ))
+        .returning({ origins: forms.embedOrigins });
+      if (!saved) return res.status(404).json({ message: 'Active form not found' });
+      res.json(saved);
+    } catch (error) {
+      console.error('Update form embed error:', error);
+      res.status(500).json({ message: 'Failed to update form embedding' });
+    }
+  });
+
+// Only the dedicated public frame document may override Helmet's framing policy.
+export const formFrame = [validateUuidParam, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const form = await db.query.forms.findFirst({
+      columns: { tenantId: true, embedOrigins: true },
+      where: and(eq(forms.id, req.params.id), eq(forms.isActive, true), eq(forms.isEmbeddable, true)),
+    });
+    if (!form || await storage.isLightTenant(form.tenantId) || !allowFormFrame(res, form.embedOrigins)) {
+      return res.status(404).send('Form unavailable');
+    }
+    res.locals.formEmbed = true;
+    next();
+  } catch (error) {
+    next(error);
+  }
+}];
 
 // Form embed example page
 formsRoutes.get("/embed-example", (req: any, res) => {

@@ -474,7 +474,6 @@
 }
 .fw-theme-info { padding: 13px 16px 15px; }
 .fw-theme-info h4 { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 800; letter-spacing: -.02em; }
-/* The description and the button that replaces it are the same height. */
 .fw-theme-info p {
   display: -webkit-box;
   overflow: hidden;
@@ -486,7 +485,8 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-.fw-theme-action { position: relative; z-index: 2; margin-top: 4px; }
+.fw-theme-action { position: relative; z-index: 2; display: grid; gap: 6px; margin-top: 4px; }
+.fw-icon-mask { flex: none; background: currentColor; mask: var(--tf-mark) center / contain no-repeat; }
 .fw-page .fw-theme-action > button { width: 100%; height: 36px; padding-inline: 10px; font-size: 12px; }
 .fw-page :is(.fw-theme, .fw-theme-bar) button[aria-haspopup=dialog] {
   background: var(--nl-panel);
@@ -656,14 +656,14 @@
 .fw-styles .fw-sample .tf-art .tf-header::before { min-height: 0; margin-bottom: 9px; }
 .fw-styles .fw-sample .tf-art-footer::after { margin-top: 12px; }
 .fw-styles .fw-sample .tf-sheet:is(.tf-bauhaus, .tf-memphis, .tf-blueprint, .tf-arcade, .tf-great-wave, .tf-paper-cranes, .tf-botanical,
-  .tf-moon-phases, .tf-azulejo, .tf-kilim, .tf-tartan, .tf-op-art) {
+  .tf-moon-phases, .tf-azulejo, .tf-kilim, .tf-tartan, .tf-op-art, .tf-halftone) {
   --tf-radius: 3px;
   --tf-corner: 0px;
 }
 .fw-styles .fw-sample .tf-memphis { box-shadow: 0 0 0 2px var(--tf-ink), 5px 5px 0 2px #ff5c8a; }
 .fw-styles .fw-sample .tf-memphis .tf-button { box-shadow: 2px 2px #ffd23f, 2px 2px 0 1px var(--tf-ink); }
 .fw-styles .fw-sample .tf-chalkboard { box-shadow: 0 0 0 5px #b9834f, 0 14px 28px -10px #4a321899; }
-.fw-styles .fw-sample :is(.tf-chalkboard, .tf-blueprint, .tf-arcade, .tf-robot-lab, .tf-circuit-board, .tf-film-set, .tf-ufo-night) .tf-title { font-size: 18px; }
+.fw-styles .fw-sample :is(.tf-chalkboard, .tf-blueprint, .tf-arcade, .tf-robot-lab, .tf-circuit-board, .tf-film-set, .tf-ufo-night, .tf-newsroom) .tf-title { font-size: 18px; }
 .fw-styles .fw-sample :is(.tf-bauhaus, .tf-memphis, .tf-record-club) .tf-title { font-size: 25px; }
 .fw-styles .fw-sample .tf-modern .tf-header::before { height: 52px; margin-bottom: 12px; }
 .fw-styles .fw-sample .tf-playful .tf-header::before { min-height: 52px; margin-bottom: 10px; }
@@ -768,7 +768,7 @@
   .fw-theme-info { padding: 10px 12px 12px; }
   .fw-theme-info h4 { font-size: 14px; }
   .fw-theme-info p { display: none; }
-  .fw-theme-action > button > div, .fw-theme-action > button > svg { display: none; }
+  .fw-theme-action > button > :is(div, svg, .fw-icon-mask) { display: none; }
   .fw-page .fw-theme-action > button { padding-inline: 4px; font-size: 11px; }
   .fw-filters { width: 100%; }
   .fw-filters button { flex: 1 1 auto; padding-inline: 6px; }

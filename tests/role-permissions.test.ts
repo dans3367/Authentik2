@@ -175,6 +175,22 @@ test('Express role and tenant boundaries with signed Better Auth sessions', {
 
   const policy = (permissions: object, role = 'Administrator', expected = 200) =>
     check(owner, 'PUT', '/api/roles/permissions', expected, { role, permissions });
+  await t.test('dashboard lists active newsletter summaries across pages for the current tenant only', async () => {
+    await pool`insert into newsletters (tenant_id, user_id, title, subject, content)
+      select ${tenant}, ${employee.id}, 'Draft', 'Subject', 'Body' from generate_series(1, 51)`;
+    await pool`insert into newsletters (tenant_id, user_id, title, subject, content, archived_at, deleted_at, email_type)
+      values (${tenant}, ${employee.id}, 'Archived', 'Subject', 'Body', now(), null, 'newsletter'),
+             (${tenant}, ${employee.id}, 'Deleted', 'Subject', 'Body', null, now(), 'newsletter'),
+             (${tenant}, ${employee.id}, 'Promotion', 'Subject', 'Body', null, null, 'promotion'),
+             (${other}, ${outsider.id}, 'Other', 'Subject', 'Body', null, null, 'newsletter')`;
+    const { newsletters } = JSON.parse(await check(employee, 'GET', '/api/newsletters?view=dashboard', 200));
+    assert.equal(newsletters.length, 51);
+    for (const row of newsletters) {
+      assert.equal(row.title, 'Draft');
+      assert.ok(row.id && !('content' in row) && !('puckData' in row) && !('selectedContactIds' in row));
+    }
+  });
+
   await t.test('Employee newsletters require an independent review before immediate or scheduled delivery', async t => {
     const { sendReviewNotificationTask } = await import('../src/trigger/newsletterReviewNotification');
     const { sendNewsletterTask, scheduleNewsletterTask } = await import('../src/trigger/newsletter');
@@ -345,6 +361,7 @@ test('Express role and tenant boundaries with signed Better Auth sessions', {
     await check(employee, 'POST', url, 200, query);
     await check(outsider, 'POST', url, 200, { operation: 'listByTenant' });
     await policy({ 'newsletters.view': false, 'contacts.view': false }, 'Employee');
+    await check(employee, 'GET', '/api/newsletters?view=dashboard', 403);
     await check(employee, 'POST', url, 403, query);
     await check(employee, 'POST', '/api/email-contacts/engagement', 403, { recipientEmail: employee.email });
     assert.deepEqual(calls, [

@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160">
+  <path fill="#f7b93e" d="M0 0h640v160H0Z"/>
+  <path fill="#e8703a" d="M0 116h640v10H0Zm0 18h640v8H0Zm0 16h640v6H0Z"/>
+  <path fill="#f2913c" d="M0 126h640v8H0Zm0 16h640v8H0Z"/>
+  <path fill="#c9452f" d="M0 156h640v4H0Z"/>
+  <path fill="none" stroke="#5a3230" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M-10 44c70-44 120 66 160 16s80-70 112-20 68 90 118 50 60-96 120-64 90 94 150 44"/>
+  <path fill="none" stroke="#8a5247" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M-10 44c70-44 120 66 160 16s80-70 112-20 68 90 118 50 60-96 120-64 90 94 150 44"/>
+  <defs>
+    <g id="t1">
+      <rect width="104" height="66" x="-52" y="-30" opacity=".16" rx="7"/>
+      <rect width="104" height="66" x="-52" y="-34" fill="#2a9d9a" rx="7"/>
+      <rect width="88" height="42" x="-44" y="-28" fill="#fff7e4" rx="4"/>
+      <path fill="#f2913c" d="M-44-4h88v6h-88z"/>
+      <path fill="#f7c65a" d="M-44 2h88v6h-88z"/>
+      <path fill="#176f70" d="M-44 8h88v2q0 4-4 4h-80q-4 0-4-4Z"/>
+      <path fill="none" stroke="#b9a993" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M-37-20h49m-49 7h27"/>
+      <rect width="10" height="9" x="28" y="-24" fill="#f2913c" rx="2"/>
+      <rect width="54" height="20" x="-27" y="-10" fill="#33222e" rx="10"/>
+      <rect width="16" height="12" x="-8" y="-6" fill="#8a6b5c" rx="2"/>
+      <circle cx="-16" r="7.5" fill="#fff7e4"/>
+      <path fill="#176f70" d="m-16-5.5 1.5 2.9 3.3-.1L-13 0l1.8 2.7-3.3-.1-1.5 2.9-1.5-2.9-3.3.1L-19 0l-1.8-2.8 3.3.2Z"/>
+      <circle cx="-16" r="2" fill="#fff7e4"/>
+      <circle cx="16" r="7.5" fill="#fff7e4"/>
+      <path fill="#176f70" d="m16-5.5 1.5 2.9 3.3-.1L19 0l1.8 2.7-3.3-.1L16 5.5l-1.5-2.9-3.3.1L13 0l-1.8-2.8 3.3.2Z"/>
+      <circle cx="16" r="2" fill="#fff7e4"/>
+      <path fill="#176f70" d="m-32 32 5-13h54l5 13Z"/>
+      <circle cx="-17" cy="26" r="2.2" fill="#fff7e4"/>
+      <circle cx="17" cy="26" r="2.2" fill="#fff7e4"/>
+      <circle cx="-46" cy="26" r="1.8" fill="#176f70"/>
+      <circle cx="46" cy="26" r="1.8" fill="#176f70"/>
+      <circle cx="-47" cy="-29" r="1.8" fill="#176f70"/>
+      <circle cx="47" cy="-29" r="1.8" fill="#176f70"/>
+    </g>
+    <g id="t2">
+      <rect width="104" height="66" x="-52" y="-30" opacity=".16" rx="7"/>
+      <rect width="104" height="66" x="-52" y="-34" fill="#d9483b" rx="7"/>
+      <rect width="88" height="42" x="-44" y="-28" fill="#fff7e4" rx="4"/>
+      <path fill="#2a9d9a" d="M-44-4h88v6h-88z"/>
+      <path fill="#8fd0c0" d="M-44 2h88v6h-88z"/>
+      <path fill="#9c2b26" d="M-44 8h88v2q0 4-4 4h-80q-4 0-4-4Z"/>
+      <path fill="none" stroke="#b9a993" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M-37-20h49m-49 7h27"/>
+      <rect width="10" height="9" x="28" y="-24" fill="#2a9d9a" rx="2"/>
+      <rect width="54" height="20" x="-27" y="-10" fill="#33222e" rx="10"/>
+      <rect width="16" height="12" x="-8" y="-6" fill="#8a6b5c" rx="2"/>
+      <circle cx="-16" r="7.5" fill="#fff7e4"/>
+      <path fill="#9c2b26" d="m-16-5.5 1.5 2.9 3.3-.1L-13 0l1.8 2.7-3.3-.1-1.5 2.9-1.5-2.9-3.3.1L-19 0l-1.8-2.8 3.3.2Z"/>
+      <circle cx="-16" r="2" fill="#fff7e4"/>
+      <circle cx="16" r="7.5" fill="#fff7e4"/>
+      <path fill="#9c2b26" d="m16-5.5 1.5 2.9 3.3-.1L19 0l1.8 2.7-3.3-.1L16 5.5l-1.5-2.9-3.3.1L13 0l-1.8-2.8 3.3.2Z"/>
+      <circle cx="16" r="2" fill="#fff7e4"/>
+      <path fill="#9c2b26" d="m-32 32 5-13h54l5 13Z"/>
+      <circle cx="-17" cy="26" r="2.2" fill="#fff7e4"/>
+      <circle cx="17" cy="26" r="2.2" fill="#fff7e4"/>
+      <circle cx="-46" cy="26" r="1.8" fill="#9c2b26"/>
+      <circle cx="46" cy="26" r="1.8" fill="#9c2b26"/>
+      <circle cx="-47" cy="-29" r="1.8" fill="#9c2b26"/>
+      <circle cx="47" cy="-29" r="1.8" fill="#9c2b26"/>
+    </g>
+    <g id="t3">
+      <rect width="104" height="66" x="-52" y="-30" opacity=".16" rx="7"/>
+      <rect width="104" height="66" x="-52" y="-34" fill="#40386b" rx="7"/>
+      <rect width="88" height="42" x="-44" y="-28" fill="#fff7e4" rx="4"/>
+      <path fill="#e85d75" d="M-44-4h88v6h-88z"/>
+      <path fill="#f7b93e" d="M-44 2h88v6h-88z"/>
+      <path fill="#282348" d="M-44 8h88v2q0 4-4 4h-80q-4 0-4-4Z"/>
+      <path fill="none" stroke="#b9a993" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M-37-20h49m-49 7h27"/>
+      <rect width="10" height="9" x="28" y="-24" fill="#e85d75" rx="2"/>
+      <rect width="54" height="20" x="-27" y="-10" fill="#33222e" rx="10"/>
+      <rect width="16" height="12" x="-8" y="-6" fill="#8a6b5c" rx="2"/>
+      <circle cx="-16" r="7.5" fill="#fff7e4"/>
+      <path fill="#282348" d="m-16-5.5 1.5 2.9 3.3-.1L-13 0l1.8 2.7-3.3-.1-1.5 2.9-1.5-2.9-3.3.1L-19 0l-1.8-2.8 3.3.2Z"/>
+      <circle cx="-16" r="2" fill="#fff7e4"/>
+      <circle cx="16" r="7.5" fill="#fff7e4"/>
+      <path fill="#282348" d="m16-5.5 1.5 2.9 3.3-.1L19 0l1.8 2.7-3.3-.1L16 5.5l-1.5-2.9-3.3.1L13 0l-1.8-2.8 3.3.2Z"/>
+      <circle cx="16" r="2" fill="#fff7e4"/>
+      <path fill="#282348" d="m-32 32 5-13h54l5 13Z"/>
+      <circle cx="-17" cy="26" r="2.2" fill="#fff7e4"/>
+      <circle cx="17" cy="26" r="2.2" fill="#fff7e4"/>
+      <circle cx="-46" cy="26" r="1.8" fill="#282348"/>
+      <circle cx="46" cy="26" r="1.8" fill="#282348"/>
+      <circle cx="-47" cy="-29" r="1.8" fill="#282348"/>
+      <circle cx="47" cy="-29" r="1.8" fill="#282348"/>
+    </g>
+    <g id="t4">
+      <rect width="104" height="66" x="-52" y="-30" opacity=".16" rx="7"/>
+      <rect width="104" height="66" x="-52" y="-34" fill="#f4ead2" rx="7"/>
+      <rect width="88" height="42" x="-44" y="-28" fill="#fff7e4" rx="4"/>
+      <path fill="#d9483b" d="M-44-4h88v6h-88z"/>
+      <path fill="#f2913c" d="M-44 2h88v6h-88z"/>
+      <path fill="#a98d6b" d="M-44 8h88v2q0 4-4 4h-80q-4 0-4-4Z"/>
+      <path fill="none" stroke="#b9a993" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M-37-20h49m-49 7h27"/>
+      <rect width="10" height="9" x="28" y="-24" fill="#d9483b" rx="2"/>
+      <rect width="54" height="20" x="-27" y="-10" fill="#33222e" rx="10"/>
+      <rect width="16" height="12" x="-8" y="-6" fill="#8a6b5c" rx="2"/>
+      <circle cx="-16" r="7.5" fill="#fff7e4"/>
+      <path fill="#a98d6b" d="m-16-5.5 1.5 2.9 3.3-.1L-13 0l1.8 2.7-3.3-.1-1.5 2.9-1.5-2.9-3.3.1L-19 0l-1.8-2.8 3.3.2Z"/>
+      <circle cx="-16" r="2" fill="#fff7e4"/>
+      <circle cx="16" r="7.5" fill="#fff7e4"/>
+      <path fill="#a98d6b" d="m16-5.5 1.5 2.9 3.3-.1L19 0l1.8 2.7-3.3-.1L16 5.5l-1.5-2.9-3.3.1L13 0l-1.8-2.8 3.3.2Z"/>
+      <circle cx="16" r="2" fill="#fff7e4"/>
+      <path fill="#a98d6b" d="m-32 32 5-13h54l5 13Z"/>
+      <circle cx="-17" cy="26" r="2.2" fill="#fff7e4"/>
+      <circle cx="17" cy="26" r="2.2" fill="#fff7e4"/>
+      <circle cx="-46" cy="26" r="1.8" fill="#a98d6b"/>
+      <circle cx="46" cy="26" r="1.8" fill="#a98d6b"/>
+      <circle cx="-47" cy="-29" r="1.8" fill="#a98d6b"/>
+      <circle cx="47" cy="-29" r="1.8" fill="#a98d6b"/>
+    </g>
+    <g id="t5">
+      <rect width="104" height="66" x="-52" y="-30" opacity=".16" rx="7"/>
+      <rect width="104" height="66" x="-52" y="-34" fill="#3f8f5b" rx="7"/>
+      <rect width="88" height="42" x="-44" y="-28" fill="#fff7e4" rx="4"/>
+      <path fill="#f7b93e" d="M-44-4h88v6h-88z"/>
+      <path fill="#e8703a" d="M-44 2h88v6h-88z"/>
+      <path fill="#276540" d="M-44 8h88v2q0 4-4 4h-80q-4 0-4-4Z"/>
+      <path fill="none" stroke="#b9a993" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M-37-20h49m-49 7h27"/>
+      <rect width="10" height="9" x="28" y="-24" fill="#f7b93e" rx="2"/>
+      <rect width="54" height="20" x="-27" y="-10" fill="#33222e" rx="10"/>
+      <rect width="16" height="12" x="-8" y="-6" fill="#8a6b5c" rx="2"/>
+      <circle cx="-16" r="7.5" fill="#fff7e4"/>
+      <path fill="#276540" d="m-16-5.5 1.5 2.9 3.3-.1L-13 0l1.8 2.7-3.3-.1-1.5 2.9-1.5-2.9-3.3.1L-19 0l-1.8-2.8 3.3.2Z"/>
+      <circle cx="-16" r="2" fill="#fff7e4"/>
+      <circle cx="16" r="7.5" fill="#fff7e4"/>
+      <path fill="#276540" d="m16-5.5 1.5 2.9 3.3-.1L19 0l1.8 2.7-3.3-.1L16 5.5l-1.5-2.9-3.3.1L13 0l-1.8-2.8 3.3.2Z"/>
+      <circle cx="16" r="2" fill="#fff7e4"/>
+      <path fill="#276540" d="m-32 32 5-13h54l5 13Z"/>
+      <circle cx="-17" cy="26" r="2.2" fill="#fff7e4"/>
+      <circle cx="17" cy="26" r="2.2" fill="#fff7e4"/>
+      <circle cx="-46" cy="26" r="1.8" fill="#276540"/>
+      <circle cx="46" cy="26" r="1.8" fill="#276540"/>
+      <circle cx="-47" cy="-29" r="1.8" fill="#276540"/>
+      <circle cx="47" cy="-29" r="1.8" fill="#276540"/>
+    </g>
+  </defs>
+  <use href="#t1" transform="rotate(-9 525.836 -508.367)"/>
+  <use href="#t2" transform="rotate(6 -737.57 1990.276)"/>
+  <use href="#t3" transform="rotate(-3 1572.973 -6073.153)scale(1.08)"/>
+  <use href="#t4" transform="rotate(-7 954.743 -3535.618)"/>
+  <use href="#t5" transform="rotate(8 -265.425 4013.585)"/>
+  <path fill="#d9483b" d="m146 15 1.7 7.3L155 24l-7.3 1.7L146 33l-1.7-7.3L137 24l7.3-1.7Z"/>
+  <path fill="#fff7e4" d="m262 127 1.7 7.3 7.3 1.7-7.3 1.7-1.7 7.3-1.7-7.3-7.3-1.7 7.3-1.7Z"/>
+  <path fill="#d9483b" d="m378 13 1.7 7.3L387 22l-7.3 1.7L378 31l-1.7-7.3L369 22l7.3-1.7Z"/>
+  <path fill="#fff7e4" d="m498 131 1.7 7.3 7.3 1.7-7.3 1.7-1.7 7.3-1.7-7.3-7.3-1.7 7.3-1.7Z"/>
+  <path fill="#d9483b" d="m616 13 1.7 7.3L625 22l-7.3 1.7L616 31l-1.7-7.3L607 22l7.3-1.7Z"/>
+  <path fill="#fff7e4" d="m24 131 1.7 7.3L33 140l-7.3 1.7L24 149l-1.7-7.3L15 140l7.3-1.7Z"/>
+</svg>

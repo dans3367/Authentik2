@@ -69,7 +69,6 @@
 .tf-morning-roast {
   --tf-scene: url("./morning-roast.webp");
   --tf-thumbnail: url("./morning-roast-small.webp");
-  --tf-mark: url("./marks/cup.svg");
   --tf-backdrop: #efe6da;
   --tf-paper: #fffaf3;
   --tf-ink: #35221a;
@@ -86,7 +85,6 @@
 .tf-cafe-lights {
   --tf-scene: url("./cafe-lights.webp");
   --tf-thumbnail: url("./cafe-lights-small.webp");
-  --tf-mark: url("./marks/bulb.svg");
   --tf-backdrop: #2b2226;
   --tf-paper: #241c20;
   --tf-ink: #fff4e6;
@@ -104,7 +102,6 @@
 .tf-chefs-table {
   --tf-scene: url("./chefs-table.webp");
   --tf-thumbnail: url("./chefs-table-small.webp");
-  --tf-mark: url("./marks/cloche.svg");
   --tf-backdrop: #f1ede6;
   --tf-paper: #fffdf9;
   --tf-ink: #221d19;
@@ -125,7 +122,6 @@
 .tf-market-day {
   --tf-scene: url("./market-day.webp");
   --tf-thumbnail: url("./market-day-small.webp");
-  --tf-mark: url("./marks/carrot.svg");
   --tf-backdrop: #f3ecd6;
   --tf-paper: #fffdf4;
   --tf-ink: #24331a;
@@ -140,7 +136,6 @@
 .tf-fruit-stand {
   --tf-scene: url("./fruit-stand.webp");
   --tf-thumbnail: url("./fruit-stand-small.webp");
-  --tf-mark: url("./marks/cherry.svg");
   --tf-backdrop: #e9eef2;
   --tf-paper: #ffffff;
   --tf-ink: #3b1524;
@@ -156,7 +151,6 @@
 .tf-iron-gym {
   --tf-scene: url("./iron-gym.webp");
   --tf-thumbnail: url("./iron-gym-small.webp");
-  --tf-mark: url("./marks/dumbbell.svg");
   --tf-backdrop: #121314;
   --tf-paper: #191b1d;
   --tf-ink: #f6f7f5;
@@ -177,7 +171,6 @@
 .tf-sun-salute {
   --tf-scene: url("./sun-salute.webp");
   --tf-thumbnail: url("./sun-salute-small.webp");
-  --tf-mark: url("./marks/sunrise.svg");
   --tf-backdrop: #d8a9a6;
   --tf-paper: #fff8f5;
   --tf-ink: #3a2340;
@@ -193,7 +186,6 @@
 .tf-spa-day {
   --tf-scene: url("./spa-day.webp");
   --tf-thumbnail: url("./spa-day-small.webp");
-  --tf-mark: url("./marks/lotus.svg");
   --tf-backdrop: #ebe4df;
   --tf-paper: #fffcfa;
   --tf-ink: #43363a;
@@ -211,7 +203,6 @@
 .tf-garden-vows {
   --tf-scene: url("./garden-vows.webp");
   --tf-thumbnail: url("./garden-vows-small.webp");
-  --tf-mark: url("./marks/rings.svg");
   --tf-backdrop: #e6ece6;
   --tf-paper: #fffefb;
   --tf-ink: #2f3d36;
@@ -229,7 +220,6 @@
 .tf-front-row {
   --tf-scene: url("./front-row.webp");
   --tf-thumbnail: url("./front-row-small.webp");
-  --tf-mark: url("./marks/spotlight.svg");
   --tf-backdrop: #23110d;
   --tf-paper: #1c0f10;
   --tf-ink: #fff1e4;
@@ -248,7 +238,6 @@
 .tf-misty-pines {
   --tf-scene: url("./misty-pines.webp");
   --tf-thumbnail: url("./misty-pines-small.webp");
-  --tf-mark: url("./marks/pine.svg");
   --tf-backdrop: #dfe8e6;
   --tf-paper: #fbfdfc;
   --tf-ink: #1f3335;
@@ -265,7 +254,6 @@
 .tf-desert-dunes {
   --tf-scene: url("./desert-dunes.webp");
   --tf-thumbnail: url("./desert-dunes-small.webp");
-  --tf-mark: url("./marks/dunes.svg");
   --tf-backdrop: #d2a879;
   --tf-paper: #fff9ef;
   --tf-ink: #43291a;
@@ -281,7 +269,6 @@
 .tf-starlit-peaks {
   --tf-scene: url("./starlit-peaks.webp");
   --tf-thumbnail: url("./starlit-peaks-small.webp");
-  --tf-mark: url("./marks/star.svg");
   --tf-backdrop: #1b1f43;
   --tf-paper: #151a38;
   --tf-ink: #f5f2ff;
@@ -298,7 +285,6 @@
 .tf-northern-lights {
   --tf-scene: url("./northern-lights.webp");
   --tf-thumbnail: url("./northern-lights-small.webp");
-  --tf-mark: url("./marks/aurora.svg");
   --tf-backdrop: #10201f;
   --tf-paper: #0c1d1d;
   --tf-ink: #ecfff6;
@@ -315,7 +301,6 @@
 .tf-cherry-blossom {
   --tf-scene: url("./cherry-blossom.webp");
   --tf-thumbnail: url("./cherry-blossom-small.webp");
-  --tf-mark: url("./marks/blossom.svg");
   --tf-backdrop: #d8ecf5;
   --tf-paper: #fffafb;
   --tf-ink: #4a2233;
@@ -333,7 +318,6 @@
 .tf-lavender-field {
   --tf-scene: url("./lavender-field.webp");
   --tf-thumbnail: url("./lavender-field-small.webp");
-  --tf-mark: url("./marks/lavender.svg");
   --tf-backdrop: #efe6f4;
   --tf-paper: #fffcff;
   --tf-ink: #35204f;
@@ -349,7 +333,6 @@
 .tf-vineyard {
   --tf-scene: url("./vineyard.webp");
   --tf-thumbnail: url("./vineyard-small.webp");
-  --tf-mark: url("./marks/glass.svg");
   --tf-backdrop: #d8dcd6;
   --tf-paper: #fffcf8;
   --tf-ink: #3a1820;
@@ -369,7 +352,6 @@
 .tf-good-dog {
   --tf-scene: url("./good-dog.webp");
   --tf-thumbnail: url("./good-dog-small.webp");
-  --tf-mark: url("./marks/paw.svg");
   --tf-backdrop: #f6e7cf;
   --tf-paper: #fffaf0;
   --tf-ink: #3c2a1a;
@@ -386,7 +368,6 @@
 .tf-cool-cat {
   --tf-scene: url("./cool-cat.webp");
   --tf-thumbnail: url("./cool-cat-small.webp");
-  --tf-mark: url("./marks/cat.svg");
   --tf-backdrop: #dff1e6;
   --tf-paper: #fcfffd;
   --tf-ink: #17362a;
@@ -402,7 +383,6 @@
 .tf-paris-dusk {
   --tf-scene: url("./paris-dusk.webp");
   --tf-thumbnail: url("./paris-dusk-small.webp");
-  --tf-mark: url("./marks/tower.svg");
   --tf-backdrop: #a99cbc;
   --tf-paper: #fdfaff;
   --tf-ink: #2c2647;
@@ -421,7 +401,6 @@
 .tf-lantern-alley {
   --tf-scene: url("./lantern-alley.webp");
   --tf-thumbnail: url("./lantern-alley-small.webp");
-  --tf-mark: url("./marks/lantern.svg");
   --tf-backdrop: #0e0a24;
   --tf-paper: #120d2b;
   --tf-ink: #fff0f6;
@@ -439,7 +418,6 @@
 .tf-autumn-road {
   --tf-scene: url("./autumn-road.webp");
   --tf-thumbnail: url("./autumn-road-small.webp");
-  --tf-mark: url("./marks/maple.svg");
   --tf-backdrop: #f1e3d3;
   --tf-paper: #fffaf4;
   --tf-ink: #38231a;
@@ -456,7 +434,6 @@
 .tf-florist {
   --tf-scene: url("./florist.webp");
   --tf-thumbnail: url("./florist-small.webp");
-  --tf-mark: url("./marks/rose.svg");
   --tf-backdrop: #1d3330;
   --tf-paper: #1f3835;
   --tf-ink: #fdf5ee;
@@ -475,7 +452,6 @@
 .tf-road-trip {
   --tf-scene: url("./road-trip.webp");
   --tf-thumbnail: url("./road-trip-small.webp");
-  --tf-mark: url("./marks/van.svg");
   --tf-backdrop: #cfe0ec;
   --tf-paper: #fffaf0;
   --tf-ink: #3b2116;
@@ -494,7 +470,6 @@
 .tf-headphones {
   --tf-scene: url("./headphones.webp");
   --tf-thumbnail: url("./headphones-small.webp");
-  --tf-mark: url("./marks/headphones.svg");
   --tf-backdrop: #ffd400;
   --tf-paper: #ffffff;
   --tf-ink: #161616;
@@ -515,7 +490,6 @@
 .tf-pizza-night {
   --tf-scene: url("./pizza-night.webp");
   --tf-thumbnail: url("./pizza-night-small.webp");
-  --tf-mark: url("./marks/slice.svg");
   --tf-backdrop: #fbeedb;
   --tf-paper: #fffaf1;
   --tf-ink: #3a1c12;
@@ -533,7 +507,6 @@
 .tf-soft-serve {
   --tf-scene: url("./soft-serve.webp");
   --tf-thumbnail: url("./soft-serve-small.webp");
-  --tf-mark: url("./marks/cone.svg");
   --tf-backdrop: #ffd07a;
   --tf-paper: #fffaf0;
   --tf-ink: #4b2a20;
@@ -551,7 +524,6 @@
 .tf-barbershop {
   --tf-scene: url("./barbershop.webp");
   --tf-thumbnail: url("./barbershop-small.webp");
-  --tf-mark: url("./marks/razor.svg");
   --tf-backdrop: #17110f;
   --tf-paper: #211815;
   --tf-ink: #fbeee0;
@@ -573,7 +545,6 @@
 .tf-pink-cactus {
   --tf-scene: url("./pink-cactus.webp");
   --tf-thumbnail: url("./pink-cactus-small.webp");
-  --tf-mark: url("./marks/cactus.svg");
   --tf-backdrop: #f5e4e3;
   --tf-paper: #fffbfa;
   --tf-ink: #2c3a35;
@@ -592,7 +563,6 @@
 .tf-balloon-bunch {
   --tf-scene: url("./balloon-bunch.webp");
   --tf-thumbnail: url("./balloon-bunch-small.webp");
-  --tf-mark: url("./marks/balloon.svg");
   --tf-backdrop: #fdf0d8;
   --tf-paper: #fffdf8;
   --tf-ink: #35215a;
@@ -609,7 +579,6 @@
 .tf-balloon-ride {
   --tf-scene: url("./balloon-ride.webp");
   --tf-thumbnail: url("./balloon-ride-small.webp");
-  --tf-mark: url("./marks/airballoon.svg");
   --tf-backdrop: #0f97a3;
   --tf-paper: #f7ffff;
   --tf-ink: #0d3c46;
@@ -625,7 +594,6 @@
 .tf-wet-paint {
   --tf-scene: url("./wet-paint.webp");
   --tf-thumbnail: url("./wet-paint-small.webp");
-  --tf-mark: url("./marks/brush.svg");
   --tf-backdrop: #f4f0ea;
   --tf-paper: #ffffff;
   --tf-ink: #23202b;
@@ -643,7 +611,6 @@
 .tf-yellow-chair {
   --tf-scene: url("./yellow-chair.webp");
   --tf-thumbnail: url("./yellow-chair-small.webp");
-  --tf-mark: url("./marks/chair.svg");
   --tf-backdrop: #ecebe8;
   --tf-paper: #ffffff;
   --tf-ink: #20211f;
@@ -663,7 +630,6 @@
 .tf-resort-pool {
   --tf-scene: url("./resort-pool.webp");
   --tf-thumbnail: url("./resort-pool-small.webp");
-  --tf-mark: url("./marks/palm.svg");
   --tf-backdrop: #7ecfca;
   --tf-paper: #fbfffd;
   --tf-ink: #0d3d3b;
@@ -680,7 +646,6 @@
 .tf-tide-line {
   --tf-scene: url("./tide-line.webp");
   --tf-thumbnail: url("./tide-line-small.webp");
-  --tf-mark: url("./marks/tide.svg");
   --tf-backdrop: #1b6474;
   --tf-paper: #f6fbfb;
   --tf-ink: #0f3440;
@@ -698,7 +663,6 @@
 .tf-sea-turtle {
   --tf-scene: url("./sea-turtle.webp");
   --tf-thumbnail: url("./sea-turtle-small.webp");
-  --tf-mark: url("./marks/turtle.svg");
   --tf-backdrop: #d9edf4;
   --tf-paper: #fafeff;
   --tf-ink: #0c3246;
@@ -713,7 +677,6 @@
 .tf-movie-night {
   --tf-scene: url("./movie-night.webp");
   --tf-thumbnail: url("./movie-night-small.webp");
-  --tf-mark: url("./marks/ticket.svg");
   --tf-backdrop: #0c0808;
   --tf-paper: #160d0e;
   --tf-ink: #fff3ec;
@@ -737,7 +700,6 @@
 .tf-window-seat {
   --tf-scene: url("./window-seat.webp");
   --tf-thumbnail: url("./window-seat-small.webp");
-  --tf-mark: url("./marks/plane.svg");
   --tf-backdrop: #b9cbe0;
   --tf-paper: #fcfdff;
   --tf-ink: #1e2e4c;
@@ -752,7 +714,6 @@
 .tf-pink-tulip {
   --tf-scene: url("./pink-tulip.webp");
   --tf-thumbnail: url("./pink-tulip-small.webp");
-  --tf-mark: url("./marks/tulip.svg");
   --tf-backdrop: #fbdde6;
   --tf-paper: #fffafb;
   --tf-ink: #55172f;
@@ -770,7 +731,6 @@
 .tf-open-house {
   --tf-scene: url("./open-house.webp");
   --tf-thumbnail: url("./open-house-small.webp");
-  --tf-mark: url("./marks/house.svg");
   --tf-backdrop: #e4e9ee;
   --tf-paper: #ffffff;
   --tf-ink: #1c2938;
@@ -788,7 +748,6 @@
 .tf-garden-bowl {
   --tf-scene: url("./garden-bowl.webp");
   --tf-thumbnail: url("./garden-bowl-small.webp");
-  --tf-mark: url("./marks/bowl.svg");
   --tf-backdrop: #eaf0dc;
   --tf-paper: #fefff9;
   --tf-ink: #23331c;
@@ -805,7 +764,6 @@
 .tf-highland-dawn {
   --tf-scene: url("./highland-dawn.webp");
   --tf-thumbnail: url("./highland-dawn-small.webp");
-  --tf-mark: url("./marks/hills.svg");
   --tf-backdrop: #8d9a72;
   --tf-paper: #fbfcf5;
   --tf-ink: #263224;
@@ -825,7 +783,6 @@
 .tf-forest-path {
   --tf-scene: url("./forest-path.webp");
   --tf-thumbnail: url("./forest-path-small.webp");
-  --tf-mark: url("./marks/trail.svg");
   --tf-backdrop: #1b2716;
   --tf-paper: #18231a;
   --tf-ink: #f7f7e6;
@@ -842,7 +799,6 @@
 .tf-violet-night {
   --tf-scene: url("./violet-night.webp");
   --tf-thumbnail: url("./violet-night-small.webp");
-  --tf-mark: url("./marks/comet.svg");
   --tf-backdrop: #2a0f3f;
   --tf-paper: #1f0d31;
   --tf-ink: #fdf0ff;
@@ -860,7 +816,6 @@
 .tf-candy-tulips {
   --tf-scene: url("./candy-tulips.webp");
   --tf-thumbnail: url("./candy-tulips-small.webp");
-  --tf-mark: url("./marks/petals.svg");
   --tf-backdrop: #dfe9f7;
   --tf-paper: #fffdfd;
   --tf-ink: #461526;
@@ -878,7 +833,6 @@
 .tf-dog-walk {
   --tf-scene: url("./dog-walk.webp");
   --tf-thumbnail: url("./dog-walk-small.webp");
-  --tf-mark: url("./marks/bone.svg");
   --tf-backdrop: #f5e6d8;
   --tf-paper: #fffaf5;
   --tf-ink: #42281a;
@@ -895,7 +849,6 @@
 .tf-city-sunrise {
   --tf-scene: url("./city-sunrise.webp");
   --tf-thumbnail: url("./city-sunrise-small.webp");
-  --tf-mark: url("./marks/skyline.svg");
   --tf-backdrop: #e9ebee;
   --tf-paper: #ffffff;
   --tf-ink: #202b38;
@@ -913,7 +866,6 @@
 .tf-kyoto-evening {
   --tf-scene: url("./kyoto-evening.webp");
   --tf-thumbnail: url("./kyoto-evening-small.webp");
-  --tf-mark: url("./marks/pagoda.svg");
   --tf-backdrop: #1f1512;
   --tf-paper: #1f1613;
   --tf-ink: #fff2e6;
@@ -931,7 +883,6 @@
 .tf-treetops {
   --tf-scene: url("./treetops.webp");
   --tf-thumbnail: url("./treetops-small.webp");
-  --tf-mark: url("./marks/fern.svg");
   --tf-backdrop: #d5e6d6;
   --tf-paper: #fbfffa;
   --tf-ink: #17331f;
@@ -946,7 +897,6 @@
 .tf-amber-lake {
   --tf-scene: url("./amber-lake.webp");
   --tf-thumbnail: url("./amber-lake-small.webp");
-  --tf-mark: url("./marks/leaf.svg");
   --tf-backdrop: #f4e2ca;
   --tf-paper: #fffaf1;
   --tf-ink: #40230f;
@@ -964,7 +914,6 @@
 .tf-first-snow {
   --tf-scene: url("./first-snow.webp");
   --tf-thumbnail: url("./first-snow-small.webp");
-  --tf-mark: url("./marks/peaks.svg");
   --tf-backdrop: #dde5ec;
   --tf-paper: #ffffff;
   --tf-ink: #223544;
@@ -983,7 +932,6 @@
 .tf-holiday-glow {
   --tf-scene: url("./holiday-glow.webp");
   --tf-thumbnail: url("./holiday-glow-small.webp");
-  --tf-mark: url("./marks/bauble.svg");
   --tf-backdrop: #241812;
   --tf-paper: #21170f;
   --tf-ink: #fff3df;
@@ -1003,7 +951,6 @@
 .tf-home-office {
   --tf-scene: url("./home-office.webp");
   --tf-thumbnail: url("./home-office-small.webp");
-  --tf-mark: url("./marks/lamp.svg");
   --tf-backdrop: #eeeaf2;
   --tf-paper: #ffffff;
   --tf-ink: #2c2838;
@@ -1021,7 +968,6 @@
 .tf-chocolate-cake {
   --tf-scene: url("./chocolate-cake.webp");
   --tf-thumbnail: url("./chocolate-cake-small.webp");
-  --tf-mark: url("./marks/cake.svg");
   --tf-backdrop: #eadfd2;
   --tf-paper: #fffaf4;
   --tf-ink: #381c10;
@@ -1040,7 +986,6 @@
 .tf-cupcake-counter {
   --tf-scene: url("./cupcake-counter.webp");
   --tf-thumbnail: url("./cupcake-counter-small.webp");
-  --tf-mark: url("./marks/cupcake.svg");
   --tf-backdrop: #f9e4e1;
   --tf-paper: #fffaf9;
   --tf-ink: #4d1f2a;
@@ -1059,7 +1004,6 @@
 .tf-berry-parfait {
   --tf-scene: url("./berry-parfait.webp");
   --tf-thumbnail: url("./berry-parfait-small.webp");
-  --tf-mark: url("./marks/strawberry.svg");
   --tf-backdrop: #f3f1f1;
   --tf-paper: #ffffff;
   --tf-ink: #3d1a1d;
@@ -1076,7 +1020,6 @@
 .tf-seedlings {
   --tf-scene: url("./seedlings.webp");
   --tf-thumbnail: url("./seedlings-small.webp");
-  --tf-mark: url("./marks/sprout.svg");
   --tf-backdrop: #18241b;
   --tf-paper: #1c2a20;
   --tf-ink: #f1fbe9;
@@ -1094,7 +1037,6 @@
 .tf-mint-planter {
   --tf-scene: url("./mint-planter.webp");
   --tf-thumbnail: url("./mint-planter-small.webp");
-  --tf-mark: url("./marks/planter.svg");
   --tf-backdrop: #f2f5f4;
   --tf-paper: #ffffff;
   --tf-ink: #1f3a36;
@@ -1110,7 +1052,6 @@
 .tf-tokyo-crossing {
   --tf-scene: url("./tokyo-crossing.webp");
   --tf-thumbnail: url("./tokyo-crossing-small.webp");
-  --tf-mark: url("./marks/crossing.svg");
   --tf-backdrop: #07333a;
   --tf-paper: #082a31;
   --tf-ink: #effdff;
@@ -1131,7 +1072,6 @@
 .tf-confetti-drop {
   --tf-scene: url("./confetti-drop.webp");
   --tf-thumbnail: url("./confetti-drop-small.webp");
-  --tf-mark: url("./marks/confetti.svg");
   --tf-backdrop: #0e8794;
   --tf-paper: #ffffff;
   --tf-ink: #0c3b45;
@@ -1149,7 +1089,6 @@
 .tf-study-hall {
   --tf-scene: url("./study-hall.webp");
   --tf-thumbnail: url("./study-hall-small.webp");
-  --tf-mark: url("./marks/openbook.svg");
   --tf-backdrop: #ece6ea;
   --tf-paper: #fffdfc;
   --tf-ink: #2a2440;
@@ -1168,7 +1107,6 @@
 .tf-night-garage {
   --tf-scene: url("./night-garage.webp");
   --tf-thumbnail: url("./night-garage-small.webp");
-  --tf-mark: url("./marks/coupe.svg");
   --tf-backdrop: #0a0b11;
   --tf-paper: #101219;
   --tf-ink: #f4f6fb;
@@ -1191,7 +1129,6 @@
 .tf-still-life {
   --tf-scene: url("./still-life.webp");
   --tf-thumbnail: url("./still-life-small.webp");
-  --tf-mark: url("./marks/vase.svg");
   --tf-backdrop: #2b2c31;
   --tf-paper: #2a2b30;
   --tf-ink: #f5f1ec;
@@ -1211,7 +1148,6 @@
 .tf-craft-table {
   --tf-scene: url("./craft-table.webp");
   --tf-thumbnail: url("./craft-table-small.webp");
-  --tf-mark: url("./marks/scissors.svg");
   --tf-backdrop: #2f86a4;
   --tf-paper: #fffdf8;
   --tf-ink: #173a4a;
@@ -1229,7 +1165,6 @@
 .tf-guest-suite {
   --tf-scene: url("./guest-suite.webp");
   --tf-thumbnail: url("./guest-suite-small.webp");
-  --tf-mark: url("./marks/bed.svg");
   --tf-backdrop: #ece4d8;
   --tf-paper: #fffdf9;
   --tf-ink: #352c24;
@@ -1249,7 +1184,6 @@
 .tf-new-keys {
   --tf-scene: url("./new-keys.webp");
   --tf-thumbnail: url("./new-keys-small.webp");
-  --tf-mark: url("./marks/key.svg");
   --tf-backdrop: #efe0cb;
   --tf-paper: #fffbf5;
   --tf-ink: #38291f;
@@ -1265,7 +1199,6 @@
 .tf-ski-day {
   --tf-scene: url("./ski-day.webp");
   --tf-thumbnail: url("./ski-day-small.webp");
-  --tf-mark: url("./marks/skis.svg");
   --tf-backdrop: #3f7fb5;
   --tf-paper: #ffffff;
   --tf-ink: #12304c;
@@ -1286,7 +1219,6 @@
 .tf-match-day {
   --tf-scene: url("./match-day.webp");
   --tf-thumbnail: url("./match-day-small.webp");
-  --tf-mark: url("./marks/football.svg");
   --tf-backdrop: #5da80a;
   --tf-paper: #ffffff;
   --tf-ink: #14290c;
@@ -1306,7 +1238,6 @@
 .tf-buzzer-beater {
   --tf-scene: url("./buzzer-beater.webp");
   --tf-thumbnail: url("./buzzer-beater-small.webp");
-  --tf-mark: url("./marks/hoop.svg");
   --tf-backdrop: #0d0a09;
   --tf-paper: #161110;
   --tf-ink: #fff4ec;
@@ -1325,7 +1256,6 @@
 .tf-clay-court {
   --tf-scene: url("./clay-court.webp");
   --tf-thumbnail: url("./clay-court-small.webp");
-  --tf-mark: url("./marks/racket.svg");
   --tf-backdrop: #f0d9c6;
   --tf-paper: #fffaf4;
   --tf-ink: #3f1f12;
@@ -1347,7 +1277,6 @@
 .tf-barrel-wave {
   --tf-scene: url("./barrel-wave.webp");
   --tf-thumbnail: url("./barrel-wave-small.webp");
-  --tf-mark: url("./marks/surf.svg");
   --tf-backdrop: #d9f0ec;
   --tf-paper: #fbfffe;
   --tf-ink: #0c3d40;
@@ -1367,7 +1296,6 @@
 .tf-reef-dive {
   --tf-scene: url("./reef-dive.webp");
   --tf-thumbnail: url("./reef-dive-small.webp");
-  --tf-mark: url("./marks/mask.svg");
   --tf-backdrop: #0a2334;
   --tf-paper: #0c2a40;
   --tf-ink: #effaff;
@@ -1384,7 +1312,6 @@
 .tf-rainbow-roses {
   --tf-scene: url("./rainbow-roses.webp");
   --tf-thumbnail: url("./rainbow-roses-small.webp");
-  --tf-mark: url("./marks/rosebud.svg");
   --tf-backdrop: #1f1433;
   --tf-paper: #1a1130;
   --tf-ink: #fff5fd;
@@ -1405,7 +1332,6 @@
 .tf-happy-hour {
   --tf-scene: url("./happy-hour.webp");
   --tf-thumbnail: url("./happy-hour-small.webp");
-  --tf-mark: url("./marks/cocktail.svg");
   --tf-backdrop: #fbe6c8;
   --tf-paper: #fffaf2;
   --tf-ink: #44201a;
@@ -1424,7 +1350,6 @@
 .tf-fountain-pen {
   --tf-scene: url("./fountain-pen.webp");
   --tf-thumbnail: url("./fountain-pen-small.webp");
-  --tf-mark: url("./marks/nib.svg");
   --tf-backdrop: #e6e0d6;
   --tf-paper: #fffefa;
   --tf-ink: #26262e;
@@ -1445,7 +1370,6 @@
 .tf-nordic-nook {
   --tf-scene: url("./nordic-nook.webp");
   --tf-thumbnail: url("./nordic-nook-small.webp");
-  --tf-mark: url("./marks/sprig.svg");
   --tf-backdrop: #edefec;
   --tf-paper: #ffffff;
   --tf-ink: #2f3b34;
@@ -1462,7 +1386,6 @@
 .tf-quiet-dock {
   --tf-scene: url("./quiet-dock.webp");
   --tf-thumbnail: url("./quiet-dock-small.webp");
-  --tf-mark: url("./marks/dock.svg");
   --tf-backdrop: #1d1833;
   --tf-paper: #1f1a36;
   --tf-ink: #fff1e3;
@@ -1480,7 +1403,6 @@
 .tf-island-steps {
   --tf-scene: url("./island-steps.webp");
   --tf-thumbnail: url("./island-steps-small.webp");
-  --tf-mark: url("./marks/dome.svg");
   --tf-backdrop: #dcebf7;
   --tf-paper: #ffffff;
   --tf-ink: #133a5e;
@@ -1497,7 +1419,6 @@
 .tf-tent-view {
   --tf-scene: url("./tent-view.webp");
   --tf-thumbnail: url("./tent-view-small.webp");
-  --tf-mark: url("./marks/tent.svg");
   --tf-backdrop: #14211c;
   --tf-paper: #17261f;
   --tf-ink: #fff5e6;
@@ -1516,7 +1437,6 @@
 .tf-sunflower {
   --tf-scene: url("./sunflower.webp");
   --tf-thumbnail: url("./sunflower-small.webp");
-  --tf-mark: url("./marks/sunflower.svg");
   --tf-backdrop: #fff3c9;
   --tf-paper: #fffdf5;
   --tf-ink: #3d2c0a;
@@ -1535,7 +1455,6 @@
 .tf-kingfisher {
   --tf-scene: url("./kingfisher.webp");
   --tf-thumbnail: url("./kingfisher-small.webp");
-  --tf-mark: url("./marks/kingfisher.svg");
   --tf-backdrop: #2a2f1f;
   --tf-paper: #1e2419;
   --tf-ink: #f3f8ee;
@@ -1553,7 +1472,6 @@
 .tf-red-fox {
   --tf-scene: url("./red-fox.webp");
   --tf-thumbnail: url("./red-fox-small.webp");
-  --tf-mark: url("./marks/fox.svg");
   --tf-backdrop: #dfe6ec;
   --tf-paper: #fdfeff;
   --tf-ink: #2c2622;
@@ -1573,7 +1491,6 @@
 .tf-dairy-farm {
   --tf-scene: url("./dairy-farm.webp");
   --tf-thumbnail: url("./dairy-farm-small.webp");
-  --tf-mark: url("./marks/cow.svg");
   --tf-backdrop: #f7e5da;
   --tf-paper: #fffaf5;
   --tf-ink: #3a2522;
@@ -1591,7 +1508,6 @@
 .tf-wind-farm {
   --tf-scene: url("./wind-farm.webp");
   --tf-thumbnail: url("./wind-farm-small.webp");
-  --tf-mark: url("./marks/turbine.svg");
   --tf-backdrop: #2a1510;
   --tf-paper: #21130f;
   --tf-ink: #fff1e4;
@@ -1609,7 +1525,6 @@
 .tf-old-piano {
   --tf-scene: url("./old-piano.webp");
   --tf-thumbnail: url("./old-piano-small.webp");
-  --tf-mark: url("./marks/keys.svg");
   --tf-backdrop: #2a1a14;
   --tf-paper: #22160f;
   --tf-ink: #fcf1e2;
@@ -1631,7 +1546,6 @@
 .tf-chess-club {
   --tf-scene: url("./chess-club.webp");
   --tf-thumbnail: url("./chess-club-small.webp");
-  --tf-mark: url("./marks/pawn.svg");
   --tf-backdrop: #eadfd0;
   --tf-paper: #fffcf6;
   --tf-ink: #33241a;
@@ -1651,7 +1565,6 @@
 .tf-swim-meet {
   --tf-scene: url("./swim-meet.webp");
   --tf-thumbnail: url("./swim-meet-small.webp");
-  --tf-mark: url("./marks/swimmer.svg");
   --tf-backdrop: #cfe6f3;
   --tf-paper: #fbfeff;
   --tf-ink: #0b2c47;
@@ -1670,7 +1583,6 @@
 .tf-white-horse {
   --tf-scene: url("./white-horse.webp");
   --tf-thumbnail: url("./white-horse-small.webp");
-  --tf-mark: url("./marks/horseshoe.svg");
   --tf-backdrop: #141a14;
   --tf-paper: #161d17;
   --tf-ink: #f6f8f1;
@@ -1690,7 +1602,6 @@
 .tf-velvet-sofa {
   --tf-scene: url("./velvet-sofa.webp");
   --tf-thumbnail: url("./velvet-sofa-small.webp");
-  --tf-mark: url("./marks/sofa.svg");
   --tf-backdrop: #efe7e4;
   --tf-paper: #ffffff;
   --tf-ink: #1f3632;
@@ -1708,7 +1619,6 @@
 .tf-burger-joint {
   --tf-scene: url("./burger-joint.webp");
   --tf-thumbnail: url("./burger-joint-small.webp");
-  --tf-mark: url("./marks/burger.svg");
   --tf-backdrop: #2b2d38;
   --tf-paper: #fffaf0;
   --tf-ink: #35201a;
@@ -1731,7 +1641,6 @@
 .tf-fireworks {
   --tf-scene: url("./fireworks.webp");
   --tf-thumbnail: url("./fireworks-small.webp");
-  --tf-mark: url("./marks/firework.svg");
   --tf-backdrop: #0b1238;
   --tf-paper: #0e1540;
   --tf-ink: #f6f6ff;
@@ -1751,7 +1660,6 @@
 .tf-pink-present {
   --tf-scene: url("./pink-present.webp");
   --tf-thumbnail: url("./pink-present-small.webp");
-  --tf-mark: url("./marks/gift.svg");
   --tf-backdrop: #f9dfd9;
   --tf-paper: #fffafa;
   --tf-ink: #4c1236;
@@ -1770,7 +1678,6 @@
 .tf-marbled-paint {
   --tf-scene: url("./marbled-paint.webp");
   --tf-thumbnail: url("./marbled-paint-small.webp");
-  --tf-mark: url("./marks/swirl.svg");
   --tf-backdrop: #bfe6f2;
   --tf-paper: #fffcff;
   --tf-ink: #3b2358;
@@ -1790,7 +1697,6 @@
 .tf-waterfall {
   --tf-scene: url("./waterfall.webp");
   --tf-thumbnail: url("./waterfall-small.webp");
-  --tf-mark: url("./marks/falls.svg");
   --tf-backdrop: #dfe9dc;
   --tf-paper: #fcfffa;
   --tf-ink: #1b3322;
@@ -1809,7 +1715,6 @@
 .tf-fairway {
   --tf-scene: url("./fairway.webp");
   --tf-thumbnail: url("./fairway-small.webp");
-  --tf-mark: url("./marks/golfflag.svg");
   --tf-backdrop: #e2ecd2;
   --tf-paper: #fffffa;
   --tf-ink: #1c3014;
@@ -1830,7 +1735,6 @@
 .tf-grand-canal {
   --tf-scene: url("./grand-canal.webp");
   --tf-thumbnail: url("./grand-canal-small.webp");
-  --tf-mark: url("./marks/gondola.svg");
   --tf-backdrop: #d9eef0;
   --tf-paper: #fffcfa;
   --tf-ink: #23404a;
@@ -1850,7 +1754,6 @@
 .tf-bright-idea {
   --tf-scene: url("./bright-idea.webp");
   --tf-thumbnail: url("./bright-idea-small.webp");
-  --tf-mark: url("./marks/lightbulb.svg");
   --tf-backdrop: #fadcd6;
   --tf-paper: #fffdfc;
   --tf-ink: #25424a;
@@ -1869,7 +1772,6 @@
 .tf-two-rings {
   --tf-scene: url("./two-rings.webp");
   --tf-thumbnail: url("./two-rings-small.webp");
-  --tf-mark: url("./marks/wedding-bands.svg");
   --tf-backdrop: #ece6eb;
   --tf-paper: #fffdfd;
   --tf-ink: #42313d;
@@ -1889,7 +1791,6 @@
 .tf-linen-rail {
   --tf-scene: url("./linen-rail.webp");
   --tf-thumbnail: url("./linen-rail-small.webp");
-  --tf-mark: url("./marks/hanger.svg");
   --tf-backdrop: #ebe3da;
   --tf-paper: #fffdfa;
   --tf-ink: #3d2f27;
@@ -1909,7 +1810,6 @@
 .tf-fair-scales {
   --tf-scene: url("./fair-scales.webp");
   --tf-thumbnail: url("./fair-scales-small.webp");
-  --tf-mark: url("./marks/scales.svg");
   --tf-backdrop: #dfdad5;
   --tf-paper: #fffefc;
   --tf-ink: #23293a;
@@ -1925,6 +1825,378 @@
   --tf-align: left;
   --tf-inset: 0;
   --tf-spot: 62% 40%;
+}
+.tf-rotary-phone {
+  --tf-scene: url("./rotary-phone.webp");
+  --tf-thumbnail: url("./rotary-phone-small.webp");
+  --tf-backdrop: #ecdcc6;
+  --tf-paper: #fffaf2;
+  --tf-ink: #3a2a20;
+  --tf-muted: #6f5c4e;
+  --tf-line: #e2cfb8;
+  --tf-accent: #9c4a12;
+  --tf-control: #ffffff;
+  --tf-radius: 24px;
+  --tf-corner: 12px;
+  --tf-face: "Cooper Black", "Bookman Old Style", Georgia, serif;
+  --tf-weight: 700;
+  --tf-tracking: -.03em;
+  --tf-title-ink: #8f420f;
+  --tf-button-radius: 99px;
+  --tf-spot: 50% 40%;
+}
+.tf-reel-room {
+  --tf-scene: url("./reel-room.webp");
+  --tf-thumbnail: url("./reel-room-small.webp");
+  --tf-backdrop: #1c1b15;
+  --tf-paper: #1a1914;
+  --tf-ink: #f7efdc;
+  --tf-muted: #c2b89e;
+  --tf-line: #5a5340;
+  --tf-accent: #eba071;
+  --tf-on-accent: #331507;
+  --tf-control: #26241c;
+  --tf-radius: 6px;
+  --tf-corner: 3px;
+  --tf-face: var(--tf-slab);
+  --tf-weight: 700;
+  --tf-tracking: -.03em;
+  --tf-label-case: uppercase;
+  --tf-label-tracking: .06em;
+  --tf-spot: 50% 58%;
+}
+.tf-toy-trains {
+  --tf-scene: url("./toy-trains.webp");
+  --tf-thumbnail: url("./toy-trains-small.webp");
+  --tf-backdrop: #cfe7ee;
+  --tf-paper: #fffefb;
+  --tf-ink: #213a45;
+  --tf-muted: #536d77;
+  --tf-line: #c3dbe2;
+  --tf-accent: #c5303a;
+  --tf-control: #ffffff;
+  --tf-radius: 30px;
+  --tf-corner: 15px;
+  --tf-face: var(--tf-round);
+  --tf-title-ink: #b32833;
+  --tf-button-radius: 99px;
+  --tf-lift: 0 4px #f4b63c;
+  --tf-spot: 62% 60%;
+}
+.tf-teddy-bear {
+  --tf-scene: url("./teddy-bear.webp");
+  --tf-thumbnail: url("./teddy-bear-small.webp");
+  --tf-backdrop: #fbd68c;
+  --tf-paper: #fffaf0;
+  --tf-ink: #4a2c12;
+  --tf-muted: #77573a;
+  --tf-line: #ecd3a8;
+  --tf-accent: #8f4a12;
+  --tf-control: #ffffff;
+  --tf-radius: 34px;
+  --tf-corner: 17px;
+  --tf-face: var(--tf-round);
+  --tf-align: left;
+  --tf-inset: 0;
+  --tf-spot: 50% 45%;
+}
+.tf-cotton-clouds {
+  --tf-scene: url("./cotton-clouds.webp");
+  --tf-thumbnail: url("./cotton-clouds-small.webp");
+  --tf-backdrop: #cfdcf3;
+  --tf-paper: #fffdff;
+  --tf-ink: #36406a;
+  --tf-muted: #626b90;
+  --tf-line: #d5d9ee;
+  --tf-accent: #5a55b5;
+  --tf-control: #ffffff;
+  --tf-radius: 36px;
+  --tf-corner: 18px;
+  --tf-face: var(--tf-book);
+  --tf-weight: 500;
+  --tf-slant: italic;
+  --tf-size: clamp(36px, 5.6vw, 52px);
+  --tf-button-radius: 99px;
+  --tf-fill: linear-gradient(100deg, #5a55b5, #9a4a8b);
+}
+.tf-full-moon {
+  --tf-scene: url("./full-moon.webp");
+  --tf-thumbnail: url("./full-moon-small.webp");
+  --tf-backdrop: #04050a;
+  --tf-paper: #0d1017;
+  --tf-ink: #f2f4fa;
+  --tf-muted: #aeb5c6;
+  --tf-line: #4a5266;
+  --tf-accent: #cfd8ec;
+  --tf-on-accent: #141a28;
+  --tf-control: #171b25;
+  --tf-radius: 16px;
+  --tf-corner: 8px;
+  --tf-weight: 300;
+  --tf-size: clamp(36px, 5.6vw, 52px);
+  --tf-tracking: -.045em;
+  --tf-align: left;
+  --tf-inset: 0;
+  --tf-spot: 60% 50%;
+}
+.tf-octopus {
+  --tf-scene: url("./octopus.webp");
+  --tf-thumbnail: url("./octopus-small.webp");
+  --tf-backdrop: #0a1128;
+  --tf-paper: #0f1834;
+  --tf-ink: #f3f1fb;
+  --tf-muted: #b4bada;
+  --tf-line: #4a5688;
+  --tf-accent: #ff9d8a;
+  --tf-on-accent: #3a0f08;
+  --tf-control: #182346;
+  --tf-radius: 26px;
+  --tf-corner: 13px;
+  --tf-face: var(--tf-serif);
+  --tf-weight: 700;
+  --tf-spot: 50% 38%;
+}
+.tf-red-cabin {
+  --tf-scene: url("./red-cabin.webp");
+  --tf-thumbnail: url("./red-cabin-small.webp");
+  --tf-backdrop: #e6eae0;
+  --tf-paper: #fffffc;
+  --tf-ink: #26322a;
+  --tf-muted: #58655b;
+  --tf-line: #cfd7cc;
+  --tf-accent: #b3202a;
+  --tf-control: #ffffff;
+  --tf-radius: 16px;
+  --tf-corner: 8px;
+  --tf-face: var(--tf-serif);
+  --tf-weight: 700;
+  --tf-spot: 50% 56%;
+}
+.tf-candlelight {
+  --tf-scene: url("./candlelight.webp");
+  --tf-thumbnail: url("./candlelight-small.webp");
+  --tf-backdrop: #17130f;
+  --tf-paper: #1f1a15;
+  --tf-ink: #fbf0e2;
+  --tf-muted: #c9b8a3;
+  --tf-line: #62523f;
+  --tf-accent: #f5b66a;
+  --tf-on-accent: #2e1804;
+  --tf-control: #2a231c;
+  --tf-radius: 22px;
+  --tf-corner: 11px;
+  --tf-face: var(--tf-book);
+  --tf-weight: 500;
+  --tf-slant: italic;
+  --tf-size: clamp(36px, 5.6vw, 52px);
+  --tf-spot: 70% 30%;
+}
+.tf-yarn-basket {
+  --tf-scene: url("./yarn-basket.webp");
+  --tf-thumbnail: url("./yarn-basket-small.webp");
+  --tf-backdrop: #dfe9ee;
+  --tf-paper: #fffdf9;
+  --tf-ink: #2b3352;
+  --tf-muted: #5b6381;
+  --tf-line: #d8d9e2;
+  --tf-accent: #2a6594;
+  --tf-control: #ffffff;
+  --tf-radius: 28px;
+  --tf-corner: 14px;
+  --tf-face: var(--tf-slab);
+  --tf-weight: 700;
+  --tf-tracking: -.03em;
+  --tf-lift: 0 4px #e8a93a;
+}
+.tf-potters-wheel {
+  --tf-scene: url("./potters-wheel.webp");
+  --tf-thumbnail: url("./potters-wheel-small.webp");
+  --tf-backdrop: #e6ddd5;
+  --tf-paper: #fffbf7;
+  --tf-ink: #36261f;
+  --tf-muted: #6c5a50;
+  --tf-line: #d9cabf;
+  --tf-accent: #2f6185;
+  --tf-control: #ffffff;
+  --tf-radius: 12px;
+  --tf-corner: 6px;
+  --tf-face: "Baskerville", "Libre Baskerville", Georgia, serif;
+  --tf-weight: 400;
+  --tf-size: clamp(34px, 5.4vw, 48px);
+  --tf-tracking: -.02em;
+  --tf-spot: 42% 40%;
+}
+.tf-strawberry-pop {
+  --tf-scene: url("./strawberry-pop.webp");
+  --tf-thumbnail: url("./strawberry-pop-small.webp");
+  --tf-backdrop: #ebeaab;
+  --tf-paper: #fffef2;
+  --tf-ink: #4a1118;
+  --tf-muted: #7c4a4c;
+  --tf-line: #e3dfae;
+  --tf-accent: #c3202e;
+  --tf-control: #ffffff;
+  --tf-radius: 0px;
+  --tf-corner: 0px;
+  --tf-weight: 900;
+  --tf-size: clamp(36px, 6.4vw, 58px);
+  --tf-leading: 0.95;
+  --tf-tracking: -.055em;
+  --tf-case: lowercase;
+  --tf-align: left;
+  --tf-inset: 0;
+  --tf-rule: 2px;
+  --tf-spot: 50% 50%;
+}
+.tf-blue-curve {
+  --tf-scene: url("./blue-curve.webp");
+  --tf-thumbnail: url("./blue-curve-small.webp");
+  --tf-backdrop: #9fd3ee;
+  --tf-paper: #fbfdff;
+  --tf-ink: #14264f;
+  --tf-muted: #4d5e86;
+  --tf-line: #c3d3ea;
+  --tf-accent: #2149a8;
+  --tf-control: #ffffff;
+  --tf-radius: 4px;
+  --tf-corner: 2px;
+  --tf-weight: 300;
+  --tf-size: clamp(36px, 5.6vw, 52px);
+  --tf-tracking: -.045em;
+  --tf-align: left;
+  --tf-inset: 0;
+  --tf-spot: 40% 50%;
+}
+.tf-zebra {
+  --tf-scene: url("./zebra.webp");
+  --tf-thumbnail: url("./zebra-small.webp");
+  --tf-backdrop: #e9dfc6;
+  --tf-paper: #fffdf7;
+  --tf-ink: #241f1b;
+  --tf-muted: #655c52;
+  --tf-line: #d8ccb2;
+  --tf-accent: #231f1c;
+  --tf-control: #ffffff;
+  --tf-radius: 2px;
+  --tf-corner: 0px;
+  --tf-face: var(--tf-display);
+  --tf-weight: 400;
+  --tf-size: clamp(36px, 5.6vw, 52px);
+  --tf-tracking: -.02em;
+  --tf-spot: 72% 40%;
+}
+.tf-polar-bear {
+  --tf-scene: url("./polar-bear.webp");
+  --tf-thumbnail: url("./polar-bear-small.webp");
+  --tf-backdrop: #dfe5ec;
+  --tf-paper: #ffffff;
+  --tf-ink: #22303f;
+  --tf-muted: #5b6979;
+  --tf-line: #cbd5df;
+  --tf-accent: #2a5f8f;
+  --tf-control: #ffffff;
+  --tf-radius: 34px;
+  --tf-corner: 17px;
+  --tf-face: var(--tf-round);
+  --tf-title-ink: #235482;
+  --tf-button-radius: 99px;
+  --tf-spot: 49% 50%;
+}
+.tf-cinnamon-rolls {
+  --tf-scene: url("./cinnamon-rolls.webp");
+  --tf-thumbnail: url("./cinnamon-rolls-small.webp");
+  --tf-backdrop: #ead8c4;
+  --tf-paper: #fffaf4;
+  --tf-ink: #3d2216;
+  --tf-muted: #73574a;
+  --tf-line: #e0cab6;
+  --tf-accent: #8c3f1c;
+  --tf-control: #ffffff;
+  --tf-radius: 20px;
+  --tf-corner: 10px;
+  --tf-face: var(--tf-book);
+  --tf-weight: 700;
+  --tf-spot: 50% 45%;
+}
+.tf-colosseum {
+  --tf-scene: url("./colosseum.webp");
+  --tf-thumbnail: url("./colosseum-small.webp");
+  --tf-backdrop: #d3e6f3;
+  --tf-paper: #fffdfa;
+  --tf-ink: #22344a;
+  --tf-muted: #58687b;
+  --tf-line: #cdd8e2;
+  --tf-accent: #a4481a;
+  --tf-control: #ffffff;
+  --tf-radius: 0px;
+  --tf-corner: 0px;
+  --tf-face: "Baskerville", "Libre Baskerville", Georgia, serif;
+  --tf-weight: 600;
+  --tf-size: clamp(27px, 4.4vw, 38px);
+  --tf-tracking: .03em;
+  --tf-case: uppercase;
+  --tf-spot: 50% 62%;
+}
+.tf-beach-volley {
+  --tf-scene: url("./beach-volley.webp");
+  --tf-thumbnail: url("./beach-volley-small.webp");
+  --tf-backdrop: #f6d9a8;
+  --tf-paper: #fffaf0;
+  --tf-ink: #35250f;
+  --tf-muted: #6f5a3f;
+  --tf-line: #e7d1a8;
+  --tf-accent: #a5450c;
+  --tf-control: #ffffff;
+  --tf-radius: 18px;
+  --tf-corner: 9px;
+  --tf-weight: 900;
+  --tf-size: clamp(34px, 5.4vw, 48px);
+  --tf-leading: 1;
+  --tf-tracking: -.04em;
+  --tf-case: uppercase;
+  --tf-align: left;
+  --tf-inset: 0;
+  --tf-spot: 50% 40%;
+}
+.tf-yellow-guitar {
+  --tf-scene: url("./yellow-guitar.webp");
+  --tf-thumbnail: url("./yellow-guitar-small.webp");
+  --tf-backdrop: #dcdcf0;
+  --tf-paper: #fffefa;
+  --tf-ink: #25254f;
+  --tf-muted: #5e5f85;
+  --tf-line: #cfd0e4;
+  --tf-accent: #3f3f8f;
+  --tf-control: #ffffff;
+  --tf-radius: 24px;
+  --tf-corner: 12px;
+  --tf-face: var(--tf-slab);
+  --tf-weight: 700;
+  --tf-tracking: -.03em;
+  --tf-title-ink: #34347c;
+  --tf-button-radius: 99px;
+  --tf-fill: #f6b51e;
+  --tf-fill-ink: #2b2108;
+  --tf-spot: 50% 60%;
+}
+.tf-dutch-bouquet {
+  --tf-scene: url("./dutch-bouquet.webp");
+  --tf-thumbnail: url("./dutch-bouquet-small.webp");
+  --tf-backdrop: #17130d;
+  --tf-paper: #fdf8ec;
+  --tf-ink: #33241a;
+  --tf-muted: #6b5847;
+  --tf-line: #dfd0b5;
+  --tf-accent: #9e2f1c;
+  --tf-control: #ffffff;
+  --tf-radius: 2px;
+  --tf-corner: 0px;
+  --tf-face: var(--tf-display);
+  --tf-weight: 400;
+  --tf-slant: italic;
+  --tf-size: clamp(36px, 5.6vw, 52px);
+  --tf-tracking: -.02em;
+  --tf-spot: 50% 45%;
 }
 .tf-wet-paint .tf-header .tf-title {
   background: linear-gradient(95deg, #1f5fae, #6b3fa8 40%, #b22f55 74%, #c4570f);

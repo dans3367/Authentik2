@@ -10,15 +10,7 @@
 import { useMemo } from "react";
 import { useTrackingQuery } from "@/hooks/useTrackingQuery";
 import { useTenantNewsletterStats } from "./useNewsletterTracking";
-import type { NewsletterWithUser } from "@shared/schema";
-
-type NewsletterListItem = NewsletterWithUser & {
-  delivered?: number;
-  opens?: number;
-  totalOpens?: number;
-  publishedAt?: string | null;
-  webSlug?: string | null;
-};
+import type { LibraryItem } from "@/utils/newsletter-report";
 
 /**
  * Merge TanStack Query newsletters with Convex real-time data.
@@ -29,8 +21,8 @@ type NewsletterListItem = NewsletterWithUser & {
  * @param archived - Whether we're looking at the archived view
  * @param emailType - Filter by email type ('newsletter' or 'promotion')
  */
-export function useRealtimeNewsletters(
-  tanstackNewsletters: NewsletterListItem[] | undefined,
+export function useRealtimeNewsletters<T extends Pick<LibraryItem, "id"> & Partial<LibraryItem> = LibraryItem>(
+  tanstackNewsletters: T[] | undefined,
   tenantId: string | undefined,
   shopId?: string | null,
   archived?: boolean,
@@ -52,16 +44,16 @@ export function useRealtimeNewsletters(
     // If Convex data isn't loaded yet, return TanStack data as-is
     if (!convexItems) return base;
 
-    // Build a map of Convex items by newsletterId for O(1) lookup
-    const convexMap = new Map(convexItems.map((item) => [item.newsletterId, item]));
+    // Keep the full index for filtering as we remove matched IDs from the second map.
+    const byId = new Map(convexItems.map((item) => [item.newsletterId, item]));
+    const unmatched = new Map(byId);
 
     // Overlay mutable fields from Convex onto TanStack items
     const updatedItems = base.map((newsletter) => {
-      const convexItem = convexMap.get(newsletter.id);
+      const convexItem = unmatched.get(newsletter.id);
       if (!convexItem) return newsletter;
 
-      // Remove from convexMap so we can detect Convex-only items below
-      convexMap.delete(newsletter.id);
+      unmatched.delete(newsletter.id);
 
       // A delayed mirror must not undo a newer approval, recall or rejection.
       if (newsletter.updatedAt && new Date(newsletter.updatedAt).getTime() >= convexItem.updatedAt) return newsletter;
@@ -96,7 +88,7 @@ export function useRealtimeNewsletters(
     // either "not tracked in Convex" OR "filtered out because it just got archived/unarchived".
     // We disambiguate by also honouring the TanStack row's own `archivedAt`.
     const filtered = updatedItems.filter((n) => {
-      const convexItem = convexItems.find((c) => c.newsletterId === n.id);
+      const convexItem = byId.get(n.id);
 
       if (convexItem) {
         if (convexItem.deletedAt) return false;
@@ -115,9 +107,8 @@ export function useRealtimeNewsletters(
     });
 
     // Add Convex-only items (created by other users since last TanStack fetch)
-    // remaining items in convexMap were not in TanStack data
-    const convexOnlyItems: NewsletterListItem[] = [];
-    convexMap.forEach((item) => {
+    const convexOnlyItems: LibraryItem[] = [];
+    unmatched.forEach((item) => {
       convexOnlyItems.push({
         id: item.newsletterId,
         tenantId: item.tenantId,

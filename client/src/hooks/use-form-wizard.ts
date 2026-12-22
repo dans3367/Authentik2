@@ -1,11 +1,11 @@
-import { useCallback, useState, useEffect } from 'react';
+import { useCallback, useMemo, useState, useEffect } from 'react';
 import { WizardStep, WizardState, FormTheme, FormElement, CustomColors, FormCategory } from '@/types/form-builder';
 import { applyCustomColors } from '@/utils/theme-color-utils';
 
-import { formStyles, illustrationStyleIds, isFormStyle, photoStyleIds, publicFormTheme, type FormStyle } from '@shared/form-themes';
+import { formStyles, illustrationStyleIds, isFormStyle, photoStyleIds, publicFormTheme, parsePhotoIcon, type PhotoIcon, type FormStyle } from '@shared/form-themes';
 
-function editorTheme(id: FormStyle): FormTheme {
-  const theme = publicFormTheme(id);
+export function editorTheme(id: FormStyle, icon?: PhotoIcon): FormTheme {
+  const theme = publicFormTheme(id, icon);
   return {
     id,
     name: theme.name,
@@ -89,8 +89,8 @@ export const defaultThemes: FormTheme[] = [
   editorTheme('silk'),
   editorTheme('art-deco'),
   editorTheme('vapor'),
-  ...illustrationStyleIds.map(editorTheme),
-  ...photoStyleIds.map(editorTheme),
+  ...illustrationStyleIds.map(id => editorTheme(id)),
+  ...photoStyleIds.map(id => editorTheme(id)),
   {
     id: 'custom',
     name: 'Custom',
@@ -223,6 +223,7 @@ export function useFormWizard(existingForm?: ExistingFormData, newCategory: Form
               ...parsedFormData.settings
             }
           },
+          photoIcons: selectedTheme ? { [selectedTheme.id]: parsePhotoIcon(selectedTheme.id, parsedTheme.icon) } : {},
           selectedTheme: selectedTheme ? {
             ...selectedTheme,
             customColors: parsedTheme.customColors || null
@@ -301,7 +302,15 @@ export function useFormWizard(existingForm?: ExistingFormData, newCategory: Form
   }, []);
 
   const selectTheme = (theme: FormTheme) => {
-    setWizardState(prev => ({ ...prev, selectedTheme: theme }));
+    // Store the base theme so restoring the original icon also restores its classes.
+    const base = defaultThemes.find(candidate => candidate.id === theme.id) ?? theme;
+    setWizardState(prev => ({ ...prev, selectedTheme: base }));
+  };
+
+  const changeIcon = (id: string, icon?: PhotoIcon) => {
+    setWizardState(prev => ({
+      ...prev, photoIcons: { ...prev.photoIcons, [id]: parsePhotoIcon(id, icon) },
+    }));
   };
 
   const customizeThemeColors = (colors: CustomColors) => {
@@ -311,17 +320,29 @@ export function useFormWizard(existingForm?: ExistingFormData, newCategory: Form
   };
 
   const resetThemeColors = () => {
-    const theme = defaultThemes.find(t => t.id === wizardState.selectedTheme?.id);
-    if (theme) selectTheme(theme);
+    if (wizardState.selectedTheme) selectTheme(wizardState.selectedTheme);
   };
 
   const completeWizard = () => {
     setWizardState(prev => ({ ...prev, isComplete: true }));
   };
 
+  // Keep the catalog immutable and remember each choice while browsing other styles.
+  const { photoIcons, selectedTheme } = wizardState;
+  const themes = useMemo(() => defaultThemes.map(theme => {
+    const icon = photoIcons?.[theme.id];
+    return icon && isFormStyle(theme.id) ? editorTheme(theme.id, icon) : theme;
+  }), [photoIcons]);
+  const selected = useMemo(() => {
+    if (!selectedTheme || !photoIcons?.[selectedTheme.id]) return selectedTheme;
+    const styled = themes.find(theme => theme.id === selectedTheme.id);
+    return styled ? { ...selectedTheme, styles: styled.styles } : selectedTheme;
+  }, [themes, selectedTheme, photoIcons]);
+
   return {
-    wizardState,
-    themes: defaultThemes,
+    wizardState: { ...wizardState, selectedTheme: selected },
+    themes,
+    changeIcon,
     goToStep,
     updateFormData,
     selectTheme,

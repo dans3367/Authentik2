@@ -1,5 +1,5 @@
 import { FormBackgroundPhoto, FormHeaderPhoto } from '@shared/form-themes/header-photo';
-import { publicFormThemes, savedFormBackground, savedFormHeader } from '@shared/form-themes';
+import { isFormStyle, publicFormTheme, publicFormThemes, savedFormBackground, savedFormHeader } from '@shared/form-themes';
 import '@shared/form-themes/styles.css';
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useRoute } from 'wouter';
@@ -17,7 +17,8 @@ import { PhoneInput } from '@/components/ui/phone-input';
 
 type ThemeStyles = (typeof publicFormThemes)[string];
 
-function getTheme(themeId: string): ThemeStyles {
+function getTheme(themeId: string, icon?: unknown): ThemeStyles {
+  if (icon && isFormStyle(themeId)) return publicFormTheme(themeId, icon);
   return publicFormThemes[themeId] || publicFormThemes.modern;
 }
 
@@ -26,7 +27,7 @@ function parseTheme(themeData: any): ThemeStyles {
     try {
       const parsedTheme = JSON.parse(themeData);
       if (parsedTheme.id) {
-        return getTheme(parsedTheme.id);
+        return getTheme(parsedTheme.id, parsedTheme.icon);
       }
     } catch (e) {
       return getTheme(themeData);
@@ -36,7 +37,7 @@ function parseTheme(themeData: any): ThemeStyles {
   if (typeof themeData === 'object' && themeData !== null) {
     try {
       if (themeData.id) {
-        return getTheme(themeData.id);
+        return getTheme(themeData.id, themeData.icon);
       }
       return { ...publicFormThemes.modern, ...themeData };
     } catch {
@@ -169,7 +170,10 @@ interface FormData {
 
 const PublicFormPage: React.FC = () => {
   const [, params] = useRoute('/form/:id');
-  const formId = params?.id;
+  return <PublicForm formId={params?.id} />;
+};
+
+export function PublicForm({ formId, embedded = false }: { formId?: string; embedded?: boolean }) {
   const [form, setForm] = useState<FormData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -195,11 +199,13 @@ const PublicFormPage: React.FC = () => {
 
   // Fetch Google Client ID
   useEffect(() => {
+    // Embedded forms use the regular fields without opening third-party sign-in popups.
+    if (embedded) return;
     fetch('/api/forms/public/google-client-id')
       .then(r => r.json())
       .then(data => { if (data.clientId) setGoogleClientId(data.clientId); })
       .catch(() => {});
-  }, []);
+  }, [embedded]);
 
   const handleGoogleCredential = useCallback(async (response: { credential: string }) => {
     if (!formId) return;
@@ -280,7 +286,7 @@ const PublicFormPage: React.FC = () => {
     const fetchForm = async () => {
       try {
         setLoading(true);
-        const response = await fetch(`/api/forms/public/${formId}`);
+        const response = await fetch(`/api/forms/public/${formId}`, { credentials: 'omit' });
 
         if (!response.ok) {
           if (response.status === 404) {
@@ -383,6 +389,7 @@ const PublicFormPage: React.FC = () => {
     setError(null);
     try {
       const response = await fetch(`/api/forms/public/${formId}/submit`, {
+        credentials: 'omit',
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -906,6 +913,6 @@ const PublicFormPage: React.FC = () => {
       </div>
     </div>
   );
-};
+}
 
 export default PublicFormPage;

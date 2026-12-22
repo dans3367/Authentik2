@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160">
+  <path fill="#0b3a42" d="M0 0h640v160H0Z"/>
+  <defs>
+    <g id="ey">
+      <path fill="#1d7a66" d="M0-19q17 6 15 22-3 14-15 21-12-7-15-21-2-16 15-22"/>
+      <path fill="#d9a63f" d="M0-14q12 4 11 16Q8 12 0 17q-8-5-11-15-1-12 11-16"/>
+      <ellipse fill="#2fb5b0" rx="8" ry="9"/>
+      <path fill="#23327d" d="M0-6q7 1 6 8-2 5-6 3-4 2-6-3-1-7 6-8"/>
+    </g>
+  </defs>
+  <path fill="none" stroke="#166054" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="m320 166-334-2m334 2L-8.3 137.2M320 166 8.6 111.3M320 166 36 87.1M320 166 73.2 65.6M320 166 118.7 47.5M320 166 171.1 33.3M320 166 228.6 23.6M320 166 289.2 18.6M320 166l30.8-147.4M320 166l91.4-142.4M320 166 468.9 33.3M320 166 521.3 47.5M320 166 566.8 65.6M320 166l284-78.9M320 166l311.4-54.7M320 166l328.3-28.8M320 166l334-2m-334 2-270-2m270 2L55.9 139.5M320 166 73.3 116M320 166 101.6 94.6M320 166 139.3 76.3M320 166 185 61.8M320 166 236.6 51.8M320 166 291.8 46.6M320 166l28.2-119.4M320 166l83.4-114.2M320 166 455 61.8M320 166l180.7-89.7M320 166l218.4-71.4M320 166l246.7-50M320 166l264.1-26.5M320 166l270-2m-270 2-206-2m206 2-199-25.3M320 166l-178.4-47M320 166l-145.7-65.6M320 166 217 86.1M320 166l-53.3-88.9M320 166V74m0 92 53.3-88.9M320 166l103-79.9M320 166l145.7-65.6M320 166l178.4-47M320 166l199-25.3M320 166l206-2m-206 2-142-2m142 2-133.4-23.5M320 166l-108.8-42.5M320 166l-71-56.6m71 56.6-24.7-64m24.7 64 24.7-64M320 166l71-56.6M320 166l108.8-42.5M320 166l133.4-23.5M320 166l142-2"/>
+  <use href="#ey" transform="rotate(-89.7 75.43 89.037)scale(1.12)"/>
+  <use href="#ey" transform="rotate(-85 70.714 73.129)scale(1.12)"/>
+  <use href="#ey" transform="rotate(-80 70.621 50.525)scale(1.12)"/>
+  <use href="#ey" transform="rotate(-74.5 75.271 19.879)scale(1.12)"/>
+  <use href="#ey" transform="rotate(-67.9 85.32 -21.564)scale(1.12)"/>
+  <use href="#ey" transform="rotate(-59.5 100.904 -80.091)scale(1.12)"/>
+  <use href="#ey" transform="rotate(-48.3 122.685 -174.153)scale(1.12)"/>
+  <use href="#ey" transform="rotate(-32.7 154.523 -377.813)scale(1.12)"/>
+  <use href="#ey" transform="rotate(-11.8 234.594 -1389.965)scale(1.12)"/>
+  <use href="#ey" transform="rotate(11.8 85.406 1706.61)scale(1.12)"/>
+  <use href="#ey" transform="rotate(32.7 165.477 712.967)scale(1.12)"/>
+  <use href="#ey" transform="rotate(48.3 197.315 539.545)scale(1.12)"/>
+  <use href="#ey" transform="rotate(59.5 219.096 479.793)scale(1.12)"/>
+  <use href="#ey" transform="rotate(67.9 234.68 453.75)scale(1.12)"/>
+  <use href="#ey" transform="rotate(74.5 244.729 440.7)scale(1.12)"/>
+  <use href="#ey" transform="rotate(80 249.379 431.887)scale(1.12)"/>
+  <use href="#ey" transform="rotate(85 249.286 422.348)scale(1.12)"/>
+  <use href="#ey" transform="rotate(89.7 244.57 410.717)scale(1.12)"/>
+  <use href="#ey" transform="rotate(-89.6 107.574 56.825)scale(1.05)"/>
+  <use href="#ey" transform="rotate(-84.3 105.009 38.871)scale(1.05)"/>
+  <use href="#ey" transform="rotate(-78.5 107.638 13.143)scale(1.05)"/>
+  <use href="#ey" transform="rotate(-71.9 116.022 -22.749)scale(1.05)"/>
+  <use href="#ey" transform="rotate(-63.6 131.18 -74.184)scale(1.05)"/>
+  <use href="#ey" transform="rotate(-52.3 155.436 -157.5)scale(1.05)"/>
+  <use href="#ey" transform="rotate(-36.1 197.776 -337.112)scale(1.05)"/>
+  <use href="#ey" transform="rotate(-13.3 345.748 -1228.111)scale(1.05)"/>
+  <use href="#ey" transform="rotate(13.3 -25.748 1516.588)scale(1.05)"/>
+  <use href="#ey" transform="rotate(36.1 122.224 644.83)scale(1.05)"/>
+  <use href="#ey" transform="rotate(52.3 164.564 494.261)scale(1.05)"/>
+  <use href="#ey" transform="rotate(63.6 188.82 441.923)scale(1.05)"/>
+  <use href="#ey" transform="rotate(71.9 203.978 418.503)scale(1.05)"/>
+  <use href="#ey" transform="rotate(78.5 212.362 404.803)scale(1.05)"/>
+  <use href="#ey" transform="rotate(84.3 214.991 392.402)scale(1.05)"/>
+  <use href="#ey" transform="rotate(89.6 212.426 379.067)scale(1.05)"/>
+  <use href="#ey" transform="rotate(-89.4 139.863 24.4)scale(.95)"/>
+  <use href="#ey" transform="rotate(-82.8 140.296 1.726)scale(.95)"/>
+  <use href="#ey" transform="rotate(-75.2 148.062 -32.436)scale(.95)"/>
+  <use href="#ey" transform="rotate(-65.7 164.896 -84.772)scale(.95)"/>
+  <use href="#ey" transform="rotate(-52.2 196.376 -178.426)scale(.95)"/>
+  <use href="#ey" transform="rotate(-30.9 272.83 -443.93)scale(.95)"/>
+  <use href="#ey" transform="matrix(.95 0 0 .95 320 74)"/>
+  <use href="#ey" transform="rotate(30.9 47.17 713.876)scale(.95)"/>
+  <use href="#ey" transform="rotate(52.2 123.624 474.775)scale(.95)"/>
+  <use href="#ey" transform="rotate(65.7 155.104 410.821)scale(.95)"/>
+  <use href="#ey" transform="rotate(75.2 171.938 383.093)scale(.95)"/>
+  <use href="#ey" transform="rotate(82.8 179.704 364.695)scale(.95)"/>
+  <use href="#ey" transform="rotate(89.4 180.137 347.769)scale(.95)"/>
+  <use href="#ey" transform="rotate(-89.2 172.153 -8.251)scale(.82)"/>
+  <use href="#ey" transform="rotate(-80 178.212 -39.94)scale(.82)"/>
+  <use href="#ey" transform="rotate(-68.7 195.953 -92.764)scale(.82)"/>
+  <use href="#ey" transform="rotate(-51.5 237.905 -203.415)scale(.82)"/>
+  <use href="#ey" transform="rotate(-21.1 421.488 -741.786)scale(.82)"/>
+  <use href="#ey" transform="rotate(21.1 -101.488 976.41)scale(.82)"/>
+  <use href="#ey" transform="rotate(51.5 82.095 460.013)scale(.82)"/>
+  <use href="#ey" transform="rotate(68.7 124.047 375.46)scale(.82)"/>
+  <use href="#ey" transform="rotate(80 141.788 341.42)scale(.82)"/>
+  <use href="#ey" transform="rotate(89.2 147.847 316.248)scale(.82)"/>
+  <path fill="#0f5f5c" d="M250 170q6-58 70-62t70 62Z"/>
+  <g transform="translate(320 160)">
+    <path fill="#2446b8" d="M-30 6q-4-40 16-56 6-12 4-28 0-16 12-17 12 1 11 15-1 18 7 32Q36-30 30 6Z"/>
+    <path fill="#2f6fd9" d="M-18 6q-4-32 10-48 6 12 16 0Q22-26 18 6Z"/>
+    <path fill="none" stroke="#7fd3e0" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M-8-14q8 6 16 0M-10-4Q0 3 10-4M-6-24q6 5 12 0"/>
+    <path fill="#f2c14e" d="m13-88 13 5-14 3Z"/>
+    <path fill="#fff" d="M-2-88q6-4 11 0l-1 7q-5 3-9-1Z"/>
+    <circle cx="5" cy="-85" r="2.3" fill="#0b1a33"/>
+    <path fill="none" stroke="#7fd3e0" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="m-2-94-12-14M0-95l-5-18m8 18 2-19m1 20 9-16"/>
+    <circle cx="-15" cy="-109" r="3" fill="#f2c14e"/>
+    <circle cx="-5" cy="-114" r="3" fill="#f2c14e"/>
+    <circle cx="6" cy="-115" r="3" fill="#f2c14e"/>
+    <circle cx="16" cy="-111" r="3" fill="#f2c14e"/>
+  </g>
+</svg>

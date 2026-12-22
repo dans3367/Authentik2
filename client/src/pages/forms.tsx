@@ -11,6 +11,7 @@ import {
   Sparkles,
   CheckCircle2,
   ClipboardList,
+  CodeXml,
   Eye,
   FileQuestion,
   FileText,
@@ -57,6 +58,7 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { NewFormDialog } from "@/components/form-builder/new-form-dialog";
 import { FormPreviewModal } from "@/components/form-preview-modal";
+import { FormEmbedDialog } from "@/components/form-builder/form-embed-dialog";
 import { FormQRCode } from "@/components/form-builder/form-qr-code";
 import { FormResponses } from "@/components/form-builder/form-responses";
 import type { FormCategory } from "@/types/form-builder";
@@ -75,6 +77,8 @@ interface Form {
   tags?: string[];
   shopId?: string | null;
   isActive: boolean;
+  isEmbeddable: boolean;
+  embedOrigins: string[];
   responseCount: number;
   createdAt: string;
   updatedAt: string;
@@ -87,7 +91,7 @@ const sorts = {
   name: (a: Form, b: Form) => a.title.localeCompare(b.title),
 };
 type Sort = keyof typeof sorts;
-type FormAction = { kind: "preview" | "qr" | "responses" | "delete"; form: Form };
+type FormAction = { kind: "preview" | "embed" | "qr" | "responses" | "delete"; form: Form };
 
 const formType = (form: Form) => form.category || "intake";
 const updatedTime = (form: Form) => new Date(form.updatedAt || form.createdAt).getTime() || 0;
@@ -185,6 +189,8 @@ export default function FormsPage() {
   });
 
   const allForms = data?.forms ?? [];
+  const canEmbed = (form: Form) => form.isActive && (canEdit || (form.isEmbeddable && form.embedOrigins?.length > 0));
+  const embedForm = action?.kind === "embed" ? allForms.find(form => form.id === action.form.id && canEmbed(form)) : undefined;
   const { button, status, working } = useStarterDrafts({
     kind: "form", libraryKey, canCreate: canCreate && !shopsLoading,
     starters: error ? null : data?.starters, hasDrafts: !error && !!allForms.length,
@@ -450,6 +456,12 @@ export default function FormsPage() {
                         <MessageSquare />
                         {t("formsPage.responsesAction")}
                       </DropdownMenuItem>
+                      {canEmbed(form) && (
+                        <DropdownMenuItem onSelect={() => setAction({ kind: "embed", form })}>
+                          <CodeXml />
+                          {t("formsPage.embed.title")}
+                        </DropdownMenuItem>
+                      )}
                       {canDelete && (
                         <>
                           <DropdownMenuSeparator />
@@ -518,6 +530,15 @@ export default function FormsPage() {
                           >
                             <Link2 size={16} />
                           </button>
+                          {canEmbed(form) && (
+                            <button
+                              title={t("formsPage.embed.title")}
+                              aria-label={t("formsPage.embed.named", { title: form.title })}
+                              onClick={() => setAction({ kind: "embed", form })}
+                            >
+                              <CodeXml size={17} />
+                            </button>
+                          )}
                           <button
                             title={t("formsPage.qr")}
                             aria-label={t("formsPage.qr")}
@@ -561,6 +582,9 @@ export default function FormsPage() {
           formId={action.form.id}
           formTitle={action.form.title}
         />
+      )}
+      {embedForm && (
+        <FormEmbedDialog key={embedForm.id} form={embedForm} canEdit={canEdit} onClose={() => setAction(null)} />
       )}
       {action?.kind === "qr" && (
         <Dialog open onOpenChange={(open) => !open && setAction(null)}>

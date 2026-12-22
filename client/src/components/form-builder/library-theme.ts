@@ -1,8 +1,9 @@
-import { formStyleClass, isFormStyle, isPhotoStyle, parseBackgroundPhoto } from '@shared/form-themes';
+import { formStyleClass, isFormStyle, isPhotoStyle, parseBackgroundPhoto, parsePhotoIcon } from '@shared/form-themes';
 import type { CustomColors } from '@/types/form-builder';
 
 interface LibraryTheme {
   id: string;
+  icon?: unknown;
   customColors?: CustomColors;
   backgroundImageUrl?: string;
   backgroundFrame?: unknown;
@@ -26,6 +27,7 @@ export function libraryTheme(theme: string) {
   // Keep the saved crop on neutral paper without changing the stored style.
   const unknown = !isFormStyle(id) && id !== 'custom' && id !== 'brutalist-pop';
   const background = isPhotoStyle(id) || unknown ? parseBackgroundPhoto(data) : undefined;
-  const photoClass = isFormStyle(id) && isPhotoStyle(id) ? formStyleClass(id) : background ? 'tf-photo tf-minimal' : '';
-  return { id: unknown && background ? 'minimal' : id, customColors, background, photoClass };
+  const icon = parsePhotoIcon(id, data.icon);
+  const photoClass = isFormStyle(id) && isPhotoStyle(id) ? formStyleClass(id, icon) : background ? 'tf-photo tf-minimal' : '';
+  return { id: unknown && background ? 'minimal' : id, customColors, background, photoClass, icon };
 }

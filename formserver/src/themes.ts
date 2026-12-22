@@ -1,4 +1,4 @@
-import { publicFormThemes } from '../../shared/form-themes';
+import { isFormStyle, publicFormTheme, publicFormThemes } from '../../shared/form-themes';
 import '../../shared/form-themes/styles.css';
 export interface ThemeStyles {
   id: string;
@@ -129,7 +129,8 @@ export const themes: Record<string, ThemeStyles> = {
   }
 };
 
-export function getTheme(themeId: string): ThemeStyles {
+export function getTheme(themeId: string, icon?: unknown): ThemeStyles {
+  if (icon && isFormStyle(themeId)) return publicFormTheme(themeId, icon);
   return themes[themeId] || themes['modern'];
 }
 
@@ -144,7 +145,7 @@ export function parseTheme(themeData: any): ThemeStyles {
       console.log('🎨 [Theme] Parsed JSON theme:', parsedTheme);
       if (parsedTheme.id) {
         console.log('🎨 [Theme] Using theme ID:', parsedTheme.id);
-        const selectedTheme = getTheme(parsedTheme.id);
+        const selectedTheme = getTheme(parsedTheme.id, parsedTheme.icon);
         console.log('🎨 [Theme] Selected theme:', selectedTheme.name);
         return selectedTheme;
       }
@@ -159,7 +160,7 @@ export function parseTheme(themeData: any): ThemeStyles {
     try {
       if (themeData.id) {
         console.log('🎨 [Theme] Using object theme ID:', themeData.id);
-        const selectedTheme = getTheme(themeData.id);
+        const selectedTheme = getTheme(themeData.id, themeData.icon);
         console.log('🎨 [Theme] Selected theme:', selectedTheme.name);
         return selectedTheme;
       }

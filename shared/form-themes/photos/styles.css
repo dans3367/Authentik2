@@ -2,7 +2,6 @@
 .tf-alpine-lake {
   --tf-scene: url("./alpine-lake.webp");
   --tf-thumbnail: url("./alpine-lake-small.webp");
-  --tf-mark: url("./peaks.svg");
   --tf-backdrop: #304e48;
   --tf-paper: #f9fbf6;
   --tf-ink: #16372e;
@@ -16,7 +15,6 @@
 .tf-golden-poppies {
   --tf-scene: url("./golden-poppies.webp");
   --tf-thumbnail: url("./golden-poppies-small.webp");
-  --tf-mark: url("./poppy.svg");
   --tf-backdrop: #f3d8a0;
   --tf-paper: #fffaf0;
   --tf-ink: #342811;
@@ -30,7 +28,6 @@
 .tf-blue-hour {
   --tf-scene: url("./blue-hour.webp");
   --tf-thumbnail: url("./blue-hour-small.webp");
-  --tf-mark: url("./skyline.svg");
   --tf-backdrop: #172037;
   --tf-paper: #101b30;
   --tf-ink: #fffaf6;
@@ -45,7 +42,6 @@
 .tf-sea-glass {
   --tf-scene: url("./sea-glass.webp");
   --tf-thumbnail: url("./sea-glass-small.webp");
-  --tf-mark: url("./waves.svg");
   --tf-backdrop: #a9cecb;
   --tf-paper: #f1fffd;
   --tf-ink: #0d4046;
@@ -59,7 +55,6 @@
 .tf-reading-room {
   --tf-scene: url("./reading-room.webp");
   --tf-thumbnail: url("./reading-room-small.webp");
-  --tf-mark: url("./book.svg");
   --tf-backdrop: #412f2b;
   --tf-paper: #fff9ed;
   --tf-ink: #382221;
@@ -73,7 +68,6 @@
 .tf-fresh-bread {
   --tf-scene: url("./fresh-bread.webp");
   --tf-thumbnail: url("./fresh-bread-small.webp");
-  --tf-mark: url("./wheat.svg");
   --tf-backdrop: #f0e2cb;
   --tf-paper: #fffaf0;
   --tf-ink: #3d2415;

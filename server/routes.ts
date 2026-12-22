@@ -9,7 +9,7 @@ import { setSessionCookie } from "./utils/sessionCookie";
 // Import route modules
 // Note: authRoutes removed - better-auth handles authentication now
 import { adminRoutes } from "./routes/adminRoutes";
-import { formsRoutes } from "./routes/formsRoutes";
+import { formFrame, formsRoutes } from "./routes/formsRoutes";
 import { formTagsRoutes } from "./routes/formTagsRoutes";
 import { subscriptionRoutes } from "./routes/subscriptionRoutes";
 import { companyRoutes } from "./routes/companyRoutes";
@@ -169,6 +169,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.use("/api/user", authRoutes); // User-facing session endpoints
+  app.get("/embed/forms/:id", formFrame);
   app.use("/api/forms", formsRoutes);
   app.use("/api/form-tags", formTagsRoutes);
   app.use("/api/subscription", subscriptionRoutes);

@@ -1,0 +1,146 @@
+// node --import tsx --test tests/form-embed.browser.ts
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFile } from "node:fs/promises";
+import { build } from "esbuild";
+import { chromium } from "playwright";
+import { embedScript } from "../server/lib/formEmbed";
+import postcss from "postcss";
+import tailwindcss from "tailwindcss";
+
+test("library snippets are per active form and only render on approved sites", async t => {
+  const { outputFiles } = await build({
+    entryPoints: { frame: "client/src/form-embed.tsx" },
+    stdin: { loader: "tsx", resolveDir: process.cwd(), contents: `
+      import { createRoot } from "react-dom/client";
+      import { QueryClientProvider } from "@tanstack/react-query";
+      import { queryClient } from "@/lib/queryClient";
+      import "@/i18n";
+      import "@/components/newsletter/newsletter.css";
+      import Forms from "@/pages/forms";
+      createRoot(document.querySelector("main")).render(
+        <QueryClientProvider client={queryClient}><Forms /></QueryClientProvider>);
+    ` },
+    jsx: "automatic", bundle: true, write: false, outdir: "out",
+    loader: { ".svg": "dataurl", ".webp": "dataurl" }, external: ["/fonts/*", "/images/*"],
+    define: { "process.env.NODE_ENV": '"production"', "import.meta.env": "{}" },
+    plugins: [{ name: "library", setup(b) {
+      b.onResolve({ filter: /^@\/(hooks\/(useReduxAuth|usePermissions)|store|lib\/queryClient|components\/ShopSelector)$/ },
+        () => ({ path: "fixture", namespace: "test" }));
+      b.onLoad({ filter: /.*/, namespace: "test" }, () => ({ resolveDir: process.cwd(), contents: `
+        import { QueryClient } from "@tanstack/react-query";
+        export const queryClient = new QueryClient();
+        export const usePermissions = () => ({hasPermission: p => p !== "forms.edit" || !location.search});
+        export const useReduxAuth = () => ({isAuthenticated:true, isInitialized:true});
+        export const useAppSelector = () => null;
+        export const ShopSelector = () => null;
+        export const useShops = () => ({shops: []});
+        export const apiRequest = (method, url, data) => fetch(url, {method, body: JSON.stringify(data)});
+      ` }));
+    }}],
+  });
+  const file = (name: string) => outputFiles.find(f => f.path.endsWith("/" + name))!.text;
+  const base = await postcss([tailwindcss("./tailwind.config.ts")]).process(await readFile("client/src/index.css", "utf8"), { from: undefined });
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: "en-US" });
+  page.setDefaultTimeout(5000);
+  const errors: string[] = [];
+  page.on("pageerror", e => errors.push(e.message));
+  const app = "https://app.example";
+  const site = "https://shop.example";
+  const id = "56f29ced-0828-476a-815f-8f26b26b8604";
+  const form = { id, title: "Visit feedback", isActive: true, theme: "modern", category: "survey",
+    formData: JSON.stringify({ elements: [{ type: "text", id: "visit", label: "Your visit", required: true }] }) };
+  let origins: string[] = [];
+  let snippet = "";
+  let reads = 0;
+  const submissions: any[] = [];
+  await page.addInitScript(`Object.defineProperty(navigator, "clipboard", {
+    value: { writeText: value => sessionStorage.setItem("copied", value) },
+  })`);
+  await page.route("**/*", async route => {
+    const req = route.request();
+    const { origin, pathname } = new URL(req.url());
+    const html = (body: string, headers = {}) => route.fulfill({ contentType: "text/html", body, headers });
+    if (origin !== app) {
+      const placement = pathname === "/head" ? snippet : "<body><section>" + snippet + "</section>";
+      return html('<!doctype html><meta name="viewport" content="width=device-width">' + placement);
+    }
+    if (pathname === "/forms") return html('<!doctype html><main class="newsletter-shell"></main><script src="/stdin.js"></script>');
+    if (pathname === "/api/forms") return route.fulfill({ json: { forms: [
+      { ...form, isEmbeddable: !!origins.length, embedOrigins: origins },
+      { ...form, id: "draft", title: "Draft", isActive: false },
+    ] } });
+    if (pathname === "/api/forms/" + id + "/embed" && req.method() === "PUT") {
+      origins = req.postDataJSON().origins;
+      return route.fulfill({ json: { origins } });
+    }
+    if (pathname === "/api/forms/js/embed-v1.js") return route.fulfill({
+      contentType: "application/javascript", body: embedScript, headers: { "Access-Control-Allow-Origin": "*" },
+    });
+    if (pathname === "/embed/forms/" + id) return html(
+      (await readFile("client/form-embed.html", "utf8")).replace("/src/form-embed.tsx", "/frame.js")
+        .replace("</head>", '<link rel="stylesheet" href="/frame.css"></head>'),
+      { "Content-Security-Policy": "frame-ancestors " + (origins.join(" ") || "'none'") });
+    if (pathname === "/api/forms/public/" + id) {
+      reads++;
+      return route.fulfill({ json: form });
+    }
+    if (pathname === "/api/forms/public/" + id + "/submit") {
+      submissions.push(req.postDataJSON());
+      return route.fulfill({ json: { success: true } });
+    }
+    if (pathname === "/stdin.js" || pathname === "/frame.js")
+      return route.fulfill({ contentType: "application/javascript", body: file(pathname.slice(1)) });
+    if (pathname === "/frame.css") return route.fulfill({ contentType: "text/css", body: base.css + file("frame.css") });
+    return route.abort();
+  });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const open = button("Embed Visit feedback on a website");
+  await page.goto(app + "/forms");
+  await page.addStyleTag({ content: base.css + file("stdin.css") });
+  await open.waitFor();
+  assert.equal(await button("Embed Draft on a website").count(), 0);
+  await open.click();
+  const sites = page.getByLabel("Allowed websites");
+  await sites.fill("https://*.example");
+  assert.ok(await button("Save and get code").isDisabled());
+  await sites.fill(site + "/");
+  await button("Save and get code").click();
+  await button("Copy code").click();
+  snippet = await page.evaluate(() => sessionStorage.getItem("copied")!);
+  assert.ok(snippet.includes(id));
+  assert.deepEqual(origins, [site]);
+  await page.goto(app + "/forms?viewer");
+  await open.click();
+  await button("Copy code").waitFor();
+  assert.equal(await button("Manage websites").count(), 0);
+
+  await page.goto(site);
+  await page.locator("section > iframe").waitFor();
+  const frame = page.frameLocator("iframe");
+  await frame.getByLabel("Your visit").fill("Great");
+  await page.waitForFunction(() => document.querySelector("iframe")?.height !== "600");
+  const height = Number(await page.locator("iframe").getAttribute("height"));
+  await frame.getByRole("button", { name: "Submit Form" }).click();
+  await frame.getByText("Success!").waitFor();
+  await page.waitForFunction(h => Number(document.querySelector("iframe")?.height) < h, height);
+  assert.deepEqual(submissions[0].data, { visit: "Great" });
+  assert.equal(submissions[0]._hp_email, "");
+  assert.ok(submissions[0]._ft);
+  await page.goto("https://unapproved.example");
+  await page.locator("iframe").waitFor();
+  assert.equal(reads, 1);
+  await page.goto(site + "/head");
+  await page.locator("body > iframe").waitFor();
+  await frame.getByLabel("Your visit").waitFor();
+
+  await page.goto(app + "/forms");
+  await open.click();
+  await button("Manage websites").click();
+  await button("Disable embedding").click();
+  await page.getByText(/Embedding is off/).waitFor();
+  assert.deepEqual(origins, []);
+  assert.deepEqual(errors, []);
+});
