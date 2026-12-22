@@ -76,8 +76,6 @@
     "newsletter": "Newsletter",
     "promotions": "Promotions",
     "forms": "Forms",
-    "intakeForms": "Intake Forms",
-    "surveyForms": "Survey Forms",
     "composeEmail": "Compose Email",
     "emailCampaigns": "Email Campaigns",
     "campaigns": "Campaigns",
@@ -87,6 +85,9 @@
     "ecards": "Holiday Cards",
     "reminders": "Appointments",
     "templates": "Templates",
+    "templatesPromotion": "Promotion",
+    "templatesEmail": "Email",
+    "emailTemplates": "Email Templates",
     "contacts": "Contacts",
     "analytics": "Analytics",
     "shops": "Shops",
@@ -254,6 +255,8 @@
     "quickActionsTitle": "Quick Actions",
     "quickActions": {
       "newNewsletter": "Newsletter",
+      "newPromotion": "Promotion",
+      "newForm": "Form",
       "sendEmail": "Send Email",
       "addContact": "Contact",
       "bookAppointment": "Book Appointment"
@@ -1819,6 +1822,19 @@
     }
   },
   "shops": {
+    "contactAndLocation": "Contact and location",
+    "about": "About",
+    "add": "Add",
+    "today": "Today",
+    "copyId": "Copy shop ID",
+    "idCopied": "Shop ID copied",
+    "loadError": "Couldn’t load this shop.",
+    "lockedNote": "Locked shops are over your plan’s limit. They unlock when you upgrade.",
+    "mainShop": "Main shop",
+    "columns": {
+      "location": "Location",
+      "contact": "Contact"
+    },
     "title": "Shops",
     "subtitle": "Manage your shop locations and details",
     "addShop": "Add Shop",
@@ -1840,6 +1856,8 @@
       "unlimited": "Unlimited"
     },
     "filters": {
+      "all": "All",
+      "clear": "Clear filters",
       "searchPlaceholder": "Search shops...",
       "filterByStatus": "Filter by status",
       "filterByCategory": "Filter by category",
@@ -1867,7 +1885,7 @@
       "active": "Active",
       "inactive": "Inactive",
       "maintenance": "Maintenance",
-      "locked": "Locked (plan limit)"
+      "locked": "Locked"
     },
     "categories": {
       "retail": "Retail Store",
@@ -1875,9 +1893,28 @@
       "service": "Service Center",
       "warehouse": "Warehouse",
       "office": "Office",
+      "cafe": "Café",
+      "bar": "Bar/Pub",
+      "grocery": "Grocery Store",
+      "pharmacy": "Pharmacy",
+      "salon": "Salon/Spa",
+      "gym": "Gym/Fitness",
+      "automotive": "Automotive",
+      "clinic": "Medical Clinic",
+      "dental": "Dental Office",
+      "veterinary": "Veterinary",
+      "showroom": "Showroom",
+      "bakery": "Bakery",
+      "hotel": "Hotel/Lodging",
+      "bank": "Bank/Financial",
+      "education": "Education/Training",
+      "entertainment": "Entertainment",
       "other": "Other"
     },
     "actions": {
+      "menu": "Actions for {{name}}",
+      "setActive": "Set as active",
+      "setInactive": "Set as inactive",
       "viewShop": "View Shop",
       "editShop": "Edit Shop",
       "deleteShop": "Delete Shop",
@@ -2127,7 +2164,8 @@
         "clean": "Clean",
         "colorful": "Colorful",
         "bold": "Bold",
-        "dark": "Dark"
+        "dark": "Dark",
+        "photos": "Photos"
       },
       "sample": {
         "title": "Get in touch",
@@ -2157,6 +2195,20 @@
       "fullRequest": "Put “{{field}}” on its own row.",
       "pairRequest": "Place “{{left}}” on the left and “{{right}}” on the right in the same two-column row.",
       "tooLong": "Shorten the prompt to make room for this instruction.",
+      "fieldRequest": {
+        "text-input": "Add a short text field.",
+        "email-input": "Add an email address field.",
+        "textarea": "Add a long text field for comments.",
+        "number-input": "Add a number field.",
+        "full-name": "Add a first and last name field.",
+        "select": "Add a dropdown list with options that suit this form.",
+        "checkbox": "Add checkboxes with options that suit this form, so people can choose more than one.",
+        "radio": "Add radio buttons with options that suit this form, so people choose only one.",
+        "rate-scale": "Add a rating scale from 1 to 10.",
+        "boolean-switch": "Add a yes/no switch.",
+        "datetime-picker": "Add a date and time field.",
+        "label": "Add a section heading."
+      },
       "signupHint": "Email signups collect only an email address. Describe what people will receive and how often.",
       "example": {
         "intake": "Create a workshop registration form. Put the required name and email fields on separate rows. Let guests choose a morning or afternoon session, then ask about dietary needs.",
@@ -2180,6 +2232,11 @@
       "unavailable": "AI is unavailable right now. You can continue in Form Editor."
     },
     "headerImage": {
+      "changeBackground": "Change background",
+      "backgroundHint": "Upload a photo or choose one from Unsplash. Your form will keep its colors and layout.",
+      "resetBackground": "Restore original photo",
+      "backgroundDescription": "Choose a background for your form. The photo will be uploaded when you save.",
+      "backgroundEmpty": "Search for a background photo.",
       "change": "Change header",
       "hint": "Choose a wide photo, then adjust the framing.",
       "position": "Drag the photo or use the arrow keys to reposition it. Zoom in for more room to move.",
@@ -2271,6 +2328,10 @@
       "datetime-picker": {
         "label": "Date & Time",
         "description": "Date, time, or datetime input"
+      },
+      "label": {
+        "label": "Label / Text",
+        "description": "Add headings or text to your form"
       }
     },
     "proTipTitle": "Pro tip",
@@ -2788,6 +2849,22 @@
     "title": "Customer Segmentation",
     "subtitle": "Create and manage segment lists for targeted email campaigns",
     "createSegment": "Create Segment",
+    "sort": {
+      "label": "Sort segments",
+      "recent": "Recently updated",
+      "largest": "Largest first",
+      "name": "Name (A–Z)"
+    },
+    "hints": {
+      "all": "Everyone with an active subscription",
+      "tags": "Anyone with at least one of the tags you choose",
+      "universal": "Everyone at the shops you choose",
+      "selected": "People you choose one by one"
+    },
+    "empty": {
+      "title": "Create your first segment",
+      "description": "A segment is a saved group of contacts you can send newsletters to. Who should be in it?"
+    },
     "stats": {
       "shopContacts": "Active at This Shop",
       "activeContacts": "Active Contacts",
@@ -2810,6 +2887,7 @@
     },
     "list": {
       "updated": "Updated {{date}}",
+      "share": "{{percent}} of active contacts",
       "activeAudience": "All active contacts",
       "member_one": "contact",
       "member_other": "contacts",
@@ -2829,6 +2907,7 @@
       "shopTitle": "{{name}} Segment Lists"
     },
     "actions": {
+      "more": "Actions for {{name}}",
       "copyName": "{{name}} (Copy)",
       "edit": "Edit",
       "duplicate": "Duplicate",
@@ -2974,6 +3053,10 @@
       "upgrade": "Upgrade",
       "unlimited": "Unlimited",
       "remaining": "{{amount}} remaining",
+      "left": "Remaining",
+      "dailyAverage": "Daily average",
+      "resets": "Resets",
+      "manage": "Manage",
       "near": "Approaching limit",
       "full": "Limit reached"
     },
@@ -3564,7 +3647,8 @@
         "assignments": "Tag assignments",
         "assignmentsDetail": "Contacts tagged, counted per tag",
         "unused": "Unused tags",
-        "unusedDetail": "Not on any contact yet"
+        "unusedDetail": "Not on any contact yet",
+        "mostUsed": "Most used tag"
       },
       "listTitle": "Your Tags",
       "listDescription": "Assign tags to contacts for better organization and segmentation",
@@ -3612,6 +3696,24 @@
         "step3Desc": "Build tag-based segments and send newsletters to just the people who match.",
         "tipsTitle": "Good to know",
         "tips": "Deleting a tag removes it from every contact but keeps the contacts. Renaming or recoloring updates it everywhere."
+      },
+      "filters": {
+        "label": "Filter by use",
+        "all": "All",
+        "used": "In use",
+        "unused": "Unused",
+        "clear": "Show all tags"
+      },
+      "sort": {
+        "label": "Sort tags",
+        "name": "Name A–Z",
+        "contacts": "Most contacts",
+        "newest": "Newest first"
+      },
+      "columns": {
+        "tag": "Tag",
+        "shop": "Shop",
+        "contacts": "Contacts"
       }
     },
     "customFields": {
@@ -3718,7 +3820,8 @@
         "dropdowns": "Dropdowns",
         "dropdownsDetail": "Fields with fixed options",
         "types": "Field types",
-        "typesDetail": "Types in use"
+        "typesDetail": "Types in use",
+        "lastChanged": "Last changed"
       },
       "help": {
         "title": "About custom fields",
@@ -3726,6 +3829,24 @@
         "typesTitle": "Field types",
         "tipsTitle": "Good to know",
         "tips": "Changing a field updates it for all contacts. Deleting a field also deletes every value stored in it."
+      },
+      "optional": "Optional",
+      "filters": {
+        "label": "Filter by required",
+        "all": "All",
+        "clear": "Show all fields"
+      },
+      "sort": {
+        "label": "Sort fields",
+        "profile": "Form order",
+        "name": "Name A–Z",
+        "newest": "Newest first"
+      },
+      "columns": {
+        "field": "Field",
+        "type": "Type",
+        "details": "Options and placeholder",
+        "need": "Required"
       }
     },
     "blogDesign": {
@@ -4239,6 +4360,21 @@
       "cards": "Card view",
       "range": "Report period",
       "allTime": "All send dates",
+      "dates": "Dates",
+      "dateFrom": "From",
+      "dateTo": "To",
+      "since": "From {{date}}",
+      "until": "Until {{date}}",
+      "clearDates": "Clear dates",
+      "anyDate": "Any date",
+      "thisMonth": "This month",
+      "lastMonth": "Last month",
+      "thisYear": "This year",
+      "month": "Month",
+      "year": "Year",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "done": "Done",
       "days": "Last {{count}} days",
       "sends_one": "1 newsletter",
       "sends_other": "{{count}} newsletters",

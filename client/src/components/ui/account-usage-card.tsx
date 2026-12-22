@@ -1,9 +1,10 @@
-import { includedShops } from "@shared/planFeatures";
+import { includedShops, lightPlanPageBlock } from "@shared/planFeatures";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { SubscriptionPlan } from "@shared/schema";
 import {
   AlertCircle,
+  ArrowRight,
   ArrowUpRight,
   CalendarDays,
   ChevronDown,
@@ -23,26 +24,39 @@ import {
 import { useTranslation } from "react-i18next";
 import { Link } from "wouter";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useManagementAccess } from "@/hooks/useManagementAccess";
+import { useTenantPlan } from "@/hooks/useTenantPlan";
 
-const planMetrics = [
-  { key: "emails", icon: Mail, label: "emailsSent", color: "blue" },
+const slotMetrics = [
   { key: "shops", icon: Store, label: "shops", color: "green" },
   { key: "users", icon: Users, label: "teamMembers", color: "lilac" },
 ] as const;
 
+// Lists and campaigns have no page of their own to open.
 const resources = [
-  { key: "contacts", icon: Contact, color: "blue" },
-  { key: "lists", icon: ListChecks, color: "green" },
-  { key: "forms", icon: FileText, color: "lilac" },
-  { key: "newsletters", icon: Newspaper, color: "peach" },
-  { key: "campaigns", icon: Megaphone, color: "pink" },
-  { key: "appointments", icon: CalendarDays, color: "yellow" },
-  { key: "tags", icon: Tag, color: "blue" },
+  { key: "contacts", icon: Contact, color: "blue", href: "/contacts" },
+  { key: "lists", icon: ListChecks, color: "green", href: null },
+  { key: "forms", icon: FileText, color: "lilac", href: "/forms" },
+  { key: "newsletters", icon: Newspaper, color: "peach", href: "/newsletter" },
+  { key: "campaigns", icon: Megaphone, color: "pink", href: null },
+  { key: "appointments", icon: CalendarDays, color: "yellow", href: "/appointments" },
+  { key: "tags", icon: Tag, color: "blue", href: "/management?tab=tags" },
 ] as const;
+
+const SUBSCRIPTION_PAGE = "/company?tab=subscription";
+const DAY = 24 * 60 * 60 * 1000;
+// Up to this many shops or users are drawn as one block each
+const MAX_BLOCKS = 12;
 
 interface UsageItem {
   current: number;
   limit: number | null;
+}
+
+interface EmailUsageItem extends UsageItem {
+  // The month the limit covers, which on yearly plans is shorter than the billing period
+  periodStart: string;
+  periodEnd: string;
 }
 
 interface AccountUsageData {
@@ -54,7 +68,9 @@ interface AccountUsageData {
     currentPeriodStart: string;
     currentPeriodEnd: string;
   };
-  usage: Record<(typeof planMetrics | typeof resources)[number]["key"], UsageItem>;
+  usage: Record<(typeof slotMetrics | typeof resources)[number]["key"], UsageItem> & {
+    emails: EmailUsageItem;
+  };
 }
 
 export function useAccountUsage(enabled: boolean) {
@@ -65,91 +81,175 @@ export function useAccountUsage(enabled: boolean) {
   });
 }
 
-function UsageRing({ current, limit }: { current: number; limit: number }) {
-  const { i18n } = useTranslation();
-  const ratio = Math.min(current / limit, 1);
-  const percent = ratio.toLocaleString(i18n.language, {
-    style: "percent",
-    maximumFractionDigits: 1,
-  });
+type UsageLevel = "near" | "full" | undefined;
+
+function usageLevel({ current, limit }: UsageItem): UsageLevel {
+  if (limit === null) return undefined;
+  if (current >= limit) return "full";
+  return current >= limit * 0.8 ? "near" : undefined;
+}
+
+// The numbers beside it say the same, so screen readers skip the bar.
+export function UsageMeter({ current, limit, blocks }: { current: number; limit: number; blocks?: boolean }) {
+  if (blocks && limit <= MAX_BLOCKS) {
+    return (
+      <div className="mg-meter" data-blocks aria-hidden>
+        {Array.from({ length: limit }, (_, i) => (
+          <span key={i} data-used={i < current} />
+        ))}
+      </div>
+    );
+  }
+  const ratio = limit > 0 ? Math.min(current / limit, 1) : 1;
   return (
-    <span className="mg-ring">
-      <svg aria-hidden viewBox="0 0 100 100" fill="none" strokeWidth="9">
-        <circle cx="50" cy="50" r="44" stroke="var(--soft)" />
-        {ratio > 0 && (
-          <circle
-            cx="50"
-            cy="50"
-            r="44"
-            pathLength="100"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeDasharray="100"
-            strokeDashoffset={100 * (1 - ratio)}
-            transform="rotate(-90 50 50)"
-          />
-        )}
-      </svg>
-      {percent}
-    </span>
+    <div className="mg-meter" aria-hidden>
+      {ratio > 0 && <span data-used="true" style={{ width: `${ratio * 100}%` }} />}
+    </div>
   );
 }
 
-function UsageMetric({
+function UsageValue({ current, limit }: UsageItem) {
+  const { t, i18n } = useTranslation();
+  return (
+    <div className="mg-value">
+      <strong>{current.toLocaleString(i18n.language)}</strong>
+      <span>
+        / {limit === null ? t("management.accountUsage.unlimited") : limit.toLocaleString(i18n.language)}
+      </span>
+    </div>
+  );
+}
+
+function UpgradeLink() {
+  const { t } = useTranslation();
+  return (
+    <Link href={SUBSCRIPTION_PAGE} className="mg-link">
+      {t("management.accountUsage.upgrade")} <ArrowUpRight size={15} aria-hidden />
+    </Link>
+  );
+}
+
+function EmailUsage({ item, canManagePlan }: { item: EmailUsageItem; canManagePlan: boolean }) {
+  const { t, i18n } = useTranslation();
+  const { current, limit } = item;
+  const level = usageLevel(item);
+  const number = (value: number) =>
+    value.toLocaleString(i18n.language, { maximumFractionDigits: value < 10 ? 1 : 0 });
+  const now = Date.now();
+  const end = new Date(item.periodEnd);
+  // Whole calendar days, so it agrees with the date shown beside it
+  const daysLeft = Math.round((new Date(end).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / DAY);
+  const daysUsed = Math.max(1, Math.ceil((now - new Date(item.periodStart).getTime()) / DAY));
+  const stats = [
+    ...(limit === null
+      ? []
+      : [{ label: "left", value: number(Math.max(0, limit - current)), detail: null }]),
+    { label: "dailyAverage", value: number(current / daysUsed), detail: null },
+    {
+      label: "resets",
+      value: end.toLocaleDateString(i18n.language, { month: "short", day: "numeric" }),
+      detail:
+        daysLeft >= 0
+          ? new Intl.RelativeTimeFormat(i18n.language, { numeric: "auto" }).format(daysLeft, "day")
+          : null,
+    },
+  ];
+
+  return (
+    <li className="mg-metric mg-emails" data-level={level}>
+      <div className="mg-metric-head">
+        <span className="mg-icon">
+          <Mail size={19} />
+        </span>
+        <h3>{t("management.accountUsage.emailsSent")}</h3>
+        {level && (
+          <span className="mg-alert">
+            <AlertCircle size={15} aria-hidden /> {t(`management.accountUsage.${level}`)}
+          </span>
+        )}
+        {level && canManagePlan && <UpgradeLink />}
+      </div>
+      <div className="mg-reading">
+        <UsageValue current={current} limit={limit} />
+        {limit !== null && limit > 0 && (
+          <span className="mg-percent">
+            {Math.min(current / limit, 1).toLocaleString(i18n.language, {
+              style: "percent",
+              maximumFractionDigits: 1,
+            })}
+          </span>
+        )}
+      </div>
+      {limit !== null && <UsageMeter current={current} limit={limit} />}
+      <dl className="mg-stats">
+        {stats.map(({ label, value, detail }) => (
+          <div key={label}>
+            <dt>{t(`management.accountUsage.${label}`)}</dt>
+            <dd>
+              {value} {detail && <span>{detail}</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </li>
+  );
+}
+
+function SlotUsage({
   metric,
   item,
+  canOpen,
   canManagePlan,
 }: {
-  metric: (typeof planMetrics)[number];
+  metric: (typeof slotMetrics)[number];
   item: UsageItem;
+  canOpen: boolean;
   canManagePlan: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const { key, label, icon: Icon, color } = metric;
-  const { current } = item;
-  const limit = key === "shops" ? includedShops(item.limit) : item.limit;
-  const upgrade =
-    canManagePlan && (key === "shops" || key === "users") && limit !== null && limit <= 1;
+  const { current, limit } = item;
+  const level = usageLevel(item);
   const remaining = limit === null ? null : Math.max(0, limit - current);
-  const level =
-    limit === null ? undefined : current >= limit ? "full" : current >= limit * 0.8 ? "near" : undefined;
+  // One shop and one user is all some plans include, so using it is no warning.
+  const alert = limit !== null && limit > 1 ? level : undefined;
 
   return (
-    <li className="mg-metric" style={{ background: `var(--${color})` }} data-level={level}>
-      <div className="mg-measure">
-        <h3>
-          <span className="mg-icon">
-            <Icon size={19} />
-          </span>
-          {t(`management.accountUsage.${label}`)}
-        </h3>
-        <div className="mg-value">
-          <strong>{current.toLocaleString(i18n.language)}</strong>
-          {limit !== null && <span>/ {limit.toLocaleString(i18n.language)}</span>}
-        </div>
-        {upgrade ? (
-          <Link href="/company?tab=subscription">
-            {t("management.accountUsage.upgrade")} <ArrowUpRight size={15} />
-          </Link>
-        ) : (
+    <li className="mg-metric" style={{ background: `var(--${color})` }} data-level={alert}>
+      <div className="mg-metric-head">
+        <span className="mg-icon">
+          <Icon size={19} />
+        </span>
+        <h3>{t(`management.accountUsage.${label}`)}</h3>
+      </div>
+      <UsageValue current={current} limit={limit} />
+      {limit !== null && <UsageMeter current={current} limit={limit} blocks />}
+      <div className="mg-metric-foot">
+        {remaining !== null && (
           <p>
-            {level && <AlertCircle size={15} aria-label={t(`management.accountUsage.${level}`)} />}
-            {remaining === null
-              ? t("management.accountUsage.unlimited")
-              : remaining === 0
-                ? t("management.accountUsage.full")
-                : t("management.accountUsage.remaining", {
-                    count: remaining,
-                    amount: remaining.toLocaleString(i18n.language),
-                  })}
+            {alert && <AlertCircle size={15} aria-hidden />}
+            {remaining === 0
+              ? t("management.accountUsage.full")
+              : t("management.accountUsage.remaining", {
+                  count: remaining,
+                  amount: remaining.toLocaleString(i18n.language),
+                })}
           </p>
         )}
+        {level === "full" && canManagePlan ? (
+          <UpgradeLink />
+        ) : (
+          canOpen && (
+            <Link
+              href={`/management?tab=${key}`}
+              className="mg-link"
+              aria-label={`${t("management.accountUsage.manage")} · ${t(`management.accountUsage.${label}`)}`}
+            >
+              {t("management.accountUsage.manage")} <ArrowRight size={15} aria-hidden />
+            </Link>
+          )
+        )}
       </div>
-      {limit === null ? (
-        <Infinity className="mg-unlimited" />
-      ) : (
-        limit > 0 && <UsageRing current={current} limit={limit} />
-      )}
     </li>
   );
 }
@@ -176,7 +276,9 @@ function AccountPlans({ data, canManagePlan }: { data: AccountUsageData; canMana
   const priceDifference = (price: string | null) =>
     currentPrice === null ? 0 : Number(price) - Number(currentPrice);
   const alternatives = plans.filter((plan) => plan.id !== current?.id);
-  const upgrades = alternatives.filter((plan) => priceDifference(plan.price) > 0);
+  const upgrades = alternatives
+    .filter((plan) => priceDifference(plan.price) > 0)
+    .sort((a, b) => Number(a.price) - Number(b.price));
   const prices = new Intl.NumberFormat(i18n.language, {
     style: "currency",
     currency: "USD",
@@ -194,6 +296,15 @@ function AccountPlans({ data, canManagePlan }: { data: AccountUsageData; canMana
     },
     ...(showAll ? alternatives : upgrades),
   ];
+  // Cheapest first, so every step down the list is a step up in plan
+  if (currentPrice !== null) rows.sort((a, b) => Number(a.price) - Number(b.price));
+  const limits = [
+    { label: "management.plans.emails", key: "monthlyEmailLimit" },
+    { label: "management.accountUsage.shops", key: "maxShops" },
+    { label: "management.accountUsage.teamMembers", key: "maxUsers" },
+  ] as const;
+  const planLimit = (plan: (typeof rows)[number], key: (typeof limits)[number]["key"]) =>
+    key === "maxShops" ? includedShops(plan[key]) : plan[key];
 
   return (
     <section aria-labelledby="mg-plans-heading">
@@ -213,6 +324,13 @@ function AccountPlans({ data, canManagePlan }: { data: AccountUsageData; canMana
         )}
       </div>
       <ul className="mg-plans" id="mg-plans" aria-busy={isLoading}>
+        <li className="mg-plan mg-plan-labels" aria-hidden>
+          <div>
+            {limits.map(({ label }) => (
+              <span key={label}>{t(label)}</span>
+            ))}
+          </div>
+        </li>
         {rows.map((plan) => {
           const isCurrent = plan.id === subscription.planId;
           const yearly = subscription.isYearly && plan.yearlyPrice != null;
@@ -225,7 +343,7 @@ function AccountPlans({ data, canManagePlan }: { data: AccountUsageData; canMana
                 ? t("management.plans.downgrade")
                 : t("management.plans.view");
           return (
-            <li key={plan.id ?? "free"} className="mg-plan">
+            <li key={plan.id ?? "free"} className="mg-plan" data-current={isCurrent}>
               <div>
                 <h3>{plan.displayName}</h3>
                 {price != null && (
@@ -236,20 +354,21 @@ function AccountPlans({ data, canManagePlan }: { data: AccountUsageData; canMana
                 )}
               </div>
               <dl>
-                {[
-                  { label: "management.plans.emails", value: plan.monthlyEmailLimit },
-                  { label: "management.accountUsage.shops", value: includedShops(plan.maxShops) },
-                  { label: "management.accountUsage.teamMembers", value: plan.maxUsers },
-                ].map(({ label, value }) => (
-                  <div key={label}>
-                    <dt>{t(label)}</dt>
-                    <dd>
-                      {value === null
-                        ? t("management.accountUsage.unlimited")
-                        : value.toLocaleString(i18n.language)}
-                    </dd>
-                  </div>
-                ))}
+                {limits.map(({ label, key }) => {
+                  const value = planLimit(plan, key);
+                  const now = planLimit(rows.find((row) => row.id === subscription.planId)!, key);
+                  const more = now !== null && (value === null || value > now);
+                  return (
+                    <div key={key}>
+                      <dt>{t(label)}</dt>
+                      <dd data-more={more}>
+                        {value === null
+                          ? t("management.accountUsage.unlimited")
+                          : value.toLocaleString(i18n.language)}
+                      </dd>
+                    </div>
+                  );
+                })}
               </dl>
               {isCurrent ? (
                 <span className="mg-badge" data-active="true">
@@ -262,7 +381,7 @@ function AccountPlans({ data, canManagePlan }: { data: AccountUsageData; canMana
                       ? `/company?tab=subscription&plan=${encodeURIComponent(plan.id)}`
                       : "/select-plan"
                   }
-                  className={difference > 0 ? "nl-btn nl-primary" : "nl-btn"}
+                  className={plan.id === upgrades[0]?.id ? "nl-btn nl-primary" : "nl-btn"}
                   aria-label={`${action} · ${plan.displayName}`}
                 >
                   {action} <ArrowUpRight size={16} aria-hidden />
@@ -294,16 +413,18 @@ export function AccountUsage({
 }) {
   const { t, i18n } = useTranslation();
   const { data, isLoading, error } = query;
+  const { shopsTab, usersTab } = useManagementAccess();
+  const { isLight } = useTenantPlan();
 
   if (isLoading) {
     return (
       <div className="mg-usage" aria-busy="true">
         <div className="mg-limits">
-          {planMetrics.map(({ key }) => (
-            <Skeleton key={key} className="h-44 rounded-3xl" />
+          {["emails", "shops", "users"].map((key) => (
+            <Skeleton key={key} className="mg-metric h-60" />
           ))}
         </div>
-        <Skeleton className="h-40 rounded-3xl" />
+        <Skeleton className="h-36 rounded-3xl" />
       </div>
     );
   }
@@ -337,8 +458,11 @@ export function AccountUsage({
       <section aria-labelledby="mg-account-heading">
         <div className="mg-heading">
           <h2 id="mg-account-heading">{t("management.accountUsage.title")}</h2>
-          <span className="mg-badge" data-active={subscription.status === "active" || subscription.status === "trialing"}>
-            <Crown size={16} /> {subscription.planName}
+          <span
+            className="mg-badge"
+            data-active={subscription.status === "active" || subscription.status === "trialing"}
+          >
+            <Crown size={16} aria-hidden /> {subscription.planName}
           </span>
           <p className="mg-period">
             <CalendarDays size={16} />
@@ -352,14 +476,19 @@ export function AccountUsage({
           </p>
         </div>
         <ul className="mg-limits">
-          {planMetrics.map((metric) => (
-            <UsageMetric
-              key={metric.key}
-              metric={metric}
-              item={usage[metric.key]}
-              canManagePlan={canManagePlan}
-            />
-          ))}
+          <EmailUsage item={usage.emails} canManagePlan={canManagePlan} />
+          {slotMetrics.map((metric) => {
+            const { current, limit } = usage[metric.key];
+            return (
+              <SlotUsage
+                key={metric.key}
+                metric={metric}
+                item={{ current, limit: metric.key === "shops" ? includedShops(limit) : limit }}
+                canOpen={metric.key === "shops" ? shopsTab : usersTab}
+                canManagePlan={canManagePlan}
+              />
+            );
+          })}
         </ul>
       </section>
       <section aria-labelledby="mg-resources-heading">
@@ -372,12 +501,14 @@ export function AccountUsage({
           )}
         </div>
         <ul className="mg-resources">
-          {resources.map(({ key, icon: Icon, color }) => {
+          {resources.map(({ key, icon: Icon, color, href }) => {
             const { current, limit } = usage[key];
-            return (
-              <li key={key}>
+            const open =
+              href && !(isLight && lightPlanPageBlock(href)) && (key !== "tags" || shopsTab) ? href : null;
+            const content = (
+              <>
                 <span className="mg-icon" style={{ background: `var(--${color})` }}>
-                  <Icon size={20} />
+                  <Icon size={18} />
                 </span>
                 <h3>{t(`management.accountUsage.${key}`)}</h3>
                 <div className="mg-value">
@@ -389,6 +520,18 @@ export function AccountUsage({
                       <span>/ {limit.toLocaleString(i18n.language)}</span>
                     ))}
                 </div>
+                {open && <ArrowUpRight className="mg-open" size={17} aria-hidden />}
+              </>
+            );
+            return (
+              <li key={key}>
+                {open ? (
+                  <Link href={open} className="mg-resource">
+                    {content}
+                  </Link>
+                ) : (
+                  <div className="mg-resource">{content}</div>
+                )}
               </li>
             );
           })}

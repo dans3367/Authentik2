@@ -1,32 +1,11 @@
 import type { CSSProperties } from "react";
-import { formStyles, isFormStyle, savedFormHeader } from "@shared/form-themes";
+import { formStyles, isFormStyle, isPhotoStyle, savedFormBackground, savedFormHeader } from "@shared/form-themes";
+import { FormBackgroundPhoto } from "@shared/form-themes/header-photo";
+import "@shared/form-themes/styles.css";
 import type { FormElement } from "@/types/form-builder";
 
 const themeSwatches: Record<string, string> = {
-  minimal: "linear-gradient(135deg, #64748b 0%, #334155 100%)",
-  modern: formStyles.modern.swatch,
-  professional: formStyles.professional.swatch,
-  playful: formStyles.playful.swatch,
-  elegant: formStyles.elegant.swatch,
-  "modern-bold": "linear-gradient(135deg, #f97316 0%, #ef4444 60%, #7c3aed 100%)",
-  neon: "linear-gradient(135deg, #22d3ee 0%, #34d399 100%)",
-  nature: "linear-gradient(135deg, #10b981 0%, #047857 100%)",
-  luxury: "linear-gradient(135deg, #fbbf24 0%, #92400e 100%)",
-  retro: "linear-gradient(135deg, #f97316 0%, #ec4899 60%, #a855f7 100%)",
-  "neo-modern": "linear-gradient(135deg, #34d399 0%, #0d9488 100%)",
-  aurora: "linear-gradient(135deg, #0ea5e9 0%, #d946ef 60%, #f43f5e 100%)",
-  cosmic: "linear-gradient(135deg, #a855f7 0%, #ec4899 60%, #22d3ee 100%)",
-  brutalist: "linear-gradient(135deg, #1f2937 0%, #111827 100%)",
-  "pastel-dream": "linear-gradient(135deg, #c4b5fd 0%, #fbcfe8 100%)",
-  promotional: "linear-gradient(135deg, #ef4444 0%, #f97316 50%, #fbbf24 100%)",
   "brutalist-pop": "linear-gradient(135deg, #ef4444 0%, #b91c1c 100%)",
-  "brutalist-noir": "linear-gradient(135deg, #1e40af 0%, #0f172a 100%)",
-  "ocean-breeze": "linear-gradient(135deg, #06b6d4 0%, #0ea5e9 100%)",
-  "sunset-warmth": "linear-gradient(135deg, #f59e0b 0%, #ef6f6f 50%, #ec4899 100%)",
-  "monospace-terminal": "linear-gradient(135deg, #16a34a 0%, #064e3b 100%)",
-  silk: "linear-gradient(135deg, #fda4af 0%, #fde68a 50%, #fb7185 100%)",
-  "art-deco": "linear-gradient(135deg, #c9a84c 0%, #8a6f24 100%)",
-  vapor: "linear-gradient(135deg, #ff2d95 0%, #b967ff 50%, #01cdfe 100%)",
   custom: "linear-gradient(135deg, #7c5cff 0%, #5b3df5 60%, #2dd4bf 100%)",
 };
 
@@ -53,15 +32,17 @@ function themeId(theme: string) {
 /** A decorative miniature of the form: its theme artwork and first few questions. */
 export function FormCover({ theme, fields }: { theme: string; fields: FormElement[] }) {
   const id = themeId(theme);
+  const style = isFormStyle(id) ? formStyles[id] : undefined;
   const photo = savedFormHeader(theme);
   const questions = fields.filter(({ type }) => type !== "spacer" && type !== "image").slice(0, 3);
   return (
     <span
-      className="forms-cover-art"
+      className={style && isPhotoStyle(id) ? `forms-cover-art tf-photo tf-${id}` : "forms-cover-art"}
       aria-hidden
-      style={{ "--swatch": themeSwatches[id] || themeSwatches.minimal } as CSSProperties}
+      style={{ "--swatch": style?.swatch ?? themeSwatches[id] ?? formStyles.minimal.swatch } as CSSProperties}
     >
-      <span className="forms-sheet" data-theme={isFormStyle(id) ? id : undefined}>
+      <FormBackgroundPhoto photo={savedFormBackground(theme)} />
+      <span className={style ? `forms-sheet tf-${style.id}` : "forms-sheet"} data-theme={style?.id}>
         <span className="forms-band">
           {photo && (
             <img

@@ -61,7 +61,8 @@ export function useTenantPlan() {
     canSendEmails: hasData ? (data.usage?.emails?.canSend ?? false) : true,
     canAddUsers: hasData ? (data.usage?.users?.canAdd ?? false) : true,
     emailsRemaining: data?.usage?.emails?.remaining ?? 0,
-    maxShops: hasData ? (data.plan?.maxShops ?? 0) : null,
+    /** null while loading and on plans with unlimited shops */
+    maxShops: hasData ? (data.plan ? data.plan.maxShops : 0) : null,
     maxUsers: data?.plan?.maxUsers ?? 1,
     monthlyEmailLimit: data?.plan?.monthlyEmailLimit ?? 100,
   };

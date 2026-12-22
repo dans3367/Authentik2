@@ -3,9 +3,12 @@ import { Sparkle, X } from "lucide-react";
 import type { V3Stage } from "@shared/newsletterV3";
 import "./building.css";
 
-const poster = "/images/zippy-artist.webp";
-
-function ZippyArtist() {
+function ZippyArtist({ promotion }: { promotion?: boolean }) {
+  // Pick once per loading screen so progress updates don't restart the video.
+  const [scene] = useState(() =>
+    promotion || Math.random() < 0.5 ? "/images/zippy-artist" : "/images/zippy-new-york"
+  );
+  const poster = `${scene}.webp`;
   const [motion] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)"));
   const [reduced, setReduced] = useState(motion.matches);
   const [failed, setFailed] = useState(false);
@@ -19,8 +22,8 @@ function ZippyArtist() {
     {reduced || failed ? <img src={poster} alt="" /> : (
       <video autoPlay muted loop playsInline disablePictureInPicture disableRemotePlayback poster={poster}>
         {/* Wait for the last source to fail. Chromium skips the QuickTime version. */}
-        <source src="/images/zippy-artist.mov" type='video/quicktime; codecs="hvc1"' />
-        <source src="/images/zippy-artist.webm" type="video/webm" onError={() => setFailed(true)} />
+        <source src={`${scene}.mov`} type='video/quicktime; codecs="hvc1"' />
+        <source src={`${scene}.webm`} type="video/webm" onError={() => setFailed(true)} />
       </video>
     )}
     <Sparkle fill="currentColor" strokeWidth={0} />
@@ -46,7 +49,7 @@ export function BuildingNewsletter({ promotion, revising, leaving, stage, onCanc
     if (event.key === "Escape") onCancel();
   }}>
     <div className="nv-welcome">
-      <ZippyArtist/>
+      <ZippyArtist promotion={promotion}/>
       <h1>{revising ? "Revising" : "Building"} your <em>{promotion ? "promotion" : "newsletter"}</em></h1>
       <p role="status" id="nv-progress">{stage ? status[stage] : "Preparing your draft"}…</p>
       <button type="button" className="nc-btn" autoFocus aria-describedby="nv-progress" onClick={onCancel}>

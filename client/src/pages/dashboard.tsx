@@ -4,7 +4,7 @@ import { DashboardSummary } from "@/components/DashboardSummary";
 import { SummarySparkline } from "@/components/SummarySparkline";
 import { useState, useEffect, useRef } from "react";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useQuery as useConvexQuery } from "convex/react";
 import { LiveIndicator, readLivePaused } from "@/components/ui/live-indicator";
 import { useQueryClient } from "@tanstack/react-query";
@@ -19,6 +19,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useSetBreadcrumbs } from "@/contexts/PageTitleContext";
@@ -44,6 +45,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
+  ArrowUpRight,
   LayoutDashboard,
   Activity,
   Sparkles,
@@ -65,6 +67,8 @@ import {
   RotateCcw,
   Eye,
   RefreshCw,
+  Megaphone,
+  ClipboardList,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useDashboardHighlights } from "@/hooks/useStats";
@@ -73,11 +77,14 @@ import {
   arrangeCards, availableCards, cardSpan, defaultCards, parseCards, visibleCards,
   MAX_COL_SPAN, MIN_COL_SPAN, type CardId, type DashboardCards,
 } from "@/lib/dashboardLayout";
+import { prefetchOn } from "@/lib/routePrefetch";
 import { useTenantPlan } from "@/hooks/useTenantPlan";
 import { useRefreshCooldown } from "@/hooks/useRefreshCooldown";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AddContactDialog } from "@/components/AddContactDialog";
 import { EditorPickerModal } from "@/components/EditorPickerModal";
+import { NewFormDialog } from "@/components/form-builder/new-form-dialog";
+import { usePermissions } from "@/hooks/usePermissions";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 
@@ -232,6 +239,9 @@ export default function Dashboard() {
   const { data: highlights, isLoading: highlightsLoading } = useDashboardHighlights();
   const [showCheckoutSuccess, setShowCheckoutSuccess] = useState(false);
   const [showEditorPicker, setShowEditorPicker] = useState(false);
+  const [showPromotionPicker, setShowPromotionPicker] = useState(false);
+  const [newFormOpen, setNewFormOpen] = useState(false);
+  const { hasPermission } = usePermissions();
   const [addContactOpen, setAddContactOpen] = useState(false);
   const [livePaused, setLivePaused] = useState(readLivePaused);
 
@@ -387,12 +397,15 @@ export default function Dashboard() {
       icon: Users,
       metric: highlights?.totalContacts,
       caption: t("dashboard.home.total"),
+      href: "/contacts",
     },
     {
       label: t("dashboard.highlights.emailsSent"),
       icon: Mail,
       metric: highlights?.emailsSentThisMonth,
       caption: t("dashboard.home.thisMonth"),
+      // Light does not include analytics.
+      href: isLight ? undefined : "/analytics",
     },
     ...(isLight ? [] : [
       {
@@ -400,6 +413,7 @@ export default function Dashboard() {
         icon: Newspaper,
         metric: highlights?.newslettersSent,
         caption: t("dashboard.home.thisMonth"),
+        href: "/newsletter",
       },
     ]),
     ...(hasAppointments ? [
@@ -408,6 +422,7 @@ export default function Dashboard() {
         icon: CalendarCheck,
         metric: highlights?.upcomingAppointments,
         caption: t("dashboard.home.upcoming"),
+        href: "/appointments",
       },
     ] : []),
   ];
@@ -457,7 +472,7 @@ export default function Dashboard() {
   const stats = (
     <div className="db-stats">
       <div className="nl-summary" style={{ ["--stats" as string]: statCards.length }}>
-        {statCards.map(({ label, icon: Icon, metric, caption }, index) => {
+        {statCards.map(({ label, icon: Icon, metric, caption, href }, index) => {
           const change = metric?.change;
           return (
             <section key={label} data-testid={`stat-card-${index}`}>
@@ -466,6 +481,17 @@ export default function Dashboard() {
                   <Icon size={19} />
                 </span>
                 {label}
+                {href && (
+                  <Link
+                    href={href}
+                    className="db-stat-link"
+                    aria-label={label}
+                    title={change != null ? t("dashboard.home.comparison") : undefined}
+                    {...prefetchOn(href)}
+                  >
+                    <ArrowUpRight size={16} aria-hidden />
+                  </Link>
+                )}
               </h3>
               <div className="nl-figure">
                 {highlightsLoading || isRefreshing ? (
@@ -538,7 +564,12 @@ export default function Dashboard() {
               {t("dashboard.welcomeMessage")}
             </p>
           </div>
-          {showMascot && <DashboardSummary appointments={hasAppointments} />}
+          {showMascot && (
+            <DashboardSummary
+              appointments={hasAppointments}
+              scope={`${user.id}:${selectedShopId ?? "all"}`}
+            />
+          )}
           <div className="nl-actions" role="group" aria-label={t("dashboard.quickActionsTitle")}>
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger
@@ -559,6 +590,25 @@ export default function Dashboard() {
                     {t("dashboard.quickActions.newNewsletter")}
                   </DropdownMenuItem>
                 )}
+                {!isLight && (
+                  <DropdownMenuItem
+                    onSelect={() => setShowPromotionPicker(true)}
+                    data-testid="menu-quick-promotion"
+                  >
+                    <Megaphone aria-hidden />
+                    {t("dashboard.quickActions.newPromotion")}
+                  </DropdownMenuItem>
+                )}
+                {!isLight && hasPermission("forms.create") && (
+                  <DropdownMenuItem
+                    onSelect={() => setNewFormOpen(true)}
+                    data-testid="menu-quick-form"
+                  >
+                    <ClipboardList aria-hidden />
+                    {t("dashboard.quickActions.newForm")}
+                  </DropdownMenuItem>
+                )}
+                {!isLight && <DropdownMenuSeparator />}
                 <DropdownMenuItem
                   onSelect={() => setAddContactOpen(true)}
                   data-testid="menu-quick-contact"
@@ -720,6 +770,12 @@ export default function Dashboard() {
         )}
       </div>
       <EditorPickerModal open={showEditorPicker} onOpenChange={setShowEditorPicker} />
+      <EditorPickerModal
+        createBasePath="/promotion-campaigns/create"
+        open={showPromotionPicker}
+        onOpenChange={setShowPromotionPicker}
+      />
+      <NewFormDialog open={newFormOpen} onOpenChange={setNewFormOpen} />
       <AddContactDialog
         open={addContactOpen}
         onOpenChange={setAddContactOpen}

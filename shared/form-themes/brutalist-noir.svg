@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 140">
+  <defs>
+    <pattern id="windows" width="12" height="10" patternUnits="userSpaceOnUse" patternTransform="skewY(20)">
+      <path fill="#090e20" d="M0 0h9v7H0Z"/>
+    </pattern>
+    <pattern id="slats" width="6" height="12" patternUnits="userSpaceOnUse" patternTransform="skewY(-20)">
+      <path fill="#10132a" d="M0 0h6v8H0Z"/>
+    </pattern>
+    <pattern id="fins" width="8" height="10" patternUnits="userSpaceOnUse">
+      <path fill="#102775" d="M0 0h5v10H0Z"/>
+    </pattern>
+    <pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse">
+      <circle fill="#030921" cx="2" cy="2" r=".9"/>
+    </pattern>
+  </defs>
+  <path fill="#2555ed" d="M0 0h640v140H0z"/>
+  <path fill="url(#dots)" opacity=".32" d="M0 0h640v140H0z"/>
+  <circle cx="324" cy="78" r="60" fill="#ebf5ff"/>
+  <path fill="#648fff" d="M0 114h193V84h19V63h23v33h20V79h22v35h29V91h21v15h22V68h18V55h14v36h59v49H0Z"/>
+  <path stroke="#11142a" stroke-width="2" d="M249 91V49m6 42V66m144-11V12m7 40V25"/>
+  <path fill="#0a0e1c" d="M0 0h80l60 33v58l103-23 36 14v58H0ZM640 0H530L418 56v84h222Z"/>
+  <path fill="#588bff" d="M80 0l60 33v107H80ZM243 68l36 14v58h-36ZM530 0 418 56v84h112Z"/>
+  <path fill="url(#windows)" d="M80 0l60 33v107H80ZM243 68l36 14v58h-36Z"/>
+  <path fill="url(#fins)" d="M530 0 418 56v84h112Z"/>
+  <path fill="#0a0e1c" d="M96 140V44l84-26 32 17v105ZM340 140V64l68-27 44 18v85Z"/>
+  <path fill="#9ac7ff" d="M96 44l84-26v122H96ZM340 64l68-27v103h-68Z"/>
+  <path fill="url(#slats)" d="M96 44l84-26v122H96ZM340 64l68-27v103h-68Z"/>
+  <path fill="#0d1018" d="M0 31l117 54v55H0ZM179 140v-22l122-30 53 20v32ZM436 140V92l118-47 86 31v64Z"/>
+  <path stroke="#5089ff" stroke-width="3" d="M0 39l110 51m-110-32 110 51M446 99l105-42M446 116l105-42m-105 59 105-42M179 126l122-30"/>
+  <path fill="#2f62eb" d="M554 45l86 31v64h-86ZM301 88l53 20v32h-53Z"/>
+  <path fill="url(#windows)" d="M554 45l86 31v64h-86ZM301 88l53 20v32h-53Z"/>
+  <path stroke="#fff" stroke-width="2" d="M222 26h12m-6-6v12m210-6h12m-6-6v12"/>
+</svg>

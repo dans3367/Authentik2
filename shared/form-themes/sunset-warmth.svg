@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 156">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#dc5267"/><stop offset=".37" stop-color="#ff8a5f"/>
+      <stop offset=".68" stop-color="#ffbc66"/><stop offset="1" stop-color="#ffe594"/>
+    </linearGradient>
+    <radialGradient id="haze">
+      <stop stop-color="#fff6a4"/><stop offset="1" stop-color="#ffbf51" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="near" x2=".8" y2=".35"><stop stop-color="#893253"/><stop offset="1" stop-color="#661e40"/></linearGradient>
+    <g id="cactus" fill="none" stroke="#57203b" stroke-width="7" stroke-linecap="round">
+      <path d="M0 0v68M-14 17v10q0 11 14 11M15 8v13q0 8-15 8"/>
+    </g>
+    <path id="bird" fill="none" stroke="#7d2f42" stroke-width="2.2" stroke-linecap="round" d="M0 0q8-2 13 5 4-7 13-5"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h640v156H0Z"/>
+  <ellipse fill="url(#haze)" cx="336" cy="77" rx="172" ry="120"/>
+  <circle fill="#fff5b0" cx="336" cy="77" r="51"/>
+  <path fill="#ffe098" opacity=".57" d="M64 33h96l36 4H86ZM392 48h116l-20 4H373ZM184 59h57l31 3h-94ZM501 24h73l-23 3h-61Z"/>
+  <path fill="#ed814c" d="M0 80Q67 46 134 79L185 78 209 64 240 74Q271 70 310 95 354 102 402 77L427 69 453 80Q549 51 640 76V156H0Z"/>
+  <path fill="#cb5147" d="M0 47 65 59 90 77 109 77 120 53 166 53 175 83 191 90Q238 102 285 99T379 111Q465 86 481 83L497 76 505 50 526 50 535 71 545 74 548 63 583 63 607 92 640 91V156H0Z"/>
+  <path fill="#a93948" d="M0 66Q75 78 104 98T228 111Q331 107 383 124 447 126 526 96T640 64V156H0Z"/>
+  <path fill="url(#near)" d="M0 96Q65 81 142 112T289 137Q393 115 446 125T563 113Q605 96 640 99V156H0Z"/>
+  <use href="#bird" transform="translate(230 34) rotate(-10)"/><use href="#bird" transform="translate(254 22) scale(.7)"/>
+  <use href="#bird" transform="translate(401 34) scale(.7) rotate(9)"/>
+  <use href="#cactus" transform="translate(122 62) scale(1.18)"/>
+  <use href="#cactus" transform="translate(155 97) scale(.65)"/>
+  <use href="#cactus" transform="translate(497 75) scale(.98)"/>
+  <use href="#cactus" transform="translate(534 81) scale(-.7 .7)"/>
+  <path fill="#57203b" d="M0 98Q72 100 159 129T334 148Q390 133 437 133T544 112Q581 90 640 104V156H0Z"/>
+</svg>

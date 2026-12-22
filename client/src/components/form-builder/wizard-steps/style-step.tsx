@@ -1,8 +1,8 @@
 import { useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Palette } from 'lucide-react';
-import { FormHeaderPhoto } from '@shared/form-themes/header-photo';
-import { type HeaderPhoto, isFormStyle } from '@shared/form-themes';
+import { FormBackgroundPhoto, FormHeaderPhoto } from '@shared/form-themes/header-photo';
+import { type HeaderPhoto, isFormStyle, isPhotoStyle, photoStyleIds } from '@shared/form-themes';
 import { ColorCustomizer } from '@/components/form-builder/color-customizer';
 import type { CustomColors, FormTheme } from '@/types/form-builder';
 import { lightenColor } from '@/utils/theme-color-utils';
@@ -10,9 +10,12 @@ import { FormHeaderPicker, type HeaderChoice } from '../form-header-picker';
 
 const moods = {
   clean: ['minimal', 'professional', 'silk'],
-  colorful: ['modern', 'playful', 'nature', 'aurora', 'pastel-dream', 'ocean-breeze', 'sunset-warmth'],
-  bold: ['modern-bold', 'retro', 'brutalist', 'brutalist-pop', 'promotional'],
+  colorful: ['modern', 'playful', 'nature', 'aurora', 'pastel-dream', 'ocean-breeze', 'sunset-warmth', 'citrus',
+    'fiesta', 'tropical', 'mosaic'],
+  bold: ['modern-bold', 'retro', 'brutalist', 'brutalist-pop', 'pop-art', 'voltage', 'speedway',
+    'promotional', 'big-deal'],
   dark: ['elegant', 'neon', 'luxury', 'neo-modern', 'cosmic', 'brutalist-noir', 'monospace-terminal', 'art-deco', 'vapor'],
+  photos: photoStyleIds,
 };
 type Mood = keyof typeof moods;
 const filters = ['all', ...Object.keys(moods)] as ('all' | Mood)[];
@@ -47,14 +50,15 @@ function customStyles(colors?: CustomColors | null): Partial<Record<'page' | 'sh
 }
 
 /** A small copy of the form, drawn with the theme's own classes. */
-function ThemeSample({ theme, headerPhoto }: { theme: FormTheme; headerPhoto?: HeaderPhoto }) {
+function ThemeSample({ theme, headerPhoto, background }: { theme: FormTheme; headerPhoto?: HeaderPhoto; background?: HeaderPhoto }) {
   const { t } = useTranslation(undefined, { keyPrefix: 'formBuilder.styles.sample' });
   const { styles } = theme;
   const custom = customStyles(theme.customColors);
   const illustrated = isFormStyle(theme.id);
   const fields = [[t('name'), t('nameHint')], [t('email'), 'you@example.com']];
   return (
-    <div aria-hidden className={`fw-sample ${styles.background}`} style={custom.page}>
+    <div aria-hidden className={`fw-sample ${styles.background}`} style={background ? undefined : custom.page}>
+      <FormBackgroundPhoto photo={background} />
       <div className="fw-mini" data-illustrated={illustrated}>
         <div className={styles.container} style={custom.sheet}>
           {illustrated ? (
@@ -84,22 +88,29 @@ interface StyleStepProps {
   themes: FormTheme[];
   headerPhoto?: HeaderPhoto;
   onHeaderChange: (choice: HeaderChoice) => void;
+  backgrounds: Record<string, HeaderChoice>;
+  onBackgroundChange: (id: string, choice: HeaderChoice) => void;
   selectedTheme: FormTheme | null;
   onSelectTheme: (theme: FormTheme) => void;
   onCustomizeColors?: (colors: CustomColors) => void;
   onResetColors?: () => void;
 }
 
-export function StyleStep({ themes, headerPhoto, onHeaderChange, selectedTheme, onSelectTheme, onCustomizeColors, onResetColors }: StyleStepProps) {
+export function StyleStep({ themes, headerPhoto, onHeaderChange, backgrounds, onBackgroundChange, selectedTheme, onSelectTheme, onCustomizeColors, onResetColors }: StyleStepProps) {
   const { t } = useTranslation(undefined, { keyPrefix: 'formBuilder.styles' });
   const [filter, setFilter] = useState<'all' | Mood>('all');
-  // Custom starts every list: it can become any of them.
+  // The color customizer cannot create a photo background.
+  const ids: readonly string[] | undefined = filter === 'all' ? undefined : moods[filter];
   const visible = [
-    ...themes.filter(theme => theme.id === 'custom'),
-    ...themes.filter(theme => theme.id !== 'custom' && (filter === 'all' || moods[filter].includes(theme.id))),
+    ...themes.filter(theme => theme.id === 'custom' && filter !== 'photos'),
+    ...themes.filter(theme => theme.id !== 'custom' && (!ids || ids.includes(theme.id))),
   ];
 
   const action = (theme: FormTheme) => {
+    if (isPhotoStyle(theme.id)) {
+      return <FormHeaderPicker backgroundTheme={theme.id} photo={backgrounds[theme.id] ?? undefined}
+        onChange={choice => onBackgroundChange(theme.id, choice)} />;
+    }
     if (theme.id === 'modern') return <FormHeaderPicker photo={headerPhoto} onChange={onHeaderChange} />;
     if (theme.id === 'custom' && onCustomizeColors && onResetColors) {
       return <ColorCustomizer theme={theme} onColorsChange={onCustomizeColors} onResetColors={onResetColors} />;
@@ -140,7 +151,7 @@ export function StyleStep({ themes, headerPhoto, onHeaderChange, selectedTheme, 
                 // Selecting again would discard those colors.
                 onClick={() => !selected && onSelectTheme(base)}
               />
-              <ThemeSample theme={theme} headerPhoto={theme.id === 'modern' ? headerPhoto : undefined} />
+              <ThemeSample theme={theme} background={backgrounds[theme.id] ?? undefined} headerPhoto={theme.id === 'modern' ? headerPhoto : undefined} />
               {selected && <span className="fw-theme-check"><Check size={15} strokeWidth={3} /></span>}
               <div className="fw-theme-info">
                 <h3>

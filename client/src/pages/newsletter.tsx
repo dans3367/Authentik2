@@ -39,8 +39,9 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { useRealtimeNewsletters } from "@/hooks/useRealtimeNewsletters";
 import { ShopSelector } from "@/components/ShopSelector";
 import { NewsletterList, NewsletterRow, LibrarySortPicker, compareNewsletters, type LibrarySort } from "@/components/newsletter/NewsletterList";
+import { LibraryDateFilter } from "@/components/newsletter/LibraryDateFilter";
 import { NewsletterBoardCard, NewsletterTile } from "@/components/newsletter/NewsletterTile";
-import { report, type LibraryItem } from "@/utils/newsletter-report";
+import { inDateRange, report, type DateRange, type LibraryItem } from "@/utils/newsletter-report";
 import { NewsletterInsights, NewsletterSummary, ReportControls } from "@/components/newsletter/NewsletterInsights";
 import { SendNewsletterWizardModal } from "@/components/SendNewsletterWizardModal";
 import { Button } from "@/components/ui/button";
@@ -87,6 +88,8 @@ const STATUS_STYLES: Record<string, { bg: string; text: string; icon: typeof Fil
   sending:        { bg: 'bg-violet-500/10',  text: 'text-violet-700 dark:text-violet-400',  icon: Send,        i18nKey: 'sending', animateIcon: true },
   sent:           { bg: 'bg-emerald-500/10', text: 'text-emerald-700 dark:text-emerald-400',  icon: Send,      i18nKey: 'sent' },
 };
+
+const ANY_DATE: DateRange = { from: "", to: "" };
 
 const ARCHIVE_PAGE_SIZES = [5, 10, 20, 40, 60];
 
@@ -165,6 +168,7 @@ export default function NewsletterPage() {
   const [days, setDays] = useState(0);
   const [sort, setSort] = useState<LibrarySort>({ column: "date", ascending: false });
   const [statusFilter, setStatusFilter] = useState("all");
+  const [dateRange, setDateRange] = useState(ANY_DATE);
 
   const { data: pageData, isLoading, error, refetch } = useQuery({
     queryKey: ['/api/newsletters/page-data', { emailType, shopId: selectedShopId }],
@@ -437,11 +441,11 @@ export default function NewsletterPage() {
 
   const filteredNewsletters = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return newsletters.filter((n) => !q ||
+    return newsletters.filter((n) => inDateRange(n, dateRange) && (!q ||
       [n.title, n.subject, n.shop?.name, [n.user?.firstName, n.user?.lastName].join(" ")]
-        .some(value => value?.toLowerCase().includes(q))
+        .some(value => value?.toLowerCase().includes(q)))
     ).sort((a,b) => compareNewsletters(a, b, sort));
-  }, [newsletters, searchQuery, sort]);
+  }, [newsletters, searchQuery, dateRange, sort]);
 
   const kanbanColumns = useMemo(() => {
     const groups: Record<string, LibraryItem[]> = { drafts: [], ready: [], scheduled: [], sent: [] };
@@ -687,6 +691,7 @@ export default function NewsletterPage() {
                   <input aria-label={t("newsletter.searchPlaceholder")} type="search" placeholder={t("newsletter.searchPlaceholder")} value={searchQuery} onChange={e=>setSearchQuery(e.target.value)} />
                 </div>
                 <LibrarySortPicker sort={sort} onSort={setSort} />
+                {board && <LibraryDateFilter range={dateRange} onChange={setDateRange} />}
                 <div className="nl-switch">
                   {([{key:"list",Icon:List},{key:"cards",Icon:LayoutGrid},{key:"board",Icon:Columns3}] as const).map(({key,Icon})=>
                     <button key={key} aria-label={t("newsletter.ui."+key)} title={t("newsletter.ui."+key)}
@@ -700,6 +705,7 @@ export default function NewsletterPage() {
                     {column.title} <span>{column.items.length}</span>
                   </button>
                 ))}
+                <LibraryDateFilter range={dateRange} onChange={setDateRange} />
                 </div>
               </>}
               {newsletters.length === 0 ? (
@@ -717,7 +723,7 @@ export default function NewsletterPage() {
                 <div className="nl-empty">
                   <Search />
                   <h2>{t("newsletter.noNewslettersFound")}</h2>
-                  <button className="nl-btn" onClick={() => {setSearchQuery("");setStatusFilter("all")}}>{t("newsletter.clearFilters")}</button>
+                  <button className="nl-btn" onClick={() => {setSearchQuery("");setStatusFilter("all");setDateRange(ANY_DATE)}}>{t("newsletter.clearFilters")}</button>
                 </div>
               ) : view === "cards" ? (
                 <div className="nl-tiles">{visible.map(renderNewsletter)}</div>

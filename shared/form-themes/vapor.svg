@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 156">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#251052"/><stop offset=".34" stop-color="#7225ae"/><stop offset=".7" stop-color="#fb42b8"/><stop offset="1" stop-color="#ff8e96"/>
+    </linearGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#fff6a3"/><stop offset=".45" stop-color="#ff976b"/><stop offset="1" stop-color="#ff248e"/>
+    </linearGradient>
+    <linearGradient id="road" x2="0" y2="1">
+      <stop stop-color="#7931a6"/><stop offset=".42" stop-color="#3a0c6b"/><stop offset="1" stop-color="#160c2c"/>
+    </linearGradient>
+    <radialGradient id="glow"><stop stop-color="#ff705e"/><stop offset="1" stop-color="#ff4ba8" stop-opacity="0"/></radialGradient>
+    <clipPath id="slits">
+      <path d="M260 0h120v51H260zM260 53h120v9H260zM260 65h120v8H260zM260 77h120v7H260zM260 89h120v6H260zM260 100h120v4H260z"/>
+    </clipPath>
+    <path id="leaf" d="M0 0Q34-28 62 5L47-1l3 5-13-8 1 5-11-6 1 4-9-3Z"/>
+    <g id="palm" fill="#150a31">
+      <path d="M-4 0Q13 46-9 99H4Q21 44 1 0Z"/>
+      <use href="#leaf"/><use href="#leaf" transform="rotate(33) scale(.86)"/>
+      <use href="#leaf" transform="rotate(-33) scale(.76)"/>
+      <use href="#leaf" transform="scale(-1 1) rotate(-12)"/>
+      <use href="#leaf" transform="scale(-1 1) rotate(24)"/>
+      <use href="#leaf" transform="scale(-1 1) rotate(55) scale(.8)"/>
+      <use href="#leaf" transform="scale(-1 1) rotate(-51) scale(.63)"/>
+    </g>
+    <path id="spark" fill="#fff5fe" d="M0-6 1-1 5 0 1 1 0 6-1 1-5 0-1-1Z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h640v105H0Z"/>
+  <ellipse cx="320" cy="78" rx="170" ry="110" fill="url(#glow)"/>
+  <circle cx="320" cy="69" r="54" fill="url(#sun)" clip-path="url(#slits)"/>
+  <use href="#spark" x="93" y="32"/><use href="#spark" x="231" y="44"/>
+  <use href="#spark" x="408" y="23"/><use href="#spark" x="550" y="51"/>
+  <path stroke="#ffeaff" stroke-width="2" stroke-linecap="round" d="M51 56h.1M128 15h.1M193 37h.1M256 18h.1M379 42h.1M454 20h.1M531 24h.1M593 39h.1"/>
+  <path fill="#6b2eae" d="M0 101V62l64 17 75-30 64 37 34-14 64 34h42l63-40 48 19 52-33 68 22 66-26v63H0Z"/>
+  <path fill="#291053" stroke="#58dcff" stroke-width="1.4" d="M-5 60 72 89 119 74 174 95 198 85 286 105H358L433 81 468 90 526 67 570 84 645 58V110H-5Z"/>
+  <path fill="url(#road)" d="M0 105h640v51H0z"/>
+  <path fill="none" stroke="#ec57f8" stroke-width="1.1" d="M0 110H640M0 117H640M0 128H640M0 146H640M-52 156 183 105M41 156 217 105M134 156 252 105M227 156 286 105M320 156V105M413 156 354 105M506 156 388 105M599 156 423 105M692 156 457 105"/>
+  <path stroke="#68f6ff" stroke-width="2" d="M0 105H640"/>
+  <use href="#palm" transform="translate(165 48) rotate(21) scale(.94)"/>
+  <use href="#palm" transform="translate(91 69) rotate(13) scale(.6)"/>
+  <use href="#palm" transform="translate(473 42) scale(-1.05 1.05) rotate(18)"/>
+  <use href="#palm" transform="translate(549 67) scale(-.72 .72) rotate(15)"/>
+  <path fill="#150a31" d="M0 111Q122 106 206 156H0ZM640 111Q532 99 421 156H640Z"/>
+</svg>

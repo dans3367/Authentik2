@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+  <ellipse id="petal" cx="18" cy="8" rx="5.5" ry="7.8"/>
+  <use href="#petal" transform="rotate(45 18 18)"/><use href="#petal" transform="rotate(90 18 18)"/>
+  <use href="#petal" transform="rotate(135 18 18)"/><use href="#petal" transform="rotate(180 18 18)"/>
+  <use href="#petal" transform="rotate(225 18 18)"/><use href="#petal" transform="rotate(270 18 18)"/>
+  <use href="#petal" transform="rotate(315 18 18)"/>
+</svg>

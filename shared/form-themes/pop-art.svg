@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 148">
+  <defs>
+    <pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="5" cy="5" r="2.9" fill="#ff8a00"/></pattern>
+    <pattern id="blue" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="5" cy="5" r="2.6" fill="#0a7fd6"/></pattern>
+    <pattern id="pink" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="5" cy="5" r="2.6" fill="#ff4f93"/></pattern>
+  </defs>
+  <path fill="#25bdf5" d="M0 0h640v148H0Z"/><path fill="url(#blue)" d="M0 0h640v148H0Z"/>
+  <path fill="#7fdcff" d="M320 74 214 0h40ZM320 74 300 0h40ZM320 74 386 0h40ZM320 74 200 148h44ZM320 74 296 148h48ZM320 74 396 148h44Z"/>
+  <path fill="#ffdd1f" d="M0 0h206l-34 148H0Z"/><path fill="url(#dots)" d="M0 60 190 88 172 148H0Z"/>
+  <path fill="#ffb3d1" d="M434 0h206v148H468Z"/><path fill="url(#pink)" d="M434 0h206v70L452 56Z"/>
+  <path fill="none" stroke="#17121f" stroke-width="6" d="m206-4-36 156M434-4l36 156"/>
+  <g transform="translate(88 72)rotate(-9)scale(1.36)">
+    <path fill="#17121f" stroke="#17121f" stroke-width="5" stroke-linejoin="round" d="M-44 0C-30-8-20-25-9-23Q0-22 0-17 0-22 9-23C20-25 30-8 44 0 26 24 14 28 0 28S-26 24-44 0Z"/>
+    <path fill="#fff" d="M-30 0Q-14-6 0-3 14-6 30 0 16 9 0 9T-30 0Z"/>
+    <path fill="#f01c36" d="M-44 0C-30-8-20-25-9-23Q0-22 0-17 0-22 9-23C20-25 30-8 44 0 26-6 14-7 0-3-14-7-26-6-44 0ZM-44 0C-26 24-14 28 0 28S26 24 44 0C26 9 14 10 0 10S-26 9-44 0Z"/>
+    <path fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" d="M-18 17q8 4 14 4M-20-13l6-4"/>
+  </g>
+  <g transform="translate(320 74)">
+    <path fill="#17121f" d="M0 -82 18 -56.1 45.4 -67.4 51 -46.4 88.5 -52.7 75.2 -28.7 117.9 -25.3 86.3 -6 111 7.7 82.6 17.7 103.1 39.4 64.5 38.4 72.9 66.3 35.3 52.4 23.2 72.2 0 57.4 -24.7 77 -35.3 52.4 -72.9 66.3 -64.5 38.4 -96.6 36.9 -82.6 17.7 -118.4 8.2 -86.3 -6 -117.9 -25.3 -75.2 -28.7 -82.9 -49.4 -51 -46.4 -48.4 -71.9 -18 -56.1Z" transform="translate(5 5)"/>
+    <path fill="#fff" stroke="#17121f" stroke-width="4" stroke-linejoin="round" d="M0 -78 17.5 -53.4 43.9 -64.1 49.4 -44.2 85.6 -50.1 72.7 -27.3 114.1 -24.1 83.5 -5.7 107.4 7.3 79.9 16.9 99.8 37.4 62.4 36.5 70.5 63.1 34.2 49.9 22.5 68.7 0 54.6 -24 73.2 -34.2 49.9 -70.5 63.1 -62.4 36.5 -93.5 35.1 -79.9 16.9 -114.6 7.8 -83.5 -5.7 -114.1 -24.1 -72.7 -27.3 -80.3 -47 -49.4 -44.2 -46.9 -68.4 -17.5 -53.4Z"/>
+    <path fill="#f01c36" d="M0 -63 15.5 -45.6 37 -51.8 43.9 -37.7 72.1 -40.5 64.7 -23.3 96.1 -19.5 74.3 -4.9 90.4 5.9 71.1 14.4 84 30.2 55.5 31.2 59.4 51 30.4 42.6 18.9 55.5 0 46.6 -20.2 59.2 -30.4 42.6 -59.4 51 -55.5 31.2 -78.7 28.4 -71.1 14.4 -96.4 6.3 -74.3 -4.9 -96.1 -19.5 -64.7 -23.3 -67.6 -37.9 -43.9 -37.7 -39.4 -55.3 -15.5 -45.6Z"/>
+    <g transform="rotate(-7)translate(-66 -21)scale(1.02)" fill-rule="evenodd" stroke-linejoin="round">
+      <path fill="#17121f" stroke="#17121f" stroke-width="7" d="M0 0H18Q30 0 30 13T18 26H11V41H0ZM11 9v8h6q3 0 3-4t-3-4ZM46 0q17 0 17 20.5T46 41 30 20.5 46 0ZM46 11q-5 0-5 9.5T46 30t5-9.5T46 11ZM64 0H75l5 22L84 4h8l5 18L101 0h11L104 41H93L88 24 83 41H72ZM116 0h13l-3 26h-7ZM122.5 30a5.5 5.5 0 1 0 .1 0Z"/><path fill="#ffdd1f" d="M0 0H18Q30 0 30 13T18 26H11V41H0ZM11 9v8h6q3 0 3-4t-3-4ZM46 0q17 0 17 20.5T46 41 30 20.5 46 0ZM46 11q-5 0-5 9.5T46 30t5-9.5T46 11ZM64 0H75l5 22L84 4h8l5 18L101 0h11L104 41H93L88 24 83 41H72ZM116 0h13l-3 26h-7ZM122.5 30a5.5 5.5 0 1 0 .1 0Z"/>
+    </g>
+  </g>
+  <g transform="translate(552 62)rotate(5)">
+    <path fill="#17121f" d="M-52-36q52-16 104 0 16 30 0 60-34 12-66 8l-30 24 6-28q-10 0-14-4-16-30 0-60Z" transform="translate(5 5)"/>
+    <path fill="#fff" stroke="#17121f" stroke-width="4" stroke-linejoin="round" d="M-52-36q52-16 104 0 16 30 0 60-34 12-66 8l-30 24 6-28q-10 0-14-4-16-30 0-60Z"/>
+    <path fill="#f01c36" stroke="#17121f" stroke-width="3.5" stroke-linejoin="round" d="M0 20C-34 0-26-26-12-26q9 0 12 9 3-9 12-9c14 0 22 26-12 46Z"/>
+    <path fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" d="M-15-12q0-6 5-7"/>
+  </g>
+</svg>

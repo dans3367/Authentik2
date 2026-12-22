@@ -103,7 +103,7 @@
 /* The reserved scrollbar space shows the root's background, so it has to match the shell. */
 html:has(main.newsletter-shell){scrollbar-gutter:stable;background:#fff}
 html.dark:has(main.newsletter-shell){background:#111218}
-main.newsletter-shell,.newsletter-shell>.nl-header,.nl-nav-menu,.nl-account-menu,.nl-drawer {
+main.newsletter-shell,.newsletter-shell>.nl-header,.nl-nav-menu,.nl-account-menu,.nl-date-menu,.nl-drawer {
   --nl-ink:#14151c;--nl-surface:#f6f7fa;--nl-muted:#5b6075;--nl-line:#e1e3ea;
   --nl-accent:var(--nl-ink);--nl-panel:white;
 }
@@ -116,7 +116,7 @@ main.newsletter-shell {
   background:var(--nl-panel);font:500 14px/1.45 Jakarta,system-ui,sans-serif;letter-spacing:-.018em;
   min-width:0;
 }
-.dark :is(main.newsletter-shell,.newsletter-shell>.nl-header,.nl-nav-menu,.nl-account-menu,.nl-drawer){
+.dark :is(main.newsletter-shell,.newsletter-shell>.nl-header,.nl-nav-menu,.nl-account-menu,.nl-date-menu,.nl-drawer){
   --nl-ink:#f2f3f7;--nl-muted:#b4b8c8;--nl-surface:#1a1c24;--nl-line:#323644;--nl-panel:#111218;
 }
 .dark main.newsletter-shell{
@@ -147,7 +147,7 @@ main.newsletter-shell {
   border-left:1px solid #ffffff45;
 }
 .nl-header nav [data-state=open] .lucide-chevron-down{transform:rotate(180deg)}
-.dark [data-radix-popper-content-wrapper]:has(> :is(.nl-nav-menu,.nl-account-menu)) {
+.dark [data-radix-popper-content-wrapper]:has(> :is(.nl-nav-menu,.nl-account-menu,.nl-date-menu)) {
   background:transparent;
   border:0;
 }

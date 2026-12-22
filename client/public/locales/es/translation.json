@@ -59,8 +59,6 @@
     "newsletter": "Boletín",
     "promotions": "Promociones",
     "forms": "Formularios",
-    "intakeForms": "Formularios de Admisión",
-    "surveyForms": "Formularios de Encuesta",
     "composeEmail": "Redactar correo",
     "emailCampaigns": "Campañas de Email",
     "campaigns": "Campañas",
@@ -70,6 +68,9 @@
     "ecards": "Tarjetas de Días Festivos",
     "reminders": "Citas",
     "templates": "Plantillas",
+    "templatesPromotion": "Promoción",
+    "templatesEmail": "Correo",
+    "emailTemplates": "Plantillas de correo",
     "contacts": "Contactos",
     "analytics": "Análisis",
     "shops": "Tiendas",
@@ -237,6 +238,8 @@
     "quickActionsTitle": "Acciones Rápidas",
     "quickActions": {
       "newNewsletter": "Nuevo Boletín",
+      "newPromotion": "Nueva Promoción",
+      "newForm": "Nuevo Formulario",
       "sendEmail": "Enviar Correo",
       "addContact": "Agregar Contacto",
       "bookAppointment": "Reservar Cita"
@@ -1581,6 +1584,19 @@
     }
   },
   "shops": {
+    "contactAndLocation": "Contacto y ubicación",
+    "about": "Acerca de",
+    "add": "Agregar",
+    "today": "Hoy",
+    "copyId": "Copiar ID de tienda",
+    "idCopied": "ID de tienda copiado",
+    "loadError": "No se pudo cargar esta tienda.",
+    "lockedNote": "Las tiendas bloqueadas superan el límite de tu plan. Se desbloquean al mejorarlo.",
+    "mainShop": "Tienda principal",
+    "columns": {
+      "location": "Ubicación",
+      "contact": "Contacto"
+    },
     "title": "Tiendas",
     "subtitle": "Administra las ubicaciones y detalles de tus tiendas",
     "addShop": "Agregar Tienda",
@@ -1602,6 +1618,8 @@
       "unlimited": "Ilimitado"
     },
     "filters": {
+      "all": "Todas",
+      "clear": "Borrar filtros",
       "searchPlaceholder": "Buscar tiendas...",
       "filterByStatus": "Filtrar por estado",
       "filterByCategory": "Filtrar por categoría",
@@ -1626,6 +1644,7 @@
       "created": "CREADO"
     },
     "status": {
+      "locked": "Bloqueada",
       "active": "Activo",
       "inactive": "Inactivo",
       "maintenance": "Mantenimiento"
@@ -1636,9 +1655,28 @@
       "service": "Centro de Servicio",
       "warehouse": "Almacén",
       "office": "Oficina",
+      "cafe": "Cafetería",
+      "bar": "Bar/Pub",
+      "grocery": "Supermercado",
+      "pharmacy": "Farmacia",
+      "salon": "Salón/Spa",
+      "gym": "Gimnasio",
+      "automotive": "Automotriz",
+      "clinic": "Clínica Médica",
+      "dental": "Consultorio Dental",
+      "veterinary": "Veterinaria",
+      "showroom": "Sala de Exhibición",
+      "bakery": "Panadería",
+      "hotel": "Hotel/Alojamiento",
+      "bank": "Banco/Finanzas",
+      "education": "Educación/Formación",
+      "entertainment": "Entretenimiento",
       "other": "Otro"
     },
     "actions": {
+      "menu": "Acciones para {{name}}",
+      "setActive": "Marcar como activa",
+      "setInactive": "Marcar como inactiva",
       "viewShop": "Ver Tienda",
       "editShop": "Editar Tienda",
       "deleteShop": "Eliminar Tienda",
@@ -2054,7 +2092,8 @@
         "clean": "Sobrios",
         "colorful": "Coloridos",
         "bold": "Audaces",
-        "dark": "Oscuros"
+        "dark": "Oscuros",
+        "photos": "Fotos"
       },
       "sample": {
         "title": "Contáctanos",
@@ -2084,6 +2123,20 @@
       "fullRequest": "Coloca «{{field}}» en su propia fila.",
       "pairRequest": "Coloca «{{left}}» a la izquierda y «{{right}}» a la derecha en una misma fila de dos columnas.",
       "tooLong": "Acorta la solicitud para añadir esta instrucción.",
+      "fieldRequest": {
+        "text-input": "Agrega un campo de texto corto.",
+        "email-input": "Agrega un campo de correo electrónico.",
+        "textarea": "Agrega un campo de texto largo para comentarios.",
+        "number-input": "Agrega un campo numérico.",
+        "full-name": "Agrega un campo de nombre y apellido.",
+        "select": "Agrega una lista desplegable con opciones adecuadas para este formulario.",
+        "checkbox": "Agrega casillas con opciones adecuadas para este formulario, para que se pueda elegir más de una.",
+        "radio": "Agrega botones de opción única con opciones adecuadas para este formulario, para que se elija solo una.",
+        "rate-scale": "Agrega una escala de calificación del 1 al 10.",
+        "boolean-switch": "Agrega un interruptor de sí o no.",
+        "datetime-picker": "Agrega un campo de fecha y hora.",
+        "label": "Agrega un encabezado de sección."
+      },
       "signupHint": "Las suscripciones solo recopilan el correo electrónico. Describe qué recibirán los suscriptores y con qué frecuencia.",
       "example": {
         "intake": "Crea un registro para un taller. Pide el nombre completo y el correo como campos obligatorios en filas separadas. Ofrece un turno de mañana o tarde y pregunta por las restricciones alimentarias.",
@@ -2107,6 +2160,11 @@
       "unavailable": "La IA no está disponible en este momento. Puedes continuar en el editor."
     },
     "headerImage": {
+      "changeBackground": "Cambiar fondo",
+      "backgroundHint": "Sube una foto o elige una de Unsplash. El formulario conservará sus colores y diseño.",
+      "resetBackground": "Restaurar foto original",
+      "backgroundDescription": "Elige un fondo para tu formulario. La foto se subirá cuando guardes.",
+      "backgroundEmpty": "Busca una foto de fondo.",
       "change": "Cambiar encabezado",
       "hint": "Elige una foto panorámica y ajusta el encuadre.",
       "position": "Arrastra la foto o usa las flechas para moverla. Acércala para tener más espacio para moverla.",
@@ -2198,6 +2256,10 @@
       "datetime-picker": {
         "label": "Fecha y Hora",
         "description": "Entrada de fecha, hora o ambas"
+      },
+      "label": {
+        "label": "Etiqueta / Texto",
+        "description": "Agrega encabezados o texto al formulario"
       }
     },
     "proTipTitle": "Consejo",
@@ -2715,6 +2777,22 @@
     "title": "Segmentación de Clientes",
     "subtitle": "Crea y administra listas de segmentación para campañas de correo dirigidas",
     "createSegment": "Crear Segmento",
+    "sort": {
+      "label": "Ordenar segmentos",
+      "recent": "Actualizados recientemente",
+      "largest": "Más grandes primero",
+      "name": "Nombre (A–Z)"
+    },
+    "hints": {
+      "all": "Todas las personas con una suscripción activa",
+      "tags": "Quienes tengan al menos una de las etiquetas que elijas",
+      "universal": "Todas las personas de las tiendas que elijas",
+      "selected": "Personas que eliges una por una"
+    },
+    "empty": {
+      "title": "Crea tu primer segmento",
+      "description": "Un segmento es un grupo guardado de contactos al que puedes enviar boletines. ¿Quién debería estar en él?"
+    },
     "stats": {
       "shopContacts": "Activos en la tienda",
       "activeContacts": "Contactos activos",
@@ -2737,6 +2815,7 @@
     },
     "list": {
       "updated": "Actualizado el {{date}}",
+      "share": "{{percent}} de los contactos activos",
       "activeAudience": "Todos los contactos activos",
       "member_one": "contacto",
       "member_other": "contactos",
@@ -2756,6 +2835,7 @@
       "shopTitle": "Listas de Segmentos de {{name}}"
     },
     "actions": {
+      "more": "Acciones de {{name}}",
       "copyName": "{{name}} (Copia)",
       "edit": "Editar",
       "duplicate": "Duplicar",
@@ -2908,6 +2988,10 @@
       "remaining_one": "{{amount}} disponible",
       "remaining_other": "{{amount}} disponibles",
       "near": "Cerca del límite",
+      "left": "Disponibles",
+      "dailyAverage": "Promedio diario",
+      "resets": "Se renueva",
+      "manage": "Gestionar",
       "full": "Límite alcanzado"
     },
     "plans": {
@@ -3429,7 +3513,8 @@
         "assignments": "Asignaciones de etiquetas",
         "assignmentsDetail": "Contactos etiquetados, contados por etiqueta",
         "unused": "Etiquetas sin usar",
-        "unusedDetail": "Aún sin contactos"
+        "unusedDetail": "Aún sin contactos",
+        "mostUsed": "Etiqueta más usada"
       },
       "listTitle": "Tus Etiquetas",
       "listDescription": "Asigna etiquetas a los contactos para una mejor organización y segmentación",
@@ -3477,6 +3562,24 @@
         "step3Desc": "Crea segmentos por etiqueta y envía boletines solo a las personas que coincidan.",
         "tipsTitle": "Conviene saber",
         "tips": "Al eliminar una etiqueta se quita de todos los contactos, pero los contactos se conservan. Renombrarla o cambiar su color la actualiza en todas partes."
+      },
+      "filters": {
+        "label": "Filtrar por uso",
+        "all": "Todas",
+        "used": "En uso",
+        "unused": "Sin usar",
+        "clear": "Mostrar todas"
+      },
+      "sort": {
+        "label": "Ordenar etiquetas",
+        "name": "Nombre A–Z",
+        "contacts": "Más contactos",
+        "newest": "Más recientes"
+      },
+      "columns": {
+        "tag": "Etiqueta",
+        "shop": "Tienda",
+        "contacts": "Contactos"
       }
     },
     "customFields": {
@@ -3583,7 +3686,8 @@
         "dropdowns": "Listas desplegables",
         "dropdownsDetail": "Campos con opciones fijas",
         "types": "Tipos de campo",
-        "typesDetail": "Tipos en uso"
+        "typesDetail": "Tipos en uso",
+        "lastChanged": "Último cambio"
       },
       "help": {
         "title": "Sobre los campos personalizados",
@@ -3591,6 +3695,24 @@
         "typesTitle": "Tipos de campo",
         "tipsTitle": "Conviene saber",
         "tips": "Los cambios en un campo se aplican a todos los contactos. Al eliminar un campo también se eliminan todos los valores guardados en él."
+      },
+      "optional": "Opcional",
+      "filters": {
+        "label": "Filtrar por obligatorio",
+        "all": "Todos",
+        "clear": "Mostrar todos"
+      },
+      "sort": {
+        "label": "Ordenar campos",
+        "profile": "Orden del formulario",
+        "name": "Nombre A–Z",
+        "newest": "Más recientes"
+      },
+      "columns": {
+        "field": "Campo",
+        "type": "Tipo",
+        "details": "Opciones y marcador",
+        "need": "Obligatorio"
       }
     },
     "blogDesign": {
@@ -4133,6 +4255,21 @@
       "cards": "Vista de tarjetas",
       "range": "Periodo del informe",
       "allTime": "Todos los envíos",
+      "dates": "Fechas",
+      "dateFrom": "Desde",
+      "dateTo": "Hasta",
+      "since": "Desde {{date}}",
+      "until": "Hasta {{date}}",
+      "clearDates": "Limpiar fechas",
+      "anyDate": "Cualquiera",
+      "thisMonth": "Este mes",
+      "lastMonth": "Mes pasado",
+      "thisYear": "Este año",
+      "month": "Mes",
+      "year": "Año",
+      "previousMonth": "Mes anterior",
+      "nextMonth": "Mes siguiente",
+      "done": "Listo",
       "days": "Últimos {{count}} días",
       "sends_one": "1 boletín",
       "sends_other": "{{count}} boletines",

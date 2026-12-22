@@ -137,6 +137,135 @@
   background: #122f29;
   border-color: #6f8a7f;
 }
+.forms-sheet[data-theme="modern-bold"] .forms-band {
+  height: 40px;
+  border-bottom: 13px solid #ff6130;
+  background: url("../../../shared/form-themes/modern-bold.svg") center / cover;
+}
+.forms-sheet[data-theme="modern-bold"] i {
+  border-color: #1c0b33;
+}
+.forms-sheet[data-theme="neon"] .forms-band {
+  background: #100c26 url("../../../shared/form-themes/neon.svg") center / cover;
+}
+.forms-sheet[data-theme="neon"] {
+  background: #100c26;
+  color: #f0f4ff;
+  box-shadow:
+    0 0 0 1px #37e6ff,
+    0 0 22px -2px #37e6ff99;
+}
+.forms-sheet[data-theme="neon"] i {
+  background: #191536;
+  border-color: #574f94;
+}
+.forms-sheet[data-theme="nature"] .forms-band {
+  background: url("../../../shared/form-themes/nature.svg") center / cover;
+}
+.forms-sheet[data-theme="nature"] {
+  background: #fdfcf3;
+  color: #20392b;
+}
+.forms-sheet[data-theme="nature"] i {
+  background: #f2f4e4;
+  border-color: #b3c19c;
+}
+.forms-sheet[data-theme="retro"] .forms-band {
+  background: url("../../../shared/form-themes/retro.svg") center / cover;
+}
+.forms-sheet[data-theme="retro"] {
+  background: #fff7e5;
+  color: #46251e;
+  box-shadow: 0 0 0 1px #46251e;
+}
+.forms-sheet[data-theme="retro"] i {
+  background: #fffdf6;
+  border-color: #ac8065;
+}
+.forms-sheet[data-theme="neo-modern"] .forms-band {
+  background: url("../../../shared/form-themes/neo-modern.svg") center / cover;
+}
+.forms-sheet[data-theme="neo-modern"] {
+  background: #101b1d;
+  color: #effaf7;
+  border-radius: 6px;
+}
+.forms-sheet[data-theme="neo-modern"] i {
+  background: #0b1315;
+  border-color: #506769;
+  border-radius: 3px;
+}
+.forms-sheet[data-theme="aurora"] .forms-band {
+  background: url("../../../shared/form-themes/aurora.svg") center / cover;
+}
+.forms-sheet[data-theme="aurora"] {
+  background: #f9f9ff;
+  color: #20234a;
+}
+.forms-sheet[data-theme="aurora"] i {
+  background: white;
+  border-color: #c1c4e2;
+}
+.forms-sheet:is(.tf-cosmic, .tf-brutalist, .tf-pastel-dream, .tf-promotional, .tf-brutalist-noir,
+    .tf-ocean-breeze, .tf-vapor, .tf-art-deco, .tf-silk, .tf-monospace-terminal,
+    .tf-minimal, .tf-luxury, .tf-sunset-warmth, .tf-citrus, .tf-fiesta, .tf-tropical, .tf-mosaic,
+    .tf-pop-art, .tf-voltage, .tf-speedway, .tf-big-deal) {
+  background: var(--tf-paper);
+  color: var(--tf-ink);
+
+  & .forms-band { background: var(--tf-art) center / cover; }
+  & i {
+    background: var(--tf-control);
+    border-color: var(--tf-line);
+  }
+}
+.forms-cover-art.tf-photo {
+  position: relative;
+  background: var(--tf-thumbnail) center / cover var(--tf-backdrop);
+  padding-top: 52px;
+}
+.forms-cover-art.tf-photo:has(> .tf-scene) { background-image: none; }
+.forms-cover-art.tf-photo .forms-sheet {
+  position: relative;
+  background: var(--tf-paper);
+  color: var(--tf-ink);
+}
+.forms-cover-art.tf-photo .forms-band {
+  background: var(--tf-accent);
+  mask: var(--tf-mark) center bottom / auto 20px no-repeat;
+}
+.forms-cover-art.tf-photo .forms-sheet i {
+  background: var(--tf-control);
+  border-color: var(--tf-line);
+}
+.forms-sheet.tf-art-deco {
+  border-radius: 0;
+  box-shadow: 0 0 0 1px var(--tf-accent);
+}
+.forms-sheet.tf-monospace-terminal {
+  border-radius: 5px;
+  font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+}
+.forms-sheet.tf-monospace-terminal i { border-radius: 2px; }
+.forms-sheet.tf-brutalist {
+  border-radius: 0;
+  box-shadow: 0 0 0 1px var(--tf-ink), 3px 3px var(--tf-ink);
+}
+.forms-sheet.tf-brutalist .forms-band { border-bottom: 1px solid var(--tf-ink); }
+.forms-sheet.tf-brutalist-noir {
+  border-radius: 0;
+  box-shadow: 0 0 0 1px #699fff, 3px 3px #2555ed;
+}
+.forms-sheet:is(.tf-brutalist, .tf-brutalist-noir, .tf-art-deco) i { border-radius: 0; }
+.forms-sheet:is(.tf-cosmic, .tf-pastel-dream, .tf-promotional, .tf-brutalist-noir, .tf-ocean-breeze, .tf-vapor, .tf-art-deco, .tf-silk, .tf-monospace-terminal,
+    .tf-luxury, .tf-sunset-warmth, .tf-citrus, .tf-fiesta, .tf-tropical, .tf-mosaic,
+    .tf-pop-art, .tf-voltage, .tf-speedway, .tf-big-deal) .forms-band { height: 42px; }
+.forms-sheet.tf-pop-art {
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px var(--tf-ink), 3px 3px 0 1px #f01c36;
+}
+.forms-sheet.tf-pop-art .forms-band { border-bottom: 1px solid var(--tf-ink); }
+.forms-sheet.tf-minimal .forms-band { height: 28px; }
 .forms-question {
   display: grid;
   gap: 4px;

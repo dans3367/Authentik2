@@ -31,7 +31,7 @@ type Props = {
   onOpenChange: (open: boolean) => void;
 } & (
   | { target?: 'card'; onSelect: (url: string) => void }
-  | { target: 'form'; onSelect: (photo: UnsplashPhoto) => void }
+  | { target: 'form'; background?: boolean; onSelect: (photo: UnsplashPhoto) => void }
 );
 
 export function UnsplashCoverPicker(props: Props) {
@@ -67,12 +67,12 @@ export function UnsplashCoverPicker(props: Props) {
       <DialogContent className="flex max-h-[85vh] max-w-[95vw] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
         <DialogHeader className="border-b px-6 pb-3 pt-6">
           <DialogTitle>{t("title")}</DialogTitle>
-          <DialogDescription>{isForm ? header("description") : t("description")}</DialogDescription>
+          <DialogDescription>{isForm ? header(props.background ? "backgroundDescription" : "description") : t("description")}</DialogDescription>
         </DialogHeader>
 
         <UnsplashSearch resource={isForm ? "forms" : "card-images"} adding={adding} choose={choose}
           placeholder={isForm ? header("placeholder") : t("placeholder")}
-          empty={isForm ? header("empty") : t("empty")} />
+          empty={isForm ? header(props.background ? "backgroundEmpty" : "empty") : t("empty")} />
       </DialogContent>
     </Dialog>
   );

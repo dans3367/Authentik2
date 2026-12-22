@@ -1,8 +1,9 @@
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { isToday, useUpcomingAppointments, useUpcomingBirthdays, useUpcomingEmails } from "@/hooks/useUpcoming";
 
 /** Zippy, saying what is left today. */
-export function DashboardSummary({ appointments: hasAppointments }: { appointments: boolean }) {
+export function DashboardSummary({ appointments: hasAppointments, scope }: { appointments: boolean; scope: string }) {
   const { t, i18n } = useTranslation();
   const upcoming = useUpcomingAppointments(hasAppointments);
   const scheduled = useUpcomingEmails();
@@ -23,28 +24,53 @@ export function DashboardSummary({ appointments: hasAppointments }: { appointmen
     emails > 0 && say("emails", { count: emails }),
   ].filter((part): part is string => !!part);
 
+  // Birthdays are reminders and don't count toward today's work.
+  const pose = ready && appointments + emails === 0 ? "clear" : "tasks";
+  const mascot = useRef<HTMLImageElement>(null);
+  const lastStatus = useRef<{ scope: string; pose: string } | null>(null);
+  useEffect(() => {
+    // Only a confirmed tasks → clear transition should trigger the hop.
+    if (!ready) return;
+    let previous = lastStatus.current?.scope === scope ? lastStatus.current.pose : null;
+    try {
+      const key = `dashboard:zippy:${scope}`;
+      previous ??= sessionStorage.getItem(key);
+      sessionStorage.setItem(key, pose);
+    } catch {
+      // The in-memory status still works when browser storage is disabled.
+    }
+    lastStatus.current = { scope, pose };
+    if (previous === "tasks" && pose === "clear" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      mascot.current?.classList.add("db-zippy-hop");
+    }
+  }, [ready, pose, scope]);
+
   let title = say("clear");
-  let detail = "";
+  let detail = today.length ? say("plus", { what: birthday }) : "";
   if (appointments > 0) {
     title = say("left", { count: appointments + emails });
     detail = new Intl.ListFormat(i18n.language).format(work);
   } else if (emails > 0) {
     title = say("emailsToday", { count: emails });
-    if (today.length) detail = say("plus", { what: birthday });
-  } else if (today.length) {
-    title = say("clear");
-    detail = say("plus", { what: birthday });
   }
 
   return (
-    <div className="db-zippy">
+    <div className="db-zippy" data-pose={pose}>
       {ready && (
         <p data-testid="dashboard-summary">
           <strong>{title}</strong>
           {detail}
         </p>
       )}
-      <img src="/images/zippy.webp" alt="" width="720" height="720" />
+      <img
+        ref={mascot}
+        key={`${scope}:${pose}`}
+        src={`/images/zippy-${pose}.webp`}
+        onAnimationEnd={(event) => event.currentTarget.classList.remove("db-zippy-hop")}
+        alt=""
+        width="720"
+        height="720"
+      />
     </div>
   );
 }

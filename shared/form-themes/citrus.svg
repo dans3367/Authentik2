@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 144">
+  <defs>
+    <g id="petal">
+      <path fill="#2351a9" d="M0 0Q-9-6 0-14Q9-6 0 0"/>
+      <path fill="#82b8df" d="M0 0Q4-10 12-12Q10-4 0 0"/>
+    </g>
+    <pattern id="tiles" width="32" height="32" patternUnits="userSpaceOnUse" y="112">
+      <path fill="#fffef6" stroke="#174aa2" stroke-width="2" d="M0 0h32v32H0z"/>
+      <g transform="translate(16 16)">
+        <use href="#petal"/><use href="#petal" transform="rotate(90)"/>
+        <use href="#petal" transform="rotate(180)"/><use href="#petal" transform="rotate(270)"/>
+        <circle r="3" fill="#ffca21"/>
+      </g>
+    </pattern>
+    <g id="leaf">
+      <path fill="#13654a" d="M0 0Q21-35 69-7Q31 25 0 0"/>
+      <path fill="#30845c" d="M0 0Q21-35 69-7Q23-10 0 0"/>
+      <path fill="none" stroke="#afcf81" stroke-width="1.4" d="M0 0Q30-8 56-7M19-4l9-9M33-6l13 7"/>
+    </g>
+    <g id="lemon">
+      <path fill="#ffb41d" d="M-45 0Q-44-6-37-7C-29-37 20-43 37-8Q54 1 37 9C21 38-24 38-37 7Q-45 6-45 0"/>
+      <path fill="#ffdb2f" d="M-45 0Q-44-6-37-7C-29-37 20-43 37-8Q29 25-14 22Q-31 20-37 7Q-45 6-45 0"/>
+      <path fill="none" stroke="#fff99c" stroke-width="5" stroke-linecap="round" d="M-23-10Q-17-19-4-20"/>
+      <path fill="#ec9518" d="M11 9a2 2 0 1 0 .1 0M20 5a1.5 1.5 0 1 0 .1 0M17 14a1.6 1.6 0 1 0 .1 0"/>
+    </g>
+    <g id="branch">
+      <path fill="none" stroke="#265e42" stroke-width="4" d="M-8 14Q108 82 185 43Q235 17 300 73M116 57l16 21"/>
+      <use href="#leaf" transform="translate(43 38)rotate(-19)"/>
+      <use href="#leaf" transform="translate(42 38)rotate(118)"/>
+      <use href="#lemon" transform="translate(74 71)rotate(42)"/>
+      <use href="#leaf" transform="translate(142 56)rotate(-121)"/>
+      <use href="#leaf" transform="translate(160 51)rotate(-50)scale(.91)"/>
+      <use href="#leaf" transform="translate(136 56)rotate(109)"/>
+      <use href="#leaf" transform="translate(192 39)rotate(128)scale(.87)"/>
+      <use href="#leaf" transform="translate(241 43)rotate(-30)scale(.86)"/>
+      <use href="#leaf" transform="translate(300 71)rotate(158)"/>
+      <use href="#lemon" transform="translate(211 71)rotate(-40)scale(1.06)"/>
+    </g>
+    <g id="flower" fill="#fff" stroke="#f8edc9">
+      <circle cy="-7" r="6"/><circle cx="7" cy="-1" r="6"/><circle cx="-7" cy="-1" r="6"/>
+      <circle cx="-4" cy="6" r="6"/><circle cx="4" cy="6" r="6"/>
+      <circle r="4.5" fill="#ffae00"/>
+    </g>
+    <path id="wedge" fill="#ffca18" d="M-2-6Q0-11 2-6L12-30Q0-35-12-30Z"/>
+  </defs>
+  <path fill="#fff5cd" d="M0 0h640v144H0z"/>
+  <use href="#branch"/><use href="#branch" transform="translate(640)scale(-1 1)"/>
+  <use href="#flower" x="143" y="52"/><use href="#flower" x="496" y="52"/>
+  <use href="#flower" x="267" y="73"/><use href="#flower" x="373" y="73"/>
+  <g transform="translate(320 62)rotate(12)">
+    <circle r="39" fill="#fffbe2" stroke="#ffb50e" stroke-width="6"/>
+    <use href="#wedge"/><use href="#wedge" transform="rotate(45)"/>
+    <use href="#wedge" transform="rotate(90)"/><use href="#wedge" transform="rotate(135)"/>
+    <use href="#wedge" transform="rotate(180)"/><use href="#wedge" transform="rotate(225)"/>
+    <use href="#wedge" transform="rotate(270)"/><use href="#wedge" transform="rotate(315)"/>
+  </g>
+  <path fill="url(#tiles)" d="M0 112h640v32H0z"/>
+</svg>

@@ -1,4 +1,5 @@
 import { hasAccess } from './services/stripeCheckout';
+import { emailPeriod } from './utils/emailPeriod';
 import { planSyncCommitted, syncPlanResources, type PlanSyncResult } from './services/planResources';
 import type { PlanFeatureSet } from '@shared/planFeatures';
 import {
@@ -200,7 +201,7 @@ export interface IStorage {
   isLightTenant(tenantId: string): Promise<boolean>;
 
   // Email limits
-  checkEmailLimits(tenantId: string): Promise<{ canSend: boolean; currentUsage: number; monthlyLimit: number | null; planName: string; remaining: number | null }>;
+  checkEmailLimits(tenantId: string): Promise<{ canSend: boolean; currentUsage: number; monthlyLimit: number | null; planName: string; remaining: number | null; period: { start: Date; end: Date } }>;
   validateEmailSending(tenantId: string, count?: number): Promise<void>;
 
   // Downgrade soft-lock management
@@ -1031,26 +1032,19 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Email limits checking
-  async checkEmailLimits(tenantId: string): Promise<{ canSend: boolean; currentUsage: number; monthlyLimit: number | null; planName: string; remaining: number | null }> {
+  async checkEmailLimits(tenantId: string): Promise<{ canSend: boolean; currentUsage: number; monthlyLimit: number | null; planName: string; remaining: number | null; period: { start: Date; end: Date } }> {
     // 1. Get stats
     const subscription = await this.getTenantSubscription(tenantId);
 
-    // Determine the start of the current period
-    let periodStart = new Date();
-    periodStart.setDate(1); // Default to start of current month
-    periodStart.setHours(0, 0, 0, 0);
+    // The limit is monthly, whatever the plan's billing period is
+    const period = emailPeriod(subscription);
 
-    if (subscription && subscription.currentPeriodStart) {
-      // Use subscription period if available
-      periodStart = new Date(subscription.currentPeriodStart);
-    }
-
-    // Count emails sent in this period (exclude failed/bounced/suppressed — only count dispatched emails)
+    // Count emails sent in this month (exclude failed/bounced/suppressed — only count dispatched emails)
     const usageResult = await db.select({ count: count() })
       .from(emailSends)
       .where(and(
         eq(emailSends.tenantId, tenantId),
-        gte(emailSends.createdAt, periodStart),
+        gte(emailSends.createdAt, period.start),
         ne(emailSends.status, 'failed'),
         ne(emailSends.status, 'bounced'),
         ne(emailSends.status, 'suppressed')
@@ -1091,7 +1085,8 @@ export class DatabaseStorage implements IStorage {
       currentUsage,
       monthlyLimit,
       planName,
-      remaining
+      remaining,
+      period
     };
   }
 

@@ -1,10 +1,15 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Columns2, RectangleHorizontal } from 'lucide-react';
+import { ChevronDown, Columns2, Plus, RectangleHorizontal } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { formPromptLimit, type FormDraft } from '@shared/aiForm';
+import { paletteItems } from './component-palette';
+import { iconMap } from './draggable-component';
+
+// The AI writes the form's text and fields, but can't supply pictures.
+const promptFields = paletteItems.filter(item => item.type !== 'image');
 
 interface RowPromptProps {
   prompt: string;
@@ -19,13 +24,20 @@ export function RowPrompt({ prompt, fields, disabled, onChange }: RowPromptProps
   const [mode, setMode] = useState<'full' | 'pair'>();
   const [first, setFirst] = useState('');
   const [second, setSecond] = useState('');
+  const [showFields, setShowFields] = useState(false);
+  const fieldList = useId();
   const left = first.trim();
   const right = second.trim();
   const instruction = mode === 'pair'
     ? t('formBuilder.ai.pairRequest', { left, right })
     : t('formBuilder.ai.fullRequest', { field: left });
-  const next = [prompt.trimEnd(), instruction].filter(Boolean).join('\n');
+  const append = (text: string) => [prompt.trimEnd(), text].filter(Boolean).join('\n');
+  const next = append(instruction);
   const tooLong = next.length > formPromptLimit;
+  const fieldRequests = promptFields.map(item => {
+    const value = append(t(`formBuilder.ai.fieldRequest.${item.type}`));
+    return { ...item, value, tooLong: value.length > formPromptLimit };
+  });
   const canAdd = !disabled && !tooLong && left && (mode === 'full' || (right && left !== right));
 
   return (
@@ -72,6 +84,25 @@ export function RowPrompt({ prompt, fields, disabled, onChange }: RowPromptProps
           </PopoverContent>
         </Popover>
       ))}
+      <button type="button" disabled={disabled} aria-expanded={showFields} aria-controls={fieldList}
+        onClick={() => setShowFields(!showFields)}>
+        <Plus size={16} /> {t('formBuilder.canvas.addField')} <ChevronDown size={14} />
+      </button>
+      {/* Stays open, above the prompt, so several fields can be added in a row. */}
+      <div id={fieldList} className="fw-prompt-fields" role="group"
+        aria-label={t('formBuilder.canvas.addField')} hidden={!showFields}>
+        {fieldRequests.map(({ type, label, description, color, value, tooLong }) => {
+          const Icon = iconMap[type];
+          return (
+            <button key={type} type="button" disabled={disabled || tooLong}
+              title={t(`formBuilder.palette.${type}.description`, description)} onClick={() => onChange(value)}>
+              <span className="fw-icon" style={{ background: color }}><Icon size={13} /></span>
+              {t(`formBuilder.palette.${type}.label`, label)}
+            </button>
+          );
+        })}
+        {fieldRequests.some(field => field.tooLong) && <p role="alert">{t('formBuilder.ai.tooLong')}</p>}
+      </div>
     </div>
   );
 }

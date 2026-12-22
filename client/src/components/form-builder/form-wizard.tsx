@@ -1,5 +1,5 @@
-import type { HeaderChoice } from './form-header-picker';
-import { formStyles, isFormStyle, savedFormHeader } from '@shared/form-themes';
+import { FormHeaderPicker, type HeaderChoice } from './form-header-picker';
+import { formStyles, isFormStyle, isPhotoStyle, savedFormBackground, savedFormHeader } from '@shared/form-themes';
 import { ColorCustomizer } from './color-customizer';
 import {
   AlertDialog,
@@ -70,6 +70,13 @@ export function FormWizard({ editMode = false, startWithAI = false, formData: ex
   // Keep pending photos out of localStorage and the serialized theme.
   const [headerChoice, setHeaderChoice] = useState<HeaderChoice>();
   const headerPhoto = headerChoice === undefined ? savedFormHeader(existingFormData?.theme) : headerChoice ?? undefined;
+  const [backgroundChoices, setBackgroundChoices] = useState<Record<string, HeaderChoice>>(() => {
+    const saved = savedFormBackground(existingFormData?.theme);
+    return saved ? { [saved.themeId]: saved } : {};
+  });
+  function changeBackground(id: string, choice: HeaderChoice) {
+    setBackgroundChoices(current => ({ ...current, [id]: choice }));
+  }
   const [isSaving, setIsSaving] = useState(false);
   const [createdFormData, setCreatedFormData] = useState<{ id: string; title: string } | null>(null);
   const scrollPositions = useRef<Record<string, number>>({});
@@ -133,6 +140,7 @@ export function FormWizard({ editMode = false, startWithAI = false, formData: ex
   };
 
   const { formData, selectedTheme, currentStep } = wizardState;
+  const background = selectedTheme && isPhotoStyle(selectedTheme.id) ? backgroundChoices[selectedTheme.id] : undefined;
   const hasEmail = formData.elements.some(element => element.type === 'email-input');
   const style = { key: 'style', title: t('formBuilder.wizard.style'), icon: Palette } as const;
   const preview = { key: 'preview', title: t('formBuilder.wizard.preview'), icon: Eye } as const;
@@ -200,6 +208,7 @@ export function FormWizard({ editMode = false, startWithAI = false, formData: ex
         }),
         theme: JSON.stringify({
           id: wizardState.selectedTheme.id,
+          backgroundFrame: background?.frame,
           headerFrame: selectedTheme?.id === 'modern' ? headerChoice?.frame : undefined,
           name: wizardState.selectedTheme.name,
           customColors: wizardState.selectedTheme.customColors || null,
@@ -208,13 +217,14 @@ export function FormWizard({ editMode = false, startWithAI = false, formData: ex
         shopId: chosenShopId || selectedShopId || undefined,
       };
 
+      const backgroundImage = background === null ? null : background?.source;
       const headerImage = selectedTheme?.id !== 'modern' ? undefined
         : headerChoice === null ? null : headerChoice?.source;
 
       // Make authenticated API call to create or update the form
       const url = editMode && existingFormData ? `/api/forms/${existingFormData.id}` : '/api/forms';
       const method = editMode && existingFormData ? 'PUT' : 'POST';
-      const response = await apiRequest(method, url, { ...formDataToSave, headerImage });
+      const response = await apiRequest(method, url, { ...formDataToSave, headerImage, backgroundImage });
       const result = await response.json();
 
       // Invalidate the forms cache to refresh the forms list
@@ -389,6 +399,10 @@ export function FormWizard({ editMode = false, startWithAI = false, formData: ex
             style={isFormStyle(selectedTheme.id) ? { background: formStyles[selectedTheme.id].swatch } : undefined}
           />
           {selectedTheme.name}
+          {isPhotoStyle(selectedTheme.id) && (
+            <FormHeaderPicker backgroundTheme={selectedTheme.id} photo={background ?? undefined}
+              onChange={choice => changeBackground(selectedTheme.id, choice)} />
+          )}
           <ColorCustomizer
             theme={selectedTheme}
             onColorsChange={customizeThemeColors}
@@ -414,6 +428,8 @@ export function FormWizard({ editMode = false, startWithAI = false, formData: ex
             themes={themes}
             headerPhoto={headerPhoto}
             onHeaderChange={setHeaderChoice}
+            backgrounds={backgroundChoices}
+            onBackgroundChange={changeBackground}
             selectedTheme={wizardState.selectedTheme}
             onSelectTheme={selectTheme}
             onCustomizeColors={customizeThemeColors}
@@ -431,6 +447,7 @@ export function FormWizard({ editMode = false, startWithAI = false, formData: ex
             {aiMode && <AiFormPrompt ai={ai} revising disabled={busy} onEdit={openEditor} />}
             <PreviewStep
               formTitle={wizardState.formData.title}
+              backgroundPhoto={background ?? undefined}
               headerPhoto={selectedTheme?.id === 'modern' ? headerPhoto : undefined}
               elements={wizardState.formData.elements}
               selectedTheme={wizardState.selectedTheme}

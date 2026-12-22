@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 128">
+  <g><path fill="#fff6e6" d="M0 0h64v64H0Z"/><path fill="#ff6b43" d="M0 0h64a64 64 0 0 1-64 64Z"/><path fill="#ffc936" d="M0 0h32a32 32 0 0 1-32 32Z"/></g>
+  <g transform="translate(64 0)"><path fill="#232046" d="M0 0h64v64H0Z"/><path stroke="#ffc936" stroke-width="7" d="M32 4v56M4 32h56M12 12l40 40M52 12 12 52"/><circle cx="32" cy="32" r="14" fill="#ff9fc6"/></g>
+  <g transform="translate(128 0)"><path fill="#ff9fc6" d="M0 0h64v64H0Z"/><path fill="#ff6b43" d="M0 32a32 32 0 0 1 64 0Z"/><path fill="#fff6e6" d="M0 64a32 32 0 0 1 64 0Z"/></g>
+  <g transform="translate(192 0)"><path fill="#17b3a6" d="M0 0h64v64H0Z"/><path fill="#fff6e6" d="M0 0q32 0 32 32Q0 32 0 0ZM64 64q-32 0-32-32 32 0 32 32Z"/><path fill="#ffc936" d="M64 0q0 32-32 32 0-32 32-32ZM0 64q0-32 32-32 0 32-32 32Z"/></g>
+  <g transform="translate(256 0)"><path fill="#ffc936" d="M0 0h64v64H0Z"/><path fill="#232046" d="M0 64Q0 0 64 0 64 64 0 64Z"/><circle cx="32" cy="32" r="12" fill="#fff6e6"/></g>
+  <g transform="translate(320 0)"><path fill="#c7b5ff" d="M0 0h64v64H0Z"/><path fill="#3d6bff" d="M6 64V32a26 26 0 0 1 52 0v32Z"/><path fill="#fff6e6" d="M20 64V34a12 12 0 0 1 24 0v30Z"/></g>
+  <g transform="translate(384 0)"><path fill="#ff6b43" d="M0 0h64v64H0Z"/><circle cx="32" cy="32" r="26" fill="#fff6e6"/><circle cx="32" cy="32" r="16" fill="#ff6b43"/><circle cx="32" cy="32" r="7" fill="#232046"/></g>
+  <g transform="translate(448 0)"><path fill="#8fd65a" d="M0 0h64v64H0Z"/><g transform="rotate(90 32 32)"><path fill="#232046" d="M0 0h64a64 64 0 0 1-64 64Z"/><path fill="#c7b5ff" d="M0 0h32a32 32 0 0 1-32 32Z"/></g></g>
+  <g transform="translate(512 0)"><path fill="#fff6e6" d="M0 0h64v64H0Z"/><path fill="#3d6bff" d="M0 0q32 0 32 32Q0 32 0 0ZM64 64q-32 0-32-32 32 0 32 32Z"/><path fill="#ff9fc6" d="M64 0q0 32-32 32 0-32 32-32ZM0 64q0-32 32-32 0 32-32 32Z"/></g>
+  <g transform="translate(576 0)"><path fill="#232046" d="M0 0h64v64H0Z"/><g transform="rotate(180 32 32)"><path fill="#17b3a6" d="M0 32a32 32 0 0 1 64 0Z"/><path fill="#ffc936" d="M0 64a32 32 0 0 1 64 0Z"/></g></g>
+  <g transform="translate(0 64)"><path fill="#3d6bff" d="M0 0h64v64H0Z"/><path fill="#ffc936" d="M6 64V32a26 26 0 0 1 52 0v32Z"/><path fill="#232046" d="M20 64V34a12 12 0 0 1 24 0v30Z"/></g>
+  <g transform="translate(64 64)"><path fill="#c7b5ff" d="M0 0h64v64H0Z"/><path fill="#232046" d="M0 0q32 0 32 32Q0 32 0 0ZM64 64q-32 0-32-32 32 0 32 32Z"/><path fill="#ff6b43" d="M64 0q0 32-32 32 0-32 32-32ZM0 64q0-32 32-32 0 32-32 32Z"/></g>
+  <g transform="translate(128 64)"><path fill="#ffc936" d="M0 0h64v64H0Z"/><g transform="rotate(270 32 32)"><path fill="#17b3a6" d="M0 0h64a64 64 0 0 1-64 64Z"/><path fill="#232046" d="M0 0h32a32 32 0 0 1-32 32Z"/></g></g>
+  <g transform="translate(192 64)"><path fill="#fff6e6" d="M0 0h64v64H0Z"/><circle cx="32" cy="32" r="26" fill="#ff9fc6"/><circle cx="32" cy="32" r="16" fill="#fff6e6"/><circle cx="32" cy="32" r="7" fill="#ff6b43"/></g>
+  <g transform="translate(256 64)"><path fill="#ff6b43" d="M0 0h64v64H0Z"/><path fill="#ff9fc6" d="M0 0h64L0 64Z"/><path fill="#232046" d="M64 32v32H32Z"/></g>
+  <g transform="translate(320 64)"><path fill="#17b3a6" d="M0 0h64v64H0Z"/><path stroke="#fff6e6" stroke-width="7" d="M32 4v56M4 32h56M12 12l40 40M52 12 12 52"/><circle cx="32" cy="32" r="14" fill="#ff6b43"/></g>
+  <g transform="translate(384 64)"><path fill="#fff6e6" d="M0 0h64v64H0Z"/><path fill="#232046" d="M0 32a32 32 0 0 1 64 0Z"/><path fill="#8fd65a" d="M0 64a32 32 0 0 1 64 0Z"/></g>
+  <g transform="translate(448 64)"><path fill="#ff9fc6" d="M0 0h64v64H0Z"/><g transform="rotate(90 32 32)"><path fill="#ff6b43" d="M0 64Q0 0 64 0 64 64 0 64Z"/><circle cx="32" cy="32" r="12" fill="#ffc936"/></g></g>
+  <g transform="translate(512 64)"><path fill="#ffc936" d="M0 0h64v64H0Z"/><g transform="rotate(180 32 32)"><path fill="#ff6b43" d="M0 0h64L0 64Z"/><path fill="#17b3a6" d="M64 32v32H32Z"/></g></g>
+  <g transform="translate(576 64)"><path fill="#ff9fc6" d="M0 0h64v64H0Z"/><g transform="rotate(180 32 32)"><path fill="#3d6bff" d="M0 0h64a64 64 0 0 1-64 64Z"/><path fill="#fff6e6" d="M0 0h32a32 32 0 0 1-32 32Z"/></g></g>
+</svg>

@@ -35,6 +35,8 @@ interface ShopOption {
 interface CustomerSegmentationModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Opens on this tab instead of the one matching the saved criteria. */
+  initialTab?: 'all' | 'shops' | 'selected' | 'tags';
   recipientType: 'all' | 'selected' | 'tags';
   selectedContactIds: string[];
   selectedTagIds: string[];
@@ -54,6 +56,7 @@ interface CustomerSegmentationModalProps {
 export function CustomerSegmentationModal({
   isOpen,
   onClose,
+  initialTab,
   recipientType,
   selectedContactIds,
   selectedTagIds,
@@ -138,7 +141,7 @@ export function CustomerSegmentationModal({
   // Reset temporary selections when modal opens
   useEffect(() => {
     if (isOpen) {
-      setActiveTab(selectedShopIds && selectedShopIds.length > 0 ? 'shops' : recipientType);
+      setActiveTab(initialTab ?? (selectedShopIds && selectedShopIds.length > 0 ? 'shops' : recipientType));
       setTempSelectedContacts(selectedContactIds);
       setTempSelectedTags(selectedTagIds);
       setTempSelectedShops(selectedShopIds ?? []);
@@ -146,7 +149,7 @@ export function CustomerSegmentationModal({
       setShopFilter("all");
       hasAutoInitialized.current = false;
     }
-  }, [isOpen, recipientType, selectedContactIds, selectedTagIds, selectedShopIds]);
+  }, [isOpen, initialTab, recipientType, selectedContactIds, selectedTagIds, selectedShopIds]);
 
   // Preserve the initial selection without adding recipients when more pages load.
   useEffect(() => {
@@ -181,6 +184,11 @@ export function CustomerSegmentationModal({
     });
     onClose();
   };
+
+  const selectionEmpty =
+    (activeTab === 'shops' && !tempSelectedShops.length) ||
+    (activeTab === 'tags' && !tempSelectedTags.length) ||
+    (activeTab === 'selected' && !tempSelectedContacts.length);
 
   const getSelectionSummary = () => {
     switch (activeTab) {
@@ -657,7 +665,7 @@ export function CustomerSegmentationModal({
             <Button variant="outline" onClick={onClose}>
               {t("segmentation.segmentationModal.cancel", "Cancel")}
             </Button>
-            <Button className="sg-primary" disabled={activeTab === "shops" && !tempSelectedShops.length} onClick={handleSave}>
+            <Button className="sg-primary" disabled={selectionEmpty} onClick={handleSave}>
               {t("segmentation.segmentationModal.save", "Save Selection")}
             </Button>
           </div>

@@ -82,7 +82,7 @@ export function RateScale({
       case 'numbers':
       default:
         return cn(
-          "w-8 h-8 rounded-full border-2 transition-colors text-sm font-medium",
+          "rate-number w-8 h-8 rounded-full border-2 transition-colors text-sm font-medium",
           "hover:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500",
           isActive
             ? "bg-blue-500 border-blue-500 text-white"
@@ -114,6 +114,7 @@ export function RateScale({
               type="button"
               onClick={() => handleRating(rating)}
               disabled={disabled}
+              data-active={currentValue !== null && rating <= currentValue}
               className={getButtonClasses(rating)}
             >
               {getRatingContent(rating)}

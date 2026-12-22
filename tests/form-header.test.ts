@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import sharp from 'sharp';
 import { R2_CONFIG, r2Client } from '../server/config/r2';
-import { FormHeaderError, planFormHeader, prepareFormHeader } from '../server/lib/formHeader';
-import { defaultHeaderFrame, parseHeaderFrame, savedFormHeader } from '../shared/form-themes';
+import { FormHeaderError, planFormHeader, prepareFormHeader, prepareFormImage } from '../server/lib/formHeader';
+import { defaultHeaderFrame, parseHeaderFrame, photoStyleIds, savedFormBackground, savedFormHeader } from '../shared/form-themes';
 
 const modern = JSON.stringify({ id: 'modern', name: 'Modern' });
 const key = 'form-headers/tenant/form.webp';
@@ -64,6 +64,8 @@ test('a gallery photo and an Unsplash replacement share one key and have fresh p
   const second = await prepareFormHeader({ photoId: 'photo-id' }, modern);
   assert.equal(urls[0], 'https://api.unsplash.com/photos/photo-id');
   assert.equal(urls[2], 'https://api.unsplash.com/photos/photo-id/download');
+  const background = await prepareFormImage({ backgroundImage: { photoId: 'photo-id' } }, '{"id":"sea-glass"}');
+  assert.equal((await sharp(background!).metadata()).height, 480);
   const replaced = planFormHeader('tenant', 'form', created.theme, modern, second);
   await replaced.apply();
   assert.deepEqual(calls, ['PutObjectCommand', 'PutObjectCommand']);
@@ -150,4 +152,48 @@ test('header framing ignores unsafe or out-of-range values and defaults legacy p
   }
   const legacy = JSON.stringify({ id: 'modern', headerImageUrl: 'https://example.org/photo.webp' });
   assert.deepEqual(savedFormHeader(legacy)?.frame, defaultHeaderFrame);
+});
+
+test('photo backgrounds are stored per form and never inherited by a different theme', async t => {
+  const { calls, objects } = mockStorage(t);
+  const png = await sharp({ create: { width: 1800, height: 1350, channels: 3, background: 'green' } }).png().toBuffer();
+  const source = { dataUrl: 'data:image/png;base64,' + png.toString('base64') };
+  const frame = { ...defaultHeaderFrame, zoom: 145, x: 24 };
+  for (const id of photoStyleIds) {
+    const theme = JSON.stringify({ id, backgroundFrame: frame });
+    const image = await prepareFormImage({ backgroundImage: source }, theme);
+    const created = planFormHeader('tenant', 'form', null, theme, image);
+    await created.apply();
+    const metadata = await sharp(objects.get(key)).metadata();
+    assert.equal(metadata.height, 1200);
+    assert.equal(metadata.format, 'webp');
+    const saved = savedFormBackground(created.theme)!;
+    assert.ok(saved.url.startsWith('https://images.example.org/' + key + '?v='));
+    assert.equal(saved.themeId, id);
+    assert.deepEqual(saved.frame, frame);
+    assert.equal(savedFormHeader(created.theme), undefined);
+    const keep = planFormHeader('tenant', 'form', created.theme, JSON.stringify({ id }), undefined);
+    await keep.apply();
+    assert.deepEqual(savedFormBackground(keep.theme), saved);
+    const edited = planFormHeader('tenant', 'form', keep.theme, JSON.stringify({ id, backgroundFrame: defaultHeaderFrame }), undefined);
+    await edited.apply();
+    assert.deepEqual(savedFormBackground(edited.theme), { ...saved, frame: defaultHeaderFrame });
+    const reset = planFormHeader('tenant', 'form', edited.theme, theme, null);
+    await reset.apply();
+    assert.equal(savedFormBackground(reset.theme), undefined);
+    assert.equal(JSON.parse(reset.theme!).backgroundFrame, undefined);
+    assert.equal(objects.size, 0);
+  }
+  assert.equal(calls.length, photoStyleIds.length * 2);
+  for (const next of [modern, '{"id":"blue-hour"}', null]) {
+    const previous = planFormHeader('tenant', 'form', null, '{"id":"sea-glass"}', png);
+    await previous.apply();
+    const change = planFormHeader('tenant', 'form', previous.theme, next, undefined);
+    await change.apply();
+    assert.equal(objects.size, 0);
+    assert.equal(change.theme, next);
+  }
+  await assert.rejects(prepareFormImage({ backgroundImage: source }, modern), FormHeaderError);
+  await assert.rejects(prepareFormImage({ headerImage: source, backgroundImage: source }, '{"id":"blue-hour"}'), FormHeaderError);
+  await assert.rejects(prepareFormImage({ backgroundImage: { url: 'https://example.org' } }, '{"id":"blue-hour"}'), FormHeaderError);
 });

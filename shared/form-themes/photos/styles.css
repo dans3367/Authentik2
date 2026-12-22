@@ -1,0 +1,217 @@
+/* Keep the picker and library thumbnails independent of the large backgrounds. */
+.tf-alpine-lake {
+  --tf-scene: url("./alpine-lake.webp");
+  --tf-thumbnail: url("./alpine-lake-small.webp");
+  --tf-mark: url("./peaks.svg");
+  --tf-backdrop: #304e48;
+  --tf-paper: #f9fbf6;
+  --tf-ink: #16372e;
+  --tf-muted: #4b625c;
+  --tf-line: #abbdb4;
+  --tf-accent: #185943;
+  --tf-control: #fff;
+  --tf-radius: 20px;
+  --tf-corner: 9px;
+}
+.tf-golden-poppies {
+  --tf-scene: url("./golden-poppies.webp");
+  --tf-thumbnail: url("./golden-poppies-small.webp");
+  --tf-mark: url("./poppy.svg");
+  --tf-backdrop: #f3d8a0;
+  --tf-paper: #fffaf0;
+  --tf-ink: #342811;
+  --tf-muted: #6d593d;
+  --tf-line: #d1b588;
+  --tf-accent: #a6440d;
+  --tf-control: #fffef9;
+  --tf-radius: 30px;
+  --tf-corner: 16px;
+}
+.tf-blue-hour {
+  --tf-scene: url("./blue-hour.webp");
+  --tf-thumbnail: url("./blue-hour-small.webp");
+  --tf-mark: url("./skyline.svg");
+  --tf-backdrop: #172037;
+  --tf-paper: #101b30;
+  --tf-ink: #fffaf6;
+  --tf-muted: #bcc9de;
+  --tf-line: #536987;
+  --tf-accent: #ffad8d;
+  --tf-on-accent: #101b30;
+  --tf-control: #192840;
+  --tf-radius: 18px;
+  --tf-corner: 8px;
+}
+.tf-sea-glass {
+  --tf-scene: url("./sea-glass.webp");
+  --tf-thumbnail: url("./sea-glass-small.webp");
+  --tf-mark: url("./waves.svg");
+  --tf-backdrop: #a9cecb;
+  --tf-paper: #f1fffd;
+  --tf-ink: #0d4046;
+  --tf-muted: #42646b;
+  --tf-line: #94babb;
+  --tf-accent: #00656b;
+  --tf-control: #ffffff;
+  --tf-radius: 32px;
+  --tf-corner: 15px;
+}
+.tf-reading-room {
+  --tf-scene: url("./reading-room.webp");
+  --tf-thumbnail: url("./reading-room-small.webp");
+  --tf-mark: url("./book.svg");
+  --tf-backdrop: #412f2b;
+  --tf-paper: #fff9ed;
+  --tf-ink: #382221;
+  --tf-muted: #6c514a;
+  --tf-line: #c6ad95;
+  --tf-accent: #802e36;
+  --tf-control: #fffcf5;
+  --tf-radius: 8px;
+  --tf-corner: 4px;
+}
+
+/* A narrow preview may be inside a desktop modal. Size the scene to its own container. */
+.tf-background.tf-photo:not(.fw-sample) {
+  container: photo / inline-size;
+  position: relative;
+  isolation: isolate;
+  background: var(--tf-backdrop);
+}
+/* Use the same crop and stacking context for bundled and custom photos. */
+.tf-scene {
+  display: block;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.tf-scene img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tf-background.tf-photo:not(.fw-sample, :has(> .tf-scene))::before {
+  content: "";
+  background: var(--tf-scene) center / cover no-repeat;
+}
+.tf-background.tf-photo:not(.fw-sample) > .tf-scene,
+.tf-background.tf-photo:not(.fw-sample)::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+}
+.tf-background.tf-page.tf-photo > .tf-scene,
+.tf-background.tf-page.tf-photo::before { position: fixed; }
+.tf-photo.tf-page > div { max-width: 612px; }
+.tf-photo.tf-background > .tf-editor { max-width: 580px; }
+.tf-page.tf-photo > div > :not(.tf-sheet, .tf-privacy) :is(img, span) {
+  display: inline-block;
+  background: var(--tf-paper);
+  padding: 8px 18px;
+  border-radius: 14px;
+  color: var(--tf-ink);
+}
+.tf-page.tf-photo .tf-privacy {
+  background: var(--tf-paper);
+}
+.tf-sheet.tf-photo {
+  --tf-focus: 0 0 0 5px color-mix(in srgb, var(--tf-accent) 15%, transparent);
+  background: color-mix(in srgb, var(--tf-paper) 94%, transparent);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 0 0 1px #ffffff55, 0 18px 64px -16px #00161e63;
+}
+.tf-sheet.tf-photo .tf-header {
+  padding-top: var(--tf-pad);
+  text-align: center;
+}
+.tf-photo .tf-header::before {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 36px;
+  margin: 0 auto 14px;
+  background: var(--tf-accent);
+  mask: var(--tf-mark) center / contain no-repeat;
+}
+.tf-photo .tf-title {
+  font: 500 clamp(33px, 5vw, 46px)/1.1 Georgia, "Times New Roman", serif;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.tf-photo .tf-description { text-wrap: pretty; }
+.tf-photo .tf-header:has(h3)::before { content: none; }
+.tf-photo .tf-header h3 { justify-content: center; }
+.tf-background.tf-photo > .tf-sheet:not(.tf-editor) { margin-inline: 16px; }
+.tf-sheet.tf-photo .tf-progress { background: color-mix(in srgb, var(--tf-accent) 16%, var(--tf-paper)); }
+.tf-photo:not(.tf-blue-hour) .text-red-500 { color: #b52633; }
+.tf-alpine-lake .tf-title { font-weight: 700; }
+.tf-golden-poppies .tf-title {
+  color: #83340c;
+  font-weight: 700;
+  font-style: italic;
+}
+.tf-golden-poppies .tf-header::before { background: #df7405; }
+:is(.tf-golden-poppies, .tf-sea-glass) .tf-button:not([type=reset]) { border-radius: 99px; }
+.tf-blue-hour.tf-sheet {
+  color-scheme: dark;
+  box-shadow: 0 0 0 1px #bacfe44d, 0 22px 68px -15px #040d23cc;
+}
+.tf-blue-hour.tf-sheet .tf-header { text-align: left; }
+.tf-blue-hour .tf-header::before { margin-left: 0; }
+.tf-blue-hour .tf-title {
+  font-family: inherit;
+  font-size: clamp(30px, 4.6vw, 44px);
+  font-weight: 800;
+  letter-spacing: -.045em;
+}
+.tf-blue-hour .tf-button:not([type=reset]) {
+  color: var(--tf-on-accent);
+  background: linear-gradient(105deg, #ffba91, #ff9390);
+  box-shadow: 0 6px 20px -10px #ff937aab;
+}
+.tf-sea-glass.tf-sheet {
+  background: color-mix(in srgb, var(--tf-paper) 87%, transparent);
+}
+.tf-sea-glass .tf-title { font-family: inherit; font-weight: 600; }
+.tf-reading-room.tf-sheet {
+  outline: 1px solid #bfa479;
+  outline-offset: -7px;
+}
+.tf-reading-room .tf-title { color: var(--tf-accent); letter-spacing: -.015em; }
+.tf-reading-room .tf-label {
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: .08em;
+}
+.tf-reading-room .tf-button:not([type=reset]) { letter-spacing: .04em; }
+
+/* On a wide canvas, leave the main subject of the photograph in view. */
+@container photo (min-width: 980px) {
+  /* The tower is centered in the original photograph. Keep it to the left of the fields. */
+  .tf-background.tf-blue-hour:not(.fw-sample)::before {
+    width: min(66%, 100% - 560px);
+    mask-image: linear-gradient(to right, black 70%, transparent);
+  }
+  .tf-background.tf-photo > :is(.container, .tf-editor) {
+    margin-inline: clamp(32px, 7cqw, 160px) auto;
+  }
+  .tf-background:is(.tf-sea-glass, .tf-reading-room, .tf-blue-hour) > :is(.container, .tf-editor) {
+    margin-inline: auto clamp(32px, 7cqw, 160px);
+  }
+}
+@container photo (width < 980px) {
+  .tf-background.tf-photo > :is(.container, .tf-editor) {
+    margin-top: clamp(136px, 38cqw, 210px);
+  }
+  .tf-background.tf-photo:not(.fw-sample) > .tf-scene,
+  .tf-background.tf-photo:not(.fw-sample)::before {
+    position: absolute;
+    bottom: auto;
+    height: clamp(275px, 68cqw, 440px);
+    mask-image: linear-gradient(black 60%, transparent);
+  }
+}

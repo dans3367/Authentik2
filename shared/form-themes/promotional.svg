@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 140">
+  <defs>
+    <linearGradient id="red" x2="1" y2=".4">
+      <stop stop-color="#cf153f"/><stop offset=".5" stop-color="#ff5541"/><stop offset="1" stop-color="#e62042"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff4a5"/><stop offset="1" stop-color="#ffbf2d"/>
+    </linearGradient>
+    <path id="star" d="M0-16Q2-2 13 0 2 2 0 16-2 2-13 0-2-2 0-16Z"/>
+    <path id="curl" fill="none" stroke-width="6" d="M0 0Q20-6 18-24C16-42-4-26 13-19Q29-13 42-37"/>
+  </defs>
+  <path fill="url(#red)" d="M0 0h640v140H0z"/>
+  <g fill="#ffb140" opacity=".24">
+    <path d="M320 80 70 0h92ZM320 80 239 0h36ZM320 80 361 0h42ZM320 80 466 0h97Z"/>
+    <path d="M320 80 0 36v34ZM320 80 0 117v23h62ZM320 80 640 32v38ZM320 80 640 117v23h-81Z"/>
+  </g>
+  <g fill="#fff3ce">
+    <use href="#star" x="154" y="50"/><use href="#star" x="243" y="94"/>
+    <use href="#star" x="410" y="56"/><use href="#star" x="508" y="99"/>
+    <path d="M64 73l13 5-3 7-13-6ZM183 112l13-10 4 6-13 10ZM263 30l-6-11 6-3 6 11ZM381 24l9-10 5 5-9 10ZM553 54l15-6 3 7-15 6Z"/>
+  </g>
+  <g fill="#ffdf57">
+    <use href="#star" x="48" y="32"/><use href="#star" x="607" y="83"/>
+    <circle cx="212" cy="68" r="5"/><circle cx="447" cy="112" r="6"/><circle cx="519" cy="32" r="5"/>
+    <path d="M125 106l-6 10 9 4 5-10ZM453 42l17-7-4-9-16 8ZM230 27l-15-10-5 7 15 10ZM565 106l15 9 5-8-15-10Z"/>
+  </g>
+  <use href="#curl" transform="translate(84 56) rotate(8)" stroke="#ffc82e"/>
+  <use href="#curl" transform="translate(403 98) rotate(26)" stroke="#891037"/>
+  <use href="#curl" transform="translate(238 62) scale(-1 1) rotate(-19)" stroke="#8e1037"/>
+  <use href="#curl" transform="translate(546 105) rotate(-38)" stroke="#ffdc49"/>
+  <g transform="translate(320 78) rotate(-9)">
+    <rect x="-41" y="-8" width="90" height="58" rx="5" fill="#a31135" opacity=".68"/>
+    <rect x="-45" y="-13" width="90" height="58" rx="5" fill="url(#gold)"/>
+    <path fill="#dd1737" d="M-9-12H9v57H-9Z"/>
+    <path fill="#a6390c" opacity=".28" d="M-45-8h90v14L-45-1Z"/>
+    <path fill="#9e1033" stroke="#ffdae0" stroke-width="4" d="M0-27C-30-85-59-31 0-27 32-85 59-31 0-27Z"/>
+    <rect x="-50" y="-28" width="100" height="23" rx="4" fill="#ffde4e"/>
+    <path fill="#fff8cd" d="M-48-28h96v4h-96Z"/>
+    <rect x="-10" y="-32" width="20" height="27" rx="2" fill="#e02046"/>
+    <path stroke="#fff5d9" stroke-width="2" d="M-35 12v19"/>
+  </g>
+</svg>

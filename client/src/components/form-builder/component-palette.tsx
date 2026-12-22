@@ -2,7 +2,7 @@ import { ComponentPaletteItem, FormElementType } from '@/types/form-builder';
 import { DraggableComponent } from './draggable-component';
 import { useTranslation } from 'react-i18next';
 
-const paletteItems: ComponentPaletteItem[] = [
+export const paletteItems: ComponentPaletteItem[] = [
   // Basic Inputs
   {
     type: 'text-input',

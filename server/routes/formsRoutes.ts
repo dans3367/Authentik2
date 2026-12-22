@@ -15,8 +15,8 @@ import { z } from 'zod';
 import rateLimit from 'express-rate-limit';
 import { verifyTurnstileToken } from '../utils/turnstile';
 import { getDefaultShopId, resolveShopId } from '../utils/defaultShop';
-import { parseHeaderFrame } from '@shared/form-themes';
-import { FormHeaderError, formHeaderKey, planFormHeader, prepareFormHeader } from '../lib/formHeader';
+import { isPhotoStyle, parseHeaderFrame } from '@shared/form-themes';
+import { FormHeaderError, formHeaderKey, planFormHeader, prepareFormImage } from '../lib/formHeader';
 import { deleteFromR2 } from '../config/r2';
 import { formGenerationSchema } from '@shared/aiForm';
 import { editorContext } from '../services/editorContext';
@@ -338,7 +338,7 @@ function sanitizeFormData(formData: unknown): string | null {
 
 function sanitizeTheme(theme: unknown): string | null {
   if (!theme) return null;
-  if (theme === 'modern') return JSON.stringify({ id: theme });
+  if (theme === 'modern' || (typeof theme === 'string' && isPhotoStyle(theme))) return JSON.stringify({ id: theme });
   try {
     const parsed = typeof theme === 'string' ? JSON.parse(theme) : theme;
     if (typeof parsed !== 'object' || parsed === null) return null;
@@ -348,6 +348,7 @@ function sanitizeTheme(theme: unknown): string | null {
     if (typeof parsed.name === 'string') safe.name = sanitizeString(parsed.name) ?? '';
     if (parsed.customColors !== undefined) safe.customColors = parsed.customColors;
     if (safe.id === 'modern') safe.headerFrame = parseHeaderFrame(parsed.headerFrame);
+    if (typeof safe.id === 'string' && isPhotoStyle(safe.id)) safe.backgroundFrame = parseHeaderFrame(parsed.backgroundFrame);
     return JSON.stringify(safe);
   } catch {
     return null;
@@ -486,7 +487,7 @@ formsRoutes.post("/", authenticateToken, requireTenant, requirePermission('forms
     // Resolve shopId from body, header or tenant default
     const formShopId = await resolveShopId(bodyShopId || req.shopId, req.user.tenantId);
 
-    const image = await prepareFormHeader(req.body.headerImage, sanitizedTheme);
+    const image = await prepareFormImage(req.body, sanitizedTheme);
     const id = crypto.randomUUID();
     const header = planFormHeader(req.user.tenantId, id, null, sanitizedTheme, image);
     const values = {
@@ -575,15 +576,15 @@ formsRoutes.put("/:id", authenticateToken, requireTenant, requirePermission('for
     }
 
     const where = sql`${forms.id} = ${id} AND ${forms.tenantId} = ${req.user.tenantId}`;
-    if (req.body.headerImage !== undefined && theme === undefined) {
-      return res.status(400).json({ message: 'A form style is required to change the header.' });
+    if ((req.body.headerImage !== undefined || req.body.backgroundImage !== undefined) && theme === undefined) {
+      return res.status(400).json({ message: 'A form style is required to change the image.' });
     }
-    if (req.body.headerImage != null) {
+    if (req.body.headerImage != null || req.body.backgroundImage != null) {
       // Check ownership before downloading from Unsplash or decoding a photo.
       const [owned] = await db.select({ id: forms.id }).from(forms).where(where);
       if (!owned) return res.status(404).json({ message: 'Form not found' });
     }
-    const image = await prepareFormHeader(req.body.headerImage, updateData.theme);
+    const image = await prepareFormImage(req.body, updateData.theme);
     const updatedForm = await db.transaction(async tx => {
       // Serialize competing saves and deletes for the same R2 key.
       const [current] = await tx.select({ theme: forms.theme }).from(forms).where(where).for('update');

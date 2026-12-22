@@ -19,17 +19,19 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
         import '@/components/newsletter/newsletter.css';
         import Forms from '@/pages/forms';
         import Add from '@/pages/forms/add';
+        import Edit from '@/pages/forms/edit';
         import PublicForm from '@/pages/public-form';
         createRoot(document.querySelector('main')).render(<QueryClientProvider client={queryClient}>
           <Route path="/forms" component={Forms}/>
           <Route path="/forms/add" component={Add}/>
+          <Route path="/forms/:id/edit" component={Edit}/>
           <Route path="/form/:id" component={PublicForm}/>
         </QueryClientProvider>);
       `,
       loader: 'tsx', resolveDir: process.cwd(),
     },
     jsx: 'automatic', bundle: true, write: false, outdir: 'out',
-    loader: { '.svg': 'dataurl' }, external: ['/fonts/*', '/images/*'],
+    loader: { '.svg': 'dataurl', '.webp': 'dataurl' }, external: ['/fonts/*', '/images/*'],
     define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' },
     plugins: [{
       name: 'form-fixtures',
@@ -125,12 +127,39 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   await button('Next').click();
   await button('Playful').waitFor();
   assert.ok(await button('Next').isDisabled());
+  const illustratedThemes = [
+    'retro', 'neo-modern', 'aurora', 'cosmic', 'brutalist', 'pastel-dream',
+    'promotional', 'brutalist-noir', 'ocean-breeze', 'vapor', 'art-deco', 'silk', 'monospace-terminal',
+    'minimal', 'luxury', 'sunset-warmth', 'citrus', 'fiesta', 'tropical', 'mosaic',
+    'pop-art', 'voltage', 'speedway', 'big-deal',
+  ];
+  // Miniatures use a shorter banner than the full form. Its width must still match the sheet.
+  for (const id of illustratedThemes) {
+    const header = page.locator(`.fw-sample .tf-sheet.tf-${id} .tf-header`);
+    const banner = await header.evaluate(el => {
+      const art = getComputedStyle(el, '::before');
+      return { image: art.backgroundImage, width: parseFloat(art.width), sheet: parseFloat(getComputedStyle(el).width) };
+    });
+    assert.match(banner.image, /url\(/, id);
+    assert.ok(Math.abs(banner.width - banner.sheet) < 2, id);
+  }
+  const photos = ['alpine-lake', 'golden-poppies', 'blue-hour', 'sea-glass', 'reading-room'];
+  await button('Photos').click();
+  assert.equal(await page.locator('.fw-theme').count(), photos.length);
+  for (const id of photos) {
+    const sample = page.locator(`.fw-sample.tf-photo.tf-${id}`);
+    assert.ok(await sample.evaluate(el => getComputedStyle(el).backgroundImage.includes('data:image/webp')), id);
+  }
+  await button('Alpine Lake').click();
+  assert.equal(await button('Alpine Lake').getAttribute('aria-pressed'), 'true');
   await button('Dark').click();
   assert.equal(await button('Playful').count(), 0);
   await button('Neon').click();
   await button('Colorful').click();
   // A style hidden by the filter stays selected until another is chosen.
   await page.getByText('Neon selected', { exact: false }).waitFor();
+  await button('Citrus').click();
+  assert.equal(await button('Citrus').getAttribute('aria-pressed'), 'true');
   await button('Playful').click();
   assert.equal(await button('Playful').getAttribute('aria-pressed'), 'true');
   await button('Next').click();
@@ -140,6 +169,14 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   await page.getByLabel('Field name', { exact: true }).fill('Your email');
   await button('Add to prompt').click();
   assert.match(await prompt.inputValue(), /Put “Your email” on its own row/);
+  await button('Add a field').click();
+  assert.equal(await button('Image').count(), 0);
+  // The list stays open so several fields can be added.
+  await button('Full Name').click();
+  await button('Date & Time').click();
+  assert.match(await prompt.inputValue(), /own row\.\nAdd a first and last name field\.\nAdd a date and time field\.$/);
+  await button('Add a field').click();
+  assert.ok(await button('Full Name').isHidden());
   assert.equal(requests.length, 0);
   await button('Generate form').click();
   await button('Update preview').waitFor();
@@ -213,7 +250,19 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   await page.getByTestId('editor-picker-manual').click();
   await page.locator('#form-title').waitFor();
   assert.equal(await page.locator('#form-title').inputValue(), 'Manual draft');
+  // The public page should resolve both legacy IDs and saved JSON themes without falling back to Modern.
+  for (const id of [...illustratedThemes, ...photos]) {
+    const theme = id === 'promotional' ? id : JSON.stringify({ id });
+    await page.route(`**/api/forms/public/${id}`, route => route.fulfill({ json: { ...saves[0], theme } }));
+    await page.evaluate(id => history.pushState({}, '', '/form/' + id), id);
+    await page.locator(`.tf-page .tf-sheet.tf-${id} .tf-input`).first().waitFor();
+    if (photos.includes(id)) {
+      assert.ok(await page.locator('.tf-page').evaluate(el =>
+        getComputedStyle(el, '::before').backgroundImage.includes('data:image/webp')), id);
+    }
+  }
   await page.evaluate(() => history.pushState({}, '', '/form/created'));
+  await page.locator('.tf-page .tf-sheet.tf-playful').waitFor();
   await page.getByText('Visit details').waitFor();
   await checkRows();
   await page.setViewportSize({ width: 375, height: 812 });
@@ -271,5 +320,64 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
     assert.equal(await page.locator('.phone-input input[type=hidden]').inputValue(), international);
     await checkPhoneJoin();
   }
+  // Upload, replace from Unsplash, reopen and restore a Photos theme.
+  await page.keyboard.press('Escape');
+  const photoUrl = 'https://images.example.org/forest.webp';
+  const file = 'client/public/images/newsletter-themes/atlas.webp';
+  await page.route(photoUrl, route => route.fulfill({ path: file }));
+  await page.route('**/api/forms/unsplash/search?*', route => route.fulfill({ json: {
+    results: [{ id: 'forest', alt: 'Forest path', url: photoUrl, thumbUrl: photoUrl, attribution: { name: 'Test' } }],
+    totalPages: 1,
+  } }));
+  await page.evaluate(() => history.pushState({}, '', '/forms/add?editor=ai'));
+  await button('Photos').click();
+  await button('Sea Glass').click();
+  await button('Change background').click();
+  await page.locator('[role=dialog] input[type=file]').setInputFiles(file);
+  await page.getByRole('slider', { name: 'Zoom' }).press('ArrowRight');
+  await button('Apply').click();
+  const sample = page.locator('.fw-sample.tf-sea-glass .tf-scene img');
+  assert.ok((await sample.getAttribute('src'))?.startsWith('data:image/webp;'));
+  assert.equal(await sample.evaluate(img => (img as HTMLElement).style.transform), 'scale(1.01)');
+  await button('Next').click();
+  await prompt.fill('Collect visit feedback.');
+  await button('Generate form').click();
+  const preview = page.locator('.tf-background.tf-sea-glass > .tf-scene img');
+  await preview.waitFor();
+  assert.equal(await preview.evaluate(img => (img as HTMLElement).style.transform), 'scale(1.01)');
+  await button('Change background').click();
+  await button('Browse Unsplash').click();
+  const search = page.getByRole('textbox', { name: /Search photos/ });
+  await search.fill('forest');
+  await search.press('Enter');
+  await button('Forest path').click();
+  await button('Apply').click();
+  assert.equal(await preview.getAttribute('src'), photoUrl);
+  await button('Save form').click();
+  await button('Create Another Form').waitFor();
+  const saved = saves[2];
+  assert.deepEqual(saved.backgroundImage, { photoId: 'forest' });
+  assert.equal(saved.headerImage, undefined);
+  assert.equal(JSON.parse(saved.theme).backgroundFrame.zoom, 100);
+  assert.ok(!saved.theme.includes(photoUrl) && !saved.theme.includes('data:image'));
+  const theme = JSON.stringify({ ...JSON.parse(saved.theme), backgroundImageUrl: photoUrl });
+  const form = { ...saved, theme, id: 'forest', isActive: true };
+  await page.route('**/api/forms/public/forest', route => route.fulfill({ json: form }));
+  await page.evaluate(() => history.pushState({}, '', '/form/forest'));
+  assert.equal(await page.locator('.tf-page > .tf-scene img').getAttribute('src'), photoUrl);
+  let update: any;
+  await page.route('**/api/forms/forest', route => {
+    if (route.request().method() === 'PUT') update = route.request().postDataJSON();
+    return route.fulfill({ json: form });
+  });
+  await page.evaluate(() => history.pushState({}, '', '/forms/forest/edit'));
+  await button('Preview').click();
+  assert.equal(await preview.getAttribute('src'), photoUrl);
+  await button('Change background').click();
+  await button('Restore original photo').click();
+  await preview.waitFor({ state: 'detached' });
+  await button('Save form').click();
+  await button('Create Another Form').waitFor();
+  assert.equal(update.backgroundImage, null);
   assert.deepEqual(errors, []);
 });

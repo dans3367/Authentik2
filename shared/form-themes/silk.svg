@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 132">
+  <defs>
+    <linearGradient id="satin" x1=".22" y1="0" x2=".54" y2="1">
+      <stop stop-color="#d59c92"/><stop offset=".22" stop-color="#f9ddce"/>
+      <stop offset=".38" stop-color="#fffaf1"/><stop offset=".63" stop-color="#f9dfd2"/>
+      <stop offset=".86" stop-color="#cb938a"/><stop offset="1" stop-color="#aa706c"/>
+    </linearGradient>
+    <linearGradient id="fold" x1=".34" y1=".05" x2=".55" y2=".78">
+      <stop stop-color="#b67675"/><stop offset=".24" stop-color="#e5b4a7"/>
+      <stop offset=".47" stop-color="#f9ddcc"/><stop offset=".58" stop-color="#fff8ed"/>
+      <stop offset=".79" stop-color="#f1c7b5"/><stop offset="1" stop-color="#ae736c"/>
+    </linearGradient>
+    <linearGradient id="pearl" x1=".52" y1=".18" x2=".63" y2="1">
+      <stop stop-color="#b4786f"/><stop offset=".3" stop-color="#dfafa0"/>
+      <stop offset=".6" stop-color="#fff2de"/><stop offset=".71" stop-color="#fffaf1"/>
+      <stop offset="1" stop-color="#f2c9bf"/>
+    </linearGradient>
+    <linearGradient id="blush" x1=".2" y1=".16" x2=".46" y2=".84">
+      <stop stop-color="#a36166"/><stop offset=".25" stop-color="#d59a91"/>
+      <stop offset=".52" stop-color="#ffddcc"/><stop offset=".7" stop-color="#fff4e7"/>
+      <stop offset="1" stop-color="#dbafa5"/>
+    </linearGradient>
+    <linearGradient id="thread">
+      <stop stop-color="#a46e58"/><stop offset=".26" stop-color="#ffe8bb"/>
+      <stop offset=".5" stop-color="#b7775a"/><stop offset=".8" stop-color="#fff1c8"/><stop offset="1" stop-color="#c28871"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#satin)" d="M0 0h640v132H0z"/>
+  <path fill="url(#fold)" d="M0 88C183 104 183-6 348 0H0Z"/>
+  <path fill="url(#pearl)" d="M0 17C119 59 176-17 264 1H0Z"/>
+  <path fill="url(#blush)" d="M640 5C475-38 451 131 204 132H640Z"/>
+  <path fill="url(#pearl)" d="M640 43C534 0 462 83 410 101S270 149 128 100Q65 76 0 100V132H640Z"/>
+  <path fill="url(#fold)" d="M640 50C569 27 467 163 272 111Q107 70 0 120V132H640Z"/>
+  <path fill="url(#blush)" d="M0 88C119 32 179 121 335 132H0Z"/>
+  <path fill="url(#satin)" d="M640 84C539 49 474 125 371 132H640Z"/>
+  <g fill="none" stroke="url(#thread)" stroke-width="1.4">
+    <path d="M-10 64C160 12 241 173 421 62Q554-25 650 32"/>
+    <path d="M-10 70C160 18 241 179 421 68Q554-19 650 38" opacity=".65"/>
+  </g>
+</svg>

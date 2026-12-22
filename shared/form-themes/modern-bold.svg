@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 672 96">
+  <path fill="#6a2bf0" d="M0 0h96v96H0zM480 0h96v96h-96z"/>
+  <path fill="#ffc42e" d="M96 0h96v96H96zM576 0h96v96h-96z"/>
+  <path fill="#ff5c9e" d="M192 0h96v96h-96z"/>
+  <path fill="#fff1df" d="M288 0h96v96h-96z"/>
+  <path fill="#1c0b33" d="M384 0h96v96h-96z"/>
+  <path fill="#ffc42e" d="M0 0a96 96 0 0 1 96 96H0Z"/>
+  <path fill="#ff6130" d="M0 48a48 48 0 0 1 48 48H0Z"/>
+  <path fill="#1c0b33" d="M96 0h96a48 48 0 0 1-96 0Zm0 96a48 48 0 0 1 96 0Z"/>
+  <path fill="#ff6130" d="M120 0h48a24 24 0 0 1-48 0Z"/>
+  <path fill="#fff1df" d="M120 96a24 24 0 0 1 48 0Z"/>
+  <path fill="#1c0b33" d="M192 96 288 0v96Z"/>
+  <circle cx="220" cy="28" r="16" fill="#fff1df"/>
+  <g fill="#6a2bf0" transform="translate(336 48)">
+    <path id="ray" d="M-8-42H8V42H-8z"/>
+    <use href="#ray" transform="rotate(45)"/><use href="#ray" transform="rotate(90)"/><use href="#ray" transform="rotate(135)"/>
+    <circle r="15" fill="#ff6130"/>
+  </g>
+  <path fill="#ff5c9e" d="M384 0a96 96 0 0 1 96 96 96 96 0 0 1-96-96Z"/>
+  <circle cx="432" cy="48" r="13" fill="#ffc42e"/>
+  <path fill="#fff1df" d="M480 12h96v14h-96zm0 29h96v14h-96zm0 29h96v14h-96z"/>
+  <circle cx="528" cy="48" r="27" fill="#ff6130"/>
+  <path fill="#6a2bf0" d="M576 96a96 96 0 0 1 96-96v96Z"/>
+  <path fill="#ff5c9e" d="M624 96a48 48 0 0 1 48-48v48Z"/>
+</svg>

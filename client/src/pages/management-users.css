@@ -541,6 +541,35 @@
   }
 }
 
+/* Plan limit bars, on the usage and shops tabs */
+.mg-meter {
+  display: flex;
+  height: 12px;
+  margin-top: 14px;
+  border-radius: 12px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.mg-meter span {
+  min-width: 12px;
+  border-radius: inherit;
+}
+.mg-meter [data-used="true"] {
+  background: var(--meter, var(--nl-ink));
+}
+.mg-meter[data-blocks] {
+  gap: 4px;
+  background: none;
+}
+.mg-meter[data-blocks] span {
+  flex: 1;
+  min-width: 0;
+  border-radius: 6px;
+}
+.mg-meter[data-blocks] [data-used="false"] {
+  background: var(--soft);
+}
+
 /* Shops tab */
 :is(.mg-shops, .mg-import) .ms-heading {
   display: flex;
@@ -554,92 +583,11 @@
 :is(.mg-shops, .mg-import) .mu-count {
   margin-left: 0;
 }
-/* Lets the status and category selects share the filter row with the search box. */
-:is(.mg-shops) .mu-filters > div:last-child {
-  display: contents;
-}
 .mg-shops .bg-card.rounded-lg {
   border: 1px solid var(--nl-line);
   box-shadow: none;
   border-radius: 22px;
 }
-.mg-shops .mu-table td:last-child {
-  text-align: right;
-}
-.mg-shops .mu-table td:last-child button {
-  height: 34px;
-  width: 34px;
-  border: 1px solid var(--nl-line);
-  border-radius: 50%;
-  color: var(--nl-ink);
-  background: var(--nl-panel);
-}
-.mg-shops .mu-table td:last-child button:hover {
-  background: var(--lilac);
-}
-.mg-shops .ms-status {
-  display: inline-flex;
-  white-space: nowrap;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 11px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--nl-ink);
-  background: var(--green);
-}
-.mg-shops .ms-status::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #22c55e;
-}
-.mg-shops .ms-status[data-status="inactive"] {
-  background: var(--pink);
-}
-.mg-shops .ms-status[data-status="inactive"]::before {
-  background: #ef4444;
-}
-.mg-shops .ms-status[data-status="maintenance"] {
-  background: var(--peach);
-}
-.mg-shops .ms-status[data-status="maintenance"]::before {
-  background: #f97316;
-}
-.mg-shops .mu-table td {
-  overflow-wrap: anywhere;
-}
-/* Under the shop on plans that cover only one. */
-.mg-shops .ms-upgrade {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
-  padding: 20px 22px;
-  border-radius: 22px;
-  color: var(--nl-ink);
-  background: var(--yellow);
-}
-.mg-shops .ms-upgrade .ct-icon {
-  background: var(--soft);
-}
-.mg-shops .ms-upgrade > div {
-  flex: 1 1 240px;
-}
-.mg-shops .ms-upgrade h3 {
-  font-size: 16px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-.mg-shops .ms-upgrade p {
-  margin-top: 4px;
-  font-size: 13px;
-  font-weight: 600;
-  color: color-mix(in srgb, var(--nl-ink) 76%, transparent);
-}
-
 /* Shop new, details and edit pages, shown inside the Shops tab. */
 .ms-page h1 {
   font-size: clamp(24px, 2.4vw, 30px);

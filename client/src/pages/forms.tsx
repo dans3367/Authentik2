@@ -4,8 +4,6 @@ import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
-  ArrowRight,
-  Check,
   CheckCircle2,
   ClipboardList,
   Eye,
@@ -51,8 +49,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { FormEditorPicker, type FormEditor } from "@/components/form-builder/form-editor-picker";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { NewFormDialog } from "@/components/form-builder/new-form-dialog";
 import { FormPreviewModal } from "@/components/form-preview-modal";
 import { FormQRCode } from "@/components/form-builder/form-qr-code";
 import { FormResponses } from "@/components/form-builder/form-responses";
@@ -120,8 +118,6 @@ export default function FormsPage() {
   const { shops, isLoading: shopsLoading } = useShops();
   const [action, setAction] = useState<FormAction | null>(null);
   const [pickingEditor, setPickingEditor] = useState(false);
-  const [shopPickerEditor, setShopPickerEditor] = useState<FormEditor | null>(null);
-  const [shopChoice, setShopChoice] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<Sort>("recent");
   const [params, setParams] = useSearchParams();
@@ -214,7 +210,6 @@ export default function FormsPage() {
     },
   ];
   const shopNames = new Map(shops.map((shop) => [shop.id, shop.name]));
-  const activeShops = shops.filter((shop) => shop.status === "active");
   const term = search.trim().toLocaleLowerCase(i18n.language);
   const filtered = forms.filter((form) => {
     const shop = form.shopId && shopNames.get(form.shopId);
@@ -226,12 +221,6 @@ export default function FormsPage() {
     );
   });
   filtered.sort(sorts[sort]);
-  const newFormPath = (editor: FormEditor, shopId?: string) => {
-    const query = new URLSearchParams({ editor });
-    if (category !== "all") query.set("category", category);
-    if (shopId) query.set("shopId", shopId);
-    return `/forms/add${query.size ? `?${query}` : ""}`;
-  };
   const copyLink = async (form: Form) => {
     try {
       await navigator.clipboard.writeText(publicFormUrl(form.id));
@@ -544,52 +533,11 @@ export default function FormsPage() {
           </AlertDialogContent>
         </AlertDialog>
       )}
-      <FormEditorPicker
+      <NewFormDialog
         open={pickingEditor}
-        onClose={() => setPickingEditor(false)}
-        onChoose={(editor) => {
-          setPickingEditor(false);
-          if (!selectedShopId && shops.length > 1) {
-            setShopChoice(null);
-            setShopPickerEditor(editor);
-          } else {
-            navigate(newFormPath(editor));
-          }
-        }}
+        onOpenChange={setPickingEditor}
+        category={category === "all" ? undefined : category}
       />
-      <Dialog open={!!shopPickerEditor} onOpenChange={open => !open && setShopPickerEditor(null)}>
-        <DialogContent className="forms-dialog">
-          <DialogHeader>
-            <DialogTitle>{t("formsPage.chooseShop")}</DialogTitle>
-            <DialogDescription>
-              {t(activeShops.length ? "formsPage.chooseShopHint" : "formsPage.noShops")}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="forms-shops">
-            {activeShops.map((shop) => (
-              <button
-                key={shop.id}
-                aria-pressed={shopChoice === shop.id}
-                onClick={() => setShopChoice(shop.id)}
-              >
-                <Store size={18} />
-                {shop.name}
-                {shopChoice === shop.id && <Check size={18} className="ml-auto" />}
-              </button>
-            ))}
-          </div>
-          <div className="forms-buttons">
-            <button onClick={() => setShopPickerEditor(null)}>{t("common.cancel")}</button>
-            <button
-              disabled={!shopChoice}
-              onClick={() => shopChoice && shopPickerEditor && navigate(newFormPath(shopPickerEditor, shopChoice))}
-            >
-              {t("common.next")}
-              <ArrowRight size={16} />
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

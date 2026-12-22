@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 128">
+  <defs>
+    <path id="spark" d="M0-17Q1-2 12 0 1 2 0 17-1 2-12 0-1-2 0-17Z"/>
+    <pattern id="print" width="4" height="4" patternUnits="userSpaceOnUse">
+      <circle r=".8" cx="2" cy="2" fill="#532012" opacity=".14"/>
+    </pattern>
+  </defs>
+  <path fill="#ffedca" d="M0 0h640v128H0z"/>
+  <circle fill="#ffb530" cx="320" cy="74" r="55"/>
+  <path fill="#f47532" d="M267 60h106v25H267Z"/>
+  <path stroke="#ffedca" stroke-width="3" d="M261 60h118m-118 10h118"/>
+  <path fill="#b63221" d="M0 5h91c85 0 76 75 179 75h100c103 0 94-75 179-75h91v123H0Z"/>
+  <path fill="#f47532" d="M0 22h88c83 0 76 67 182 67h100c106 0 99-67 182-67h88v106H0Z"/>
+  <path fill="#ffc452" d="M0 39h85c82 0 76 59 185 59h100c109 0 103-59 185-59h85v89H0Z"/>
+  <path fill="#177671" d="M0 56h82c80 0 76 51 188 51h100c112 0 108-51 188-51h82v72H0Z"/>
+  <path fill="#173e42" d="M0 73h79c79 0 76 43 191 43h100c115 0 112-43 191-43h79v55H0Z"/>
+  <g fill="#46251e">
+    <use href="#spark" x="230" y="41"/>
+    <use href="#spark" transform="translate(201 24) scale(.46)"/>
+    <use href="#spark" x="431" y="32"/>
+    <use href="#spark" transform="translate(406 56) scale(.54)"/>
+  </g>
+  <g fill="#ffedca">
+    <use href="#spark" transform="translate(68 100) scale(.8)"/>
+    <use href="#spark" transform="translate(572 100) scale(.8)"/>
+  </g>
+  <path fill="url(#print)" d="M0 0h640v128H0z"/>
+</svg>

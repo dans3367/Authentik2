@@ -1,3 +1,4 @@
+import { FormBackgroundPhoto } from '@shared/form-themes/header-photo';
 import type { HeaderPhoto } from '@shared/form-themes';
 import { FormElement, FormTheme, FormCategory } from '@/types/form-builder';
 import { CustomThemedForm } from '@/components/form-builder/custom-themed-form';
@@ -15,6 +16,7 @@ import { FormThemeHeading } from '../form-theme-heading';
 interface PreviewStepProps {
   formTitle: string;
   headerPhoto?: HeaderPhoto;
+  backgroundPhoto?: HeaderPhoto;
   elements: FormElement[];
   selectedTheme: FormTheme | null;
   formSettings?: {
@@ -35,6 +37,7 @@ interface PreviewStepProps {
 export function PreviewStep({ 
   formTitle,
   headerPhoto,
+  backgroundPhoto,
   elements, 
   selectedTheme, 
   formSettings = {},
@@ -292,13 +295,9 @@ export function PreviewStep({
     
     return (
       <div className="mb-6">
-        <div className="flex justify-between items-center mb-2">
-          <span className={`text-sm font-medium ${selectedTheme.id === 'elegant' || selectedTheme.id === 'neon' || selectedTheme.id === 'luxury' ? 'text-gray-300' : 'text-gray-700'}`}>
-            {formT.formProgress}
-          </span>
-           <span className={`text-sm font-medium ${selectedTheme.id === 'elegant' || selectedTheme.id === 'neon' || selectedTheme.id === 'luxury' ? 'text-gray-300' : 'text-gray-700'}`}>
-             {progressPercentage}%
-           </span>
+        <div className="flex justify-between items-center mb-2 text-sm font-medium text-[color:var(--tf-ink,#374151)]">
+          <span>{formT.formProgress}</span>
+          <span>{progressPercentage}%</span>
         </div>
         <div className={themeStyles.progressBar.container}>
           <div 
@@ -399,9 +398,10 @@ export function PreviewStep({
     <div className="flex flex-col">
       {/* Preview */}
       <div 
-        className={`rounded-[26px] p-3 sm:p-6 ${!selectedTheme.customColors ? themeStyles.background : ''}`}
-        style={selectedTheme.customColors ? pageStyle : {}}
+        className={`rounded-[26px] p-3 sm:p-6 ${backgroundPhoto || !selectedTheme.customColors ? themeStyles.background : ''}`}
+        style={!backgroundPhoto && selectedTheme.customColors ? pageStyle : undefined}
       >
+        <FormBackgroundPhoto photo={backgroundPhoto} />
         <div 
           className={`${themeStyles.container} ${selectedTheme.customColors ? 'custom-theme-wrapper' : ''}`}
           style={selectedTheme.customColors ? {

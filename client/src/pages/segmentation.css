@@ -1,16 +1,382 @@
-.ct-entry[data-kind="universal"] {
-  --tone: var(--green);
+/* Each way of building a segment has one tint. */
+.sg-page [data-kind],
+.sg-dialog [data-kind] {
+  --tone: #cfe3ff;
+  --fill: #487bd1;
 }
-.ct-entry[data-kind="tags"] {
-  --tone: var(--lilac);
+.sg-page [data-kind="universal"],
+.sg-dialog [data-kind="universal"] {
+  --tone: #d6f5d0;
+  --fill: #3f995a;
 }
-.ct-entry[data-kind="selected"] {
-  --tone: var(--peach);
+.sg-page [data-kind="tags"],
+.sg-dialog [data-kind="tags"] {
+  --tone: #eedcff;
+  --fill: #8950ce;
+}
+.sg-page [data-kind="selected"],
+.sg-dialog [data-kind="selected"] {
+  --tone: #ffe8ce;
+  --fill: #d77632;
+}
+.dark :is(.sg-page, .sg-dialog) [data-kind] {
+  --tone: #24324d;
+}
+.dark :is(.sg-page, .sg-dialog) [data-kind="universal"] {
+  --tone: #1e3527;
+}
+.dark :is(.sg-page, .sg-dialog) [data-kind="tags"] {
+  --tone: #30264a;
+}
+.dark :is(.sg-page, .sg-dialog) [data-kind="selected"] {
+  --tone: #473027;
+}
+.sg-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+/* The largest segment is named beside its size. */
+.sg-page .ct-overview section > div {
+  flex: 1;
+  min-width: 0;
+}
+.sg-page .ct-overview section > div > span {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sg-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.sg-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-height: 38px;
+  padding: 0 15px;
+  border: 1px solid var(--nl-line);
+  border-radius: 99px;
+  color: var(--nl-muted);
+  font-size: 13px;
+  font-weight: 700;
+  transition: background 0.15s;
+}
+.sg-tabs button span {
+  font-weight: 600;
+  opacity: 0.75;
+}
+.sg-tabs button:hover {
+  background: var(--nl-surface);
+  color: var(--nl-ink);
+}
+.sg-tabs button[aria-pressed="true"] {
+  background: var(--nl-ink);
+  border-color: transparent;
+  color: var(--nl-panel);
+}
+.sg-tabs button:focus-visible {
+  outline: 2px solid #8861e5;
+  outline-offset: -3px;
+}
+
+.sg-list {
+  border: 1px solid var(--nl-line);
+  border-radius: 26px;
+  background: var(--nl-panel);
+}
+.sg-list > :is(li, div) {
+  position: relative;
+  display: grid;
+  grid-template:
+    "mark who rule reach date more" auto / 44px minmax(0, 1.5fr) minmax(0, 1.15fr)
+    minmax(150px, 0.75fr) 162px 36px;
+  align-items: center;
+  gap: 6px 22px;
+  min-height: 92px;
+  padding: 16px 20px;
+  transition: background 0.15s;
+}
+.sg-list > :first-child,
+.sg-skeleton > :nth-child(2) {
+  border-radius: 25px 25px 0 0;
+}
+.sg-list > :last-child {
+  border-radius: 0 0 25px 25px;
+}
+.sg-list > :only-child {
+  border-radius: 25px;
+}
+.sg-list > * + :is(li, div:not(:nth-child(2))) {
+  border-top: 1px solid var(--nl-line);
+}
+.sg-list > li:hover {
+  background: color-mix(in srgb, var(--nl-surface) 66%, transparent);
+}
+.sg-list .sg-mark {
+  grid-area: mark;
+}
+.sg-who {
+  grid-area: who;
+  min-width: 0;
+}
+.sg-who button {
+  display: block;
+  max-width: 100%;
+  text-align: left;
+  outline: none;
+}
+/* The name's button covers the row, so a click anywhere opens the segment. */
+.sg-who button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.sg-who button:focus-visible::after {
+  outline: 2px solid #8861e5;
+  outline-offset: -4px;
+  border-radius: 25px;
+}
+.sg-who button span,
+.sg-who p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.sg-who button span {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+}
+.sg-list > li:hover .sg-who button:enabled span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sg-who p {
+  -webkit-line-clamp: 1;
+  margin-top: 3px;
+}
+.sg-who p,
+.sg-rule,
+.sg-reach,
+.sg-list time {
+  color: var(--nl-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.sg-rule {
+  grid-area: rule;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.sg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: var(--nl-surface);
+  color: var(--nl-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.sg-list > li:hover .sg-chip {
+  background: var(--nl-panel);
+}
+.sg-chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sg-chip > svg {
+  flex: none;
+}
+.sg-chip > i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--nl-muted);
+}
+.sg-reach {
+  grid-area: reach;
+}
+.sg-reach strong {
+  margin-right: 2px;
+  color: var(--nl-ink);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.sg-bar {
+  display: block;
+  height: 6px;
+  margin: 4px 0 5px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--nl-muted) 17%, transparent);
+  overflow: hidden;
+}
+.sg-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--fill);
+}
+/* Keep a very small segment visible. */
+.sg-bar i:not([style*="width: 0%"]) {
+  min-width: 6px;
+}
+.sg-reach small {
+  display: block;
+  font-size: 12px;
+}
+.sg-list time {
+  grid-area: date;
+  font-size: 12.5px;
+}
+.sg-more {
+  grid-area: more;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--nl-line);
+  border-radius: 50%;
+  background: var(--nl-panel);
+}
+.sg-more:is(:hover, [data-state="open"]) {
+  background: var(--nl-surface);
+}
+.sg-more:focus-visible {
+  outline: 2px solid #8861e5;
+  outline-offset: 2px;
+}
+.ct-pop .sg-remove {
+  color: #b51b48;
+}
+.dark .ct-pop .sg-remove {
+  color: #ff97b0;
+}
+.sg-skeleton i {
+  width: 70%;
+  height: 16px;
+  border-radius: 9px;
+  background: var(--nl-surface);
+  animation: sg-pulse 1.4s ease-in-out infinite alternate;
+}
+.sg-skeleton i:first-child {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+@keyframes sg-pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sg-skeleton i {
+    animation: none;
+  }
+}
+
+.sg-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.sg-options button {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border, var(--nl-line));
+  border-radius: 18px;
+  background: var(--background, var(--nl-panel));
+  text-align: left;
+  transition: border-color 0.15s;
+}
+.sg-options button:hover {
+  border-color: #9970df;
+}
+.sg-options button[aria-pressed="true"] {
+  border-color: #8861e5;
+  box-shadow: inset 0 0 0 1px #8861e5;
+}
+.sg-options button:focus-visible {
+  outline: 2px solid #8861e5;
+  outline-offset: 2px;
+}
+.sg-options .sg-mark {
+  width: 36px;
+  height: 36px;
+}
+.sg-options button > span:last-child {
+  min-width: 0;
+}
+.sg-options :is(strong, small) {
+  display: block;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.sg-options strong {
+  font-weight: 700;
+}
+.sg-options small {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted-foreground, var(--nl-muted));
+}
+.sg-options button[aria-pressed="true"] small {
+  color: inherit;
+  font-weight: 600;
+}
+.sg-first > svg {
+  width: 112px;
+}
+.sg-first .sg-options {
+  width: min(100%, 640px);
+  margin-top: 12px;
+}
+.sg-first .sg-options button {
+  background: var(--nl-panel);
+  border-color: var(--nl-line);
+}
+.sg-first .sg-options button:hover {
+  border-color: #9970df;
+}
+.sg-first .sg-options small {
+  color: var(--nl-muted);
+}
+/* The picker opens over the editor, which has already dimmed the page. */
+[data-state]:has(+ .sg-picker) {
+  background: #0000004d;
 }
 .sg-dialog h2,
 .sg-preview,
-.sg-load,
-.sg-fields button {
+.sg-load {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -25,7 +391,8 @@
 }
 
 .sg-dialog[role="dialog"] {
-  width: min(94vw, 520px);
+  width: min(94vw, 560px);
+  max-width: 560px;
   max-height: 92dvh;
   overflow-y: auto;
   overflow-wrap: anywhere;
@@ -87,15 +454,14 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 9px;
 }
-.sg-fields label {
+.sg-fields > :is(label, span) {
   font-size: 13px;
   font-weight: 700;
 }
-.sg-fields label:not(:first-child) {
+.sg-fields > :is(label, span):not(:first-child) {
   margin-top: 10px;
 }
 .sg-dialog :is(input, textarea, button[role="combobox"]),
-.sg-fields button,
 .sg-preview {
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -109,22 +475,12 @@
 .sg-fields textarea {
   resize: vertical;
 }
-.sg-fields button,
 .sg-preview {
   background: var(--muted);
   padding: 14px 16px;
   gap: 10px;
   font-weight: 700;
   text-align: left;
-}
-.sg-fields button:hover {
-  border-color: #9970df;
-}
-.sg-fields button svg {
-  flex: none;
-}
-.sg-fields button svg:last-child {
-  margin-left: auto;
 }
 .sg-dialog .sg-footer {
   display: flex;
@@ -288,6 +644,16 @@
 .sg-picker [role="tabpanel"] h3 {
   text-align: center;
 }
+@media (max-width: 1080px) {
+  .sg-list > :is(li, div) {
+    grid-template:
+      "mark who reach more" auto
+      ". rule date date" auto / 44px minmax(0, 1fr) 180px 36px;
+  }
+  .sg-skeleton i:last-child {
+    display: none;
+  }
+}
 @media (max-width: 800px) {
   .sg-picker [role="tablist"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -320,19 +686,40 @@
   .sg-page .ct-hero h1 {
     font-size: clamp(28px, 8vw, 34px);
   }
-  .sg-page .ct-controls {
-    flex-direction: column;
-    align-items: stretch;
+  .sg-list > :is(li, div) {
+    grid-template:
+      "mark who more" auto
+      ". rule rule" auto
+      ". reach reach" auto / 40px minmax(0, 1fr) 36px;
+    gap: 10px 13px;
+    padding: 16px 14px;
   }
-  .sg-page .ct-search {
+  .sg-list .sg-mark {
+    width: 40px;
+    height: 40px;
+  }
+  .sg-list time,
+  .sg-skeleton i:last-child {
+    display: none;
+  }
+  .sg-reach {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 8px;
+  }
+  .sg-bar {
+    order: 1;
     width: 100%;
-    flex: auto;
+    margin-bottom: 0;
   }
-  .sg-page .ct-filter > svg:first-child {
-    display: block;
+  .sg-options {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
   }
-  .sg-page .ct-filter span {
-    margin-right: auto;
+  .sg-options button {
+    padding: 11px 12px;
   }
   .sg-dialog h2 {
     font-size: 19px;
@@ -367,6 +754,11 @@
   }
   .sg-load {
     gap: 5px;
+  }
+}
+@media (max-width: 560px) {
+  .sg-page .ct-overview section > div > span {
+    display: none;
   }
 }
 @media (max-height: 600px) {

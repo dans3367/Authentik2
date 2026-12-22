@@ -1,3 +1,4 @@
+import { FormBackgroundPhoto } from '@shared/form-themes/header-photo';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -8,7 +9,7 @@ import { Eye, RotateCcw } from 'lucide-react';
 
 import { defaultThemes } from '@/hooks/use-form-wizard';
 import { FormThemeHeading } from './form-builder/form-theme-heading';
-import { isFormStyle, savedFormHeader } from '@shared/form-themes';
+import { isFormStyle, savedFormBackground, savedFormHeader } from '@shared/form-themes';
 
 import { formRows } from '@shared/formLayout';
 import { previewElements } from './form-builder/preview-elements';
@@ -193,13 +194,9 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
     
     return (
       <div className="mb-6">
-        <div className="flex justify-between items-center mb-2">
-          <span className={`text-sm font-medium ${selectedTheme.id === 'elegant' || selectedTheme.id === 'neon' || selectedTheme.id === 'luxury' ? 'text-gray-300' : 'text-gray-700'}`}>
-            Form Progress
-          </span>
-          <span className={`text-sm font-medium ${selectedTheme.id === 'elegant' || selectedTheme.id === 'neon' || selectedTheme.id === 'luxury' ? 'text-gray-300' : 'text-gray-700'}`}>
-            {progressPercentage}%
-          </span>
+        <div className="flex justify-between items-center mb-2 text-sm font-medium text-[color:var(--tf-ink,#374151)]">
+          <span>Form Progress</span>
+          <span>{progressPercentage}%</span>
         </div>
         <div className={selectedTheme.styles.progressBar.container}>
           <div 
@@ -268,6 +265,11 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
       existingStyle.textContent = `
         .custom-theme-wrapper-modal {
           font-family: ${fontFamilies[customColors.font]} !important;
+          --tf-accent: ${customColors.button};
+          --tf-on-accent: white;
+          --tf-ink: ${customColors.text};
+          ${customColors.inputBackground ? `--tf-control: ${customColors.inputBackground};` : ''}
+          ${customColors.inputBorder ? `--tf-line: ${customColors.inputBorder};` : ''}
         }
         .custom-theme-wrapper-modal * {
           font-family: inherit !important;
@@ -287,7 +289,7 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
         .custom-theme-wrapper-modal button[type="reset"] {
           ${customColors.buttonGradient 
             ? `background: ${customColors.buttonGradient} !important;` 
-            : `background-color: ${customColors.button} !important;`}
+            : `background: ${customColors.button} !important;`}
           border-color: ${customColors.button} !important;
           color: white !important;
         }
@@ -310,6 +312,11 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
             ? `background: ${customColors.textGradient}; -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;` 
             : `color: ${customColors.text} !important;`}
         }
+        .custom-theme-wrapper-modal .tf-input,
+        .custom-theme-wrapper-modal button.tf-input span,
+        .custom-theme-wrapper-modal .phone-input > button span {
+          color: ${customColors.inputText || customColors.text} !important;
+        }
       `;
       
       return () => {
@@ -325,6 +332,7 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
 
   const { pageStyle, formStyle } = getBackgroundStyles();
   const themeStyles = selectedTheme.styles;
+  const backgroundPhoto = savedFormBackground(form.theme);
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -354,9 +362,10 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
 
         <div className="overflow-y-auto max-h-[calc(90vh-80px)]">
           <div 
-            className={`p-6 ${!selectedTheme.customColors ? themeStyles.background : ''}`}
-            style={selectedTheme.customColors ? pageStyle : {}}
+            className={`p-6 ${backgroundPhoto || !selectedTheme.customColors ? themeStyles.background : ''}`}
+            style={!backgroundPhoto && selectedTheme.customColors ? pageStyle : undefined}
           >
+            <FormBackgroundPhoto photo={backgroundPhoto} />
             <form 
               id="form-preview-form"
               className={`${themeStyles.container} ${selectedTheme.customColors ? 'custom-theme-wrapper-modal' : ''}`}

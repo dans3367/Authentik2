@@ -5,12 +5,12 @@ import { apiRequest } from "@/lib/queryClient";
 import { useAppSelector } from "@/store";
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
   Lightbulb,
-  Palette,
   Pencil,
   Plus,
   Search,
@@ -19,17 +19,11 @@ import {
   Tag,
   Tags,
   Trash2,
-  UserRound,
+  TrendingUp,
   Users,
 } from "lucide-react";
-import {
-  DialogHead,
-  HelpAside,
-  HelpSection,
-  PanelSkeleton,
-  PanelState,
-  PanelSummary,
-} from "./management-panel-parts";
+import { DialogHead, ListSkeleton, PanelState, PanelSummary } from "./management-panel-parts";
+import "./shops.css";
 
 interface TagItem {
   id: string;
@@ -39,7 +33,14 @@ interface TagItem {
   contactCount?: number;
   shopId?: string | null;
   shopName?: string | null;
+  createdAt?: string;
 }
+
+type Usage = "all" | "used" | "unused";
+type Sort = "name" | "contacts" | "newest";
+
+const contactsOf = (tag: TagItem) => tag.contactCount ?? 0;
+const inUsage = (tag: TagItem, usage: Usage) => usage === "all" || contactsOf(tag) > 0 === (usage === "used");
 
 const PRESET_COLORS = [
   "#EF4444", "#EC4899", "#A855F7", "#6366F1", "#3B82F6",
@@ -198,7 +199,7 @@ function TagFormDialog({
 }
 
 export default function ManagementTags() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const qc = useQueryClient();
   const selectedShopId = useAppSelector((state) => state.shop.selectedShopId);
@@ -222,6 +223,8 @@ export default function ManagementTags() {
   const [shopPickerOpen, setShopPickerOpen] = useState(false);
   const [shopPickerSelection, setShopPickerSelection] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [usageFilter, setUsageFilter] = useState<Usage>("all");
+  const [sort, setSort] = useState<Sort>("name");
   const [createOpen, setCreateOpen] = useState(false);
   const [createShopId, setCreateShopId] = useState<string | null>(null);
   const [editingTag, setEditingTag] = useState<TagItem | null>(null);
@@ -241,7 +244,7 @@ export default function ManagementTags() {
     return [];
   }, [data]);
 
-  const filteredTags = useMemo(() => {
+  const matching = useMemo(() => {
     const lower = searchTerm.trim().toLowerCase();
     if (!lower) return tags;
     return tags.filter(
@@ -250,14 +253,31 @@ export default function ManagementTags() {
   }, [tags, searchTerm]);
 
   const stats = useMemo(() => {
-    const counts = tags.map((tag) => tag.contactCount ?? 0);
+    const top = tags.reduce<TagItem | null>(
+      (best, tag) => (contactsOf(tag) > (best ? contactsOf(best) : 0) ? tag : best),
+      null,
+    );
     return {
-      assignments: counts.reduce((sum, n) => sum + n, 0),
-      unused: counts.filter((n) => n === 0).length,
-      busiest: Math.max(0, ...counts),
-      colors: Array.from(new Set(tags.map((tag) => tag.color.toLowerCase()))),
+      assignments: tags.reduce((sum, tag) => sum + contactsOf(tag), 0),
+      unused: tags.filter((tag) => contactsOf(tag) === 0).length,
+      top,
     };
   }, [tags]);
+
+  // The filter only shows while there is something to tell apart
+  const canFilter = stats.unused > 0 && stats.unused < tags.length;
+  const usage = canFilter ? usageFilter : "all";
+
+  const visibleTags = useMemo(() => {
+    const byName = (a: TagItem, b: TagItem) => a.name.localeCompare(b.name, i18n.language);
+    return matching
+      .filter((tag) => inUsage(tag, usage))
+      .sort((a, b) => {
+        if (sort === "contacts") return contactsOf(b) - contactsOf(a) || byName(a, b);
+        if (sort === "newest") return (b.createdAt ?? "").localeCompare(a.createdAt ?? "") || byName(a, b);
+        return byName(a, b);
+      });
+  }, [matching, usage, sort, i18n.language]);
 
   const failure = (fallback: string) => (e: unknown) =>
     toast({
@@ -340,7 +360,7 @@ export default function ManagementTags() {
   };
 
   const contactsLabel = (count: number) =>
-    `${count.toLocaleString()} ${count === 1 ? t("management.tags.contact", "contact") : t("management.tags.contacts", "contacts")}`;
+    `${count.toLocaleString(i18n.language)} ${count === 1 ? t("management.tags.contact", "contact") : t("management.tags.contacts", "contacts")}`;
 
   const is403 = error instanceof Error && error.message?.startsWith("403:");
   if (is403) {
@@ -359,63 +379,96 @@ export default function ManagementTags() {
     );
   }
 
-  if (isLoading) return <PanelSkeleton rows={3} />;
+  if (isLoading) return <ListSkeleton />;
 
   const summary = [
     {
       icon: Tag,
       title: t("management.tags.stats.totalTags", "Total Tags"),
-      value: tags.length.toLocaleString(),
+      value: tags.length.toLocaleString(i18n.language),
       detail: t("management.tags.stats.totalTagsDetail", "For {{shop}}", { shop: shopLabel }),
     },
     {
       icon: Users,
       title: t("management.tags.stats.assignments", "Tag assignments"),
-      value: stats.assignments.toLocaleString(),
+      value: stats.assignments.toLocaleString(i18n.language),
       detail: t("management.tags.stats.assignmentsDetail", "Contacts tagged, counted per tag"),
     },
     {
-      icon: Lightbulb,
-      title: t("management.tags.stats.unused", "Unused tags"),
-      value: stats.unused.toLocaleString(),
-      detail: t("management.tags.stats.unusedDetail", "Not on any contact yet"),
-    },
-    {
-      icon: Palette,
-      title: t("management.tags.stats.colors", "Colors Used"),
-      value: stats.colors.length.toLocaleString(),
-      detail: stats.colors.length ? (
-        <span className="mt-swatches" aria-hidden>
-          {stats.colors.slice(0, 8).map((c) => (
-            <i key={c} style={{ backgroundColor: c }} />
-          ))}
-          {stats.colors.length > 8 && <small>+{stats.colors.length - 8}</small>}
+      icon: TrendingUp,
+      title: t("management.tags.stats.mostUsed", "Most used tag"),
+      value: stats.top ? (
+        <span className="mt-top" title={stats.top.name}>
+          {stats.top.name}
         </span>
       ) : (
         "—"
       ),
+      detail: stats.top ? contactsLabel(contactsOf(stats.top)) : t("management.tags.stats.unusedDetail"),
+    },
+    {
+      icon: Lightbulb,
+      title: t("management.tags.stats.unused", "Unused tags"),
+      value: stats.unused.toLocaleString(i18n.language),
+      detail: t("management.tags.stats.unusedDetail", "Not on any contact yet"),
     },
   ];
 
+  const usageLabels: Record<Usage, string> = {
+    all: t("management.tags.filters.all", "All"),
+    used: t("management.tags.filters.used", "In use"),
+    unused: t("management.tags.filters.unused", "Unused"),
+  };
+  const showShops = !selectedShopId && tags.some((tag) => tag.shopName);
+  const newTagButton = (label: string) => (
+    <button type="button" className="nl-btn nl-primary" onClick={handleNewTagClick}>
+      <Plus size={16} />
+      {label}
+    </button>
+  );
+
   return (
     <div className="mp-tab">
-      <PanelSummary items={summary} />
+      {tags.length > 0 && <PanelSummary items={summary} />}
 
-      <div className="mp-layout">
-        <section className="mp-main" aria-labelledby="mt-title">
-          <header className="mp-toolbar">
-            <div>
-              <h2 id="mt-title" className="mp-title">
-                <Tags size={19} />
-                {t("management.tags.listTitle", "Your Tags")}
-                <span className="mp-count">{tags.length.toLocaleString()}</span>
-              </h2>
-              <p className="mp-sub">
-                <Store size={14} />
-                {t("management.tags.showingFor", "Showing tags for")} <strong>{shopLabel}</strong>
-              </p>
-            </div>
-            {tags.length > 0 && (
+      <section className="mt-section" aria-labelledby="mt-title">
+        <h2 id="mt-title" className="sr-only">
+          {t("management.tags.listTitle", "Your Tags")}
+        </h2>
+
+        {tags.length === 0 ? (
+          <PanelState
+            icon={Tags}
+            title={t("management.tags.empty.title", "No tags yet")}
+            description={t(
+              "management.tags.empty.description",
+              "Tags help you organize contacts into groups for better management and targeted campaigns.",
+            )}
+          >
+            {newTagButton(t("management.tags.empty.createFirst", "Create Your First Tag"))}
+          </PanelState>
+        ) : (
+          <>
+            <div className="mt-toolbar">
+              {canFilter && (
+                <div
+                  className="ms-filter"
+                  role="group"
+                  aria-label={t("management.tags.filters.label", "Filter by use")}
+                >
+                  {(["all", "used", "unused"] as const).map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={usage === value}
+                      onClick={() => setUsageFilter(value)}
+                    >
+                      {usageLabels[value]}
+                      <span>{matching.filter((tag) => inUsage(tag, value)).length.toLocaleString(i18n.language)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
               <label className="mp-search">
                 <Search size={16} />
                 <input
@@ -426,124 +479,146 @@ export default function ManagementTags() {
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
               </label>
+              <Select value={sort} onValueChange={(value) => setSort(value as Sort)}>
+                <SelectTrigger className="mt-sort" aria-label={t("management.tags.sort.label", "Sort tags")}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="ct-pop">
+                  <SelectItem value="name">{t("management.tags.sort.name", "Name A–Z")}</SelectItem>
+                  <SelectItem value="contacts">{t("management.tags.sort.contacts", "Most contacts")}</SelectItem>
+                  <SelectItem value="newest">{t("management.tags.sort.newest", "Newest first")}</SelectItem>
+                </SelectContent>
+              </Select>
+              {newTagButton(t("management.tags.newTag"))}
+            </div>
+
+            {visibleTags.length === 0 ? (
+              <PanelState
+                icon={Search}
+                tone="plain"
+                title={t("management.tags.noResults", 'No tags found matching "{{query}}"', { query: searchTerm })}
+              >
+                <button
+                  type="button"
+                  className="nl-btn"
+                  onClick={() => {
+                    setSearchTerm("");
+                    setUsageFilter("all");
+                  }}
+                >
+                  {t("management.tags.filters.clear", "Show all tags")}
+                </button>
+              </PanelState>
+            ) : (
+              <div className="mt-list" data-shops={showShops}>
+                <div className="mt-row mt-labels" aria-hidden>
+                  <span>{t("management.tags.columns.tag", "Tag")}</span>
+                  <span>{t("management.tags.description")}</span>
+                  {showShops && <span>{t("management.tags.columns.shop", "Shop")}</span>}
+                  <span>{t("management.tags.columns.contacts", "Contacts")}</span>
+                </div>
+                <ul aria-labelledby="mt-title">
+                  {visibleTags.map((tag) => {
+                    const count = contactsOf(tag);
+                    const share = stats.top ? (count / contactsOf(stats.top)) * 100 : 0;
+                    return (
+                      <li key={tag.id} className="mt-row" style={tagStyle(tag.color)}>
+                        <div className="mt-name">
+                          <span className="mt-pill">{tag.name}</span>
+                        </div>
+                        <p className="mt-desc" title={tag.description ?? undefined}>
+                          {tag.description}
+                        </p>
+                        {showShops && (
+                          <p className="mt-shop">
+                            {tag.shopName && (
+                              <>
+                                <Store size={14} aria-hidden />
+                                <span>{tag.shopName}</span>
+                              </>
+                            )}
+                          </p>
+                        )}
+                        <div className="mt-usage" data-empty={count === 0}>
+                          <span>{contactsLabel(count)}</span>
+                          <div className="mt-share" aria-hidden>
+                            <span style={{ width: `${count ? Math.max(3, share) : 0}%` }} />
+                          </div>
+                        </div>
+                        <div className="mt-actions">
+                          <button
+                            type="button"
+                            className="mp-icon-btn"
+                            onClick={() => setEditingTag(tag)}
+                            title={t("management.tags.editTag", "Edit tag")}
+                            aria-label={`${t("management.tags.editTag", "Edit tag")}: ${tag.name}`}
+                          >
+                            <Pencil size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            className="mp-icon-btn"
+                            data-tone="danger"
+                            onClick={() => setDeletingTag(tag)}
+                            title={t("management.tags.deleteTag", "Delete tag")}
+                            aria-label={`${t("management.tags.deleteTag", "Delete tag")}: ${tag.name}`}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             )}
-            <button type="button" className="nl-btn nl-primary" onClick={handleNewTagClick}>
-              <Plus size={16} />
-              {t("management.tags.newTag")}
-            </button>
-          </header>
+          </>
+        )}
+      </section>
 
-          {tags.length === 0 ? (
-            <PanelState
-              icon={Tags}
-              title={t("management.tags.empty.title", "No tags yet")}
-              description={t(
-                "management.tags.empty.description",
-                "Tags help you organize contacts into groups for better management and targeted campaigns.",
-              )}
-            >
-              <button type="button" className="nl-btn nl-primary" onClick={handleNewTagClick}>
-                <Plus size={16} />
-                {t("management.tags.empty.createFirst", "Create Your First Tag")}
-              </button>
-            </PanelState>
-          ) : filteredTags.length === 0 ? (
-            <PanelState
-              icon={Search}
-              tone="plain"
-              title={t("management.tags.noResults", 'No tags found matching "{{query}}"', { query: searchTerm })}
-            />
-          ) : (
-            <ul className="mt-grid">
-              {filteredTags.map((tag) => {
-                const count = tag.contactCount ?? 0;
-                return (
-                  <li key={tag.id} className="mt-card" style={tagStyle(tag.color)}>
-                    <div className="mt-card-head">
-                      <span className="mt-pill">{tag.name}</span>
-                      <div className="mt-actions">
-                        <button
-                          type="button"
-                          className="mp-icon-btn"
-                          onClick={() => setEditingTag(tag)}
-                          aria-label={`${t("management.tags.editTag", "Edit tag")}: ${tag.name}`}
-                        >
-                          <Pencil size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          className="mp-icon-btn"
-                          data-tone="danger"
-                          onClick={() => setDeletingTag(tag)}
-                          aria-label={`${t("management.tags.deleteTag", "Delete tag")}: ${tag.name}`}
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </div>
-                    {tag.description && <p>{tag.description}</p>}
-                    <div className="mt-meta">
-                      <span>
-                        <UserRound size={13} />
-                        <strong>{contactsLabel(count)}</strong>
-                      </span>
-                      {!selectedShopId && tag.shopName && (
-                        <span>
-                          <Store size={13} />
-                          {tag.shopName}
-                        </span>
-                      )}
-                    </div>
-                    <div className="mt-share" aria-hidden>
-                      <span style={{ width: `${stats.busiest ? Math.max(count ? 4 : 0, (count / stats.busiest) * 100) : 0}%` }} />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-
-        <HelpAside id="mt-help" icon={Lightbulb} title={t("management.tags.help.title", "How tags work")}>
-          <ol className="mp-steps">
-            <li>
-              <strong>{t("management.tags.help.step1Title", "Create a tag")}</strong>
-              <p>
-                {t(
-                  "management.tags.help.step1Desc",
-                  "Give it a short name and a color, like VIP or Wholesale. Tags belong to one shop.",
-                )}
-              </p>
-            </li>
-            <li>
-              <strong>{t("management.tags.help.step2Title", "Tag your contacts")}</strong>
-              <p>
-                {t(
-                  "management.tags.help.step2Desc",
-                  "Add tags from a contact's profile, or select several contacts and tag them together.",
-                )}
-              </p>
-            </li>
-            <li>
-              <strong>{t("management.tags.help.step3Title", "Target by tag")}</strong>
-              <p>
-                {t(
-                  "management.tags.help.step3Desc",
-                  "Build tag-based segments and send newsletters to just the people who match.",
-                )}
-              </p>
-            </li>
-          </ol>
-          <HelpSection title={t("management.tags.help.tipsTitle", "Good to know")}>
+      <section className="mp-help mt-help" aria-labelledby="mt-help">
+        <h2 id="mt-help">
+          <span className="mp-help-icon">
+            <Lightbulb size={18} />
+          </span>
+          {t("management.tags.help.title", "How tags work")}
+        </h2>
+        <ol className="mp-steps">
+          <li>
+            <strong>{t("management.tags.help.step1Title", "Create a tag")}</strong>
             <p>
               {t(
-                "management.tags.help.tips",
-                "Deleting a tag removes it from every contact but keeps the contacts. Renaming or recoloring updates it everywhere.",
+                "management.tags.help.step1Desc",
+                "Give it a short name and a color, like VIP or Wholesale. Tags belong to one shop.",
               )}
             </p>
-          </HelpSection>
-        </HelpAside>
-      </div>
+          </li>
+          <li>
+            <strong>{t("management.tags.help.step2Title", "Tag your contacts")}</strong>
+            <p>
+              {t(
+                "management.tags.help.step2Desc",
+                "Add tags from a contact's profile, or select several contacts and tag them together.",
+              )}
+            </p>
+          </li>
+          <li>
+            <strong>{t("management.tags.help.step3Title", "Target by tag")}</strong>
+            <p>
+              {t(
+                "management.tags.help.step3Desc",
+                "Build tag-based segments and send newsletters to just the people who match.",
+              )}
+            </p>
+          </li>
+        </ol>
+        <p>
+          {t(
+            "management.tags.help.tips",
+            "Deleting a tag removes it from every contact but keeps the contacts. Renaming or recoloring updates it everywhere.",
+          )}
+        </p>
+      </section>
 
       {/* Shop picker, shown when creating a tag while viewing all shops */}
       <Dialog open={shopPickerOpen} onOpenChange={setShopPickerOpen}>

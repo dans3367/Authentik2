@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 148">
+  <defs>
+    <radialGradient id="light">
+      <stop stop-color="#925478"/><stop offset=".46" stop-color="#572d55"/><stop offset="1" stop-color="#291632"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2=".2">
+      <stop stop-color="#9c653c"/><stop offset=".31" stop-color="#efc480"/>
+      <stop offset=".51" stop-color="#fff6cb"/><stop offset=".83" stop-color="#d59756"/><stop offset="1" stop-color="#f6d097"/>
+    </linearGradient>
+    <linearGradient id="velvet" x2=".9" y2=".25">
+      <stop stop-color="#240f2b"/><stop offset=".36" stop-color="#63385e"/><stop offset=".55" stop-color="#3f2247"/><stop offset="1" stop-color="#291632"/>
+    </linearGradient>
+    <g id="drape">
+      <path fill="url(#velvet)" d="M0 0H154Q195 103 316 148H0Z"/>
+      <path fill="#291632" d="M0 14Q105 115 305 148H0Z"/>
+      <path fill="none" stroke="url(#gold)" stroke-width="1.4" d="M0 10Q114 111 279 132M67-5Q137 115 292 134"/>
+      <path fill="none" stroke="url(#gold)" stroke-width="1" opacity=".54" d="M16-6Q112 109 284 128M74-8Q149 112 295 130"/>
+    </g>
+    <path id="flare" fill="#fff3c3" d="M0-14Q1-1 10 0 1 1 0 14-1 1-10 0-1-1 0-14Z"/>
+  </defs>
+  <path fill="#291632" d="M0 0h640v148H0Z"/>
+  <ellipse fill="url(#light)" cx="320" cy="41" rx="245" ry="110"/>
+  <use href="#drape"/><use href="#drape" transform="translate(640) scale(-1 1)"/>
+  <g fill="none" stroke="url(#gold)" opacity=".8">
+    <circle cx="320" cy="76" r="57"/><circle cx="320" cy="76" r="60" stroke-width=".5"/>
+  </g>
+  <g transform="translate(320 75)" stroke="url(#gold)" stroke-width="1.4" stroke-linejoin="round">
+    <path fill="#b260a5" d="M-46-9-27-29H27L46-9 0 36Z"/>
+    <path fill="#f9c6ea" d="M-46-9-27-29-21-9Z"/>
+    <path fill="#ffeda7" d="M-27-29H0L-21-9Z"/>
+    <path fill="#ffdb96" d="M0-29H27L46-9H21Z"/>
+    <path fill="#ffefc7" d="M27-29 46-9H21Z"/>
+    <path fill="#f19fbd" d="M-21-9 0-29 21-9Z"/>
+    <path fill="#773665" d="M-46-9H-21L0 36Z"/>
+    <path fill="#431b4e" d="M21-9H46L0 36Z"/>
+    <path fill="#d67caa" d="M-21-9H21L0 36Z"/>
+    <path fill="#994581" stroke="none" d="M0-8H20L0 34Z"/>
+  </g>
+  <use href="#flare" x="294" y="46"/><use href="#flare" x="220" y="73"/>
+  <use href="#flare" x="420" y="73"/><use href="#flare" transform="translate(388 32) scale(.55)"/>
+  <use href="#flare" transform="translate(249 109) scale(.5)"/>
+  <g fill="#efcf96"><circle cx="237" cy="42" r="2"/><circle cx="398" cy="97" r="2"/><circle cx="204" cy="26" r="1.4"/><circle cx="442" cy="48" r="1.4"/></g>
+</svg>

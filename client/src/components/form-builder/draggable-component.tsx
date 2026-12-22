@@ -22,7 +22,7 @@ interface DraggableComponentProps {
   onAddElement: (type: FormElementType) => void;
 }
 
-const iconMap = {
+export const iconMap = {
   'text-input': Type,
   'email-input': Mail,
   textarea: FileText,

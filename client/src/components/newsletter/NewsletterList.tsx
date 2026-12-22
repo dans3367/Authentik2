@@ -10,7 +10,7 @@ import {
   Eye,
   Store,
 } from "lucide-react";
-import { rate, uniqueOpens, type LibraryItem } from "@/utils/newsletter-report";
+import { libraryDate, rate, uniqueOpens, type LibraryItem } from "@/utils/newsletter-report";
 import { NewsletterCover } from "./NewsletterCover";
 
 const sortLabels = {
@@ -23,10 +23,6 @@ const sortLabels = {
 
 type Column = keyof typeof sortLabels;
 export type LibrarySort = { column: Column; ascending: boolean };
-
-function libraryDate(item: LibraryItem) {
-  return (item.status === "scheduled" && item.scheduledAt) || item.sentAt || item.updatedAt || item.createdAt;
-}
 
 function valueFor(item: LibraryItem, column: Column) {
   switch (column) {

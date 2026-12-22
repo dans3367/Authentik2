@@ -114,6 +114,17 @@ export function DialogHead({
   );
 }
 
+/** Loading state of the list tabs: summary, toolbar, list. */
+export function ListSkeleton() {
+  return (
+    <div className="mp-tab" aria-busy="true">
+      <div className="mp-skeleton" style={{ height: 120 }} />
+      <div className="mp-skeleton" style={{ height: 44 }} />
+      <div className="mp-skeleton" style={{ height: 420 }} />
+    </div>
+  );
+}
+
 export function PanelSkeleton({ rows = 4 }: { rows?: number }) {
   return (
     <div className="mp-tab" aria-busy="true">

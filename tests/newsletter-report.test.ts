@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   deviceFromAgent,
+  inDateRange,
   report,
   totals,
   type LibraryItem,
@@ -71,4 +72,16 @@ test("keeps unknown and proxied devices separate", () => {
   assert.equal(deviceFromAgent("Windows NT 10"), "desktop");
   assert.equal(deviceFromAgent("Linux GoogleImageProxy"), "unknown");
   assert.equal(deviceFromAgent(null), "unknown");
+});
+
+test("filters by the date the library shows, including both ends of the range", () => {
+  const late = sent(14, { sentAt: new Date(2026, 11, 14, 23, 59) });
+  assert.ok(inDateRange(late, { from: "", to: "" }));
+  assert.ok(inDateRange(late, { from: "2026-12-14", to: "2026-12-14" }));
+  assert.ok(!inDateRange(late, { from: "2026-12-15", to: "" }));
+  assert.ok(!inDateRange(late, { from: "", to: "2026-12-13" }));
+  const scheduled = sent(1, { status: "scheduled", sentAt: null, scheduledAt: new Date(2026, 11, 28) });
+  assert.ok(inDateRange(scheduled, { from: "2026-12-28", to: "" }));
+  const undated = sent(1, { sentAt: null });
+  assert.ok(!inDateRange(undated, { from: "2026-12-01", to: "" }));
 });

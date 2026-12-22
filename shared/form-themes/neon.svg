@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 124" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <pattern id="brick" width="44" height="22" patternUnits="userSpaceOnUse">
+      <path d="M0 .5h44M0 11.5h44M11 0v11M33 11v11" stroke="#8a7bff" stroke-opacity=".15"/>
+    </pattern>
+    <radialGradient id="pink"><stop stop-color="#ff3fb4" stop-opacity=".62"/><stop offset="1" stop-color="#ff3fb4" stop-opacity="0"/></radialGradient>
+    <radialGradient id="cyan"><stop stop-color="#1fd3ff" stop-opacity=".5"/><stop offset="1" stop-color="#1fd3ff" stop-opacity="0"/></radialGradient>
+    <filter id="glow" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
+    <g id="arrows">
+      <path stroke="#ff4fbd" d="M226 34l28 28-28 28"/>
+      <path stroke="#b98bff" d="M194 34l28 28-28 28"/>
+      <path stroke="#37e6ff" d="M162 34l28 28-28 28M-8 48h136q14 0 14 14t-14 14H-8"/>
+      <path stroke="#4dffa6" d="M-8 62h122"/>
+      <path stroke="#ff4fbd" d="M-8 26h114l12-12h44M-8 98h114l12 12h44"/>
+    </g>
+    <g id="sign">
+      <use href="#arrows"/>
+      <use href="#arrows" transform="matrix(-1 0 0 1 640 0)"/>
+      <circle cx="320" cy="62" r="46" stroke="#ff4fbd"/>
+      <path stroke="#4dffa6" d="M329 28l-28 38h17l-7 31 29-40h-18z"/>
+    </g>
+  </defs>
+  <path fill="#100c26" d="M0 0h640v124H0z"/>
+  <path fill="url(#brick)" d="M0 0h640v124H0z"/>
+  <ellipse cx="320" cy="62" rx="190" ry="112" fill="url(#pink)"/>
+  <ellipse cx="56" cy="62" rx="180" ry="86" fill="url(#cyan)"/>
+  <ellipse cx="584" cy="62" rx="180" ry="86" fill="url(#cyan)"/>
+  <use href="#sign" stroke-width="8" filter="url(#glow)"/>
+  <use href="#sign" stroke-width="4"/>
+  <g stroke="#fff" stroke-width="1.3" stroke-opacity=".8">
+    <circle cx="320" cy="62" r="46"/>
+    <path d="M329 28l-28 38h17l-7 31 29-40h-18zM162 34l28 28-28 28M194 34l28 28-28 28M226 34l28 28-28 28M478 34l-28 28 28 28M446 34l-28 28 28 28M414 34l-28 28 28 28"/>
+  </g>
+</svg>

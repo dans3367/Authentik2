@@ -55,6 +55,11 @@ export function CustomThemedForm({ theme, element, onChange, onReset }: CustomTh
       existingStyle.textContent = `
         .custom-theme-wrapper {
           font-family: ${fontFamilies[customColors.font]} !important;
+          --tf-accent: ${customColors.button};
+          --tf-on-accent: white;
+          --tf-ink: ${customColors.text};
+          ${customColors.inputBackground ? `--tf-control: ${customColors.inputBackground};` : ''}
+          ${customColors.inputBorder ? `--tf-line: ${customColors.inputBorder};` : ''}
         }
         .custom-theme-wrapper * {
           font-family: inherit !important;
@@ -63,7 +68,7 @@ export function CustomThemedForm({ theme, element, onChange, onReset }: CustomTh
         .custom-theme-wrapper button[type="reset"] {
           ${customColors.buttonGradient 
             ? `background: ${customColors.buttonGradient} !important;` 
-            : `background-color: ${customColors.button} !important;`}
+            : `background: ${customColors.button} !important;`}
           border-color: ${customColors.button} !important;
           color: white !important;
           border-radius: ${borderRadius} !important;
@@ -98,6 +103,11 @@ export function CustomThemedForm({ theme, element, onChange, onReset }: CustomTh
           ${customColors.textGradient 
             ? `background: ${customColors.textGradient}; -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;` 
             : `color: ${customColors.text} !important;`}
+        }
+        .custom-theme-wrapper .tf-input,
+        .custom-theme-wrapper button.tf-input span,
+        .custom-theme-wrapper .phone-input > button span {
+          color: ${customColors.inputText || customColors.text} !important;
         }
         .custom-theme-wrapper .form-title,
         .custom-theme-wrapper h1:first-child {

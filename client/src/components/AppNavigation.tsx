@@ -1,11 +1,10 @@
 import type { ReactElement } from "react";
-import { Link, useLocation, useSearchParams } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import {
   CalendarDays,
   ChartNoAxesColumn,
   ClipboardList,
-  FileQuestion,
   FileText,
   Gift,
   LayoutDashboard,
@@ -36,7 +35,8 @@ import { useTenantPlan } from "@/hooks/useTenantPlan";
 import { lightPlanPageBlock } from "@shared/planFeatures";
 
 type NavEntry = { name: string; icon: LucideIcon; active: boolean };
-export type NavLink = NavEntry & { href: string };
+// fullName is for lists that show the link without its parent group.
+export type NavLink = NavEntry & { href: string; fullName?: string };
 type NavAction = NavEntry & { onSelect: () => void };
 type NavGroup = NavEntry & { children: NavItem[] };
 export type NavItem = NavLink | NavAction | NavGroup;
@@ -56,7 +56,6 @@ export function useAppNavigation(onAddContact: () => void) {
   const { t } = useTranslation();
   const { isLight } = useTenantPlan();
   const [location] = useLocation();
-  const [params] = useSearchParams();
   const path = location.replace(/\/$/, "");
   const matches = (href: string) => path === href || path.startsWith(href + "/");
   const link = (name: string, icon: LucideIcon, href: string, active = matches(href)): NavLink => ({
@@ -71,14 +70,6 @@ export function useAppNavigation(onAddContact: () => void) {
     children,
     active: children.some((child) => child.active),
   });
-  const formCategory = matches("/forms") && params.get("category");
-  const forms = {
-    ...group(t("navigation.forms"), ClipboardList, [
-      link(t("navigation.intakeForms"), ClipboardList, "/forms?category=intake", formCategory === "intake"),
-      link(t("navigation.surveyForms"), FileQuestion, "/forms?category=survey", formCategory === "survey"),
-    ]),
-    active: matches("/forms"),
-  };
 
   const primary = [
     link(
@@ -90,7 +81,8 @@ export function useAppNavigation(onAddContact: () => void) {
     group(t("newsletter.ui.audience"), Users, [
       link(t("navigation.contacts"), UserCheck, "/contacts"),
       link(t("navigation.segmentation"), Target, "/segmentation"),
-      forms,
+      link(t("navigation.forms"), ClipboardList, "/forms"),
+      link(t("navigation.composeEmail"), Mail, "/email-compose"),
       { name: t("emailContacts.addContact"), icon: UserPlus, onSelect: onAddContact, active: false },
     ]),
     group(t("newsletter.ui.campaigns"), Megaphone, [
@@ -101,10 +93,11 @@ export function useAppNavigation(onAddContact: () => void) {
         matches("/newsletter") || matches("/newsletters"),
       ),
       link(t("navigation.promotions"), Megaphone, "/promotion-campaigns"),
-      link(t("navigation.composeEmail"), Mail, "/email-compose"),
-      link(t("navigation.promotionTemplates"), Tags, "/promotions"),
       link(t("navigation.cards"), Gift, "/cards"),
-      link(t("navigation.templates"), FileText, "/templates"),
+      group(t("navigation.templates"), FileText, [
+        { ...link(t("navigation.templatesPromotion"), Tags, "/promotions"), fullName: t("navigation.promotionTemplates") },
+        { ...link(t("navigation.templatesEmail"), Mail, "/templates"), fullName: t("navigation.emailTemplates") },
+      ]),
     ]),
     link(t("navigation.reminders"), CalendarDays, "/appointments"),
     link(t("navigation.analytics"), ChartNoAxesColumn, "/analytics"),
@@ -120,7 +113,11 @@ export function useAppNavigation(onAddContact: () => void) {
 
 export function navigationLinks(items: NavItem[]): NavLink[] {
   return items.flatMap((item) =>
-    "children" in item ? navigationLinks(item.children) : "href" in item ? [item] : [],
+    "children" in item
+      ? navigationLinks(item.children)
+      : "href" in item
+        ? [{ ...item, name: item.fullName ?? item.name }]
+        : [],
   );
 }
 

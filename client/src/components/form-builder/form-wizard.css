@@ -66,7 +66,7 @@
   font-weight: 600;
 }
 .fw-hint svg { flex: none; }
-.fw-theme-bar { justify-content: flex-end; margin-bottom: 14px; font-size: 13px; font-weight: 700; }
+.fw-theme-bar { flex-wrap: wrap; justify-content: flex-end; margin-bottom: 14px; font-size: 13px; font-weight: 700; }
 .fw-page [data-kind="intake"] { --tone: var(--blue); }
 .fw-page [data-kind="survey"] { --tone: var(--lilac); }
 .fw-page [data-kind="email-signup"] { --tone: var(--peach); }
@@ -527,11 +527,100 @@
   padding-top: 20px;
   width: min(100%, 315px);
 }
-.fw-styles .fw-sample :is(.tf-professional, .tf-elegant) { --tf-radius: 8px; --tf-corner: 4px; }
+.fw-styles .fw-sample :is(.tf-professional, .tf-elegant, .tf-neo-modern) { --tf-radius: 8px; --tf-corner: 4px; }
 .fw-styles .fw-sample .tf-header { margin-bottom: 14px; }
 .fw-styles .fw-sample .tf-header-photo { margin-bottom: 12px; }
+.fw-sample.tf-photo {
+  position: relative;
+  background: var(--tf-thumbnail) center / cover var(--tf-backdrop);
+  align-items: end;
+  padding-bottom: 12px;
+}
+.fw-sample.tf-photo:has(> .tf-scene) { background-image: none; }
+.fw-sample.tf-photo .fw-mini { position: relative; zoom: .61; }
+.fw-styles .fw-sample .tf-photo .tf-header::before {
+  width: 38px;
+  height: 24px;
+  margin-bottom: 7px;
+}
+.fw-styles .fw-sample .tf-photo .tf-title { font-size: 24px; }
+.fw-styles .fw-sample .tf-reading-room { --tf-radius: 5px; --tf-corner: 3px; outline-offset: -4px; }
+.fw-styles .fw-sample .tf-blue-hour { --tf-radius: 9px; --tf-corner: 5px; }
 .fw-styles .fw-sample .tf-modern .tf-header::before { height: 52px; margin-bottom: 12px; }
 .fw-styles .fw-sample .tf-playful .tf-header::before { min-height: 52px; margin-bottom: 10px; }
+.fw-styles .fw-sample :is(.tf-modern-bold, .tf-neon, .tf-nature, .tf-retro, .tf-neo-modern, .tf-aurora) .tf-header::before { height: 50px; min-height: 0; margin-bottom: 12px; }
+.fw-styles .fw-sample .tf-aurora .tf-header::before { height: 62px; }
+.fw-styles .fw-sample :is(.tf-cosmic, .tf-pastel-dream) .tf-header::before {
+  min-height: 0;
+  margin-bottom: 4px;
+}
+.fw-styles .fw-sample .tf-pastel-dream .tf-title { font-size: 24px; }
+.fw-styles .fw-sample .tf-promotional .tf-header { padding-bottom: 10px; border-bottom-width: 1px; }
+.fw-styles .fw-sample :is(.tf-promotional, .tf-ocean-breeze) .tf-header::before {
+  min-height: 0;
+  margin-bottom: 6px;
+}
+.fw-styles .fw-sample .tf-promotional .tf-title { font-size: 22px; }
+.fw-styles .fw-sample .tf-brutalist-noir {
+  --tf-radius: 0px;
+  --tf-corner: 0px;
+  box-shadow: 0 0 0 1px #699fff, 4px 4px #2555ed;
+}
+.fw-styles .fw-sample .tf-brutalist-noir .tf-button { box-shadow: 2px 2px #2555ed; }
+.fw-styles .fw-sample .tf-brutalist {
+  --tf-radius: 0px;
+  --tf-corner: 0px;
+  box-shadow: 0 0 0 2px var(--tf-ink), 4px 4px 0 2px var(--tf-ink);
+}
+.fw-styles .fw-sample :is(.tf-brutalist, .tf-brutalist-noir) .tf-header::before {
+  min-height: 0;
+  border-bottom-width: 2px;
+  margin-bottom: 12px;
+}
+.fw-styles .fw-sample :is(.tf-brutalist, .tf-brutalist-noir) .tf-title { font-size: 26px; }
+.fw-styles .fw-sample .tf-brutalist .tf-button { box-shadow: 2px 2px var(--tf-ink); }
+.fw-styles .fw-sample :is(.tf-vapor, .tf-art-deco, .tf-silk, .tf-monospace-terminal,
+    .tf-minimal, .tf-luxury, .tf-sunset-warmth, .tf-citrus, .tf-fiesta, .tf-tropical, .tf-mosaic,
+    .tf-pop-art, .tf-voltage, .tf-speedway, .tf-big-deal) .tf-header::before {
+  min-height: 0;
+  margin-bottom: 8px;
+}
+.fw-styles .fw-sample :is(.tf-minimal, .tf-luxury) { --tf-corner: 5px; }
+.fw-styles .fw-sample :is(.tf-luxury, .tf-citrus, .tf-fiesta, .tf-tropical, .tf-mosaic) .tf-title { font-size: 23px; }
+.fw-styles .fw-sample .tf-citrus .tf-button { box-shadow: 0 2px #ffcb29; }
+.fw-styles .fw-sample .tf-fiesta .tf-button { box-shadow: 0 2px #19c9c0; }
+.fw-styles .fw-sample .tf-mosaic .tf-button { box-shadow: 0 2px #ff6b43, 0 4px #ffc936, 0 6px #17b3a6; }
+.fw-styles .fw-sample .tf-pop-art {
+  --tf-radius: 8px;
+  --tf-corner: 5px;
+  box-shadow: 0 0 0 2px var(--tf-ink), 4px 4px 0 2px #f01c36;
+}
+.fw-styles .fw-sample .tf-pop-art .tf-header::before { border-bottom-width: 2px; }
+.fw-styles .fw-sample .tf-pop-art .tf-button { border-width: 2px; box-shadow: 2px 2px #ffdd1f, 2px 2px 0 2px var(--tf-ink); }
+.fw-styles .fw-sample :is(.tf-voltage, .tf-speedway) { --tf-corner: 4px; }
+.fw-styles .fw-sample .tf-voltage .tf-header { padding-bottom: 12px; }
+.fw-styles .fw-sample :is(.tf-pop-art, .tf-voltage, .tf-big-deal) .tf-title { font-size: 25px; }
+.fw-styles .fw-sample .tf-speedway .tf-title { font-size: 22px; }
+.fw-styles .fw-sample .tf-speedway .tf-button { padding-bottom: 12px; background-size: 8px 8px, auto; }
+.fw-styles .fw-sample .tf-big-deal .tf-button { outline-width: 1px; outline-offset: -4px; }
+.fw-styles .fw-sample .tf-vapor .tf-title { font-size: 21px; }
+.fw-styles .fw-sample .tf-art-deco {
+  --tf-radius: 0px;
+  --tf-corner: 0px;
+  outline-offset: -4px;
+}
+.fw-styles .fw-sample .tf-art-deco .tf-title { font-size: 18px; }
+.fw-styles .fw-sample .tf-art-deco .tf-button { box-shadow: inset 0 0 0 2px #efd293, inset 0 0 0 3px #78531f; }
+.fw-styles .fw-sample .tf-silk .tf-title { font-size: 24px; }
+.fw-styles .fw-sample .tf-monospace-terminal { --tf-radius: 6px; --tf-corner: 2px; }
+.fw-styles .fw-sample .tf-monospace-terminal .tf-title { font-size: 18px; }
+.fw-styles .fw-sample .tf-modern-bold .tf-header { padding-bottom: 14px; }
+.fw-styles .fw-sample .tf-modern-bold .tf-title { font-size: 29px; }
+.fw-styles .fw-sample .tf-nature { --tf-corner: 11px 4px; }
+.fw-styles .fw-sample .tf-nature .tf-button { border-radius: 14px 4px; }
+.fw-styles .fw-sample :is(.tf-nature, .tf-retro) .tf-title { font-size: 22px; }
+.fw-styles .fw-sample .tf-retro .tf-title { text-shadow: 1px 1px #ffc452; }
+.fw-styles .fw-sample .tf-retro .tf-button { box-shadow: 0 2px var(--tf-ink); }
 .fw-styles .fw-sample .tf-professional .tf-header { padding-block: 32px; }
 .fw-styles .fw-sample .tf-elegant .tf-header::before { width: 68%; margin-bottom: 10px; }
 .fw-styles .fw-sample .tf-elegant { outline-offset: -5px; }
@@ -552,10 +641,12 @@
   .fw-sample { height: 158px; }
   .fw-mini { zoom: .29; }
   .fw-mini[data-illustrated=true] { zoom: .48; }
+  .fw-sample.tf-photo { padding-bottom: 8px; }
+  .fw-sample.tf-photo .fw-mini { zoom: .39; }
   .fw-theme-info { padding: 10px 12px 12px; }
   .fw-theme-info h3 { font-size: 14px; }
   .fw-theme-info p { display: none; }
-  .fw-theme-action > button > div { display: none; }
+  .fw-theme-action > button > div, .fw-theme-action > button > svg { display: none; }
   .fw-page .fw-theme-action > button { padding-inline: 4px; font-size: 11px; }
   .fw-filters { width: 100%; }
   .fw-filters button { flex: 1 1 auto; padding-inline: 6px; }

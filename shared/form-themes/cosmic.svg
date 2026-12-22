@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 156">
+  <defs>
+    <radialGradient id="nebula">
+      <stop stop-color="#c475f2"/><stop offset=".35" stop-color="#784adb"/>
+      <stop offset=".68" stop-color="#4244ad"/><stop offset="1" stop-color="#14152f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="planet" x2="0" y2="1">
+      <stop stop-color="#fff5ba"/><stop offset=".25" stop-color="#ffba83"/>
+      <stop offset=".51" stop-color="#ff7f95"/><stop offset=".8" stop-color="#9b58c2"/><stop offset="1" stop-color="#493591"/>
+    </linearGradient>
+    <radialGradient id="shadow" cx=".26" cy=".17" r=".85">
+      <stop stop-color="#fffcda" stop-opacity=".48"/><stop offset=".41" stop-color="#ffd5b1" stop-opacity="0"/>
+      <stop offset=".93" stop-color="#291054" stop-opacity=".68"/><stop offset="1" stop-color="#b979f4" stop-opacity=".64"/>
+    </radialGradient>
+    <linearGradient id="orbit">
+      <stop stop-color="#a4bcff"/><stop offset=".29" stop-color="#fff9d1"/>
+      <stop offset=".7" stop-color="#ffb3db"/><stop offset="1" stop-color="#977eff"/>
+    </linearGradient>
+    <linearGradient id="comet"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <pattern id="dust" width="123" height="87" patternUnits="userSpaceOnUse">
+      <path stroke="#fff" stroke-linecap="round" opacity=".7" d="M5 28h.2M29 67h.3M49 7h.2M74 36h.1M86 23h.3M80 56h.3M113 41h.2M91 82h.2M41 40h.4M104 9h.1M55 18h.2"/>
+      <path stroke="#ffdbeb" stroke-width="2" stroke-linecap="round" d="M15 6h.2M55 57h.2M106 68h.1"/>
+    </pattern>
+    <path id="spark" d="M0-9Q1-1 7 0 1 1 0 9-1 1-7 0-1-1 0-9Z"/>
+    <g id="rings" fill="none" stroke="url(#orbit)">
+      <ellipse rx="98" ry="17" stroke-width="7"/>
+      <ellipse rx="108" ry="21" stroke-width="1.5"/>
+      <ellipse rx="88" ry="12" stroke-width="2" opacity=".7"/>
+    </g>
+    <clipPath id="sphere"><circle r="55"/></clipPath>
+    <clipPath id="front"><path d="M-112 0H112V26H-112Z"/></clipPath>
+  </defs>
+  <path fill="#14152f" d="M0 0h640v156H0z"/>
+  <ellipse cx="320" cy="71" rx="388" ry="103" fill="url(#nebula)" transform="rotate(-9 320 71)"/>
+  <path fill="url(#dust)" d="M0 0h640v156H0z"/>
+  <g fill="#fffaee">
+    <use href="#spark" x="62" y="49"/><use href="#spark" x="207" y="53"/>
+    <use href="#spark" x="428" y="98"/><use href="#spark" x="540" y="40"/>
+    <use href="#spark" transform="translate(188 95) scale(.6)"/>
+    <use href="#spark" transform="translate(458 21) scale(.65)"/>
+    <use href="#spark" transform="translate(372 129) scale(.5)"/>
+  </g>
+  <path d="M65 115l104-42 1 3Z" fill="url(#comet)" transform="rotate(180 117 95)"/>
+  <path d="M469 70l71-32v4Z" fill="url(#comet)"/>
+  <g transform="translate(145 50) rotate(-24)">
+    <circle r="17" fill="#80edff"/><circle r="17" fill="url(#shadow)"/>
+    <path stroke="#aceaff" stroke-width="2" fill="none" d="M-15 5q16 6 30 0"/>
+  </g>
+  <g transform="translate(506 95)"><circle r="12" fill="#da97ff"/><circle r="12" fill="url(#shadow)"/></g>
+  <g transform="translate(320 76) rotate(-19)">
+    <use href="#rings"/>
+    <g clip-path="url(#sphere)">
+      <circle r="55" fill="url(#planet)"/>
+      <path fill="#ffefa9" opacity=".52" d="M-56-39Q0-20 56-39v9Q0-10-56-32Zm0 18Q-9-3 56-17v3Q-6 2-56-16Z"/>
+      <path fill="#ffb2c6" opacity=".66" d="M-56-6Q0 12 56-5v10Q3 22-56 4Zm0 37Q0 52 56 30v4Q0 58-56 35Z"/>
+      <path fill="#351458" opacity=".5" d="M-56 14Q0 30 56 14v10Q5 43-56 22Z"/>
+      <circle r="55" fill="url(#shadow)"/>
+    </g>
+    <use href="#rings" clip-path="url(#front)"/>
+  </g>
+</svg>

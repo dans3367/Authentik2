@@ -1,9 +1,25 @@
 import type { NewsletterWithUser } from "@shared/schema";
-import { addDays, startOfDay, subDays } from "date-fns";
+import { addDays, format, startOfDay, subDays } from "date-fns";
 
 export type LibraryItem = NewsletterWithUser & {
   delivered?: number;
 };
+
+/** Local calendar days as yyyy-MM-dd, both inclusive. An empty string leaves that side open. */
+export type DateRange = { from: string; to: string };
+
+/** The date the library shows for an item: its scheduled send, its send, or its last change. */
+export function libraryDate(item: LibraryItem) {
+  return (item.status === "scheduled" && item.scheduledAt) || item.sentAt || item.updatedAt || item.createdAt;
+}
+
+export function inDateRange(item: LibraryItem, { from, to }: DateRange) {
+  if (!from && !to) return true;
+  const date = libraryDate(item);
+  if (!date) return false;
+  const day = format(new Date(date), "yyyy-MM-dd");
+  return (!from || day >= from) && (!to || day <= to);
+}
 
 export const uniqueOpens = (item: LibraryItem) => item.opens ?? item.uniqueOpenCount ?? 0;
 export const sentTime = (item: LibraryItem) => (item.sentAt ? new Date(item.sentAt).getTime() : 0);

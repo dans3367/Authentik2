@@ -47,7 +47,7 @@ accountUsageRoutes.get('/', authenticateToken, requireTenant, requirePermission(
       storage.getTenantSubscription(tenantId)
     ]);
 
-    // Calculate period info for email usage
+    // The billing period to show. Emails reset monthly and carry their own period.
     let periodStart = new Date();
     periodStart.setDate(1);
     periodStart.setHours(0, 0, 0, 0);
@@ -89,7 +89,8 @@ accountUsageRoutes.get('/', authenticateToken, requireTenant, requirePermission(
           limit: emailLimits.monthlyLimit,
           remaining: emailLimits.remaining,
           canSend: emailLimits.canSend,
-          periodLabel: 'This billing period'
+          periodStart: emailLimits.period.start,
+          periodEnd: emailLimits.period.end
         },
         contacts: {
           current: contactCount[0]?.count || 0,

@@ -186,6 +186,7 @@ shopsRoutes.get("/:id", authenticateToken, requireTenant, requirePermission('sho
       socialMedia: shops.socialMedia,
       settings: shops.settings,
       isActive: shops.isActive,
+      isDefault: shops.isDefault,
       suspendedByDowngrade: shops.suspendedByDowngrade,
       tenantId: shops.tenantId,
       createdAt: shops.createdAt,

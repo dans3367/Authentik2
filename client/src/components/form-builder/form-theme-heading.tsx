@@ -16,14 +16,10 @@ const getDescriptionStyles = (themeId: string): string => {
       return 'text-purple-600 text-center font-medium';
     case 'elegant':
       return 'text-gray-700 tracking-wide';
-    case 'neon':
-      return 'text-green-300 text-center tracking-wider font-medium drop-shadow-lg';
-    case 'nature':
-      return 'text-emerald-700 text-center tracking-wide';
     case 'luxury':
       return 'text-yellow-300 text-center tracking-widest font-serif font-light';
     case 'retro':
-      return 'text-orange-700 text-center tracking-wider font-bold transform skew-x-3';
+      return 'text-center font-medium';
     default:
       return 'text-gray-600';
   }

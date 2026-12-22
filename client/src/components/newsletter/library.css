@@ -35,6 +35,65 @@
 .nl-filters [data-status=ready_to_send]{--status:#5b7fd6}
 .nl-filters [data-status=scheduled]{--status:#8b5cc9}
 .nl-filters [data-status=sent]{--status:#3e9b4f}
+.nl-date{display:flex;align-items:center;gap:8px;height:44px;padding:0 15px;border-radius:24px;background:var(--nl-surface);font-size:13px;font-weight:700;white-space:nowrap}
+.nl-filters .nl-date{background:none}
+.newsletter-shell .nl-date[data-active=true]{background:var(--nl-ink);color:var(--nl-panel);border-color:transparent}
+
+/* The date filter's calendar opens outside the page shell, so it sets its own type and colors. */
+.nl-date-menu[data-state]{--range:#eedcff;display:flex;border:1px solid var(--nl-line);border-radius:24px;background:var(--nl-panel);color:var(--nl-ink);font:500 13px/1.4 Jakarta,system-ui,sans-serif;letter-spacing:-.018em;max-width:calc(100vw - 24px);max-height:var(--radix-popover-content-available-height);overflow:auto}
+.dark .nl-date-menu[data-state]{--range:#3a2d5c}
+.nl-date-menu button:focus-visible,.nl-date-menu select:focus-visible+.rdp-caption_label{outline:2px solid #8861e5;outline-offset:1px}
+.nl-date-presets{display:flex;flex-direction:column;gap:2px;padding:14px 10px;border-right:1px solid var(--nl-line)}
+.nl-date-presets button{padding:9px 13px;border-radius:12px;font-weight:600;text-align:left;white-space:nowrap}
+.nl-date-presets button:hover{background:var(--nl-surface)}
+.nl-date-presets button[aria-pressed=true]{background:var(--range);font-weight:700}
+.nl-date-main{width:312px;min-width:0;padding:14px 16px}
+.nl-date-ends{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.nl-date-ends button{padding:8px 13px;border:1px solid var(--nl-line);border-radius:14px;text-align:left}
+.nl-date-ends button:hover{border-color:var(--nl-muted)}
+.nl-date-ends button[aria-pressed=true]{border-color:#8861e5;box-shadow:0 0 0 1px #8861e5}
+.nl-date-ends :is(small,span){display:block;white-space:nowrap}
+.nl-date-ends small{color:var(--nl-muted);font-size:11.5px;font-weight:600}
+.nl-date-ends span{font-weight:700}
+.nl-date-ends [data-empty=true]{color:var(--nl-muted);font-weight:500}
+.nl-date-menu .rdp-caption{display:flex;align-items:center;justify-content:space-between;height:36px}
+.nl-date-menu .rdp-caption_dropdowns,.nl-date-menu .rdp-nav{display:flex;position:relative}
+.nl-date-menu .rdp-vhidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.nl-date-menu :is(.rdp-dropdown_month,.rdp-dropdown_year){position:relative}
+.nl-date-menu .rdp-dropdown{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer;color:var(--nl-ink);background:var(--nl-panel)}
+.nl-date-menu .rdp-caption_label{display:flex;align-items:center;gap:4px;padding:5px 7px;border-radius:10px;font-size:14px;font-weight:800;text-transform:capitalize}
+.nl-date-menu .rdp-dropdown:hover+.rdp-caption_label,.nl-date-menu .rdp-nav_button:hover{background:var(--nl-surface)}
+.nl-date-menu .rdp-nav_button{display:grid;place-items:center;width:34px;height:34px;border-radius:50%}
+.nl-date-menu .rdp-nav_button:disabled{opacity:.35}
+.nl-date-menu .rdp-table{width:100%;table-layout:fixed;border-collapse:collapse}
+.nl-date-menu .rdp-head_cell{height:32px;color:var(--nl-muted);font-size:11.5px;font-weight:600;text-transform:capitalize}
+.nl-date-menu .rdp-cell{padding:1px 0}
+/* The band fills the cell. The circle for a chosen, hovered or current day sits over it. */
+.nl-date-menu .rdp-day{position:relative;isolation:isolate;display:grid;place-items:center;width:100%;height:36px;font-weight:600;font-variant-numeric:tabular-nums}
+.nl-date-menu .rdp-day:before{content:"";position:absolute;z-index:-1;inset:0;margin:auto;width:36px;height:36px;border-radius:50%}
+.nl-date-menu .rdp-day:hover:before{box-shadow:inset 0 0 0 1.5px var(--nl-ink)}
+.nl-date-menu .rdp-day_today:not(.is-edge):before{box-shadow:inset 0 0 0 1.5px #8861e5}
+.nl-date-menu .rdp-day_outside:not(.is-edge){color:color-mix(in srgb,var(--nl-muted) 65%,transparent)}
+.nl-date-menu .is-middle{background:var(--range)}
+.nl-date-menu .is-first{background:linear-gradient(90deg,transparent 50%,var(--range) 50%)}
+.nl-date-menu .is-last{background:linear-gradient(90deg,var(--range) 50%,transparent 50%)}
+.nl-date-menu :is(.rdp-cell:last-child .is-first,.rdp-cell:first-child .is-last){background:none}
+.nl-date-menu .rdp-cell:first-child .is-middle{border-radius:18px 0 0 18px}
+.nl-date-menu .rdp-cell:last-child .is-middle{border-radius:0 18px 18px 0}
+.nl-date-menu .is-edge{color:var(--nl-panel);font-weight:800}
+.nl-date-menu .is-edge:before{background:var(--nl-ink)}
+.nl-date-footer{display:flex;justify-content:space-between;margin-top:12px}
+.nl-date-footer button{height:36px;padding:0 16px;border-radius:20px;font-weight:700}
+.nl-date-footer button:first-child{margin-left:-6px;padding-inline:8px;color:var(--nl-muted)}
+.nl-date-footer button:first-child:hover{color:var(--nl-ink)}
+.nl-date-footer button:disabled{visibility:hidden}
+.nl-date-footer button:last-child{background:var(--nl-ink);color:var(--nl-panel)}
+@media(max-width:560px){
+ .nl-date-menu[data-state]{flex-direction:column;width:312px}
+ .nl-date-presets{flex:none;flex-direction:row;gap:6px;padding:12px 16px;border:0;border-bottom:1px solid var(--nl-line);overflow-x:auto;scrollbar-width:none}
+ .nl-date-presets button{flex:none;padding:7px 12px;background:var(--nl-surface)}
+ .nl-date-main{width:100%}
+}
 .nl-home .nl-board .nl-toolbar{margin-bottom:24px}
 
 .nl-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
@@ -190,6 +249,7 @@
  .nl-home .nl-toolbar h2{order:1}
  .nl-home .nl-toolbar .nl-switch{order:2}
  .nl-home .nl-sort{order:4;justify-content:center}
+ .nl-toolbar .nl-date{order:5;grid-column:1/-1;justify-self:start}
  .nl-home .nl-actions .nl-primary{grid-column:1/-1;order:-1}
  .nl-home .nl-actions button[aria-pressed=true]{grid-column:1/-1}
  .nl-home .nl-filters{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:14px 0 16px}

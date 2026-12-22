@@ -10,11 +10,13 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 type DraftPhoto = HeaderPhoto & { source?: { dataUrl: string } | { photoId: string } };
 export type HeaderChoice = DraftPhoto | null;
 
-export function FormHeaderPicker({ photo, onChange }: {
+export function FormHeaderPicker({ photo, onChange, backgroundTheme }: {
+  backgroundTheme?: string;
   photo?: DraftPhoto;
   onChange: (choice: HeaderChoice) => void;
 }) {
   const { t } = useTranslation(undefined, { keyPrefix: 'formBuilder.headerImage' });
+  const change = t(backgroundTheme ? 'changeBackground' : 'change');
   const [draft, setDraft] = useState<DraftPhoto>();
   const [open, setOpen] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -60,16 +62,19 @@ export function FormHeaderPicker({ photo, onChange }: {
       }}>
         <DialogTrigger asChild>
           <Button type="button" size="sm" variant="outline" className="relative z-10 gap-1.5">
-            <ImagePlus className="size-4" /> {t('change')}
+            <ImagePlus className="size-4" /> {change}
           </Button>
         </DialogTrigger>
         <DialogContent className="max-h-[92dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-2xl p-5 sm:rounded-2xl sm:p-6">
           <DialogHeader>
-            <DialogTitle>{t('change')}</DialogTitle>
-            <DialogDescription>{draft ? t('position') : t('hint')}</DialogDescription>
+            <DialogTitle>{change}</DialogTitle>
+            <DialogDescription>{draft ? t('position') : t(backgroundTheme ? 'backgroundHint' : 'hint')}</DialogDescription>
           </DialogHeader>
           {draft ? (
-            <HeaderFraming photo={draft} onChange={frame => setDraft({ ...draft, frame })} />
+            <HeaderFraming background={!!backgroundTheme} photo={draft} onChange={frame => setDraft({ ...draft, frame })} />
+          ) : backgroundTheme ? (
+            <div className={`tf-${backgroundTheme} aspect-[16/10] rounded-xl bg-cover bg-center`}
+              style={{ backgroundImage: 'var(--tf-scene)' }} aria-hidden />
           ) : (
             <div className="tf-modern" aria-hidden>
               <div className="tf-header rounded-xl [--tf-pad:0px] before:!mb-0 before:!h-auto before:aspect-[5/1]" />
@@ -101,7 +106,7 @@ export function FormHeaderPicker({ photo, onChange }: {
                 onChange(null);
                 setOpen(false);
               }}>
-                <RotateCcw className="size-4" /> {t('reset')}
+                <RotateCcw className="size-4" /> {t(backgroundTheme ? 'resetBackground' : 'reset')}
               </Button>
               <Button type="button" disabled={reading} onClick={() => {
                 onChange(draft);
@@ -115,6 +120,7 @@ export function FormHeaderPicker({ photo, onChange }: {
       </Dialog>
       <UnsplashCoverPicker
         target="form"
+        background={!!backgroundTheme}
         open={searching}
         onOpenChange={next => {
           setSearching(next);

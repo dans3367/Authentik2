@@ -1,79 +1,79 @@
-/* Inside /management (the shop details Activity tab) the feed takes the management theme. */
-.management-page .af-dot,
-.management-page .af-chip {
+/* On the shop details page the feed takes the management theme. */
+:is(.management-page, .shops-page) .af-dot,
+:is(.management-page, .shops-page) .af-chip {
   color: var(--nl-ink);
   background: var(--nl-surface);
   border-color: transparent;
 }
-.management-page .af-item[data-type="created"] :is(.af-dot, .af-chip) {
+:is(.management-page, .shops-page) .af-item[data-type="created"] :is(.af-dot, .af-chip) {
   background: var(--green);
 }
-.management-page .af-item[data-type="updated"] :is(.af-dot, .af-chip) {
+:is(.management-page, .shops-page) .af-item[data-type="updated"] :is(.af-dot, .af-chip) {
   background: var(--blue);
 }
-.management-page .af-item:is([data-type="deleted"], [data-type="cancelled"]) :is(.af-dot, .af-chip) {
+:is(.management-page, .shops-page) .af-item:is([data-type="deleted"], [data-type="cancelled"]) :is(.af-dot, .af-chip) {
   background: var(--pink);
 }
-.management-page .af-item[data-type="sent"] :is(.af-dot, .af-chip) {
+:is(.management-page, .shops-page) .af-item[data-type="sent"] :is(.af-dot, .af-chip) {
   background: var(--lilac);
 }
-.management-page .af-item[data-type="scheduled"] :is(.af-dot, .af-chip) {
+:is(.management-page, .shops-page) .af-item[data-type="scheduled"] :is(.af-dot, .af-chip) {
   background: var(--peach);
 }
-.management-page .af-dot {
+:is(.management-page, .shops-page) .af-dot {
   width: 34px;
   height: 34px;
 }
-.management-page .af-chip {
+:is(.management-page, .shops-page) .af-chip {
   border-radius: 20px;
   padding: 3px 10px;
   font-weight: 700;
 }
-.management-page .af-avatar > span {
+:is(.management-page, .shops-page) .af-avatar > span {
   color: var(--nl-ink);
   background: var(--lilac);
   font-weight: 800;
 }
-.management-page .af-item .font-medium.text-sm {
+:is(.management-page, .shops-page) .af-item .font-medium.text-sm {
   font-weight: 700;
 }
-.management-page .af-time {
+:is(.management-page, .shops-page) .af-time {
   font-weight: 600;
 }
-.management-page .af-toggle {
+:is(.management-page, .shops-page) .af-toggle {
   border: 1px solid var(--nl-line);
   border-radius: 20px;
   font-weight: 700;
   color: var(--nl-ink);
 }
-.management-page .af-toggle:hover {
+:is(.management-page, .shops-page) .af-toggle:hover {
   background: var(--yellow);
 }
-.management-page .af-toggle[data-state="open"] {
+:is(.management-page, .shops-page) .af-toggle[data-state="open"] {
   color: var(--nl-panel);
   background: var(--nl-ink);
   border-color: var(--nl-ink);
 }
-.management-page .af-changes {
+:is(.management-page, .shops-page) .af-changes {
   border-radius: 16px;
   background: var(--nl-surface);
 }
-.management-page .af-changes > div {
+:is(.management-page, .shops-page) .af-changes > div {
   flex-wrap: wrap;
   overflow-wrap: anywhere;
 }
-.management-page .af-state-icon {
+:is(.management-page, .shops-page) .af-state-icon {
   background: var(--lilac);
 }
-.management-page .af-state-icon svg {
+:is(.management-page, .shops-page) .af-state-icon svg {
   color: var(--nl-ink);
 }
-.management-page .af-state h3 {
+:is(.management-page, .shops-page) .af-state h3 {
   font-weight: 800;
   letter-spacing: -0.035em;
 }
-.management-page .af-more,
-.management-page .af-all {
+:is(.management-page, .shops-page) .af-more,
+:is(.management-page, .shops-page) .af-all {
   min-height: 40px;
   padding-inline: 18px;
   border: 1px solid var(--nl-line);
@@ -84,13 +84,13 @@
   background: var(--nl-panel);
   text-decoration: none;
 }
-.management-page .af-more:hover,
-.management-page .af-all:hover {
+:is(.management-page, .shops-page) .af-more:hover,
+:is(.management-page, .shops-page) .af-all:hover {
   color: var(--nl-ink);
   background: var(--lilac);
   text-decoration: none;
 }
-.management-page .af-footer {
+:is(.management-page, .shops-page) .af-footer {
   margin-top: 8px;
   padding-top: 16px;
 }

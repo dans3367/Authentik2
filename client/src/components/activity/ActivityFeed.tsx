@@ -8,6 +8,7 @@ import React, { useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "wouter";
 import { formatDistanceToNow } from "date-fns";
+import { es } from "date-fns/locale/es";
 import { useEntityActivityLogs } from "@/hooks/useActivityLogs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -31,6 +32,7 @@ import {
     ChevronRight,
     ArrowRight,
 } from "lucide-react";
+import { DAYS, dayName, parseOperatingHours, timeRange, type Day } from "@/lib/operatingHours";
 import { cn } from "@/lib/utils";
 import "./activity-feed.css";
 import type { ActivityLogWithUser } from "@shared/schema";
@@ -103,7 +105,10 @@ function ActivityItem({ activity }: ActivityItemProps) {
         : activity.user?.email?.[0]?.toUpperCase() || '?';
 
     const formattedTime = activity.createdAt
-        ? formatDistanceToNow(new Date(activity.createdAt), { addSuffix: true })
+        ? formatDistanceToNow(new Date(activity.createdAt), {
+            addSuffix: true,
+            locale: i18n.language.startsWith('es') ? es : undefined,
+        })
         : '';
 
     return (
@@ -164,7 +169,9 @@ function ActivityItem({ activity }: ActivityItemProps) {
                         <CollapsibleContent className="mt-2">
                             <div className="af-changes bg-muted rounded-lg p-3 space-y-2">
                                 {Object.entries(parsedChanges).map(([field, values]) => {
-                                    const changeValues = values as unknown as { old: any; new: any };
+                                    const changeValues = field === 'operatingHours'
+                                        ? changedHours(values as { old: unknown; new: unknown }, t, i18n.language)
+                                        : values as unknown as { old: any; new: any };
                                     return (
                                         <div key={field} className="flex items-start gap-2 text-sm">
                                             <span className="font-medium text-muted-foreground min-w-[100px]">
@@ -189,6 +196,24 @@ function ActivityItem({ activity }: ActivityItemProps) {
             </div>
         </div>
     );
+}
+
+/** Hours are saved as JSON for the whole week; this keeps the days that changed, as people read them. */
+function changedHours(change: { old: unknown; new: unknown }, t: (key: string) => string, language: string) {
+    const before = parseOperatingHours(change.old);
+    const after = parseOperatingHours(change.new);
+    const text = (hours: typeof before, day: Day) => {
+        if (!hours || typeof hours === 'string') return hours ?? t('shops.notSpecified');
+        const entry = hours[day];
+        return entry ? timeRange(entry, language) : t(entry === null ? 'shops.closed' : 'shops.notSpecified');
+    };
+    if ([before, after].every((hours) => !hours || typeof hours === 'string')) return { old: before, new: after };
+    const days = DAYS.filter((day) => text(before, day) !== text(after, day));
+    const list = (hours: typeof before) =>
+        !hours || typeof hours === 'string'
+            ? hours
+            : days.map((day) => `${dayName(day, language)} ${text(hours, day)}`).join(', ');
+    return { old: list(before), new: list(after) };
 }
 
 function formatValue(value: any): string {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { apiRequest } from "@/lib/queryClient";
@@ -12,27 +12,20 @@ import {
   BookOpen,
   Calendar,
   Hash,
-  Layers,
+  History,
   Link as LinkIcon,
   List,
   Pencil,
   Plus,
   Search,
   Settings2,
-  SlidersHorizontal,
   ToggleLeft,
   Trash2,
   Type,
   X,
 } from "lucide-react";
-import {
-  DialogHead,
-  HelpAside,
-  HelpSection,
-  PanelSkeleton,
-  PanelState,
-  PanelSummary,
-} from "./management-panel-parts";
+import { DialogHead, ListSkeleton, PanelState, PanelSummary } from "./management-panel-parts";
+import "./shops.css";
 
 interface CustomField {
   id: string;
@@ -47,6 +40,11 @@ interface CustomField {
   createdAt: string;
   updatedAt: string;
 }
+
+type Need = "all" | "required" | "optional";
+type Sort = "profile" | "name" | "newest";
+
+const inNeed = (field: CustomField, need: Need) => need === "all" || field.isRequired === (need === "required");
 
 const FIELD_TYPE_KEYS = [
   { value: "text", key: "text", icon: Type },
@@ -83,11 +81,13 @@ function TypeIcon({ type, size = 18 }: { type: string; size?: number }) {
 }
 
 export default function ManagementCustomFields() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const qc = useQueryClient();
 
   const [searchTerm, setSearchTerm] = useState("");
+  const [needFilter, setNeedFilter] = useState<Need>("all");
+  const [sort, setSort] = useState<Sort>("profile");
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -110,11 +110,27 @@ export default function ManagementCustomFields() {
     },
   });
 
-  const fields: CustomField[] = data?.fields || [];
+  const fields: CustomField[] = useMemo(() => data?.fields || [], [data]);
   const query = searchTerm.trim().toLowerCase();
-  const filteredFields = fields.filter(
-    (f) => f.label.toLowerCase().includes(query) || f.name.toLowerCase().includes(query),
+  const matching = useMemo(
+    () => fields.filter((f) => f.label.toLowerCase().includes(query) || f.name.toLowerCase().includes(query)),
+    [fields, query],
   );
+
+  const required = fields.filter((f) => f.isRequired).length;
+  // The filter only shows while there is something to tell apart
+  const canFilter = required > 0 && required < fields.length;
+  const need = canFilter ? needFilter : "all";
+
+  const visibleFields = useMemo(() => {
+    const shown = matching.filter((f) => inNeed(f, need));
+    // The server lists fields in the order contact forms show them
+    if (sort === "profile") return shown;
+    const byLabel = (a: CustomField, b: CustomField) => a.label.localeCompare(b.label, i18n.language);
+    return shown.sort((a, b) =>
+      sort === "newest" ? (b.createdAt ?? "").localeCompare(a.createdAt ?? "") || byLabel(a, b) : byLabel(a, b),
+    );
+  }, [matching, need, sort, i18n.language]);
 
   const onError = (err: unknown) =>
     toast({
@@ -213,7 +229,8 @@ export default function ManagementCustomFields() {
     fieldType: formType,
     mask: MASK_KEYS[formType] ? formMask || getDefaultMask(formType) : null,
     options: formType === "select" ? formOptions : undefined,
-    placeholder: formPlaceholder.trim() || undefined,
+    // null, not undefined: JSON drops undefined, and the server then keeps the old text
+    placeholder: formPlaceholder.trim() || null,
     isRequired: formRequired,
   });
 
@@ -417,54 +434,99 @@ export default function ManagementCustomFields() {
     );
   }
 
-  if (isLoading) return <PanelSkeleton />;
+  if (isLoading) return <ListSkeleton />;
 
-  const required = fields.filter((f) => f.isRequired).length;
   const dropdowns = fields.filter((f) => f.fieldType === "select").length;
-  const typesUsed = new Set(fields.map((f) => f.fieldType)).size;
+  const lastChanged = fields.reduce<CustomField | null>(
+    (latest, field) => ((field.updatedAt ?? "") > (latest?.updatedAt ?? "") ? field : latest),
+    null,
+  );
   const summary = [
     {
       icon: Settings2,
       title: t("management.customFields.stats.total", "Custom fields"),
-      value: fields.length.toLocaleString(),
+      value: fields.length.toLocaleString(i18n.language),
       detail: t("management.customFields.stats.totalDetail", "On every contact profile"),
     },
     {
       icon: Asterisk,
       title: t("management.customFields.stats.required", "Required"),
-      value: required.toLocaleString(),
+      value: required.toLocaleString(i18n.language),
       detail: t("management.customFields.stats.requiredDetail", "Must be filled in"),
     },
     {
       icon: List,
       title: t("management.customFields.stats.dropdowns", "Dropdowns"),
-      value: dropdowns.toLocaleString(),
+      value: dropdowns.toLocaleString(i18n.language),
       detail: t("management.customFields.stats.dropdownsDetail", "Fields with fixed options"),
     },
     {
-      icon: Layers,
-      title: t("management.customFields.stats.types", "Field types"),
-      value: `${typesUsed}/${FIELD_TYPE_KEYS.length}`,
-      detail: t("management.customFields.stats.typesDetail", "Types in use"),
+      icon: History,
+      title: t("management.customFields.stats.lastChanged", "Last changed"),
+      value: lastChanged ? (
+        <span className="mt-top" title={lastChanged.label}>
+          {lastChanged.label}
+        </span>
+      ) : (
+        "—"
+      ),
+      detail: lastChanged
+        ? new Date(lastChanged.updatedAt).toLocaleDateString(i18n.language, { dateStyle: "medium" })
+        : "—",
     },
   ];
 
+  const needLabels: Record<Need, string> = {
+    all: t("management.customFields.filters.all", "All"),
+    required: t("management.customFields.required"),
+    optional: t("management.customFields.optional", "Optional"),
+  };
+  const addButton = (label: string) => (
+    <button type="button" className="nl-btn nl-primary" onClick={openCreate}>
+      <Plus size={16} />
+      {label}
+    </button>
+  );
+
   return (
     <div className="mp-tab">
-      <PanelSummary items={summary} />
+      {fields.length > 0 && <PanelSummary items={summary} />}
 
-      <div className="mp-layout">
-        <section className="mp-main" aria-labelledby="mf-title">
-          <header className="mp-toolbar">
-            <div>
-              <h2 id="mf-title" className="mp-title">
-                <SlidersHorizontal size={19} />
-                {t("management.customFields.title")}
-                <span className="mp-count">{fields.length.toLocaleString()}</span>
-              </h2>
-              <p className="mp-sub">{t("management.customFields.subtitle")}</p>
-            </div>
-            {fields.length > 0 && (
+      <section className="mt-section" aria-labelledby="mf-title">
+        <h2 id="mf-title" className="sr-only">
+          {t("management.customFields.title")}
+        </h2>
+
+        {fields.length === 0 ? (
+          <PanelState
+            icon={Settings2}
+            title={t("management.customFields.noFieldsTitle")}
+            description={t("management.customFields.noFieldsDescription")}
+          >
+            {addButton(t("management.customFields.createFirstField"))}
+          </PanelState>
+        ) : (
+          <>
+            <div className="mt-toolbar">
+              {canFilter && (
+                <div
+                  className="ms-filter"
+                  role="group"
+                  aria-label={t("management.customFields.filters.label", "Filter by required")}
+                >
+                  {(["all", "required", "optional"] as const).map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={need === value}
+                      onClick={() => setNeedFilter(value)}
+                    >
+                      {needLabels[value]}
+                      <span>{matching.filter((f) => inNeed(f, value)).length.toLocaleString(i18n.language)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
               <label className="mp-search">
                 <Search size={16} />
                 <input
@@ -475,128 +537,153 @@ export default function ManagementCustomFields() {
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
               </label>
-            )}
-            <button type="button" className="nl-btn nl-primary" onClick={openCreate}>
-              <Plus size={16} />
-              {t("management.customFields.addField")}
-            </button>
-          </header>
+              <Select value={sort} onValueChange={(value) => setSort(value as Sort)}>
+                <SelectTrigger className="mt-sort" aria-label={t("management.customFields.sort.label", "Sort fields")}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="ct-pop">
+                  <SelectItem value="profile">{t("management.customFields.sort.profile", "Form order")}</SelectItem>
+                  <SelectItem value="name">{t("management.customFields.sort.name", "Name A–Z")}</SelectItem>
+                  <SelectItem value="newest">{t("management.customFields.sort.newest", "Newest first")}</SelectItem>
+                </SelectContent>
+              </Select>
+              {addButton(t("management.customFields.addField"))}
+            </div>
 
-          {filteredFields.length === 0 ? (
-            <PanelState
-              icon={query ? Search : Settings2}
-              tone={query ? "plain" : undefined}
-              title={query ? t("management.customFields.noSearchResults") : t("management.customFields.noFieldsTitle")}
-              description={
-                query
-                  ? t("management.customFields.noSearchResultsHint")
-                  : t("management.customFields.noFieldsDescription")
-              }
-            >
-              {!query && (
-                <button type="button" className="nl-btn nl-primary" onClick={openCreate}>
-                  <Plus size={16} />
-                  {t("management.customFields.createFirstField")}
+            {visibleFields.length === 0 ? (
+              <PanelState
+                icon={Search}
+                tone="plain"
+                title={t("management.customFields.noSearchResults")}
+                description={t("management.customFields.noSearchResultsHint")}
+              >
+                <button
+                  type="button"
+                  className="nl-btn"
+                  onClick={() => {
+                    setSearchTerm("");
+                    setNeedFilter("all");
+                  }}
+                >
+                  {t("management.customFields.filters.clear", "Show all fields")}
                 </button>
-              )}
-            </PanelState>
-          ) : (
-            <ul className="mf-list">
-              {filteredFields.map((field) => {
-                const maskLabel = field.mask
-                  ? t(`management.customFields.masks.${field.mask}`, { defaultValue: "" })
-                  : null;
-                return (
-                  <li key={field.id} className="mf-row">
-                    <TypeIcon type={field.fieldType} />
-                    <div className="mf-body">
-                      <h4>
-                        {field.label}
-                        <code>{field.name}</code>
-                      </h4>
-                      <div className="mf-tags">
-                        <span data-tone="type">
-                          {t(`management.customFields.fieldTypes.${field.fieldType}`, { defaultValue: field.fieldType })}
-                        </span>
-                        {field.isRequired && (
-                          <span data-tone="required">{t("management.customFields.required")}</span>
-                        )}
-                        {maskLabel && <span>{maskLabel}</span>}
-                        {field.fieldType === "select" && field.options.length > 0 && (
-                          <span>
-                            {field.options.length}{" "}
-                            {field.options.length !== 1
-                              ? t("management.customFields.options")
-                              : t("management.customFields.option")}
+              </PanelState>
+            ) : (
+              <div className="mt-list mf-list">
+                <div className="mt-row mt-labels" aria-hidden>
+                  <span>{t("management.customFields.columns.field", "Field")}</span>
+                  <span>{t("management.customFields.columns.type", "Type")}</span>
+                  <span>{t("management.customFields.columns.details", "Options and placeholder")}</span>
+                  <span>{t("management.customFields.columns.need", "Required")}</span>
+                </div>
+                <ul aria-labelledby="mf-title">
+                  {visibleFields.map((field) => {
+                    const maskLabel = field.mask
+                      ? t(`management.customFields.masks.${field.mask}`, { defaultValue: "" })
+                      : null;
+                    const options = field.fieldType === "select" ? field.options.join(", ") : "";
+                    return (
+                      <li key={field.id} className="mt-row">
+                        <div className="mf-field">
+                          <TypeIcon type={field.fieldType} />
+                          <div>
+                            <h3>{field.label}</h3>
+                            <code title={field.name}>{field.name}</code>
+                          </div>
+                        </div>
+                        <p className="mf-kind">
+                          {t(`management.customFields.fieldTypes.${field.fieldType}`, {
+                            defaultValue: field.fieldType,
+                          })}
+                          {maskLabel && <small>{maskLabel}</small>}
+                          {options && (
+                            <small>
+                              {field.options.length.toLocaleString(i18n.language)}{" "}
+                              {field.options.length !== 1
+                                ? t("management.customFields.options")
+                                : t("management.customFields.option")}
+                            </small>
+                          )}
+                        </p>
+                        <div className="mf-details">
+                          {options && (
+                            <p className="mt-desc" title={options}>
+                              {options}
+                            </p>
+                          )}
+                          {field.placeholder && (
+                            <p className="mt-desc" title={field.placeholder}>
+                              {t("management.customFields.placeholder")}: “{field.placeholder}”
+                            </p>
+                          )}
+                        </div>
+                        <p className="mf-need">
+                          <span data-required={field.isRequired}>
+                            {needLabels[field.isRequired ? "required" : "optional"]}
                           </span>
-                        )}
-                        {field.placeholder && (
-                          <span>
-                            {t("management.customFields.placeholder")}: “{field.placeholder}”
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="mt-actions">
-                      <button
-                        type="button"
-                        className="mp-icon-btn"
-                        onClick={() => openEdit(field)}
-                        aria-label={`${t("management.customFields.editDialog.title")}: ${field.label}`}
-                      >
-                        <Pencil size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        className="mp-icon-btn"
-                        data-tone="danger"
-                        onClick={() => openDelete(field)}
-                        aria-label={`${t("management.customFields.deleteDialog.title")}: ${field.label}`}
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-
-          {fields.length > 0 && (
-            <p className="mf-footnote">{t("management.customFields.summary", { count: fields.length })}</p>
-          )}
-        </section>
-
-        <HelpAside id="mf-help" icon={BookOpen} title={t("management.customFields.help.title", "About custom fields")}>
-          <p>
-            {t(
-              "management.customFields.help.intro",
-              "Custom fields add your own details to every contact, next to name, email and birthday.",
+                        </p>
+                        <div className="mt-actions">
+                          <button
+                            type="button"
+                            className="mp-icon-btn"
+                            onClick={() => openEdit(field)}
+                            title={t("management.customFields.editDialog.title")}
+                            aria-label={`${t("management.customFields.editDialog.title")}: ${field.label}`}
+                          >
+                            <Pencil size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            className="mp-icon-btn"
+                            data-tone="danger"
+                            onClick={() => openDelete(field)}
+                            title={t("management.customFields.deleteDialog.title")}
+                            aria-label={`${t("management.customFields.deleteDialog.title")}: ${field.label}`}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             )}
-          </p>
-          <HelpSection title={t("management.customFields.help.typesTitle", "Field types")}>
-            <ul className="mf-types">
-              {FIELD_TYPE_KEYS.map((opt) => (
-                <li key={opt.value}>
-                  <TypeIcon type={opt.value} size={15} />
-                  <div>
-                    <strong>{t(`management.customFields.fieldTypes.${opt.key}`)}</strong>
-                    <small>{t(`management.customFields.fieldTypes.${opt.key}Desc`)}</small>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </HelpSection>
-          <HelpSection title={t("management.customFields.help.tipsTitle", "Good to know")}>
-            <p>
-              {t(
-                "management.customFields.help.tips",
-                "Changing a field updates it for all contacts. Deleting a field also deletes every value stored in it.",
-              )}
-            </p>
-          </HelpSection>
-        </HelpAside>
-      </div>
+          </>
+        )}
+      </section>
+
+      <section className="mp-help mt-help" aria-labelledby="mf-help">
+        <h2 id="mf-help">
+          <span className="mp-help-icon">
+            <BookOpen size={18} />
+          </span>
+          {t("management.customFields.help.title", "About custom fields")}
+        </h2>
+        <p>
+          {t(
+            "management.customFields.help.intro",
+            "Custom fields add your own details to every contact, next to name, email and birthday.",
+          )}
+        </p>
+        <ul className="mf-types" aria-label={t("management.customFields.help.typesTitle", "Field types")}>
+          {FIELD_TYPE_KEYS.map((opt) => (
+            <li key={opt.value}>
+              <TypeIcon type={opt.value} size={15} />
+              <div>
+                <strong>{t(`management.customFields.fieldTypes.${opt.key}`)}</strong>
+                <small>{t(`management.customFields.fieldTypes.${opt.key}Desc`)}</small>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <p>
+          {t(
+            "management.customFields.help.tips",
+            "Changing a field updates it for all contacts. Deleting a field also deletes every value stored in it.",
+          )}
+        </p>
+      </section>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="mp-dialog">

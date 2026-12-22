@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, ClipboardList, FileQuestion, Loader2, Mail, Pencil, Sparkles, Undo2 } from 'lucide-react';
 import { nanoid } from 'nanoid';
@@ -101,6 +101,7 @@ export function AiFormPrompt({ ai, revising = false, disabled, onEdit }: {
 }) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
+  const textarea = useRef<HTMLTextAreaElement>(null);
   const prompt = revising ? ai.change : ai.description;
   const setPrompt = revising ? ai.setChange : ai.setDescription;
   const signup = ai.category === 'email-signup';
@@ -134,10 +135,16 @@ export function AiFormPrompt({ ai, revising = false, disabled, onEdit }: {
             prompt={prompt}
             fields={revising ? ai.fields : undefined}
             disabled={disabled}
-            onChange={value => { ai.clearError(); setPrompt(value); }}
+            onChange={value => {
+              ai.clearError();
+              setPrompt(value);
+              // Show the line that was just added at the end.
+              requestAnimationFrame(() => textarea.current?.scrollTo({ top: textarea.current.scrollHeight }));
+            }}
           />
         )}
         <textarea
+          ref={textarea}
           aria-label={t(revising ? 'formBuilder.ai.revise' : 'formBuilder.ai.describeTitle')}
           id="ai-prompt"
           rows={revising ? 4 : 6}

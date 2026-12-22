@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 136">
+  <defs>
+    <linearGradient id="gold" x2=".15" y2="1">
+      <stop stop-color="#ab7334"/><stop offset=".34" stop-color="#ffe6a4"/><stop offset=".64" stop-color="#c38d46"/><stop offset="1" stop-color="#f6db94"/>
+    </linearGradient>
+    <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#183754"/><stop offset="1" stop-color="#0b192c"/></linearGradient>
+    <g id="wing">
+      <path stroke="#d7ab64" stroke-width="1.4" fill="#10233b" d="M0 20 80 100H253L320 120H0"/>
+      <path fill="none" stroke="url(#gold)" stroke-width="1.7" d="M0 7 89 96H248M17 7 101 91H239M34 7 113 86H229M51 7 125 81H220M68 7 137 76H210M85 7 149 71H201"/>
+      <path fill="none" stroke="#c19858" stroke-width="1.2" d="M104 8 160 64H197L213 80M136 8 170 42H192L222 72"/>
+      <path fill="none" stroke="#f2cd86" stroke-width="2" d="M9 108H265L306 122H9ZM9 115H277"/>
+      <path fill="#f4cf87" d="M146 28l13 14h-6l-13-14ZM173 43h15l17 17h-15ZM96 115l17-7 17 7-17 7Z"/>
+      <path fill="#0b192c" d="M107 115l6-3 6 3-6 3Z"/>
+    </g>
+    <path id="feather" fill="url(#blue)" stroke="url(#gold)" stroke-width="1.8" d="M0 0-13-77 0-98 13-77Z"/>
+    <g id="ray">
+      <use href="#feather"/>
+      <path fill="url(#gold)" d="M0-9-4-74 0-86 4-74Z"/>
+    </g>
+    <g id="half">
+      <use href="#ray" transform="rotate(-75)"/>
+      <use href="#ray" transform="rotate(-60)"/>
+      <use href="#ray" transform="rotate(-45)"/>
+      <use href="#ray" transform="rotate(-30)"/>
+      <use href="#ray" transform="rotate(-15)"/>
+    </g>
+  </defs>
+  <path fill="#0b192c" d="M0 0h640v136H0Z"/>
+  <use href="#wing"/><use href="#wing" transform="translate(640) scale(-1 1)"/>
+  <g transform="translate(320 113)">
+    <use href="#half"/><use href="#half" transform="scale(-1 1)"/><use href="#ray"/>
+    <path fill="#0b192c" stroke="#e1b567" stroke-width="2" d="M-58 0H-39L0-39 39 0H58"/>
+    <path fill="url(#gold)" d="M-40 3 0-32 40 3 0-20Z"/>
+    <path fill="#ffdd96" d="M-9-3 0-16 9-3 0 12Z"/>
+  </g>
+</svg>

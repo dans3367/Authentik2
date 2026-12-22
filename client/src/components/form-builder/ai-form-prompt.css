@@ -87,3 +87,19 @@
   font-weight: 700;
 }
 .fw-row-prompt button:is(:hover, [aria-expanded=true]) { background: var(--lilac); }
+.fw-row-prompt button:disabled { opacity: .5; }
+.fw-row-prompt .lucide-chevron-down { transition: transform .15s; }
+.fw-row-prompt [aria-expanded=true] .lucide-chevron-down { transform: rotate(180deg); }
+.fw-prompt-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  padding: 10px;
+  border-radius: 16px;
+  background: var(--nl-surface);
+}
+.fw-prompt-fields[hidden] { display: none; }
+.fw-prompt-fields button { padding: 5px 11px 5px 5px; background: var(--nl-panel); }
+.fw-prompt-fields .fw-icon { width: 24px; height: 24px; }
+.fw-prompt-fields [role=alert] { width: 100%; margin: 0; }

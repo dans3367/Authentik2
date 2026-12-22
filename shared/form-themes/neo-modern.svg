@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 128">
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path stroke="#91ffd7" stroke-opacity=".13" fill="none" d="M0 32V0H32"/>
+    </pattern>
+    <linearGradient id="wire">
+      <stop stop-color="#14665e"/><stop offset=".29" stop-color="#67ffb7"/>
+      <stop offset=".53" stop-color="#2baf9b"/><stop offset=".74" stop-color="#a2ffca"/>
+      <stop offset="1" stop-color="#11a19a"/>
+    </linearGradient>
+    <g id="mesh" stroke="url(#wire)" stroke-width="1.1" fill="none">
+      <path d="M-40 54C90 154 111-26 236 66S395 7 490 26 571 120 680 56"/>
+      <path d="M-40 59C90 152 113-17 238 70S397 10 492 32 571 121 680 58"/>
+      <path d="M-40 64C90 150 115-8 240 74S399 13 494 38 571 122 680 60"/>
+      <path d="M-40 69C90 148 117 1 242 78S401 16 496 44 571 123 680 62"/>
+      <path d="M-40 74C90 146 119 10 244 82S403 19 498 50 571 124 680 64"/>
+      <path d="M-40 79C90 144 121 19 246 86S405 22 500 56 571 125 680 66"/>
+    </g>
+    <path id="cross" stroke="#a2ffca" d="M-5 0H5M0-5V5"/>
+  </defs>
+  <path fill="#0b181b" d="M0 0h640v128H0z"/>
+  <path fill="url(#grid)" d="M0 0h640v128H0z"/>
+  <use href="#mesh"/>
+  <use href="#mesh" transform="translate(10 34) scale(1 .86)" opacity=".83"/>
+  <use href="#mesh" transform="translate(20 64) scale(1 .74)" opacity=".61"/>
+  <use href="#mesh" transform="translate(30 90) scale(1 .6)" opacity=".39"/>
+  <path stroke="#92ffcf" stroke-opacity=".48" stroke-dasharray="2 4" d="M160 0v128M480 0v128"/>
+  <use href="#cross" x="32" y="32"/><use href="#cross" x="608" y="32"/>
+  <use href="#cross" x="320" y="32"/><use href="#cross" x="320" y="96"/>
+  <g stroke="#93ffc7" fill="#0b181b" stroke-width="2">
+    <circle cx="160" cy="38" r="4"/><circle cx="480" cy="24.5" r="4"/>
+  </g>
+</svg>

@@ -1,7 +1,7 @@
-import { FormHeaderPhoto } from '../../../shared/form-themes/header-photo';
+import { FormBackgroundPhoto, FormHeaderPhoto } from '../../../shared/form-themes/header-photo';
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
-import { savedFormHeader } from '../../../shared/form-themes';
+import { savedFormBackground, savedFormHeader } from '../../../shared/form-themes';
 import { parseTheme, ThemeStyles } from '../themes';
 import { FullName } from './ui/FullName';
 import { PhoneInput } from './ui/PhoneInput';
@@ -360,11 +360,13 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
     );
   }
 
+  const backgroundPhoto = savedFormBackground(form?.theme);
   const headerPhoto = savedFormHeader(form?.theme);
 
   if (error || !form) {
     return (
       <div className={`min-h-screen flex items-center justify-center ${theme?.background || 'bg-gray-50'}`}>
+        <FormBackgroundPhoto photo={backgroundPhoto} />
         <div className={`w-full max-w-md ${theme?.card || 'bg-white rounded-lg shadow-md border border-gray-300'}`}>
           <div className={theme?.header || 'p-6 border-b border-gray-200'}>
             <FormHeaderPhoto photo={headerPhoto} />
@@ -384,6 +386,7 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
   if (submitted) {
     return (
       <div className={`min-h-screen flex items-center justify-center ${theme?.background || 'bg-gray-50'}`}>
+        <FormBackgroundPhoto photo={backgroundPhoto} />
         <div className={`w-full max-w-md ${theme?.card || 'bg-white rounded-lg shadow-md border border-gray-300'}`}>
           <div className={theme?.header || 'p-6 border-b border-gray-200'}>
             <FormHeaderPhoto photo={headerPhoto} />
@@ -404,6 +407,7 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
 
   return (
     <div className={`${theme?.container || 'min-h-screen py-8'} ${theme?.background || 'bg-gray-50'}`}>
+      <FormBackgroundPhoto photo={backgroundPhoto} />
       <div className="container mx-auto px-4 max-w-2xl">
         <div className={theme?.card || 'bg-white rounded-lg shadow-md border border-gray-300'}>
           <div className={theme?.header || 'p-6 border-b border-gray-200'}>
@@ -506,7 +510,7 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
           </div>
         </div>
 
-        <PrivacyStatement />
+        <PrivacyStatement className="tf-privacy" />
       </div>
     </div>
   );

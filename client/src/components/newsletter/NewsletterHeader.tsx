@@ -52,10 +52,7 @@ function DetailTools({ id, links }: { id: string; links: NavLink[] }) {
   const [, navigate] = useLocation();
   const [open, setOpen] = useState(false);
   const { canViewShops, canViewUsers } = useManagementAccess();
-  const destinations: Pick<NavLink, "name" | "href">[] = [
-    ...links,
-    { name: t("navigation.forms"), href: "/forms" },
-  ];
+  const destinations: Pick<NavLink, "name" | "href">[] = [...links];
   if (canViewShops) {
     destinations.push(
       { name: t("navigation.shops"), href: "/shops" },

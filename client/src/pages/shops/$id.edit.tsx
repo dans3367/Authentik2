@@ -143,6 +143,8 @@ function EditShop() {
   const [operatingHours, setOperatingHours] = useState<OperatingHoursState>(DEFAULT_OPERATING_HOURS);
 
   const updateDayHours = useCallback((day: string, field: 'open' | 'close', value: string) => {
+    // Radix can emit an empty value when the saved hours load
+    if (!value) return;
     setOperatingHours(prev => {
       const dayHours = prev[day];
       if ('closed' in dayHours && dayHours.closed === true) {

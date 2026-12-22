@@ -236,6 +236,47 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
   await search.fill("  maya CHEN  ");
   assert.equal(await titles.count(), newsletters.length);
   await search.fill("");
+  await button("Dates").click();
+  const calendar = page.locator(".nl-date-menu");
+  const pickDay = async (day: string) => {
+    const [month, , year] = day.split(/,? /);
+    await calendar.getByLabel("Year", { exact: true }).selectOption(year);
+    await calendar.getByLabel("Month", { exact: true }).selectOption({ label: month });
+    await calendar.getByRole("gridcell", { name: day, exact: true }).click();
+  };
+  const place = () =>
+    calendar.evaluate(async (el) => {
+      await Promise.all(el.getAnimations().map((a) => a.finished));
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const { left, right, top } = el.getBoundingClientRect();
+      return { left, right, top };
+    });
+  const opened = await place();
+  await pickDay("December 17, 2026");
+  await page.getByText("From Dec 17, 2026", { exact: true }).waitFor();
+  assert.deepEqual(await place(), opened);
+  // An end before the start begins a new range.
+  await pickDay("December 13, 2026");
+  await page.getByText("From Dec 13, 2026", { exact: true }).waitFor();
+  await pickDay("December 17, 2026");
+  assert.equal(await calendar.locator("[aria-selected=true]").count(), 5);
+  await button("Done").click();
+  await button("Sent 2").click();
+  // Both ends of the range are included.
+  assert.deepEqual(await titles.allTextContents(), [newsletters[2].title, newsletters[4].title]);
+  await button("Board view").click();
+  assert.equal(await page.locator(".nl-lane[data-status=sent] .nl-lane-item").count(), 2);
+  await page.locator(".nl-date").click();
+  await button("Clear dates").click();
+  // The end can be set without a start.
+  await calendar.getByRole("button", { name: /^To/ }).click();
+  await pickDay("January 2, 2025");
+  await page.getByText("Until Jan 2, 2025", { exact: true }).waitFor();
+  await button("Done").click();
+  await button("Clear filters").click();
+  await button("Dates").waitFor();
+  await button("List view").click();
+  assert.equal(await titles.count(), newsletters.length);
   const clone = page.getByRole("menuitem", { name: "Clone", exact: true });
   await button("Actions for A note from the studio").click();
   await clone.waitFor();
@@ -281,6 +322,11 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
         ),
       "title overlaps actions at " + width,
     );
+    await page.locator(".nl-date").click();
+    const { left, right } = await place();
+    assert.ok(left >= 0 && right <= width, `calendar runs off screen at ${width}: ${left}-${right}`);
+    await page.keyboard.press("Escape");
+    await page.locator(".nl-date-menu").waitFor({ state: "detached" });
   }
   await page.getByLabel("Ordenar boletines").selectOption({ label: "Tasa de apertura ↓" });
   await page.getByRole("button", { name: "Vista previa Winter weekend guide" }).click();
@@ -297,7 +343,7 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
   await loadPage();
   await button("Campaigns").click();
   const items = page.getByRole("menuitem");
-  assert.deepEqual((await items.allTextContents()).slice(0, 2), ["Newsletter", "Promotions"]);
+  assert.deepEqual(await items.allTextContents(), ["Newsletter", "Promotions", "e-Cards", "Templates"]);
   await page.getByRole("menuitem", { name: "Promotions", exact: true }).click();
   await page.getByRole("heading", { name: "Promotions", exact: true }).waitFor();
   await page.getByText("Weekend sale", { exact: true }).first().waitFor();
@@ -312,11 +358,16 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
   await page.waitForURL("**/promotion-campaigns/create/copy-3");
   await page.setViewportSize({ width: 1400, height: 960 });
   await button("Campaigns").click();
-  await page.getByRole("menuitem", { name: "Promotion Templates" }).click();
+  await page.getByRole("menuitem", { name: "Templates", exact: true }).click();
+  const templates = page.getByRole("menu", { name: "Templates", exact: true }).getByRole("menuitem");
+  await templates.first().waitFor();
+  assert.deepEqual(await templates.allTextContents(), ["Promotion", "Email"]);
+  assert.equal(await templates.last().getAttribute("href"), "/templates");
+  await templates.first().click();
   await page.getByRole("heading", { name: "Promotion Templates", exact: true }).waitFor();
   await page.getByText("No promotion templates yet").waitFor();
   emptyOffers = true;
-  await page.getByRole("menu").waitFor({ state: "detached" });
+  await page.waitForFunction(() => !document.querySelector("[role=menu]"));
   await button("Campaigns").click();
   await page.getByRole("menuitem", { name: "Promotions", exact: true }).click();
   await page.getByRole("heading", { name: "What would you like to promote?" }).waitFor();

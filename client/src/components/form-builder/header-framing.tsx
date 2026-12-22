@@ -2,18 +2,20 @@ import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RotateCcw } from 'lucide-react';
 import { defaultHeaderFrame, type HeaderFrame, type HeaderPhoto } from '@shared/form-themes';
-import { FormHeaderPhoto } from '@shared/form-themes/header-photo';
+import { FormBackgroundPhoto, FormHeaderPhoto } from '@shared/form-themes/header-photo';
 
 function clamp(value: number) {
   return Math.max(0, Math.min(100, value));
 }
 
-export function HeaderFraming({ photo, onChange }: {
+export function HeaderFraming({ photo, onChange, background }: {
+  background?: boolean;
   photo: HeaderPhoto;
   onChange: (frame: HeaderFrame) => void;
 }) {
   const { t } = useTranslation(undefined, { keyPrefix: 'formBuilder.headerImage' });
   const { frame } = photo;
+  const controls: ('zoom' | 'height')[] = background ? ['zoom'] : ['zoom', 'height'];
   const drag = useRef<{
     id: number;
     left: number;
@@ -64,9 +66,11 @@ export function HeaderFraming({ photo, onChange }: {
           onChange({ ...frame, x: clamp(frame.x + dx), y: clamp(frame.y + dy) });
         }}
       >
-        <FormHeaderPhoto photo={photo} />
+        {background ? (
+          <div className="relative aspect-[16/10]"><FormBackgroundPhoto photo={photo} /></div>
+        ) : <FormHeaderPhoto photo={photo} />}
       </div>
-      {(['zoom', 'height'] as const).map(key => (
+      {controls.map(key => (
         <label key={key} className="grid grid-cols-[6.25rem_minmax(0,1fr)_3rem] items-center gap-2 text-sm font-medium">
           <span>{t(key)}</span>
           <input

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 148">
+  <defs>
+    <path id="bolt" d="M14-62-34 10H-6L-18 62 36-14H6L26-62Z"/>
+    <path id="spark" d="M0-14 3-3 14 0 3 3 0 14-3 3-14 0-3-3Z"/>
+  </defs>
+  <path fill="#d4ff3a" d="M0 0h640v148H0Z"/>
+  <path fill="#5b1fe0" d="M0 0h236L176 74h46L128 148H0Z"/><path fill="#5b1fe0" d="M640 0H470l-46 66h44l-64 82h236Z"/>
+  <path fill="#15101f" d="M0 0h120L70 62h40L18 148H0ZM640 0h-62l-40 70h38l-46 78h110Z"/>
+  <path fill="none" stroke="#a78bff" stroke-width="5" d="M252-4 196 66h46L142 152"/>
+  <path fill="none" stroke="#a78bff" stroke-width="5" d="M454-4 406 74h44L386 152"/>
+  <path fill="none" stroke="#d4ff3a" stroke-width="6" stroke-linejoin="bevel" d="M136-6 88 54h40L22 154M562-6l-40 68h38l-52 92"/>
+  <path fill="none" stroke="#ff5fd2" stroke-width="7" d="M0 26 20 14 40 26 60 14 80 26M560 124l20-12 20 12 20-12 20 12"/>
+  <path fill="none" stroke="#fff" stroke-width="7" d="M0 44 20 32 40 44 60 32M580 142l20-12 20 12 20-12"/>
+  <g transform="translate(320 74)rotate(9)">
+    <use href="#bolt" fill="#5b1fe0" transform="translate(9 7)scale(1.12)"/>
+    <use href="#bolt" fill="#fff" stroke="#15101f" stroke-width="5" stroke-linejoin="round" transform="scale(1.12)"/>
+  </g>
+  <use href="#bolt" fill="#d4ff3a" stroke="#15101f" stroke-width="7" stroke-linejoin="round" transform="translate(172 78)rotate(-8)scale(.62)"/>
+  <use href="#bolt" fill="#ff5fd2" stroke="#15101f" stroke-width="7" stroke-linejoin="round" transform="translate(478 72)rotate(14)scale(.62)"/>
+  <g fill="#15101f"><use href="#spark" x="262" y="36"/><use href="#spark" transform="translate(384 112)scale(1.2)"/><use href="#spark" transform="translate(250 112)scale(.7)"/><use href="#spark" transform="translate(392 32)scale(.7)"/></g>
+  <g fill="#fff"><use href="#spark" transform="translate(96 108)scale(.8)"/><use href="#spark" transform="translate(600 48)scale(1.1)"/><use href="#spark" transform="translate(212 24)scale(.6)"/></g>
+</svg>
