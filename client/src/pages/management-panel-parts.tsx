@@ -34,17 +34,19 @@ export function PanelSummary({ items }: { items: SummaryItem[] }) {
 
 export function HelpAside({
   id,
+  className,
   icon: Icon,
   title,
   children,
 }: {
   id: string;
+  className?: string;
   icon: LucideIcon;
   title: string;
   children: ReactNode;
 }) {
   return (
-    <aside className="mp-help" aria-labelledby={id}>
+    <aside className={className ? `mp-help ${className}` : "mp-help"} aria-labelledby={id}>
       <h2 id={id}>
         <span className="mp-help-icon">
           <Icon size={18} />

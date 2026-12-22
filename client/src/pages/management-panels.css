@@ -492,7 +492,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The help sits under the list as three columns instead of beside it. */
+/* Under the list, the help lays its steps out as three columns. */
 .mt-help .mp-steps {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
@@ -503,6 +503,27 @@
 }
 .mt-help .mp-steps li::after {
   display: none;
+}
+/* Tags: the help sits on the right while the list has room for its columns. */
+.mt-layout {
+  grid-template-columns: minmax(0, 1fr) 300px;
+}
+@container (min-width: 1081px) {
+  .mt-layout .mp-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .mt-layout .mp-steps li:not(:last-child) {
+    padding-bottom: 16px;
+  }
+  .mt-layout .mp-steps li:not(:last-child)::after {
+    display: block;
+  }
+}
+@container (max-width: 1080px) {
+  .mt-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Custom field rows, on the list above */
