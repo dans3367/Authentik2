@@ -1,68 +1,79 @@
-import { Eye, Pencil, ListChecks } from 'lucide-react';
-import { FormElement, FormElementType } from '@/types/form-builder';
+import type { ReactNode } from 'react';
+import { FormElement, FormElementType, WizardState } from '@/types/form-builder';
+import { FormLanguage, getFormTranslations } from '@/utils/form-translations';
 import { DroppableCanvas } from './droppable-canvas';
 import { useTranslation } from 'react-i18next';
 
 interface FormCanvasProps {
   formTitle: string;
+  settings: NonNullable<WizardState['formData']['settings']>;
   elements: FormElement[];
   selectedElementId: string | null;
-  previewMode: boolean;
   draggedType: FormElementType | null;
   onSelectElement: (id: string | null) => void;
   onRemoveElement?: (id: string) => void;
   onUpdateElement: (id: string, updates: Partial<FormElement>) => void;
-  onTogglePreview: () => void;
+  onEditHeading: () => void;
   isDragging?: boolean;
   onMoveElement?: (fromIndex: number, toIndex: number) => void;
+  /** Shown between the last field and the submit button. */
+  children?: ReactNode;
 }
 
+/** The form laid out as a sheet, so arranging fields looks like the result. */
 export function FormCanvas({
   formTitle,
+  settings,
   elements,
   selectedElementId,
-  previewMode,
   draggedType,
   onSelectElement,
   onRemoveElement,
   onUpdateElement,
-  onTogglePreview,
+  onEditHeading,
   isDragging = false,
   onMoveElement,
+  children,
 }: FormCanvasProps) {
   const { t } = useTranslation();
   return (
-    <section className="fw-panel fw-canvas">
-      <div className="fw-canvas-bar">
-        <h2 className="fw-heading">
-          <span className="fw-icon">
-            <ListChecks size={20} />
-          </span>
-          {t('formBuilder.properties.fields', 'Fields')}
-        </h2>
-        <div className="fw-modes">
-          <button aria-pressed={!previewMode} onClick={() => previewMode && onTogglePreview()}>
-            <Pencil size={14} />
-            {t('formBuilder.canvas.buttons.edit', 'Edit')}
+    <section
+      className="fw-desk"
+      aria-label={t('formBuilder.properties.fields', 'Fields')}
+      onClick={() => onSelectElement(null)}
+    >
+      <div className="fw-sheet">
+        {settings.showFormTitle !== false && (
+          <button
+            type="button"
+            className="fw-sheet-head"
+            title={t('formBuilder.canvas.editHeading', 'Edit title and description')}
+            onClick={(event) => {
+              event.stopPropagation();
+              onEditHeading();
+            }}
+          >
+            <span>{formTitle || t('formBuilder.properties.formTitlePlaceholder')}</span>
+            {settings.description && <span>{settings.description}</span>}
           </button>
-          <button aria-pressed={previewMode} onClick={() => !previewMode && onTogglePreview()}>
-            <Eye size={15} />
-            {t('formBuilder.canvas.buttons.preview', 'Preview')}
-          </button>
-        </div>
+        )}
+        <DroppableCanvas
+          elements={elements}
+          selectedElementId={selectedElementId}
+          onSelectElement={onSelectElement}
+          onRemoveElement={onRemoveElement}
+          onUpdateElement={onUpdateElement}
+          draggedType={draggedType}
+          isDragging={isDragging}
+          onMoveElement={onMoveElement}
+        />
+        {children}
+        {elements.length > 0 && (
+          <div className="fw-submit" aria-hidden>
+            {getFormTranslations((settings.language || 'en') as FormLanguage).submit}
+          </div>
+        )}
       </div>
-      <DroppableCanvas
-        elements={elements}
-        selectedElementId={selectedElementId}
-        onSelectElement={onSelectElement}
-        onRemoveElement={onRemoveElement}
-        onUpdateElement={onUpdateElement}
-        formTitle={formTitle}
-        previewMode={previewMode}
-        draggedType={draggedType}
-        isDragging={isDragging}
-        onMoveElement={onMoveElement}
-      />
     </section>
   );
 }

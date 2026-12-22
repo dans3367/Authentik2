@@ -1,7 +1,6 @@
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { FormElement, FormElementType } from '@/types/form-builder';
-import { FormElementRenderer } from './form-element-renderer';
 import { SortableFormElement } from './sortable-form-element';
 import { DropInsertionIndicator } from './drop-insertion-indicator';
 import { useTranslation } from 'react-i18next';
@@ -48,8 +47,6 @@ interface DroppableCanvasProps {
   onSelectElement: (id: string | null) => void;
   onRemoveElement?: (id: string) => void;
   onUpdateElement: (id: string, updates: Partial<FormElement>) => void;
-  formTitle: string;
-  previewMode: boolean;
   draggedType: FormElementType | null;
   isDragging?: boolean;
   onMoveElement?: (fromIndex: number, toIndex: number) => void;
@@ -64,8 +61,6 @@ export function DroppableCanvas({
   onSelectElement,
   onRemoveElement,
   onUpdateElement,
-  formTitle,
-  previewMode,
   draggedType,
   isDragging = false,
   onMoveElement,
@@ -79,26 +74,6 @@ export function DroppableCanvas({
   const { t } = useTranslation();
   const isMobile = window.innerWidth < 1024; // lg breakpoint
 
-  if (previewMode) {
-    return (
-      <div className="fw-quick-preview">
-        <h3>{formTitle}</h3>
-        <div className="space-y-6">
-          {elements.map((element) => (
-            <FormElementRenderer
-              key={element.id}
-              element={element}
-              isSelected={false}
-              onSelect={() => {}}
-              onRemove={() => {}}
-              previewMode={true}
-            />
-          ))}
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div ref={setNodeRef} className="fw-drop" data-dragging={isDragging} data-over={isOver}>
       {elements.length === 0 ? (
@@ -109,7 +84,7 @@ export function DroppableCanvas({
         </div>
       ) : (
         <SortableContext items={elements.map((el) => el.id)} strategy={verticalListSortingStrategy}>
-          <div className={onRemoveElement ? 'pl-8' : undefined}>
+          <div>
             {/* First element drop zone */}
             {isDragging && elements.length > 0 && (
               <DropInsertionIndicator

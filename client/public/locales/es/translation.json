@@ -2060,7 +2060,16 @@
       "placeholder": "Buscar fotos, por ejemplo, lago de montaña",
       "empty": "Busca una foto para el encabezado."
     },
+    "inspector": {
+      "form": "Formulario",
+      "field": "Campo",
+      "after": "Al enviar",
+      "empty": "Selecciona un campo del formulario para editarlo.",
+      "advanced": "Avanzado"
+    },
     "wizard": {
+      "save": "Guardar formulario",
+      "saving": "Guardando…",
       "build": "Construir",
       "style": "Estilo",
       "preview": "Vista previa",
@@ -2074,7 +2083,7 @@
     },
     "palette": {
       "header": "Componentes del Formulario",
-      "subheader": "Arrastra y suelta para construir tu formulario",
+      "subheader": "Haz clic o arrastra para agregar un campo",
       "categories": {
         "basic": "Entradas Básicas",
         "selection": "Selección"
@@ -2132,6 +2141,8 @@
     "proTipDesktop": "Arrastra componentes para una colocación precisa con indicadores azules",
     "proTipMobile": "Toca para agregar al instante o arrastra para colocar",
     "canvas": {
+      "addField": "Agregar un campo",
+      "editHeading": "Editar título y descripción",
       "autoSaved": "Guardado automático",
       "previewFull": "Modo de vista previa - así verá el formulario el usuario",
       "previewShort": "Modo de vista previa",

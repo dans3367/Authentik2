@@ -3,8 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Trash2, X, Plus, ChevronDown, Settings2, ClipboardList, FileQuestion, Mail, Megaphone, Loader2, FileText, Search, Star, Eye } from 'lucide-react';
+import { Trash2, X, Plus, ChevronDown, ClipboardList, FileQuestion, Mail, Megaphone, Loader2, FileText, Search, Star, Eye } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { FormCategory, WizardState, FormElement } from '@/types/form-builder';
 import { apiRequest } from '@/lib/queryClient';
@@ -44,7 +43,6 @@ export function FormProperties({
   hideClearButton = false
 }: FormPropertiesProps) {
   const { t } = useTranslation();
-  const [isOpen, setIsOpen] = useState(true);
   const [availableTags, setAvailableTags] = useState<Array<{ id: string, name: string, color: string }>>([]);
   const [isLoadingTags, setIsLoadingTags] = useState(false);
   const [isWarningOpen, setIsWarningOpen] = useState(false);
@@ -117,7 +115,7 @@ export function FormProperties({
   };
 
   return (
-    <section className="fw-panel fw-settings">
+    <section>
       <AlertDialog open={isWarningOpen} onOpenChange={setIsWarningOpen}>
         <AlertDialogContent className="forms-dialog">
           <AlertDialogHeader>
@@ -133,228 +131,219 @@ export function FormProperties({
         </AlertDialogContent>
       </AlertDialog>
 
-      <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-        <CollapsibleTrigger className="fw-heading fw-toggle">
-          <span className="fw-icon"><Settings2 size={19} /></span>
-          {t('formBuilder.properties.title', 'Form Properties')}
-          <ChevronDown size={17} className={isOpen ? 'rotate-180' : ''} />
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <div className="fw-options">
-            {/* Form Title */}
-            <div>
-              <Label htmlFor="form-title">
-                {t('formBuilder.properties.formTitle', 'Form Title')}
-              </Label>
-              <Input
-                id="form-title"
-                value={formTitle}
-                onChange={(e) => onUpdateFormTitle(e.target.value)}
-                placeholder={t('formBuilder.properties.formTitlePlaceholder', 'Enter form title...')}
-              />
-            </div>
+      <div className="fw-options">
+        {/* Form Title */}
+        <div>
+          <Label htmlFor="form-title">
+            {t('formBuilder.properties.formTitle', 'Form Title')}
+          </Label>
+          <Input
+            id="form-title"
+            value={formTitle}
+            onChange={(e) => onUpdateFormTitle(e.target.value)}
+            placeholder={t('formBuilder.properties.formTitlePlaceholder', 'Enter form title...')}
+          />
+        </div>
 
-            {/* Form Category */}
-            <div>
-              <Label>
-                {t('formBuilder.properties.formCategory', 'Form Type')}
-              </Label>
-              <div className="fw-types">
-                {([
-                  ['intake', ClipboardList, t('formBuilder.properties.intakeForms', 'Intake')],
-                  ['survey', FileQuestion, t('formBuilder.properties.surveyForms', 'Survey')],
-                  ['email-signup', Mail, t('formBuilder.properties.emailSignupForms', 'Email Signup')],
-                ] as const).map(([type, Icon, name]) => (
-                  <button key={type} type="button" data-kind={type} aria-pressed={category === type} onClick={() => handleCategoryClick(type)}>
-                    <Icon size={18} />{name}
-                  </button>
-                ))}
-              </div>
-              <p>
-                {category === 'intake'
-                  ? t('formBuilder.properties.intakeHint', 'Sign-ups, newsletters, lead capture')
-                  : category === 'survey'
-                    ? t('formBuilder.properties.surveyHint', 'Questionnaires, reviews, feedback')
-                    : t('formBuilder.properties.emailSignupHint', 'Collect email addresses and consent to receive messages.')}
-              </p>
-            </div>
+        {/* Form Description */}
+        <div>
+          <Label htmlFor="form-description">
+            {t('formBuilder.properties.formDescription', 'Form Description')}
+          </Label>
+          <Textarea
+            id="form-description"
+            value={description}
+            onChange={(e) => handleSettingChange('description', e.target.value)}
+            placeholder={t('formBuilder.properties.formDescriptionPlaceholder', 'Add a description to help users understand the form...')}
+            className="min-h-[60px]"
+            rows={3}
+          />
+        </div>
 
-            {/* Form Language */}
-            <div>
-              <Label htmlFor="form-language">
-                {t('formBuilder.properties.formLanguage', 'Form Language')}
-              </Label>
-              <select id="form-language"
-                value={language}
-                onChange={(e) => handleSettingChange('language', e.target.value as FormLanguage)}
-                className="w-full px-3 py-2"
-              >
-                {languageOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-              <p>
-                {t('formBuilder.properties.formLanguageHint', 'Sets the language for the Submit and Reset buttons.')}
-              </p>
-            </div>
-
-            {/* Form Description */}
-            <div>
-              <Label htmlFor="form-description">
-                {t('formBuilder.properties.formDescription', 'Form Description')}
-              </Label>
-              <Textarea
-                id="form-description"
-                value={description}
-                onChange={(e) => handleSettingChange('description', e.target.value)}
-                placeholder={t('formBuilder.properties.formDescriptionPlaceholder', 'Add a description to help users understand the form...')}
-                className="min-h-[60px]"
-                rows={3}
-              />
-            </div>
-
-            {/* Tags */}
-            <div>
-              <Label>
-                {t('formBuilder.properties.tags', 'Tags')}
-              </Label>
-
-              {/* Assigned Tags */}
-              {tags.length > 0 && (
-                <div className="flex flex-wrap gap-2 mb-2">
-                  {tags.map((tagId) => {
-                    const tag = getTagById(tagId);
-                    if (!tag) return null;
-                    return (
-                      <span
-                        key={tagId}
-                        className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-md"
-                        style={{ backgroundColor: `${tag.color}20`, color: tag.color }}
-                      >
-                        {tag.name}
-                        <button
-                          onClick={() => handleRemoveTag(tagId)}
-                          className="hover:opacity-70 rounded-full p-0.5"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
-                      </span>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Assign Tags Dropdown */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="fw-tag-select w-full justify-between"
-                    disabled={isLoadingTags}
-                  >
-                    <span className="flex items-center gap-2">
-                      <Plus className="w-4 h-4" />
-                      {t('formBuilder.properties.assignTags', 'Assign Tags')}
-                    </span>
-                    <ChevronDown className="w-4 h-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="w-64">
-                  {availableTags.length === 0 && (
-                    <div className="px-2 py-1.5 text-sm text-neutral-500">
-                      {t('formBuilder.properties.noTags', 'No tags available')}
-                    </div>
-                  )}
-                  {availableTags
-                    .filter(tag => !tags.includes(tag.id))
-                    .map((tag) => (
-                      <DropdownMenuItem
-                        key={tag.id}
-                        onClick={() => handleAssignTag(tag.id)}
-                        className="cursor-pointer"
-                      >
-                        <span
-                          className="inline-flex items-center gap-2 px-2 py-1 text-xs rounded-md"
-                          style={{ backgroundColor: `${tag.color}20`, color: tag.color }}
-                        >
-                          {tag.name}
-                        </span>
-                      </DropdownMenuItem>
-                    ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-
-            {/* Form Options */}
-            <div className="fw-checks">
-              <h4>{t('formBuilder.properties.formOptions', 'Form Options')}</h4>
-
-              {category !== 'email-signup' && (
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    id="compact-mode"
-                    checked={compactMode}
-                    onChange={(e) => handleSettingChange('compactMode', e.target.checked)}
-                    className="rounded border-neutral-300 text-blue-600 focus:ring-blue-500"
-                  />
-                  <Label htmlFor="compact-mode">
-                    {t('formBuilder.properties.compactMode', 'Compact Mode (2 fields per row)')}
-                  </Label>
-                </div>
-              )}
-
-              <div className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  id="show-title"
-                  checked={showFormTitle}
-                  onChange={(e) => handleSettingChange('showFormTitle', e.target.checked)}
-                  className="rounded border-neutral-300 text-blue-600 focus:ring-blue-500"
-                />
-                <Label htmlFor="show-title">
-                  {t('formBuilder.properties.showFormTitle', 'Show form title')}
-                </Label>
-              </div>
-
-              {category !== 'email-signup' && (
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    id="show-progress"
-                    checked={showProgressBar}
-                    onChange={(e) => handleSettingChange('showProgressBar', e.target.checked)}
-                    className="rounded border-neutral-300 text-blue-600 focus:ring-blue-500"
-                  />
-                  <Label htmlFor="show-progress">
-                    {t('formBuilder.properties.showProgressBar', 'Show progress bar')}
-                  </Label>
-                </div>
-              )}
-
-            </div>
-
-            {/* Clear Form Button */}
-            {!hideClearButton && (
-              <div className="pt-2 border-t border-neutral-200">
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={handleClearForm}
-                  className="w-full flex items-center gap-2"
-                >
-                  <Trash2 className="w-4 h-4" />
-                  {t('formBuilder.properties.clearForm', 'Clear form')}
-                </Button>
-              </div>
-            )}
+        {/* Form Category */}
+        <div>
+          <Label>
+            {t('formBuilder.properties.formCategory', 'Form Type')}
+          </Label>
+          <div className="fw-types">
+            {([
+              ['intake', ClipboardList, t('formBuilder.properties.intakeForms', 'Intake')],
+              ['survey', FileQuestion, t('formBuilder.properties.surveyForms', 'Survey')],
+              ['email-signup', Mail, t('formBuilder.properties.emailSignupForms', 'Email Signup')],
+            ] as const).map(([type, Icon, name]) => (
+              <button key={type} type="button" data-kind={type} aria-pressed={category === type} onClick={() => handleCategoryClick(type)}>
+                <Icon size={18} />{name}
+              </button>
+            ))}
           </div>
-        </CollapsibleContent>
-      </Collapsible>
+          <p>
+            {category === 'intake'
+              ? t('formBuilder.properties.intakeHint', 'Sign-ups, newsletters, lead capture')
+              : category === 'survey'
+                ? t('formBuilder.properties.surveyHint', 'Questionnaires, reviews, feedback')
+                : t('formBuilder.properties.emailSignupHint', 'Collect email addresses and consent to receive messages.')}
+          </p>
+        </div>
+
+        {/* Form Language */}
+        <div>
+          <Label htmlFor="form-language">
+            {t('formBuilder.properties.formLanguage', 'Form Language')}
+          </Label>
+          <select id="form-language"
+            value={language}
+            onChange={(e) => handleSettingChange('language', e.target.value as FormLanguage)}
+            className="w-full px-3 py-2"
+          >
+            {languageOptions.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+          <p>
+            {t('formBuilder.properties.formLanguageHint', 'Sets the language for the Submit and Reset buttons.')}
+          </p>
+        </div>
+
+        {/* Tags */}
+        <div>
+          <Label>
+            {t('formBuilder.properties.tags', 'Tags')}
+          </Label>
+
+          {/* Assigned Tags */}
+          {tags.length > 0 && (
+            <div className="flex flex-wrap gap-2 mb-2">
+              {tags.map((tagId) => {
+                const tag = getTagById(tagId);
+                if (!tag) return null;
+                return (
+                  <span
+                    key={tagId}
+                    className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-md"
+                    style={{ backgroundColor: `${tag.color}20`, color: tag.color }}
+                  >
+                    {tag.name}
+                    <button
+                      onClick={() => handleRemoveTag(tagId)}
+                      className="hover:opacity-70 rounded-full p-0.5"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Assign Tags Dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="fw-tag-select w-full justify-between"
+                disabled={isLoadingTags}
+              >
+                <span className="flex items-center gap-2">
+                  <Plus className="w-4 h-4" />
+                  {t('formBuilder.properties.assignTags', 'Assign Tags')}
+                </span>
+                <ChevronDown className="w-4 h-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-64">
+              {availableTags.length === 0 && (
+                <div className="px-2 py-1.5 text-sm text-neutral-500">
+                  {t('formBuilder.properties.noTags', 'No tags available')}
+                </div>
+              )}
+              {availableTags
+                .filter(tag => !tags.includes(tag.id))
+                .map((tag) => (
+                  <DropdownMenuItem
+                    key={tag.id}
+                    onClick={() => handleAssignTag(tag.id)}
+                    className="cursor-pointer"
+                  >
+                    <span
+                      className="inline-flex items-center gap-2 px-2 py-1 text-xs rounded-md"
+                      style={{ backgroundColor: `${tag.color}20`, color: tag.color }}
+                    >
+                      {tag.name}
+                    </span>
+                  </DropdownMenuItem>
+                ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+
+        {/* Form Options */}
+        <div className="fw-checks">
+          <h4>{t('formBuilder.properties.formOptions', 'Form Options')}</h4>
+
+          {category !== 'email-signup' && (
+            <div className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                id="compact-mode"
+                checked={compactMode}
+                onChange={(e) => handleSettingChange('compactMode', e.target.checked)}
+                className="rounded border-neutral-300 text-blue-600 focus:ring-blue-500"
+              />
+              <Label htmlFor="compact-mode">
+                {t('formBuilder.properties.compactMode', 'Compact Mode (2 fields per row)')}
+              </Label>
+            </div>
+          )}
+
+          <div className="flex items-center space-x-2">
+            <input
+              type="checkbox"
+              id="show-title"
+              checked={showFormTitle}
+              onChange={(e) => handleSettingChange('showFormTitle', e.target.checked)}
+              className="rounded border-neutral-300 text-blue-600 focus:ring-blue-500"
+            />
+            <Label htmlFor="show-title">
+              {t('formBuilder.properties.showFormTitle', 'Show form title')}
+            </Label>
+          </div>
+
+          {category !== 'email-signup' && (
+            <div className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                id="show-progress"
+                checked={showProgressBar}
+                onChange={(e) => handleSettingChange('showProgressBar', e.target.checked)}
+                className="rounded border-neutral-300 text-blue-600 focus:ring-blue-500"
+              />
+              <Label htmlFor="show-progress">
+                {t('formBuilder.properties.showProgressBar', 'Show progress bar')}
+              </Label>
+            </div>
+          )}
+
+        </div>
+
+        {/* Clear Form Button */}
+        {!hideClearButton && (
+          <div className="pt-2 border-t border-neutral-200">
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={handleClearForm}
+              className="w-full flex items-center gap-2"
+            >
+              <Trash2 className="w-4 h-4" />
+              {t('formBuilder.properties.clearForm', 'Clear form')}
+            </Button>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

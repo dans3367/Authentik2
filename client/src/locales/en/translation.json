@@ -2133,7 +2133,16 @@
       "placeholder": "Search photos, e.g. mountain lake",
       "empty": "Search for a photo to use as your header."
     },
+    "inspector": {
+      "form": "Form",
+      "field": "Field",
+      "after": "After submit",
+      "empty": "Select a field on the form to edit it.",
+      "advanced": "Advanced"
+    },
     "wizard": {
+      "save": "Save form",
+      "saving": "Saving…",
       "build": "Build",
       "style": "Style",
       "preview": "Preview",
@@ -2147,7 +2156,7 @@
     },
     "palette": {
       "header": "Form Components",
-      "subheader": "Drag & drop to build your form",
+      "subheader": "Click or drag to add a field",
       "categories": {
         "basic": "Basic Inputs",
         "selection": "Selection"
@@ -2205,6 +2214,8 @@
     "proTipDesktop": "Drag components for precise placement with blue line indicators",
     "proTipMobile": "Click to add instantly, or drag for precise placement",
     "canvas": {
+      "addField": "Add a field",
+      "editHeading": "Edit title and description",
       "autoSaved": "Auto-saved",
       "previewFull": "Preview mode - see how your form will look to users",
       "previewShort": "Preview mode",

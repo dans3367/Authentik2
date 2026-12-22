@@ -1,6 +1,5 @@
 import type { HeaderChoice } from './form-header-picker';
 import { formStyles, isFormStyle, savedFormHeader } from '@shared/form-themes';
-import { FormsIllustration } from './forms-illustration';
 import { ColorCustomizer } from './color-customizer';
 import {
   AlertDialog,
@@ -30,9 +29,7 @@ import {
   Palette,
   Eye,
   Save,
-  Mail,
-  FileQuestion,
-  ClipboardList,
+  Info,
 } from 'lucide-react';
 import { useReduxAuth } from '@/hooks/useReduxAuth';
 import { useAppSelector } from '@/store';
@@ -130,7 +127,12 @@ export function FormWizard({ editMode = false, formData: existingFormData }: For
   const { formData, selectedTheme } = wizardState;
   const category =
     formData.category === 'survey' || formData.category === 'email-signup' ? formData.category : 'intake';
-  const CategoryIcon = { intake: ClipboardList, survey: FileQuestion, 'email-signup': Mail }[category];
+  // What still blocks saving. A new form only hears about the theme once it reaches that step.
+  const hint = !canProceedToStyle
+    ? t('formBuilder.wizard.buildHint')
+    : !canProceedToPreview && (editMode || current === 1)
+      ? t('formBuilder.wizard.styleHint')
+      : null;
   const canVisit = (index: number) =>
     index <= current || (canProceedToStyle && (index === 1 || canProceedToPreview));
 
@@ -297,11 +299,17 @@ export function FormWizard({ editMode = false, formData: existingFormData }: For
   return (
     <div className="fw-page nl-width">
       <header className="fw-header nl-header">
+        <div className="fw-title">
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <button className="nl-btn fw-exit" data-testid="button-exit-editor" disabled={isSaving}>
-              <ArrowLeft size={17} />
-              {t('navigation.forms')}
+            <button
+              className="fw-exit"
+              data-testid="button-exit-editor"
+              aria-label={t('navigation.forms')}
+              title={t('navigation.forms')}
+              disabled={isSaving}
+            >
+              <ArrowLeft size={18} />
             </button>
           </AlertDialogTrigger>
           <AlertDialogContent className="forms-dialog">
@@ -315,6 +323,19 @@ export function FormWizard({ editMode = false, formData: existingFormData }: For
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+          <div className="min-w-0">
+            <h1 title={formData.title}>{formData.title || t('formsPage.new')}</h1>
+            <div className="fw-meta">
+              {editMode && (
+                <span className="fw-status" data-active={existingFormData?.isActive}>
+                  {t(existingFormData?.isActive ? 'formsPage.active' : 'formsPage.draft')}
+                </span>
+              )}
+              <span>{t(`formsPage.${category}`)}</span>
+              <span>{t('formsPage.fields', { count: formData.elements.length })}</span>
+            </div>
+          </div>
+        </div>
         <nav aria-label="Form editor">
           {steps.map(({ key, title, icon: Icon }, index) => (
             <button
@@ -330,16 +351,16 @@ export function FormWizard({ editMode = false, formData: existingFormData }: For
           ))}
         </nav>
         <div className="fw-actions">
-          {current > 0 && (
+          {!editMode && current > 0 && (
             <button className="nl-btn" disabled={isSaving} onClick={() => navigate(current - 1)}>
               <ArrowLeft size={16} />
               {t('formBuilder.wizard.previous', 'Previous')}
             </button>
           )}
-          {current === 2 ? (
-            <button className="nl-btn nl-primary" disabled={isSaving} onClick={handleSave}>
+          {editMode || current === 2 ? (
+            <button className="nl-btn nl-primary" disabled={isSaving || !!hint} onClick={handleSave}>
               {isSaving ? <Loader2 className="animate-spin" size={17} /> : <Save size={17} />}
-              {isSaving ? 'Saving…' : 'Save Form'}
+              {isSaving ? t('formBuilder.wizard.saving', 'Saving…') : t('formBuilder.wizard.save', 'Save form')}
             </button>
           ) : (
             <button
@@ -352,45 +373,26 @@ export function FormWizard({ editMode = false, formData: existingFormData }: For
           )}
         </div>
       </header>
-      <div className="fw-hero">
-        <div className="min-w-0">
-          <div className="fw-meta">
-            <span className="fw-kind" data-kind={category}>
-              <CategoryIcon size={15} />
-              {t(`formsPage.${category}`)}
-            </span>
-            {editMode && (
-              <span className="forms-status" data-active={existingFormData?.isActive}>
-                {t(existingFormData?.isActive ? 'formsPage.active' : 'formsPage.draft')}
-              </span>
-            )}
-            {t('formsPage.fields', { count: formData.elements.length })}
-          </div>
-          <h1>
-            {formData.title || t('formsPage.new')} <FormsIllustration />
-          </h1>
+      {hint && (
+        <p className="fw-hint" role="status">
+          <Info size={16} />
+          {hint}
+        </p>
+      )}
+      {current === 2 && selectedTheme && (
+        <div className="fw-theme-bar">
+          <span
+            className={`fw-swatch ${selectedTheme.preview}`}
+            style={isFormStyle(selectedTheme.id) ? { background: formStyles[selectedTheme.id].swatch } : undefined}
+          />
+          {selectedTheme.name}
+          <ColorCustomizer
+            theme={selectedTheme}
+            onColorsChange={customizeThemeColors}
+            onResetColors={resetThemeColors}
+          />
         </div>
-        {current < 2 && !canVisit(current + 1) ? (
-          <p role="status">{t(current === 0 ? 'formBuilder.wizard.buildHint' : 'formBuilder.wizard.styleHint')}</p>
-        ) : (
-          selectedTheme && (
-            <div className="fw-meta">
-              <span
-              className={`fw-swatch ${selectedTheme.preview}`}
-              style={isFormStyle(selectedTheme.id) ? { background: formStyles[selectedTheme.id].swatch } : undefined}
-            />
-              {selectedTheme.name}
-              {current === 2 && (
-                <ColorCustomizer
-                  theme={selectedTheme}
-                  onColorsChange={customizeThemeColors}
-                  onResetColors={resetThemeColors}
-                />
-              )}
-            </div>
-          )
-        )}
-      </div>
+      )}
       <div>
         {wizardState.currentStep === 'build' && (
           <BuildStep

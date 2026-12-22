@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { FormElement } from "@/types/form-builder";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -30,6 +31,7 @@ interface FormElementRendererProps {
   isDragging?: boolean;
   showDropIndicators?: boolean;
   elementIndex?: number;
+  dragHandle?: ReactNode;
 }
 
 export function FormElementRenderer({
@@ -41,6 +43,7 @@ export function FormElementRenderer({
   isDragging = false,
   showDropIndicators = false,
   elementIndex = 0,
+  dragHandle,
 }: FormElementRendererProps) {
   const { getLabel } = useLabelTranslation();
   const { t } = useI18n();
@@ -318,6 +321,7 @@ export function FormElementRenderer({
       <div className={previewMode ? 'space-y-3' : 'fw-field'} data-selected={isSelected} onClick={handleClick}>
         {!previewMode && (
           <div className="fw-field-tools">
+            {dragHandle}
             <button type="button" aria-label={`Edit ${translatedLabel}`} onClick={handleClick}>
               <Pencil size={15} />
             </button>
@@ -332,8 +336,8 @@ export function FormElementRenderer({
           </div>
         )}
 
-        {/* Content - no margin needed since buttons are outside */}
-        <div>
+        {/* While arranging, the controls are only a picture of the field: clicks select it. */}
+        <div inert={!previewMode}>
           {element.type !== 'label' && (
             <Label className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2">
               {translatedLabel}

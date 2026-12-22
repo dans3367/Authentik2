@@ -71,24 +71,27 @@ function Rejection({ item }: { item: LibraryItem }) {
   if (item.reviewStatus !== "rejected" || !item.reviewNotes) return null;
   return (
     <p className="nl-rejected">
-      <strong>{t("newsletter.card.rejected", "Rejected by reviewer")}</strong>
+      <strong>{t("newsletter.view.rejectedByReviewer")}</strong>
       {item.reviewNotes}
     </p>
   );
 }
 
-/** Delivery results once sent; before that, how many people it is going to. */
+/** Who it is going to, until the results of the send say more. */
+function Reach({ item }: { item: LibraryItem }) {
+  const { t } = useCampaign();
+  if (item.status === "sent" || !item.recipientCount) return null;
+  return (
+    <span>
+      <Users size={14} aria-hidden />
+      {t("newsletter.card.recipients", { count: item.recipientCount })}
+    </span>
+  );
+}
+
 function Results({ item }: { item: LibraryItem }) {
   const { t, i18n } = useCampaign();
-  if (item.status !== "sent") {
-    if (!item.recipientCount) return null;
-    return (
-      <p className="nl-reach">
-        <Users size={14} aria-hidden />
-        {t("newsletter.card.recipients", { count: item.recipientCount })}
-      </p>
-    );
-  }
+  if (item.status !== "sent") return null;
   const data = totals([item]);
   const stats = [
     { label: t("newsletter.view.delivered"), count: data.delivered, share: data.deliveryRate },
@@ -162,6 +165,7 @@ export function NewsletterTile({
         <Rejection item={item} />
         <div className="nl-byline">
           <Timing item={item} />
+          <Reach item={item} />
           {item.shop && (
             <span>
               <Store size={14} aria-hidden />
@@ -196,7 +200,7 @@ export function NewsletterBoardCard({ item, href, actions, badge }: CardProps) {
   const { t } = useCampaign();
   const title = item.title || t("newsletter.ui.untitled");
   return (
-    <article className="nl-lane-card">
+    <article className="nl-lane-item">
       <header>
         <h4>
           <Link href={href} title={title}>
@@ -210,6 +214,7 @@ export function NewsletterBoardCard({ item, href, actions, badge }: CardProps) {
       <Rejection item={item} />
       <div className="nl-byline">
         <Timing item={item} />
+        <Reach item={item} />
         {item.shop && (
           <span>
             <Store size={14} aria-hidden />

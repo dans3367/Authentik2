@@ -720,7 +720,7 @@ export default function NewsletterPage() {
                   <button className="nl-btn" onClick={() => {setSearchQuery("");setStatusFilter("all")}}>{t("newsletter.clearFilters")}</button>
                 </div>
               ) : view === "cards" ? (
-                <div className="nl-cards">{visible.map(renderNewsletter)}</div>
+                <div className="nl-tiles">{visible.map(renderNewsletter)}</div>
               ) : !board ? (
                 <NewsletterList sort={sort} onSort={setSort}>
                   {visible.map(renderNewsletter)}

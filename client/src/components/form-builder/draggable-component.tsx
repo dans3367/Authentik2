@@ -65,7 +65,6 @@ export function DraggableComponent({ item, onAddElement }: DraggableComponentPro
         <Icon size={16} />
       </span>
       {item.label}
-      <GripVertical size={15} />
     </button>
   );
 }

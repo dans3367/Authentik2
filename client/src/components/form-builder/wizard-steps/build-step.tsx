@@ -14,7 +14,9 @@ import {
   CollisionDetection,
 } from '@dnd-kit/core';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { Plus } from 'lucide-react';
+import * as Tabs from '@radix-ui/react-tabs';
+import { MousePointerClick, Plus } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useFormBuilder } from '@/hooks/use-form-builder';
 import { ComponentPalette } from '@/components/form-builder/component-palette';
 import { FormCanvas } from '@/components/form-builder/form-canvas';
@@ -52,7 +54,6 @@ export function BuildStep({
     formTitle,
     elements,
     selectedElementId,
-    previewMode,
     addElement,
     addElementAtIndex,
     updateElement,
@@ -60,7 +61,6 @@ export function BuildStep({
     moveElement,
     selectElement,
     updateFormTitle,
-    togglePreview,
     resetFormData,
     formSettings,
     updateFormSettings,
@@ -68,6 +68,8 @@ export function BuildStep({
     updateFormTags,
   } = useFormBuilder(initialTitle, initialElements, initialSettings, initialTags);
 
+  const { t } = useTranslation();
+  const [inspectorTab, setInspectorTab] = useState('form');
   const [showMobileAdd, setShowMobileAdd] = useState(false);
   const [showMobileProperties, setShowMobileProperties] = useState(false);
   const [formCategory, setFormCategory] = useState<FormCategory>(initialCategory);
@@ -160,6 +162,18 @@ export function BuildStep({
   useEffect(() => {
     onDataChange(formTitle, elements, formSettings, formTags, formCategory);
   }, [formTitle, elements, formSettings, formTags, formCategory, onDataChange]);
+
+  // The inspector follows the selection. Below the lg breakpoint fields open in a dialog instead.
+  useEffect(() => {
+    if (!selectedElementId) setInspectorTab((tab) => (tab === 'field' ? 'form' : tab));
+    else if (window.innerWidth >= 1024) setInspectorTab('field');
+  }, [selectedElementId]);
+
+  const handleEditHeading = () => {
+    selectElement(null);
+    setInspectorTab('form');
+    requestAnimationFrame(() => document.getElementById('form-title')?.focus());
+  };
 
   // Drag handlers
   const handleDragStart = (event: DragStartEvent) => {
@@ -306,6 +320,7 @@ export function BuildStep({
 
   const fieldProperties = selectedElement && (
     <PropertiesPanel
+      key={selectedElement.id}
       selectedElement={selectedElement}
       onUpdateElement={updateElement}
       onDeselectElement={handleDeselectElement}
@@ -322,38 +337,39 @@ export function BuildStep({
     >
       <div className="fw-build" data-signup={isEmailSignup}>
         {!isEmailSignup && !showMobileAdd && (
-          <div className="fw-side hidden lg:block">
+          <div className="fw-side fw-panel hidden lg:block">
             <ComponentPalette onAddElement={handleAddElement} />
           </div>
         )}
-        <div className="fw-workspace">
-          <FormCanvas
-            formTitle={formTitle}
-            elements={elements}
-            selectedElementId={selectedElementId}
-            previewMode={previewMode}
-            draggedType={draggedType}
-            onSelectElement={handleSelectElement}
-            onRemoveElement={isEmailSignup ? undefined : removeElement}
-            onUpdateElement={updateElement}
-            onTogglePreview={togglePreview}
-            isDragging={isDraggingElement}
-            onMoveElement={moveElement}
-          />
-          {!previewMode && !isEmailSignup && (
+        <FormCanvas
+          formTitle={formTitle}
+          settings={formSettings}
+          elements={elements}
+          selectedElementId={selectedElementId}
+          draggedType={draggedType}
+          onSelectElement={handleSelectElement}
+          onRemoveElement={isEmailSignup ? undefined : removeElement}
+          onUpdateElement={updateElement}
+          onEditHeading={handleEditHeading}
+          isDragging={isDraggingElement}
+          onMoveElement={moveElement}
+        >
+          {!isEmailSignup && (
             <button className="fw-add lg:hidden" onClick={() => setShowMobileAdd(true)}>
-              <Plus size={18} /> Add Component
+              <Plus size={18} /> {t('formBuilder.canvas.addField', 'Add a field')}
             </button>
           )}
-          <FormFollowUp category={formCategory} settings={formSettings} onUpdateSettings={updateFormSettings} />
-        </div>
-        <div className="fw-side fw-inspector">
-          {fieldProperties && !previewMode && !showMobileProperties && (
-            <div className="hidden lg:block" key={selectedElementId}>
-              {fieldProperties}
-            </div>
-          )}
-          <div className={fieldProperties && !previewMode ? 'lg:hidden' : ''}>
+        </FormCanvas>
+        <Tabs.Root className="fw-side fw-panel fw-inspector" value={inspectorTab} onValueChange={setInspectorTab}>
+          <Tabs.List className="fw-tabs">
+            <Tabs.Trigger value="form">{t('formBuilder.inspector.form', 'Form')}</Tabs.Trigger>
+            <Tabs.Trigger value="field" className="hidden lg:block">
+              {t('formBuilder.inspector.field', 'Field')}
+            </Tabs.Trigger>
+            <Tabs.Trigger value="after">{t('formBuilder.inspector.after', 'After submit')}</Tabs.Trigger>
+          </Tabs.List>
+          {/* Panels stay mounted so switching tabs does not reload tags, templates or promotions. */}
+          <Tabs.Content value="form" forceMount>
             <FormProperties
               formTitle={formTitle}
               onUpdateFormTitle={updateFormTitle}
@@ -367,8 +383,19 @@ export function BuildStep({
               onClearForm={isEditMode ? undefined : () => resetFormData('', [])}
               hideClearButton={isEditMode}
             />
-          </div>
-        </div>
+          </Tabs.Content>
+          <Tabs.Content value="field">
+            {(!showMobileProperties && fieldProperties) || (
+              <div className="fw-none">
+                <MousePointerClick size={22} />
+                {t('formBuilder.inspector.empty', 'Select a field on the form to edit it.')}
+              </div>
+            )}
+          </Tabs.Content>
+          <Tabs.Content value="after" forceMount>
+            <FormFollowUp category={formCategory} settings={formSettings} onUpdateSettings={updateFormSettings} />
+          </Tabs.Content>
+        </Tabs.Root>
         <Dialog
           open={showMobileAdd || (showMobileProperties && !!selectedElement)}
           onOpenChange={(open) => {

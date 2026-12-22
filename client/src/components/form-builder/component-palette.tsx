@@ -1,4 +1,3 @@
-import { Blocks } from 'lucide-react';
 import { ComponentPaletteItem, FormElementType } from '@/types/form-builder';
 import { DraggableComponent } from './draggable-component';
 import { useTranslation } from 'react-i18next';
@@ -126,13 +125,8 @@ export function ComponentPalette({ onAddElement }: ComponentPaletteProps) {
   const categories = ['basic', 'selection'] as const;
 
   return (
-    <aside className="fw-panel fw-palette">
-      <h2 className="fw-heading">
-        <span className="fw-icon">
-          <Blocks size={18} />
-        </span>
-        {t('formBuilder.palette.header', 'Form Components')}
-      </h2>
+    <aside className="fw-palette">
+      <h2 className="fw-heading">{t('formBuilder.palette.header', 'Form Components')}</h2>
       <p>{t('formBuilder.palette.subheader')}</p>
       {categories.map((category) => {
         const items = paletteItems.filter((item) => item.category === category);
@@ -140,7 +134,7 @@ export function ComponentPalette({ onAddElement }: ComponentPaletteProps) {
         return (
           <div key={category}>
             <h3>{t(`formBuilder.palette.categories.${category}`, categoryLabels[category])}</h3>
-            <div>
+            <div className="fw-tiles">
               {items.map((item) => {
                 const localizedItem = {
                   ...item,
