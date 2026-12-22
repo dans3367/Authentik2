@@ -7,7 +7,7 @@ import { useReduxAuth } from "@/hooks/useReduxAuth";
 import { useAppSelector } from "@/store";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowUpRight, Newspaper } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 
 type NewsletterItem = {
   _id: string;
@@ -144,28 +144,19 @@ export function NewsletterStatsCard() {
     <Card className="db-card db-recent">
       <div className="db-heading db-head">
         <h3 className="db-title">
-          <span className="db-icon bg-[var(--lilac)]">
-            <Newspaper />
-          </span>
           {t("dashboard.home.recent")}
           {!isLoading && <span className="db-count">{total}</span>}
         </h3>
+        <div className="db-seg" role="group" aria-label={t("dashboard.home.recent")}>
+          {(Object.keys(FILTERS) as FilterKey[]).map((key) => (
+            <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>
+              {t(FILTERS[key])}
+            </button>
+          ))}
+        </div>
         <Link className="db-link" href="/newsletter">
           {t("dashboard.home.viewAll")} <ArrowUpRight size={15} />
         </Link>
-      </div>
-      <div className="db-filters">
-        {(Object.keys(FILTERS) as FilterKey[]).map((key) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={filter === key}
-            className="db-pill"
-            onClick={() => setFilter(key)}
-          >
-            {t(FILTERS[key])}
-          </button>
-        ))}
       </div>
       {isLoading ? (
         <div className="space-y-2 p-5">

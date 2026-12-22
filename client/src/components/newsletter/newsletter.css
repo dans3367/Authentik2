@@ -10,7 +10,7 @@
 .nl-tools{gap:16px}
 .nl-tools>button:first-child{border-radius:50%}
 .nl-tools button:first-child svg{color:var(--nl-ink)}
-.nl-mobile,.nl-filter-mobile{display:none}
+.nl-mobile{display:none}
 .nl-page{padding-bottom:42px}
 .nl-title{min-height:145px;gap:12px}
 .nl-title h1{font:600 42px/1.14 'Inter Tight',system-ui;gap:15px;letter-spacing:-.035em}
@@ -22,8 +22,8 @@
 .nl-actions,.nl-btn{gap:10px}
 .nl-btn span{font-size:12px;opacity:.74}
 .nl-layout{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(358px,1fr);gap:22px;align-items:start}
-.nl-panel,.nl-archive>div{min-width:0;border-radius:24px;background:var(--nl-glass);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);box-shadow:0 24px 48px -28px #3b2a4a2e,0 2px 6px -2px #22284312,inset 0 0 0 1px #ffffffb3,0 0 0 1px #1f234210;padding:26px var(--nl-pad)}
-.dark .nl-panel,.dark .nl-archive>div{box-shadow:0 24px 48px -28px #0009,inset 0 1px 0 #ffffff14,0 0 0 1px #ffffff12}
+.nl-panel{min-width:0;border-radius:24px;background:var(--nl-glass);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);box-shadow:0 24px 48px -28px #3b2a4a2e,0 2px 6px -2px #22284312,inset 0 0 0 1px #ffffffb3,0 0 0 1px #1f234210;padding:26px var(--nl-pad)}
+.dark .nl-panel{box-shadow:0 24px 48px -28px #0009,inset 0 1px 0 #ffffff14,0 0 0 1px #ffffff12}
 .nl-library{padding:0 0 12px}
 .nl-board .nl-library{padding:0 var(--nl-pad) 24px}
 .nl-board .nl-toolbar{padding:0}
@@ -61,8 +61,6 @@
 .nl-empty p{max-width:330px}
 .nl-empty svg,.nl-placeholder svg{color:var(--nl-accent)}
 .nl-empty button svg{color:inherit}
-.nl-archive>div{padding:0}
-.nl-archive h3{white-space:normal}
 @media(max-width:1199px){
   .nl-width{width:94%}
   .nl-filters{gap:14px}
@@ -90,8 +88,6 @@
   .nl-toolbar{padding-block:18px;flex-wrap:wrap;gap:10px}
   .nl-toolbar h2{font-size:19px}
   .nl-search{order:3;width:100%}
-  .nl-filters{display:none}
-  .nl-filter-mobile{display:block;margin:0 var(--nl-pad);padding-bottom:14px;border-bottom:1px solid var(--nl-line)}
   .nl-insights{grid-template-columns:100%}
   .nl-board .nl-toolbar{padding:15px 0}
   .nl-panel{border-radius:19px}
@@ -104,7 +100,9 @@
 @font-face{font-family:Jakarta;src:url('/fonts/jakarta/jakarta_bold.ttf');font-weight:700;font-display:swap}
 @font-face{font-family:Jakarta;src:url('/fonts/jakarta/jakarta_extrabold.ttf');font-weight:800;font-display:swap}
 
-html:has(main.newsletter-shell){scrollbar-gutter:stable}
+/* The reserved scrollbar space shows the root's background, so it has to match the shell. */
+html:has(main.newsletter-shell){scrollbar-gutter:stable;background:#fff}
+html.dark:has(main.newsletter-shell){background:#111218}
 main.newsletter-shell,.newsletter-shell>.nl-header,.nl-nav-menu,.nl-account-menu,.nl-drawer {
   --nl-ink:#14151c;--nl-surface:#f6f7fa;--nl-muted:#5b6075;--nl-line:#e1e3ea;
   --nl-accent:var(--nl-ink);--nl-panel:white;

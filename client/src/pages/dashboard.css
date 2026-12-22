@@ -1,6 +1,5 @@
 .db-hero,
 .db-hero h1,
-.db-toolbar,
 .db-heading,
 .db-title,
 .db-link,
@@ -10,7 +9,6 @@
   gap: 10px;
 }
 .db-hero,
-.db-toolbar,
 .db-heading {
   flex-wrap: wrap;
   justify-content: space-between;
@@ -19,21 +17,21 @@
   margin: 24px 0 36px;
   gap: 22px;
 }
-.db-hero .nl-subtitle {
+:is(.db-hero, .db-welcome) .nl-subtitle {
   margin: 0;
   gap: 6px;
   color: var(--nl-muted);
   font-weight: 600;
   flex-wrap: wrap;
 }
-.db-hero .nl-subtitle button {
+:is(.db-hero, .db-welcome) .nl-subtitle button {
   color: var(--nl-ink);
   font-weight: 700;
 }
-.db-hero .nl-subtitle button svg:first-of-type {
+:is(.db-hero, .db-welcome) .nl-subtitle button svg:first-of-type {
   display: block;
 }
-.db-hero h1 {
+:is(.db-hero, .db-welcome) h1 {
   margin-top: 6px;
   font:
     800 clamp(34px, 3.35vw, 52px)/1.14 Jakarta,
@@ -41,120 +39,105 @@
   letter-spacing: -0.06em;
   overflow-wrap: anywhere;
 }
+/* The columns match a card layout of 8 + 4, so Zippy stands on the right-hand card. */
 .db-welcome {
   display: grid;
-  grid-template-columns: max(53%, 624px) 33% 1fr;
-  margin: -8px 0 14px;
-  gap: 32px 0;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 20px;
+}
+.db-welcome:not(:has(.db-zippy)) {
+  display: block;
+}
+.db-greeting,
+.db-welcome .nl-actions {
+  grid-column: 1 / 9;
+  min-width: 0;
 }
 .db-greeting {
-  min-width: 0;
   align-self: end;
+  padding-top: 18px;
 }
 .db-welcome h1 {
-  display: block;
-  font-size: clamp(34px, 3.8vw, 60px);
+  margin-bottom: 20px;
+  font-size: clamp(34px, 3.2vw, 46px);
   text-wrap: balance;
 }
 .db-welcome .nl-actions {
-  grid-area: 2 / 1;
   align-self: start;
-}
-.db-zippy {
-  grid-area: 1 / 2 / 3 / 3;
-  justify-self: center;
-  position: relative;
-  isolation: isolate;
-  width: min(58%, 272px);
-  left: 11%;
-  pointer-events: none;
-}
-.db-zippy::before,
-.db-zippy::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-}
-.dark .db-zippy::before {
-  opacity: 0.6;
-}
-.db-zippy::before {
-  inset: 0 -30%;
-  background:
-    radial-gradient(ellipse 35% 48% at 34% 48%, #dc9aff66, transparent),
-    radial-gradient(ellipse 35% 48% at 66% 48%, #ffb78c66, transparent);
-}
-.db-zippy::after {
-  inset: 90% 4% -1%;
-  background: radial-gradient(ellipse, #59378859, transparent 70%);
-}
-.db-zippy svg {
-  position: absolute;
-  width: 7%;
-  height: auto;
-  top: 14%;
-  left: 18%;
-  color: #d391f5;
-}
-.db-zippy svg:last-child {
-  top: 55%;
-  left: 96%;
-  color: #ffac50;
-}
-.dashboard-home .db-hero .nl-actions {
-  --db-action-size: 36px;
-  gap: 8px;
+  padding-bottom: 26px;
+  gap: 9px;
 }
 .dashboard-home .db-hero .nl-btn {
-  min-height: var(--db-action-size);
+  min-height: 36px;
   padding: 5px 13px;
   gap: 6px;
   font-size: 13px;
 }
-.db-hero .nl-btn svg {
+.dashboard-home .db-welcome .nl-btn {
+  min-height: 42px;
+  padding: 5px 16px;
+  gap: 7px;
+  font-size: 14px;
+}
+.dashboard-home .db-welcome .db-square {
+  width: 42px;
+  padding: 0;
+}
+:is(.db-hero, .db-welcome) .nl-btn svg {
   flex: none;
 }
-.db-hero .db-add {
-  width: var(--db-action-size);
-  height: var(--db-action-size);
-  cursor: pointer;
+.db-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-left: auto;
 }
-@media (min-width: 1181px) {
-  .db-greeting .nl-subtitle {
-    font-size: 16px;
-  }
-  .dashboard-home .db-welcome .nl-actions {
-    --db-action-size: 42px;
-    gap: 12px;
-  }
-  .dashboard-home .db-welcome .nl-btn {
-    font-size: 15px;
-    padding-inline: 15px;
-    gap: 7px;
-  }
-  .db-welcome .nl-btn svg,
-  .db-welcome .db-add svg {
-    width: 17px;
-    height: 17px;
-  }
+.db-zippy {
+  grid-area: 1 / 9 / 3 / 13;
+  position: relative;
+  min-height: 180px;
+  pointer-events: none;
 }
-@media (min-width: 761px) and (max-width: 1180px) {
-  .db-welcome {
-    grid-template-columns: max(53%, 480px) 33% 1fr;
-    margin-block: 12px 24px;
-  }
-  .dashboard-home .db-welcome .nl-btn {
-    padding-inline: 9px;
-  }
-  .db-zippy::before {
-    inset-inline: -15%;
-  }
+.db-zippy::before {
+  content: "";
+  position: absolute;
+  inset: 0 -30px 0 110px;
+  background:
+    radial-gradient(ellipse 34% 50% at 36% 52%, #dc9aff59, transparent),
+    radial-gradient(ellipse 34% 50% at 62% 52%, #ffb78c59, transparent);
 }
-.db-hero .db-add[data-state="open"] svg {
-  transform: rotate(45deg);
+.dark .db-zippy::before {
+  opacity: 0.6;
 }
-.db-hero .db-add svg {
-  transition: transform 0.18s ease;
+.db-zippy img {
+  position: absolute;
+  right: 18px;
+  bottom: -14px;
+  z-index: 2;
+  width: min(208px, 52%);
+  height: auto;
+}
+.db-zippy p {
+  position: absolute;
+  left: 0;
+  bottom: 64px;
+  z-index: 3;
+  width: min(176px, 48%);
+  padding: 12px 15px;
+  border: 1px solid var(--nl-line);
+  border-radius: 20px 20px 4px;
+  background: var(--nl-panel);
+  color: var(--nl-muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.db-zippy strong {
+  display: block;
+  color: var(--nl-ink);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
 }
 .db-add-menu[role="menu"] {
   min-width: 190px;
@@ -175,28 +158,12 @@
   width: 16px;
   height: 16px;
 }
-.db-toolbar {
-  margin-bottom: 20px;
-}
-.db-toolbar h2,
 .db-slot .db-title {
   font:
-    800 clamp(20px, 1.55vw, 24px)/1.25 Jakarta,
+    800 21px/1.25 Jakarta,
     sans-serif;
   letter-spacing: -0.045em;
   overflow-wrap: anywhere;
-}
-.db-toolbar h2 {
-  font-size: clamp(24px, 2vw, 30px);
-}
-.dashboard-home .db-toolbar .nl-btn {
-  min-height: 40px;
-  font-size: 13px;
-  padding: 0 15px;
-}
-.dashboard-home .db-toolbar .db-refresh {
-  width: 40px;
-  padding: 0;
 }
 .db-menu {
   font-family: Jakarta, system-ui, sans-serif;
@@ -206,9 +173,55 @@
   container-type: inline-size;
   border-radius: 28px;
 }
+.db-lines,
+.db-line,
+.db-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.db-col > .db-slot:last-child {
+  flex: 1;
+}
 @media (min-width: 1024px) {
-  .db-slot {
+  .db-line {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .db-col {
     grid-column: span var(--columns, 12);
+  }
+}
+.db-stats {
+  container-type: inline-size;
+}
+.db-stats .nl-summary {
+  grid-template-columns: repeat(var(--stats), minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.db-stats .nl-summary section {
+  padding: 13px 16px 14px;
+  border-radius: 24px;
+}
+.db-stats .nl-summary strong {
+  font-size: 31px;
+}
+.db-stats .nl-summary .nl-figure svg {
+  max-width: 110px;
+}
+@container (max-width: 640px) {
+  .db-stats .nl-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .db-stats section:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+@container (max-width: 400px) {
+  .db-stats .nl-summary strong {
+    font-size: 26px;
   }
 }
 .db-slot .db-card {
@@ -222,10 +235,7 @@
   overflow: hidden;
 }
 .db-slot .db-head {
-  padding: 21px var(--inset) 16px;
-}
-.db-slot .db-title {
-  font-size: clamp(18px, 5.5cqw, 23px);
+  padding: 20px var(--inset) 14px;
 }
 .db-icon,
 .db-avatar {
@@ -244,6 +254,8 @@
 .db-slot .db-link,
 .db-slot .db-pill,
 .db-slot .db-count {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
   flex: none;
   color: inherit;
@@ -382,37 +394,282 @@
     font-size: 13px;
   }
 }
-.db-slot .db-birthdays {
-  display: grid;
-  gap: 8px;
-  grid-template-columns: repeat(auto-fit, minmax(min(235px, 100%), 1fr));
-}
-.db-slot .db-empty {
-  background: var(--nl-surface);
-  padding: 24px 16px;
-  border-radius: 22px;
-  margin: 4px 0;
-}
-.db-slot .db-card.flex .db-empty {
-  margin: 8px 20px 16px;
-}
 .db-slot .db-link {
   white-space: normal;
   height: auto;
   min-height: 34px;
   padding-block: 5px;
 }
-.db-slot .db-empty p {
-  color: var(--nl-muted);
+.db-seg {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 99px;
+  background: var(--nl-surface);
 }
-.db-slot .db-empty p:first-child {
+.db-seg button {
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 99px;
+  color: var(--nl-muted);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.db-seg button:hover {
   color: var(--nl-ink);
 }
-@container (max-width: 340px) {
-  .db-slot .db-icon {
-    width: 32px;
-    height: 32px;
+.db-seg button[aria-pressed="true"] {
+  background: var(--nl-ink);
+  color: var(--nl-panel);
+}
+.db-head > .db-seg {
+  margin-left: auto;
+}
+.db-card > .db-seg {
+  margin: 0 var(--inset) 12px;
+}
+.db-card > .db-seg button {
+  flex: 1 1 auto;
+  padding-inline: 6px;
+}
+
+.db-agenda {
+  max-height: 556px;
+  padding-bottom: 14px;
+  overflow-y: auto;
+  mask-image: linear-gradient(#000 calc(100% - 32px), transparent);
+  overscroll-behavior: contain;
+}
+.db-line [data-testid="dashboard-scheduled-emails"] .db-agenda {
+  max-height: 366px;
+}
+.db-agenda h4 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 9px var(--inset);
+  background: var(--nl-surface);
+  color: var(--nl-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.db-agenda h4 strong {
+  color: var(--nl-ink);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.db-agenda h4 strong::first-letter {
+  text-transform: uppercase;
+}
+.db-agenda h4 span {
+  margin-left: auto;
+}
+.db-agenda ul {
+  padding: 5px calc(var(--inset) - 10px);
+}
+.db-agenda li button {
+  display: grid;
+  grid-template-columns: 42px 36px minmax(0, 1fr) auto;
+  gap: 11px;
+  align-items: center;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 16px;
+  text-align: left;
+}
+.db-agenda li button:not(:disabled):hover {
+  background: var(--nl-surface);
+}
+.db-agenda :is(.db-icon, .db-avatar) {
+  width: 36px;
+  height: 36px;
+}
+.db-agenda time {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: right;
+}
+.db-agenda small {
+  display: block;
+  color: var(--nl-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.db-agenda time small {
+  font-size: 11px;
+}
+.db-event-text {
+  min-width: 0;
+}
+.db-event-text > * {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.db-event-text strong {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.db-birthdays .db-title small {
+  display: block;
+  color: var(--nl-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.018em;
+}
+.db-people {
+  padding: 0 calc(var(--inset) - 8px) 14px;
+}
+.db-people a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px 6px 8px;
+  border-radius: 99px;
+}
+.db-people a:hover {
+  background: var(--nl-surface);
+}
+.db-people a[data-today] {
+  background: var(--pink);
+}
+.db-people .db-avatar {
+  width: 36px;
+  height: 36px;
+}
+.db-people [data-today] .db-avatar {
+  background: var(--soft);
+}
+.db-people strong {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  font-weight: 700;
+}
+.db-people small {
+  flex: none;
+  color: var(--nl-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.db-people [data-today] small {
+  color: var(--nl-ink);
+}
+.db-people small:nth-last-child(2) {
+  margin-left: auto;
+}
+.db-people small:last-child {
+  min-width: 66px;
+  text-align: right;
+}
+/* Beside the newsletters there is room for three. "Manage" has the rest. */
+@media (min-width: 1024px) {
+  @container (max-width: 480px) {
+    .db-people li:nth-child(n + 4) {
+      display: none;
+    }
   }
+}
+/* Wide enough for one row: title, people, link. */
+@container (min-width: 1100px) {
+  .db-slot .db-birthdays {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 14px 24px;
+  }
+  .db-slot .db-birthdays .db-head {
+    display: contents;
+  }
+  .db-birthdays .db-title {
+    flex: none;
+    font-size: 18px;
+  }
+  .db-birthdays .db-link {
+    order: 3;
+  }
+  .db-people {
+    display: flex;
+    flex: 1;
+    justify-content: space-evenly;
+    gap: 4px;
+    min-width: 0;
+    padding: 0;
+  }
+  .db-people li {
+    min-width: 0;
+  }
+  .db-people a {
+    display: grid;
+    grid-template-columns: 36px auto minmax(0, 1fr) auto;
+    gap: 0 9px;
+  }
+  .db-people .db-avatar {
+    grid-row: 1 / 3;
+  }
+  .db-people strong {
+    grid-column: 2 / 4;
+  }
+  .db-people small {
+    grid-row: 2;
+  }
+  .db-people small:nth-last-child(2) {
+    grid-column: 2;
+    margin: 0;
+  }
+  .db-people small:last-child {
+    grid-column: 3 / 5;
+    min-width: 0;
+    text-align: left;
+  }
+  .db-slot .db-birthdays .db-empty {
+    flex: 1;
+    margin: 0;
+    padding: 10px 16px;
+  }
+  .db-birthdays .db-empty .db-icon {
+    display: none;
+  }
+}
+.db-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 4px var(--inset) 20px;
+  padding: 26px 16px;
+  border-radius: 22px;
+  background: var(--nl-surface);
+  text-align: center;
+  font-size: 13px;
+}
+.db-empty p {
+  color: var(--nl-muted);
+}
+.db-empty .db-icon + p,
+.db-empty p:first-child {
+  color: var(--nl-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+.db-empty .db-icon {
+  margin-bottom: 6px;
+}
+.db-slot .db-empty .db-link {
+  display: inline-flex;
+  margin-top: 10px;
+}
+@container (max-width: 340px) {
   .db-slot .db-head {
     padding: 16px 13px 12px;
   }
@@ -424,23 +681,36 @@
     font-size: 11px;
     padding-inline: 9px;
   }
-  .db-slot .db-booking {
-    gap: 8px;
+  .db-card > .db-seg button {
+    font-size: 11px;
+    padding-inline: 3px;
+  }
+  .db-agenda li button {
+    gap: 7px;
+  }
+}
+@media (max-width: 1180px) {
+  .dashboard-home .db-welcome .nl-btn {
+    font-size: 13px;
     padding-inline: 12px;
   }
-  .db-booking > span[aria-hidden] {
-    left: 68px;
+}
+@media (min-width: 761px) and (max-width: 1023px) {
+  .db-zippy {
+    grid-column-start: 8;
   }
-  .db-slot .db-scheduled {
-    gap: 6px;
-    padding-inline: 6px;
+  .db-greeting {
+    grid-column-end: 8;
   }
-  .db-scheduled > .db-avatar {
-    display: none;
+  .db-welcome .nl-actions {
+    grid-column: 1 / -1;
+    z-index: 3;
   }
-  .db-scheduled > div:nth-child(2) > div {
-    flex-wrap: wrap;
-    gap: 4px;
+  .db-welcome:has(.db-zippy) .nl-actions {
+    margin-top: 26px;
+  }
+  .db-zippy {
+    grid-row-end: 2;
   }
 }
 @media (max-width: 760px) {
@@ -448,66 +718,68 @@
     margin: 16px 0 26px;
     gap: 18px;
   }
-  .db-hero h1 {
+  :is(.db-hero, .db-welcome) h1 {
     font-size: clamp(26px, 7.25vw, 36px);
+  }
+  .db-hero h1 {
     gap: 6px;
-  }
-  .db-welcome {
-    grid-template-columns: minmax(0, 1fr) 32%;
-    column-gap: 8px;
-  }
-  .db-greeting {
-    align-self: center;
-  }
-  .db-zippy {
-    grid-row: 1;
-    width: 72%;
-  }
-  .db-zippy::before {
-    inset-inline: -15%;
-  }
-  .dashboard-home .db-hero .nl-actions {
-    --db-action-size: 38px;
-    grid-column: 1 / -1;
-    display: grid;
-    width: 100%;
-    grid-template-columns: minmax(0, 1fr) minmax(144px, 1fr) auto;
-  }
-  .db-hero .nl-actions .db-add {
-    grid-row: 1;
-    grid-column: 3;
   }
   .dashboard-home .db-hero .nl-btn {
     font-size: 12px;
     padding: 5px 4px;
     gap: 5px;
   }
-  .dashboard-home .db-toolbar .nl-btn {
-    font-size: 12px;
-    min-height: 40px;
-    padding: 5px 8px;
-    gap: 5px;
+  .db-welcome {
+    grid-template-columns: minmax(0, 1fr) 30%;
+    column-gap: 8px;
   }
-  .db-hero .nl-actions .nl-btn:nth-last-child(2) {
+  .db-greeting {
+    grid-column: 1;
+    align-self: center;
+  }
+  .db-welcome h1 {
+    margin-bottom: 0;
+  }
+  /* Zippy sits beside the greeting, and what it says gets a line of its own. */
+  .db-zippy {
+    display: contents;
+  }
+  .db-zippy::before {
+    display: none;
+  }
+  .db-zippy img {
+    grid-area: 1 / 2;
+    position: static;
+    width: 100%;
+    max-width: 130px;
+    justify-self: end;
+    align-self: end;
+  }
+  .db-zippy p {
+    grid-area: 2 / 1 / 3 / -1;
+    position: static;
+    width: auto;
+    margin-top: 6px;
+    border-radius: 18px 4px 18px 18px;
+  }
+  .db-welcome .nl-actions {
     grid-column: 1 / -1;
+    padding-block: 14px 20px;
+    gap: 8px;
+  }
+  .dashboard-home .db-welcome .nl-btn {
+    min-height: 40px;
+    padding-inline: 13px;
+  }
+  .dashboard-home .db-welcome .db-square {
+    width: 40px;
+    padding: 0;
   }
   .db-slot {
     border-radius: 22px;
   }
-  .db-toolbar {
-    margin-bottom: 16px;
-  }
-  .db-toolbar h2 {
-    font-size: 21px;
-  }
 }
 
-.db-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  padding: 2px var(--inset) 20px;
-}
 .db-list {
   padding: 0 var(--inset) 12px;
 }
@@ -604,6 +876,14 @@
   background: #e99551;
 }
 @container (max-width: 735px) {
+  .db-recent .db-seg {
+    order: 3;
+    width: 100%;
+  }
+  .db-recent .db-seg button {
+    flex: 1 1 auto;
+    padding-inline: 4px;
+  }
   .db-row {
     grid-template-columns: minmax(0, 1fr) 18% 15% 12% 12%;
     gap: 9px;
@@ -645,20 +925,5 @@
   .db-recipients {
     display: block;
     font-size: 12px;
-  }
-  .db-filters {
-    padding-bottom: 14px;
-    gap: 5px;
-  }
-  .db-filters .db-pill {
-    font-size: 11px;
-    padding: 0 9px;
-    height: 32px;
-  }
-  .db-recent .db-head {
-    gap: 6px;
-  }
-  .db-recent .db-title .db-icon {
-    display: none;
   }
 }

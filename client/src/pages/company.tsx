@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { Link, useLocation, useSearchParams } from "wouter";
+import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Building2, Edit, Save, X, Mail, MapPin, User, Activity, Loader2, Plus } from "lucide-react";
+import { Building2, Edit, Save, X, Mail, MapPin, CreditCard, Activity, Loader2, Plus } from "lucide-react";
 import { TaskyPage } from "@/components/TaskyPage";
 import { CompanyIllustration } from "@/components/tasky-illustrations";
 import "./company.css";
@@ -11,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { formatPhoneForDisplay } from "@/lib/phone";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Form,
@@ -34,14 +35,14 @@ import { useReduxAuth } from "@/hooks/useReduxAuth";
 import type { Company, CreateCompanyData, UpdateCompanyData } from "@shared/schema";
 import { businessTypeLimit, createCompanySchema, updateCompanySchema } from "@shared/companySchemas";
 
-interface CompanyWithOwner extends Company {
-  owner: {
-    id: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-  };
-}
+import { useCompanyProfile } from "@/hooks/useCompanyProfile";
+import { usePermissions } from "@/hooks/usePermissions";
+import { useTenantPlan } from "@/hooks/useTenantPlan";
+import { CompanyLogo } from "@/components/Avatar";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CompanySubscription } from "./company-subscription";
+import { CompanyAccount } from "./company-account";
+import "./profile.css";
 
 export default function CompanyPage() {
   const { toast } = useToast();
@@ -51,22 +52,20 @@ export default function CompanyPage() {
   // Check if user can edit company information (Owner or Administrator)
   const canEdit = user?.role === "Owner" || user?.role === "Administrator";
 
-  // Fetch user's company
-  const { data: company, isLoading } = useQuery({
-    queryKey: ["/api/company", user?.tenantId ?? user?.id],
-    queryFn: async () => {
-      const response = await apiRequest("GET", "/api/company");
-      if (!response.ok) {
-        // 404 means no company exists yet
-        if (response.status === 404) {
-          return null;
-        }
-        throw new Error('Failed to fetch company');
-      }
-      const data = await response.json();
-      return data as CompanyWithOwner | null;
-    },
-  });
+  const { t } = useTranslation();
+  const [, navigate] = useLocation();
+  const [params] = useSearchParams();
+  const { data: company, isLoading, isError, refetch } = useCompanyProfile();
+  const { plan } = useTenantPlan();
+  const { permissions, isLoading: loadingPermissions } = usePermissions();
+  const canViewBilling = permissions["billing.view"] === true;
+  const canDeleteAccount = permissions["billing.delete_account"] === true;
+  const tab = params.get("tab");
+  const activeTab = (tab === "subscription" && canViewBilling) || (tab === "danger" && canDeleteAccount)
+    ? tab : "company";
+  const changeTab = (value: string) => {
+    navigate(value === "company" ? "/company" : `/company?tab=${value}`, { replace: true });
+  };
 
   // Create company mutation
   const createCompanyMutation = useMutation({
@@ -130,6 +129,10 @@ export default function CompanyPage() {
     },
   });
 
+  useEffect(() => {
+    if (tab) setIsEditing(false);
+  }, [tab]);
+
   // Update form values when company data loads
   useEffect(() => {
     if (company && isEditing) {
@@ -158,19 +161,7 @@ export default function CompanyPage() {
   const handleEdit = () => {
     if (!canEdit) return;
     setIsEditing(true);
-    if (company) {
-      form.reset({
-        name: company.name,
-        address: company.address || "",
-        companyType: company.companyType || "",
-        businessType: company.businessType || "",
-        companyEmail: company.companyEmail || "",
-        phone: company.phone || "",
-        website: company.website || "",
-        description: company.description || "",
-        isActive: company.isActive ?? true,
-      });
-    }
+    if (tab) navigate("/company", { replace: true });
   };
 
   const handleCancel = () => {
@@ -190,37 +181,6 @@ export default function CompanyPage() {
 
   const illustration = <CompanyIllustration />;
 
-  if (isLoading) {
-    return (
-      <TaskyPage title="Company" illustration={illustration} className="company-page">
-        <div className="ct-empty" role="status">
-          <Loader2 className="animate-spin" />
-          Loading company details
-        </div>
-      </TaskyPage>
-    );
-  }
-
-  if (!company && !isEditing) {
-    return (
-      <TaskyPage title="Company" illustration={illustration} className="company-page">
-        <div className="ct-empty">
-          <Building2 size={34} />
-          <h2>No company information found</h2>
-          <p>
-            {canEdit ? "Get started by adding your company details." : "Company information will be displayed here once it's added by an Owner or Administrator."}
-          </p>
-          {canEdit && (
-            <button className="nl-btn nl-primary" onClick={() => setIsEditing(true)}>
-              <Plus size={18} />
-              Add Company Information
-            </button>
-          )}
-        </div>
-      </TaskyPage>
-    );
-  }
-
   if (isEditing) {
     return (
       <TaskyPage
@@ -238,7 +198,7 @@ export default function CompanyPage() {
                       control={form.control}
                       name="name"
                       render={({ field }) => (
-                        <FormItem className="col-span-2">
+                        <FormItem className="md:col-span-2">
                           <FormLabel>Company Name</FormLabel>
                           <FormControl>
                             <Input placeholder="Enter company name" {...field} />
@@ -401,21 +361,13 @@ export default function CompanyPage() {
     );
   }
 
-  // This should never happen due to the guards above, but TypeScript doesn't know that
-  if (!company) {
-    return null;
-  }
-
-  const ownerName = [company.owner?.firstName, company.owner?.lastName].filter(Boolean).join(" ") || "Owner";
-  const ownerEmail = company.owner?.email || user?.email;
-
   return (
     <TaskyPage
-      title="Company"
+      title={t("userMenu.companyProfile")}
       illustration={illustration}
       className="company-page"
       actions={
-        canEdit && (
+        activeTab === "company" && company && canEdit && (
           <button className="nl-btn nl-primary" onClick={handleEdit}>
             <Edit size={16} />
             Edit Information
@@ -423,10 +375,52 @@ export default function CompanyPage() {
         )
       }
     >
+      <div className="pf-page">
+        <Tabs value={activeTab} onValueChange={changeTab} className="space-y-8">
+          {(canViewBilling || canDeleteAccount) && (
+            <TabsList className="flex flex-wrap justify-start">
+              <TabsTrigger value="company">{t("userMenu.company")}</TabsTrigger>
+              {canViewBilling && <TabsTrigger value="subscription">{t("userMenu.billing")}</TabsTrigger>}
+              {canDeleteAccount && <TabsTrigger value="danger" className="text-red-600">{t("profile.tabs.danger")}</TabsTrigger>}
+            </TabsList>
+          )}
+          {canViewBilling && <TabsContent value="subscription"><CompanySubscription /></TabsContent>}
+          {canDeleteAccount && <TabsContent value="danger"><CompanyAccount /></TabsContent>}
+          <TabsContent value="company">
+            {isLoading || (loadingPermissions && (tab === "subscription" || tab === "danger")) ? (
+              <div className="ct-empty" role="status"><Loader2 className="animate-spin" /> Loading company details</div>
+            ) : isError ? (
+              <div className="ct-empty" role="alert">
+                <p>Could not load company information.</p>
+                <button className="nl-btn" onClick={() => refetch()}>{t("profile.subscription.retry")}</button>
+              </div>
+            ) : !company ? (
+              <div className="ct-empty">
+                <Building2 size={34} />
+                <h2>No company information found</h2>
+                <p>{canEdit ? "Get started by adding your company details." : "An owner or administrator can add company details."}</p>
+                {canEdit && (
+                  <button className="nl-btn nl-primary" onClick={handleEdit}>
+                    <Plus size={18} /> Add Company Information
+                  </button>
+                )}
+              </div>
+            ) : (
+              <CompanyDetails company={company} planName={plan?.name} canEditLogo={permissions["emails.manage_design"] === true} />
+            )}
+          </TabsContent>
+        </Tabs>
+      </div>
+    </TaskyPage>
+  );
+}
+
+function CompanyDetails({ company, planName, canEditLogo }: { company: Company; planName?: string; canEditLogo: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <>
       <section className="cp-profile" aria-labelledby="company-name">
-        <span className="cp-avatar" aria-hidden>
-          {company.name.charAt(0).toUpperCase()}
-        </span>
+        <CompanyLogo name={company.name} className="cp-avatar" />
         <div>
           <h2 id="company-name">{company.name}</h2>
           <div className="cp-badges">
@@ -437,17 +431,21 @@ export default function CompanyPage() {
             </span>
           </div>
           {company.description && <p>{company.description}</p>}
+          {canEditLogo && (
+            <Link href="/management?tab=design&design=email" className="mt-3 inline-block text-sm font-semibold underline underline-offset-4">
+              {t("userMenu.manageLogo")}
+            </Link>
+          )}
         </div>
       </section>
 
       <div className="cp-grid">
         <section className="cp-tile" data-tone="blue">
           <h3>
-            <span className="ct-icon"><User size={19} /></span>
-            Owner
+            <span className="ct-icon"><CreditCard size={19} /></span>
+            {t("profile.tabs.subscription")}
           </h3>
-          <strong className="cp-lead">{ownerName}</strong>
-          <p>{ownerEmail || "No email available"}</p>
+          <strong className="cp-lead">{planName || "—"}</strong>
         </section>
 
         <section className="cp-tile" data-tone="green">
@@ -508,6 +506,6 @@ export default function CompanyPage() {
           </dl>
         </section>
       </div>
-    </TaskyPage>
+    </>
   );
 }

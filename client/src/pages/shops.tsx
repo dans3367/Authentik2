@@ -172,7 +172,7 @@ function MoreShopsCard({ planName }: { planName: string }) {
         <h3>{t("shops.moreShops.title")}</h3>
         <p>{t("shops.moreShops.description", { planName })}</p>
       </div>
-      <Link href="/profile?tab=subscription" className="nl-btn nl-primary">
+      <Link href="/company?tab=subscription" className="nl-btn nl-primary">
         {t("shops.moreShops.upgrade")}
         <ArrowUpRight size={18} />
       </Link>
@@ -1013,7 +1013,7 @@ export default function ShopsPage() {
                 <Button
                   onClick={() => {
                     setShowLimitModal(false);
-                    setLocation('/profile?tab=subscription');
+                    setLocation('/company?tab=subscription');
                   }}
                   className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700"
                 >

@@ -1,4 +1,4 @@
-import { useSession, signIn, signOut, signUp, authClient, type ExtendedUser } from "@/lib/betterAuthClient";
+import { useSession, signIn, signOut, signUp, type ExtendedUser } from "@/lib/betterAuthClient";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -212,6 +212,7 @@ export function useUpdateMenuPreference() {
 
 // Additional hooks for profile management
 export function useUpdateProfile() {
+  const { refetch } = useSession();
   const { toast } = useToast();
   const [isPending, setIsPending] = useState(false);
 
@@ -245,15 +246,8 @@ export function useUpdateProfile() {
         // Response might be empty on success
       }
 
-      // Force invalidate all session-related caches
-      await queryClient.invalidateQueries({ queryKey: ['session'] });
-      await queryClient.invalidateQueries({ queryKey: ['better-auth'] });
-
-      // Force refetch the session with no-cache to get fresh data from server
-      await authClient.getSession({ fetchOptions: { cache: 'no-store' } });
-
-      // Invalidate all queries to ensure React components re-render with fresh data
-      await queryClient.invalidateQueries();
+      // Refresh the signed-in user shared by the profile form and account menu.
+      await refetch();
 
       toast({
         title: "Profile Updated",

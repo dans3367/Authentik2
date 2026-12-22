@@ -1,11 +1,11 @@
 import { Link, useLocation } from "wouter";
 import { prefetchOn } from "@/lib/routePrefetch";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronRight, CreditCard, LogOut, Settings, User } from "lucide-react";
+import { Building2, ChevronDown, ChevronRight, CreditCard, LogOut, Settings, User } from "lucide-react";
 import { NavigationDropdown, useAppNavigation } from "@/components/AppNavigation";
 import logoUrl from "@assets/logo.png";
 import { cn } from "@/lib/utils";
-import { Avatar as CustomAvatar } from "@/components/Avatar";
+import { Avatar, CompanyLogo, personalName } from "@/components/Avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,20 +27,8 @@ import {
 } from "@/components/ui/sidebar";
 import { useReduxAuth, useReduxLogout } from "@/hooks/useReduxAuth";
 import { useTenantPlan } from "@/hooks/useTenantPlan";
-
-// Extended user type to include custom fields
-interface ExtendedUser {
-  id: string;
-  email: string;
-  name: string;
-  role?: string;
-  firstName?: string;
-  lastName?: string;
-  theme?: string;
-  menuExpanded?: boolean;
-  tenantId?: string;
-  avatarUrl?: string | null;
-}
+import { useCompanyProfile, usePersonalPhoto } from "@/hooks/useCompanyProfile";
+import { usePermissions } from "@/hooks/usePermissions";
 
 export function AppSidebar({ onAddContact }: { onAddContact: () => void }) {
   const { user } = useReduxAuth();
@@ -128,18 +116,15 @@ export function AccountMenu() {
   const { logout } = useReduxLogout();
   const { t } = useTranslation();
 
-  // Cast user to extended type to access custom fields
-  const extendedUser = user as ExtendedUser | null;
-
-  // Fetch tenant plan data for all users
-  const { planName } = useTenantPlan();
+  const { permissions } = usePermissions();
+  const photo = usePersonalPhoto(user?.avatarUrl);
 
   const handleLogout = async () => {
     await logout();
     // Hard redirect to fully reset all React state — prevents stale user data in components
     window.location.href = "/auth";
   };
-  if (!extendedUser) {
+  if (!user) {
     return null;
   }
 
@@ -151,86 +136,65 @@ export function AccountMenu() {
           aria-label={t("userMenu.tooltip")}
           className="flex items-center gap-2 rounded-full"
         >
-          <CustomAvatar user={extendedUser} size="md" className="size-9 ring-2 ring-white/80" />
+          <Avatar user={user} photo={photo} className="size-9 ring-2 ring-white/80" />
           <ChevronDown className="size-4" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         side="bottom"
         align="end"
-        className="nl-account-menu w-64 rounded-xl p-0 overscroll-contain shadow-lg"
+        className="nl-account-menu w-72 rounded-2xl p-1.5 overscroll-contain shadow-lg"
         collisionPadding={12}
         sideOffset={8}
       >
-        {/* User Profile Header */}
-        <div className="flex items-start gap-3 px-4 pt-4 pb-3 border-b border-gray-200 dark:border-gray-800">
-          <CustomAvatar
-            user={extendedUser}
-            size="md"
-            className="w-10 h-10 flex-shrink-0 ring-2 ring-gray-200 dark:ring-gray-700"
-          />
-          <div className="flex flex-col min-w-0">
-            <h3 className="font-semibold text-gray-900 dark:text-gray-100 text-sm leading-tight truncate">
-              {extendedUser.firstName || extendedUser.name} {extendedUser.lastName || ""}
-            </h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{extendedUser.email}</p>
-            {planName && (
-              <span
-                className={cn(
-                  "inline-block mt-1 w-fit px-2 py-px rounded-full text-[10px] font-medium",
-                  planName.toLowerCase().includes("pro")
-                    ? "bg-gray-900 text-white dark:bg-white dark:text-gray-900"
-                    : planName.toLowerCase().includes("plus")
-                      ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300"
-                      : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400",
-                )}
-              >
-                {planName}
-              </span>
-            )}
+        <div className="flex items-center gap-3 px-3 py-3">
+          <Avatar user={user} photo={photo} />
+          <div className="min-w-0">
+            <p className="truncate text-sm font-bold">{personalName(user)}</p>
+            <p className="truncate text-xs text-[var(--nl-muted)]">{user.email}</p>
           </div>
         </div>
+        <DropdownMenuItem onSelect={() => setLocation("/profile")} className={menuItem}>
+          <User /> {t("userMenu.viewProfile")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setLocation("/profile?tab=preferences")} className={menuItem}>
+          <Settings /> {t("userMenu.accountSettings")}
+        </DropdownMenuItem>
 
-        {/* Menu Items */}
-        <div className="py-1 px-1">
-          <DropdownMenuItem
-            onSelect={() => setLocation("/profile")}
-            className="cursor-pointer flex items-center gap-3 px-3 py-2 rounded-md"
-          >
-            <User className="h-4 w-4 text-gray-500 dark:text-gray-400" />
-            <span className="text-sm">{t("userMenu.viewProfile") || "View Profile"}</span>
+        <DropdownMenuSeparator className="mx-2 my-1.5 bg-[var(--nl-line)]" />
+        <CompanyIdentity />
+        <DropdownMenuItem onSelect={() => setLocation("/company")} className={menuItem}>
+          <Building2 /> {t("userMenu.companyProfile")}
+        </DropdownMenuItem>
+        {permissions["billing.view"] === true && (
+          <DropdownMenuItem onSelect={() => setLocation("/company?tab=subscription")} className={menuItem}>
+            <CreditCard /> {t("userMenu.billing")}
           </DropdownMenuItem>
+        )}
 
-          <DropdownMenuItem
-            onSelect={() => setLocation("/profile?tab=subscription")}
-            className="cursor-pointer flex items-center gap-3 px-3 py-2 rounded-md"
-          >
-            <CreditCard className="h-4 w-4 text-gray-500 dark:text-gray-400" />
-            <span className="text-sm">{t("userMenu.billing") || "Billing"}</span>
-          </DropdownMenuItem>
-
-          <DropdownMenuItem
-            onSelect={() => setLocation("/company")}
-            className="cursor-pointer flex items-center gap-3 px-3 py-2 rounded-md"
-          >
-            <Settings className="h-4 w-4 text-gray-500 dark:text-gray-400" />
-            <span className="text-sm">{t("userMenu.accountSettings") || "Account Settings"}</span>
-          </DropdownMenuItem>
-        </div>
-
-        <DropdownMenuSeparator className="bg-gray-200 dark:bg-gray-800 mx-3" />
-
-        {/* Logout */}
-        <div className="py-1 px-1">
-          <DropdownMenuItem
-            onSelect={handleLogout}
-            className="cursor-pointer flex items-center gap-3 px-3 py-2 rounded-md text-red-500 hover:text-red-600 focus:text-red-600 dark:text-red-400 dark:hover:text-red-300"
-          >
-            <LogOut className="h-4 w-4" />
-            <span className="text-sm">{t("userMenu.logout") || "Log out"}</span>
-          </DropdownMenuItem>
-        </div>
+        <DropdownMenuSeparator className="mx-2 my-1.5 bg-[var(--nl-line)]" />
+        <DropdownMenuItem onSelect={handleLogout} className={cn(menuItem, "text-red-600 focus:text-red-600 dark:text-red-400")}>
+          <LogOut /> {t("userMenu.logout")}
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+const menuItem = "cursor-pointer gap-3 rounded-lg px-3 py-2.5 font-medium";
+
+function CompanyIdentity() {
+  const { t } = useTranslation();
+  const { data: company } = useCompanyProfile();
+  const { plan } = useTenantPlan();
+  const name = company?.name || t("userMenu.company");
+  return (
+    <div className="flex items-center gap-3 px-3 py-3">
+      <CompanyLogo name={name} />
+      <div className="min-w-0">
+        <p className="truncate text-sm font-bold">{name}</p>
+        <p className="truncate text-xs text-[var(--nl-muted)]">{plan?.name}</p>
+      </div>
+    </div>
   );
 }

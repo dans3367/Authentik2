@@ -66,18 +66,33 @@ interface Props extends DefaultThemeProps {
   theme: NewsletterTheme;
   disabled: boolean;
   onSelect: (theme: NewsletterTheme) => void;
+  /** Whether the gallery is open. The V3 theme preview opens it too. */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
-export function ThemePicker({ theme, disabled, onSelect, defaultTheme, onDefaultTheme }: Props) {
-  const [open, setOpen] = useState(false);
+/** A large sample of the chosen theme, shown beside the V3 composer on wide screens. */
+export function ThemeShowcase({ theme, disabled, onBrowse }: Pick<Props, "theme" | "disabled"> & { onBrowse: () => void }) {
+  return <aside className="nt-showcase" aria-label="Theme preview">
+    <Thumbnail theme={theme}/>
+    <div className="nt-showcase-label">
+      <div><strong>{newsletterLayouts[theme].label}</strong>Sample content</div>
+      <button type="button" disabled={disabled} aria-haspopup="dialog" onClick={onBrowse}>
+        See all {newsletterThemes.length} themes
+      </button>
+    </div>
+  </aside>;
+}
+
+export function ThemePicker({ theme, disabled, onSelect, defaultTheme, onDefaultTheme, open, onOpenChange }: Props) {
   return <>
     <button className="nt-trigger" type="button" title={`Browse all ${newsletterThemes.length} themes`} aria-haspopup="dialog" aria-expanded={open}
-      disabled={disabled} onClick={() => setOpen(true)}>
+      disabled={disabled} onClick={() => onOpenChange(true)}>
       <img key={theme} src={"/images/newsletter-themes/" + theme + ".webp"} alt=""/>
       <span>Theme <strong>{newsletterLayouts[theme].label}</strong></span>
       <ChevronDown size={16}/>
     </button>
-    {open && <ThemeGallery theme={theme} onSelect={onSelect} onClose={() => setOpen(false)}
+    {open && <ThemeGallery theme={theme} onSelect={onSelect} onClose={() => onOpenChange(false)}
       defaultTheme={defaultTheme} onDefaultTheme={onDefaultTheme}/>}
   </>;
 }

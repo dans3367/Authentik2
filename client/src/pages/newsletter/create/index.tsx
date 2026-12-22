@@ -900,11 +900,11 @@ export default function NewsletterCreatePage() {
               <Eye size={15} />
               <span className="nc-label">{t("newsletter.create.preview", "Preview")}</span>
             </button>
-            <button type="button" className="nc-btn nc-lilac" disabled={rendering || writing} onClick={() => previewDocument(true)} title={t("newsletter.create.sendPreview", "Send Preview")} data-testid="button-send-preview">
+            <button type="button" className={editorType === "v3" ? "nc-btn" : "nc-btn nc-lilac"} disabled={rendering || writing} onClick={() => previewDocument(true)} title={t("newsletter.create.sendPreview", "Send Preview")} data-testid="button-send-preview">
               <Mail size={15} />
               <span className="nc-label">{t("newsletter.create.sendPreview", "Send Preview")}</span>
             </button>
-            <button type="button" className="nc-btn nc-green" onClick={handleSaveDraft} disabled={isSaving || writing} title={t("newsletter.create.saveDraft", "Save Draft")} data-testid="button-save-draft">
+            <button type="button" className={editorType === "v3" ? "nc-btn" : "nc-btn nc-green"} onClick={handleSaveDraft} disabled={isSaving || writing} title={t("newsletter.create.saveDraft", "Save Draft")} data-testid="button-save-draft">
               {isSaving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
               <span className="nc-label">{t("newsletter.create.saveDraft", "Save Draft")}</span>
             </button>

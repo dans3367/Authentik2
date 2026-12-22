@@ -3,7 +3,7 @@ import { authenticateToken, requireTenant, requirePermission, requirePlanFeature
 import { validatePasswordStrength } from '../middleware/security-enhanced';
 import { storage } from '../storage';
 import { db } from '../db';
-import { betterAuthUser, betterAuthSession, subscriptionPlans, shops, createUserSchema, temp2faSessions } from '@shared/schema';
+import { betterAuthUser, betterAuthSession, subscriptionPlans, shops, createUserSchema, temp2faSessions, type User } from '@shared/schema';
 import { defaultThemeSchema } from '@shared/newsletterV2';
 import { sql, eq, and, count } from 'drizzle-orm';
 import { invalidateUserSecurity } from '../utils/userSecurityCache';
@@ -30,12 +30,15 @@ userRoutes.get("/dashboard-layout", authenticateToken, requireTenant, async (req
 // Update current user's dashboard layout (self-service)
 userRoutes.patch("/dashboard-layout", authenticateToken, requireTenant, async (req: any, res) => {
   try {
-    const { cardOrder, cardSizes, cardVisibility } = req.body ?? {};
-    const layout: {
-      cardOrder?: string[];
-      cardSizes?: Record<string, number>;
-      cardVisibility?: Record<string, boolean>;
-    } = {};
+    const { cardOrder, cardSizes, cardVisibility, showMascot } = req.body ?? {};
+    const layout: NonNullable<User["dashboardLayout"]> = {};
+
+    if (showMascot !== undefined) {
+      if (typeof showMascot !== "boolean") {
+        return res.status(400).json({ message: 'showMascot must be a boolean' });
+      }
+      layout.showMascot = showMascot;
+    }
 
     if (Array.isArray(cardOrder)) {
       const cleaned = cardOrder
@@ -64,35 +67,25 @@ userRoutes.patch("/dashboard-layout", authenticateToken, requireTenant, async (r
       layout.cardVisibility = visibility;
     }
 
-    if (
-      layout.cardOrder === undefined &&
-      layout.cardSizes === undefined &&
-      layout.cardVisibility === undefined
-    ) {
-      return res.status(400).json({ message: 'cardOrder, cardSizes, or cardVisibility is required' });
+    if (!Object.keys(layout).length) {
+      return res.status(400).json({ message: 'At least one dashboard preference is required' });
     }
 
-    // Merge with existing layout so a partial update (e.g. only sizes) does not wipe the other field
-    const existing = await db.query.betterAuthUser.findFirst({
-      where: and(
-        eq(betterAuthUser.id, req.user.id),
-        eq(betterAuthUser.tenantId, req.user.tenantId)
-      ),
-      columns: { dashboardLayout: true },
-    });
-    const merged = {
-      ...(existing?.dashboardLayout ?? {}),
-      ...layout,
-    };
-
-    await db.update(betterAuthUser)
-      .set({ dashboardLayout: merged, updatedAt: new Date() })
+    // Merge in the database so a card edit and a personal setting saved
+    // from different tabs cannot overwrite each other.
+    const [updated] = await db.update(betterAuthUser)
+      .set({
+        dashboardLayout: sql`coalesce(${betterAuthUser.dashboardLayout}, '{}'::jsonb) || ${JSON.stringify(layout)}::jsonb`,
+        updatedAt: new Date(),
+      })
       .where(and(
         eq(betterAuthUser.id, req.user.id),
         eq(betterAuthUser.tenantId, req.user.tenantId)
-      ));
+      ))
+      .returning({ layout: betterAuthUser.dashboardLayout });
 
-    res.json({ layout: merged });
+    if (!updated) return res.status(404).json({ message: 'User not found' });
+    res.json(updated);
   } catch (error) {
     console.error('Update dashboard layout error:', error);
     res.status(500).json({ message: 'Failed to update dashboard layout' });

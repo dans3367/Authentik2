@@ -1,4 +1,3 @@
-import { formStyles } from "@shared/form-themes";
 import { useEffect, useState } from "react";
 import { useLocation, useSearchParams } from "wouter";
 import { useTranslation } from "react-i18next";
@@ -12,9 +11,11 @@ import {
   Eye,
   FileQuestion,
   FileText,
+  Link2,
   Loader2,
   Mail,
   MessageSquare,
+  MoreHorizontal,
   Pencil,
   Plus,
   QrCode,
@@ -42,11 +43,20 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { FormPreviewModal } from "@/components/form-preview-modal";
 import { FormQRCode } from "@/components/form-builder/form-qr-code";
 import { FormResponses } from "@/components/form-builder/form-responses";
 import type { FormCategory } from "@/types/form-builder";
+import { FormCover, parseFields } from "@/components/form-builder/form-cover";
+import { publicFormUrl } from "@/lib/formUrl";
 import { FormsIllustration } from "@/components/form-builder/forms-illustration";
 import "./forms.css";
 
@@ -66,59 +76,16 @@ interface Form {
 }
 
 const categories = { intake: ClipboardList, survey: FileQuestion, "email-signup": Mail };
+const sorts = {
+  recent: (a: Form, b: Form) => updatedTime(b) - updatedTime(a),
+  mostResponses: (a: Form, b: Form) => (b.responseCount ?? 0) - (a.responseCount ?? 0),
+  name: (a: Form, b: Form) => a.title.localeCompare(b.title),
+};
+type Sort = keyof typeof sorts;
 type FormAction = { kind: "preview" | "qr" | "responses" | "delete"; form: Form };
 
-const themeSwatches: Record<string, string> = {
-  minimal: "linear-gradient(135deg, #64748b 0%, #334155 100%)",
-  modern: formStyles.modern.swatch,
-  professional: formStyles.professional.swatch,
-  playful: formStyles.playful.swatch,
-  elegant: formStyles.elegant.swatch,
-  "modern-bold": "linear-gradient(135deg, #f97316 0%, #ef4444 60%, #7c3aed 100%)",
-  neon: "linear-gradient(135deg, #22d3ee 0%, #34d399 100%)",
-  nature: "linear-gradient(135deg, #10b981 0%, #047857 100%)",
-  luxury: "linear-gradient(135deg, #fbbf24 0%, #92400e 100%)",
-  retro: "linear-gradient(135deg, #f97316 0%, #ec4899 60%, #a855f7 100%)",
-  "neo-modern": "linear-gradient(135deg, #34d399 0%, #0d9488 100%)",
-  aurora: "linear-gradient(135deg, #0ea5e9 0%, #d946ef 60%, #f43f5e 100%)",
-  cosmic: "linear-gradient(135deg, #a855f7 0%, #ec4899 60%, #22d3ee 100%)",
-  brutalist: "linear-gradient(135deg, #1f2937 0%, #111827 100%)",
-  "pastel-dream": "linear-gradient(135deg, #c4b5fd 0%, #fbcfe8 100%)",
-  promotional: "linear-gradient(135deg, #ef4444 0%, #f97316 50%, #fbbf24 100%)",
-  "brutalist-pop": "linear-gradient(135deg, #ef4444 0%, #b91c1c 100%)",
-  "brutalist-noir": "linear-gradient(135deg, #1e40af 0%, #0f172a 100%)",
-  "ocean-breeze": "linear-gradient(135deg, #06b6d4 0%, #0ea5e9 100%)",
-  "sunset-warmth": "linear-gradient(135deg, #f59e0b 0%, #ef6f6f 50%, #ec4899 100%)",
-  "monospace-terminal": "linear-gradient(135deg, #16a34a 0%, #064e3b 100%)",
-  silk: "linear-gradient(135deg, #fda4af 0%, #fde68a 50%, #fb7185 100%)",
-  "art-deco": "linear-gradient(135deg, #c9a84c 0%, #8a6f24 100%)",
-  vapor: "linear-gradient(135deg, #ff2d95 0%, #b967ff 50%, #01cdfe 100%)",
-  custom: "linear-gradient(135deg, #7c5cff 0%, #5b3df5 60%, #2dd4bf 100%)",
-};
-
-function formDetails(form: Form) {
-  let themeId = form.theme || "minimal";
-  let themeName: string | undefined;
-  try {
-    const theme = JSON.parse(form.theme);
-    if (typeof theme?.id === "string") themeId = theme.id;
-    if (typeof theme?.name === "string") themeName = theme.name;
-  } catch {
-    // Older forms store just the theme id.
-  }
-  let fieldCount = 0;
-  try {
-    const { elements } = JSON.parse(form.formData);
-    if (Array.isArray(elements)) fieldCount = elements.length;
-  } catch {
-    // A malformed form should not prevent the rest of the library from loading.
-  }
-  return {
-    themeName: themeName || themeId.replace(/-/g, " "),
-    swatch: themeSwatches[themeId] || themeSwatches.minimal,
-    fieldCount,
-  };
-}
+const formType = (form: Form) => form.category || "intake";
+const updatedTime = (form: Form) => new Date(form.updatedAt || form.createdAt).getTime() || 0;
 
 // The server paginates forms. Search and overview totals cover the entire selected shop.
 async function loadForms({ signal }: { signal: AbortSignal }) {
@@ -153,6 +120,7 @@ export default function FormsPage() {
   const [shopPickerOpen, setShopPickerOpen] = useState(false);
   const [shopChoice, setShopChoice] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<Sort>("recent");
   const [params, setParams] = useSearchParams();
   const requested = params.get("category");
   const category = requested && Object.hasOwn(categories, requested) ? requested : "all";
@@ -211,7 +179,9 @@ export default function FormsPage() {
     );
   }
 
-  const forms = data ?? [];
+  const allForms = data ?? [];
+  const forms =
+    category === "all" ? allForms : allForms.filter((form) => formType(form) === category);
   const active = forms.filter((form) => form.isActive).length;
   const responses = forms.reduce((sum, form) => sum + (form.responseCount ?? 0), 0);
   const stats = [
@@ -233,7 +203,6 @@ export default function FormsPage() {
   const activeShops = shops.filter((shop) => shop.status === "active");
   const term = search.trim().toLocaleLowerCase(i18n.language);
   const filtered = forms.filter((form) => {
-    if (category !== "all" && category !== (form.category || "intake")) return false;
     const shop = form.shopId && shopNames.get(form.shopId);
     return (
       !term ||
@@ -242,7 +211,24 @@ export default function FormsPage() {
       )
     );
   });
+  filtered.sort(sorts[sort]);
+  const newFormPath = (shopId?: string) => {
+    const query = new URLSearchParams();
+    if (category !== "all") query.set("category", category);
+    if (shopId) query.set("shopId", shopId);
+    return `/forms/add${query.size ? `?${query}` : ""}`;
+  };
+  const copyLink = async (form: Form) => {
+    try {
+      await navigator.clipboard.writeText(publicFormUrl(form.id));
+      toast({ title: t("formsPage.linkCopied") });
+    } catch {
+      // The QR dialog shows the link so it can be copied by hand.
+      setAction({ kind: "qr", form });
+    }
+  };
   const dateFormat = new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" });
+  const EmptyIcon = categories[category as FormCategory] ?? ClipboardList;
   const createButton = canCreate && (
     <button
       className="nl-btn nl-primary"
@@ -252,7 +238,7 @@ export default function FormsPage() {
           setShopChoice(null);
           setShopPickerOpen(true);
         } else {
-          navigate("/forms/add");
+          navigate(newFormPath());
         }
       }}
     >
@@ -264,7 +250,7 @@ export default function FormsPage() {
   return (
     <div className="nl-width nl-page forms-page">
       <AudienceHeader
-        title={t("navigation.forms")}
+        title={t(`formsPage.heading.${category}`)}
         titleTestId="text-forms-title"
         illustration={<FormsIllustration />}
       >
@@ -289,6 +275,21 @@ export default function FormsPage() {
           {createButton}
         </div>
       </AudienceHeader>
+      <div className="forms-tabs" role="group" aria-label={t("formsPage.filter")}>
+        {["all", ...Object.keys(categories)].map((type) => (
+          <button key={type} aria-pressed={category === type} onClick={() => setCategory(type)}>
+            {t(`formsPage.${type}`)}
+            {data && (
+              <span>
+                {(type === "all"
+                  ? allForms.length
+                  : allForms.filter((form) => formType(form) === type).length
+                ).toLocaleString(i18n.language)}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
       <AudienceSummary
         items={stats.map((stat, index) => ({
           ...stat,
@@ -302,22 +303,26 @@ export default function FormsPage() {
         search={search}
         onSearch={setSearch}
         placeholder={t("formsPage.search")}
-        filterLabel={t("formsPage.filter")}
-        filter={category}
-        onFilter={setCategory}
+        filterLabel={t("formsPage.sort")}
+        filter={sort}
+        onFilter={(value) => setSort(value as Sort)}
       >
-        <SelectItem value="all">{t("formsPage.all")}</SelectItem>
-        {Object.keys(categories).map((type) => (
-          <SelectItem key={type} value={type}>
-            {t(`formsPage.${type}`)}
+        {Object.keys(sorts).map((value) => (
+          <SelectItem key={value} value={value}>
+            {t(`formsPage.${value}`)}
           </SelectItem>
         ))}
       </AudienceToolbar>
 
       {isLoading ? (
-        <div className="ct-empty" role="status">
-          <Loader2 className="animate-spin" />
-          {t("common.loading")}
+        <div className="ct-grid" role="status" aria-label={t("common.loading")}>
+          {[0, 1, 2].map((index) => (
+            <div key={index} className="ct-entry forms-tile forms-skeleton">
+              <i />
+              <i />
+              <i />
+            </div>
+          ))}
         </div>
       ) : error ? (
         <div className="ct-empty" role="alert">
@@ -329,9 +334,13 @@ export default function FormsPage() {
         </div>
       ) : !forms.length ? (
         <div className="ct-empty">
-          <ClipboardList size={34} />
-          <h2>{t("formsPage.noForms")}</h2>
-          {canCreate && <p>{t("formsPage.emptyHint")}</p>}
+          <span className="forms-empty-icon" data-kind={category}>
+            <EmptyIcon size={26} />
+          </span>
+          <h2>{t(category === "all" ? "formsPage.noForms" : `formsPage.none.${category}`)}</h2>
+          {canCreate && (
+            <p>{t(category === "all" ? "formsPage.emptyHint" : `formsPage.noneHint.${category}`)}</p>
+          )}
           {createButton}
         </div>
       ) : !filtered.length ? (
@@ -340,103 +349,146 @@ export default function FormsPage() {
           <h2>{t("formsPage.noResults")}</h2>
           <button
             className="nl-btn"
-            onClick={() => {
-              setSearch("");
-              setCategory("all");
-            }}
+            onClick={() => setSearch("")}
           >
-            {t("emailContacts.filters.reset")}
+            {t("formsPage.clearSearch")}
           </button>
         </div>
       ) : (
         <div className="ct-grid">
           {filtered.map((form) => {
-            const type = form.category || "intake";
+            const type = formType(form);
             const Icon = categories[type] || ClipboardList;
             const updated = form.updatedAt || form.createdAt;
             const shop = form.shopId && shopNames.get(form.shopId);
             const count = form.responseCount ?? 0;
-            const { themeName, swatch, fieldCount } = formDetails(form);
+            const fields = parseFields(form.formData);
             return (
-              <article key={form.id} className="ct-entry" data-kind={type} aria-label={form.title}>
-                <div className="ct-entry-top">
-                  <span className="ct-entry-badge">
-                    <Icon size={15} />
-                    {t(`formsPage.${type}`)}
-                  </span>
-                  {updated && (
-                    <time dateTime={updated}>
-                      {t("formsPage.updated", { date: dateFormat.format(new Date(updated)) })}
-                    </time>
-                  )}
-                </div>
-                <div className="forms-heading">
-                  <h3 title={form.title}>{form.title}</h3>
+              <article
+                key={form.id}
+                className="ct-entry forms-tile"
+                data-kind={type}
+                aria-label={form.title}
+              >
+                <div className="forms-cover">
+                  <button
+                    aria-label={t("formsPage.previewNamed", { title: form.title })}
+                    onClick={() => setAction({ kind: "preview", form })}
+                  >
+                    <FormCover theme={form.theme} fields={fields} />
+                    <span className="forms-peek" aria-hidden>
+                      <Eye size={15} />
+                      {t("formsPage.previewShort")}
+                    </span>
+                  </button>
                   <span className="forms-status" data-active={form.isActive}>
                     {form.isActive ? t("formsPage.active") : t("formsPage.draft")}
                   </span>
+                  {/* Not modal: its items open dialogs, and two modal layers leave the page unclickable. */}
+                  <DropdownMenu modal={false}>
+                    <DropdownMenuTrigger
+                      className="forms-more"
+                      aria-label={t("formsPage.more", { title: form.title })}
+                    >
+                      <MoreHorizontal size={18} />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="ct-pop" align="end">
+                      <DropdownMenuItem onSelect={() => setAction({ kind: "preview", form })}>
+                        <Eye />
+                        {t("formsPage.preview")}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => setAction({ kind: "responses", form })}>
+                        <MessageSquare />
+                        {t("formsPage.responsesAction")}
+                      </DropdownMenuItem>
+                      {canDelete && (
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            className="forms-delete"
+                            disabled={remove.isPending}
+                            onSelect={() => setAction({ kind: "delete", form })}
+                          >
+                            <Trash2 />
+                            {t("formsPage.delete")}
+                          </DropdownMenuItem>
+                        </>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
-                <div className="forms-meta">
-                  {shop && (
-                    <span title={shop}>
-                      <Store size={14} />
-                      {shop}
+                <div className="forms-body">
+                  {category === "all" && (
+                    <span className="ct-entry-badge">
+                      <Icon size={14} />
+                      {t(`formsPage.${type}`)}
                     </span>
                   )}
-                  <span>{t("formsPage.fields", { count: fieldCount })}</span>
-                  <span className="forms-theme">
-                    <i style={{ background: swatch }} />
-                    {themeName}
-                  </span>
-                  {form.tags?.map((tag) => (
-                    <span key={tag}>{tag}</span>
-                  ))}
-                </div>
-                <div className="ct-entry-footer">
-                  <button
-                    className="ct-entry-count"
-                    aria-label={t("formsPage.viewResponses", { title: form.title })}
-                    onClick={() => setAction({ kind: "responses", form })}
-                  >
-                    <strong>{count.toLocaleString(i18n.language)}</strong>
-                    {t("formsPage.response", { count })}
-                  </button>
-                  <div className="ct-entry-tools">
-                    <button
-                      title={t("formsPage.preview")}
-                      aria-label={t("formsPage.preview")}
-                      onClick={() => setAction({ kind: "preview", form })}
-                    >
-                      <Eye size={16} />
-                    </button>
-                    <button
-                      title={t("formsPage.qr")}
-                      aria-label={t("formsPage.qr")}
-                      onClick={() => setAction({ kind: "qr", form })}
-                    >
-                      <QrCode size={16} />
-                    </button>
-                    {canDelete && (
-                      <button
-                        className="ct-remove"
-                        disabled={remove.isPending}
-                        title={t("formsPage.delete")}
-                        aria-label={t("formsPage.delete")}
-                        onClick={() => setAction({ kind: "delete", form })}
-                      >
-                        <Trash2 size={16} />
-                      </button>
+                  <h3 title={form.title}>{form.title}</h3>
+                  {form.description && <p>{form.description}</p>}
+                  <div className="forms-meta">
+                    {shop && (
+                      <span title={shop}>
+                        <Store size={14} />
+                        {shop}
+                      </span>
                     )}
-                    {canEdit && (
-                      <button
-                        className="nl-round"
-                        title={t("formsPage.edit")}
-                        aria-label={t("formsPage.edit")}
-                        onClick={() => navigate(`/forms/${form.id}/edit`)}
-                      >
-                        <Pencil size={16} />
-                      </button>
+                    <span>{t("formsPage.fields", { count: fields.length })}</span>
+                    {updated && (
+                      <time dateTime={updated}>
+                        {t("formsPage.updated", { date: dateFormat.format(new Date(updated)) })}
+                      </time>
                     )}
+                    {form.tags?.map((tag) => (
+                      <span key={tag}>{tag}</span>
+                    ))}
+                  </div>
+                  <div className="ct-entry-footer">
+                    <button
+                      className="ct-entry-count"
+                      aria-label={t("formsPage.viewResponses", { title: form.title })}
+                      onClick={() => setAction({ kind: "responses", form })}
+                    >
+                      {count > 0 ? (
+                        <>
+                          <strong>{count.toLocaleString(i18n.language)}</strong>
+                          {t("formsPage.response", { count })}
+                        </>
+                      ) : (
+                        t("formsPage.noResponses")
+                      )}
+                    </button>
+                    <div className="ct-entry-tools">
+                      {/* The public page only serves active forms, so drafts have nothing to share. */}
+                      {form.isActive && (
+                        <>
+                          <button
+                            title={t("formsPage.copyLink")}
+                            aria-label={t("formsPage.copyLink")}
+                            onClick={() => copyLink(form)}
+                          >
+                            <Link2 size={16} />
+                          </button>
+                          <button
+                            title={t("formsPage.qr")}
+                            aria-label={t("formsPage.qr")}
+                            onClick={() => setAction({ kind: "qr", form })}
+                          >
+                            <QrCode size={16} />
+                          </button>
+                        </>
+                      )}
+                      {canEdit && (
+                        <button
+                          className="nl-round forms-edit"
+                          aria-label={t("formsPage.editNamed", { title: form.title })}
+                          onClick={() => navigate(`/forms/${form.id}/edit`)}
+                        >
+                          <Pencil size={14} />
+                          <span>{t("formsPage.editShort")}</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               </article>
@@ -518,7 +570,7 @@ export default function FormsPage() {
             <button onClick={() => setShopPickerOpen(false)}>{t("common.cancel")}</button>
             <button
               disabled={!shopChoice}
-              onClick={() => shopChoice && navigate(`/forms/add?shopId=${encodeURIComponent(shopChoice)}`)}
+              onClick={() => shopChoice && navigate(newFormPath(shopChoice))}
             >
               {t("common.next")}
               <ArrowRight size={16} />

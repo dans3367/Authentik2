@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Authentik: newsletters, birthday cards and bookings for small shops</title>
+  <meta name="description" content="Send newsletters, birthday cards and appointment reminders from one place. Free for 7 days, then from $10 a month.">
+  <meta name="theme-color" content="#ffcf45">
+  <meta name="generator" content="Authentik front end v3">
+  <link rel="icon" href="./assets/logo.png">
+  <link rel="preload" href="./assets/jakarta_extrabold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <!-- icons -->
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="bar">
+    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"></span>Authentik</a>
+    <nav id="nav" aria-label="Main">
+      <a href="#newsletters"><svg class="i"><use href="#mail"/></svg>Newsletters</a>
+      <a href="#birthdays"><svg class="i"><use href="#cake"/></svg>Birthdays</a>
+      <a href="#appointments"><svg class="i"><use href="#calendar"/></svg>Appointments</a>
+      <a href="#pricing"><svg class="i"><use href="#tag"/></svg>Pricing</a>
+      <a class="nav-signin" href="{{app}}/auth">Sign in</a>
+    </nav>
+    <div class="bar-end">
+      <a class="signin" href="{{app}}/auth">Sign in</a>
+      <a class="btn btn-white" href="{{app}}/auth#register">Start free</a>
+      <button class="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu">
+        <svg class="i menu-open"><use href="#menu"/></svg><svg class="i menu-close"><use href="#close"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="tile hero" id="top">
+      <h1>Stay in touch with every customer, all year.</h1>
+      <div class="hero-row">
+        <p>Authentik sends your newsletters, birthday cards and appointment reminders, so people hear from you even when the shop is busy.</p>
+        <div class="hero-cta">
+          <a class="btn btn-ink" href="{{app}}/auth#register">Start free for 7 days</a>
+          <small>Then from $10 a month. Cancel anytime.</small>
+        </div>
+      </div>
+
+      <div class="planner" role="group" aria-label="A sample year for a hair salon">
+        <div class="planner-top">
+          <div class="key" role="group" aria-label="Show on the calendar"></div>
+          <p class="readout" aria-live="polite"></p>
+        </div>
+        <div class="year"></div>
+      </div>
+    </section>
+
+    <section class="tile letters" id="newsletters">
+      <div class="letters-copy">
+        <h2>A newsletter that looks like your shop</h2>
+        <p>Pick one of 84 themes, say what’s new, and send it. These are real themes from the editor, filled with sample stories.</p>
+        <p class="run" id="run">I run a</p>
+        <div class="shops" role="group" aria-labelledby="run"></div>
+      </div>
+      <div class="deck"></div>
+    </section>
+
+    <div class="pair">
+      <section class="tile bday" id="birthdays">
+        <h2>Birthday cards that send themselves</h2>
+        <p>Save the date once. Authentik emails the card for you, with a treat inside if you’d like to add one.</p>
+        <div class="card">
+          <img class="card-cover" src="./assets/bday-cake.webp" width="720" height="360" alt="Birthday card cover">
+          <div class="card-body">
+            <h3>Happy birthday, <span class="card-name">Dana</span>!</h3>
+            <p>Your next blowout is on us this month. Come in and let us spoil you.</p>
+            <span class="card-sign">Everyone at Marlow Hair</span>
+          </div>
+        </div>
+        <div class="card-tools">
+          <label>Who’s it for?<input id="bday-name" type="text" value="Dana" maxlength="18" autocomplete="off" spellcheck="false"></label>
+          <div class="covers" role="group" aria-label="Card cover">
+            <button type="button" aria-pressed="true" aria-label="Cake"><img src="./assets/bday-cake.webp" alt=""></button>
+            <button type="button" aria-pressed="false" aria-label="Balloons"><img src="./assets/bday-balloons.webp" alt=""></button>
+            <button type="button" aria-pressed="false" aria-label="Confetti"><img src="./assets/bday-confetti.webp" alt=""></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="tile book" id="appointments">
+        <h2>Let people book while your hands are full</h2>
+        <p>Share one link. Customers pick an open time, it lands on your calendar, and a reminder email can go out before they’re due.</p>
+        <div class="booking">
+          <div class="panel">
+            <h3>What your customer sees</h3>
+            <p class="panel-note">Cut and finish, 45 minutes</p>
+            <div class="days" role="group" aria-label="Day"></div>
+            <div class="times" role="group" aria-label="Time"></div>
+          </div>
+          <div class="panel">
+            <h3>What you see</h3>
+            <p class="panel-note agenda-day"></p>
+            <ul class="agenda" aria-live="polite"></ul>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="more" id="more">
+      <h2>And the rest of the front desk</h2>
+      <dl>
+        <div><dt>Contacts</dt><dd>Bring your list in from a CSV file, tag people, and group them so the right ones hear from you.</dd></div>
+        <div><dt>Promotions</dt><dd>Save an offer, then tuck it into birthday cards or send it as its own campaign.</dd></div>
+        <div><dt>Holiday cards</dt><dd>Valentine’s, Easter, the Fourth of July, New Year’s and more, ready for your own message.</dd></div>
+        <div><dt>Forms</dt><dd>Build intake forms and surveys, share the link, and collect the answers in one place.</dd></div>
+        <div><dt>AI writing help</dt><dd>Start from a suggested idea and a first draft. Shorten it, change the tone, or translate it.</dd></div>
+        <div><dt>Shops and staff</dt><dd>Run several shops from one account and decide what each person on the team can do.</dd></div>
+      </dl>
+    </section>
+
+    <section class="pricing" id="pricing">
+      <div class="pricing-top">
+        <h2>Plans from $10 a month</h2>
+        <div class="seg" role="group" aria-label="Billing">
+          <button type="button" data-bill="month" aria-pressed="true">Monthly</button>
+          <button type="button" data-bill="year" aria-pressed="false">Yearly, 20% off</button>
+        </div>
+      </div>
+      <div class="plans"></div>
+      <p class="terms">Every plan is free for the first 7 days for new accounts. You’ll add a card when you sign up, and you won’t be charged if you cancel before the trial ends.</p>
+    </section>
+
+    <section class="tile close">
+      <div class="close-copy">
+        <h2>Put your first date on the calendar.</h2>
+        <a class="btn btn-white" href="{{app}}/auth#register">Start free for 7 days</a>
+      </div>
+      <div class="zippy">
+        <p><strong>Hi, I’m Zippy!</strong>Whose birthday is first?</p>
+        <img src="./assets/zippy.webp" width="720" height="720" loading="lazy" alt="Zippy, a fuzzy yellow star in glasses and a purple beret, holding a letter">
+      </div>
+      <footer>
+        <span>© 2026 Zendwise LLC</span>
+        <a href="{{app}}/terms-of-service">Terms</a>
+        <a href="{{app}}/privacy-security">Privacy</a>
+        <a href="{{app}}/auth">Sign in</a>
+      </footer>
+    </section>
+  </main>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

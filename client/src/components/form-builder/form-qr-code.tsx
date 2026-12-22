@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { Button } from '@/components/ui/button';
 import { Copy, Download, ExternalLink, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { publicFormUrl } from '@/lib/formUrl';
 
 interface FormQRCodeProps {
   formId: string;
@@ -15,18 +16,7 @@ export function FormQRCode({ formId, formTitle }: FormQRCodeProps) {
   const { toast } = useToast();
   const inputRef = useRef<HTMLInputElement | null>(null);
   
-  // Forms are now served by the main server at /form/:id
-  const getFormUrl = () => {
-    if (import.meta.env.VITE_FORMS_URL) {
-      return `${import.meta.env.VITE_FORMS_URL}/form/${formId}`;
-    }
-    if (typeof window !== 'undefined') {
-      // Use current origin - forms are served by the main server
-      return `${window.location.origin}/form/${formId}`;
-    }
-    return `http://localhost:5002/form/${formId}`;
-  };
-  const formUrl = getFormUrl();
+  const formUrl = publicFormUrl(formId);
 
   useEffect(() => {
     const generateQRCode = async () => {

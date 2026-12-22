@@ -3,129 +3,221 @@ import { useCampaign } from "@/hooks/useCampaign";
 import { Link } from "wouter";
 import {
   ArrowUpRight,
-  CalendarDays,
+  CalendarClock,
   ChartNoAxesColumn,
-  Clock,
   Eye,
-  MailCheck,
-  MailOpen,
-  MousePointerClick,
+  Pencil,
+  Send,
   Store,
+  Users,
   UserRound,
 } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
+import { es } from "date-fns/locale/es";
 import { totals, type LibraryItem } from "@/utils/newsletter-report";
 import { NewsletterCover } from "./NewsletterCover";
 
-type TileProps = {
+type CardProps = {
   item: LibraryItem;
+  href: string;
   actions: ReactNode;
   badge: ReactNode;
-  preview: () => void;
 };
 
-export function NewsletterTile({ item, actions, badge, preview }: TileProps) {
-  const { t, i18n, detailPath } = useCampaign();
-  const sent = item.status === "sent";
-  const when =
-    item.scheduledAt && item.status === "scheduled"
-      ? item.scheduledAt
-      : item.sentAt || item.updatedAt || item.createdAt;
-  const author = [item.user?.firstName, item.user?.lastName].filter(Boolean).join(" ");
-  const title = item.title || t("newsletter.ui.untitled");
-  const link = detailPath + "/" + item.id;
+/** Says what the date is: when it was sent, when it will be, or when it last changed. */
+function Timing({ item }: { item: LibraryItem }) {
+  const { t, i18n } = useCampaign();
+  const spanish = i18n.language.startsWith("es");
+  const show = (value: string | Date, label: (date: Date) => string, Icon = Pencil) => {
+    const date = new Date(value);
+    return (
+      <time
+        dateTime={date.toISOString()}
+        title={date.toLocaleString(i18n.language, { dateStyle: "medium", timeStyle: "short" })}
+      >
+        <Icon size={14} aria-hidden />
+        {label(date)}
+      </time>
+    );
+  };
+  const day = (date: Date) => date.toLocaleDateString(i18n.language, { dateStyle: "medium" });
+  if (item.status === "scheduled" && item.scheduledAt) {
+    return show(
+      item.scheduledAt,
+      (date) =>
+        t("newsletter.card.scheduledFor", {
+          date: t("newsletter.card.dateTimeAt", {
+            date: day(date),
+            time: date.toLocaleTimeString(i18n.language, { hour: "numeric", minute: "2-digit" }),
+          }),
+        }),
+      CalendarClock,
+    );
+  }
+  if (item.sentAt) {
+    return show(item.sentAt, (date) => t("newsletter.card.sentOn", { date: day(date) }), Send);
+  }
+  const edited = item.updatedAt || item.createdAt;
+  if (!edited) return null;
+  return show(edited, (date) =>
+    t("newsletter.card.lastEdited", {
+      time: formatDistanceToNow(date, { addSuffix: true, locale: spanish ? es : undefined }),
+    }),
+  );
+}
+
+function Rejection({ item }: { item: LibraryItem }) {
+  const { t } = useCampaign();
+  if (item.reviewStatus !== "rejected" || !item.reviewNotes) return null;
+  return (
+    <p className="nl-rejected">
+      <strong>{t("newsletter.card.rejected", "Rejected by reviewer")}</strong>
+      {item.reviewNotes}
+    </p>
+  );
+}
+
+/** Delivery results once sent; before that, how many people it is going to. */
+function Results({ item }: { item: LibraryItem }) {
+  const { t, i18n } = useCampaign();
+  if (item.status !== "sent") {
+    if (!item.recipientCount) return null;
+    return (
+      <p className="nl-reach">
+        <Users size={14} aria-hidden />
+        {t("newsletter.card.recipients", { count: item.recipientCount })}
+      </p>
+    );
+  }
   const data = totals([item]);
   const stats = [
-    {
-      label: t("newsletter.view.delivered"),
-      Icon: MailCheck,
-      count: data.delivered,
-      value: data.deliveryRate,
-    },
-    { label: t("newsletter.ui.opens"), Icon: MailOpen, count: data.opens, value: data.openRate },
-    {
-      label: t("newsletter.metrics.clicks"),
-      Icon: MousePointerClick,
-      count: data.clicks,
-      value: data.clickRate,
-    },
+    { label: t("newsletter.view.delivered"), count: data.delivered, share: data.deliveryRate },
+    { label: t("newsletter.ui.opens"), count: data.opens, share: data.openRate },
+    { label: t("newsletter.metrics.clicks"), count: data.clicks, share: data.clickRate },
   ];
   return (
-    <article className="nl-tile">
+    <dl className="nl-results">
+      {stats.map(({ label, count, share }) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>
+            <strong>{count?.toLocaleString(i18n.language) ?? "—"}</strong>
+            {share != null && (
+              <span>
+                {share.toLocaleString(i18n.language, { style: "percent", maximumFractionDigits: 1 })}
+              </span>
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function NewsletterTile({
+  item,
+  href,
+  editable,
+  actions,
+  badge,
+  preview,
+}: CardProps & { editable: boolean; preview: () => void }) {
+  const { t, detailPath } = useCampaign();
+  const sent = item.status === "sent";
+  const author = [item.user?.firstName, item.user?.lastName].filter(Boolean).join(" ");
+  const title = item.title || t("newsletter.ui.untitled");
+  const next = editable
+    ? { to: href, Icon: Pencil, label: t("newsletter.actions.edit") }
+    : sent
+      ? {
+          to: `${detailPath}/${item.id}?tab=detailed-stats`,
+          Icon: ChartNoAxesColumn,
+          label: t("newsletter.detail.statistics"),
+        }
+      : { to: `${detailPath}/${item.id}`, Icon: ArrowUpRight, label: t("newsletter.view.details") };
+  return (
+    <article className="nl-tile" data-status={item.status}>
       <div className="nl-cover">
-        <NewsletterCover content={item.content} size={54} />
+        <NewsletterCover content={item.content} size={54}>
+          <span className="nl-sheet" aria-hidden>
+            <b>{title}</b>
+            {item.subject && <span>{item.subject}</span>}
+            <i />
+            <i />
+            <i />
+          </span>
+        </NewsletterCover>
         <div className="nl-tile-top">
           {badge}
           {actions}
-          <Link href={link} aria-label={title} className="nl-round">
-            <ArrowUpRight size={20} />
+        </div>
+      </div>
+      <div className="nl-tile-body">
+        <h3>
+          <Link href={href} title={title}>
+            {title}
+          </Link>
+        </h3>
+        {item.subject && <p className="nl-subject">{item.subject}</p>}
+        <Rejection item={item} />
+        <div className="nl-byline">
+          <Timing item={item} />
+          {item.shop && (
+            <span>
+              <Store size={14} aria-hidden />
+              {item.shop.name}
+            </span>
+          )}
+          {author && (
+            <span>
+              <UserRound size={14} aria-hidden />
+              {author}
+            </span>
+          )}
+        </div>
+        <Results item={item} />
+        <div className="nl-tile-buttons">
+          <button className="nl-btn" onClick={preview}>
+            <Eye size={16} />
+            {t("newsletter.actions.preview")}
+          </button>
+          <Link className="nl-btn nl-primary" href={next.to}>
+            <next.Icon size={16} />
+            {next.label}
           </Link>
         </div>
       </div>
-      {when && (
-        <time className="nl-info" dateTime={new Date(when).toISOString()}>
-          <CalendarDays size={15} />
-          {new Date(when).toLocaleDateString(i18n.language, {
-            day: "numeric",
-            month: "short",
-            year: "numeric",
-          })}
-          <Clock size={15} />
-          {new Date(when).toLocaleTimeString(i18n.language, { hour: "numeric", minute: "2-digit" })}
-        </time>
-      )}
-      <h3>
-        <Link href={link}>{title}</Link>
-      </h3>
-      <p className="nl-subject">{item.subject}</p>
-      {item.reviewStatus === "rejected" && item.reviewNotes && (
-        <p className="text-red-700 dark:text-red-300">
-          {t("newsletter.ui.rejected")} {item.reviewNotes}
-        </p>
-      )}
-      <div className="nl-info nl-author">
+    </article>
+  );
+}
+
+/** A board card. Its column already names the status, so pass a badge only when that says more. */
+export function NewsletterBoardCard({ item, href, actions, badge }: CardProps) {
+  const { t } = useCampaign();
+  const title = item.title || t("newsletter.ui.untitled");
+  return (
+    <article className="nl-lane-card">
+      <header>
+        <h4>
+          <Link href={href} title={title}>
+            {title}
+          </Link>
+        </h4>
+        {actions}
+      </header>
+      {item.subject && <p className="nl-subject">{item.subject}</p>}
+      {badge}
+      <Rejection item={item} />
+      <div className="nl-byline">
+        <Timing item={item} />
         {item.shop && (
           <span>
-            <Store size={15} />
+            <Store size={14} aria-hidden />
             {item.shop.name}
           </span>
         )}
-        {author && (
-          <span>
-            <UserRound size={15} />
-            {author}
-          </span>
-        )}
       </div>
-      {sent && (
-        <div className="nl-breakdown">
-          {stats.map(({ label, Icon, count, value }) => (
-            <div key={label}>
-              <span>
-                <Icon size={15} />
-                {label}
-              </span>
-              <div>
-                <strong>{count?.toLocaleString(i18n.language) ?? "—"}</strong>
-                {value != null &&
-                  value.toLocaleString(i18n.language, { style: "percent", maximumFractionDigits: 1 })}
-              </div>
-              <div className="nl-track">
-                <i style={{ width: Math.min(100, (value ?? 0) * 100) + "%" }} />
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-      <div className="nl-tile-buttons">
-        <button className="nl-btn" onClick={preview}>
-          <Eye size={17} />
-          {t("newsletter.actions.preview")}
-        </button>
-        <Link className="nl-btn nl-primary" href={link + (sent ? "?tab=detailed-stats" : "")}>
-          {sent ? <ChartNoAxesColumn size={17} /> : <ArrowUpRight size={17} />}
-          {t(sent ? "newsletter.detail.statistics" : "newsletter.view.details")}
-        </Link>
-      </div>
+      <Results item={item} />
     </article>
   );
 }

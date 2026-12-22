@@ -1,5 +1,11 @@
 # Authentik marketing page
 
+One site holds three designs. Each has its own page, script, styles and assets.
+
+- `/` is the original design, in this directory.
+- `/v2` is the second design, in `v2/`. Check it with `node marketing/v2/check.mjs`.
+- `/v3` is the year planner design, in `v3/`. Its theme comes from the app dashboard. `node marketing/v3/scripts/render-assets.mjs` renders its newsletter samples from the app's theme code and needs `cwebp`. Its plan details are in `v3/main.js`.
+
 This directory builds separately from the application. It uses Vite and Playwright from the repository's root install. Run these commands from the repository root.
 
 - `npm --prefix marketing run dev` serves the page at http://localhost:5176. Sign-in and registration link to the application at http://localhost:5002.

@@ -76,12 +76,13 @@ interface ToolbarProps {
   onSearch: (value: string) => void;
   placeholder: string;
   busy?: boolean;
-  filterLabel: string;
-  filter: string;
-  onFilter: (value: string) => void;
+  /** Leave the filter props and children out on pages that filter with tabs. */
+  filterLabel?: string;
+  filter?: string;
+  onFilter?: (value: string) => void;
   /** Extra controls after the filter, such as a toggle. */
   extra?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
 }
 export function AudienceToolbar({
   title,
@@ -116,13 +117,15 @@ export function AudienceToolbar({
             )
           )}
         </div>
-        <Select value={filter} onValueChange={onFilter}>
-          <SelectTrigger className="ct-filter" aria-label={filterLabel}>
-            <SlidersHorizontal size={16} />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent className="ct-pop">{children}</SelectContent>
-        </Select>
+        {onFilter && (
+          <Select value={filter} onValueChange={onFilter}>
+            <SelectTrigger className="ct-filter" aria-label={filterLabel}>
+              <SlidersHorizontal size={16} />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="ct-pop">{children}</SelectContent>
+          </Select>
+        )}
         {extra}
       </div>
     </div>

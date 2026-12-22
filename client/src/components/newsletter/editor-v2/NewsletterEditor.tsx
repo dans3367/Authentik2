@@ -15,7 +15,7 @@ import { businessExamples } from "../editor-v3/businessExamples";
 import { readDraft } from "../editor-v3/readDraft";
 import { apiRequest } from "@/lib/queryClient";
 import { DesignControls } from "./DesignControls";
-import { themeEdition, ThemePicker, type DefaultThemeProps } from "./ThemePicker";
+import { themeEdition, ThemePicker, ThemeShowcase, type DefaultThemeProps } from "./ThemePicker";
 import { themeSamples } from "./themeSamples";
 import "./editor.css";
 import "../editor-v3/studio.css";
@@ -184,6 +184,7 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
   const busy = writing || disabled;
   const [pickedTheme, setPickedTheme] = useState<NewsletterTheme>();
   const [customizing, setCustomizing] = useState(false);
+  const [browsing, setBrowsing] = useState(false);
   const colorGroup = useRef<string | undefined>(undefined);
   const structured = draft && "letter" in draft ? draft : undefined;
   const theme = structured ? structured.letter.theme ?? "basic" : pickedTheme ?? defaultTheme ?? (promotion ? "market" : "basic");
@@ -246,7 +247,8 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
     reader.current?.scrollTo(0, 0);
   }
 
-  const themePicker = <ThemePicker theme={theme} disabled={busy} defaultTheme={defaultTheme} onDefaultTheme={onDefaultTheme} onSelect={name => {
+  const themePicker = <ThemePicker theme={theme} disabled={busy} defaultTheme={defaultTheme} onDefaultTheme={onDefaultTheme}
+    open={browsing} onOpenChange={setBrowsing} onSelect={name => {
     if (structured) applyDraft(structured, name);
     else setPickedTheme(name);
   }}/>;
@@ -344,17 +346,23 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
     </button>
   </form>;
 
+  const intro = <>
+    {!isV3 && <div className="nv-eyebrow">Editor {version}</div>}
+    <h1>What’s the <em>{promotion ? "offer?" : "story?"}</em></h1>
+    <p>{promotion ? "Give customers a reason to act. Include the benefit, a deadline and a link or promo code."
+      : isV3 ? "Describe your story and how it should look. You can change any detail as you go."
+      : "Share your idea and AI will write the newsletter and find matching photos."}</p>
+  </>;
+
   return <div className="nv-studio" data-building={building || undefined} data-reveal={reveal}>
     {(building || reveal) && <BuildingNewsletter promotion={promotion} revising={reveal ? reveal === "revised" : !!draft}
       leaving={!!reveal} stage={stage} onCancel={cancel}/>}
     {!draft ? <div className="nv-start">
       <div className="nv-welcome">
-        <PaperPlane/>
-        {!isV3 && <div className="nv-eyebrow">Editor {version}</div>}
-        <h1>What’s the <em>{promotion ? "offer?" : "story?"}</em></h1>
-        <p>{promotion ? "Give customers a reason to act. Include the benefit, a deadline and a link or promo code."
-          : isV3 ? "Describe your story and how it should look. You can change any detail as you go."
-          : "Share your idea and AI will write the newsletter and find matching photos."}</p>
+        {isV3 ? <div className="nv-intro">
+          {intro}
+          <img src="/images/zippy-painter.webp" alt="" width="720" height="720"/>
+        </div> : <><PaperPlane/>{intro}</>}
         {composer}
         {error && <p className="nv-error" role="alert">{error}</p>}
         {isV3 ? <SuggestIdeas key={suggestionScope} initialKind={promotion ? "promotion" : "newsletter"}
@@ -371,6 +379,7 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
           })}
         </div>
       </div>
+      {isV3 && <ThemeShowcase theme={theme} disabled={busy} onBrowse={() => setBrowsing(true)}/>}
     </div> : <>
       <div key="draft" className="nv-reader" ref={reader}>
         <div className="nv-caption">

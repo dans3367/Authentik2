@@ -53,6 +53,8 @@ export function useTenantPlan() {
     planName: data?.plan?.name ?? "Free Plan",
     /** Light: contacts, birthdays and yearly contact only (see @shared/planFeatures) */
     isLight: data?.plan?.featureSet === "light",
+    /** What the dashboard checks before it shows appointments. Only Light goes without them. */
+    hasAppointments: data?.plan?.featureSet !== "light",
     canManageUsers: hasData ? (data.plan?.allowUsersManagement ?? false) : true,
     canManageRoles: hasData ? (data.plan?.allowRolesManagement ?? false) : true,
     canAddShops: hasData ? (data.usage?.shops?.canAdd ?? false) : true,

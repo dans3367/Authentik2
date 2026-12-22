@@ -128,7 +128,7 @@ function UsageMetric({
           {limit !== null && <span>/ {limit.toLocaleString(i18n.language)}</span>}
         </div>
         {upgrade ? (
-          <Link href="/profile?tab=subscription">
+          <Link href="/company?tab=subscription">
             {t("management.accountUsage.upgrade")} <ArrowUpRight size={15} />
           </Link>
         ) : (
@@ -259,7 +259,7 @@ function AccountPlans({ data, canManagePlan }: { data: AccountUsageData; canMana
                 <Link
                   href={
                     subscription.planId
-                      ? `/profile?tab=subscription&plan=${encodeURIComponent(plan.id)}`
+                      ? `/company?tab=subscription&plan=${encodeURIComponent(plan.id)}`
                       : "/select-plan"
                   }
                   className={difference > 0 ? "nl-btn nl-primary" : "nl-btn"}

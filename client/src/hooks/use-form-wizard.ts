@@ -631,7 +631,7 @@ interface ExistingFormData {
   updatedAt: string;
 }
 
-export function useFormWizard(existingForm?: ExistingFormData) {
+export function useFormWizard(existingForm?: ExistingFormData, newCategory: FormCategory = 'intake') {
   const isEditMode = !!existingForm;
   // Initialize state from storage, existing form, or default values
   const getInitialState = (): WizardState => {
@@ -679,7 +679,7 @@ export function useFormWizard(existingForm?: ExistingFormData) {
       currentStep: 'build',
       formData: {
         title: 'Untitled Form',
-        category: 'intake' as FormCategory,
+        category: newCategory,
         elements: [],
         tags: [],
         settings: {

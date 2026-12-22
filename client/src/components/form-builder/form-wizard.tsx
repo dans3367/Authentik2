@@ -76,6 +76,9 @@ export function FormWizard({ editMode = false, formData: existingFormData }: For
   // Support retrieving shopId from URL query parameter or fallback to selection modal
   const params = new URLSearchParams(window.location.search);
   const queryShopId = params.get('shopId');
+  // The forms library passes the type it was showing.
+  const queryCategory = params.get('category');
+  const newCategory = queryCategory === 'survey' || queryCategory === 'email-signup' ? queryCategory : 'intake';
   const [chosenShopId, setChosenShopId] = useState<string | null>(queryShopId || null);
   const [shopPickerOpen, setShopPickerOpen] = useState(false);
   const [shopPickerSelection, setShopPickerSelection] = useState<string | null>(null);
@@ -113,7 +116,7 @@ export function FormWizard({ editMode = false, formData: existingFormData }: For
     completeWizard,
     resetWizard,
     checkStorageState,
-  } = useFormWizard(editMode ? existingFormData : undefined);
+  } = useFormWizard(editMode ? existingFormData : undefined, newCategory);
 
   const canProceedToStyle = wizardState.formData.elements.some((element) => element.type === 'email-input');
   const canProceedToPreview = wizardState.selectedTheme !== null;

@@ -318,6 +318,40 @@
       "triggered": "Activado",
       "running": "Enviando",
       "noSubject": "Sin asunto"
+    },
+    "comingUp": {
+      "title": "Próximamente",
+      "scheduledEmails": "Correos programados",
+      "birthdays": "Cumpleaños",
+      "manage": "Gestionar",
+      "to": "Para {{name}}",
+      "nothing": "No hay citas en los próximos 7 días ni correos programados",
+      "tabs": {
+        "all": "Todo",
+        "appointments": "Citas",
+        "emails": "Correos"
+      },
+      "left_one": "Queda {{count}}",
+      "left_other": "Quedan {{count}}",
+      "events_one": "{{count}} evento",
+      "events_other": "{{count}} eventos",
+      "emails_one": "{{count}} correo",
+      "emails_other": "{{count}} correos"
+    },
+    "summary": {
+      "clear": "Hoy no queda nada pendiente",
+      "left_one": "Queda {{count}} pendiente hoy",
+      "left_other": "Quedan {{count}} pendientes hoy",
+      "emailsToday_one": "{{count}} correo hoy",
+      "emailsToday_other": "{{count}} correos hoy",
+      "appointments_one": "{{count}} cita",
+      "appointments_other": "{{count}} citas",
+      "emails_one": "{{count}} correo programado",
+      "emails_other": "{{count}} correos programados",
+      "plus": "Además, {{what}}",
+      "birthdayOf": "el cumpleaños de {{name}}",
+      "birthdays_one": "{{count}} cumpleaños",
+      "birthdays_other": "{{count}} cumpleaños"
     }
   },
   "cards": {
@@ -1275,6 +1309,8 @@
     "errorLoadingDescription": "Hubo un error al cargar tus contactos de correo. Por favor intenta de nuevo.",
     "retry": "Reintentar",
     "stats": {
+      "notActive": "{{value}} no activos",
+      "notActive_one": "{{value}} no activo",
       "engaged": "Abrieron o hicieron clic",
       "acrossShops": "Todas las tiendas",
       "totalContacts": "Total de Contactos",
@@ -1303,6 +1339,10 @@
       "export": "Exportar"
     },
     "bulkActions": {
+      "label": "Contactos seleccionados",
+      "confirmTitle": "¿Eliminar {{count}} contactos?",
+      "confirmTitle_one": "¿Eliminar este contacto?",
+      "confirmDescription": "Esta acción no se puede deshacer.",
       "clear": "Borrar selección",
       "selected": "seleccionados",
       "addTags": "Agregar Etiquetas",
@@ -1311,6 +1351,7 @@
       "deleting": "Eliminando..."
     },
     "table": {
+      "notEmailed": "Sin correos enviados",
       "events": "{{count}} aperturas o clics",
       "events_one": "{{count}} apertura o clic",
       "sent": "{{count}} enviados",
@@ -1347,6 +1388,8 @@
       "viewActivityTimeline": "Ver Línea de Tiempo de Actividad"
     },
     "empty": {
+      "firstTitle": "Aún no hay contactos",
+      "firstHint": "Agrega tu primer contacto para empezar a enviar correos y agendar citas.",
       "noContacts": "No se encontraron contactos",
       "noContactsMatching": "No se encontraron contactos que coincidan con \"{{query}}\"",
       "searching": "Buscando..."
@@ -1364,9 +1407,7 @@
       "success": "Éxito",
       "error": "Error",
       "deleteSuccess": "{{count}} contacto(s) eliminado(s) exitosamente",
-      "deleteError": "Error al eliminar contactos",
-      "deleteConfirm": "¿Estás seguro de que quieres eliminar este contacto? Esta acción no se puede deshacer.",
-      "deleteConfirmMultiple": "¿Estás seguro de que quieres eliminar {{count}} contactos? Esta acción no se puede deshacer."
+      "deleteError": "Error al eliminar contactos"
     },
     "newContact": {
       "title": "Agregar Nuevo Contacto",
@@ -1748,7 +1789,7 @@
     "statusLabel": "Estado"
   },
   "profile": {
-    "title": "Configuración de Cuenta",
+    "title": "Mi perfil",
     "subtitle": "Administra la información de tu cuenta y configuración de seguridad",
     "loading": "Autenticando...",
     "tabs": {
@@ -1757,11 +1798,11 @@
       "security": "Seguridad",
       "twoFactor": "2FA",
       "subscription": "Suscripción",
-      "danger": "Peligro"
+      "danger": "Cuenta de empresa"
     },
     "profileTab": {
       "title": "Información Personal",
-      "avatarHint": "Haz clic para actualizar tu foto de perfil",
+      "avatarHint": "Esta foto te identifica en toda la aplicación.",
       "firstName": "Nombre",
       "lastName": "Apellido",
       "email": "Correo Electrónico",
@@ -1769,6 +1810,8 @@
       "saveChanges": "Guardar Cambios"
     },
     "avatar": {
+      "error": "No se pudo actualizar tu foto. Inténtalo de nuevo.",
+      "remove": "Quitar foto",
       "dropHere": "Suelta aquí",
       "change": "Cambiar",
       "saveAvatar": "Guardar Avatar",
@@ -1780,6 +1823,13 @@
     },
     "preferences": {
       "title": "Preferencias de Aplicación",
+      "mascot": {
+        "title": "Mostrar a Zippy en mi panel",
+        "description": "Muestra la mascota y el globo con los recordatorios de hoy.",
+        "loadError": "No se pudo cargar este ajuste.",
+        "saveError": "No se pudo guardar el cambio. Inténtalo de nuevo.",
+        "retry": "Reintentar"
+      },
       "expandedMenu": {
         "title": "Menú Expandido",
         "description": "Mantener el menú lateral expandido por defecto"
@@ -1879,14 +1929,15 @@
       "effectiveDateNote": "El cambio se aplica de inmediato. El plan gratuito cancela los cobros recurrentes. Los cambios entre planes de pago pueden generar cargos prorrateados."
     },
     "danger": {
-      "title": "Zona de Peligro",
-      "deleteAccount": "Eliminar Cuenta",
-      "deleteDescription": "Elimina permanentemente tu cuenta y todos los datos asociados. Esta acción no se puede deshacer.",
-      "deleteButton": "Eliminar Mi Cuenta",
+      "gracePeriod": "Tienes 30 días para cancelar antes de que la eliminación sea permanente.",
+      "title": "Cuenta de empresa",
+      "deleteAccount": "Eliminar cuenta de empresa",
+      "deleteDescription": "Se eliminarán la empresa, las cuentas de todos los miembros y los datos compartidos.",
+      "deleteButton": "Eliminar cuenta de empresa",
       "confirmTitle": "¿Estás absolutamente seguro?",
-      "confirmDescription": "Esta acción no se puede deshacer. Esto eliminará permanentemente tu cuenta y removerá todos tus datos de nuestros servidores.",
+      "confirmDescription": "¿Programar la eliminación de toda la cuenta de empresa y los datos de todos sus miembros dentro de 30 días? Puedes cancelarla durante ese plazo.",
       "cancel": "Cancelar",
-      "confirmDelete": "Sí, Eliminar Mi Cuenta",
+      "confirmDelete": "Eliminar cuenta de empresa",
       "deleting": "Eliminando..."
     },
     "securityTips": {
@@ -1959,6 +2010,35 @@
     "noShops": "No hay tiendas activas disponibles.",
     "noForms": "Aún no hay formularios",
     "emptyHint": "Crea un formulario para empezar a recibir respuestas.",
+    "heading": {
+      "all": "Formularios",
+      "intake": "Formularios de registro",
+      "survey": "Formularios de encuesta",
+      "email-signup": "Formularios de suscripción"
+    },
+    "none": {
+      "intake": "Aún no hay formularios de registro",
+      "survey": "Aún no hay encuestas",
+      "email-signup": "Aún no hay formularios de suscripción"
+    },
+    "noneHint": {
+      "intake": "Recopila los datos de tus clientes antes de su primera visita.",
+      "survey": "Pregunta a tus clientes qué opinan y qué puedes mejorar.",
+      "email-signup": "Permite que se unan a tu lista de correo con un enlace o código QR."
+    },
+    "clearSearch": "Borrar búsqueda",
+    "sort": "Ordenar formularios",
+    "recent": "Actualizados recientemente",
+    "mostResponses": "Más respuestas",
+    "name": "Nombre",
+    "more": "Más acciones para {{title}}",
+    "previewNamed": "Vista previa de {{title}}",
+    "editNamed": "Editar {{title}}",
+    "editShort": "Editar",
+    "previewShort": "Vista previa",
+    "copyLink": "Copiar enlace",
+    "linkCopied": "Enlace del formulario copiado",
+    "responsesAction": "Ver respuestas",
     "noResults": "No se encontraron formularios",
     "error": "No se pudieron cargar los formularios."
   },
@@ -3943,7 +4023,7 @@
       "sent": "Boletín enviado",
       "deliveredRate": "{{rate}} entregado",
       "delivered_one": "Entregado a 1 destinatario",
-      "delivered_other": "Entregado a {{count}} destinatarios",
+      "delivered_other": "Entregado a {{count, number}} destinatarios",
       "sentTo_one": "Enviado a 1 destinatario",
       "sentTo_other": "Enviado a {{count}} destinatarios",
       "lastOpen": "Última apertura",
@@ -3954,9 +4034,9 @@
       "openStats": "{{opens}} aperturas únicas / {{delivered}} entregados",
       "clickStats": "{{clicks}} clics únicos / {{delivered}} entregados",
       "opens_one": "1 apertura",
-      "opens_other": "{{count}} aperturas",
+      "opens_other": "{{count, number}} aperturas",
       "clicks_one": "1 clic",
-      "clicks_other": "{{count}} clics",
+      "clicks_other": "{{count, number}} clics",
       "recipientStats": "{{shown}} de {{total}} destinatarios",
       "repeats": "Los recuentos incluyen aperturas y clics repetidos de cada destinatario.",
       "search": "Buscar páginas",
@@ -4079,6 +4159,9 @@
       "clicks": "Clics"
     },
     "card": {
+      "sentOn": "Enviado el {{date}}",
+      "recipients_one": "1 destinatario",
+      "recipients_other": "{{count, number}} destinatarios",
       "scheduledFor": "Programado para {{date}}",
       "dateTimeAt": "{{date}} a las {{time}}",
       "lastEdited": "Última edición {{time}}",
@@ -4830,10 +4913,12 @@
     }
   },
   "userMenu": {
+    "manageLogo": "Gestionar logotipo en el diseño de correo",
+    "companyProfile": "Perfil de empresa",
     "profile": "Perfil",
-    "viewProfile": "Ver Perfil",
+    "viewProfile": "Mi perfil",
     "billing": "Facturación",
-    "accountSettings": "Configuración de Cuenta",
+    "accountSettings": "Ajustes personales",
     "company": "Empresa",
     "sessions": "Sesiones",
     "logout": "Cerrar Sesión",

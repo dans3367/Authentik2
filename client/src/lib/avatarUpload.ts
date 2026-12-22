@@ -18,22 +18,8 @@ export const uploadAvatar = async (options: AvatarUploadOptions): Promise<Avatar
   const { file } = options
 
   try {
-    // Validate file
-    if (!file) {
-      return { success: false, error: 'No file provided' }
-    }
-
-    // Validate file type
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']
-    if (!allowedTypes.includes(file.type)) {
-      return { success: false, error: 'Invalid file type. Please upload a JPEG, PNG, or WebP image.' }
-    }
-
-    // Validate file size (max 5MB)
-    const maxSize = 5 * 1024 * 1024 // 5MB
-    if (file.size > maxSize) {
-      return { success: false, error: 'File size too large. Please upload an image smaller than 5MB.' }
-    }
+    const validation = validateAvatarFile(file)
+    if (!validation.valid) return { success: false, error: validation.error }
 
     // Create form data for upload
     const formData = new FormData()
@@ -55,7 +41,7 @@ export const uploadAvatar = async (options: AvatarUploadOptions): Promise<Avatar
       console.error('Error details:', errorData)
       return { 
         success: false, 
-        error: errorData.message || `Upload failed: ${response.status} ${response.statusText}` 
+        error: errorData.error || errorData.message || `Upload failed: ${response.status} ${response.statusText}`
       }
     }
 
@@ -97,7 +83,7 @@ export const deleteAvatar = async (): Promise<AvatarUploadResult> => {
       const errorData = await response.json().catch(() => ({}))
       return { 
         success: false, 
-        error: errorData.message || `Deletion failed: ${response.status} ${response.statusText}` 
+        error: errorData.error || errorData.message || `Deletion failed: ${response.status} ${response.statusText}`
       }
     }
 
@@ -124,20 +110,6 @@ export const deleteAvatar = async (): Promise<AvatarUploadResult> => {
 }
 
 /**
- * Generate avatar URL from user data
- */
-export const getAvatarUrl = (user: { avatarUrl?: string | null; email?: string }): string => {
-  // If user has a custom avatar, use it
-  if (user.avatarUrl) {
-    return user.avatarUrl
-  }
-
-  // Generate initials for fallback avatar
-  const initials = getUserInitials(user.email || '')
-  return `data:image/svg+xml;base64,${btoa(generateInitialsSVG(initials))}`
-}
-
-/**
  * Get user initials from email or name
  */
 export const getUserInitials = (text: string): string => {
@@ -151,27 +123,6 @@ export const getUserInitials = (text: string): string => {
   if (words.length === 1) return words[0].charAt(0).toUpperCase()
   
   return (words[0].charAt(0) + words[words.length - 1].charAt(0)).toUpperCase()
-}
-
-/**
- * Generate SVG for initials avatar
- */
-const generateInitialsSVG = (initials: string): string => {
-  const colors = [
-    '#3B82F6', '#EF4444', '#10B981', '#F59E0B', '#8B5CF6',
-    '#06B6D4', '#84CC16', '#F97316', '#EC4899', '#6366F1'
-  ]
-  
-  const colorIndex = initials.charCodeAt(0) % colors.length
-  const backgroundColor = colors[colorIndex]
-  
-  return `
-    <svg width="100" height="100" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-      <rect width="100" height="100" fill="${backgroundColor}" rx="50"/>
-      <text x="50" y="50" font-family="Arial, sans-serif" font-size="36" font-weight="bold" 
-            fill="white" text-anchor="middle" dy=".3em">${initials}</text>
-    </svg>
-  `
 }
 
 /**

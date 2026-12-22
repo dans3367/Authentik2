@@ -241,7 +241,7 @@ export default function ManagementPage() {
           <div className="nl-actions">
             <RefreshQueries keys={refreshKeys[active]} />
             {canManagePlan && (
-              <Link href="/profile?tab=subscription" className="nl-btn nl-primary">
+              <Link href="/company?tab=subscription" className="nl-btn nl-primary">
                 {t("management.accountUsage.managePlan")}
                 <ArrowUpRight size={18} />
               </Link>

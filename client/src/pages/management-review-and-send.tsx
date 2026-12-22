@@ -419,7 +419,7 @@ export default function ManagementReviewAndSend() {
                   })}
                 </p>
                 <Link
-                  href="/profile?tab=subscription"
+                  href="/company?tab=subscription"
                   className="nl-btn nl-primary"
                 >
                   {t("reviewAndSend.upgradePlan", "Upgrade Plan")}

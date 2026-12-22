@@ -620,7 +620,7 @@ export default function UsersPage() {
               defaultValue: 'Your current plan ({{planName}}) does not include user management. Upgrade to Plus or Pro to add team members and manage roles.'
             })}
           </p>
-          <button className="nl-btn nl-primary" onClick={() => setLocation('/profile?tab=subscription')}>
+          <button className="nl-btn nl-primary" onClick={() => setLocation('/company?tab=subscription')}>
             {t('users.upgradePlan', 'Upgrade Plan')}
           </button>
         </div>

@@ -50,8 +50,9 @@ export const betterAuthUser = pgTable("better_auth_user", {
   // Company name captured during signup, read by tenant provisioning.
   // Cleared once the tenant/company is created.
   pendingCompanyName: text("pending_company_name"),
-  // Per-user dashboard layout: order, per-card span sizes, and per-card visibility
+  // Per-user dashboard layout and display preferences
   dashboardLayout: jsonb("dashboard_layout").$type<{
+    showMascot?: boolean;
     cardOrder?: string[];
     cardSizes?: Record<string, number>;
     cardVisibility?: Record<string, boolean>;

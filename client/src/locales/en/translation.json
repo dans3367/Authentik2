@@ -335,6 +335,40 @@
       "pending": "Pending",
       "triggered": "Queued",
       "running": "Sending"
+    },
+    "comingUp": {
+      "title": "Coming up",
+      "scheduledEmails": "Scheduled emails",
+      "birthdays": "Birthdays",
+      "manage": "Manage",
+      "to": "To {{name}}",
+      "nothing": "No appointments in the next 7 days and no scheduled emails",
+      "tabs": {
+        "all": "All",
+        "appointments": "Appointments",
+        "emails": "Emails"
+      },
+      "left_one": "{{count}} left",
+      "left_other": "{{count}} left",
+      "events_one": "{{count}} event",
+      "events_other": "{{count}} events",
+      "emails_one": "{{count}} email",
+      "emails_other": "{{count}} emails"
+    },
+    "summary": {
+      "clear": "You’re all clear today",
+      "left_one": "{{count}} thing left today",
+      "left_other": "{{count}} things left today",
+      "emailsToday_one": "{{count}} email today",
+      "emailsToday_other": "{{count}} emails today",
+      "appointments_one": "{{count}} appointment",
+      "appointments_other": "{{count}} appointments",
+      "emails_one": "{{count}} scheduled email",
+      "emails_other": "{{count}} scheduled emails",
+      "plus": "Plus {{what}}",
+      "birthdayOf": "{{name}}’s birthday",
+      "birthdays_one": "{{count}} birthday",
+      "birthdays_other": "{{count}} birthdays"
     }
   },
   "cards": {
@@ -398,7 +432,7 @@
     "authenticating": "Authenticating..."
   },
   "profile": {
-    "title": "Account Settings",
+    "title": "My profile",
     "subtitle": "Manage your account information and security settings",
     "tabs": {
       "profile": "Profile",
@@ -406,7 +440,7 @@
       "security": "Security",
       "twoFactor": "2FA",
       "subscription": "Subscription",
-      "danger": "Danger"
+      "danger": "Company account"
     },
     "subscription": {
       "title": "Subscription Management",
@@ -486,7 +520,7 @@
     },
     "profileTab": {
       "title": "Personal Information",
-      "avatarHint": "Click to update your profile picture",
+      "avatarHint": "This photo represents you across the app.",
       "firstName": "First Name",
       "lastName": "Last Name",
       "email": "Email Address",
@@ -494,6 +528,8 @@
       "saveChanges": "Save Changes"
     },
     "avatar": {
+      "error": "Could not update your photo. Try again.",
+      "remove": "Remove photo",
       "dropHere": "Drop here",
       "change": "Change",
       "saveAvatar": "Save Avatar",
@@ -514,6 +550,13 @@
     },
     "preferences": {
       "title": "Application Preferences",
+      "mascot": {
+        "title": "Show Zippy on my dashboard",
+        "description": "Show the mascot and the speech bubble with today’s reminders.",
+        "loadError": "Couldn’t load this setting.",
+        "saveError": "Couldn’t save this change. Try again.",
+        "retry": "Retry"
+      },
       "expandedMenu": {
         "title": "Expanded Navigation Menu",
         "description": "Show navigation menu expanded by default with labels visible"
@@ -582,14 +625,15 @@
       "close": "Close"
     },
     "danger": {
-      "title": "Danger Zone",
-      "deleteAccount": "Delete Account",
-      "deleteDescription": "Once you delete your account, there is no going back. This will permanently deactivate your account and remove all your data including your profile, settings, and all associated information.",
-      "confirmDescription": "Are you absolutely sure you want to delete your account? This action cannot be undone and will permanently remove all your data.",
-      "deleteButton": "Delete Account",
+      "gracePeriod": "You have 30 days to cancel before deletion is permanent.",
+      "title": "Company account",
+      "deleteAccount": "Delete company account",
+      "deleteDescription": "This will remove the company, all team members’ accounts and all shared data.",
+      "confirmDescription": "Schedule deletion of the entire company account and all team members’ data in 30 days? You can cancel during this period.",
+      "deleteButton": "Delete company account",
       "deleting": "Deleting...",
       "cancel": "Cancel",
-      "confirmDelete": "Delete Account"
+      "confirmDelete": "Delete company account"
     }
   },
   "reminders": {
@@ -1503,6 +1547,8 @@
     "errorLoadingDescription": "There was an error loading your email contacts. Please try again.",
     "retry": "Retry",
     "stats": {
+      "notActive": "{{value}} not active",
+      "notActive_one": "{{value}} not active",
       "engaged": "Opened or clicked",
       "acrossShops": "Across all shops",
       "totalContacts": "Total Contacts",
@@ -1531,6 +1577,10 @@
       "export": "Export"
     },
     "bulkActions": {
+      "label": "Selected contacts",
+      "confirmTitle": "Delete {{count}} contacts?",
+      "confirmTitle_one": "Delete this contact?",
+      "confirmDescription": "This action cannot be undone.",
       "clear": "Clear selection",
       "selected": "selected",
       "addTags": "Add Tags",
@@ -1539,6 +1589,7 @@
       "deleting": "Deleting..."
     },
     "table": {
+      "notEmailed": "Not emailed yet",
       "events": "{{count}} opens or clicks",
       "events_one": "{{count}} open or click",
       "sent": "{{count}} sent",
@@ -1575,6 +1626,8 @@
       "viewActivityTimeline": "View Activity Timeline"
     },
     "empty": {
+      "firstTitle": "No contacts yet",
+      "firstHint": "Add your first contact to start sending emails and booking appointments.",
       "noContacts": "No contacts found",
       "noContactsMatching": "No contacts found matching \"{{query}}\"",
       "searching": "Searching..."
@@ -1592,9 +1645,7 @@
       "success": "Success",
       "error": "Error",
       "deleteSuccess": "{{count}} contact(s) deleted successfully",
-      "deleteError": "Failed to delete contacts",
-      "deleteConfirm": "Are you sure you want to delete this contact? This action cannot be undone.",
-      "deleteConfirmMultiple": "Are you sure you want to delete {{count}} contacts? This action cannot be undone."
+      "deleteError": "Failed to delete contacts"
     },
     "newContact": {
       "title": "Add New Contact",
@@ -2032,6 +2083,35 @@
     "noShops": "No active shops available.",
     "noForms": "No forms yet",
     "emptyHint": "Create a form to start collecting responses.",
+    "heading": {
+      "all": "Forms",
+      "intake": "Intake Forms",
+      "survey": "Survey Forms",
+      "email-signup": "Email Signup Forms"
+    },
+    "none": {
+      "intake": "No intake forms yet",
+      "survey": "No survey forms yet",
+      "email-signup": "No email signup forms yet"
+    },
+    "noneHint": {
+      "intake": "Collect client details before their first visit.",
+      "survey": "Ask customers what they think and what to improve.",
+      "email-signup": "Let people join your mailing list from a link or QR code."
+    },
+    "clearSearch": "Clear search",
+    "sort": "Sort forms",
+    "recent": "Recently updated",
+    "mostResponses": "Most responses",
+    "name": "Name",
+    "more": "More actions for {{title}}",
+    "previewNamed": "Preview {{title}}",
+    "editNamed": "Edit {{title}}",
+    "editShort": "Edit",
+    "previewShort": "Preview",
+    "copyLink": "Copy link",
+    "linkCopied": "Form link copied",
+    "responsesAction": "View responses",
     "noResults": "No matching forms",
     "error": "Could not load forms."
   },
@@ -4049,7 +4129,7 @@
       "sent": "Newsletter sent",
       "deliveredRate": "{{rate}} delivered",
       "delivered_one": "Delivered to 1 recipient",
-      "delivered_other": "Delivered to {{count}} recipients",
+      "delivered_other": "Delivered to {{count, number}} recipients",
       "sentTo_one": "Sent to 1 recipient",
       "sentTo_other": "Sent to {{count}} recipients",
       "lastOpen": "Last email open",
@@ -4060,9 +4140,9 @@
       "openStats": "{{opens}} unique opens / {{delivered}} delivered",
       "clickStats": "{{clicks}} unique clicks / {{delivered}} delivered",
       "opens_one": "1 open",
-      "opens_other": "{{count}} opens",
+      "opens_other": "{{count, number}} opens",
       "clicks_one": "1 click",
-      "clicks_other": "{{count}} clicks",
+      "clicks_other": "{{count, number}} clicks",
       "recipientStats": "{{shown}} of {{total}} recipients",
       "repeats": "Activity counts include repeat opens and clicks per recipient.",
       "search": "Search pages",
@@ -4185,6 +4265,9 @@
       "clicks": "Clicks"
     },
     "card": {
+      "sentOn": "Sent {{date}}",
+      "recipients_one": "1 recipient",
+      "recipients_other": "{{count, number}} recipients",
       "scheduledFor": "Scheduled for {{date}}",
       "dateTimeAt": "{{date}} at {{time}}",
       "lastEdited": "Last edited {{time}}",
@@ -4894,10 +4977,12 @@
     }
   },
   "userMenu": {
+    "manageLogo": "Manage logo in email design",
+    "companyProfile": "Company profile",
     "profile": "Profile",
-    "viewProfile": "View Profile",
+    "viewProfile": "My profile",
     "billing": "Billing",
-    "accountSettings": "Account Settings",
+    "accountSettings": "Personal settings",
     "company": "Company",
     "sessions": "Sessions",
     "logout": "Log out",

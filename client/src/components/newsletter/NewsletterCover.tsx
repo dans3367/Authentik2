@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Mail } from "lucide-react";
 
 // An inert template keeps the rest of the email (including tracking pixels) off the page.
@@ -15,12 +15,21 @@ function leadImage(content: string) {
   }
 }
 
-export function NewsletterCover({ content, size }: { content: string; size: number }) {
+/** The newsletter's first real image, or `children` (an envelope by default) when it has none. */
+export function NewsletterCover({
+  content,
+  size,
+  children,
+}: {
+  content: string;
+  size: number;
+  children?: ReactNode;
+}) {
   const image = useMemo(() => leadImage(content), [content]);
   const [failed, setFailed] = useState<string>();
   return image && image !== failed ? (
     <img alt="" loading="lazy" referrerPolicy="no-referrer" src={image} onError={() => setFailed(image)} />
   ) : (
-    <Mail size={size} strokeWidth={1.45} />
+    <>{children ?? <Mail size={size} strokeWidth={1.45} />}</>
   );
 }

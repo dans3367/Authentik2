@@ -1,28 +1,25 @@
-import { includedShops } from "@shared/planFeatures";
-import { SubscriptionRenewal } from "@/components/SubscriptionRenewal";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useAuth, useUpdateProfile, useChangePassword, useDeleteAccount, useCancelAccountDeletion, useExportAccountData, useDeletionStatus, useSetup2FA, useEnable2FA, useDisable2FA } from "@/hooks/useAuth";
+import { useUpdateProfile, useChangePassword, useSetup2FA, useEnable2FA, useDisable2FA } from "@/hooks/useAuth";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
-import { usePermissions } from "@/hooks/usePermissions";
 import { use2FA } from "@/hooks/use2FA";
+import { useDashboardLayout } from "@/hooks/useDashboardLayout";
+import { useTranslation } from "react-i18next";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useSetBreadcrumbs } from "@/contexts/PageTitleContext";
 import { updateProfileSchema, changePasswordSchema } from "@shared/schema";
-import type { UpdateProfileData, ChangePasswordData, SubscriptionPlan, UserSubscriptionResponse } from "@shared/schema";
+import type { UpdateProfileData, ChangePasswordData } from "@shared/schema";
 import { calculatePasswordStrength, getPasswordStrengthText, getPasswordStrengthColor } from "@/lib/authUtils";
-import { cn } from "@/lib/utils";
 import { AvatarUpload } from "@/components/AvatarUpload";
-import { useDowngradeDialog } from "@/components/DowngradeDialog";
 import { AudienceHeader } from "@/components/Audience";
 import "./management-users.css";
 import "./profile.css";
@@ -31,234 +28,18 @@ import {
   Lock,
   Mail,
   Shield,
-  ArrowLeft,
   Save,
-  Trash2,
   Eye,
   EyeOff,
   Loader2,
-  AlertTriangle,
   Smartphone,
-  Settings,
-  Camera,
   QrCode,
-  CreditCard,
   Check,
-  Star,
   Languages,
+  MessageCircle,
   LayoutDashboard
 } from "lucide-react";
-import { useLocation, useSearchParams, Link } from "wouter";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
-import { queryClient, apiRequest } from "@/lib/queryClient";
-import { Badge } from "@/components/ui/badge";
-
-interface SubscriptionManagementProps {
-  subscription: UserSubscriptionResponse['subscription'];
-  plans: SubscriptionPlan[];
-  onUpgrade: (planId: string, billingCycle: 'monthly' | 'yearly') => void;
-  isUpgrading: boolean;
-  isCheckingDowngrade?: boolean;
-}
-
-const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, isCheckingDowngrade }: SubscriptionManagementProps) => {
-  const { t } = useLanguage();
-  const { hasPermission } = usePermissions();
-  const canManage = hasPermission('billing.manage_subscription');
-  const [params] = useSearchParams();
-  const selectedPlan = params.get('plan');
-  const selectedCard = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    selectedCard.current?.focus({ preventScroll: true });
-    selectedCard.current?.scrollIntoView({ block: 'center' });
-  }, [selectedPlan]);
-
-  const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>(
-    subscription?.isYearly ? 'yearly' : 'monthly'
-  );
-
-  if (!subscription) return null;
-
-  const currentPlan = subscription.plan;
-  const isTrialing = subscription.status === 'trialing' && !!subscription.trialEnd;
-  const trialEndsAt = subscription.trialEnd ? new Date(subscription.trialEnd) : null;
-  const daysLeft = trialEndsAt ? Math.ceil((trialEndsAt.getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : null;
-
-  if (!currentPlan) {
-    return (
-      <div className="text-center">
-        <h2 className="text-xl font-bold mb-4">{t('profile.subscription.loading')}</h2>
-      </div>
-    );
-  }
-
-  const formatDate = (date: Date) => {
-    return date.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
-  };
-
-  return (
-    <div className="space-y-8">
-      {/* Current Subscription Status */}
-      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 p-6 rounded-lg border border-blue-200 dark:border-blue-700">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h3 className="text-xl font-bold text-blue-900 dark:text-blue-100">{currentPlan.displayName}</h3>
-            <p className="text-blue-700 dark:text-blue-300">{currentPlan.description}</p>
-          </div>
-          <div className="text-right">
-            <div className="text-2xl font-bold text-blue-900 dark:text-blue-100">
-              ${subscription.isYearly ? currentPlan.yearlyPrice : currentPlan.price}
-            </div>
-            <div className="text-sm text-blue-700 dark:text-blue-300">
-              {t(subscription.isYearly ? 'profile.subscription.perYear' : 'profile.subscription.perMonth')}
-            </div>
-          </div>
-        </div>
-
-        {isTrialing && daysLeft !== null && daysLeft > 0 && (
-          <div className="bg-yellow-100 dark:bg-yellow-900/50 border border-yellow-300 dark:border-yellow-700 rounded-md p-3 mb-4">
-            <p className="text-yellow-800 dark:text-yellow-200 text-sm">
-              <strong>{t('profile.subscription.trialActive')}:</strong> {daysLeft} {t('profile.subscription.daysRemaining')} {formatDate(trialEndsAt!)}
-            </p>
-          </div>
-        )}
-
-        {canManage && <SubscriptionRenewal subscription={subscription} />}
-      </div>
-
-      {/* Upgrade Options */}
-      <div>
-        <div className="flex justify-between items-center mb-6">
-          <h3 className="text-lg font-semibold">{t('profile.subscription.availablePlans')}</h3>
-          <div className="flex items-center space-x-4">
-            <span className="text-sm text-gray-600 dark:text-gray-400">{t('profile.subscription.billingCycle')}:</span>
-            <Tabs value={billingCycle} onValueChange={(value) => setBillingCycle(value as 'monthly' | 'yearly')}>
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="monthly">{t('profile.subscription.monthly')}</TabsTrigger>
-                <TabsTrigger value="yearly">
-                  {t('profile.subscription.yearly')}
-                  <Badge variant="secondary" className="ml-2">{t('profile.subscription.save20')}</Badge>
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
-          {plans?.map((plan) => {
-            const isCurrent = plan.id === currentPlan.id && (Number(plan.price) === 0 ||
-              Boolean(subscription.isYearly) === (billingCycle === 'yearly'));
-            const trial = subscription.trialEligible && Number(plan.price) > 0 && plan.trialDays;
-            const isSelected = plan.id === selectedPlan;
-            const isUpgrade = parseFloat(plan.price) > parseFloat(currentPlan.price);
-            const isDowngrade = parseFloat(plan.price) < parseFloat(currentPlan.price);
-
-            return (
-              <Card
-                key={plan.id}
-                ref={isSelected ? selectedCard : undefined}
-                tabIndex={isSelected ? -1 : undefined}
-                className={cn(
-                  'relative',
-                  isSelected && 'outline outline-2 outline-offset-4 outline-primary',
-                  plan.isPopular && 'border-primary shadow-lg',
-                  isCurrent && 'bg-blue-50 dark:bg-blue-900/20 border-blue-300 dark:border-blue-600'
-                )}
-              >
-                {plan.isPopular && (
-                  <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
-                    <Badge className="bg-primary text-primary-foreground px-3 py-1">
-                      <Star className="w-3 h-3 mr-1" />
-                      {t('profile.subscription.mostPopular')}
-                    </Badge>
-                  </div>
-                )}
-
-                <CardHeader className="text-center pb-4">
-                  <CardTitle className="text-xl">{plan.displayName}</CardTitle>
-                  <CardDescription className="text-sm">{plan.description}</CardDescription>
-
-                  <div className="py-4">
-                    <div className="text-3xl font-bold">
-                      ${billingCycle === 'yearly' ? plan.yearlyPrice : plan.price}
-                    </div>
-                    <div className="text-sm text-muted-foreground">
-                      {t(billingCycle === 'yearly' ? 'profile.subscription.perYear' : 'profile.subscription.perMonth')}
-                    </div>
-                    {billingCycle === 'yearly' && plan.yearlyPrice && (
-                      <div className="text-xs text-green-600 mt-1">
-                        {t('profile.subscription.savePerYear', { amount: ((parseFloat(plan.price) * 12) - parseFloat(plan.yearlyPrice)).toFixed(2) })}
-                      </div>
-                    )}
-                  </div>
-                </CardHeader>
-
-                <CardContent className="space-y-4">
-                  <Button
-                    variant={isCurrent ? "outline" : "default"}
-                    className="w-full"
-                    disabled={isCurrent || isUpgrading || isCheckingDowngrade || !canManage}
-                    onClick={() => onUpgrade(plan.id, billingCycle)}
-                  >
-                    {isUpgrading ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        {t('profile.subscription.processing')}
-                      </>
-                    ) : isDowngrade && isCheckingDowngrade ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        {t('profile.subscription.checking', 'Checking...')}
-                      </>
-                    ) : isCurrent ? (
-                      t('profile.subscription.currentPlanButton')
-                    ) : trial ? (
-                      `Start ${trial}-day free trial`
-                    ) : plan.id === currentPlan.id ? (
-                      `Switch to ${billingCycle}`
-                    ) : isUpgrade ? (
-                      t('profile.subscription.upgrade')
-                    ) : (
-                      t('profile.subscription.downgrade')
-                    )}
-                  </Button>
-
-                  <ul className="space-y-2">
-                    {plan.features.map((feature, index) => (
-                      <li key={index} className="flex items-center text-sm">
-                        <Check className="h-4 w-4 text-green-500 mr-2 flex-shrink-0" />
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
-
-                  <div className="mt-4 pt-4 border-t text-xs text-muted-foreground">
-                    <div className="space-y-1">
-                      {plan.maxUsers && <div>{t('profile.subscription.maxUsers', { count: plan.maxUsers })}</div>}
-                      {plan.maxShops !== null && <div>{t('profile.subscription.maxShops', { count: includedShops(plan.maxShops) ?? 1 })}</div>}
-                      {plan.maxProjects && <div>{t('profile.subscription.maxProjects', { count: plan.maxProjects })}</div>}
-                      {plan.storageLimit && <div>{t('profile.subscription.storageLimit', { size: plan.storageLimit })}</div>}
-                      <div className="capitalize">{t('profile.subscription.supportLevel', { level: plan.supportLevel })}</div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="text-center text-sm text-muted-foreground">
-        <p>{t('profile.subscription.needHelp')} <a href="mailto:support@example.com" className="text-primary hover:underline">{t('profile.subscription.contactSupport')}</a></p>
-      </div>
-    </div>
-  );
-};
+import { Redirect, useLocation, useSearchParams } from "wouter";
 
 function ProfileCard() {
   return (
@@ -283,61 +64,64 @@ function ProfileCard() {
   );
 }
 
+function DashboardMascotSetting() {
+  const { t } = useTranslation();
+  const { showMascot, isLoading, loadFailed, reload, saveLayout, isSaving, saveFailed } = useDashboardLayout();
+
+  return (
+    <div className="flex items-center justify-between gap-4 rounded-lg border border-green-200/50 bg-green-50/50 p-6 dark:border-green-700/30 dark:bg-green-900/20">
+      <div className="space-y-2">
+        <div className="flex items-center gap-3">
+          <MessageCircle aria-hidden className="size-5 shrink-0 text-green-600 dark:text-green-400" />
+          <Label htmlFor="dashboard-mascot" className="cursor-pointer text-base">
+            {t("profile.preferences.mascot.title")}
+          </Label>
+        </div>
+        <p id="dashboard-mascot-description" className="ml-8 text-sm text-gray-600 dark:text-gray-400">
+          {t("profile.preferences.mascot.description")}
+        </p>
+        {(loadFailed || saveFailed) && (
+          <p role="alert" className="ml-8 text-sm text-red-600 dark:text-red-400">
+            {t(loadFailed ? "profile.preferences.mascot.loadError" : "profile.preferences.mascot.saveError")}
+          </p>
+        )}
+      </div>
+      {loadFailed ? (
+        <Button variant="outline" onClick={() => reload()}>{t("profile.preferences.mascot.retry")}</Button>
+      ) : isLoading ? (
+        <Loader2 className="size-5 shrink-0 animate-spin" aria-label={t("profile.loading")} />
+      ) : (
+        <Switch
+          id="dashboard-mascot"
+          aria-describedby="dashboard-mascot-description"
+          checked={showMascot}
+          disabled={isSaving}
+          onCheckedChange={(checked) => saveLayout({ showMascot: checked })}
+        />
+      )}
+    </div>
+  );
+}
+
 export default function ProfilePage() {
-  const [location, setLocation] = useLocation();
+  const [params] = useSearchParams();
+  const tab = params.get("tab");
+  // Preserve bookmarks and plan selections from before billing moved to the company.
+  if (tab === "subscription" || tab === "danger") {
+    return <Redirect to={`/company?${params}`} replace />;
+  }
+  const activeTab = tab === "preferences" || tab === "security" || tab === "2fa" ? tab : "profile";
+  return <PersonalProfile activeTab={activeTab} />;
+}
 
-  // Get tab from URL query parameter and keep it in sync
-  const urlParams = new URLSearchParams(window.location.search);
-  const tabFromUrl = urlParams.get('tab') || 'profile';
-  const [activeTab, setActiveTab] = useState(tabFromUrl);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const tab = params.get('tab') || 'profile';
-    setActiveTab(tab);
-  }, [location]);
-
+function PersonalProfile({ activeTab }: { activeTab: string }) {
+  const [, setLocation] = useLocation();
   const handleTabChange = (value: string) => {
-    setActiveTab(value);
-    const params = new URLSearchParams(window.location.search);
-    params.delete('plan');
-    if (value === 'profile') {
-      params.delete('tab');
-    } else {
-      params.set('tab', value);
-    }
-    const query = params.toString();
-    setLocation(`/profile${query ? `?${query}` : ''}`, { replace: true });
+    setLocation(value === "profile" ? "/profile" : `/profile?tab=${value}`, { replace: true });
   };
-  const { user, isLoading: authLoading, isAuthenticated, isInitialized, refetch } = useReduxAuth();
-  const { toast } = useToast();
-  const { hasPermission, isLoading: permissionsLoading } = usePermissions();
-  const canViewBilling = hasPermission('billing.view');
-  const canManageSubscription = hasPermission('billing.manage_subscription');
-  const canDeleteAccount = hasPermission('billing.delete_account');
-
-  // Debug logging
-  console.log("🔍 [ProfilePage] User data:", {
-    user,
-    isLoading: authLoading,
-    isAuthenticated,
-    isInitialized,
-    hasUser: !!user,
-    userEmail: user?.email,
-    userName: user?.name,
-    userFirstName: user?.firstName,
-    userLastName: user?.lastName
-  });
-
-  // All hooks must be called before any conditional returns
+  const { user, isLoading: authLoading, isAuthenticated, isInitialized } = useReduxAuth();
   const updateProfileMutation = useUpdateProfile();
   const changePasswordMutation = useChangePassword();
-  const deleteAccountMutation = useDeleteAccount();
-  const cancelDeletionMutation = useCancelAccountDeletion();
-  const exportAccountMutation = useExportAccountData();
-  const deletionStatusQuery = useDeletionStatus(true);
-  const deletionStatus = deletionStatusQuery.data;
-  const isAccountPendingDeletion = !!deletionStatus?.pending;
   const setup2FAMutation = useSetup2FA();
   const enable2FAMutation = useEnable2FA();
   const disable2FAMutation = useDisable2FA();
@@ -353,15 +137,6 @@ export default function ProfilePage() {
   // Get current 2FA status from the database
   const { twoFactorEnabled, loading: twoFALoading, check2FARequirement } = use2FA();
 
-  // Debug: Log 2FA status changes
-  useEffect(() => {
-    console.log('🔍 [Profile] 2FA status changed:', {
-      twoFactorEnabled,
-      twoFALoading,
-      userEmail: user?.email
-    });
-  }, [twoFactorEnabled, twoFALoading, user?.email]);
-
   // Local timezone state for immediate UI update
   const [selectedTimezone, setSelectedTimezone] = useState<string>(user?.timezone || 'America/Chicago');
 
@@ -372,85 +147,10 @@ export default function ProfilePage() {
     }
   }, [user?.timezone]);
 
-  // Subscription-related state and queries
-  const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
-
-  // Check if user already has a subscription
-  const { data: userSubscription, isLoading: subscriptionLoading } = useQuery<UserSubscriptionResponse>({
-    queryKey: ['/api/subscription/my-subscription'],
-    enabled: isInitialized && !!user && !authLoading && !permissionsLoading && canViewBilling,
-    staleTime: 30 * 1000, // 30 seconds
-    gcTime: 60 * 1000, // 1 minute
-  });
-
-  // Fetch subscription plans
-  const { data: plans, isLoading: plansLoading, error: plansError, refetch: refetchPlans } = useQuery<SubscriptionPlan[]>({
-    queryKey: ['/api/subscription/plans'],
-    enabled: !permissionsLoading && canViewBilling,
-    staleTime: 5 * 60 * 1000,
-    gcTime: 10 * 60 * 1000,
-    retry: 3,
-  });
-
-  // Upgrade subscription mutation — uses Stripe Checkout redirect
-  const upgradeSubscriptionMutation = useMutation({
-    mutationFn: async ({ planId, billingCycle }: { planId: string; billingCycle: 'monthly' | 'yearly' }) => {
-      const response = await apiRequest('POST', '/api/subscription/upgrade-subscription', { planId, billingCycle });
-      return response.json();
-    },
-    onSuccess: (data: any) => {
-      if (data.requiresPayment && data.checkoutUrl) {
-        // Redirect to Stripe Checkout hosted page
-        window.location.href = data.checkoutUrl;
-        return;
-      }
-      toast({
-        title: t('profile.subscription.subscriptionUpdated'),
-        description: t('profile.subscription.subscriptionUpdatedDescription'),
-      });
-      // Limits, users and shops all change with the plan. Shops may no longer be
-      // readable at all, so drop them rather than keep showing the old list.
-      queryClient.resetQueries({ queryKey: ['/api/shops'] });
-      queryClient.invalidateQueries();
-    },
-    onError: (error: any) => {
-      toast({
-        title: t('profile.subscription.updateError'),
-        description: error.message || t('profile.subscription.updateErrorDescription'),
-        variant: "destructive",
-      });
-    }
-  }, queryClient);
-
-  const { requestDowngrade, isChecking: isCheckingDowngrade, dialog: downgradeDialog } =
-    useDowngradeDialog(change => upgradeSubscriptionMutation.mutate(change));
-
-  const handleUpgrade = (planId: string, billingCycle: 'monthly' | 'yearly') => {
-    // Determine if this is a downgrade
-    const targetPlan = plans?.find((p: SubscriptionPlan) => p.id === planId);
-    const currentPlanData = userSubscription?.subscription?.plan;
-    const currentPrice = currentPlanData ? parseFloat(currentPlanData.price) : 0;
-    const targetPrice = targetPlan ? parseFloat(targetPlan.price) : 0;
-    const isDowngrade = targetPrice < currentPrice ||
-      (targetPlan?.featureSet === 'light' && currentPlanData?.featureSet === 'full');
-
-    if (isDowngrade) {
-      requestDowngrade({ planId, billingCycle });
-    } else {
-      if (userSubscription?.subscription?.canManageRenewal && targetPlan &&
-          !window.confirm(`Switch to ${targetPlan.displayName} at $${billingCycle === 'yearly' ? targetPlan.yearlyPrice : targetPlan.price} per ${billingCycle === 'yearly' ? 'year' : 'month'}? ${userSubscription.subscription.status === 'trialing' ? 'Your trial end date stays the same.' : 'Prorated charges may apply immediately.'}`)) return;
-      upgradeSubscriptionMutation.mutate({ planId, billingCycle });
-    }
-  };
-
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [passwordStrength, setPasswordStrength] = useState(0);
-  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [deleteConfirmText, setDeleteConfirmText] = useState("");
-  const [deletePassword, setDeletePassword] = useState("");
-  const [deleteReason, setDeleteReason] = useState("");
   const [twoFactorSetup, setTwoFactorSetup] = useState<{
     secret: string;
     qrCode: string;
@@ -501,16 +201,15 @@ export default function ProfilePage() {
         email: user.email || "",
       });
     }
-  }, [user, profileForm]);
+  }, [user?.id, user?.name, user?.firstName, user?.lastName, user?.email, profileForm]);
 
   // Redirect unauthenticated users immediately
   if (isInitialized && !isAuthenticated) {
-    setLocation('/auth');
-    return null;
+    return <Redirect to="/auth" replace />;
   }
 
   // Show loading while authentication is being determined
-  if (!isInitialized || authLoading) {
+  if (!isInitialized || authLoading || !user) {
     return (
       <div className="max-w-4xl mx-auto p-6">
         <div className="flex items-center justify-center min-h-[400px]">
@@ -528,42 +227,6 @@ export default function ProfilePage() {
   const onChangePassword = async (data: ChangePasswordData) => {
     await changePasswordMutation.mutateAsync(data);
     passwordForm.reset();
-  };
-
-  const onDeleteAccount = async () => {
-    try {
-      await deleteAccountMutation.mutateAsync({
-        password: deletePassword,
-        confirmText: deleteConfirmText,
-        reason: deleteReason || undefined,
-      });
-      setShowDeleteDialog(false);
-      setDeletePassword("");
-      setDeleteConfirmText("");
-      setDeleteReason("");
-      // Refetch user/session so the app picks up the pending-deletion state
-      // and the blocked-account screen renders.
-      window.location.href = "/";
-    } catch {
-      // Error toast is shown by the mutation
-    }
-  };
-
-  const onCancelDeletion = async () => {
-    try {
-      await cancelDeletionMutation.mutateAsync();
-      window.location.reload();
-    } catch {
-      // Error toast is shown by the mutation
-    }
-  };
-
-  const onExportAccount = async () => {
-    try {
-      await exportAccountMutation.mutateAsync();
-    } catch {
-      // Error toast is shown by the mutation
-    }
   };
 
   const onSetup2FA = async () => {
@@ -705,12 +368,6 @@ export default function ProfilePage() {
               <span className="hidden sm:inline">{t('profile.tabs.twoFactor')}</span>
               <span className="sm:hidden">2FA</span>
             </TabsTrigger>
-            {(permissionsLoading || canViewBilling) && (
-              <TabsTrigger value="subscription">{t('profile.tabs.subscription')}</TabsTrigger>
-            )}
-            {(permissionsLoading || canDeleteAccount) && (
-              <TabsTrigger value="danger" className="text-red-600">{t('profile.tabs.danger')}</TabsTrigger>
-            )}
           </TabsList>
 
           {/* Profile Tab */}
@@ -722,19 +379,10 @@ export default function ProfilePage() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-8">
-                  {/* Avatar Section */}
-                  <div className="flex flex-col items-center space-y-4 pb-8 border-b border-blue-200/50 dark:border-blue-700/30">
-                    <div className="relative">
-                      <AvatarUpload
-                        currentAvatarUrl={user?.avatarUrl}
-                        userEmail={user?.email}
-                        size="lg"
-                      />
-                    </div>
-                    <div className="text-center">
-                      <p className="text-sm text-gray-600 dark:text-gray-400">{t('profile.profileTab.avatarHint')}</p>
-                    </div>
+                <div className="grid gap-8 lg:grid-cols-[minmax(240px,28%)_1fr]">
+                  <div className="flex flex-col items-center gap-3 border-b border-[var(--nl-line)] pb-6 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-8">
+                    <AvatarUpload key={user.id} user={user} />
+                    <p className="max-w-60 text-center text-sm text-[var(--nl-muted)]">{t('profile.profileTab.avatarHint')}</p>
                   </div>
 
                   {/* Profile Form */}
@@ -835,7 +483,7 @@ export default function ProfilePage() {
                 <div className="space-y-8">
                   {/* Language Preference */}
                   <div className="bg-green-50/50 dark:bg-green-900/20 border border-green-200/50 dark:border-green-700/30 rounded-lg p-6">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-4">
                       <div className="space-y-2">
                         <div className="flex items-center space-x-3">
                           <Languages className="w-5 h-5 text-green-600 dark:text-green-400" />
@@ -871,9 +519,11 @@ export default function ProfilePage() {
                     </div>
                   </div>
 
+                  <DashboardMascotSetting />
+
                   {/* Timezone Setting */}
                   <div className="bg-green-50/50 dark:bg-green-900/20 border border-green-200/50 dark:border-green-700/30 rounded-lg p-6">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-4">
                       <div className="space-y-2">
                         <div className="flex items-center space-x-3">
                           <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 text-green-600 dark:text-green-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -895,7 +545,6 @@ export default function ProfilePage() {
                             setSelectedTimezone(value);
                             try {
                               await updateProfileMutation.mutateAsync({ timezone: value } as any);
-                              refetch?.();
                             } catch {
                               setSelectedTimezone(previousTimezone);
                             }
@@ -1354,265 +1003,7 @@ export default function ProfilePage() {
               </CardContent>
             </Card>
           </TabsContent>
-
-          {/* Subscription Tab - Requires billing.view permission */}
-          {(permissionsLoading || canViewBilling) && (
-            <TabsContent value="subscription">
-              <Card className="bg-white dark:bg-slate-950 border border-gray-200 dark:border-slate-800 shadow-sm">
-                <CardHeader>
-                  <CardTitle className="text-xl font-semibold text-gray-900 dark:text-gray-50">
-                    {t('profile.subscription.title')}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {/* Show loading state */}
-                  {subscriptionLoading || plansLoading ? (
-                    <div className="flex items-center justify-center py-12">
-                      <Loader2 className="h-8 w-8 animate-spin" />
-                      <span className="ml-4">{t('profile.subscription.loading')}</span>
-                    </div>
-                  ) : plansError ? (
-                    <div className="text-center py-8">
-                      <p className="text-red-600 dark:text-red-400 mb-4">
-                        {t('profile.subscription.loadError')}
-                      </p>
-                      <Button onClick={() => refetchPlans()} variant="outline">
-                        {t('profile.subscription.retry')}
-                      </Button>
-                    </div>
-                  ) : userSubscription?.subscription ? (
-                    /* Show subscription management for existing subscribers */
-                    <SubscriptionManagement
-                      subscription={userSubscription.subscription}
-                      plans={plans || []}
-                      onUpgrade={handleUpgrade}
-                      isUpgrading={upgradeSubscriptionMutation.isPending}
-                      isCheckingDowngrade={isCheckingDowngrade}
-                    />
-                  ) : (
-                    /* No subscription — link to plan selection page */
-                    <div className="text-center py-12 space-y-4">
-                      <CreditCard className="mx-auto h-12 w-12 text-muted-foreground" />
-                      <h3 className="text-xl font-semibold">{t('profile.subscription.chooseYourPlan')}</h3>
-                      <p className="text-muted-foreground max-w-md mx-auto">
-                        You don't have an active subscription yet. Choose a plan to get started.
-                      </p>
-                      <Link href="/select-plan">
-                        <Button size="lg">
-                          <CreditCard className="mr-2 h-4 w-4" />
-                          Choose a Plan
-                        </Button>
-                      </Link>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </TabsContent>
-          )}
-
-          {/* Danger Zone Tab - Requires billing.delete_account permission */}
-          {(permissionsLoading || canDeleteAccount) && (
-          <TabsContent value="danger">
-            <Card className="bg-white dark:bg-slate-950 border border-gray-200 dark:border-slate-800 shadow-sm">
-              <CardHeader>
-                <CardTitle className="text-xl font-semibold text-gray-900 dark:text-gray-50">
-                  {t('profile.danger.title')}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Pending deletion banner — only shown if account is currently scheduled for deletion */}
-                {isAccountPendingDeletion && deletionStatus?.scheduledPurgeAt && (
-                  <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700/50 rounded-xl p-6 space-y-3">
-                    <div className="flex items-start space-x-3">
-                      <AlertTriangle className="w-6 h-6 text-amber-600 flex-shrink-0 mt-0.5" />
-                      <div className="flex-1">
-                        <h3 className="text-lg font-semibold text-amber-900 dark:text-amber-200 mb-1">
-                          Account deletion scheduled
-                        </h3>
-                        <p className="text-sm text-amber-800 dark:text-amber-300">
-                          Your account will be permanently deleted on{' '}
-                          <strong>
-                            {new Date(deletionStatus.scheduledPurgeAt).toLocaleDateString(undefined, {
-                              weekday: 'long',
-                              year: 'numeric',
-                              month: 'long',
-                              day: 'numeric',
-                            })}
-                          </strong>
-                          . You can cancel this and restore your account at any time before then.
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex justify-end">
-                      <Button
-                        variant="outline"
-                        onClick={onCancelDeletion}
-                        disabled={cancelDeletionMutation.isPending}
-                        className="border-amber-400 text-amber-800 hover:bg-amber-100 dark:border-amber-600 dark:text-amber-200 dark:hover:bg-amber-900/40"
-                      >
-                        {cancelDeletionMutation.isPending ? (
-                          <>
-                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                            Cancelling…
-                          </>
-                        ) : (
-                          "Cancel deletion"
-                        )}
-                      </Button>
-                    </div>
-                  </div>
-                )}
-
-                {/* Export data card */}
-                <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200/50 dark:border-blue-700/30 rounded-xl p-6">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1">
-                      <h3 className="text-lg font-semibold text-blue-900 dark:text-blue-200 mb-1">Export your data</h3>
-                      <p className="text-sm text-blue-800 dark:text-blue-300">
-                        Download a JSON file containing your account, contacts, newsletters, forms, templates, and appointments. Recommended before deleting your account.
-                      </p>
-                    </div>
-                    <Button
-                      variant="outline"
-                      onClick={onExportAccount}
-                      disabled={exportAccountMutation.isPending}
-                      className="flex-shrink-0"
-                    >
-                      {exportAccountMutation.isPending ? (
-                        <>
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                          Exporting…
-                        </>
-                      ) : (
-                        "Download export"
-                      )}
-                    </Button>
-                  </div>
-                </div>
-
-                {/* Delete account card — hidden while pending deletion */}
-                {!isAccountPendingDeletion && (
-                <div className="bg-gradient-to-r from-red-50 to-rose-50 dark:from-red-900/20 dark:to-rose-900/20 border border-red-200/50 dark:border-red-700/30 rounded-xl p-8">
-                  <div className="flex items-start space-x-4">
-                    <div className="w-12 h-12 bg-gradient-to-br from-red-500 to-rose-500 rounded-full flex items-center justify-center shadow-lg flex-shrink-0">
-                      <Trash2 className="w-6 h-6 text-white" />
-                    </div>
-                    <div className="flex-1 space-y-4">
-                      <div>
-                        <h3 className="text-xl font-semibold text-red-800 dark:text-red-300 mb-2">{t('profile.danger.deleteAccount')}</h3>
-                        <p className="text-red-700 dark:text-red-400 leading-relaxed">
-                          {t('profile.danger.deleteDescription')}
-                        </p>
-                        <p className="text-red-700 dark:text-red-400 leading-relaxed mt-2 text-sm">
-                          You'll have a 30-day grace period to cancel before your data is permanently removed.
-                        </p>
-                      </div>
-                      <div className="pt-2">
-                        <Button
-                          variant="destructive"
-                          onClick={() => setShowDeleteDialog(true)}
-                          disabled={deleteAccountMutation.isPending}
-                          className="flex items-center space-x-2 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 dark:from-red-500 dark:to-red-600 dark:hover:from-red-600 dark:hover:to-red-700 text-white shadow-lg px-6 h-11"
-                        >
-                          {deleteAccountMutation.isPending ? (
-                            <>
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                              <span>{t('profile.danger.deleting')}</span>
-                            </>
-                          ) : (
-                            <>
-                              <Trash2 className="w-4 h-4" />
-                              <span>{t('profile.danger.deleteButton')}</span>
-                            </>
-                          )}
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-          )}
         </Tabs>
-
-        {downgradeDialog}
-
-        {/* Delete Account Confirmation Dialog */}
-        <AlertDialog open={showDeleteDialog} onOpenChange={(open) => {
-          setShowDeleteDialog(open);
-          if (!open) {
-            setDeleteConfirmText("");
-            setDeletePassword("");
-            setDeleteReason("");
-          }
-        }}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle className="flex items-center space-x-2 text-red-600">
-                <AlertTriangle className="w-5 h-5" />
-                <span>{t('profile.danger.deleteAccount')}</span>
-              </AlertDialogTitle>
-              <AlertDialogDescription asChild>
-                <div className="space-y-4">
-                  <p>
-                    Are you absolutely sure you want to delete your account? Your account will be scheduled for permanent deletion in 30 days. You can cancel during the grace period by logging back in.
-                  </p>
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                      Confirm your password:
-                    </p>
-                    <Input
-                      type="password"
-                      value={deletePassword}
-                      onChange={(e) => setDeletePassword(e.target.value)}
-                      placeholder="Your account password"
-                      autoComplete="current-password"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                      Type <span className="font-mono font-bold text-red-600">Delete Account</span> to confirm:
-                    </p>
-                    <Input
-                      value={deleteConfirmText}
-                      onChange={(e) => setDeleteConfirmText(e.target.value)}
-                      placeholder="Delete Account"
-                      className="border-red-200 focus:border-red-400 focus:ring-red-400"
-                      autoComplete="off"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                      Reason (optional — helps us improve):
-                    </p>
-                    <Input
-                      value={deleteReason}
-                      onChange={(e) => setDeleteReason(e.target.value)}
-                      placeholder="Why are you leaving?"
-                      autoComplete="off"
-                    />
-                  </div>
-                </div>
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>{t('profile.danger.cancel')}</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={onDeleteAccount}
-                disabled={
-                  deleteConfirmText !== 'Delete Account' ||
-                  !deletePassword ||
-                  deleteAccountMutation.isPending
-                }
-                className="bg-red-600 hover:bg-red-700 focus:ring-red-600 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {t('profile.danger.confirmDelete')}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
       </div>
     </div>
   );

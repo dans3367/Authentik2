@@ -88,30 +88,43 @@ export function LibrarySortPicker({ sort, onSort }: SortProps) {
   );
 }
 
-export function NewsletterList({ sort, onSort, children }: SortProps & { children: ReactNode }) {
+export function NewsletterList({
+  sort,
+  onSort,
+  label,
+  statusLabel,
+  children,
+}: {
+  /** Leave empty to show the rows in the order given. */
+  sort?: LibrarySort;
+  onSort: (sort: LibrarySort) => void;
+  label?: string;
+  statusLabel?: string;
+  children: ReactNode;
+}) {
   const { t } = useCampaign();
   function heading(column: Column) {
-    const active = sort.column === column;
-    const Icon = !active ? ArrowUpDown : sort.ascending ? ArrowUp : ArrowDown;
+    const active = sort?.column === column;
+    const Icon = !active ? ArrowUpDown : sort?.ascending ? ArrowUp : ArrowDown;
     return (
       <th
         scope="col"
         className={`nl-col-${column}`}
-        aria-sort={active ? (sort.ascending ? "ascending" : "descending") : undefined}
+        aria-sort={active ? (sort?.ascending ? "ascending" : "descending") : undefined}
       >
-        <button onClick={() => onSort({ column, ascending: active && !sort.ascending })}>
+        <button onClick={() => onSort({ column, ascending: active && !sort?.ascending })}>
           {t(sortLabels[column])} <Icon size={14} aria-hidden />
         </button>
       </th>
     );
   }
   return (
-    <table className="nl-list" aria-label={t("newsletter.ui.library")}>
+    <table className="nl-list" aria-label={label ?? t("newsletter.ui.library")}>
       <thead>
         <tr>
           <th scope="col">{t("newsletter.ui.name")}</th>
           <th scope="col" className="nl-col-status">
-            {t("newsletter.ui.status")}
+            {statusLabel ?? t("newsletter.ui.status")}
           </th>
           {heading("date")}
           {heading("recipients")}

@@ -4,26 +4,231 @@
 .forms-page [data-kind="email-signup"] {
   --tone: var(--peach);
 }
-.forms-heading,
-.forms-status,
-.forms-meta,
-.forms-meta span {
+.forms-tabs {
   display: flex;
+  gap: 8px;
+  margin: -10px 0 22px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.forms-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid var(--nl-line);
+  border-radius: 99px;
+  color: var(--nl-muted);
+  font-size: 13.5px;
+  font-weight: 700;
+  transition: background 0.15s;
+}
+.forms-tabs button:hover {
+  background: var(--nl-surface);
+  color: var(--nl-ink);
+}
+.forms-tabs button[aria-pressed="true"] {
+  background: var(--nl-ink);
+  border-color: transparent;
+  color: var(--nl-panel);
+}
+.forms-tabs button span {
+  font-size: 12px;
+  opacity: 0.72;
+}
+.forms-page .forms-tile {
+  container-type: inline-size;
+  padding: 8px;
+}
+.forms-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 18px 14px 10px;
+}
+.forms-body .ct-entry-badge {
+  margin-bottom: 12px;
+  padding: 5px 10px;
+}
+.forms-page .forms-body h3 {
+  margin: 0 0 6px;
+}
+.forms-page .forms-body p {
+  margin-bottom: 8px;
+}
+.forms-body .ct-entry-footer {
+  align-self: stretch;
+}
+
+/* The cover shows the form itself: its theme artwork and first questions. */
+.forms-cover {
+  position: relative;
+}
+.forms-cover > button:first-child {
+  position: relative;
+  display: block;
+  width: 100%;
+  border-radius: 19px;
+}
+.forms-cover-art {
+  display: block;
+  height: 172px;
+  padding-top: 24px;
+  overflow: hidden;
+  border-radius: 19px;
+  background:
+    linear-gradient(rgb(255 255 255 / 0.74) 0 0),
+    var(--swatch);
+}
+.dark .forms-cover-art {
+  background:
+    linear-gradient(rgb(17 18 24 / 0.62) 0 0),
+    var(--swatch);
+}
+.forms-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: min(54%, 220px);
+  min-height: 160px;
+  margin: auto;
+  overflow: hidden;
+  border-radius: 11px;
+  background: #fff;
+  color: #4b5063;
+  text-align: left;
+  box-shadow: 0 10px 28px -10px #1a1b2559;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.forms-band {
+  flex: none;
+  height: 34px;
+  margin-bottom: 3px;
+  overflow: hidden;
+  background: var(--swatch);
+}
+.forms-band img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.forms-sheet[data-theme="modern"] .forms-band {
+  background: url("../../../shared/form-themes/modern.svg") center / cover;
+}
+.forms-sheet[data-theme="professional"] .forms-band {
+  background:
+    url("../../../shared/form-themes/professional.svg") right center / 47% 100% no-repeat,
+    #102748;
+}
+.forms-sheet[data-theme="playful"] .forms-band {
+  background: #ffdb61 url("../../../shared/form-themes/playful.svg") center / cover;
+}
+.forms-sheet[data-theme="elegant"] .forms-band {
+  background: #173b34 url("../../../shared/form-themes/elegant.svg") center / 80% auto no-repeat;
+}
+.forms-sheet[data-theme="elegant"] {
+  background: #173b34;
+  color: #f3ead6;
+}
+.forms-sheet[data-theme="elegant"] i {
+  background: #122f29;
+  border-color: #6f8a7f;
+}
+.forms-question {
+  display: grid;
+  gap: 4px;
+  padding-inline: 13px;
+}
+.forms-question > span {
+  overflow: hidden;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.forms-question i {
+  height: 15px;
+  border: 1px solid #dfe2ea;
+  border-radius: 5px;
+  background: #f8f9fc;
+}
+.forms-question[data-type="textarea"] i {
+  height: 28px;
+}
+.forms-question:is([data-type="checkbox"], [data-type="radio"], [data-type="boolean-switch"]) {
+  grid-template-columns: 11px minmax(0, 1fr);
   align-items: center;
   gap: 6px;
 }
-.forms-heading {
-  justify-content: space-between;
-  gap: 12px;
-  margin: 20px 0 9px;
+.forms-question:is([data-type="checkbox"], [data-type="radio"], [data-type="boolean-switch"]) i {
+  order: -1;
+  height: 11px;
+  border-color: #b9bfce;
+  border-radius: 3px;
 }
-.forms-heading h3 {
-  margin: 0;
+.forms-question[data-type="radio"] i {
+  border-radius: 50%;
 }
-.forms-status {
-  flex: none;
+.forms-question[data-type="empty"] {
+  gap: 9px;
+}
+.forms-question[data-type="empty"] i {
+  border-style: dashed;
+  background: none;
+}
+.forms-peek {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 99px;
+  background: #14151c;
+  color: #fff;
   font-size: 12px;
   font-weight: 700;
+  opacity: 0;
+  transform: translate(-50%, 6px);
+  transition:
+    opacity 0.18s,
+    transform 0.18s;
+}
+.forms-cover > button:first-child:is(:hover, :focus-visible) .forms-peek {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.forms-cover > button:first-child:is(:hover, :focus-visible) .forms-sheet {
+  transform: translateY(-5px);
+}
+.forms-page :is(.forms-tabs, .forms-tile) button:focus-visible {
+  outline: 2px solid #8861e5;
+  outline-offset: 2px;
+}
+.forms-tabs button:focus-visible {
+  outline-offset: -3px !important;
+}
+.forms-status,
+.forms-more {
+  position: absolute;
+  top: 10px;
+  background: var(--nl-panel);
+  border-radius: 99px;
+}
+.forms-status {
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
 }
 .forms-status::before {
   content: "";
@@ -35,40 +240,130 @@
 .forms-status[data-active="true"]::before {
   background: #31b46c;
 }
-.forms-meta {
-  color: var(--nl-muted);
-  font-size: 13px;
-  font-weight: 600;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  margin-bottom: 22px;
+.forms-more {
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
 }
-.forms-meta span {
+.forms-more:is(:hover, [data-state="open"]) {
+  background: var(--nl-ink);
+  color: var(--nl-panel);
+}
+.ct-pop .forms-delete {
+  color: #b51b48;
+}
+.dark .ct-pop .forms-delete {
+  color: #ff97b0;
+}
+/* Each item starts with a dot; the ones that begin a line are clipped away. */
+.forms-meta {
+  --dot: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 0;
+  margin: 0 0 18px calc(-1 * var(--dot));
+  clip-path: inset(0 0 0 var(--dot));
+  color: var(--nl-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.forms-meta > * {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
+  padding: 0 7px 0 var(--dot);
   overflow-wrap: anywhere;
 }
-.forms-meta span + span::before {
+.forms-meta > *::before {
   content: "";
+  position: absolute;
+  top: calc(50% - 1.5px);
+  left: 2px;
   width: 3px;
   height: 3px;
   border-radius: 50%;
   background: currentColor;
   opacity: 0.55;
-  margin-right: 4px;
 }
-.forms-theme {
-  text-transform: capitalize;
+.forms-page .forms-meta time {
+  font-size: inherit;
 }
-.forms-theme i {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-}
-.forms-meta :is(i, svg) {
+.forms-meta svg {
   flex: none;
+}
+.forms-page .ct-entry-tools .forms-edit {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: auto;
+  padding-inline: 14px;
+  border-radius: 99px;
+  font-size: 13px;
+}
+.forms-page .forms-body .ct-entry-footer {
+  flex-wrap: nowrap;
+}
+@container (max-width: 325px) {
+  .forms-page .ct-entry-tools .forms-edit {
+    justify-content: center;
+    width: 36px;
+    padding: 0;
+  }
+  .forms-edit span {
+    display: none;
+  }
+}
+.forms-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--tone, var(--blue));
+}
+.forms-skeleton {
+  gap: 14px;
+  min-height: 330px;
+}
+.forms-skeleton i {
+  width: 45%;
+  height: 16px;
+  margin-left: 14px;
+  border-radius: 9px;
+  background: var(--nl-surface);
+  animation: forms-pulse 1.4s ease-in-out infinite alternate;
+}
+.forms-skeleton i:first-child {
+  width: 100%;
+  height: 172px;
+  margin: 0;
+  border-radius: 19px;
+}
+.forms-skeleton i:nth-child(2) {
+  width: 70%;
+  height: 22px;
+}
+@keyframes forms-pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .forms-skeleton i {
+    animation: none;
+  }
+  .forms-sheet,
+  .forms-peek {
+    transition: none;
+  }
 }
 .forms-page .ct-entry-count {
   min-height: 36px;
+  align-items: center;
 }
 .forms-page .ct-entry-count:hover {
   color: var(--nl-ink);
@@ -154,8 +449,9 @@
   border-color: transparent;
 }
 @media (max-width: 680px) {
-  .forms-heading {
-    margin-top: 16px;
+  .forms-tabs {
+    margin: -6px -15px 18px;
+    padding-inline: 15px;
   }
   .forms-page .ct-entry-tools {
     gap: 6px;

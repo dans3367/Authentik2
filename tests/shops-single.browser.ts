@@ -69,7 +69,7 @@ test("plans that cover one shop show it for editing, with an upgrade card", asyn
     assert.equal(await page.locator(".mu-summary").count(), single ? 0 : 1, planName);
     if (single) {
       assert.match(await card.innerText(), new RegExp(`Have more shops to manage\\?[^]*${planName}`));
-      assert.equal(await card.getByRole("link").getAttribute("href"), "/profile?tab=subscription");
+      assert.equal(await card.getByRole("link").getAttribute("href"), "/company?tab=subscription");
     }
     assert.equal(await page.getByText("Add Shop", { exact: true }).count(), maxShops === 0 ? 0 : 1, planName);
     // The main shop comes first, and can be edited but never deleted

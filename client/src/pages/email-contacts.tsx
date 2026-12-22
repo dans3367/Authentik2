@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useState, useEffect, useRef, type CSSProperties } from "react";
+import { useState, useEffect, useRef, type CSSProperties, type MouseEvent } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
@@ -7,7 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/hooks/useLanguage";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useAppSelector } from "@/store";
-import { AudienceHeader, AudienceSummary, AudienceToolbar } from "@/components/Audience";
+import { AudienceHeader, AudienceToolbar } from "@/components/Audience";
 import { Checkbox } from "@/components/ui/checkbox";
 import EmailActivityTimelineModal from "@/components/EmailActivityTimelineModal";
 import SendEmailModal from "@/components/SendEmailModal";
@@ -30,6 +30,7 @@ import {
   Search,
   X,
   Loader2,
+  type LucideIcon,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -37,7 +38,17 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { SelectItem } from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import "@/components/tasky-forms.css";
 import "./email-contacts.css";
 
 const statuses = ["active", "pending", "unsubscribed", "bounced", "suppressed"] as const;
@@ -61,35 +72,58 @@ interface ContactStats {
 }
 
 function ContactOverview({ stats }: { stats?: ContactStats }) {
-  const { t } = useTranslation();
-  const items = [
+  const { t, i18n } = useTranslation();
+  const total = stats?.totalContacts ?? 0;
+  const format = (value: number) => value.toLocaleString(i18n.language);
+  const shareOf = (value?: number) => (total > 0 ? Math.round((100 * (value ?? 0)) / total) : 0);
+  const inactive = total - (stats?.activeContacts ?? 0);
+  const items: { icon: LucideIcon; label: string; value?: number; share?: number; note?: string }[] = [
     {
       icon: Users,
       label: t("emailContacts.stats.totalContacts"),
       value: stats?.totalContacts,
+      note: t("emailContacts.stats.notActive", { count: inactive, value: format(inactive) }),
     },
     {
       icon: UserCheck,
       label: t("emailContacts.stats.activeSubscribers"),
       value: stats?.activeContacts,
-      share:
-        stats && stats.totalContacts > 0
-          ? Math.round((100 * stats.activeContacts) / stats.totalContacts)
-          : undefined,
+      share: shareOf(stats?.activeContacts),
     },
     {
       icon: Tag,
       label: t("emailContacts.stats.emailLists"),
       value: stats?.totalLists,
-      hint: t("emailContacts.stats.acrossShops"),
+      note: t("emailContacts.stats.acrossShops"),
     },
     {
       icon: MailOpen,
       label: t("emailContacts.stats.engaged"),
       value: stats?.engagedContacts,
+      share: shareOf(stats?.engagedContacts),
     },
   ];
-  return <AudienceSummary items={items} />;
+  return (
+    <div className="nl-summary ct-stats">
+      {items.map(({ icon: Icon, label, value, share, note }) => (
+        <section key={label}>
+          <h3>{label}</h3>
+          <strong>{value === undefined ? "—" : format(value)}</strong>
+          {/* The blank keeps the card's height while the numbers load. */}
+          <p>
+            {stats ? (note ?? `${share}% ${t("emailContacts.stats.ofTotal")}`) : "\u00a0"}
+          </p>
+          <span
+            className="ct-ring"
+            aria-hidden
+            style={share === undefined ? undefined : ({ "--share": `${share}%` } as CSSProperties)}
+          >
+            <Icon size={20} />
+          </span>
+        </section>
+      ))}
+    </div>
+  );
 }
 
 function AddressBook() {
@@ -220,6 +254,7 @@ export default function EmailContacts() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [addContactOpen, setAddContactOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [selectedContactId, setSelectedContactId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
@@ -274,6 +309,7 @@ export default function EmailContacts() {
     isLoading: contactsLoading,
     error: contactsError,
     isFetching,
+    isPlaceholderData,
     refetch,
   } = useQuery<{
     contacts: Contact[];
@@ -297,6 +333,9 @@ export default function EmailContacts() {
     },
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
+    // Keep the rows up while searching, filtering or paging, but never another shop's.
+    placeholderData: (previous, query) =>
+      query?.queryKey[2] === selectedShopId ? previous : undefined,
   });
   const contacts = contactsData?.contacts ?? [];
   const total = Number(contactsData?.pagination.total ?? 0);
@@ -387,24 +426,20 @@ export default function EmailContacts() {
     },
   });
 
-  // Handle bulk delete
-  const handleBulkDelete = () => {
-    if (selectedContacts.length === 0) return;
-
-    const confirmMessage =
-      selectedContacts.length === 1
-        ? t("emailContacts.toasts.deleteConfirm")
-        : t("emailContacts.toasts.deleteConfirmMultiple", {
-            count: selectedContacts.length,
-          });
-
-    if (window.confirm(confirmMessage)) {
-      bulkDeleteMutation.mutate(selectedContacts);
-    }
+  // The name is the row's real button; clicking elsewhere in the row is a shortcut to it.
+  const openFromRow = (event: MouseEvent<HTMLTableRowElement>, contactId: string) => {
+    const target = event.target as HTMLElement;
+    // Clicks in the row's menu and dialogs also bubble here, through their portals.
+    if (!event.currentTarget.contains(target) || target.closest("button")) return;
+    if (window.getSelection()?.toString()) return;
+    setSelectedContactId(contactId);
   };
 
   const denied = contactsError instanceof Error && contactsError.message.startsWith("403:");
   const busy = isFetching || searchQuery.trim() !== search;
+  const filtered = !!search || !!searchQuery.trim() || statusFilter !== "all";
+  const noContactsYet =
+    !!contactsData && !contactsError && !isPlaceholderData && !filtered && !contacts.length;
   const pageNumbers = Array.from(
     new Set(
       [1, currentPage - 1, currentPage, currentPage + 1, totalPages].filter(
@@ -427,51 +462,36 @@ export default function EmailContacts() {
       {!denied && (
         <>
           <ContactOverview stats={statsData?.stats} />
-          <AudienceToolbar
-            title={t("emailContacts.list.title")}
-            count={contactsData ? total : undefined}
-            search={searchQuery}
-            onSearch={setSearchQuery}
-            busy={busy}
-            placeholder={t("emailContacts.filters.searchPlaceholder")}
-            filterLabel={t("emailContacts.filters.filterByStatus")}
-            filter={statusFilter}
-            onFilter={(value) => {
-              setStatusFilter(value);
-              setCurrentPage(1);
-            }}
-          >
-            <SelectItem value="all">{t("emailContacts.filters.allStatus")}</SelectItem>
-            {statuses.map((status) => (
-              <SelectItem key={status} value={status}>
-                {statusLabel(status)}
-              </SelectItem>
-            ))}
-          </AudienceToolbar>
-          {selectedContacts.length > 0 && (
-            <div className="ct-bulk">
-              <button
-                onClick={() => setSelectedContacts([])}
-                aria-label={t("emailContacts.bulkActions.clear")}
-              >
-                <X size={17} />
-              </button>
-              <span>
-                {selectedContacts.length} {t("emailContacts.bulkActions.selected")}
-              </span>
-              <button onClick={handleBulkDelete} disabled={bulkDeleteMutation.isPending}>
-                <Trash2 size={16} />
-                {t(
-                  bulkDeleteMutation.isPending
-                    ? "emailContacts.bulkActions.deleting"
-                    : "emailContacts.bulkActions.delete",
-                )}
-              </button>
-            </div>
+          {!noContactsYet && (
+            <>
+              <AudienceToolbar
+                title={t("emailContacts.list.title")}
+                count={contactsData ? total : undefined}
+                search={searchQuery}
+                onSearch={setSearchQuery}
+                busy={busy}
+                placeholder={t("emailContacts.filters.searchPlaceholder")}
+              />
+              <div className="ct-tabs" role="group" aria-label={t("emailContacts.filters.filterByStatus")}>
+                {(["all", ...statuses] as const).map((status) => (
+                  <button
+                    key={status}
+                    data-status={status}
+                    aria-pressed={statusFilter === status}
+                    onClick={() => {
+                      setStatusFilter(status);
+                      setCurrentPage(1);
+                    }}
+                  >
+                    {status === "all" ? t("emailContacts.filters.allStatus") : statusLabel(status)}
+                  </button>
+                ))}
+              </div>
+            </>
           )}
         </>
       )}
-      <div className="ct-directory" aria-busy={busy}>
+      <div className="ct-directory" aria-busy={busy} data-stale={isPlaceholderData}>
         {contactsError ? (
           <div className="ct-empty" role="alert">
             {denied && <ShieldAlert size={32} />}
@@ -486,9 +506,25 @@ export default function EmailContacts() {
             )}
           </div>
         ) : contactsLoading ? (
-          <div className="ct-empty" role="status">
-            <Loader2 className="animate-spin" />
-            {t("emailContacts.loading")}
+          <div className="ct-skeleton" role="status" aria-label={t("emailContacts.loading")}>
+            {Array.from({ length: 6 }, (_, index) => (
+              <div key={index}>
+                <i />
+                <i />
+                <i />
+                <i />
+              </div>
+            ))}
+          </div>
+        ) : noContactsYet ? (
+          <div className="ct-empty ct-first">
+            <AddressBook />
+            <h2>{t("emailContacts.empty.firstTitle")}</h2>
+            <p>{t("emailContacts.empty.firstHint")}</p>
+            <button onClick={() => setAddContactOpen(true)} className="nl-btn nl-primary">
+              <UserPlus size={18} />
+              {t("emailContacts.addContact")}
+            </button>
           </div>
         ) : !contacts.length ? (
           <div className="ct-empty" role="status">
@@ -498,7 +534,7 @@ export default function EmailContacts() {
                 ? t("emailContacts.empty.noContactsMatching", { query: search })
                 : t("emailContacts.empty.noContacts")}
             </h2>
-            {(search || statusFilter !== "all") && (
+            {filtered && (
               <button
                 className="nl-btn"
                 onClick={() => {
@@ -549,6 +585,7 @@ export default function EmailContacts() {
                   <tr
                     key={contact.id}
                     data-selected={selected}
+                    onClick={temporary ? undefined : (event) => openFromRow(event, contact.id)}
                     data-testid={`card-contact-${contact.id}`}
                   >
                     <td>
@@ -613,17 +650,23 @@ export default function EmailContacts() {
                         <span>—</span>
                       )}
                     </td>
-                    <td className="ct-metric">
-                      <strong>
-                        {t("emailContacts.table.events", {
-                          count: contact.emailsOpened ?? 0,
-                        })}
-                      </strong>
-                      <small>
-                        {t("emailContacts.table.sent", {
-                          count: contact.emailsSent ?? 0,
-                        })}
-                      </small>
+                    <td className="ct-metric" data-quiet={!contact.emailsOpened}>
+                      {contact.emailsSent || contact.emailsOpened ? (
+                        <>
+                          <strong>
+                            {t("emailContacts.table.events", {
+                              count: contact.emailsOpened ?? 0,
+                            })}
+                          </strong>
+                          <small>
+                            {t("emailContacts.table.sent", {
+                              count: contact.emailsSent ?? 0,
+                            })}
+                          </small>
+                        </>
+                      ) : (
+                        <strong>{t("emailContacts.table.notEmailed")}</strong>
+                      )}
                     </td>
                     <td className="ct-date">
                       <time
@@ -649,6 +692,52 @@ export default function EmailContacts() {
           </table>
         )}
       </div>
+      {!denied && selectedContacts.length > 0 && (
+        <div className="ct-bulk" role="group" aria-label={t("emailContacts.bulkActions.label")}>
+          <button
+            onClick={() => setSelectedContacts([])}
+            aria-label={t("emailContacts.bulkActions.clear")}
+          >
+            <X size={17} />
+          </button>
+          <span aria-live="polite">
+            {selectedContacts.length} {t("emailContacts.bulkActions.selected")}
+          </span>
+          <button onClick={() => setConfirmDelete(true)} disabled={bulkDeleteMutation.isPending}>
+            {bulkDeleteMutation.isPending ? (
+              <Loader2 size={16} className="animate-spin" />
+            ) : (
+              <Trash2 size={16} />
+            )}
+            {t(
+              bulkDeleteMutation.isPending
+                ? "emailContacts.bulkActions.deleting"
+                : "emailContacts.bulkActions.delete",
+            )}
+          </button>
+        </div>
+      )}
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent className="tasky-dialog">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t("emailContacts.bulkActions.confirmTitle", { count: selectedContacts.length })}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("emailContacts.bulkActions.confirmDescription")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-600 hover:bg-red-700 text-white"
+              onClick={() => bulkDeleteMutation.mutate(selectedContacts)}
+            >
+              {t("emailContacts.bulkActions.delete")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {totalPages > 1 && (
         <div className="ct-pagination">
           <p>

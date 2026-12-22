@@ -385,7 +385,7 @@ export default function ManagementRolesPermissions({ management = false }: { man
                   })}
                 </p>
                 <Button
-                  onClick={() => setLocation('/profile?tab=subscription')}
+                  onClick={() => setLocation('/company?tab=subscription')}
                   className="mt-6 bg-indigo-600 hover:bg-indigo-700 text-white"
                 >
                   {t('management.rolesPermissions.upgradePlan', 'Upgrade Plan')}
