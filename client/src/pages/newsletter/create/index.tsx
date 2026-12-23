@@ -1,4 +1,5 @@
 import { refreshNewsletters } from "@/hooks/useNewsletterReview";
+import { useCompanyProfile } from "@/hooks/useCompanyProfile";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, lazy, Suspense } from "react";
 // Lazy load editor implementations to avoid loading both bundles
@@ -317,16 +318,10 @@ export default function NewsletterCreatePage() {
   const { hasPermission } = usePermissions();
   const { defaultTheme, isLoading: loadingTheme, saveDefaultTheme } = useDefaultNewsletterTheme(user?.id);
   const selectedShop = useAppSelector(state => state.shop.selectedShopId);
-  const { data: businessType, isLoading: loadingBusinessType } = useQuery({
-    queryKey: ["/api/company", "business-type", user?.tenantId ?? user?.id],
-    enabled: !!user && editorType === "v3" && !isEditMode && editorDoc.editor !== "v3",
-    queryFn: async ({ signal }): Promise<string | null> => {
-      const response = await apiRequest("GET", "/api/company", undefined, { signal });
-      const company = await response.json();
-      return company.businessType?.trim() || null;
-    },
-    retry: false,
-  });
+  const { data: company, isLoading: loadingBusinessType } = useCompanyProfile(
+    editorType === "v1" || (editorType === "v3" && !isEditMode && editorDoc.editor !== "v3"),
+  );
+  const businessType = company?.businessType?.trim() || null;
 
   // Load existing newsletter when editing
   const { data: existingNewsletter, isLoading: isLoadingNewsletter } = useQuery({
@@ -540,7 +535,7 @@ export default function NewsletterCreatePage() {
     if (snapshot.editor !== editorType) return false;
     if (snapshot.editor === "v1") {
       const issue = !documentSchema.safeParse(snapshot).success
-        ? "Check image and button URLs. Use complete http or https links."
+        ? "Check image, button and social URLs. Use complete http or https links."
         : status !== "draft" && missingContent(snapshot);
       if (issue) {
         toast({ title: "Check the " + itemLabel.toLowerCase(), description: issue, variant: "destructive" });
@@ -962,6 +957,7 @@ export default function NewsletterCreatePage() {
               />
             ) : editorType === 'v1' && editorDoc.editor === 'v1' ? (
               <LazyNewsletterV1
+                socialProfile={company?.socialLinks}
                 promotion={isPromotion || undefined}
                 shopId={editorShopId}
                 publisher={publisher}

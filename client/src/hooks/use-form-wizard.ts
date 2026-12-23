@@ -1,3 +1,4 @@
+import type { FormLayout } from '@shared/formLayout';
 import { useCallback, useMemo, useState, useEffect } from 'react';
 import { WizardStep, WizardState, FormTheme, FormElement, CustomColors, FormCategory } from '@/types/form-builder';
 import { applyCustomColors } from '@/utils/theme-color-utils';
@@ -192,7 +193,7 @@ export function startingFields(category: FormCategory): FormElement[] {
   ] : [];
 }
 
-export function useFormWizard(existingForm?: ExistingFormData, newCategory: FormCategory = 'intake', startWithAI = false) {
+export function useFormWizard(existingForm?: ExistingFormData, newCategory: FormCategory = 'intake', startWithAI = false, initialLayout?: FormLayout) {
   const isEditMode = !!existingForm;
   // Initialize state from storage, existing form, or default values
   const getInitialState = (): WizardState => {
@@ -244,6 +245,10 @@ export function useFormWizard(existingForm?: ExistingFormData, newCategory: Form
       if (theme && isFormStyle(theme.id)) {
         saved.selectedTheme = { ...editorTheme(theme.id), customColors: theme.customColors };
       }
+      if (initialLayout) {
+        saved.formData.settings = { ...saved.formData.settings, layout: initialLayout };
+        saved.currentStep = 'build';
+      }
       return saved;
     }
     return {
@@ -260,6 +265,7 @@ export function useFormWizard(existingForm?: ExistingFormData, newCategory: Form
           showFormTitle: true,
           compactMode: false,
           language: 'en',
+          layout: initialLayout,
         }
       },
       selectedTheme: null,

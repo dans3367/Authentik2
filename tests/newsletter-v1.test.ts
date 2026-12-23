@@ -4,6 +4,8 @@ import {
   blockTypes, documentSchema, insertBlock, missingContent, moveBlock, removeBlock, template, updateBlock,
 } from "../shared/newsletterV1";
 import { readEditorDocument, renderNewsletterV1 } from "../server/utils/newsletterV1";
+import { createCompanySchema, updateCompanySchema } from "../shared/companySchemas";
+import { profileLinks } from "../shared/socialLinks";
 import { applyEdits, editWithOpenRouter } from "../server/utils/newsletterV1Edits";
 
 test("version marker distinguishes v1 from Puck and Notion and validates the block order", () => {
@@ -32,6 +34,9 @@ test("blocks reorder immutably, round-trip through JSON, and render in display o
 test("email components escape text, preserve inline emphasis, columns, images, and links", async () => {
   let doc = template("Blank");
   for (const type of blockTypes) doc = insertBlock(doc, type);
+  doc = updateBlock(doc, doc.order[blockTypes.indexOf("SocialLinks")], {
+    socialLinks: [{ platform: "instagram", href: "https://instagram.com/example" }],
+  });
   const [heading, paragraph, button, image] = doc.order;
   doc = updateBlock(doc, heading, { text: "<script>hello</script>" });
   doc = updateBlock(doc, paragraph, { text: "Hello", rich: {
@@ -192,7 +197,7 @@ test("native blocks inside a design are validated, rendered in place and copied 
   ]) assert.throws(() => readEditorDocument(JSON.stringify(invalid)));
 });
 
-test("V1 style properties survive edits, saved drafts and the rendered HTML for all nine blocks", async () => {
+test("V1 style properties survive edits, saved drafts and the rendered HTML for standard content blocks", async () => {
   const src = "https://images.unsplash.com/photo-mug";
   const href = "https://example.com/shop";
   const photoCredit = { name: "Jo", profileUrl: "https://unsplash.com/@jo" };
@@ -223,14 +228,16 @@ test("V1 style properties survive edits, saved drafts and the rendered HTML for 
   assert.match(html, /Product name.*width="42%".*width="82%"/s);
   assert.match(html, /1px solid #223344;border-radius:21px/);
   assert.match(html, /width="68%"/);
-  assert.equal(html.match(/Photo by /g)?.length, 2);
+  assert.doesNotMatch(html, /Photo by |unsplash\.com\/@jo|>Unsplash</);
   assert.match(html, /width:73%[^>]*border-top:4px dashed/);
   assert.match(html, /height:148px/);
   const replaced = applyEdits(saved, { edits: [
     { action: "update", key: saved.order[3], props: { src: "https://example.com/logo" } },
     { action: "update", key: grid, props: { products: [{}, { src: "" }, {}] } },
   ] });
-  assert.doesNotMatch(await renderNewsletterV1(replaced), /Photo by |Other cup|alt="Cup"/);
+  assert.equal(replaced.elements[saved.order[3]].props.photoCredit, undefined);
+  assert.equal(replaced.elements[grid].props.products![1].photoCredit, undefined);
+  assert.doesNotMatch(await renderNewsletterV1(replaced), /Other cup|alt="Cup"/);
   assert.equal(replaced.elements[grid].props.products![1].imageWidth, 68);
 });
 
@@ -240,4 +247,48 @@ test("style controls accept bounded values and safe link destinations only", () 
     { lineStyle: "double" }, { font: "custom" }, { href: "javascript:alert(1)" }, { src: "mailto:x@y.com" }]) {
     assert.throws(() => documentSchema.parse(updateBlock(doc, doc.order[0], patch as any)));
   }
+});
+
+test("social profiles round-trip and render in the chosen spot with accessible PNGs or names", async () => {
+  const company = createCompanySchema.parse({ name: "Studio", socialLinks: {
+    facebook: "https://facebook.com/studio", instagram: "https://instagram.com/studio", tiktok: "", youtube: undefined,
+  } });
+  assert.deepEqual(Object.keys(company.socialLinks!).sort(), ["facebook", "instagram"]);
+  const links = profileLinks(company.socialLinks);
+  assert.equal(links.length, 2);
+  const doc = insertBlock(template("Blank"), "SocialLinks", { socialLinks: links, iconSize: 40 });
+  assert.equal(missingContent(doc), undefined);
+  const [key] = doc.order;
+  const reordered = updateBlock(doc, key, { socialLinks: [links[1], { ...links[0], href: "https://instagram.com/event" }] });
+  assert.equal(company.socialLinks?.instagram, "https://instagram.com/studio");
+  const saved = readEditorDocument(JSON.stringify(reordered));
+  assert.deepEqual(saved, reordered);
+  const html = await renderNewsletterV1(insertBlock(insertBlock(reordered, "Heading", { text: "Before" }, 0), "Text", { text: "After" }));
+  assert.match(html, /Before.*href="https:\/\/facebook.com\/studio".*alt="Facebook".*href="https:\/\/instagram.com\/event".*After/s);
+  assert.match(html, /src="https?:\/\/[^"]+\/images\/social\/instagram.png"/);
+  assert.match(html, /width="40"/);
+  assert.doesNotMatch(html, /<svg|tiktok|instagram.com\/studio/);
+  const labels = await renderNewsletterV1(updateBlock(doc, key, { socialDisplay: "labels" }));
+  assert.match(labels, /Instagram.*Facebook/s);
+  assert.doesNotMatch(labels, /<img/);
+  const both = await renderNewsletterV1(updateBlock(doc, key, { socialDisplay: "both" }));
+  assert.match(both, /<img[^>]*alt="".*Instagram/s);
+});
+
+test("incomplete social blocks are draft-only and invalid URLs or platforms are rejected", async () => {
+  const base = insertBlock(template(), "SocialLinks");
+  const key = base.order.at(-1)!;
+  const link = { platform: "linkedin", href: "https://linkedin.com/company/studio" } as const;
+  for (const socialLinks of [[], [{ ...link, href: "" }]]) {
+    const doc = updateBlock(base, key, { socialLinks });
+    assert.match(missingContent(doc)!, /social profile/);
+    assert.doesNotMatch(await renderNewsletterV1(doc), /linkedin.png|href=""/);
+  }
+  for (const href of ["javascript:alert(1)", "data:text/html,bad", "mailto:bad@example.org", "//example.org", "https://"]) {
+    assert.throws(() => updateCompanySchema.parse({ name: "Studio", socialLinks: { linkedin: href } }));
+    await assert.rejects(renderNewsletterV1(updateBlock(base, key, { socialLinks: [{ ...link, href }] })));
+  }
+  assert.throws(() => createCompanySchema.parse({ name: "Studio", socialLinks: { unknown: link.href } }));
+  assert.throws(() => documentSchema.parse(updateBlock(base, key, { socialLinks: [link, link] })));
+  assert.throws(() => documentSchema.parse(updateBlock(base, key, { socialLinks: undefined })));
 });

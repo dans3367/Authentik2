@@ -1,3 +1,4 @@
+import { StepActions, StepHeader, useFormSteps, type StepSettings } from '@shared/formSteps';
 import { FormBackgroundPhoto, FormHeaderPhoto } from '@shared/form-themes/header-photo';
 import { isFormStyle, publicFormTheme, publicFormThemes, savedFormBackground, savedFormHeader } from '@shared/form-themes';
 import '@shared/form-themes/styles.css';
@@ -8,7 +9,7 @@ import { useBotDetection } from '@/hooks/useBotDetection';
 import TurnstileWidget from '@/components/TurnstileWidget';
 import { Switch } from '@/components/ui/switch';
 import { RateScale } from '@/components/ui/rate-scale';
-import { formRows } from '@shared/formLayout';
+import { formRows, isQuestion } from '@shared/formLayout';
 import { getFormTranslations } from '@/utils/form-translations';
 import type { FormElement as EditorField } from '@/types/form-builder';
 import { PhoneInput } from '@/components/ui/phone-input';
@@ -128,6 +129,9 @@ const formButtonTranslations: Record<FormLanguage, { submit: string; submitting:
 interface FormElement {
   id: string;
   type: string;
+  joinPrevious?: boolean;
+  src?: string;
+  alt?: string;
   label: string;
   required?: boolean;
   placeholder?: string;
@@ -156,7 +160,7 @@ interface FormData {
   category?: string;
   formData: {
     elements: FormElement[];
-    settings?: {
+    settings?: StepSettings & {
       language?: FormLanguage;
       [key: string]: any;
     };
@@ -175,6 +179,7 @@ const PublicFormPage: React.FC = () => {
 
 export function PublicForm({ formId, embedded = false }: { formId?: string; embedded?: boolean }) {
   const [form, setForm] = useState<FormData | null>(null);
+  const flow = useFormSteps(form?.formData.elements ?? [], form?.formData.settings);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -286,6 +291,7 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
     const fetchForm = async () => {
       try {
         setLoading(true);
+        flow.reset();
         const response = await fetch(`/api/forms/public/${formId}`, { credentials: 'omit' });
 
         if (!response.ok) {
@@ -353,24 +359,25 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
     e.preventDefault();
     if (!form) return;
 
-    // Validate required fields
+    // Only the current step is mounted. Previous steps have already passed validation.
+    const requiredMessage = flow.spanish ? 'Este campo es obligatorio' : 'This field is required';
     const errors: Record<string, string> = {};
-    for (const element of form.formData.elements || []) {
+    for (const element of flow.fields) {
       const isEmailField = element.type === 'email' || element.type === 'email-input';
       const isRequired = element.required || (form.category === 'email-signup' && isEmailField);
 
-      if (!isRequired || element.type === 'label') continue;
+      if (!isRequired || !isQuestion(element)) continue;
 
       const val = formValues[element.id];
       const isEmpty = val === undefined || val === null || val === '' || (Array.isArray(val) && !val.length);
       if (element.type === 'full-name') {
         if (!formValues[`${element.id}_first`] || !formValues[`${element.id}_last`]) {
-          errors[element.id] = 'This field is required';
+          errors[element.id] = requiredMessage;
         }
       } else if (isEmpty) {
-        errors[element.id] = 'This field is required';
+        errors[element.id] = requiredMessage;
       } else if (isEmailField && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
-        errors[element.id] = 'Please enter a valid email address';
+        errors[element.id] = flow.spanish ? 'Ingresa un correo electrónico válido' : 'Please enter a valid email address';
       }
     }
     if (Object.keys(errors).length > 0) {
@@ -378,6 +385,8 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
       return;
     }
     setFieldErrors({});
+
+    if (flow.advance()) return;
 
     // Client-side bot detection: if suspicious and Turnstile is available, require challenge
     if (turnstileSiteKey && botDetection.isSuspicious && !turnstileToken) {
@@ -421,7 +430,7 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
 
   const renderFieldError = (id: string) => {
     if (!fieldErrors[id]) return null;
-    return <p className="text-sm text-red-500 mt-1">{fieldErrors[id]}</p>;
+    return <p role="alert" className="text-sm text-red-500 mt-1">{fieldErrors[id]}</p>;
   };
 
   const renderPhoneField = (element: FormElement) => {
@@ -449,6 +458,10 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
     const { id, type, label, required, placeholder, options } = element;
 
     switch (type) {
+      case 'image':
+        return element.src ? <img key={id} className="w-full rounded" src={element.src} alt={element.alt || label} /> : null;
+      case 'spacer':
+        return <div key={id} className="h-8" />;
       case 'tel':
         return renderPhoneField(element);
 
@@ -481,6 +494,8 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
             <input
               id={id}
               type={inputType}
+              minLength={element.validation?.minLength}
+              maxLength={element.validation?.maxLength}
               min={element.validation?.min}
               max={element.validation?.max}
               step={inputType === 'number' ? 'any' : undefined}
@@ -563,6 +578,8 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
             </label>
             <textarea
               id={id}
+              minLength={element.validation?.minLength}
+              maxLength={element.validation?.maxLength}
               placeholder={placeholder}
               required={required}
               value={formValues[id] || ''}
@@ -811,7 +828,8 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
                 />
               </div>
 
-              {settings?.showProgressBar && (
+              <StepHeader flow={flow} />
+              {!flow.wizard && settings?.showProgressBar && (
                 <div>
                   <div className="flex justify-between text-sm"><span>{formText.formProgress}</span>{progress}%</div>
                   <div className="tf-progress mt-2 h-1.5 rounded-full bg-gray-200">
@@ -819,7 +837,7 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
                   </div>
                 </div>
               )}
-              {formRows(fields, settings?.compactMode).map(row => row.length === 1 ? renderField(row[0]) : (
+              {formRows(flow.fields, settings?.compactMode).map(row => row.length === 1 ? renderField(row[0]) : (
                 <div key={row[0].id} className="grid md:grid-cols-2 gap-4 items-start">
                   {row.map(renderField)}
                 </div>
@@ -837,24 +855,26 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
                 </div>
               )}
 
-              {showTurnstile && turnstileSiteKey && (
+              {flow.last && showTurnstile && turnstileSiteKey && (
                 <TurnstileWidget
                   siteKey={turnstileSiteKey}
                   onVerify={(token) => setTurnstileToken(token)}
                 />
               )}
 
-              <button
-                type="submit"
-                disabled={submitting || (showTurnstile && !turnstileToken)}
-                className={theme?.button || 'w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-3 px-4 rounded-md transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed'}
-              >
-                {(() => {
-                  const lang = (form?.formData?.settings?.language || 'en') as FormLanguage;
-                  const t = formButtonTranslations[lang] || formButtonTranslations.en;
-                  return submitting ? t.submitting : t.submit;
-                })()}
-              </button>
+              <StepActions flow={flow} buttonClass={theme?.button} busy={submitting}>
+                <button
+                  type="submit"
+                  disabled={submitting || (showTurnstile && !turnstileToken)}
+                  className={theme?.button || 'w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-3 px-4 rounded-md transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed'}
+                >
+                  {(() => {
+                    const lang = (form?.formData?.settings?.language || 'en') as FormLanguage;
+                    const t = formButtonTranslations[lang] || formButtonTranslations.en;
+                    return submitting ? t.submitting : t.submit;
+                  })()}
+                </button>
+              </StepActions>
             </form>
 
             {form.category === 'email-signup' && googleClientId && (

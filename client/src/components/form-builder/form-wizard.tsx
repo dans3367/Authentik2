@@ -1,3 +1,4 @@
+import type { FormLayout } from '@shared/formLayout';
 import type { HeaderChoice } from './form-header-picker';
 import { PhotoStyleActions } from './photo-style-actions';
 import { formStyles, isFormStyle, isPhotoStyle, savedFormBackground, savedFormHeader } from '@shared/form-themes';
@@ -47,6 +48,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 interface FormWizardProps {
   editMode?: boolean;
   startWithAI?: boolean;
+  initialLayout?: FormLayout;
   formData?: {
     id: string;
     title: string;
@@ -61,7 +63,7 @@ interface FormWizardProps {
   };
 }
 
-export function FormWizard({ editMode = false, startWithAI = false, formData: existingFormData }: FormWizardProps) {
+export function FormWizard({ editMode = false, startWithAI = false, initialLayout, formData: existingFormData }: FormWizardProps) {
   const [aiMode, setAiMode] = useState(startWithAI);
   const { isInitialized, isAuthenticated, isLoading: authLoading } = useReduxAuth();
   const selectedShopId = useAppSelector((state) => state.shop.selectedShopId);
@@ -124,9 +126,14 @@ export function FormWizard({ editMode = false, startWithAI = false, formData: ex
     customizeThemeColors,
     resetThemeColors,
     completeWizard,
-  } = useFormWizard(editMode ? existingFormData : undefined, newCategory, startWithAI);
+  } = useFormWizard(editMode ? existingFormData : undefined, newCategory, startWithAI, initialLayout);
 
-  const ai = useAiForm(newCategory, chosenShopId || selectedShopId || undefined, data => {
+  const { formData, selectedTheme, currentStep } = wizardState;
+  const layout = formData.settings?.layout ?? 'traditional';
+  const changeLayout = (value: FormLayout) => {
+    updateFormData(formData.title, formData.elements, { ...formData.settings, layout: value });
+  };
+  const ai = useAiForm(newCategory, chosenShopId || selectedShopId || undefined, layout, data => {
     updateFormData(data.title, data.elements, data.settings, [], data.category);
     scrollPositions.current.preview = 0;
     goToStep('preview');
@@ -141,7 +148,6 @@ export function FormWizard({ editMode = false, startWithAI = false, formData: ex
     goToStep('build');
   };
 
-  const { formData, selectedTheme, currentStep } = wizardState;
   const background = selectedTheme && isPhotoStyle(selectedTheme.id) ? backgroundChoices[selectedTheme.id] : undefined;
   const hasEmail = formData.elements.some(element => element.type === 'email-input');
   const style = { key: 'style', title: t('formBuilder.wizard.style'), icon: Palette } as const;
@@ -446,13 +452,14 @@ export function FormWizard({ editMode = false, startWithAI = false, formData: ex
 
         {currentStep === 'describe' && (
           <div className="fw-desk fw-ai-desk">
-            <AiFormPrompt ai={ai} disabled={busy} onEdit={openEditor} />
+            <AiFormPrompt ai={ai} disabled={busy} onLayoutChange={changeLayout} onEdit={openEditor} />
           </div>
         )}
         {currentStep === 'preview' && (
           <div className={aiMode ? 'fw-ai-review' : undefined} key={formData.elements[0]?.id}>
-            {aiMode && <AiFormPrompt ai={ai} revising disabled={busy} onEdit={openEditor} />}
+            {aiMode && <AiFormPrompt ai={ai} revising disabled={busy} onLayoutChange={changeLayout} onEdit={openEditor} />}
             <PreviewStep
+              key={layout}
               formTitle={wizardState.formData.title}
               backgroundPhoto={background ?? undefined}
               headerPhoto={selectedTheme?.id === 'modern' ? headerPhoto : undefined}

@@ -144,7 +144,7 @@
   .ev-bar > span { width: 0 }
 }
 
-.ev .ev-tile[data-type="ProductGrid"] {
+.ev .ev-tile:is([data-type="ProductGrid"], [data-type="SocialLinks"]) {
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
@@ -239,7 +239,6 @@
 .ev-content [data-list="ol"] .tiptap p { list-style-type: decimal; counter-increment: item }
 .ev-content [data-list="ol"] .tiptap p::marker { content: counter(item) ". " }
 .ev-content .tiptap a { color: inherit; text-decoration: underline }
-.ev-credit { margin-top: 6px; color: #696b7e; font-size: 12px }
 .ev-photo { min-width: 0 }
 .ev-image { text-align: inherit }
 .ev-image:hover img { outline: 2px solid #9473f0; outline-offset: -2px }
@@ -260,3 +259,16 @@
   position: absolute; bottom: 28px; padding: 3px 6px; border-radius: 5px;
   background: #222234; color: white; font: 600 11px/1.4 Arial, sans-serif;
 }
+
+.ev-tile[data-type="SocialLinks"] span { display: flex; margin-left: auto; gap: 3px }
+.ev-social-empty { padding: 12px; background: #f7f6fb; color: #655d79; border: 1px dashed #b3abcb; border-radius: 8px; font: 13px/1.5 Arial,sans-serif }
+.ev-controls .ev-social { gap: 12px }
+.ev-social p { color: var(--nl-muted); font-weight: 500; line-height: 1.5 }
+.ev-platforms { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px }
+.ev-social button:not(.ev-clear) { display: grid; place-items: center; border-radius: 8px; padding: 0 }
+.ev-platforms button { height: 40px; background: var(--nl-surface); border: 1px solid var(--nl-line) }
+.ev-social button:not(:disabled,.ev-clear):hover { background: var(--lilac); color: var(--nl-ink) }
+.ev-social-row { display: flex; align-items: center; gap: 3px }
+.ev-social-row label { margin: 0 auto 0 3px }
+.ev-social-row button { width: 24px; height: 26px; color: var(--nl-muted) }
+.ev-social-row svg { width: 15px; height: 15px }

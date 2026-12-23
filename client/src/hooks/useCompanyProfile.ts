@@ -3,11 +3,11 @@ import type { Company } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { useReduxAuth } from "./useReduxAuth";
 
-export function useCompanyProfile() {
+export function useCompanyProfile(enabled = true) {
   const { user } = useReduxAuth();
   return useQuery({
     queryKey: ["/api/company", user?.tenantId ?? user?.id],
-    enabled: !!user,
+    enabled: enabled && !!user,
     queryFn: async ({ signal }): Promise<Company | null> => {
       try {
         const response = await apiRequest("GET", "/api/company", undefined, { signal });

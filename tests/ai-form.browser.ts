@@ -1,7 +1,7 @@
 // node --import tsx --test tests/ai-form.browser.ts
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import test from 'node:test';
+import test, { type TestContext } from 'node:test';
 import { build } from 'esbuild';
 import { chromium } from 'playwright';
 import postcss from 'postcss';
@@ -22,7 +22,7 @@ const readArt = (sheet: Element, layout: string) => {
 const hasPhoto = (el: Element) => [null, '::before'].some(pseudo =>
   getComputedStyle(el, pseudo).backgroundImage.includes('data:image/webp'));
 
-test('new forms support style selection, AI revisions, handoff, and saving without overwriting manual work', async t => {
+async function openForms(t: TestContext) {
   const { outputFiles } = await build({
     stdin: {
       contents: `
@@ -134,10 +134,16 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   await page.addStyleTag({ content: outputFiles.find(f => f.path.endsWith('.css'))!.text });
   await page.addScriptTag({ content: outputFiles.find(f => f.path.endsWith('.js'))!.text });
   const button = (name: string) => page.getByRole('button', { name, exact: true });
+  return { page, button, requests, errors, draft, manual, saves, submissions, revised };
+}
+
+test('new forms support style selection, AI revisions, handoff, and saving without overwriting manual work', async t => {
+  const { page, button, requests, errors, draft, manual, saves, submissions, revised } = await openForms(t);
   const prompt = page.locator('#ai-prompt');
   await button('New Form').first().click();
   await page.getByTestId('editor-picker-ai').waitFor();
   await page.getByTestId('editor-picker-ai').click();
+  await page.getByTestId('layout-traditional').click();
   await button('Second').click();
   await button('Next').click();
   await button('Playful').waitFor();
@@ -227,6 +233,7 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   await button('Generate form').click();
   await button('Update preview').waitFor();
   assert.equal(requests[0].category, 'survey');
+  assert.equal(requests[0].layout, 'traditional');
   assert.equal(requests[0].shop, 'Second');
   assert.equal(saves.length, 0);
   await prompt.fill('Add comments on its own row.');
@@ -328,6 +335,7 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   assert.equal(await page.evaluate(() => localStorage.getItem('form-wizard-data')), manual);
   await button('Create Another Form').click();
   await page.getByTestId('editor-picker-manual').click();
+  await page.getByTestId('layout-traditional').click();
   await page.locator('#form-title').waitFor();
   assert.equal(await page.locator('#form-title').inputValue(), 'Manual draft');
   // The public page should resolve both legacy IDs and saved JSON themes without falling back to Modern.
@@ -587,5 +595,163 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   await button('Save and publish').click();
   await button('Create Another Form').waitFor();
   assert.equal(update.published, true);
+  assert.deepEqual(errors, []);
+});
+
+test('manual wizard groups questions, previews, saves, reopens and submits all steps once', async t => {
+  const { page, button, saves, submissions, requests, errors } = await openForms(t);
+  await page.evaluate(() => localStorage.removeItem('form-wizard-data'));
+  await button('New Form').first().click();
+  await page.getByTestId('editor-picker-manual').click();
+  await page.getByTestId('layout-wizard').click();
+  await button('Second').click();
+  await button('Next').click();
+  assert.equal(await button('Wizard').getAttribute('aria-pressed'), 'true');
+  await page.locator('#form-title').fill('Wizard survey');
+  await button('Email Input').click();
+  await page.getByRole('checkbox', { name: 'Required field' }).click();
+  await button('Text Input').click();
+  await page.getByLabel('Keep on the previous step').check();
+  await button('Textarea').click();
+  await page.getByRole('checkbox', { name: 'Required field' }).click();
+  const dividers = page.locator('.fw-step-divider');
+  assert.deepEqual(await dividers.allTextContents(), ['Step 1 of 2', 'Step 2 of 2']);
+  await page.getByRole('tab', { name: 'Form', exact: true }).click();
+  await button('Traditional').click();
+  assert.equal(await dividers.count(), 0);
+  await button('Wizard').click();
+  assert.equal(await dividers.count(), 2);
+  await button('Next').click();
+  await button('Playful').click();
+  await button('Next').click();
+  const step = page.locator('.tf-step-heading');
+  const email = page.locator('form input[type=email]');
+  const next = page.locator('.tf-step-actions button[type=submit]');
+  await next.click();
+  assert.equal(await step.innerText(), 'Step 1 of 2');
+  await email.fill('visitor@example.org');
+  await next.click();
+  assert.equal(await step.innerText(), 'Step 2 of 2');
+  assert.ok(await email.isHidden());
+  await page.locator('form textarea').fill('Excellent');
+  await button('Submit').click();
+  await page.locator('.fw-mail').getByText('visitor@example.org').waitFor();
+  await page.locator('.fw-mail').getByText('Excellent').waitFor();
+  await page.locator('.fw-mail-done').click();
+  await button('Reset').click();
+  assert.equal(await email.inputValue(), '');
+  assert.equal(await step.innerText(), 'Step 1 of 2');
+  await button('Save form').click();
+  await button('Return to Forms').click();
+  assert.equal(saves[0].shopId, 'Second');
+  assert.equal(saves[0].category, 'survey');
+  const { elements, settings } = JSON.parse(saves[0].formData);
+  assert.equal(settings.layout, 'wizard');
+  assert.equal(elements[1].joinPrevious, true);
+  await button('Preview Wizard survey').click();
+  assert.equal(await step.innerText(), 'Step 1 of 2');
+  await page.keyboard.press('Escape');
+  await page.route('**/api/forms/wizard', route => route.fulfill({ json: { ...saves[0], id: 'wizard', isActive: true } }));
+  await page.evaluate(() => history.pushState({}, '', '/forms/wizard/edit'));
+  assert.equal(await button('Wizard').getAttribute('aria-pressed'), 'true');
+  assert.equal(await dividers.count(), 2);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.evaluate(() => history.pushState({}, '', '/form/created'));
+  const publicEmail = page.getByLabel('Email Address');
+  await publicEmail.fill('test@example.org');
+  await page.getByLabel('Text Field').fill('Mia');
+  await publicEmail.press('Enter');
+  await page.getByLabel('Text Area').fill('Great');
+  await button('Previous').click();
+  assert.equal(await publicEmail.inputValue(), 'test@example.org');
+  await button('Next').click();
+  assert.equal(await page.getByLabel('Text Area').inputValue(), 'Great');
+  assert.equal(submissions.length, 0);
+  await button('Submit Form').click();
+  await page.getByText('Success!').waitFor();
+  assert.deepEqual(submissions, [{ [elements[0].id]: 'test@example.org', [elements[1].id]: 'Mia', [elements[2].id]: 'Great' }]);
+  assert.deepEqual(requests, []);
+  assert.deepEqual(errors, []);
+});
+
+test('AI wizard supports grouping, instant layout changes, revisions, undo, saving and manual handoff', async t => {
+  const { page, button, saves, manual, errors } = await openForms(t);
+  const draft = {
+    title: 'Visit feedback', description: 'Tell us about your visit.', compactMode: false, showProgressBar: true,
+    fields: [
+      { type: 'email-input', label: 'Email', required: true },
+      { type: 'text-input', label: 'Name', required: false, joinPrevious: true },
+      { type: 'textarea', label: 'Feedback', required: true },
+    ],
+  };
+  const requests: any[] = [];
+  await page.route('**/api/forms/generate', route => {
+    const request = route.request().postDataJSON();
+    requests.push(request);
+    const fields = request.current ? draft.fields.map(({ joinPrevious, ...field }) => field) : draft.fields;
+    return route.fulfill({ json: { draft: { ...draft, fields }, language: 'en' } });
+  });
+  await button('New Form').first().click();
+  await page.getByTestId('editor-picker-ai').click();
+  await page.getByTestId('layout-wizard').click();
+  await button('First').click();
+  await button('Next').click();
+  await button('Playful').click();
+  await button('Next').click();
+  const prompt = page.locator('#ai-prompt');
+  assert.equal(await button('Wizard').getAttribute('aria-pressed'), 'true');
+  await button('Use this example').click();
+  assert.match(await prompt.inputValue(), /next step/);
+  await button('Same step').click();
+  await page.getByLabel('First field').fill('Email');
+  await page.getByLabel('Second field').fill('Name');
+  await button('Add to prompt').click();
+  assert.match(await prompt.inputValue(), /Keep “Email” and “Name” together on the same step/);
+  await button('Generate form').click();
+  const heading = page.locator('.tf-step-heading');
+  assert.equal(await heading.innerText(), 'Step 1 of 2');
+  assert.equal(requests[0].layout, 'wizard');
+  assert.equal(requests[0].category, 'survey');
+  await page.getByText('Step overview (2)').click();
+  assert.deepEqual(await page.locator('.fw-step-overview li').allTextContents(), ['Email · Name', 'Feedback']);
+  await button('Traditional').click();
+  assert.equal(await heading.count(), 0);
+  assert.ok(await page.locator('.tf-sheet textarea').isVisible());
+  assert.equal(await button('Own step').count(), 0);
+  await button('Wizard').click();
+  assert.equal(await heading.innerText(), 'Step 1 of 2');
+  assert.equal(requests.length, 1);
+  await button('Own step').click();
+  await page.getByLabel('Field name', { exact: true }).fill('Name');
+  await button('Add to prompt').click();
+  await button('Update preview').click();
+  await page.getByText('Step 1 of 3').waitFor();
+  assert.deepEqual(requests[1], { prompt: 'Put “Name” on its own step.', layout: 'wizard', category: 'survey', current: draft });
+  await button('Undo last change').click();
+  await page.getByText('Step 1 of 2').waitFor();
+  await button('Save form').click();
+  await button('Create Another Form').click();
+  const stored = JSON.parse(saves[0].formData);
+  assert.equal(stored.settings.layout, 'wizard');
+  assert.equal(stored.elements[1].joinPrevious, true);
+  assert.equal(saves[0].shopId, 'First');
+
+  await page.getByTestId('editor-picker-ai').click();
+  await page.getByTestId('layout-traditional').click();
+  await button('Modern').click();
+  await button('Next').click();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await button('Wizard').click();
+  await prompt.fill('Ask about a recent visit.');
+  await button('Generate form').click();
+  await button('Ask for changes').click();
+  assert.equal(await button('Wizard').getAttribute('aria-pressed'), 'true');
+  assert.equal(requests[2].layout, 'wizard');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await button('Open in Form Editor').click();
+  assert.equal(await button('Wizard').getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(await page.locator('.fw-step-divider').allTextContents(), ['Step 1 of 2', 'Step 2 of 2']);
+  assert.equal(await page.evaluate(() => localStorage.getItem('form-wizard-data')), manual);
   assert.deepEqual(errors, []);
 });

@@ -1,3 +1,5 @@
+import type { ProfileLinks } from "@shared/socialLinks";
+import { SocialControls } from "./SocialControls";
 import { Alignment, ImageControls, Options, Range } from "./Controls";
 import { ArrowDown, ArrowUp, Copy, Trash2, Images } from "lucide-react";
 import { blockLabel, editableProps, type Block, type GridProduct, type Props } from "@shared/newsletterV1";
@@ -9,7 +11,8 @@ function Swatch({ label, value, change }: { label: string; value?: string; chang
   </label>;
 }
 
-export function Inspector({ children, block, index, count, total, slot, change, move, duplicate, remove, chooseImage, cardIndex, selectCard, changeProduct }: {
+export function Inspector({ socialProfile, children, block, index, count, total, slot, change, move, duplicate, remove, chooseImage, cardIndex, selectCard, changeProduct }: {
+  socialProfile?: ProfileLinks | null;
   children?: React.ReactNode;
   total: number; slot?: HTMLElement | null;
   cardIndex: number; selectCard: (i: number) => void; changeProduct: (patch: GridProduct) => void;
@@ -20,7 +23,8 @@ export function Inspector({ children, block, index, count, total, slot, change, 
   const products = p.products;
   const item = products?.[cardIndex] ?? p;
   const changeItem = products ? changeProduct : change;
-  const typography = !["Spacer", "Divider", "Image"].includes(type);
+  const typography = type === "SocialLinks" ? p.socialDisplay === "both" || p.socialDisplay === "labels"
+    : !["Spacer", "Divider", "Image"].includes(type);
   function input(key: "src" | "alt" | "href", label: string) {
     const invalid = !editableProps.shape[key].safeParse(item[key]).success;
     return <label className="ev-field">{label}
@@ -40,6 +44,7 @@ export function Inspector({ children, block, index, count, total, slot, change, 
         <button aria-label="Delete block" title="Delete block" onClick={remove}><Trash2 /></button>
       </div>
       {type === "Design" ? children : <>
+        {type === "SocialLinks" && <SocialControls profile={socialProfile} value={p} change={change} />}
         {products && <div className="ev-product-picker">
           <span>Product</span>
           <div className="ev-buttons" role="group" aria-label="Select product">

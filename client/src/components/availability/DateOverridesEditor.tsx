@@ -18,7 +18,10 @@ interface DateOverridesEditorProps {
 }
 
 export function DateOverridesEditor({ overrides, onSave, onDelete, isSaving }: DateOverridesEditorProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  // The time suffix keeps the plain date in local time; without it the day can shift.
+  const formatDate = (value: string) =>
+    new Date(`${value}T00:00:00`).toLocaleDateString(i18n.language, { dateStyle: "medium" });
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState("");
   const [type, setType] = useState<"off" | "custom">("off");
@@ -67,7 +70,7 @@ export function DateOverridesEditor({ overrides, onSave, onDelete, isSaving }: D
                   <Clock className="h-4 w-4 text-muted-foreground" />
                 )}
                 <div>
-                  <p className="font-medium">{o.date}</p>
+                  <p className="font-medium">{formatDate(o.date)}</p>
                   <p className="text-sm text-muted-foreground">
                     {o.type === "off"
                       ? t("reminders.availability.overrides.dayOff")

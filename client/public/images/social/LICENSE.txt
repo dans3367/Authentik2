@@ -1,0 +1,4 @@
+Icons from Font Awesome Free 6.7.2 by Fonticons, Inc.
+https://www.npmjs.com/package/@fortawesome/free-brands-svg-icons/v/6.7.2
+Licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Brand glyphs recolored, placed on circles and converted to PNG.

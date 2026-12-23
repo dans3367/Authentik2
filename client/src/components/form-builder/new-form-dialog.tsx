@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { FormEditorPicker, type FormEditor } from "./form-editor-picker";
 import "@/pages/forms.css";
 
-/** Asks for an editor, and a shop when none is selected, then opens the form builder. */
+/** Keep the editor and layout choice while selecting a shop. */
 export function NewFormDialog({ open, onOpenChange, category }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -23,7 +23,7 @@ export function NewFormDialog({ open, onOpenChange, category }: {
   const [shopChoice, setShopChoice] = useState<string | null>(null);
 
   const startForm = (editor: FormEditor, shopId?: string) => {
-    const query = new URLSearchParams({ editor });
+    const query = new URLSearchParams(editor);
     if (category) query.set("category", category);
     if (shopId) query.set("shopId", shopId);
     navigate(`/forms/add?${query}`);

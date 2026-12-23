@@ -1,3 +1,4 @@
+import { isQuestion } from '@shared/formLayout';
 import { useState, useEffect } from 'react';
 import {
   DndContext,
@@ -55,7 +56,6 @@ export function BuildStep({
     elements,
     selectedElementId,
     addElement,
-    addElementAtIndex,
     updateElement,
     removeElement,
     moveElement,
@@ -214,12 +214,12 @@ export function BuildStep({
 
         // Handle special drop zones (insert-first and insert-end)
         if (over.id === 'insert-first') {
-          addElementAtIndex(type, 0);
+          addElement(type, 0);
           return;
         }
 
         if (over.id === 'insert-end') {
-          addElement(type);
+          addElement(type, elements.length);
           return;
         }
 
@@ -227,7 +227,7 @@ export function BuildStep({
         const targetIndex = elements.findIndex((el) => el.id === elementId);
         if (targetIndex !== -1) {
           const idx = position === 'top' ? targetIndex : targetIndex + 1;
-          addElementAtIndex(type, idx);
+          addElement(type, idx);
           return;
         }
       }
@@ -325,6 +325,8 @@ export function BuildStep({
     <PropertiesPanel
       key={selectedElement.id}
       selectedElement={selectedElement}
+      canGroup={formSettings.layout === 'wizard' && isQuestion(selectedElement)
+        && elements.find(isQuestion) !== selectedElement}
       onUpdateElement={updateElement}
       onDeselectElement={handleDeselectElement}
     />

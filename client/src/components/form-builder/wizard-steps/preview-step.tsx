@@ -1,12 +1,13 @@
 import { FormBackgroundPhoto } from '@shared/form-themes/header-photo';
 import type { HeaderPhoto } from '@shared/form-themes';
-import { FormElement, FormTheme, FormCategory } from '@/types/form-builder';
+import { FormElement, FormTheme, WizardState } from '@/types/form-builder';
 import { CustomThemedForm } from '@/components/form-builder/custom-themed-form';
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { lightenColor } from '@/utils/theme-color-utils';
 import { FormLanguage, getFormTranslations } from '@/utils/form-translations';
 
-import { formRows } from '@shared/formLayout';
+import { formRows, isQuestion } from '@shared/formLayout';
+import { StepActions, StepHeader, useFormSteps } from '@shared/formSteps';
 import { previewElements } from '../preview-elements';
 import { FormThemeHeading } from '../form-theme-heading';
 import { SubmissionPreview, readSubmission, type Submission } from '../submission-preview';
@@ -17,19 +18,8 @@ interface PreviewStepProps {
   backgroundPhoto?: HeaderPhoto;
   elements: FormElement[];
   selectedTheme: FormTheme | null;
-  formSettings?: {
-    description?: string;
-    submitButtonText?: string;
-    resetButtonText?: string;
-    showProgressBar?: boolean;
-    allowSaveProgress?: boolean;
-    showFormTitle?: boolean;
-    compactMode?: boolean;
-    language?: string;
-    promotionEnabled?: boolean;
-    promotionId?: string;
-  };
-  formCategory?: FormCategory;
+  formSettings?: WizardState['formData']['settings'];
+  formCategory?: string;
 }
 
 export function PreviewStep({ 
@@ -45,9 +35,24 @@ export function PreviewStep({
   const [submission, setSubmission] = useState<Submission | null>(null);
   const [liveFormData, setLiveFormData] = useState<Record<string, any>>({});
 
+  const flow = useFormSteps(elements, formSettings);
+  const [missingField, setMissingField] = useState<string>();
+  const [resetCount, setResetCount] = useState(0);
+
   const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setSubmission(readSubmission(e.currentTarget, elements));
+    const result = readSubmission(e.currentTarget, elements);
+    if (flow.wizard) {
+      // Custom choice controls use hidden inputs, which skip native required checks.
+      const missing = flow.fields.find(field => {
+        if (!field.required || field.disabled || !isQuestion(field) || field.type === 'full-name') return false;
+        const answer = result.data[field.name];
+        return answer == null || answer === '' || (Array.isArray(answer) && !answer.length);
+      });
+      setMissingField(missing?.id);
+      if (missing || flow.advance()) return;
+    }
+    setSubmission(result);
     setShowEmailPreview(true);
   };
 
@@ -67,12 +72,11 @@ export function PreviewStep({
   const formLanguage = (formSettings.language || 'en') as FormLanguage;
   const formT = getFormTranslations(formLanguage);
 
-  const elementsWithButtons = previewElements(elements, selectedTheme.id, formT);
   const themeStyles = selectedTheme.styles;
 
   // Track form changes in real-time
   const handleFormChange = useCallback((fieldName: string, value: any) => {
-    console.log('Form change detected:', fieldName, value);
+    setMissingField(undefined);
     setLiveFormData(prev => ({
       ...prev,
       [fieldName]: value
@@ -80,25 +84,21 @@ export function PreviewStep({
   }, []);
 
   // Handle form reset
-  const handleFormReset = useCallback(() => {
-    console.log('Form reset triggered');
+  const handleFormReset = () => {
+    flow.reset();
+    setMissingField(undefined);
+    setResetCount(count => count + 1);
     setLiveFormData({});
     setSubmission(null);
     setShowEmailPreview(false);
-    
-    // Also reset all form inputs by clearing their values
-    const form = document.querySelector('form');
-    if (form) {
-      form.reset();
-    }
-  }, []);
+  };
 
   // Calculate progress percentage based on filled fields with accurate field units
   // - Treat checkbox group as 1 unit (filled when any option is selected)
   // - Treat full-name as 2 units (first and last)
   // - Ignore non-input UI elements (image, spacer, auto buttons)
   const progressPercentage = useMemo(() => {
-    if (!elements || elements.length === 0) return 0;
+    if (flow.wizard || !elements || elements.length === 0) return 0;
 
     // Total field units expected to be filled
     const totalUnits = elements.reduce((acc, el) => {
@@ -151,11 +151,11 @@ export function PreviewStep({
     }, 0);
 
     return Math.min(100, Math.round((filledUnits / totalUnits) * 100));
-  }, [elements, liveFormData]);
+  }, [flow.wizard, elements, liveFormData]);
 
   // Progress bar component
   const ThemedProgressBar = () => {
-    if (!formSettings.showProgressBar || !themeStyles.progressBar) return null;
+    if (flow.wizard || !formSettings.showProgressBar || !themeStyles.progressBar) return null;
     
     return (
       <div className="mb-6">
@@ -285,8 +285,33 @@ export function PreviewStep({
 
           <ThemedProgressBar />
           
-          <form className="space-y-4" onSubmit={handleFormSubmit}>
-            {formRows(elementsWithButtons, formSettings.compactMode).map(row => (
+          <form key={resetCount} className="space-y-4" onSubmit={handleFormSubmit}>
+            <StepHeader flow={flow} />
+            {flow.wizard ? (
+              <>
+                {/* Keep earlier controls mounted for Back and FormData. Disable
+                    future steps so required fields cannot block Next. */}
+                {flow.steps.map((step, index) => (
+                  <fieldset key={index} hidden={index !== flow.index} disabled={index > flow.index}
+                    className="min-w-0 space-y-4">
+                    {formRows(step, formSettings.compactMode).map(row => (
+                      <div key={row[0].id} className={row.length === 2 ? 'grid md:grid-cols-2 gap-4 items-start' : undefined}>
+                        {row.map(element => (
+                          <div key={element.id}>
+                            <CustomThemedForm theme={selectedTheme} element={element} onChange={handleFormChange} />
+                            {missingField === element.id && <p role="alert" className="text-sm text-red-500">{formT.required}</p>}
+                          </div>
+                        ))}
+                      </div>
+                    ))}
+                  </fieldset>
+                ))}
+                <StepActions flow={flow} buttonClass={themeStyles.button}>
+                  <button type="submit" className={themeStyles.button}>{formT.submit}</button>
+                </StepActions>
+                <button type="reset" className={themeStyles.button} onClick={handleFormReset}>{formT.reset}</button>
+              </>
+            ) : formRows(previewElements(elements, selectedTheme.id, formT), formSettings.compactMode).map(row => (
               <div key={row[0].id} className={row.length === 2 ? 'grid md:grid-cols-2 gap-4 items-start' : undefined}>
                 {row.map(element => (
                   <CustomThemedForm

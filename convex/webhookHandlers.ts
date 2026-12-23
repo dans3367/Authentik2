@@ -23,6 +23,7 @@ export const handleResendWebhook = internalAction({
         "email.opened": "opened",
         "email.clicked": "clicked",
         "email.suppressed": "suppressed",
+        "email.failed": "failed",
       };
 
       const normalisedType = eventTypeMap[event.type];
@@ -412,6 +413,7 @@ function buildMetadata(data: any): Record<string, any> | undefined {
   if (data.link || data.click?.link)
     meta.link = data.link || data.click?.link;
   if (data.Geo) meta.geo = data.Geo;
+  if (data.failed?.reason) meta.error = data.failed.reason;
   if (data.suppressed) {
     meta.message = data.suppressed.message;
     meta.type = data.suppressed.type;

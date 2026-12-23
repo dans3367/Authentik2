@@ -34,6 +34,21 @@ const sharedArt: Partial<Record<IllustratedTheme, string>> = {
   caravan: "desert-caravan",
   kite: "kite-day",
   quilt: "patchwork",
+  pond: "frog-chorus",
+  origami: "paper-cranes",
+  slate: "film-set",
+  skate: "skate-park",
+  embers: "campfire",
+  popsicle: "ice-pops",
+  observatory: "stargazers",
+  reel: "drive-in",
+  glaze: "donut-box",
+  taqueria: "taco-truck",
+  gondola: "cable-car",
+  pedal: "sunday-ride",
+  fossil: "dino-park",
+  robotics: "robot-lab",
+  firehouse: "fire-station",
 };
 
 const root = "client/public";

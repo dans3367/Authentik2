@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { profileLinksSchema } from "./socialLinks";
 
 export const businessTypeLimit = 100;
 export const businessTypeSchema = z.string().trim()
@@ -14,6 +15,7 @@ export const createCompanySchema = z.object({
   companyEmail: z.string().email("Please enter a valid email address").optional().or(z.literal("")),
   phone: z.string().optional(),
   website: z.string().url("Please enter a valid website URL").optional().or(z.literal("")),
+  socialLinks: profileLinksSchema.optional(),
   description: z.string().optional(),
 });
 

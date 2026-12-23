@@ -1,10 +1,11 @@
 import type { PhotoIcon, StyleCategory } from '@shared/form-themes';
-import type { RowLayout } from '@shared/formLayout';
+import type { FormLayout, RowLayout } from '@shared/formLayout';
 
 export interface FormElement {
   id: string;
   type: FormElementType;
   rowLayout?: RowLayout;
+  joinPrevious?: boolean;
   label: string;
   labelTranslations?: Record<string, string>; // language code -> translated label
   placeholder?: string;
@@ -157,6 +158,7 @@ export interface WizardState {
       allowSaveProgress?: boolean;
       showFormTitle?: boolean;
       compactMode?: boolean;
+      layout?: FormLayout;
       language?: string;
       promotionEnabled?: boolean;
       promotionId?: string;

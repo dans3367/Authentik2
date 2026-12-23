@@ -8,7 +8,7 @@ import { CSS } from "@dnd-kit/utilities";
 import {
   Columns2, Columns3, GripVertical, Heading, Image, LetterText, Minus, MousePointerClick, MoveVertical,
   ShoppingBag, Sparkles, Monitor, Smartphone, Undo2, Redo2, LayoutGrid, SlidersHorizontal,
-  SquareDashed, ArrowUp, Loader2, PanelsTopLeft, X,
+  Share2, SquareDashed, ArrowUp, Loader2, PanelsTopLeft, X,
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -17,6 +17,7 @@ import {
   blockLabel, blockTypes, designKeys, designSlot, documentSchema, photoCreditSchema, insertBlock, updateBlock, moveBlock, removeBlock,
   type NewsletterV1, type GridProduct, type Props, type BlockType,
 } from "@shared/newsletterV1";
+import { profileLinks, socialIcon, type ProfileLinks } from "@shared/socialLinks";
 import { v3DraftSchema } from "@shared/newsletterV3";
 import { Design, DesignProperties, type DesignSelection } from "./Design";
 import { editPart, placeInDesign, placement, pointPlacement, type Placement } from "./designLayout";
@@ -27,14 +28,17 @@ import type { DefaultThemeProps } from "../editor-v2/ThemePicker";
 import { Templates, templateStarter } from "./Templates";
 import "./editor.css";
 
-const icons = { Design: PanelsTopLeft, Heading, Text: LetterText, Button: MousePointerClick, Image, Columns: Columns2, Product: ShoppingBag, ProductGrid: Columns3, Divider: Minus, Spacer: MoveVertical };
+const icons = { Design: PanelsTopLeft, Heading, Text: LetterText, Button: MousePointerClick, Image, Columns: Columns2, Product: ShoppingBag, ProductGrid: Columns3, SocialLinks: Share2, Divider: Minus, Spacer: MoveVertical };
 
 function Tile({ type, add }: { type: BlockType; add: () => void }) {
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: "new-" + type, data: { type } });
   const Icon = icons[type];
   return <button ref={setNodeRef} {...listeners} {...attributes} onClick={add} aria-label={"Add " + blockLabel(type)} data-type={type}
     className="ev-tile" style={{ opacity: isDragging ? 0.4 : 1 }}>
-    <Icon size={20} />{blockLabel(type)}{type === "ProductGrid" && <span>3 across</span>}
+    <Icon size={20} />{blockLabel(type)}
+    {type === "SocialLinks" && <span>{(["instagram", "facebook", "linkedin"] as const).map(platform =>
+      <img key={platform} src={socialIcon(platform)} width={18} height={18} draggable={false} alt="" />)}</span>}
+    {type === "ProductGrid" && <span>3 across</span>}
   </button>;
 }
 
@@ -78,13 +82,14 @@ interface EditorProps extends DefaultThemeProps {
   onChange: (value: NewsletterV1) => void;
   title: string;
   subject: string;
+  socialProfile?: ProfileLinks | null;
   publisher?: string;
   titleError: boolean;
   onTitle: (title: string) => void;
   onSubject: (subject: string) => void;
 }
 
-export default function NewsletterEditor({ promotion, shopId, document: doc, onChange, title, subject, publisher, titleError, onTitle, onSubject, defaultTheme, onDefaultTheme }: EditorProps) {
+export default function NewsletterEditor({ socialProfile, promotion, shopId, document: doc, onChange, title, subject, publisher, titleError, onTitle, onSubject, defaultTheme, onDefaultTheme }: EditorProps) {
   const nameLabel = promotion ? "Promotion name" : "Newsletter name";
   const [selected, select] = useState(doc.order.find(key => doc.elements[key].type === "Design") ?? doc.order[1] ?? doc.order[0]);
   const [designTarget, setDesignTarget] = useState<{ key: string; selection: DesignSelection }>();
@@ -155,15 +160,25 @@ export default function NewsletterEditor({ promotion, shopId, document: doc, onC
   }
 
   function change(key: string, values: Props) {
-    commit(updateBlock(current.current, key, values), key, key + Object.keys(values)[0]);
+    let group = key + Object.keys(values)[0];
+    const previous = current.current.elements[key]?.props.socialLinks;
+    const links = values.socialLinks;
+    if (previous && links) {
+      // Only group typing in the same URL. Adds, moves and removals each get an undo step.
+      const sameOrder = previous.length === links.length && links.every((link, i) => link.platform === previous[i].platform);
+      const edited = sameOrder && links.find((link, i) => link.href !== previous[i].href);
+      group = edited ? group + edited.platform : "";
+    }
+    commit(updateBlock(current.current, key, values), key, group);
   }
 
   function add(type: BlockType, at = index < 0 ? doc.order.length : index + 1, values?: Props,
       inside?: { parent: string; position: Placement }) {
+    if (type === "SocialLinks" && !values) values = { socialLinks: profileLinks(socialProfile) };
     const next = insertBlock(doc, type, values, at);
     const key = next.order[at];
     commit(inside ? placeInDesign(next, inside.parent, key, inside.position) : next, key);
-    setPanel(null);
+    setPanel(type === "SocialLinks" ? "styles" : null);
     if (!inside) requestAnimationFrame(() => document.querySelector('.ev-block[data-selected="true"]')?.scrollIntoView({ block: "nearest" }));
   }
 
@@ -399,7 +414,7 @@ export default function NewsletterEditor({ promotion, shopId, document: doc, onC
         <div className="ev-head"><strong><SlidersHorizontal size={16} /> Properties</strong>
           <button className="ev-small" aria-label="Close properties" onClick={() => setPanel(null)}><X size={16} /></button>
         </div>
-        {block ? <Inspector block={block} index={index} count={doc.order.length} total={count} slot={slot}
+        {block ? <Inspector socialProfile={socialProfile} block={block} index={index} count={doc.order.length} total={count} slot={slot}
           change={p => change(selected, p)} chooseImage={() => chooseImage(selected, block.type === "ProductGrid" ? cardIndex : undefined)}
           cardIndex={cardIndex} selectCard={i => setActiveCard({ key: selected, index: i })}
           changeProduct={patch => changeProduct(selected, cardIndex, patch)}

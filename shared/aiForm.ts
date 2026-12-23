@@ -1,6 +1,6 @@
 import { nanoid } from 'nanoid';
 import { z } from 'zod';
-import { rowLayouts } from './formLayout';
+import { formLayouts, rowLayouts } from './formLayout';
 
 export const formPromptLimit = 3000;
 
@@ -14,6 +14,7 @@ const field = z.object({
   label: text(200).min(1),
   required: z.boolean(),
   rowLayout: z.enum(rowLayouts).optional(),
+  joinPrevious: z.boolean().optional(),
   placeholder: text(160).optional(),
   helpText: text(300).optional(),
   options: z.array(text(120).min(1)).max(30).optional(),
@@ -44,6 +45,7 @@ export const formDraftSchema = z.object({
 export const formGenerationSchema = z.object({
   prompt: z.string().trim().min(1).max(formPromptLimit),
   category: z.enum(['intake', 'survey', 'email-signup']),
+  layout: z.enum(formLayouts).optional(),
   current: formDraftSchema.optional(),
 });
 

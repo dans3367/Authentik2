@@ -51,6 +51,12 @@
   gap: 12px;
   width: 100%;
 }
+.fw-step-overview ol { padding-left: 22px; list-style: decimal; font-size: 13px; }
+.fw-step-overview li + li { margin-top: 8px; }
+.fw-step-overview li::marker { font-weight: 700; }
+@media (min-width: 961px) {
+  .fw-ai[data-revising=true] { max-height: calc(100dvh - var(--fw-top) - 18px); overflow-y: auto; scrollbar-width: thin; }
+}
 .fw-ai[data-revising=true] h2 { font-size: 19px; }
 .fw-ai-review > * { min-width: 0; overflow-wrap: anywhere; }
 .newsletter-shell .fw-ai .fw-ai-toggle { display: none; }
@@ -58,7 +64,7 @@
   .newsletter-shell .fw-ai .fw-ai-toggle { display: inline-flex; background: var(--lilac); border-color: transparent; }
   .fw-ai-toggle[aria-expanded=true] .lucide-chevron-down { transform: rotate(180deg); }
   .fw-ai-review .fw-ai-heading,
-  .fw-ai-review .fw-ai[data-expanded=false] > :is(p, form) { display: none; }
+  .fw-ai-review .fw-ai[data-expanded=false] > :is(p, form, .fw-layout, .fw-step-overview) { display: none; }
   .fw-ai-review .fw-ai[data-expanded=false] { border: none; padding: 0; box-shadow: none; gap: 8px; }
   .fw-ai-review .fw-ai[data-expanded=false] .nl-btn { min-height: 40px; }
   .fw-header .fw-meta { overflow: hidden; }

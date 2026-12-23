@@ -73,7 +73,6 @@
 }
 .ap-schedule {
   overflow: hidden;
-  font-variant-numeric: tabular-nums;
 }
 .ap-filters, .ap-period {
   display: flex;
@@ -84,6 +83,7 @@
   border-bottom: 1px solid var(--nl-line);
 }
 .ap-quick {
+  gap: 8px;
   padding: 0;
   margin-right: auto;
   background: transparent;
@@ -104,7 +104,7 @@
 .ap-quick [aria-pressed="true"] span {
   background: color-mix(in srgb, var(--nl-panel) 18%, transparent);
 }
-.ap-board button[role="combobox"], .ap-period button, .ap-schedule aside button.border-input:not(.p-0) {
+.ap-board button[role="combobox"], .ap-period button, .ap-day-header button {
   width: auto;
   border-radius: 24px;
   border-color: var(--nl-line);
@@ -118,6 +118,10 @@
 .ap-status > span {
   flex: 1;
 }
+/* The week view moves through dates with its own arrows. */
+.ap-month:disabled {
+  display: none;
+}
 .ap-period {
   justify-content: space-between;
 }
@@ -126,7 +130,7 @@
   font-weight: 800;
   letter-spacing: -.035em;
 }
-.ap-period button {
+.ap-period button, .ap-day-header button {
   height: 38px;
   min-width: 38px;
 }
@@ -183,6 +187,25 @@
 .ap-week-column, .ap-day, .ap-day button {
   min-width: 0;
 }
+.ap-chip {
+  padding-inline: 12px 8px;
+  border-radius: 10px;
+  background-image: linear-gradient(var(--chip), var(--chip));
+  background-repeat: no-repeat;
+  background-size: 3px calc(100% - 10px);
+  background-position: 5px center;
+}
+.ap-day-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px var(--nl-pad);
+}
+.ap-day-agenda {
+  padding: 0 var(--nl-pad) var(--nl-pad);
+}
 .ap-day-event {
   width: 100%;
   padding: 16px;
@@ -206,11 +229,25 @@
   display: flex;
   gap: 14px;
 }
+.ap-time {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  width: 68px;
+  white-space: nowrap;
+}
+.ap-dot {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
 .ap-line {
   position: absolute;
   top: 10px;
   bottom: 10px;
-  left: 75px;
+  left: 87px;
   border-left: 1px dashed var(--nl-line);
 }
 .ap-event {
@@ -229,7 +266,29 @@
   background: color-mix(in srgb, var(--blue) 55%, var(--nl-panel));
 }
 .ap-schedule .ct-empty {
-  margin: 20px;
+  margin: var(--nl-pad);
+}
+.ap-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px var(--nl-pad);
+  border-top: 1px solid var(--nl-line);
+  font-size: 14px;
+}
+.ap-more {
+  padding: 7px 14px;
+  border: 1px solid var(--nl-line);
+  border-radius: 24px;
+  color: var(--nl-ink);
+  font-size: 13px;
+  font-weight: 700;
+  transition: background-color .15s;
+}
+.ap-more:hover {
+  background: var(--nl-surface);
 }
 
 /* Availability and the provider's booking link */
@@ -302,6 +361,9 @@
 .ap-hours-row > div:first-child span {
   font-weight: 700;
 }
+.ap-hours-row:not(:has(.ap-hours-edit)) {
+  align-items: center;
+}
 .ap-hours-edit {
   display: grid;
   gap: 8px;
@@ -373,8 +435,7 @@
     padding-inline: 10px;
     font-size: 12px;
   }
-  .ap-month .ap-current, .ap-status .tabular-nums,
-  .ap-month:disabled {
+  .ap-month .ap-current, .ap-status .ap-count {
     display: none;
   }
   .ap-status span {
@@ -394,8 +455,20 @@
   .ap-entry {
     gap: 6px;
   }
+  .ap-time {
+    width: 60px;
+  }
+  .ap-time .text-lg {
+    font-size: 16px;
+  }
   .ap-line {
-    left: 67px;
+    left: 71px;
+  }
+  .ap-period > div:last-child, .ap-day-header > div:last-child {
+    width: 100%;
+  }
+  .ap-period > div:last-child button:nth-child(2), .ap-day-header > div:last-child > button {
+    flex: 1;
   }
   .ap-event {
     flex-wrap: wrap;
@@ -438,6 +511,9 @@
   }
   .ap-page .ct-hero {
     margin-bottom: 18px;
+  }
+  .ap-workspace .ct-overview section {
+    align-items: flex-start;
   }
   .ap-workspace .ap-content {
     margin-top: 18px;
