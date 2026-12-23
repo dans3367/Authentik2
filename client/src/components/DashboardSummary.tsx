@@ -12,7 +12,7 @@ export function DashboardSummary({ appointments: hasAppointments, scope }: { app
   const ready = [upcoming, scheduled, people].every(({ isLoading, isError }) => !isLoading && !isError);
 
   const appointments = hasAppointments ? upcoming.appointments.filter((appointment) =>
-    isToday(new Date(appointment.appointmentDate)) && ["scheduled", "confirmed"].includes(appointment.status)).length : 0;
+    isToday(new Date(appointment.appointmentDate))).length : 0;
   const emails = scheduled.emails.filter((email) => isToday(new Date(email.scheduledAt))).length;
   const today = people.birthdays.filter(({ days }) => days === 0).map(({ contact }) => contact);
   const say = (key: string, options?: Record<string, unknown>) => t("dashboard.summary." + key, options);

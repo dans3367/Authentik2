@@ -4,6 +4,9 @@ import { Check, Copy, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { FormElement } from '@/types/form-builder';
+import { publicFormThemes, type HeaderPhoto } from '@shared/form-themes';
+import { FormSuccessCard } from '@shared/form-themes/success';
+import { customSuccessMessage, defaultSuccessMessage } from '@shared/formSuccess';
 // The dialog's colors and base styles, which not every page that opens it loads.
 import '@/components/audience.css';
 import '@/pages/forms.css';
@@ -50,16 +53,23 @@ interface SubmissionPreviewProps {
   formTitle: string;
   elements: FormElement[];
   submission: Submission | null;
+  successMessage?: string;
+  themeId: string;
+  headerPhoto?: HeaderPhoto;
 }
 
-export function SubmissionPreview({ open, onClose, formTitle, elements, submission }: SubmissionPreviewProps) {
+export function SubmissionPreview({
+  open, onClose, formTitle, elements, submission, successMessage, themeId, headerPhoto,
+}: SubmissionPreviewProps) {
   const { t, i18n } = useTranslation();
-  const [view, setView] = useState<'email' | 'json'>('email');
+  const message = customSuccessMessage(successMessage);
+  const initialView = message ? 'success' : 'email';
+  const [view, setView] = useState<'success' | 'email' | 'json'>(initialView);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    if (open) setView('email');
-  }, [open]);
+    if (open) setView(initialView);
+  }, [open, initialView]);
 
   useEffect(() => {
     if (!copied) return;
@@ -96,7 +106,8 @@ export function SubmissionPreview({ open, onClose, formTitle, elements, submissi
   const copy = async () => {
     const email = [subject, sentAt, '', ...answers.map(({ element, value }) => `${element.label}: ${value || missing}`)].join('\n');
     try {
-      await navigator.clipboard.writeText(view === 'json' ? json : email);
+      const text = { success: message || defaultSuccessMessage, json, email };
+      await navigator.clipboard.writeText(text[view]);
       setCopied(true);
     } catch {
       setCopied(false);
@@ -107,12 +118,14 @@ export function SubmissionPreview({ open, onClose, formTitle, elements, submissi
     <Dialog open={open} onOpenChange={next => !next && onClose()}>
       <DialogContent className="forms-dialog fw-mail">
         <DialogHeader className="fw-mail-head">
-          <DialogTitle>{t('formBuilder.emailPreview.title')}</DialogTitle>
-          <DialogDescription>{t('formBuilder.emailPreview.hint')}</DialogDescription>
+          <DialogTitle>{t(view === 'success' ? 'formBuilder.emailPreview.successTitle' : 'formBuilder.emailPreview.title')}</DialogTitle>
+          <DialogDescription>{t(view === 'success' ? 'formBuilder.emailPreview.successHint' : 'formBuilder.emailPreview.hint')}</DialogDescription>
         </DialogHeader>
 
         <div className="fw-mail-body" tabIndex={0} role="region" aria-label={t(`formBuilder.emailPreview.${view}`)}>
-          {view === 'json' ? <pre>{json}</pre> : (
+          {view === 'success' ? (
+            <FormSuccessCard theme={publicFormThemes[themeId]} headerPhoto={headerPhoto} message={message} />
+          ) : view === 'json' ? <pre>{json}</pre> : (
             <article>
               <header>
                 <h3>{subject}</h3>
@@ -139,7 +152,7 @@ export function SubmissionPreview({ open, onClose, formTitle, elements, submissi
 
         <footer className="fw-mail-foot">
           <div className="fw-mail-views" role="group" aria-label={t('formBuilder.emailPreview.view')}>
-            {(['email', 'json'] as const).map(name => (
+            {(['success', 'email', 'json'] as const).map(name => (
               <button key={name} type="button" aria-pressed={view === name}
                 onClick={() => { setView(name); setCopied(false); }}>
                 {t(`formBuilder.emailPreview.${name}`)}

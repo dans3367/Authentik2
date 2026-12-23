@@ -40,12 +40,21 @@ function control(tag, className, attributes) {
 const input = (field, type, extra) =>
   control('input', 'tf-input', { type, name: field.id, required: field.required, placeholder: field.placeholder, ...extra })
 
+export function icon(id) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use')
+  use.setAttribute('href', '#' + id)
+  svg.setAttribute('aria-hidden', 'true')
+  svg.append(use)
+  return svg
+}
+
 function rating(field) {
   const value = control('input', '', { type: 'hidden', name: field.id })
   const buttons = Array.from({ length: field.max }, (_, index) => {
     const star = field.rating === 'stars'
-    const button = control('button', star ? 'star' : 'rate-number', { type: 'button', 'aria-label': `${index + 1} out of ${field.max}`, 'aria-pressed': 'false' })
-    button.textContent = star ? '★' : index + 1
+    const button = control('button', star ? 'rate-star' : 'rate-number', { type: 'button', 'aria-label': `${index + 1} out of ${field.max}`, 'aria-pressed': 'false' })
+    button.append(star ? icon('rate-scale') : index + 1)
     button.onclick = () => {
       value.value = index + 1
       buttons.forEach((other, position) => {

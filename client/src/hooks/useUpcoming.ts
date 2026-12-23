@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useReducer } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useAppSelector } from "@/store";
@@ -36,7 +36,18 @@ export const personInitials = (person: Person) =>
 
 export const isToday = (date: Date) => date.toDateString() === new Date().toDateString();
 
-/** Appointments in the next seven days, soonest first. */
+// Query data can stay unchanged while an event passes or the local day rolls over.
+function useRefreshAt(nextEvent?: number) {
+  const [, refresh] = useReducer((n: number) => n + 1, 0);
+  const midnight = new Date().setHours(24, 0, 0, 0);
+  const next = Math.min(nextEvent ?? midnight, midnight);
+  useEffect(() => {
+    const timer = window.setTimeout(refresh, Math.max(0, next - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [next]);
+}
+
+/** Only active bookings belong in both the agenda and the mascot's total. */
 export function useUpcomingAppointments(enabled = true) {
   const selectedShopId = useAppSelector((state) => state.shop.selectedShopId);
   const { data, isLoading, isError } = useQuery<{ appointments: AppointmentWithCustomer[] }>({
@@ -46,26 +57,50 @@ export function useUpcomingAppointments(enabled = true) {
     refetchOnWindowFocus: false,
     enabled,
   });
-  const appointments = useMemo(() => {
-    const now = Date.now();
-    const time = (appointment: AppointmentWithCustomer) => new Date(appointment.appointmentDate).getTime();
-    return (data?.appointments ?? [])
-      .filter((appointment) => time(appointment) >= now && time(appointment) <= now + 7 * DAY)
-      .sort((a, b) => time(a) - time(b));
-  }, [data]);
+  const now = Date.now();
+  const time = (appointment: AppointmentWithCustomer) => new Date(appointment.appointmentDate).getTime();
+  const appointments = (data?.appointments ?? [])
+    .filter(({ status }) => status === "scheduled" || status === "confirmed")
+    .filter((appointment) => time(appointment) > now && time(appointment) <= now + 7 * DAY)
+    .sort((a, b) => time(a) - time(b));
+  useRefreshAt(appointments.length ? time(appointments[0]) : undefined);
   return { appointments, isLoading, isError };
 }
 
-/** The next scheduled emails, soonest first. */
+interface EmailPage {
+  scheduled: ScheduledEmail[];
+  next?: { taskOffset: number; yearlyOffset: number } | null;
+}
+
+/** Keep the usual preview, but never cut today's emails off at the page boundary. */
+async function upcomingEmails(signal: AbortSignal) {
+  const url = "/api/scheduled-emails/upcoming?limit=20";
+  const fetchPage = async (path: string): Promise<EmailPage> =>
+    (await apiRequest("GET", path, undefined, { signal })).json();
+  let { scheduled = [], next } = await fetchPage(url);
+  while (next && scheduled.length && isToday(new Date(scheduled[scheduled.length - 1].scheduledAt))) {
+    const page = await fetchPage(`${url}&taskOffset=${next.taskOffset}&yearlyOffset=${next.yearlyOffset}`);
+    const today = page.scheduled.filter(email => isToday(new Date(email.scheduledAt)));
+    scheduled.push(...today);
+    if (!today.length || today.length < page.scheduled.length) break;
+    next = page.next;
+  }
+  return scheduled;
+}
+
 export function useUpcomingEmails() {
   const selectedShopId = useAppSelector((state) => state.shop.selectedShopId);
-  const { data, isLoading, isError } = useQuery<{ scheduled: ScheduledEmail[] }>({
-    queryKey: ["/api/scheduled-emails/upcoming", { shopId: selectedShopId }],
-    queryFn: async () => (await apiRequest("GET", "/api/scheduled-emails/upcoming?limit=20")).json(),
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["/api/scheduled-emails/upcoming", { shopId: selectedShopId, day: new Date().toDateString() }],
+    queryFn: ({ signal }) => upcomingEmails(signal),
     staleTime: 2 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
-  return { emails: useMemo(() => data?.scheduled ?? [], [data]), isLoading, isError };
+  const now = Date.now();
+  const emails = (data ?? []).filter((email) =>
+    ["pending", "triggered", "running"].includes(email.status) && Date.parse(email.scheduledAt) > now);
+  useRefreshAt(emails.length ? Date.parse(emails[0].scheduledAt) : undefined);
+  return { emails, isLoading, isError };
 }
 
 /** Birthdays in the next 30 days, soonest first. */

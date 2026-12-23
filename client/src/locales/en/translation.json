@@ -2215,6 +2215,9 @@
     },
     "emailPreview": {
       "title": "Form Submission Email Preview",
+      "success": "Success",
+      "successTitle": "Success message preview",
+      "successHint": "This is what people see after they submit your form.",
       "hint": "A sample notification using the answers you just entered.",
       "subject": "New form submission: {{title}}",
       "to": "to {{email}}",
@@ -2654,6 +2657,8 @@
       "emailSignupHint": "Collect email addresses and consent to receive messages.",
       "formLanguage": "Form Language",
       "formLanguageHint": "Sets the language for form buttons and step numbers.",
+      "successMessage": "Success message",
+      "successMessageHint": "Shown on screen after a successful submission. Leave blank to use the default message.",
       "templateEmailSection": "Confirmation Email",
       "templateEmailHint": "Send a confirmation email when someone submits this form.",
       "enableTemplateEmail": "Send Template Email on Submit",

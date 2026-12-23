@@ -40,8 +40,6 @@ img.tf-field { width: 100%; aspect-ratio: 2; object-fit: cover; border-radius: v
 .tf-sheet .tf-choice { flex: none; margin: 0; padding: 0; }
 .rates { display: flex; flex-wrap: wrap; gap: 6px; }
 .rate-number { width: 34px; height: 34px; border: 2px solid; border-radius: 50%; font-size: 14px; text-align: center; }
-.star { width: 40px; height: 40px; font-size: 32px; line-height: 1; text-align: center; color: color-mix(in srgb, var(--tf-ink) 24%, transparent); }
-.star[data-active=true] { color: #f0a500; }
 .tf-sheet [role=switch] { display: block; width: 48px; height: 28px; padding: 3px; border-radius: 99px; transition: background .15s; }
 .tf-sheet [role=switch] > span { display: block; width: 22px; height: 22px; border-radius: 50%; transition: translate .15s; }
 .tf-sheet [role=switch][aria-checked=true] > span { translate: 20px; }

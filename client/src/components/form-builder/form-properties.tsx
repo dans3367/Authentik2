@@ -1,10 +1,11 @@
 import { FormLayoutSwitch } from './form-layout-switch';
+import { defaultSuccessMessage } from '@shared/formSuccess';
 import { useState, useEffect, type Dispatch, type SetStateAction } from 'react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Trash2, X, Plus, ChevronDown, ClipboardList, FileQuestion, Mail, Megaphone, Loader2, FileText, Search, Star, Eye } from 'lucide-react';
+import { Trash2, X, Plus, ChevronDown, ClipboardList, FileQuestion, Mail, Megaphone, Loader2, FileText, Search, Star, Eye, MessageSquareText } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { FormCategory, WizardState, FormElement } from '@/types/form-builder';
 import { apiRequest } from '@/lib/queryClient';
@@ -452,6 +453,24 @@ export function FormFollowUp({
 
   return (
     <div className="fw-follow-up">
+      <div className="fw-message fw-success">
+        <div className="fw-heading">
+          <span className="fw-icon"><MessageSquareText size={20} aria-hidden="true" /></span>
+          <Label htmlFor="form-success-message">{t('formBuilder.properties.successMessage')}</Label>
+        </div>
+        <p id="form-success-hint">{t('formBuilder.properties.successMessageHint')}</p>
+        <Textarea
+          id="form-success-message"
+          aria-describedby="form-success-hint"
+          rows={4}
+          placeholder={defaultSuccessMessage}
+          value={settings.successMessage ?? ''}
+          onChange={event => {
+            const successMessage = event.target.value;
+            onUpdateSettings(prev => ({ ...prev, successMessage }));
+          }}
+        />
+      </div>
       {/* Template Email Section - All form types */}
       <div className="fw-message">
         <div className="fw-heading">

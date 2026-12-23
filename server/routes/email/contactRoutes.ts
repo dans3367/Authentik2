@@ -211,7 +211,13 @@ contactRoutes.get("/email-contacts", authenticateToken, requireTenant, requirePe
 contactRoutes.get("/scheduled-emails/upcoming", authenticateToken, requireTenant, requirePermission('contacts.view'), requirePermission('emails.view'), async (req: any, res) => {
   try {
     const tenantId = req.user.tenantId;
-    const limit = Math.min(parseInt(req.query.limit as string) || 10, 50);
+    const limit = Math.max(1, Math.min(parseInt(req.query.limit as string) || 10, 50));
+    const offset = (value: unknown) => {
+      const n = Number(value);
+      return Number.isSafeInteger(n) && n > 0 ? n : 0;
+    };
+    const taskOffset = offset(req.query.taskOffset);
+    const yearlyOffset = offset(req.query.yearlyOffset);
 
     // Query trigger_tasks for all pending/triggered scheduled emails for this tenant
     const shopFilter = req.shopId ? sql` AND ${triggerTasks.shopId} = ${req.shopId}` : sql``;
@@ -220,8 +226,9 @@ contactRoutes.get("/scheduled-emails/upcoming", authenticateToken, requireTenant
         AND ${triggerTasks.relatedType} = 'scheduled_email'
         AND ${triggerTasks.status} IN ('pending', 'triggered', 'running')
         AND ${triggerTasks.scheduledFor} > NOW()${shopFilter}`,
-      orderBy: sql`${triggerTasks.scheduledFor} ASC`,
-      limit,
+      orderBy: [triggerTasks.scheduledFor, triggerTasks.id],
+      offset: taskOffset,
+      limit: limit + 1,
     });
 
     // Collect unique contact IDs for batch lookup
@@ -273,10 +280,12 @@ contactRoutes.get("/scheduled-emails/upcoming", authenticateToken, requireTenant
       .innerJoin(emailContacts, eq(emailContacts.id, yearlyContactEmails.contactId))
       .where(and(
         eq(yearlyContactEmails.tenantId, tenantId),
+        sql`${yearlyContactEmails.nextSendAt} > NOW()`,
         req.shopId ? eq(emailContacts.shopId, req.shopId) : undefined,
       ))
-      .orderBy(yearlyContactEmails.nextSendAt)
-      .limit(limit);
+      .orderBy(yearlyContactEmails.nextSendAt, yearlyContactEmails.id)
+      .offset(yearlyOffset)
+      .limit(limit + 1);
 
     const upcoming = [...scheduled, ...yearly.map(({ yearly: item, contact }) => ({
       id: item.id,
@@ -289,10 +298,16 @@ contactRoutes.get("/scheduled-emails/upcoming", authenticateToken, requireTenant
       contact: { firstName: contact.firstName, lastName: contact.lastName, email: contact.email },
       metadata: { timezone: item.timezone },
     }))]
-      .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))
-      .slice(0, limit);
+      .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
 
-    res.json({ scheduled: upcoming, total: upcoming.length });
+    // Advance each source only by the rows that made it into the merged page.
+    const page = upcoming.slice(0, limit);
+    const taskCount = page.filter(item => 'taskLogId' in item.metadata).length;
+    const next = upcoming.length > limit ? {
+      taskOffset: taskOffset + taskCount,
+      yearlyOffset: yearlyOffset + page.length - taskCount,
+    } : null;
+    res.json({ scheduled: page, total: page.length, next });
   } catch (error) {
     console.error('❌ [ScheduledEmails] Failed to list upcoming scheduled emails:', error);
     res.status(500).json({ message: 'Failed to list upcoming scheduled emails' });

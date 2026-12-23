@@ -2133,6 +2133,9 @@
     },
     "emailPreview": {
       "title": "Vista previa del correo de respuesta",
+      "success": "Éxito",
+      "successTitle": "Vista previa del mensaje de éxito",
+      "successHint": "Esto es lo que verán las personas después de enviar el formulario.",
       "hint": "Una notificación de ejemplo con las respuestas que acabas de ingresar.",
       "subject": "Nueva respuesta del formulario: {{title}}",
       "to": "para {{email}}",
@@ -2571,6 +2574,8 @@
       "emailSignupHint": "Recopilación solo de correo con consentimiento de comunicación",
       "formLanguage": "Idioma del Formulario",
       "formLanguageHint": "Elige el idioma de los botones y los indicadores de paso.",
+      "successMessage": "Mensaje de éxito",
+      "successMessageHint": "Aparece en pantalla después de enviar el formulario. Deja este campo en blanco para usar el mensaje predeterminado.",
       "templateEmailSection": "Plantilla de Correo de Confirmación",
       "templateEmailHint": "Enviar automáticamente un correo basado en plantilla al remitente cuando se complete este formulario.",
       "enableTemplateEmail": "Enviar Correo de Plantilla al Enviar",

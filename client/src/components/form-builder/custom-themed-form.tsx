@@ -143,10 +143,6 @@ export function CustomThemedForm({ theme, element, onChange, onReset }: CustomTh
             ? `background: ${customColors.buttonGradient} !important;` 
             : `background-color: ${customColors.button} !important;`}
         }
-        /* Rate scale emoji colors */
-        .custom-theme-wrapper .rate-scale-emoji {
-          filter: none !important;
-        }
         /* Boolean switch active state */
         .custom-theme-wrapper [data-state="checked"] {
           ${customColors.buttonGradient 

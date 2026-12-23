@@ -278,7 +278,10 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
     // From the forms list it opens over the form preview, which is also a dialog.
     const modal = page.locator('.fw-mail');
     await page.locator('input[type=email]').fill('visitor@example.org');
-    await page.getByRole('button', { name: '⭐' }).nth(3).click();
+    await button('4 / 5').click();
+    assert.equal(await button('4 / 5').getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(await page.locator('.rate-star > svg').evaluateAll(stars =>
+      stars.map(star => getComputedStyle(star).fill !== 'none')), [true, true, true, true, false]);
     await page.locator('input[type=number]').fill('3');
     await page.locator('input[type=date]').fill('2026-09-23');
     for (const option of ['Tours', 'Exhibits']) await page.getByRole('checkbox', { name: option }).click();
@@ -317,6 +320,12 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   assert.equal(await page.locator('#form-title').inputValue(), draft.title);
   await page.setViewportSize({ width: 1440, height: 960 });
   assert.equal(await page.locator('.fw-field-grid [data-paired=true]').count(), 2);
+  const editorStars = page.locator('.fw-field .rate-star > svg');
+  assert.equal(await editorStars.count(), 5);
+  assert.equal(await editorStars.first().evaluate(star => getComputedStyle(star).fill), 'none');
+  await button('Edit Your rating').click();
+  await page.getByRole('combobox').filter({ hasText: 'Stars' }).locator('svg.lucide-star').waitFor();
+  await page.getByRole('tab', { name: 'Form', exact: true }).click();
   await page.locator('#form-title').fill('My edited survey');
   await button('Preview').click();
   await checkRows();
@@ -375,7 +384,7 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   await checkPhoneJoin();
   await phone.fill('2015550123');
   await page.getByLabel('Your email').fill('visitor@example.org');
-  await page.getByRole('button', { name: '⭐' }).first().click();
+  await button('1 / 5').click();
   await page.getByLabel('Group size', { exact: false }).fill('3');
   await page.getByLabel('Visit date', { exact: false }).fill('2026-09-23');
   await page.getByRole('switch').click();
@@ -386,6 +395,7 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   await page.getByLabel('Exhibits').check();
   await button('Submit Form').click();
   await page.getByText('Success!').waitFor();
+  await page.getByText('Thank you for your submission. Your response has been recorded.').waitFor();
   assert.equal(submissions[0][fields[3].id], '3');
   assert.equal(submissions[0][fields[4].id], '2026-09-23');
   assert.deepEqual(submissions[0][fields[5].id], ['Tours', 'Exhibits']);
@@ -621,6 +631,11 @@ test('manual wizard groups questions, previews, saves, reopens and submits all s
   assert.equal(await dividers.count(), 0);
   await button('Wizard').click();
   assert.equal(await dividers.count(), 2);
+  const message = 'Thanks for visiting!\n\nWe’ll be in touch within two days.';
+  const afterSubmit = page.getByRole('tab', { name: 'After submit' });
+  await afterSubmit.click();
+  const messageInput = page.getByLabel('Success message', { exact: true });
+  await messageInput.fill(message);
   await button('Next').click();
   await button('Playful').click();
   await button('Next').click();
@@ -635,6 +650,9 @@ test('manual wizard groups questions, previews, saves, reopens and submits all s
   assert.ok(await email.isHidden());
   await page.locator('form textarea').fill('Excellent');
   await button('Submit').click();
+  const successText = page.locator('[role=status] .tf-description');
+  assert.equal(await successText.innerText(), message);
+  await page.locator('.fw-mail').getByRole('button', { name: 'Email', exact: true }).click();
   await page.locator('.fw-mail').getByText('visitor@example.org').waitFor();
   await page.locator('.fw-mail').getByText('Excellent').waitFor();
   await page.locator('.fw-mail-done').click();
@@ -647,6 +665,7 @@ test('manual wizard groups questions, previews, saves, reopens and submits all s
   assert.equal(saves[0].category, 'survey');
   const { elements, settings } = JSON.parse(saves[0].formData);
   assert.equal(settings.layout, 'wizard');
+  assert.equal(settings.successMessage, message);
   assert.equal(elements[1].joinPrevious, true);
   await button('Preview Wizard survey').click();
   assert.equal(await step.innerText(), 'Step 1 of 2');
@@ -655,6 +674,8 @@ test('manual wizard groups questions, previews, saves, reopens and submits all s
   await page.evaluate(() => history.pushState({}, '', '/forms/wizard/edit'));
   assert.equal(await button('Wizard').getAttribute('aria-pressed'), 'true');
   assert.equal(await dividers.count(), 2);
+  await afterSubmit.click();
+  assert.equal(await messageInput.inputValue(), message);
 
   await page.setViewportSize({ width: 375, height: 812 });
   await page.evaluate(() => history.pushState({}, '', '/form/created'));
@@ -668,8 +689,10 @@ test('manual wizard groups questions, previews, saves, reopens and submits all s
   await button('Next').click();
   assert.equal(await page.getByLabel('Text Area').inputValue(), 'Great');
   assert.equal(submissions.length, 0);
+  assert.equal(await successText.count(), 0);
   await button('Submit Form').click();
   await page.getByText('Success!').waitFor();
+  assert.equal(await successText.innerText(), message);
   assert.deepEqual(submissions, [{ [elements[0].id]: 'test@example.org', [elements[1].id]: 'Mia', [elements[2].id]: 'Great' }]);
   assert.deepEqual(requests, []);
   assert.deepEqual(errors, []);

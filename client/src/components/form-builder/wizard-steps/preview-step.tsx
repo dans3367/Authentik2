@@ -349,6 +349,9 @@ export function PreviewStep({
         open={showEmailPreview}
         onClose={() => setShowEmailPreview(false)}
         formTitle={formTitle}
+        successMessage={formSettings.successMessage}
+        themeId={selectedTheme.id}
+        headerPhoto={headerPhoto}
         elements={elements}
         submission={submission}
       />

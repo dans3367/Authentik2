@@ -1,7 +1,7 @@
 import QRCode from 'qrcode'
 import { formStyles, isFormStyle, styleMoods } from '../../../shared/form-themes/index.ts'
 import { element } from '../common.js'
-import { draft, drawField, drawForm, drawHeader, fieldTypes, isQuestion, newField, pageClass, pairedIds, sheetClass } from './form.js'
+import { draft, drawField, drawForm, drawHeader, fieldTypes, icon, isQuestion, newField, pageClass, pairedIds, sheetClass } from './form.js'
 
 const $ = selector => document.querySelector(selector)
 const smooth = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
@@ -10,15 +10,6 @@ function button(className, ...children) {
   const node = element('button', className, ...children)
   node.type = 'button'
   return node
-}
-
-function icon(id) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use')
-  use.setAttribute('href', '#' + id)
-  svg.setAttribute('aria-hidden', 'true')
-  svg.append(use)
-  return svg
 }
 
 const press = (buttons, pressed) => {

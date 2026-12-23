@@ -1468,6 +1468,35 @@
   outline-offset: 2px;
   box-shadow: none;
 }
+.rate-star {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: var(--tf-ink, inherit);
+  cursor: pointer;
+}
+.rate-star > svg {
+  width: 30px;
+  height: 30px;
+  stroke-width: 1.8;
+  color: var(--tf-muted, inherit);
+  fill: none;
+}
+.rate-star[data-active=true] > svg {
+  color: color-mix(in srgb, var(--tf-accent, currentColor) 75%, currentColor);
+  fill: currentColor;
+}
+.rate-star:not(:disabled):hover > svg { stroke-width: 2.5; }
+.rate-star:focus-visible, .rate-star:has(:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+.rate-star:disabled { cursor: not-allowed; }
 .tf-sheet [role=switch] {
   --tw-ring-color: var(--tf-accent);
   --tw-ring-offset-color: var(--background);

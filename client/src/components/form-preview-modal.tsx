@@ -412,6 +412,9 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
           open={!!submission}
           onClose={() => setSubmission(null)}
           formTitle={form.title}
+          successMessage={parsedFormSettings.successMessage}
+          themeId={selectedTheme.id}
+          headerPhoto={savedFormHeader(form.theme)}
           elements={elements}
           submission={submission}
         />

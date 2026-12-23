@@ -1,8 +1,9 @@
+import { FormSuccessCard } from '../../../shared/form-themes/success';
 import { formRows, type RowLayout } from '../../../shared/formLayout';
 import { StepActions, StepHeader, useFormSteps, type StepSettings } from '../../../shared/formSteps';
 import { FormBackgroundPhoto, FormHeaderPhoto } from '../../../shared/form-themes/header-photo';
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Star } from 'lucide-react';
 import { savedFormBackground, savedFormHeader } from '../../../shared/form-themes';
 import { parseTheme, ThemeStyles } from '../themes';
 import { FullName } from './ui/FullName';
@@ -19,6 +20,7 @@ interface FormElement {
   rowLayout?: RowLayout;
   labelSubtext?: string;
   dateTimeVariant?: 'date-only' | 'time-only' | 'datetime';
+  rateVariant?: 'numbers' | 'stars' | 'faces';
   validation?: { min?: number; max?: number; minLength?: number; maxLength?: number };
   src?: string;
   alt?: string;
@@ -53,6 +55,7 @@ interface FormData {
     elements: FormElement[];
     settings?: StepSettings & {
       language?: FormLanguage;
+      successMessage?: string;
       [key: string]: any;
     };
   };
@@ -85,6 +88,7 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
     const fetchForm = async () => {
       try {
         setLoading(true);
+        setSubmitted(false);
         flow.reset();
         const response = await fetch(`/api/forms/${formId}`);
         
@@ -356,17 +360,21 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
         );
 
       case 'rate-scale': {
+        const stars = element.rateVariant === 'stars';
         const min = Math.min(10, Math.max(1, element.validation?.min || 1));
         const max = Math.max(min, Math.min(10, element.validation?.max || 10));
         return (
-          <fieldset key={id} className="space-y-2">
+          <fieldset key={id} className={`space-y-2 ${stars ? theme?.label || '' : ''}`}>
             <legend className={theme?.label}>{label} {required && '*'}</legend>
-            <div className="flex flex-wrap gap-3">
+            <div className={stars ? 'flex flex-wrap gap-1' : 'flex flex-wrap gap-3'}>
               {Array.from({ length: max - min + 1 }, (_, i) => i + min).map(value => (
-                <label key={value} className="flex items-center gap-1">
-                  <input type="radio" name={id} className={theme?.radio} required={required}
+                <label key={value} className={stars ? 'rate-star relative' : 'flex items-center gap-1'}
+                  data-active={stars && value <= formValues[id]}>
+                  <input type="radio" name={id} required={required}
+                    aria-label={stars ? `${value} / ${max}` : undefined}
+                    className={stars ? 'absolute inset-0 w-full h-full opacity-0 cursor-pointer' : theme?.radio}
                     checked={formValues[id] === value} onChange={() => handleInputChange(id, value)} />
-                  {value}
+                  {stars ? <Star aria-hidden="true" /> : value}
                 </label>
               ))}
             </div>
@@ -452,22 +460,9 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
 
   if (submitted) {
     return (
-      <div className={`min-h-screen flex items-center justify-center ${theme?.background || 'bg-gray-50'}`}>
+      <div className={`min-h-screen flex items-center justify-center px-5 py-8 ${theme?.background || 'bg-gray-50'}`}>
         <FormBackgroundPhoto photo={backgroundPhoto} />
-        <div className={`w-full max-w-md ${theme?.card || 'bg-white rounded-lg shadow-md border border-gray-300'}`}>
-          <div className={theme?.header || 'p-6 border-b border-gray-200'}>
-            <FormHeaderPhoto photo={headerPhoto} />
-            <h3 className={`flex items-center space-x-2 ${theme?.title || 'text-xl font-semibold text-gray-900'}`}>
-              <CheckCircle2 className="h-5 w-5 text-green-600" />
-              <span>Success!</span>
-            </h3>
-          </div>
-          <div className="p-6">
-            <p className={theme?.description || 'text-gray-600'}>
-              Thank you for your submission. Your response has been recorded.
-            </p>
-          </div>
-        </div>
+        <FormSuccessCard theme={theme} headerPhoto={headerPhoto} message={form.formData.settings?.successMessage} />
       </div>
     );
   }

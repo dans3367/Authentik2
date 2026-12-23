@@ -51,7 +51,7 @@ test("library snippets are per active form and only render on approved sites", a
   const site = "https://shop.example";
   const id = "56f29ced-0828-476a-815f-8f26b26b8604";
   const form = { id, title: "Visit feedback", isActive: true, theme: "modern", category: "survey",
-    formData: JSON.stringify({ elements: [{ type: "text", id: "visit", label: "Your visit", required: true }] }) };
+    formData: JSON.stringify({ settings: { successMessage: "   " }, elements: [{ type: "text", id: "visit", label: "Your visit", required: true }] }) };
   let origins: string[] = [];
   let snippet = "";
   let reads = 0;
@@ -125,6 +125,7 @@ test("library snippets are per active form and only render on approved sites", a
   const height = Number(await page.locator("iframe").getAttribute("height"));
   await frame.getByRole("button", { name: "Submit Form" }).click();
   await frame.getByText("Success!").waitFor();
+  await frame.getByText("Thank you for your submission. Your response has been recorded.").waitFor();
   await page.waitForFunction(h => Number(document.querySelector("iframe")?.height) < h, height);
   assert.deepEqual(submissions[0].data, { visit: "Great" });
   assert.equal(submissions[0]._hp_email, "");
@@ -133,7 +134,7 @@ test("library snippets are per active form and only render on approved sites", a
   await page.locator("iframe").waitFor();
   assert.equal(reads, 1);
   form.formData = JSON.stringify({
-    settings: { layout: "wizard", language: "es", showProgressBar: true },
+    settings: { layout: "wizard", language: "es", showProgressBar: true, successMessage: "¡Gracias por tu visita!" },
     elements: [
       { type: "text", id: "visit", label: "Your visit", required: true },
       { type: "checkbox", id: "topics", label: "Temas", options: ["Eventos", "Ofertas"], required: true },
@@ -147,10 +148,12 @@ test("library snippets are per active form and only render on approved sites", a
   await frame.getByText("Paso 2 de 2").waitFor();
   await frame.getByRole("button", { name: "Enviar Formulario" }).click();
   await frame.getByText("Este campo es obligatorio").waitFor();
+  assert.equal(await frame.getByText("¡Gracias por tu visita!").count(), 0);
   assert.equal(submissions.length, 1);
   await frame.getByLabel("Eventos").check();
   await frame.getByRole("button", { name: "Enviar Formulario" }).click();
   await frame.getByText("Success!").waitFor();
+  await frame.getByText("¡Gracias por tu visita!").waitFor();
   assert.deepEqual(submissions[1].data, { visit: "Bien", topics: ["Eventos"] });
 
   await page.goto(app + "/forms");

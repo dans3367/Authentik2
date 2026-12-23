@@ -10,6 +10,7 @@ import { EmailService } from '../emailService';
 import { customerEmailSender } from '@shared/customerEmailSender';
 import { authenticateToken, requireRole, requireTenant, requirePermission } from '../middleware/auth-middleware';
 import { sanitizeString } from '../utils/sanitization';
+import { customSuccessMessage } from '../../shared/formSuccess';
 import { wrapNewsletterContent } from '../utils/newsletterEmailWrapper';
 import { replaceEmailPlaceholders } from '../utils/emailPlaceholders';
 import { appendPromotionTermsLink } from '../utils/promotionTerms';
@@ -329,7 +330,13 @@ function sanitizeFormData(formData: unknown): string | null {
       if (Array.isArray(obj)) return obj.map(sanitize);
       if (obj !== null && typeof obj === 'object') {
         return Object.fromEntries(
-          Object.entries(obj as Record<string, unknown>).map(([k, v]) => [k, sanitize(v)])
+          Object.entries(obj).map(([key, value]) => {
+            // Preserve paragraphs only in the respondent's success message.
+            if (obj === parsed?.settings && key === 'successMessage') {
+              return [key, customSuccessMessage(value)];
+            }
+            return [key, sanitize(value)];
+          })
         );
       }
       return obj;

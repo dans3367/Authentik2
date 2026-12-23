@@ -10,7 +10,7 @@ import { Fragment, useState } from 'react';
 import { Listbox, Transition } from '@headlessui/react';
 // Swapped from @heroicons/react to lucide-react so the build only ships
 // one icon set. Mapping: ChevronUpDownIcon → ChevronsUpDown, CheckIcon → Check.
-import { X, Plus, ChevronDown, ChevronsUpDown as ChevronUpDownIcon, Check as CheckIcon } from 'lucide-react';
+import { X, Plus, Star, ChevronDown, ChevronsUpDown as ChevronUpDownIcon, Check as CheckIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { validateFieldName, normalizeFieldName } from '@/hooks/use-form-builder';
 
@@ -398,7 +398,11 @@ export function PropertiesPanel({
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="numbers">Numbers (1, 2, 3...)</SelectItem>
-                          <SelectItem value="stars">Stars (⭐⭐⭐...)</SelectItem>
+                          <SelectItem value="stars">
+                            <span className="inline-flex items-center gap-1.5">
+                              Stars <Star size={15} fill="currentColor" aria-hidden="true" />
+                            </span>
+                          </SelectItem>
                           <SelectItem value="faces">Happy Faces (😢😐😊...)</SelectItem>
                         </SelectContent>
                       </Select>

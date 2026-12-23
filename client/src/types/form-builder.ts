@@ -153,6 +153,7 @@ export interface WizardState {
     settings?: {
       description?: string;
       submitButtonText?: string;
+      successMessage?: string;
       resetButtonText?: string;
       showProgressBar?: boolean;
       allowSaveProgress?: boolean;

@@ -258,6 +258,7 @@
   flex-direction: column;
   gap: 14px;
 }
+.fw-success { background: var(--blue); }
 .fw-promotion { background: var(--green); }
 .fw-message .fw-icon, .fw-choice, .fw-message [role=switch][data-state=unchecked] { background: var(--soft); }
 .fw-message.fw-message { padding: 18px; border-radius: 20px; }

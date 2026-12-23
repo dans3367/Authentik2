@@ -21,6 +21,7 @@ test('standalone host validates wizard steps and submits a single response', asy
     { id: 'count', type: 'number-input', label: 'Guests', required: true },
     { id: 'date', type: 'datetime-picker', label: 'Visit date', joinPrevious: true },
     { id: 'rating', type: 'rate-scale', label: 'Rating', required: true },
+    { id: 'stars', type: 'rate-scale', label: 'Service', required: true, rateVariant: 'stars', validation: { max: 5 } },
     { id: 'email', type: 'email-input', label: 'Email', required: true },
   ];
   await page.route('**/*', route => {
@@ -28,7 +29,8 @@ test('standalone host validates wizard steps and submits a single response', asy
     const path = new URL(request.url()).pathname;
     if (path === '/form/abc') return route.fulfill({ contentType: 'text/html', body: '<div id="root"></div>' });
     if (path === '/api/forms/abc') return route.fulfill({ json: {
-      id: 'abc', title: 'Feedback', theme: 'modern', formData: { elements, settings: { layout: 'wizard' } },
+      id: 'abc', title: 'Feedback', theme: 'modern',
+      formData: { elements, settings: { layout: 'wizard', successMessage: 'Thanks, <strong>guest</strong>!' } },
     } });
     if (path === '/api/forms/abc/submit') {
       responses.push(request.postDataJSON().responseData);
@@ -46,9 +48,14 @@ test('standalone host validates wizard steps and submits a single response', asy
   await next.click();
   await page.getByRole('radio', { name: '8' }).check();
   await next.click();
+  await next.click();
+  await page.getByRole('radio', { name: '3 / 5' }).check();
+  assert.equal(await page.locator('.rate-star[data-active=true] > svg').count(), 3);
+  await next.click();
   assert.deepEqual(responses, []);
   await page.getByRole('textbox', { name: 'Email' }).fill('visitor@example.org');
   await page.getByRole('button', { name: 'Submit Form' }).click();
   await page.getByText('Success!').waitFor();
-  assert.deepEqual(responses, [{ count: '3', date: '2026-10-25', rating: 8, email: 'visitor@example.org' }]);
+  await page.getByText('Thanks, <strong>guest</strong>!', { exact: true }).waitFor();
+  assert.deepEqual(responses, [{ count: '3', date: '2026-10-25', rating: 8, stars: 3, email: 'visitor@example.org' }]);
 });

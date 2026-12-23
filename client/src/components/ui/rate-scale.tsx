@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface RateScaleProps {
@@ -52,7 +53,7 @@ export function RateScale({
   const getRatingContent = (rating: number) => {
     switch (variant) {
       case 'stars':
-        return '⭐';
+        return <Star aria-hidden="true" />;
       case 'faces':
         const faceIndex = Math.floor(((rating - safeMin) / (safeMax - safeMin)) * 4);
         const faces = ['😢', '😕', '😐', '🙂', '😊'];
@@ -68,11 +69,7 @@ export function RateScale({
     
     switch (variant) {
       case 'stars':
-        return cn(
-          "text-2xl transition-all transform hover:scale-110",
-          isActive ? "opacity-100" : "opacity-30",
-          disabled && "opacity-50 cursor-not-allowed"
-        );
+        return "rate-star";
       case 'faces':
         return cn(
           "text-2xl transition-all transform hover:scale-110",
@@ -93,7 +90,7 @@ export function RateScale({
   };
 
   return (
-    <div className={cn("flex flex-wrap items-center gap-2", className)}>
+    <div className={cn("flex flex-wrap items-center", variant === 'stars' ? "gap-1" : "gap-2", className)}>
       {name && (
         <input
           type="text"
@@ -114,6 +111,8 @@ export function RateScale({
               type="button"
               onClick={() => handleRating(rating)}
               disabled={disabled}
+              aria-label={variant === 'stars' ? `${rating} / ${safeMax}` : undefined}
+              aria-pressed={variant === 'stars' ? currentValue === rating : undefined}
               data-active={currentValue !== null && rating <= currentValue}
               className={getButtonClasses(rating)}
             >
