@@ -1,7 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { newsletters } from '@shared/schema';
 import { db } from '../db';
-import { syncNewsletterToConvex } from '../utils/convexNewsletterListSync';
 
 /**
  * Put a tenant's scheduled newsletters back to draft. Their runs already wait at
@@ -22,7 +21,6 @@ export async function unscheduleNewsletters(tenantId: string) {
       const change = { status: 'draft', scheduledAt: null, triggerRunId: null, updatedAt: new Date() };
       await db.update(newsletters).set(change)
         .where(and(eq(newsletters.id, newsletter.id), eq(newsletters.status, 'scheduled')));
-      syncNewsletterToConvex({ ...newsletter, ...change });
     } catch (error) {
       console.error(`[Light plan] Could not unschedule newsletter ${newsletter.id}:`, error);
     }

@@ -7,7 +7,40 @@ export default defineSchema({
   // individual emails (contact "Send Email" button, scheduled contact email, etc.).
   // `campaignId` holds either the Postgres newsletter UUID or a synthetic
   // `individual:<postgresEmailSendId>` for one-off sends.
+  pendingStats: defineTable({
+    campaignId: v.string(),
+    tenantId: v.string(),
+    deltas: v.record(v.string(), v.number()),
+  }).index("by_campaign", ["campaignId"]),
+
+  recipientEngagement: defineTable({
+    tenantId: v.string(),
+    recipientEmail: v.string(),
+    totalSends: v.number(),
+    sent: v.number(),
+    opened: v.number(),
+    clicked: v.number(),
+    bounced: v.number(),
+    totalOpens: v.number(),
+    totalClicks: v.number(),
+    lastActivityAt: v.optional(v.number()),
+  }).index("by_recipient", ["tenantId", "recipientEmail"]),
+
+  unmatchedWebhooks: defineTable({
+    providerMessageId: v.string(),
+    recipientEmail: v.string(),
+    eventType: v.string(),
+    eventKey: v.optional(v.string()),
+    metadata: v.optional(v.any()),
+    occurredAt: v.number(),
+    reason: v.string(),
+  }).index("by_message", ["providerMessageId"]),
+
   trackedEmailSends: defineTable({
+    originalCreatedAt: v.optional(v.number()), // Original creation time for legacy imports.
+    counted: v.optional(v.boolean()),
+    archived: v.optional(v.boolean()),
+    version: v.optional(v.number()),
     tenantId: v.string(),
     sendType: v.string(), // 'newsletter' | 'individual'
     campaignId: v.string(),
@@ -27,16 +60,17 @@ export default defineSchema({
     clickCount: v.number(),
   })
     .index("by_campaign", ["campaignId"])
-    .index("by_tenant_campaign", ["tenantId", "campaignId"])
     .index("by_provider_message", ["providerMessageId"])
-    .index("by_recipient", ["tenantId", "recipientEmail"])
-    .index("by_recipient_and_campaign", ["recipientEmail", "campaignId"])
+    .index("by_recipient", ["tenantId", "recipientEmail", "counted"])
     .index("by_status", ["campaignId", "status"])
-    .index("by_recipient_email", ["recipientEmail"])
     .index("by_campaign_recipient", ["campaignId", "recipientEmail"])
-    .index("by_tenant_sendtype", ["tenantId", "sendType"]),
+    .index("by_archive", ["sendType", "archived"]),
 
   trackedEmailEvents: defineTable({
+    originalCreatedAt: v.optional(v.number()), // Original creation time for legacy imports.
+    excluded: v.optional(v.boolean()), // Preserve misattributed history without displaying or counting it.
+    archived: v.optional(v.boolean()),
+    eventKey: v.optional(v.string()),
     tenantId: v.string(),
     sendType: v.string(),
     campaignId: v.string(),
@@ -47,17 +81,21 @@ export default defineSchema({
     metadata: v.optional(v.any()),
     occurredAt: v.number(),
   })
-    .index("by_campaign", ["campaignId"])
-    .index("by_tenant", ["tenantId"])
-    .index("by_tenant_campaign", ["tenantId", "campaignId"])
-    .index("by_send", ["trackedSendId"])
-    .index("by_type", ["campaignId", "eventType"])
-    .index("by_occurred", ["campaignId", "occurredAt"])
+    .index("by_campaign", ["campaignId", "occurredAt"])
+    .index("by_tenant", ["tenantId", "occurredAt"])
+    .index("by_send", ["trackedSendId", "occurredAt"])
+    .index("by_key", ["trackedSendId", "eventKey"])
+    .index("by_archive", ["sendType", "archived", "eventType"])
+    .index("by_type", ["campaignId", "eventType", "occurredAt"])
     .index("by_provider_event", ["providerMessageId", "eventType"])
     .index("by_recipient_campaign_event", ["recipientEmail", "campaignId", "eventType"])
-    .index("by_tenant_sendtype", ["tenantId", "sendType"]),
+    .index("by_tenant_sendtype", ["tenantId", "sendType", "occurredAt"]),
 
   trackedEmailStats: defineTable({
+    originalCreatedAt: v.optional(v.number()), // Original creation time for legacy imports.
+    archived: v.optional(v.boolean()),
+    version: v.optional(v.number()),
+    providerFailed: v.optional(v.number()),
     tenantId: v.string(),
     shopId: v.optional(v.string()),
     sendType: v.string(),
@@ -81,9 +119,7 @@ export default defineSchema({
     lastEventAt: v.optional(v.number()),
   })
     .index("by_campaign", ["campaignId"])
-    .index("by_tenant", ["tenantId"])
-    .index("by_tenant_shop", ["tenantId", "shopId"])
-    .index("by_tenant_sendtype", ["tenantId", "sendType"]),
+    .index("by_archive", ["sendType", "archived"]),
 
   // ── Legacy newsletter tables (kept until migration verified) ────────────
   // TODO: remove after migrateNewsletterToTrackedEmail run + verified in prod.
@@ -116,6 +152,7 @@ export default defineSchema({
 
   // Tracks individual email events (opens, clicks, bounces, etc.)
   newsletterEvents: defineTable({
+    excluded: v.optional(v.boolean()), // Preserve misattributed history without displaying or counting it.
     tenantId: v.string(),
     newsletterId: v.string(),
     newsletterSendId: v.optional(v.id("newsletterSends")), // Reference to the send record
@@ -134,8 +171,7 @@ export default defineSchema({
     .index("by_provider_event", ["providerMessageId", "eventType"])
     .index("by_recipient_newsletter_event", ["recipientEmail", "newsletterId", "eventType"]),
 
-  // Lightweight mirror of PostgreSQL newsletters for real-time kanban updates.
-  // Only stores fields the kanban card displays — no content/puckData.
+  // Retired mirror. Keep the schema so existing data can be backed up before manual removal.
   newsletterListItems: defineTable({
     tenantId: v.string(),
     shopId: v.optional(v.string()),

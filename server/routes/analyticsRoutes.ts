@@ -337,8 +337,9 @@ analyticsRoutes.post("/aggregate", authenticateToken, requireTenant, requirePerm
       // Build daily timeline from convex_newsletter_sends
       const dailySends = await db.select({
         date: sql<string>`DATE(${convexNewsletterSends.createdAt})`,
-        sent: sql<number>`count(*)`,
-        delivered: sql<number>`count(*) filter (where ${convexNewsletterSends.status} = 'delivered' OR ${convexNewsletterSends.status} = 'sent')`,
+        sent: sql<number>`count(*) filter (where ${convexNewsletterSends.sentAt} is not null
+          or ${convexNewsletterSends.status} in ('sent', 'delivered', 'opened', 'clicked', 'bounced', 'complained'))`,
+        delivered: sql<number>`count(*) filter (where ${convexNewsletterSends.deliveredAt} is not null)`,
         opened: sql<number>`count(*) filter (where ${convexNewsletterSends.openCount} > 0)`,
         clicked: sql<number>`count(*) filter (where ${convexNewsletterSends.clickCount} > 0)`,
         bounced: sql<number>`count(*) filter (where ${convexNewsletterSends.status} = 'bounced')`,

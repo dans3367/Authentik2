@@ -4,6 +4,10 @@ import { z } from "zod";
 // Load environment variables from .env file
 // This must be called before any other modules that use process.env
 dotenv.config();
+// Keep development API credentials out of the client and Trigger.dev dotenv files.
+if (process.env.NODE_ENV === "development") {
+  dotenv.config({ path: "server/.env.local" });
+}
 
 // Re-export dotenv for convenience
 export { dotenv };

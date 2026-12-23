@@ -2,10 +2,10 @@
  * Convex Email Tracker (server-side)
  *
  * Unified live tracking for newsletter campaigns and one-off individual
- * emails. All calls are fire-and-forget — failure logs and returns rather
- * than blocking the email send.
+ * emails. Failed status writes can retry independently of provider delivery.
  */
 
+import type { FunctionArgs } from 'convex/server';
 import { getConvexClient, internal } from './convexClient';
 
 export type SendType = 'newsletter' | 'individual';
@@ -32,39 +32,38 @@ export async function initEmailCampaign(params: {
             shopId: params.shopId,
         });
     } catch (error) {
-        console.error('[ConvexEmailTracker] initEmailCampaign failed:', error);
+        await recover({ kind: 'init', args: params }, error);
     }
 }
 
-export async function trackEmailCampaignSend(params: {
-    tenantId: string;
-    sendType: SendType;
-    campaignId: string;
-    groupUUID?: string;
-    recipientEmail: string;
-    recipientId?: string;
-    recipientName?: string;
-    providerMessageId?: string;
-    status: 'queued' | 'sent' | 'failed' | 'suppressed';
-    error?: string;
-}): Promise<void> {
+type TrackingBatch = FunctionArgs<typeof internal.emailTracking.trackEmailBatch>;
+export type TrackingWrite =
+    | { kind: 'batch'; args: TrackingBatch }
+    | { kind: 'init'; args: FunctionArgs<typeof internal.emailTracking.initEmailCampaign> }
+    | { kind: 'complete'; args: FunctionArgs<typeof internal.emailTracking.completeEmailCampaign> };
+
+async function recover(write: TrackingWrite, error: unknown) {
+    console.warn('[ConvexEmailTracker] Scheduling tracking-only retry', write.kind, write.args.campaignId, error);
     try {
-        const client = getConvexClient();
-        if (!client) return;
-        await client.mutation(internal.emailTracking.trackEmailSend, {
-            tenantId: params.tenantId,
-            sendType: params.sendType,
-            campaignId: params.campaignId,
-            groupUUID: params.groupUUID,
-            recipientEmail: params.recipientEmail,
-            recipientId: params.recipientId,
-            recipientName: params.recipientName,
-            providerMessageId: params.providerMessageId,
-            status: params.status,
-            error: params.error,
-        });
-    } catch (error) {
-        console.error('[ConvexEmailTracker] trackEmailCampaignSend failed:', error);
+        const { retryEmailTracking } = await import('../../src/trigger/retryEmailTracking');
+        await retryEmailTracking.trigger(write, { delay: '5s' });
+    } catch (queueError) {
+        console.error('[ConvexEmailTracker] Could not queue tracking retry', write.kind, write.args.campaignId, queueError);
+    }
+}
+
+export type TrackedRecipient = TrackingBatch['recipients'][number];
+
+export async function trackEmailBatch({ recipients, ...campaign }: TrackingBatch): Promise<void> {
+    const client = getConvexClient();
+    if (!client) return;
+    for (let start = 0; start < recipients.length; start += 25) {
+        const args = { ...campaign, recipients: recipients.slice(start, start + 25) };
+        try {
+            await client.mutation(internal.emailTracking.trackEmailBatch, args);
+        } catch (error) {
+            await recover({ kind: 'batch', args }, error);
+        }
     }
 }
 
@@ -108,7 +107,7 @@ export async function completeEmailCampaign(params: {
             failedCount: params.failedCount,
         });
     } catch (error) {
-        console.error('[ConvexEmailTracker] completeEmailCampaign failed:', error);
+        await recover({ kind: 'complete', args: params }, error);
     }
 }
 

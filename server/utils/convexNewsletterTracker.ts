@@ -10,7 +10,6 @@
 
 import {
     initEmailCampaign,
-    trackEmailCampaignSend,
     trackEmailCampaignEvent,
     completeEmailCampaign,
     getCampaignStats,
@@ -28,31 +27,6 @@ export async function initNewsletterTracking(params: {
         sendType: 'newsletter',
         campaignId: params.newsletterId,
         totalRecipients: params.totalRecipients,
-    });
-}
-
-export async function trackNewsletterEmailSend(params: {
-    tenantId: string;
-    newsletterId: string;
-    groupUUID: string;
-    recipientEmail: string;
-    recipientId?: string;
-    recipientName?: string;
-    providerMessageId?: string;
-    status: 'queued' | 'sent' | 'failed' | 'suppressed';
-    error?: string;
-}): Promise<void> {
-    return trackEmailCampaignSend({
-        tenantId: params.tenantId,
-        sendType: 'newsletter',
-        campaignId: params.newsletterId,
-        groupUUID: params.groupUUID,
-        recipientEmail: params.recipientEmail,
-        recipientId: params.recipientId,
-        recipientName: params.recipientName,
-        providerMessageId: params.providerMessageId,
-        status: params.status,
-        error: params.error,
     });
 }
 

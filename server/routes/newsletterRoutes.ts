@@ -15,16 +15,16 @@ import { sql, eq, ne, and, like, desc, inArray } from 'drizzle-orm';
 import { authenticateToken, requireTenant, requireRole, requirePermission, requestPermissions, getEffectivePermissions, getMembership, validTenantId } from '../middleware/auth-middleware';
 import { createRateLimiter } from '../middleware/security';
 import { authenticateInternalService } from '../middleware/internal-service-auth';
-import { createNewsletterSchema, updateNewsletterSchema, insertNewsletterSchema, newsletters, newsletterTaskStatus, newsletterReviewerSettings, newsletterSendConfirmation, betterAuthUser, betterAuthAccount, emailContacts, contactTagAssignments, bouncedEmails, unsubscribeTokens, masterEmailDesign, companies, activityLogs } from '@shared/schema';
+import { createNewsletterSchema, updateNewsletterSchema, insertNewsletterSchema, convexNewsletterStats, newsletters, newsletterTaskStatus, newsletterReviewerSettings, newsletterSendConfirmation, betterAuthUser, betterAuthAccount, emailContacts, contactTagAssignments, bouncedEmails, unsubscribeTokens, masterEmailDesign, companies, activityLogs } from '@shared/schema';
 import { sanitizeString } from '../utils/sanitization';
 import { moderateContent } from '@shared/contentModeration';
 import { previewSendPermission } from '@shared/previewSendPermission';
 import { sanitizeEmailHtml } from './email';
 import { emailService, enhancedEmailService } from '../emailService';
 import { wrapNewsletterContent, extractPuckColorOverrides } from '../utils/newsletterEmailWrapper';
-import { initNewsletterTracking, trackNewsletterEmailSend, getNewsletterStats, getNewsletterSends, getNewsletterEvents } from '../utils/convexNewsletterTracker';
+import { initNewsletterTracking, completeNewsletterTracking, getNewsletterStats, getNewsletterSends, getNewsletterEvents } from '../utils/convexNewsletterTracker';
 import { logActivity, computeChanges, NEWSLETTER_TRACKED_FIELDS } from '../utils/activityLogger';
-import { syncNewsletterToConvex, removeNewsletterFromConvex } from '../utils/convexNewsletterListSync';
+import { trackEmailBatch, type TrackedRecipient } from '../utils/convexEmailTracker';
 import { buildReactionButtonsHtml } from '../utils/newsletterReactionHtml';
 // Temporal service removed - now using server-node proxy
 import crypto from 'crypto';
@@ -577,6 +577,26 @@ function emailTypeFilter(type: string) {
   return sql`(${newsletters.emailType} = ${type} OR (${newsletters.emailType} IS NULL AND ${type} = 'newsletter'))`;
 }
 
+// The SQL library owns titles, status and history. Overlay only counters from archived snapshots.
+async function withTrackingHistory<T extends { id: string }>(tenantId: string, rows: T[]) {
+  if (!rows.length) return rows;
+  const stats = await db.select().from(convexNewsletterStats).where(and(
+    eq(convexNewsletterStats.tenantId, tenantId), inArray(convexNewsletterStats.newsletterId, rows.map(r => r.id)),
+  ));
+  const byId = new Map(stats.map(row => [row.newsletterId, row]));
+  return rows.map(row => {
+    const snapshot = byId.get(row.id);
+    return snapshot ? { ...row, delivered: snapshot.delivered, opens: snapshot.uniqueOpens,
+      totalOpens: snapshot.opened, clickCount: snapshot.uniqueClicks, recipientCount: snapshot.totalRecipients } : row;
+  });
+}
+
+const libraryPageSize = 100;
+function libraryOffset(offset: unknown) {
+  const n = Number(offset);
+  return Number.isSafeInteger(n) && n >= 0 ? n : 0;
+}
+
 // Aggregate endpoint: returns everything the newsletter page needs in one request.
 // Replaces 4 parallel client calls (active list, archived list, reviewer settings, email design).
 newsletterRoutes.get("/page-data", newsletterListRateLimiter, authenticateToken, requireTenant, requirePermission('newsletters.view'), async (req: any, res) => {
@@ -584,6 +604,7 @@ newsletterRoutes.get("/page-data", newsletterListRateLimiter, authenticateToken,
     const tenantId = req.user.tenantId;
     const { emailType = 'newsletter', shopId } = req.query;
     const resolvedType = (emailType as string) || 'newsletter';
+    if (isPromotionEmail(resolvedType) && !(await requestPermissions(req))['promotions.view']) return res.sendStatus(403);
 
     // Build base where clause
     let baseWhere = sql`${newsletters.tenantId} = ${tenantId} AND ${newsletters.deletedAt} IS NULL`;
@@ -618,9 +639,9 @@ newsletterRoutes.get("/page-data", newsletterListRateLimiter, authenticateToken,
     ] = await Promise.all([
       db.query.newsletters.findMany({
         where: activeWhere,
-      columns: { reviewerApprovalCode: false },
-        orderBy: desc(newsletters.createdAt),
-        limit: 50,
+        columns: { reviewerApprovalCode: false },
+        orderBy: [desc(newsletters.createdAt), desc(newsletters.id)],
+        limit: libraryPageSize + 1, offset: libraryOffset(req.query.offset),
         with: withRelations,
       }),
       db.select({ count: sql<number>`count(*)` }).from(newsletters).where(activeWhere),
@@ -653,7 +674,8 @@ newsletterRoutes.get("/page-data", newsletterListRateLimiter, authenticateToken,
     }
 
     res.json({
-      newsletters: activeNewsletters,
+      newsletters: await withTrackingHistory(tenantId, activeNewsletters.slice(0, libraryPageSize)),
+      hasMore: activeNewsletters.length > libraryPageSize,
       starters,
       activeCount: activeCountResult[0]?.count ?? 0,
       archivedCount: archivedCountResult[0]?.count ?? 0,
@@ -690,6 +712,7 @@ newsletterRoutes.get("/page-data/archived", newsletterListRateLimiter, authentic
     const tenantId = req.user.tenantId;
     const { emailType = 'newsletter', shopId } = req.query;
     const resolvedType = (emailType as string) || 'newsletter';
+    if (isPromotionEmail(resolvedType) && !(await requestPermissions(req))['promotions.view']) return res.sendStatus(403);
 
     let baseWhere = sql`${newsletters.tenantId} = ${tenantId} AND ${newsletters.deletedAt} IS NULL`;
     if (shopId) {
@@ -701,8 +724,8 @@ newsletterRoutes.get("/page-data/archived", newsletterListRateLimiter, authentic
     const archivedNewsletters = await db.query.newsletters.findMany({
       where: archivedWhere,
       columns: { reviewerApprovalCode: false },
-      orderBy: desc(newsletters.createdAt),
-      limit: 200,
+      orderBy: [desc(newsletters.createdAt), desc(newsletters.id)],
+      limit: libraryPageSize + 1, offset: libraryOffset(req.query.offset),
       with: {
         user: { columns: { id: true, firstName: true, lastName: true } as const },
         tenant: { columns: { id: true, name: true, slug: true } as const },
@@ -710,7 +733,8 @@ newsletterRoutes.get("/page-data/archived", newsletterListRateLimiter, authentic
       },
     });
 
-    res.json({ archivedNewsletters });
+    res.json({ archivedNewsletters: await withTrackingHistory(tenantId, archivedNewsletters.slice(0, libraryPageSize)),
+      hasMore: archivedNewsletters.length > libraryPageSize });
   } catch (error) {
     console.error('Get archived newsletters error:', error);
     res.status(500).json({ message: 'Failed to get archived newsletters' });
@@ -751,19 +775,23 @@ newsletterRoutes.get("/", newsletterListRateLimiter, authenticateToken, requireT
 
     // Filter by emailType — default to 'newsletter' when not specified
     const resolvedType = (emailType as string) || 'newsletter';
+    if (isPromotionEmail(resolvedType) && !(await requestPermissions(req))['promotions.view']) return res.sendStatus(403);
     whereClause = sql`${whereClause} AND ${emailTypeFilter(resolvedType)}`;
 
     // Dashboard filters and counts span the entire list, but never need email bodies or recipient lists.
     if (req.query.view === 'dashboard') {
       const summaries = await db.query.newsletters.findMany({
         where: whereClause,
+        orderBy: [desc(newsletters.createdAt), desc(newsletters.id)],
+        limit: libraryPageSize + 1, offset: libraryOffset(req.query.offset),
         columns: {
           id: true, title: true, subject: true, status: true, recipientType: true,
           recipientCount: true, uniqueOpenCount: true, clickCount: true,
           sentAt: true, scheduledAt: true, updatedAt: true, createdAt: true,
         },
       });
-      return res.json({ newsletters: summaries });
+      return res.json({ newsletters: await withTrackingHistory(req.user.tenantId, summaries.slice(0, libraryPageSize)),
+        hasMore: summaries.length > libraryPageSize });
     }
 
     const allNewsletters = await db.query.newsletters.findMany({
@@ -1367,9 +1395,6 @@ newsletterRoutes.post("/", authenticateToken, requireTenant, requirePermission('
       req,
     });
 
-    // Sync to Convex for real-time kanban updates (fire-and-forget)
-    syncNewsletterToConvex({ ...newNewsletter[0], user: { firstName: userRecord.firstName, lastName: userRecord.lastName } });
-
     res.status(201).json(newNewsletter[0]);
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
@@ -1435,9 +1460,6 @@ newsletterRoutes.post("/:id/clone", authenticateToken, requireTenant, requirePer
       req,
     });
 
-    // Sync to Convex for real-time kanban updates (fire-and-forget)
-    syncNewsletterToConvex({ ...cloned[0], user: { firstName: userRecord.firstName, lastName: userRecord.lastName } });
-
     res.status(201).json(cloned[0]);
   } catch (error) {
     console.error("Clone newsletter error:", error);
@@ -1484,9 +1506,6 @@ newsletterRoutes.post("/:id/archive", authenticateToken, requireTenant, requireP
       req,
     });
 
-    // Sync to Convex for real-time kanban updates (fire-and-forget)
-    syncNewsletterToConvex(updated);
-
     res.json({ message: 'Newsletter archived successfully', newsletter: updated });
   } catch (error) {
     console.error('Archive newsletter error:', error);
@@ -1528,9 +1547,6 @@ newsletterRoutes.post("/:id/unarchive", authenticateToken, requireTenant, requir
       metadata: {},
       req,
     });
-
-    // Sync to Convex for real-time kanban updates (fire-and-forget)
-    syncNewsletterToConvex(updated);
 
     res.json({ message: 'Newsletter unarchived successfully', newsletter: updated });
   } catch (error) {
@@ -1665,9 +1681,6 @@ newsletterRoutes.put("/:id", authenticateToken, requireTenant, requirePermission
       req,
     });
 
-    // Sync to Convex for real-time kanban updates (fire-and-forget)
-    syncNewsletterToConvex(updatedNewsletter[0]);
-
     res.json(updatedNewsletter[0]);
   } catch (error) {
     console.error('Update newsletter error:', error);
@@ -1714,16 +1727,12 @@ newsletterRoutes.delete("/:id", authenticateToken, requireTenant, requirePermiss
       const [removed] = await db.delete(newsletters)
         .where(unchanged(newsletter)).returning({ id: newsletters.id });
       if (!removed) return res.status(409).json(changedMessage);
-      // Remove from Convex (fire-and-forget)
-      removeNewsletterFromConvex(id);
     } else {
       // Soft delete: preserve the row for analytics and task data
       const [removed] = await db.update(newsletters)
         .set({ deletedAt: new Date(), updatedAt: new Date() })
         .where(unchanged(newsletter)).returning({ id: newsletters.id });
       if (!removed) return res.status(409).json(changedMessage);
-      // Sync soft-delete to Convex (fire-and-forget)
-      syncNewsletterToConvex({ ...newsletter, deletedAt: new Date(), updatedAt: new Date() });
     }
 
     res.json({ message: 'Newsletter deleted successfully' });
@@ -1732,7 +1741,6 @@ newsletterRoutes.delete("/:id", authenticateToken, requireTenant, requirePermiss
     res.status(500).json({ message: 'Failed to delete newsletter' });
   }
 });
-
 
 // Get detailed newsletter statistics
 newsletterRoutes.get("/:id/detailed-stats", authenticateToken, requireTenant, requirePermission('newsletters.view'), async (req: any, res) => {
@@ -1966,9 +1974,6 @@ newsletterRoutes.put("/:id/status", authenticateInternalService, async (req: any
       description: `Newsletter "${updatedNewsletter[0].title}" status changed to ${status} (internal)`,
       metadata: { status, source: 'internal_service', ...(metadata || {}) },
     });
-
-    // Sync to Convex for real-time kanban updates (fire-and-forget)
-    syncNewsletterToConvex(updatedNewsletter[0]);
 
     res.json({
       message: 'Newsletter status updated successfully',
@@ -2383,31 +2388,13 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
           totalRecipients: totalForTracking,
         });
 
-        // Track each suppressed recipient in Convex so the dashboard shows them
-        // Track each suppressed recipient in Convex so the dashboard shows them
-        if (allSuppressedForTracking.length > 0) {
-          const results = await Promise.allSettled(allSuppressedForTracking.map(suppressed =>
-            trackNewsletterEmailSend({
-              tenantId: req.user.tenantId,
-              newsletterId: id,
-              groupUUID,
-              recipientEmail: suppressed.email,
-              recipientId: suppressed.id,
-              status: 'suppressed',
-              error: `Suppressed: ${suppressed.reason}`,
-            })
-          ));
-
-          // Log failures
-          results.forEach((result, index) => {
-            if (result.status === 'rejected') {
-              const suppressed = allSuppressedForTracking[index];
-              console.error(`[Newsletter] Failed to track suppressed recipient ${suppressed.email} (id: ${suppressed.id}):`, result.reason);
-            }
-          });
-
-          console.log(`[Newsletter] Tracked ${allSuppressedForTracking.length} suppressed recipient(s) in Convex`);
-        }
+        await trackEmailBatch({
+          tenantId: req.user.tenantId, campaignId: id, sendType: 'newsletter', groupUUID, totalRecipients: totalForTracking,
+          recipients: allSuppressedForTracking.map(suppressed => ({
+            recipientEmail: suppressed.email, recipientId: suppressed.id,
+            status: 'suppressed', error: `Suppressed: ${suppressed.reason}`,
+          })),
+        });
       } catch (convexErr) {
         console.warn('[Newsletter] Failed to init Convex tracking (non-fatal):', convexErr);
       }
@@ -2498,7 +2485,7 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
           subject: newsletter.subject,
           content: wrappedContent,
           recipients: recipientsWithTokens,
-          batchSize: 25,
+          batchSize: 25, totalForTracking,
           priority: 'normal' as const,
           reactionsEnabled: newsletter.reactionsEnabled ?? true,
           baseUrl: `${req.protocol}://${req.get('host')}`,
@@ -2523,9 +2510,6 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
             eq(newsletters.id, id),
             eq(newsletters.tenantId, req.user.tenantId)
           ));
-
-        // Sync to Convex for real-time kanban updates (fire-and-forget)
-        syncNewsletterToConvex({ ...newsletter, status: 'sending', recipientCount: allowedRecipients.length, updatedAt: new Date() });
 
         // Return success response
         res.json({
@@ -2664,7 +2648,9 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
         let failed = 0;
         const errors: Array<{ email: string; error: string }> = [];
 
+        const tracked: TrackedRecipient[] = [];
         for (const emailData of emails) {
+          const recipient = { recipientEmail: emailData.to, recipientId: emailData.metadata.recipientId };
           try {
             const result = await enhancedEmailService.sendCustomEmail(
               emailData.to,
@@ -2674,15 +2660,23 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
             );
             if (result.success) {
               successful++;
+              tracked.push({ ...recipient, status: 'sent', providerMessageId: result.messageId });
             } else {
               failed++;
+              tracked.push({ ...recipient, status: 'failed', error: result.error });
               errors.push({ email: emailData.to, error: result.error || 'Send failed' });
             }
           } catch (err) {
             failed++;
+            tracked.push({ ...recipient, status: 'failed', error: err instanceof Error ? err.message : 'Unknown error' });
             errors.push({ email: emailData.to, error: err instanceof Error ? err.message : 'Unknown error' });
           }
+          if (tracked.length === 25 || successful + failed === emails.length) {
+            await trackEmailBatch({ tenantId: req.user.tenantId, campaignId: id, sendType: 'newsletter',
+              groupUUID, totalRecipients: totalForTracking, recipients: tracked.splice(0) });
+          }
         }
+        await completeNewsletterTracking({ newsletterId: id, sentCount: successful, failedCount: failed });
 
         console.log(`[Newsletter] Batch sending complete for ${id}:`, {
           successful,
@@ -2893,19 +2887,13 @@ newsletterRoutes.post("/:id/schedule", authenticateToken, requireTenant, require
         totalRecipients: totalForTracking,
       });
 
-      if (allSuppressedForTracking.length > 0) {
-        await Promise.allSettled(allSuppressedForTracking.map(suppressed =>
-          trackNewsletterEmailSend({
-            tenantId: req.user.tenantId,
-            newsletterId: id,
-            groupUUID,
-            recipientEmail: suppressed.email,
-            recipientId: suppressed.id,
-            status: 'suppressed',
-            error: `Suppressed: ${suppressed.reason}`,
-          })
-        ));
-      }
+      await trackEmailBatch({
+        tenantId: req.user.tenantId, campaignId: id, sendType: 'newsletter', groupUUID, totalRecipients: totalForTracking,
+        recipients: allSuppressedForTracking.map(suppressed => ({
+          recipientEmail: suppressed.email, recipientId: suppressed.id,
+          status: 'suppressed', error: `Suppressed: ${suppressed.reason}`,
+        })),
+      });
     } catch (convexErr) {
       console.warn('[Newsletter] Failed to init Convex tracking for scheduled send (non-fatal):', convexErr);
     }
@@ -2951,7 +2939,7 @@ newsletterRoutes.post("/:id/schedule", authenticateToken, requireTenant, require
           phoneNumber: contact.phoneNumber || '',
           address: contact.address || '',
         })),
-        batchSize: 25,
+        batchSize: 25, totalForTracking,
         priority: 'normal' as const,
         scheduledFor: scheduledDate.toISOString(),
         reactionsEnabled: newsletter.reactionsEnabled ?? true,
@@ -2973,9 +2961,6 @@ newsletterRoutes.post("/:id/schedule", authenticateToken, requireTenant, require
       .set({ triggerRunId: handle.id, recipientCount: allowedRecipients.length, updatedAt: new Date() })
       .where(reserved).returning({ id: newsletters.id });
     if (!scheduled) return res.status(409).json(changedMessage);
-
-    // Sync to Convex for real-time kanban updates (fire-and-forget)
-    syncNewsletterToConvex({ ...newsletter, status: 'scheduled', scheduledAt: scheduledDate, recipientCount: allowedRecipients.length, updatedAt: new Date() });
 
     // Log activity
     await logActivity({
@@ -3027,7 +3012,6 @@ newsletterRoutes.post("/:id/cancel-schedule", authenticateToken, requireTenant, 
       .set({ status: 'ready_to_send', scheduledAt: null, triggerRunId: null, updatedAt: new Date() })
       .where(unchanged(newsletter)).returning(newsletterResponseColumns);
     if (!cancelled) return res.status(409).json(changedMessage);
-    syncNewsletterToConvex(cancelled);
 
     // Cancel the Trigger.dev run if we have a run ID
     if (newsletter.triggerRunId) {
@@ -3087,7 +3071,6 @@ newsletterRoutes.post('/internal/:id/claim-schedule', authenticateInternalServic
         .set({ status: 'sending', updatedAt: new Date() })
         .where(canDispatch(row)).returning(newsletterResponseColumns);
       if (claimed) {
-        syncNewsletterToConvex(claimed);
         return res.json({ allowed: true });
       }
     }
@@ -3095,7 +3078,6 @@ newsletterRoutes.post('/internal/:id/claim-schedule', authenticateInternalServic
       .set({ status: 'ready_to_send', triggerRunId: null, scheduledAt: null, updatedAt: new Date() })
       .where(unchanged(row)).returning(newsletterResponseColumns);
     if (blocked) {
-      syncNewsletterToConvex(blocked);
       await logActivity({ tenantId, userId, entityType: 'newsletter', entityId: newsletterId,
         activityType: 'schedule_cancelled', description: 'Scheduled delivery blocked by current permissions or review requirements.' });
     }
@@ -3206,18 +3188,6 @@ newsletterRoutes.put('/internal/:id/status', authenticateInternalService, async 
         eq(newsletters.id, id),
         eq(newsletters.tenantId, tenantId)
       ));
-
-    // Sync to Convex for real-time kanban updates (fire-and-forget)
-    const updatedForConvex = await db.query.newsletters.findFirst({
-      where: and(
-        eq(newsletters.id, id),
-        eq(newsletters.tenantId, tenantId)
-      ),
-      with: { user: { columns: { id: true, firstName: true, lastName: true } } },
-    });
-    if (updatedForConvex) {
-      syncNewsletterToConvex(updatedForConvex);
-    }
 
     console.log(`[Newsletter Internal] Newsletter ${id} status updated to: ${status}`);
     res.json({ success: true, newsletterId: id, status });
@@ -3460,14 +3430,13 @@ newsletterRoutes.post("/:id/submit-for-review", authenticateToken, requireTenant
       });
     } catch {
       // No usable review without a notification. Invalidate only this attempt.
-      const [restored] = await db.update(newsletters).set({
+      await db.update(newsletters).set({
         status: 'ready_to_send', reviewerApprovalCode: null, reviewerId: null,
         requiresReviewerApproval: newsletter.requiresReviewerApproval, reviewStatus: newsletter.reviewStatus,
         reviewNotes: newsletter.reviewNotes, reviewedAt: newsletter.reviewedAt, updatedAt: new Date(),
       }).where(and(eq(newsletters.id, id), eq(newsletters.tenantId, tenantId),
         eq(newsletters.status, 'pending_review'), eq(newsletters.reviewerApprovalCode, approvalCodeHash)))
         .returning(newsletterResponseColumns);
-      if (restored) syncNewsletterToConvex(restored);
       return res.status(503).json({ message: 'Could not queue the reviewer email. Please submit for review again.' });
     }
     clearApprovalCodeRateLimit(reviewer.id, id);
@@ -3484,9 +3453,6 @@ newsletterRoutes.post("/:id/submit-for-review", authenticateToken, requireTenant
       metadata: { reviewerId: settings.reviewerId },
       req,
     });
-
-    // Sync to Convex for real-time kanban updates (fire-and-forget)
-    syncNewsletterToConvex(updated);
 
     res.json({ message: 'Newsletter submitted for review', newsletter: updated });
   } catch (error) {
@@ -3596,9 +3562,6 @@ newsletterRoutes.post(["/:id/approve", "/:id/approve-and-send"], authenticateTok
       req,
     });
 
-    // Sync to Convex for real-time kanban updates (fire-and-forget)
-    syncNewsletterToConvex(updated);
-
     if (!req.path.toLowerCase().replace(/\/$/, '').endsWith('/approve-and-send')) {
       return res.json({ message: 'Newsletter approved', newsletter: updated });
     }
@@ -3705,9 +3668,6 @@ newsletterRoutes.post("/:id/reject", authenticateToken, requireTenant, requireRo
       req,
     });
 
-    // Sync to Convex for real-time kanban updates (fire-and-forget)
-    syncNewsletterToConvex(updated);
-
     res.json({ message: 'Newsletter rejected', newsletter: updated });
   } catch (error) {
     console.error('Reject newsletter error:', error);
@@ -3764,9 +3724,6 @@ newsletterRoutes.post("/:id/recall-review", authenticateToken, requireTenant, re
       metadata: { previousReviewerId: newsletter.reviewerId },
       req,
     });
-
-    // Sync to Convex for real-time kanban updates (fire-and-forget)
-    syncNewsletterToConvex(updated);
 
     res.json({ message: 'Newsletter recalled to draft', newsletter: updated });
   } catch (error) {

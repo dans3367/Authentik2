@@ -80,8 +80,11 @@ test("browse and preview every theme, then generate from the selected design", a
   const cards = page.locator(".nt-card");
   assert.equal(await cards.count(), newsletterThemes.length);
   const search = page.getByRole("searchbox");
-  for (const [category, photos, illustrations] of [["Editorial", 20, 7], ["Business", 20, 7], ["Retail", 20, 7],
-    ["Food & drink", 20, 7], ["Wellness", 20, 6], ["Travel & events", 21, 7], ["Community", 20, 7]] as const) {
+  for (const [category, photos, illustrations] of [["Editorial", 22, 9], ["Business", 23, 9], ["Retail", 23, 8],
+    ["Food & drink", 21, 10], ["Wellness", 23, 8], ["Travel & events", 22, 10], ["Community", 22, 9],
+    ["Home & garden", 3, 3], ["Arts & culture", 3, 3], ["Learning", 3, 3], ["Celebrations", 3, 3],
+    ["Wildlife", 3, 3], ["Local services", 3, 3], ["Earth science", 3, 3], ["Seasons", 3, 3],
+    ["Work life", 3, 3], ["Pastimes", 3, 3]] as const) {
     for (const [term, count] of [["photo", photos], ["illustration", illustrations]] as const) {
       await search.fill(term);
       await page.locator(".nt-categories button").filter({ hasText: category }).click();
@@ -92,6 +95,9 @@ test("browse and preview every theme, then generate from the selected design", a
   await page.waitForFunction(() => Array.from(document.images).every(img => img.naturalWidth > 0));
   for (const [term, name] of [
     ["photo golf", "fairway"], ["vector cassettes", "mixtape"],
+    ["vector bowling", "tenpin"], ["photo waterfall", "cascade"],
+    ["vector penguins", "floe"], ["photo colosseum", "ruins"],
+    ["vector origami", "origami"], ["photo pottery", "clay"],
     ["vector quilting", "quilt"], ["photo tennis", "baseline"],
     ["vector jazz", "brass"], ["photo swim", "freestyle"], ["tutorial", "guide"],
     ["cycling", "cadence"], ["balloon tours", "aloft"], ["library", "shelf"],
@@ -104,7 +110,7 @@ test("browse and preview every theme, then generate from the selected design", a
   await search.fill("bakery");
   await search.press("Enter");
   assert.equal(requests.length, 0);
-  assert.equal(await cards.count(), 2);
+  assert.equal(await cards.count(), 3);
   await button(/Preview Roast/).click();
   await page.getByText("Meet the house blend", { exact: true }).last().waitFor();
   await button(/Next theme/).click();
@@ -117,13 +123,21 @@ test("browse and preview every theme, then generate from the selected design", a
   assert.equal(await prompt.getAttribute("placeholder"), placeholder);
   await button(/^Theme Pulse/).click();
   await button(/Food & drink/).click();
-  assert.equal(await cards.count(), 27);
+  assert.equal(await cards.count(), 31);
   await button(/Choose Supper/).click();
   await button(/^Theme Supper/).waitFor();
   assert.deepEqual(await examples.allTextContents(), initial);
   assert.equal(await prompt.inputValue(), "Announce our new menu");
   await page.setViewportSize({ width: 375, height: 770 });
   await button(/^Theme Supper/).click();
+  await page.getByLabel("Category", { exact: true }).selectOption("Pastimes");
+  assert.equal(await cards.count(), 6);
+  await button(/Preview Illusion/).click();
+  await button(/Back to themes/).click();
+  await page.getByLabel("Category", { exact: true }).selectOption("Wildlife");
+  assert.equal(await cards.count(), 6);
+  await button(/Preview Flamingo/).click();
+  await button(/Back to themes/).click();
   await page.getByLabel("Category", { exact: true }).selectOption("Business");
   await button(/Preview Blueprint/).click();
   await page.keyboard.press("ArrowRight");

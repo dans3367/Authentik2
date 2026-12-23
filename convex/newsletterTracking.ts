@@ -482,6 +482,7 @@ export const getTenantRecentEvents = internalQuery({
     return await ctx.db
       .query("newsletterEvents")
       .withIndex("by_tenant", (q) => q.eq("tenantId", args.tenantId))
+      .filter((q) => q.eq(q.field("excluded"), undefined))
       .order("desc")
       .take(limit);
   },
@@ -535,6 +536,7 @@ export const getNewsletterEvents = internalQuery({
         .withIndex("by_type", (q) =>
           q.eq("newsletterId", args.newsletterId).eq("eventType", args.eventType!)
         )
+        .filter((q) => q.eq(q.field("excluded"), undefined))
         .order("desc")
         .take(limit);
     }
@@ -542,6 +544,7 @@ export const getNewsletterEvents = internalQuery({
     return await ctx.db
       .query("newsletterEvents")
       .withIndex("by_newsletter", (q) => q.eq("newsletterId", args.newsletterId))
+      .filter((q) => q.eq(q.field("excluded"), undefined))
       .order("desc")
       .take(limit);
   },
@@ -561,6 +564,7 @@ export const getEmailTrajectory = internalQuery({
     const events = await ctx.db
       .query("newsletterEvents")
       .withIndex("by_send", (q) => q.eq("newsletterSendId", args.newsletterSendId))
+      .filter((q) => q.eq(q.field("excluded"), undefined))
       .order("asc")
       .collect();
 

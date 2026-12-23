@@ -12,15 +12,9 @@
 import { useTrackingQuery } from "@/hooks/useTrackingQuery";
 import type { Id } from "../../../convex/_generated/dataModel";
 
-export function useNewsletterStats(newsletterId: string | undefined) {
+export function useNewsletterStats(newsletterId: string | undefined, live = false) {
   return useTrackingQuery("getCampaignStats",
-    newsletterId ? { campaignId: newsletterId } : "skip"
-  );
-}
-
-export function useTenantNewsletterStats(tenantId: string | undefined) {
-  return useTrackingQuery("getTenantCampaignStats",
-    tenantId ? { tenantId, sendType: "newsletter" } : "skip"
+    newsletterId ? { campaignId: newsletterId } : "skip", live
   );
 }
 
@@ -51,7 +45,7 @@ export function useNewsletterSends(
 
 export function useNewsletterEvents(
   newsletterId: string | undefined,
-  options?: { eventType?: string; limit?: number }
+  options?: { eventType?: string; limit?: number; live?: boolean }
 ) {
   return useTrackingQuery("getCampaignEvents",
     newsletterId
@@ -60,13 +54,13 @@ export function useNewsletterEvents(
           eventType: options?.eventType,
           limit: options?.limit,
         }
-      : "skip"
+      : "skip", options?.live
   );
 }
 
-export function useEmailTrajectory(trackedSendId: Id<"trackedEmailSends"> | undefined) {
+export function useEmailTrajectory(trackedSendId: Id<"trackedEmailSends"> | undefined, cursor?: string) {
   return useTrackingQuery("getEmailTrajectory",
-    trackedSendId ? { trackedSendId } : "skip"
+    trackedSendId ? { trackedSendId, cursor } : "skip"
   );
 }
 

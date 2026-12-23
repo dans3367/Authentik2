@@ -26,6 +26,8 @@ export function createCover(theme: NewsletterTheme, font: string, { letter, rend
     "vinyl", "wick", "lunar", "pigment", "forge", "console", "volley", "brass", "circuit", "midway",
     "depth", "fret", "bistro", "aurora", "dunk", "roller",
     "crossing", "meridian", "beam", "dusk", "floodlight", "eclipse", "slate", "embers", "observatory", "reel",
+    "ruins", "jubilee", "ganache", "burst", "octopus", "prism", "sonar", "diya", "hoot",
+    "gleam", "ridge", "russet", "brew", "scuba", "remix", "solstice", "tenpin", "illusion",
   ].includes(theme);
   const onAccent = readableOn(accent, dark ? background : text);
   const band = { backgroundColor: accent, color: onAccent };

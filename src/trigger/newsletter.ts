@@ -2,7 +2,7 @@ import { task, wait, logger, metadata, retry } from "@trigger.dev/sdk/v3";
 import { sendVerifiedBatch, sendVerifiedEmail } from "../../shared/resendDelivery";
 import { createHmac } from "crypto";
 import { z } from "zod";
-import { getConvexClient as getConvex, internal } from "../../server/utils/convexClient";
+import { trackEmailBatch, type TrackedRecipient, completeEmailCampaign } from "../../server/utils/convexEmailTracker";
 import { DB_RETRY_CONFIG, dbConnectionCatchError } from "./retryStrategy";
 import { buildReactionButtonsHtml } from "./newsletterReactionHtml";
 
@@ -212,7 +212,8 @@ const newsletterJobSchema = z.object({
   subject: z.string(),
   content: z.string(),
   recipients: z.array(recipientSchema),
-  batchSize: z.number().default(25),
+  batchSize: z.number().int().positive().default(25),
+  totalForTracking: z.number().int().nonnegative().optional(),
   priority: z.enum(["low", "normal", "high"]).default("normal"),
   from: z.string().optional(),
   replyTo: z.string().optional(),
@@ -578,20 +579,7 @@ export const sendNewsletterTask = task({
     if (validRecipients.length === 0) {
       logger.warn("No valid recipients after filtering");
 
-      // Complete Convex tracking since no emails will be sent
-      try {
-        const convex = getConvex();
-        if (convex) {
-          await convex.mutation(internal.emailTracking.completeEmailCampaign, {
-            campaignId: data.newsletterId,
-            sentCount: 0,
-            failedCount: 0,
-          });
-          logger.info("Convex tracking completed for zero recipients");
-        }
-      } catch (err) {
-        logger.warn("Failed to complete Convex tracking for zero recipients (non-fatal)", { error: String(err) });
-      }
+      await completeEmailCampaign({ campaignId: data.newsletterId, sentCount: 0, failedCount: 0 });
 
       try {
         await updateNewsletterStatusInternal(data.newsletterId, data.tenantId, "sent", {
@@ -634,6 +622,7 @@ export const sendNewsletterTask = task({
     // Process batches sequentially
     for (let i = 0; i < batches.length; i++) {
       const batch = batches[i];
+      const tracked: TrackedRecipient[] = [];
       const batchNumber = i + 1;
       const fromEmail = data.from || process.env.EMAIL_FROM || "admin@zendwise.com";
 
@@ -686,44 +675,17 @@ export const sendNewsletterTask = task({
               baseUrl: data.baseUrl,
             });
 
-            // Track each result individually in Convex
             for (const result of bulkResults) {
-              if (result.success) {
-                totalSent++;
-                try {
-                  const convex = getConvex();
-                  if (convex) {
-                    await convex.mutation(internal.emailTracking.trackEmailSend, {
-                      tenantId: data.tenantId,
-                      sendType: "newsletter",
-                      campaignId: data.newsletterId,
-                      groupUUID: data.groupUUID,
-                      recipientEmail: result.recipientEmail,
-                      recipientId: result.recipientId,
-                      providerMessageId: result.providerMessageId,
-                      status: "sent",
-                    });
-                  }
-                } catch (_) { }
-              } else {
+              if (result.success) totalSent++;
+              else {
                 totalFailed++;
                 errors.push({ email: result.recipientEmail, error: result.error || "Unknown error" });
-                try {
-                  const convex = getConvex();
-                  if (convex) {
-                    await convex.mutation(internal.emailTracking.trackEmailSend, {
-                      tenantId: data.tenantId,
-                      sendType: "newsletter",
-                      campaignId: data.newsletterId,
-                      groupUUID: data.groupUUID,
-                      recipientEmail: result.recipientEmail,
-                      recipientId: result.recipientId,
-                      status: "failed",
-                      error: result.error || "Unknown error",
-                    });
-                  }
-                } catch (_) { }
               }
+              tracked.push({
+                recipientEmail: result.recipientEmail, recipientId: result.recipientId,
+                providerMessageId: result.providerMessageId, status: result.success ? "sent" : "failed",
+                error: result.error,
+              });
             }
 
             // Update progress after each bulk chunk
@@ -783,61 +745,14 @@ export const sendNewsletterTask = task({
               ],
             }, emailTrackingId);
 
-            if (sendError) {
-              totalFailed++;
-              errors.push({ email: recipient.email, error: sendError.message || String(sendError) });
-              try {
-                const convex = getConvex();
-                if (convex) {
-                  await convex.mutation(internal.emailTracking.trackEmailSend, {
-                    tenantId: data.tenantId,
-                    sendType: "newsletter",
-                    campaignId: data.newsletterId,
-                    groupUUID: data.groupUUID,
-                    recipientEmail: recipient.email,
-                    recipientId: recipient.id,
-                    status: "failed",
-                    error: sendError.message || String(sendError),
-                  });
-                }
-              } catch (_) { }
-            } else {
-              totalSent++;
-              try {
-                const convex = getConvex();
-                if (convex) {
-                  await convex.mutation(internal.emailTracking.trackEmailSend, {
-                    tenantId: data.tenantId,
-                    sendType: "newsletter",
-                    campaignId: data.newsletterId,
-                    groupUUID: data.groupUUID,
-                    recipientEmail: recipient.email,
-                    recipientId: recipient.id,
-                    providerMessageId: emailData?.id,
-                    status: "sent",
-                  });
-                }
-              } catch (_) { }
-            }
+            if (sendError) throw new Error(sendError.message || String(sendError));
+            totalSent++;
+            tracked.push({ recipientEmail: recipient.email, recipientId: recipient.id, providerMessageId: emailData?.id, status: "sent" });
           } catch (err) {
             totalFailed++;
-            const errorMessage = err instanceof Error ? err.message : "Unknown error";
-            errors.push({ email: recipient.email, error: errorMessage });
-            try {
-              const convex = getConvex();
-              if (convex) {
-                await convex.mutation(internal.emailTracking.trackEmailSend, {
-                  tenantId: data.tenantId,
-                  sendType: "newsletter",
-                  campaignId: data.newsletterId,
-                  groupUUID: data.groupUUID,
-                  recipientEmail: recipient.email,
-                  recipientId: recipient.id,
-                  status: "failed",
-                  error: errorMessage,
-                });
-              }
-            } catch (_) { }
+            const error = err instanceof Error ? err.message : "Unknown error";
+            errors.push({ email: recipient.email, error });
+            tracked.push({ recipientEmail: recipient.email, recipientId: recipient.id, status: "failed", error });
           }
 
           // Update progress
@@ -853,6 +768,11 @@ export const sendNewsletterTask = task({
           }
         }
       }
+
+      await trackEmailBatch({
+        tenantId: data.tenantId, campaignId: data.newsletterId, sendType: "newsletter",
+        groupUUID: data.groupUUID, totalRecipients: data.totalForTracking ?? validRecipients.length, recipients: tracked,
+      });
 
       // Delay between batches
       if (i < batches.length - 1) {
@@ -882,19 +802,7 @@ export const sendNewsletterTask = task({
       });
     }
 
-    // Complete Convex tracking
-    try {
-      const convex = getConvex();
-      if (convex) {
-        await convex.mutation(internal.emailTracking.completeEmailCampaign, {
-          campaignId: data.newsletterId,
-          sentCount: totalSent,
-          failedCount: totalFailed,
-        });
-      }
-    } catch (err) {
-      logger.warn("Failed to complete Convex tracking (non-fatal)", { error: String(err) });
-    }
+    await completeEmailCampaign({ campaignId: data.newsletterId, sentCount: totalSent, failedCount: totalFailed });
 
     logger.info("Newsletter send completed", {
       jobId: data.jobId,

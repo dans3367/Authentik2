@@ -1,9 +1,13 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useMemo, useState } from "react";
-import { useTrackingQuery } from "@/hooks/useTrackingQuery";
+import { useDashboardNewsletters } from "@/hooks/useNewsletterLibrary";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { useReduxAuth } from "@/hooks/useReduxAuth";
+import { apiRequest } from "@/lib/queryClient";
+import type { FunctionReturnType } from "convex/server";
+import type { internal } from "../../../../convex/_generated/api";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useTenantRecentEvents } from "@/hooks/useNewsletterTracking";
 import {
   X,
   AlertTriangle,
@@ -93,7 +97,7 @@ function describeClick(link: unknown) {
   }
 }
 
-const PAGE_SIZE = 50;
+type EventPage = FunctionReturnType<typeof internal.emailTracking.getTenantEventPage>;
 
 interface LiveStatsCardProps {
   tenantId: string;
@@ -103,20 +107,28 @@ interface LiveStatsCardProps {
 
 export function LiveStatsCard({ tenantId, shopId, paused }: LiveStatsCardProps) {
   const { t, i18n } = useTranslation();
-  const [limit, setLimit] = useState(PAGE_SIZE);
-  const activeItems = useTrackingQuery("listByTenant", {
-    tenantId,
-    shopId: shopId ?? undefined,
-    archived: false,
-    emailType: "newsletter",
+  const { user } = useReduxAuth();
+  const activeItems = useDashboardNewsletters(shopId).data?.newsletters;
+  const feed = useInfiniteQuery({
+    queryKey: ["tracking", tenantId, user?.id, user?.role, "getTenantEventPage"],
+    enabled: !!user && user.tenantId === tenantId && !paused,
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam, signal }): Promise<EventPage> => {
+      const response = await apiRequest("POST", "/api/newsletters/tracking",
+        { operation: "getTenantEventPage", cursor: pageParam }, { signal });
+      return response.json();
+    },
+    getNextPageParam: page => page.nextCursor ?? undefined,
+    refetchInterval: state => !paused && state.state.data?.pages.length === 1 ? 15000 : false,
+    retry: false,
   });
-  const recentEvents = useTenantRecentEvents(tenantId, limit + 1);
+  const recentEvents = useMemo(() => feed.data?.pages.flatMap(page => page.events), [feed.data]);
 
   const titleByCampaign = useMemo(() => {
     if (!activeItems) return undefined;
     return new Map(
       activeItems.map((item) => [
-        item.newsletterId,
+        item.id,
         item.title || item.subject || t("newsletter.ui.name"),
       ]),
     );
@@ -135,13 +147,12 @@ export function LiveStatsCard({ tenantId, shopId, paused }: LiveStatsCardProps) 
       if (paused && previous) return previous;
       return {
         events: recentEvents
-          .slice(0, limit)
           .filter((event) => event.sendType === "individual" || titleByCampaign.has(event.campaignId)),
         titles: titleByCampaign,
-        hasMore: recentEvents.length > limit,
+        hasMore: feed.hasNextPage,
       };
     });
-  }, [recentEvents, titleByCampaign, paused, limit]);
+  }, [recentEvents, titleByCampaign, paused, feed.hasNextPage]);
 
   const time = useMemo(
     () =>
@@ -243,8 +254,8 @@ export function LiveStatsCard({ tenantId, shopId, paused }: LiveStatsCardProps) 
           <button
             type="button"
             className="db-pill"
-            disabled={paused || !recentEvents}
-            onClick={() => setLimit((value) => value + PAGE_SIZE)}
+            disabled={paused || feed.isFetching}
+            onClick={() => void feed.fetchNextPage()}
           >
             {t("dashboard.activity.more")}
           </button>

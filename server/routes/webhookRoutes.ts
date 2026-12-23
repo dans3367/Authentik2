@@ -3,7 +3,7 @@ import { db } from '../db';
 import { sql } from 'drizzle-orm';
 import { emailSends, bouncedEmails, emailContacts, emailEvents, emailActivity } from '@shared/schema';
 import { authenticateToken, requireTenant, requireRole } from '../middleware/auth-middleware';
-import { createHmac, timingSafeEqual } from 'crypto';
+import { createHash, createHmac, timingSafeEqual } from 'crypto';
 import { isAwsSnsUrl, verifySnsMessage } from '../utils/snsVerify';
 import { recordSendStatus } from '../services/emailSendStatus';
 import { getConvexClient, internal } from '../utils/convexClient';
@@ -181,12 +181,11 @@ webhookRoutes.post("/resend", async (req, res) => {
       timestamp: new Date().toISOString(),
     });
 
-    // Forward to Convex internal handler (fire-and-forget)
+    // Acknowledge only after durable ingestion or retry scheduling. On failure the provider retries.
     const client = getConvexClient();
-    if (client) {
-      client.action(internal.webhookHandlers.handleResendWebhook, { payload: event })
-        .catch(err => console.error('Convex Resend webhook handler failed:', err));
-    }
+    if (client) await client.action(internal.webhookHandlers.handleResendWebhook, {
+      payload: event, eventId: svixId,
+    });
 
     // Handle different event types (SQL updates)
     switch (event.type) {
@@ -259,18 +258,18 @@ webhookRoutes.post("/postmark", async (req, res) => {
       timestamp: new Date().toISOString(),
     });
 
-    // Forward to Convex internal handler (fire-and-forget)
+    // Acknowledge only after durable ingestion or retry scheduling. On failure the provider retries.
     const client = getConvexClient();
-    if (client) {
-      client.action(internal.webhookHandlers.handlePostmarkWebhook, { payload: event })
-        .catch(err => console.error('Convex Postmark webhook handler failed:', err));
-    }
+    if (client) await client.action(internal.webhookHandlers.handlePostmarkWebhook, {
+      payload: event, eventId: createHash('sha256').update(JSON.stringify(event)).digest('hex'),
+    });
 
     // Handle different event types (SQL updates)
     switch (event.RecordType) {
       case 'Sent':
         await handleEmailSent(event);
         break;
+      case 'Delivery':
       case 'Delivered':
         await handleEmailDelivered(event);
         break;
@@ -383,12 +382,11 @@ webhookRoutes.post("/ahasend", async (req, res) => {
       timestamp: new Date().toISOString(),
     });
 
-    // Forward to Convex internal handler (fire-and-forget)
+    // Acknowledge only after durable ingestion or retry scheduling. On failure the provider retries.
     const client = getConvexClient();
-    if (client) {
-      client.action(internal.webhookHandlers.handleAhaSendWebhook, { payload: event })
-        .catch(err => console.error('Convex AhaSend webhook handler failed:', err));
-    }
+    if (client) await client.action(internal.webhookHandlers.handleAhaSendWebhook, {
+      payload: event, eventId: webhookId,
+    });
 
     // Handle SQL updates using existing handlers with normalized AhaSend data
     if (normalisedType && normalisedType !== 'deferred' && event.data) {
@@ -541,16 +539,11 @@ webhookRoutes.post("/ses", async (req, res) => {
       console.log(`[SES/SNS] ⚠️ Unmapped SES event type: ${sesNotificationType}. SES event keys: ${Object.keys(sesEvent).join(', ')}`);
     }
 
-    // Forward to Convex internal handler (fire-and-forget)
+    // Acknowledge only after durable ingestion or retry scheduling. On failure the provider retries.
     const client = getConvexClient();
-    if (client) {
-      console.log('[SES/SNS] Forwarding to Convex handleSESWebhook...');
-      client.action(internal.webhookHandlers.handleSESWebhook, { payload: sesEvent })
-        .then(() => console.log('[SES/SNS] ✅ Convex SES handler completed'))
-        .catch(err => console.error('[SES/SNS] ❌ Convex SES webhook handler failed:', err));
-    } else {
-      console.log('[SES/SNS] ⚠️ No Convex client available — skipping Convex forwarding');
-    }
+    if (client) await client.action(internal.webhookHandlers.handleSESWebhook, {
+      payload: sesEvent, eventId: snsMessage.MessageId,
+    });
 
     // Handle SQL updates using existing handlers with normalized SES data
     if (normalisedType && sesEvent.mail) {

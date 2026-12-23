@@ -15,7 +15,7 @@ import {
   TriangleAlert,
   UserMinus,
 } from "lucide-react";
-import { useNewsletterStats, useNewsletterEvents, useStatusBreakdown } from "@/hooks/useNewsletterTracking";
+import { useNewsletterStats, useNewsletterEvents } from "@/hooks/useNewsletterTracking";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import "./live-tracking.css";
@@ -57,7 +57,7 @@ function EventFeed({ newsletterId }: { newsletterId: string }) {
   const [filter, setFilter] = useState("all");
   const events = useNewsletterEvents(newsletterId, {
     eventType: filter === "all" ? undefined : filter,
-    limit: 50,
+    limit: 50, live: true,
   });
   const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" });
   const time = new Intl.DateTimeFormat(i18n.language, { timeStyle: "short" });
@@ -115,8 +115,7 @@ function EventFeed({ newsletterId }: { newsletterId: string }) {
 
 export function LiveTrackingPanel({ newsletterId }: { newsletterId: string }) {
   const { t, i18n } = useTranslation("translation", { keyPrefix: "newsletter.view.liveTracking" });
-  const stats = useNewsletterStats(newsletterId);
-  const breakdown = useStatusBreakdown(newsletterId);
+  const stats = useNewsletterStats(newsletterId, true);
 
   if (!stats) {
     return (
@@ -139,7 +138,13 @@ export function LiveTrackingPanel({ newsletterId }: { newsletterId: string }) {
 
   const number = new Intl.NumberFormat(i18n.language);
   const percent = new Intl.NumberFormat(i18n.language, { style: "percent", maximumFractionDigits: 1 });
-  const processed = stats.sent + stats.failed + (stats.suppressed ?? 0);
+  const pct = (value: number, total: number) => total ? 100 * value / total : 0;
+  const percentages = {
+    deliveryRate: pct(stats.delivered, stats.sent), openRate: pct(stats.uniqueOpens, stats.delivered),
+    clickRate: pct(stats.uniqueClicks, stats.delivered), bounceRate: pct(stats.bounced, stats.sent),
+    suppressionRate: pct(stats.suppressed ?? 0, stats.totalRecipients),
+  };
+  const processed = stats.totalRecipients - stats.queued;
   const progress = stats.totalRecipients
     ? Math.min(Math.floor((processed * 100) / stats.totalRecipients), 100)
     : 0;
@@ -207,7 +212,7 @@ export function LiveTrackingPanel({ newsletterId }: { newsletterId: string }) {
         <h2>{t("performanceRates")}</h2>
         <dl className="lt-rates">
           {rates.map(([key, type]) => {
-            const rate = breakdown ? Number(breakdown.rates[key]) : null;
+            const rate = percentages[key];
             return (
               <div key={key} className={`lt-${icons[type].tone}`}>
                 <dt>{t(key)}</dt>

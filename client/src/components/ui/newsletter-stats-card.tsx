@@ -1,9 +1,8 @@
 import { useMemo, useState } from "react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
-import { useQuery } from "@tanstack/react-query";
+import { useDashboardNewsletters } from "@/hooks/useNewsletterLibrary";
 import { useRealtimeNewsletters } from "@/hooks/useRealtimeNewsletters";
-import { apiRequest } from "@/lib/queryClient";
 import type { LibraryItem } from "@/utils/newsletter-report";
 import { NewsletterCard } from "@/components/ui/newsletter-card";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
@@ -89,17 +88,8 @@ export function NewsletterStatsCard() {
   const selectedShopId = useAppSelector((state) => state.shop.selectedShopId);
 
   // The saved list is available even when live tracking is offline.
-  const { data, isLoading, refetch } = useQuery<{ newsletters: NewsletterSummary[] }>({
-    queryKey: ["/api/newsletters", "dashboard", user?.tenantId, user?.id, user?.role, selectedShopId],
-    queryFn: async ({ signal }) => {
-      const response = await apiRequest("GET", "/api/newsletters?emailType=newsletter&view=dashboard", undefined, { signal });
-      return response.json();
-    },
-    enabled: !!user,
-    staleTime: 5000,
-    retry: 1,
-  });
-  const { newsletters: items } = useRealtimeNewsletters(data?.newsletters, user?.tenantId, selectedShopId);
+  const { data, isLoading, refetch } = useDashboardNewsletters(selectedShopId);
+  const { newsletters: items } = useRealtimeNewsletters(data?.newsletters, user?.tenantId);
 
   const [filter, setFilter] = useState<FilterKey>("all");
 

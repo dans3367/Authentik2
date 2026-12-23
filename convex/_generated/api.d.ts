@@ -8,11 +8,11 @@
  * @module
  */
 
+import type * as archive from "../archive.js";
 import type * as convexExport from "../convexExport.js";
 import type * as emailTracking from "../emailTracking.js";
 import type * as http from "../http.js";
 import type * as migrations from "../migrations.js";
-import type * as newsletterListItems from "../newsletterListItems.js";
 import type * as newsletterTracking from "../newsletterTracking.js";
 import type * as webhookHandlers from "../webhookHandlers.js";
 
@@ -23,11 +23,11 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  archive: typeof archive;
   convexExport: typeof convexExport;
   emailTracking: typeof emailTracking;
   http: typeof http;
   migrations: typeof migrations;
-  newsletterListItems: typeof newsletterListItems;
   newsletterTracking: typeof newsletterTracking;
   webhookHandlers: typeof webhookHandlers;
 }>;
