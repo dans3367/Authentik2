@@ -42,7 +42,7 @@ export function QuickEdits({ disabled, onPick }: { disabled: boolean; onPick: (p
   return <DropdownMenu>
     <DropdownMenuTrigger asChild>
       <button type="button" disabled={disabled}
-        className="group mb-2.5 inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--nv-border)] bg-[var(--nl-panel)] px-3 text-xs font-semibold text-[var(--nv-accent)] hover:border-current data-[state=open]:border-current disabled:opacity-50">
+        className="group inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--nv-border)] bg-[var(--nl-panel)] px-3 text-xs font-semibold text-[var(--nv-accent)] hover:border-current data-[state=open]:border-current disabled:opacity-50">
         <Asterisk aria-hidden="true" size={18} strokeWidth={2.5}/>Quick edits
         <ChevronUp aria-hidden="true" size={14} className="group-data-[state=open]:rotate-180"/>
       </button>

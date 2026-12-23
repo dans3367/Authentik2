@@ -287,7 +287,7 @@ export const formStyles = {
 /** Looks that cut across the categories: filters in the form editor and on the marketing page. */
 export const styleMoods = {
   clean: ['minimal', 'professional', 'silk', 'botanical', 'paper-cranes', 'tea-time', 'azulejo', 'terrazzo',
-    'patisserie', 'check-up', 'clean-sweep', 'palm-keys', 'minty-molar', 'rose-atelier', 'bright-smile', 'metro-map', 'wedding-day', 'growth-chart', 'newsroom', 'paper-layers',
+    'patisserie', 'check-up', 'comfort-zone', 'clean-sweep', 'palm-keys', 'minty-molar', 'rose-atelier', 'bright-smile', 'metro-map', 'wedding-day', 'growth-chart', 'newsroom', 'paper-layers',
     'contour', 'polka-dot', 'kitchen-shelf', 'passport-stamps', 'chat-bubbles'],
   colorful: ['modern', 'playful', 'nature', 'aurora', 'pastel-dream', 'ocean-breeze', 'sunset-warmth', 'citrus',
     'fiesta', 'tropical', 'mosaic', 'fox-post', 'true-colors', 'lucky-cat', 'snow-globe', 'fresh-stripes', 'petal-parcel', 'fluff-buff', 'golden-crust', 'brew-bear', 'pizza-presto', 'paper-bloom', 'canyon-cruise', 'sunny-side', 'corner-cafe', 'koi-pond', 'toadstool', 'winter-village', 'plant-shop',
@@ -311,7 +311,7 @@ export const styleMoods = {
     'campfire', 'blueprint', 'chalkboard', 'stained-glass', 'night-market', 'arcade', 'jazz-club', 'jungle',
     'moon-phases', 'film-set', 'circuit-board', 'festival-lamps', 'haunted-house', 'crescent-night', 'owl-woods',
     'roller-disco', 'ufo-night', 'drive-in', 'submarine', 'peacock', 'stargazers',
-    'lava-lamps', 'planet-parade', 'jelly-glow', 'moon-jelly', 'pipe-works', 'dapper-mane', 'pit-stop', 'power-paws', 'pixel-loot', 'after-hours', 'hocus-pocus', 'northern-glow', 'city-lights', 'fun-fair', 'magic-show'],
+    'lava-lamps', 'planet-parade', 'jelly-glow', 'moon-jelly', 'bright-spark', 'pipe-works', 'dapper-mane', 'pit-stop', 'power-paws', 'pixel-loot', 'after-hours', 'hocus-pocus', 'northern-glow', 'city-lights', 'fun-fair', 'magic-show'],
   photos: photoStyleIds,
 };
 

@@ -210,6 +210,23 @@ export const illustrationGallery = {
     layout: 'banner',
     dark: true,
   },
+  'bright-spark': {
+    id: 'bright-spark',
+    name: 'Bright Spark',
+    category: 'animated',
+    description: 'Flip an electrician’s switch to light up a bulb and a city skyline at dusk',
+    swatch: 'linear-gradient(135deg, #4c388f 38%, #ffce3c 38% 66%, #151438 66%)',
+    layout: 'banner',
+    dark: true,
+  },
+  'comfort-zone': {
+    id: 'comfort-zone',
+    name: 'Comfort Zone',
+    category: 'animated',
+    description: 'An HVAC heat pump spins up and warms a snowy mountain cabin',
+    swatch: 'linear-gradient(135deg, #7dcced 38%, #f8fcff 38% 66%, #086aa4 66%)',
+    layout: 'banner',
+  },
   'corner-cafe': {
     id: 'corner-cafe',
     name: 'Corner Cafe',

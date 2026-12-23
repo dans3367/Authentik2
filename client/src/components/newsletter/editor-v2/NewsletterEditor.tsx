@@ -7,6 +7,7 @@ import { v3StreamType, type DraftV3, type V3Stage } from "@shared/newsletterV3";
 import type { NewsletterV1 } from "@shared/newsletterV1";
 import { toV1 } from "../editor-v3/toV1";
 import { HtmlLetter, type ImageTarget } from "../editor-v3/HtmlLetter";
+import { useDraftZoom } from "../editor-v3/useDraftZoom";
 import { ChangeImage } from "../editor-v3/ChangeImage";
 import { buttonPrompt, QuickEdits } from "../editor-v3/QuickEdits";
 import { BuildingNewsletter } from "../editor-v3/BuildingNewsletter";
@@ -181,6 +182,7 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
   const [error, setError] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
   const reader = useRef<HTMLDivElement>(null);
+  const zoom = useDraftZoom(reader, !!draft && "html" in draft);
   const busy = writing || disabled;
   const [pickedTheme, setPickedTheme] = useState<NewsletterTheme>();
   const [customizing, setCustomizing] = useState(false);
@@ -382,7 +384,7 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
       {isV3 && <ThemeShowcase theme={theme} disabled={busy} onBrowse={() => setBrowsing(true)}/>}
     </div> : <>
       <div key="draft" className="nv-reader" ref={reader}>
-        <div className="nv-caption">
+        <div className="nv-caption" ref={zoom.caption}>
           {!isV3 && <span className="nv-eyebrow">Editor {version}</span>}
           <span className="nv-stage" aria-live="polite">{retrying ? "Finding photos…" : writing ? "Revising…" : "Draft"}</span>
           {history.length > 0 && <button className="nv-undo" disabled={busy} onClick={() => {
@@ -414,7 +416,9 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
           </>}
         </div>
         {"html" in draft ? <>
-          <HtmlLetter draft={draft} disabled={busy} onImage={setImage}/>
+          <div className="nv-canvas" ref={zoom.canvas} style={zoom.style}>
+            <HtmlLetter draft={draft} disabled={busy} onImage={setImage}/>
+          </div>
           {image && image.html === draft.html && <ChangeImage target={image} onClose={() => setImage(undefined)}
             onReplace={html => {
               setImage(undefined);
@@ -431,7 +435,10 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
           Some photos were unavailable. Ask for photos again or describe a different scene.
         </p>}
         {issue && !writing && <PhotoNotice issue={issue} busy={busy} retry={() => void write(true)} />}
-        {"html" in draft ? <QuickEdits disabled={busy} onPick={fill}/> : <div className="nv-prompts">
+        {"html" in draft ? <div className="nv-draft-tools">
+          <QuickEdits disabled={busy} onPick={fill}/>
+          {zoom.controls}
+        </div> : <div className="nv-prompts">
           <button type="button" disabled={busy} onClick={() => fill(buttonPrompt)}>Add button</button>
           {["Shorten", draft.letter.design?.layout === "paragraphs" ? "Use bullets" : "Use paragraphs",
             draft.letter.photos?.length ? "Swap photos" : "Add photos", "New subject"].map(label =>

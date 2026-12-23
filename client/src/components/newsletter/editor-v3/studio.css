@@ -122,3 +122,27 @@
   .nc-editor[data-editor="v3"] .nv-welcome .nt-trigger strong { margin: 0; font-size: 13px }
   .nc-editor[data-editor="v3"] .nv-welcome .nv-submit { flex: none; width: auto; margin: 0; padding-inline: 14px }
 }
+
+/* Scale the paper visually, keeping the iframe at its original layout width. */
+.nv-reader:has(.nv-canvas) { position: relative; scrollbar-gutter: stable }
+.nv-canvas { overflow: clip; overflow-clip-margin: 32px }
+.nv-canvas > .nv-paper { transform: scale(var(--nv-scale)); transform-origin: top center }
+.nv-draft-tools { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-bottom: 10px }
+.nv-zoom {
+  display: flex; align-items: center; height: 36px; padding: 2px;
+  background: var(--nl-panel); border: 1px solid var(--nv-border); border-radius: 99px;
+  font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.nv-zoom button { display: flex; align-items: center; justify-content: center; border-radius: 99px; width: 30px; height: 30px }
+.nv-zoom button:disabled { opacity: .4 }
+.nv-zoom button:hover:enabled { background: var(--nl-surface) }
+.nv-zoom button:focus-visible { outline: 2px solid var(--nv-accent) }
+.nv-zoom .nv-zoom-percent { width: 46px }
+.nv-zoom .nv-zoom-fit { width: 56px; gap: 5px; color: var(--nv-accent) }
+.nv-zoom .nv-zoom-fit[aria-pressed=true] { background: color-mix(in srgb, var(--nv-accent) 13%, var(--nl-panel)) }
+@media (max-width: 370px) {
+  .nv-draft-tools > button { padding-inline: 8px; gap: 4px }
+  .nv-zoom .nv-zoom-fit { width: 34px }
+  .nv-zoom .nv-zoom-fit svg { display: none }
+  .nv-zoom .nv-zoom-percent { width: 42px }
+}

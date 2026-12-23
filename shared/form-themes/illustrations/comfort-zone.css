@@ -1,0 +1,55 @@
+.tf-comfort-zone {
+  --tf-art: url("./comfort-zone.svg");
+  --tf-action-area: 22% 17% 10% 32%;
+  --tf-page: radial-gradient(ellipse at top, #fff4d8, transparent 70%), #b0dff4;
+  --tf-paper: #f8fcff;
+  --tf-ink: #123453;
+  --tf-muted: #44637a;
+  --tf-control: white;
+  --tf-line: #93b4ce;
+  --tf-accent: #086aa4;
+  --tf-radius: 22px;
+  --tf-corner: 12px;
+  --tf-button-radius: 99px;
+  --tf-face: var(--tf-round);
+  --tf-size: clamp(31px, 6vw, 48px);
+  --tf-weight: 800;
+  --tf-tracking: -.04em;
+}
+.tf-comfort-zone .cz-idle { animation: cz-spin 8s linear infinite; }
+.tf-comfort-zone .cz-snow { animation: cz-snow 6.4s linear infinite; }
+.tf-comfort-zone .cz-smoke { animation: cz-smoke 3.6s linear infinite; }
+.tf-comfort-zone .cz-needle { transform: rotate(-60deg); }
+.tf-comfort-zone .cz-transfer { stroke-dashoffset: 230; }
+.tf-comfort-zone :is(.cz-heat, .cz-windows, .cz-breeze) { opacity: 0; }
+.tf-comfort-zone [data-active=true] .cz-boost { animation: cz-boost 4s ease-in-out; }
+.tf-comfort-zone [data-active=true] .cz-needle { animation: cz-turn 4s ease-in-out; }
+.tf-comfort-zone [data-active=true] .cz-heat { animation: cz-heat 4s ease-in-out; }
+.tf-comfort-zone [data-active=true] .cz-windows { animation: cz-warm 4s ease-in-out; }
+.tf-comfort-zone [data-active=true] .cz-transfer { animation: cz-transfer 4s ease-in-out; }
+.tf-comfort-zone [data-active=true] .cz-breeze { animation: cz-breeze 1.2s .22s ease-out 3; }
+@keyframes cz-spin { to { transform: rotate(1turn); } }
+@keyframes cz-snow {
+  0%, 100% { opacity: 0; }
+  18%, 77% { opacity: .9; }
+  to { transform: translate(-34px,92px); }
+}
+@keyframes cz-smoke {
+  0%, 100% { opacity: 0; }
+  32% { opacity: .52; }
+  to { transform: translate(43px,-48px) scale(2); }
+}
+@keyframes cz-boost { to { transform: rotate(4turn); } }
+@keyframes cz-turn { 15%, 84% { transform: rotate(67deg); } }
+@keyframes cz-heat { 17%, 86% { opacity: 1; } }
+@keyframes cz-warm { 25% { opacity: 0; } 40%, 88% { opacity: 1; } }
+@keyframes cz-transfer {
+  6% { stroke-dashoffset: 230; }
+  29%, 82% { stroke-dashoffset: 0; }
+}
+@keyframes cz-breeze {
+  0% { stroke-dasharray: 0 240; }
+  30%, 70% { opacity: .9; }
+  50% { stroke-dasharray: 125 240; }
+  100% { stroke-dasharray: 0 240; stroke-dashoffset: -230; }
+}

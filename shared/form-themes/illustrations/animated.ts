@@ -1,7 +1,9 @@
 import { afterHours } from './after-hours';
 import { brewBear } from './brew-bear';
+import { brightSpark } from './bright-spark';
 import { canyonCruise } from './canyon-cruise';
 import { cleanSweep } from './clean-sweep';
+import { comfortZone } from './comfort-zone';
 import { dapperMane } from './dapper-mane';
 import { fluffBuff } from './fluff-buff';
 import { foxPost } from './fox-post';
@@ -50,6 +52,8 @@ const animations = {
   'fresh-stripes': { art: freshStripes, action: 'Mow the lawn' },
   'clean-sweep': { art: cleanSweep, action: 'Vacuum the paw prints' },
   'pipe-works': { art: pipeWorks, action: 'Turn the water valve' },
+  'bright-spark': { art: brightSpark, action: 'Light up the city' },
+  'comfort-zone': { art: comfortZone, action: 'Turn on the heat pump' },
 };
 
 export function formAnimation(id?: string) {

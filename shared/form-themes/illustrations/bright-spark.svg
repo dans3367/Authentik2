@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <linearGradient id="dusk" x2="0" y2="1">
+      <stop stop-color="#170e45"/><stop offset=".5" stop-color="#49348d"/>
+      <stop offset=".85" stop-color="#f27780"/><stop offset="1" stop-color="#ffae60"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#ffa54a" stop-opacity=".85"/><stop offset="1" stop-color="#ff845e" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="windows" width="16" height="21" patternUnits="userSpaceOnUse">
+      <rect x="5" y="3" width="6" height="10" rx="1" fill="#a682dd" opacity=".35"/>
+    </pattern>
+    <g id="tower">
+      <path stroke="#191441" stroke-width="4" d="M0 0V-36"/>
+      <circle cy="-38" r="3" fill="#ff6b79"/>
+      <path fill="#241d57" d="M-12 0V-14H13V0H35V187H-35V0Z"/>
+      <path fill="url(#windows)" d="M-32 0H32V187H-32Z"/>
+      <path fill="#342569" d="M15-14H21V0H37V187H26V6H15Z"/>
+    </g>
+  </defs>
+  <path fill="url(#dusk)" d="M0 0H720V312H0Z"/>
+  <ellipse cx="360" cy="139" rx="263" ry="211" fill="url(#halo)"/>
+  <path fill="#ffefa9" d="M99 25A35 35 0 1 0 120 76A36 36 0 0 1 99 25"/>
+  <g fill="#dd94bc" opacity=".4">
+    <path d="M0 112L67 107Q77 90 100 100Q124 85 141 106L180 112Z"/>
+    <path d="M469 86L508 81Q526 58 544 75Q567 60 581 80L647 86Z"/>
+  </g>
+  <path fill="#6e467f" d="M0 175L70 157L124 189L266 149L340 174L511 141L615 163L720 123V312H0Z"/>
+  <g fill="#433271">
+    <path d="M0 173H58V119H91V189H125V154H222V131H241V108H265V134H282V190H430V131H457V146H510V90H534V153H573V172H634V98H657V141H720V312H0Z"/>
+  </g>
+  <use href="#tower" transform="translate(16 134)"/>
+  <use href="#tower" transform="translate(79 174) scale(.8)"/>
+  <use href="#tower" transform="translate(167 107) scale(.85)"/>
+  <use href="#tower" transform="translate(271 187) scale(.86)"/>
+  <use href="#tower" transform="translate(458 194) scale(.77)"/>
+  <use href="#tower" transform="translate(547 128)"/>
+  <use href="#tower" transform="translate(645 113) scale(.81)"/>
+  <path fill="#100e30" d="M0 277H720V312H0Z"/>
+  <path fill="#504188" d="M0 282H720V286H0ZM0 298H720V300H0Z"/>
+</svg>

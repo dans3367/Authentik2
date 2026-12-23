@@ -95,6 +95,8 @@ for (const [id, title, action] of [
   ['fresh-stripes', 'The Yard Report', 'Mow the lawn'],
   ['clean-sweep', 'The Tidy Times', 'Vacuum the paw prints'],
   ['pipe-works', 'The Pipe Report', 'Turn the water valve'],
+  ['bright-spark', 'The Current', 'Light up the city'],
+  ['comfort-zone', 'The Comfort Club', 'Turn on the heat pump'],
 ]) {
   test(`${id} controls respect reduced motion and leave newsletter submission to the form`, async t => {
     const { page, responses } = await openHost(t, {

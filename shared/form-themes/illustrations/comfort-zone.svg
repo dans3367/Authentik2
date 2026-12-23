@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#7dcced"/><stop offset=".72" stop-color="#ffdbbf"/>
+    </linearGradient>
+    <pattern id="logs" width="70" height="15" patternUnits="userSpaceOnUse">
+      <path fill="#b35934" d="M0 0H70V15H0Z"/>
+      <path fill="#ce7240" d="M0 1H70V5H0Z"/>
+      <path fill="#844129" d="M0 13H70V15H0Z"/>
+    </pattern>
+    <g id="fir">
+      <path fill="#25485c" d="M-7-79H7V0H-7Z"/>
+      <path fill="#0f5262" d="M0-170L-36-107H-24L-52-69H-35L-64-24Q-18-32 0-18Q18-32 64-24L35-69H52L24-107H36Z"/>
+      <path fill="#318087" d="M0-170L0-18Q-35-38-64-24L-35-69H-52L-24-107H-36Z"/>
+      <path fill="#ecfeff" d="M0-176L-36-112Q-18-110-8-121Q9-100 30-111ZM-23-98L-53-72Q-31-56-11-82Q23-54 50-72L23-96Q0-72-23-98ZM-35-58L-66-27Q-51-21-36-38Q-25-16 0-40Q22-18 37-35Q45-24 63-28L35-55Q0-27-35-58"/>
+    </g>
+    <g id="window">
+      <rect x="-31" y="-33" width="62" height="66" rx="2" fill="#5e352d"/>
+      <rect x="-25" y="-27" width="50" height="54" fill="#376381"/>
+      <path fill="#87bdd4" d="M-25-12L-10-27H4L-25 2ZM-25 15L17-27H25L-25 24Z"/>
+      <path stroke="#fbe4b7" stroke-width="5" d="M-25 0H25M0-27V27"/>
+      <rect x="-35" y="28" width="70" height="10" rx="4" fill="#f5ffff"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H720V229H0Z"/>
+  <circle cx="507" cy="68" r="46" fill="#fff2b5"/>
+  <path fill="#71aace" d="M0 114L65 57L136 108L241 41L277 83L351 14L458 110L557 39L642 136L720 91V222H0Z"/>
+  <path fill="#498bb7" d="M351 14L305 119L341 99L392 138L483 161L446 98ZM557 39L531 98L605 131L650 149Z"/>
+  <path fill="#fcfcfd" d="M194 71L241 41L278 82L244 68L228 79L221 66ZM280 81L351 14L430 85L383 61L395 81L351 49L330 70L331 49ZM501 79L557 39L616 107L559 69L545 81L537 67Z"/>
+  <path fill="#d2f6fe" d="M0 179Q150 142 360 172T720 163V312H0Z"/>
+  <use href="#fir" transform="translate(280 180) scale(.66)"/>
+  <use href="#fir" transform="translate(604 192) scale(.82)"/>
+  <use href="#fir" transform="translate(702 167) scale(.67)"/>
+  <use href="#fir" transform="translate(24 223) scale(1.04)"/>
+  <path fill="#9ad7ea" d="M0 226Q189 203 401 226T720 204V305H0Z"/>
+  <!-- Cedar cabin with a snow-covered gable -->
+  <path fill="#79452f" d="M191 58H222V125H191Z"/>
+  <rect x="185" y="50" width="43" height="12" rx="4" fill="#5b3440"/>
+  <rect x="185" y="46" width="43" height="8" rx="4" fill="#f4fffc"/>
+  <path fill="url(#logs)" d="M47 245V128L143 56L241 128V245Z"/>
+  <path fill="#482e33" d="M24 136L143 40L268 136L256 150L143 68L35 150Z"/>
+  <path fill="none" stroke="#f8ffff" stroke-linecap="round" stroke-linejoin="round" stroke-width="18" d="M25 128L143 39L264 128"/>
+  <path stroke="#c5f5ff" stroke-linecap="round" stroke-width="5" d="M40 123V143M49 116V131M219 99V124M230 108V123"/>
+  <circle cx="143" cy="110" r="22" fill="#63362a"/>
+  <circle cx="143" cy="110" r="16" fill="#315778"/>
+  <path stroke="#fce1b4" stroke-width="4" d="M127 110H159M143 94V126"/>
+  <use href="#window" x="89" y="178"/>
+  <use href="#window" x="199" y="178"/>
+  <path fill="#f2feff" d="M0 234Q51 209 120 238Q204 209 295 231L720 248V312H0Z"/>
+  <use href="#fir" transform="translate(671 269) scale(1.32)"/>
+  <path fill="#b1e3f4" d="M0 249Q96 232 210 265T526 247Q659 263 720 225V303H0Z"/>
+  <path fill="white" d="M0 259Q95 229 150 256Q239 240 305 271L549 269Q602 237 667 265Q684 251 720 250V312H0Z"/>
+  <ellipse cx="424" cy="278" rx="202" ry="15" fill="#9ed3e7"/>
+</svg>
