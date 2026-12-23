@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { defaultThemes } from '../client/src/hooks/use-form-wizard';
-import { defaultPhotoIcon, formStickers, formStyles, parsePhotoIcon, parseSticker, savedFormSticker, photoIcons, photoStyleIds, publicFormTheme, styleCategories } from '../shared/form-themes';
+import { defaultPhotoIcon, formStickers, formStyles, maxStickers, parsePhotoIcon, parseStickers, placeSticker, savedFormStickers, type PlacedSticker, photoIcons, photoStyleIds, publicFormTheme, styleCategories } from '../shared/form-themes';
 
 test('every form style is in the picker, under a category that exists', () => {
   const listed = new Set(defaultThemes.map(theme => theme.id));
@@ -62,11 +62,27 @@ test('stickers are animated, respect reduced motion and have a translated name',
   }
 });
 
-test('only known stickers are read from a saved theme', () => {
-  assert.equal(savedFormSticker(JSON.stringify({ id: 'minimal', sticker: 'plane' })), 'plane');
-  for (const invalid of [undefined, null, ['plane'], 'unknown', 'plane tf-dark', '__proto__']) {
-    assert.equal(parseSticker(invalid), undefined);
-    assert.equal(savedFormSticker(JSON.stringify({ id: 'minimal', sticker: invalid })), undefined);
+test('only valid stickers are read from a saved theme', () => {
+  const plane = { id: 'plane', x: -40.5, y: 100, size: 20 };
+  const read = (stickers: unknown) => savedFormStickers(JSON.stringify({ id: 'minimal', stickers }));
+  assert.deepEqual(read([plane, { ...plane, extra: 'x' }]), [plane, plane]);
+  for (const invalid of [
+    null, 'plane', [plane], {}, { ...plane, id: 'plane tf-dark' }, { ...plane, id: '__proto__' }, { ...plane, x: '5' },
+    { ...plane, x: null }, { ...plane, y: 1e6 }, { ...plane, size: 0 }, { ...plane, size: 500 },
+  ]) {
+    assert.deepEqual(read([invalid, plane]), [plane]);
   }
-  for (const theme of [undefined, null, '', 'minimal', 'null', '"minimal"']) assert.equal(savedFormSticker(theme), undefined);
+  assert.equal(read(Array(50).fill(plane)).length, maxStickers);
+  for (const theme of [undefined, null, '', 'minimal', 'null', '"minimal"', '{"id":"minimal"}', '{"stickers":"plane"}']) {
+    assert.deepEqual(savedFormStickers(theme), []);
+  }
+  // A theme from before stickers could be moved.
+  assert.deepEqual(savedFormStickers('{"id":"minimal","sticker":"plane"}'), [placeSticker('plane', [])]);
+});
+
+test('new stickers start in separate places', () => {
+  const placed: PlacedSticker[] = [];
+  for (const id of formStickers) placed.push(placeSticker(id, placed));
+  assert.equal(new Set(placed.map(({ x, y }) => `${x} ${y}`)).size, maxStickers);
+  assert.deepEqual(parseStickers({ stickers: placed }), placed);
 });

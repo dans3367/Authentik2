@@ -1,8 +1,8 @@
 import { FormSuccessCard } from '@shared/form-themes/success';
 import { StepActions, StepHeader, useFormSteps, type StepSettings } from '@shared/formSteps';
 import { FormBackgroundPhoto, FormHeaderPhoto } from '@shared/form-themes/header-photo';
-import { FormStickerArt } from '@shared/form-themes/stickers/sticker';
-import { isFormStyle, publicFormTheme, publicFormThemes, savedFormBackground, savedFormHeader, savedFormSticker } from '@shared/form-themes';
+import { FormStickers } from '@shared/form-themes/stickers/sticker';
+import { isFormStyle, publicFormTheme, publicFormThemes, savedFormBackground, savedFormHeader, savedFormStickers } from '@shared/form-themes';
 import '@shared/form-themes/styles.css';
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useRoute } from 'wouter';
@@ -732,7 +732,7 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
 
   const backgroundPhoto = savedFormBackground(form?.theme);
   const headerPhoto = savedFormHeader(form?.theme);
-  const sticker = savedFormSticker(form?.theme);
+  const stickers = savedFormStickers(form?.theme);
 
   if (error || !form) {
     return (
@@ -756,9 +756,9 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
 
   if (submitted) {
     return (
-      <div className={`min-h-screen flex items-center justify-center px-5 py-8 ${theme?.background || 'bg-gray-50'}`}>
+      <div className={`tf-sticker-page min-h-screen flex items-center justify-center px-5 py-8 ${theme?.background || 'bg-gray-50'}`}>
         <FormBackgroundPhoto photo={backgroundPhoto} />
-        <FormSuccessCard theme={theme} headerPhoto={headerPhoto} sticker={sticker} message={form.formData.settings?.successMessage} />
+        <FormSuccessCard theme={theme} headerPhoto={headerPhoto} stickers={stickers} message={form.formData.settings?.successMessage} />
       </div>
     );
   }
@@ -780,7 +780,7 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
   const progress = inputs.length ? Math.round(100 * filled / inputs.length) : 0;
 
   return (
-    <div className={`${theme?.container || 'min-h-screen py-8'} ${theme?.background || 'bg-gray-50'}`}>
+    <div className={`tf-sticker-page ${theme?.container || 'min-h-screen py-8'} ${theme?.background || 'bg-gray-50'}`}>
       <FormBackgroundPhoto photo={backgroundPhoto} />
       <div className="container mx-auto px-4 max-w-2xl">
         {logoUrl ? (
@@ -920,7 +920,7 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
               </div>
             )}
           </div>
-          <FormStickerArt sticker={sticker} />
+          <FormStickers stickers={stickers} />
         </div>
 
       </div>

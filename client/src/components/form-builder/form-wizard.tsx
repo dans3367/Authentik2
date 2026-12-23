@@ -35,6 +35,7 @@ import {
   Eye,
   Save,
   Info,
+  Move,
 } from 'lucide-react';
 import { useReduxAuth } from '@/hooks/useReduxAuth';
 import { useAppSelector } from '@/store';
@@ -124,7 +125,7 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
     updateFormData,
     selectTheme,
     changeIcon,
-    changeSticker,
+    changeStickers,
     customizeThemeColors,
     resetThemeColors,
     completeWizard,
@@ -221,7 +222,7 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
         theme: JSON.stringify({
           id: wizardState.selectedTheme.id,
           icon: wizardState.photoIcons?.[wizardState.selectedTheme.id],
-          sticker: wizardState.sticker,
+          stickers: wizardState.stickers,
           backgroundFrame: background?.frame,
           headerFrame: selectedTheme?.id === 'modern' ? headerChoice?.frame : undefined,
           name: wizardState.selectedTheme.name,
@@ -417,13 +418,16 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
             <PhotoStyleActions id={selectedTheme.id} photo={background} icon={wizardState.photoIcons?.[selectedTheme.id]}
               onBackgroundChange={changeBackground} onIconChange={changeIcon} />
           )}
-          <StickerPicker selected={wizardState.sticker} onChange={changeSticker} />
+          <StickerPicker stickers={wizardState.stickers} onChange={changeStickers} />
           <ColorCustomizer
             theme={selectedTheme}
             onColorsChange={customizeThemeColors}
             onResetColors={resetThemeColors}
           />
         </div>
+      )}
+      {currentStep === 'preview' && !!wizardState.stickers?.length && (
+        <p className="fw-sticker-hint"><Move aria-hidden size={14} />{t('formBuilder.stickerPicker.arrange')}</p>
       )}
       <div>
         {wizardState.currentStep === 'build' && (
@@ -445,8 +449,8 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
             onHeaderChange={setHeaderChoice}
             icons={wizardState.photoIcons}
             onIconChange={changeIcon}
-            sticker={wizardState.sticker}
-            onStickerChange={changeSticker}
+            stickers={wizardState.stickers}
+            onStickersChange={changeStickers}
             backgrounds={backgroundChoices}
             onBackgroundChange={changeBackground}
             selectedTheme={wizardState.selectedTheme}
@@ -469,7 +473,8 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
               formTitle={wizardState.formData.title}
               backgroundPhoto={background ?? undefined}
               headerPhoto={selectedTheme?.id === 'modern' ? headerPhoto : undefined}
-              sticker={wizardState.sticker}
+              stickers={wizardState.stickers}
+              onStickersChange={changeStickers}
               elements={wizardState.formData.elements}
               selectedTheme={wizardState.selectedTheme}
               formSettings={wizardState.formData.settings}

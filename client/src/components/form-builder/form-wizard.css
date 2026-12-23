@@ -520,6 +520,30 @@
 .fw-styles-head h2 { font-size: clamp(20px, 2vw, 26px); font-weight: 800; line-height: 1.2; letter-spacing: -.04em; }
 .fw-styles-head p { margin-top: 5px; color: var(--nl-muted); font-size: 13.5px; }
 .fw-sticker-action { margin-top: 10px; }
+.fw-sticker-hint { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin: -4px 0 12px; color: var(--nl-muted); font-size: 13px; }
+/* The editor keeps stickers on the page, and their handles can reach past its edge. */
+.fw-page .tf-sticker-page:has(.fw-sticker) { overflow: visible; }
+.fw-sticker { pointer-events: auto; }
+.fw-sticker[data-selected=true] { z-index: 3; outline: 2px dashed #6366f1; outline-offset: 2px; border-radius: 6px; }
+.fw-sticker-move { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; outline: none; }
+.fw-sticker-move:active { cursor: grabbing; }
+.fw-sticker :is(.fw-sticker-size, .fw-sticker-remove) {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #4f46e5;
+  color: #fff;
+  box-shadow: 0 1px 5px #0006;
+}
+/* A larger target for fingers, without covering more of a small sticker. */
+.fw-sticker :is(.fw-sticker-size, .fw-sticker-remove)::after { content: ""; position: absolute; inset: -8px; }
+.fw-sticker-size { right: -12px; bottom: -12px; cursor: nwse-resize; touch-action: none; }
+.fw-sticker-remove { right: -12px; top: -12px; }
+.fw-sticker :is(.fw-sticker-size, .fw-sticker-remove):focus-visible { outline: 3px solid #a5b4fc; }
 .fw-filters { display: flex; flex-wrap: wrap; gap: 6px; }
 .fw-filters button {
   height: 38px;

@@ -2262,9 +2262,13 @@
     },
     "stickerPicker": {
       "add": "Añadir pegatina",
-      "change": "Cambiar pegatina",
-      "hint": "Elige una pegatina animada para la esquina de tu formulario.",
-      "remove": "Quitar pegatina",
+      "hint": "Elige una pegatina animada y arrástrala a su sitio en la vista previa.",
+      "full": "Un formulario puede tener hasta {{max}} pegatinas. Quita una para añadir otra.",
+      "arrange": "Arrastra una pegatina para moverla o tira de su esquina para cambiar el tamaño.",
+      "move": "Pegatina {{name}}. Usa las flechas para moverla y Suprimir para quitarla.",
+      "resize": "Tamaño de la pegatina {{name}}",
+      "remove": "Quitar la pegatina {{name}}",
+      "removeAll": "Quitar todas las pegatinas",
       "names": {
         "plane": "Avión",
         "suitcase": "Maleta",

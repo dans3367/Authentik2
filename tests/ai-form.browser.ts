@@ -779,7 +779,7 @@ test('AI wizard supports grouping, instant layout changes, revisions, undo, savi
   assert.deepEqual(errors, []);
 });
 
-test('a sticker is previewed, saved with the form, shown to visitors and can be removed', async t => {
+test('stickers can be added, moved, resized and removed, and visitors see them in the same place', async t => {
   const { page, button, errors, saves } = await openForms(t);
   await page.evaluate(() => localStorage.removeItem('form-wizard-data'));
   await button('New Form').first().click();
@@ -791,32 +791,109 @@ test('a sticker is previewed, saved with the form, shown to visitors and can be 
   await button('Email Input').click();
   await button('Next').click();
   await button('Minimal').click();
-  await button('Add sticker').click();
-  await button('Compass').click();
+  const add = async (name: string) => {
+    await button('Add sticker').click();
+    await button(name).click();
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+  };
+  await add('Compass');
   await page.locator('.fw-theme[data-selected=true] .tf-sticker-compass').waitFor();
   await button('Next').click();
-  await page.locator('.tf-editor > .tf-sticker-compass').waitFor();
-  await button('Change sticker').click();
-  await button('Remove sticker').click();
-  await button('Add sticker').waitFor();
-  assert.equal(await page.locator('.tf-editor > .tf-sticker').count(), 0);
-  await button('Add sticker').click();
-  await button('Plane').click();
+  await add('Plane');
+  const editor = page.locator('.tf-editor');
+  const sticker = (id: string) => editor.locator('.fw-sticker', { has: page.locator('.tf-sticker-' + id) });
+  const box = async (locator: ReturnType<typeof page.locator>) => (await locator.boundingBox())!;
+  const center = async (locator: ReturnType<typeof page.locator>) => {
+    const { x, y, width, height } = await box(locator);
+    return { x: x + width / 2, y: y + height / 2, width };
+  };
+  const drag = async (from: { x: number; y: number }, dx: number, dy: number) => {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + dx, from.y + dy, { steps: 4 });
+    await page.mouse.up();
+  };
+  const near = (actual: number, expected: number, message: string) => assert.ok(Math.abs(actual - expected) < 2, `${message}: ${actual}, ${expected}`);
+
+  // Two stickers never start on top of each other.
+  const plane = await center(sticker('plane'));
+  assert.ok(Math.abs(plane.x - (await center(sticker('compass'))).x) > 100);
+  // Out of the card, into the page beside it.
+  await drag(plane, -180, 120);
+  const moved = await center(sticker('plane'));
+  near(moved.x, plane.x - 180, 'x');
+  near(moved.y, plane.y + 120, 'y');
+  assert.ok(moved.x < (await box(editor)).x);
+  // The corner follows the pointer while the center stays put.
+  await drag(await center(sticker('plane').getByRole('slider')), 30, 30);
+  const scaled = await center(sticker('plane'));
+  near(scaled.width, moved.width + 60, 'size');
+  near(scaled.x, moved.x, 'x after resizing');
+  // It cannot be lost off the page.
+  await drag(await center(sticker('compass')), 3000, -3000);
+  const whole = await box(sticker('compass'));
+  const canvas = await box(page.locator('.tf-sticker-page'));
+  near(whole.x + whole.width, canvas.x + canvas.width, 'right edge');
+  near(whole.y, canvas.y, 'top edge');
+  await drag(await center(sticker('compass')), -200, 150);
+  // Everything works from the keyboard as well.
+  const before = await center(sticker('compass'));
+  await sticker('compass').getByRole('button', { name: /arrow keys/ }).focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Shift+ArrowDown');
+  const nudged = await center(sticker('compass'));
+  assert.ok(nudged.x > before.x + 3 && nudged.y > before.y + 15);
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('ArrowUp');
+  assert.ok((await center(sticker('compass'))).width > before.width + 3);
+  await add('Globe');
+  await sticker('globe').getByRole('button', { name: 'Remove Globe sticker' }).click();
+  await add('Ramen');
+  await sticker('ramen').getByRole('button', { name: /arrow keys/ }).focus();
+  await page.keyboard.press('Delete');
+  assert.equal(await editor.locator('.fw-sticker').count(), 2);
+
+  // A finger drags the sticker without scrolling the page.
+  const client = await page.context().newCDPSession(page);
+  const finger = await center(sticker('compass'));
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) =>
+    client.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  await touch('touchStart', finger.x, finger.y);
+  await touch('touchMove', finger.x - 20, finger.y + 20);
+  await touch('touchMove', finger.x - 60, finger.y + 40);
+  await touch('touchEnd');
+  near((await center(sticker('compass'))).x, finger.x - 60, 'touch x');
+  near((await center(sticker('compass'))).y, finger.y + 40, 'touch y');
+
+  /** Where a sticker sits relative to its card, as a visitor and the editor should both see it. */
+  const place = (id: string) => page.locator('.tf-sticker', { has: page.locator('.tf-sticker-' + id) }).evaluate(el => {
+    const card = el.parentElement!.getBoundingClientRect();
+    const own = el.getBoundingClientRect();
+    return [(own.x + own.width / 2 - card.x) / card.width, (own.y + own.height / 2 - card.y) / card.height, own.width / card.width]
+      .map(value => Math.round(value * 100));
+  });
+  const placed = { compass: await place('compass'), plane: await place('plane') };
   await button('Save form').click();
   await button('Create Another Form').waitFor();
-  assert.equal(JSON.parse(saves[0].theme).sticker, 'plane');
+  const theme = JSON.parse(saves[0].theme);
+  assert.deepEqual(theme.stickers.map(({ id }: { id: string }) => id), ['compass', 'plane']);
 
   await page.route('**/api/forms/saved', route => route.fulfill({ json: { ...saves[0], id: 'saved' } }));
   await page.evaluate(() => history.pushState({}, '', '/forms/saved/edit'));
   await page.locator('#form-title').waitFor();
   await button('Preview').click();
-  await page.locator('.tf-editor > .tf-sticker-plane').waitFor();
+  await sticker('plane').waitFor();
+  assert.deepEqual(await place('plane'), placed.plane);
 
   await page.evaluate(() => history.pushState({}, '', '/form/created'));
-  const sticker = page.locator('.tf-page .tf-sheet > .tf-sticker-plane');
-  await sticker.waitFor();
-  assert.ok(await sticker.evaluate(el => getComputedStyle(el).backgroundImage.includes('data:image/svg+xml')));
+  await page.locator('.tf-page .tf-sheet > .tf-sticker').first().waitFor();
+  assert.deepEqual({ compass: await place('compass'), plane: await place('plane') }, placed);
+  assert.equal(await page.locator('.fw-sticker').count(), 0);
   await page.setViewportSize({ width: 390, height: 844 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  // Beside the form there is no room on a phone, so the plane peeks in without covering the questions.
+  const peek = await box(page.locator('.tf-sticker', { has: page.locator('.tf-sticker-plane') }));
+  const email = await box(page.locator('.tf-input').first());
+  assert.ok(peek.x + peek.width > 16 && peek.x + peek.width <= email.x + 2, JSON.stringify({ peek, email }));
   assert.deepEqual(errors, []);
 });
