@@ -13,9 +13,9 @@ function ownedBy({ tenantId, userId, shopId }: Owner) {
 }
 
 export async function recentIdeaTitles(scope: Scope) {
-  const rows = await db.select({ ideas: batches.ideas }).from(batches)
+  const rows = await db.select({ titles: sql<string[]>`jsonb_path_query_array(${batches.ideas}, '$[*].title')` }).from(batches)
     .where(and(ownedBy(scope), eq(batches.kind, scope.kind))).orderBy(desc(batches.id)).limit(10);
-  return rows.flatMap(row => row.ideas.map(idea => idea.title));
+  return rows.flatMap(row => row.titles);
 }
 
 const fields = { id: batches.id, createdAt: batches.createdAt, ideas: batches.ideas };

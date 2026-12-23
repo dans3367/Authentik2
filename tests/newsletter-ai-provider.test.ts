@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { newsletterAiConfig, newsletterAiProvider } from "../server/utils/newsletterAiProvider";
+import { suggestNewsletterIdeas } from "../server/utils/newsletterIdeas";
 import { NewsletterProviderError, requestNewsletterJson } from "../server/utils/newsletterOpenRouter";
 
 function setEnv(t: test.TestContext, values: Record<string, string | undefined>) {
@@ -41,6 +42,41 @@ test("the same model setting reaches whichever provider is selected", async t =>
     assert.deepEqual(body.response_format, { type: "json_object" });
     assert.deepEqual(body.reasoning, { effort: "low" });
   }
+});
+
+test("both V3 suggestion types use one fast request without changing draft or Vercel settings", async t => {
+  const log = t.mock.method(console, "log", () => {});
+  const model = "qwen/qwen4-35b-a3b";
+  const requests: any[] = [];
+  let kind: "promotion" | "newsletter" = "promotion";
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    requests.push(JSON.parse(String(init.body)));
+    const ideas = Array.from({ length: 5 }, (_, i) => ({
+      kind, title: "Bread " + i, hook: "Local bakers", prompt: "Write about our sourdough.",
+    }));
+    return Response.json({ choices: [{ message: { content: JSON.stringify({ ideas }) } }] });
+  });
+  setEnv(t, { NEWSLETTER_AI_PROVIDER: "openrouter" });
+  for (kind of ["promotion", "newsletter"] as const) {
+    await suggestNewsletterIdeas({ audience: [] }, kind, "2026-12-23", [], model, "key");
+    assert.equal(requests.length, 1);
+    const request = requests.pop();
+    assert.equal(request.model, model);
+    assert.deepEqual(request.provider, { sort: "throughput" });
+    assert.deepEqual(request.reasoning, { effort: "none" });
+    assert.equal((log.mock.calls.at(-1)!.arguments[1] as any).reasoningEffort, "none");
+  }
+
+  await requestNewsletterJson("Editor v3 draft", "system", {}, model, "key");
+  const draft = requests.pop();
+  assert.equal(draft.provider, undefined);
+  assert.equal(draft.reasoning, undefined);
+
+  setEnv(t, { NEWSLETTER_AI_PROVIDER: "vercel" });
+  await suggestNewsletterIdeas({ audience: [] }, kind, "2026-12-23", [], model, "key");
+  const vercel = requests.pop();
+  assert.equal(vercel.provider, undefined);
+  assert.deepEqual(vercel.reasoning, { effort: "low" });
 });
 
 test("only authors that Vercel names differently are converted", t => {

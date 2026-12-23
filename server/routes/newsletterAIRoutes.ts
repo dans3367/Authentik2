@@ -11,7 +11,7 @@ import { safeV1Document } from '../utils/newsletterV1';
 import { editWithOpenRouter } from '../utils/newsletterV1Edits';
 import { createRateLimiter } from '../middleware/security';
 import { z } from 'zod';
-import { authenticateToken, requireTenant, requirePermission, getEffectivePermissions } from '../middleware/auth-middleware';
+import { authenticateToken, requireTenant, requirePermission, requestPermissions } from '../middleware/auth-middleware';
 import type { ShopFilteredRequest } from '../middleware/shop-filter';
 import { ideaFavoriteSchema, ideaHistoryQuerySchema, ideaRequestSchema } from '@shared/newsletterIdeas';
 import { listIdeaBatches, recentIdeaTitles, saveIdeaBatch, setIdeaFavorite } from '../services/newsletterIdeaHistory';
@@ -85,10 +85,10 @@ router.post('/editor-v3/ideas', authenticateToken, requireTenant, requirePermiss
   const controller = new AbortController();
   res.on("close", () => { if (!res.writableEnded) controller.abort(); });
   try {
-    const { tenantId, id: userId, role } = req.user!;
+    const { tenantId, id: userId } = req.user!;
     const { kind, brief, timeZone, exclude } = input.data;
     const scope = { tenantId, userId, shopId: req.shopId ?? null, kind };
-    const permissions = await getEffectivePermissions(role, tenantId);
+    const permissions = await requestPermissions(req);
     const [context, recent] = await Promise.all([
       newsletterIdeaContext(tenantId, scope.shopId, permissions), recentIdeaTitles(scope),
     ]);

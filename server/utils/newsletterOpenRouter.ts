@@ -30,12 +30,15 @@ function logProviderError(provider: string, status: unknown, model: string, body
 
 export async function requestNewsletterJson(
   task: string, system: string, input: unknown, model: string, apiKey: string,
-  { maxTokens = 6000, timeoutMs = 60000, signal, reasoningEffort, imageUrl }: {
-    maxTokens?: number; timeoutMs?: number; signal?: AbortSignal; reasoningEffort?: "low"; imageUrl?: string;
+  { maxTokens = 6000, timeoutMs = 60000, signal, reasoningEffort: effort, preferSpeed, imageUrl }: {
+    maxTokens?: number; timeoutMs?: number; signal?: AbortSignal; reasoningEffort?: "low"; preferSpeed?: boolean; imageUrl?: string;
   } = {},
 ): Promise<unknown> {
   const provider = newsletterAiProvider();
   const modelId = provider.modelId(model);
+  const fastRouting = preferSpeed && provider.name === "OpenRouter";
+  // Even low effort can add thousands of tokens on Qwen. Other models may require reasoning.
+  const reasoningEffort = fastRouting && modelId.split(":")[0] === "qwen/qwen4-35b-a3b" ? "none" : effort;
   const userContent = JSON.stringify(input);
   const startedAt = performance.now();
   function logCall(status: string, result?: any) {
@@ -75,6 +78,7 @@ export async function requestNewsletterJson(
       model: modelId,
       response_format: { type: "json_object" },
       max_tokens: maxTokens,
+      ...(fastRouting && { provider: { sort: "throughput" } }),
       ...(reasoningEffort && { reasoning: { effort: reasoningEffort } }),
       messages: [
         { role: "system", content: system },
