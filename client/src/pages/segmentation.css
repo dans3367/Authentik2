@@ -353,8 +353,14 @@
   color: inherit;
   font-weight: 600;
 }
-.sg-first > svg {
-  width: 112px;
+.ct-empty.sg-first h2 {
+  font-size: clamp(28px, 3.4vw, 42px);
+  line-height: 1.15;
+}
+.ct-empty.sg-first p {
+  max-width: 560px;
+  font-size: clamp(16px, 1.4vw, 18px);
+  text-wrap: balance;
 }
 .sg-first .sg-options {
   width: min(100%, 640px);

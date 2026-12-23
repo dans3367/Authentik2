@@ -562,7 +562,6 @@ export default function SegmentationPage() {
         </div>
       ) : isEmpty ? (
         <div className="ct-empty sg-first">
-          <Bullseye />
           <h2>{t("segmentation.empty.title")}</h2>
           <p>{t("segmentation.empty.description")}</p>
           <CriteriaOptions

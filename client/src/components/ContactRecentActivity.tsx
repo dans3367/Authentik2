@@ -302,7 +302,7 @@ export function ContactRecentActivity({ contactId, addedDate, limit = 50 }: Cont
             <Zap className="w-6 h-6" />
             Activity Timeline
           </h3>
-          <div className="flex flex-wrap items-center gap-x-3 mt-1">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:gap-3 mt-1">
             <p className="text-sm text-slate-500 dark:text-slate-400">
               Recent email activities for this contact
               {hasDateFilter && (
@@ -310,7 +310,7 @@ export function ContactRecentActivity({ contactId, addedDate, limit = 50 }: Cont
               )}
             </p>
             {dataUpdatedAt > 0 && (
-              <p className="text-xs text-slate-400 dark:text-slate-500 whitespace-nowrap">
+              <p className="text-xs text-slate-400 dark:text-slate-500">
                 Last updated: {formatLastUpdated(dataUpdatedAt)}
               </p>
             )}

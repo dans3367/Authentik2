@@ -176,7 +176,7 @@
   color: var(--nl-muted);
   max-width: 440px;
 }
-:is(.cd-sheet, .ct-add-dialog, .ct-pop, .sg-dialog, .forms-dialog, .ap-dialog, .ap-sheet, .ap-workspace, .ap-public),
+:is(body:has(.contacts-home, .appointments-home) .ct-sheet, .ct-add-dialog, .ct-pop, .sg-dialog, .forms-dialog, .ap-dialog, .ap-sheet, .ap-workspace, .ap-public),
 .ct-controls {
   --foreground: #14151c;
   --background: #fff;
@@ -193,7 +193,7 @@
   --accent-foreground: var(--foreground);
   --radius: 18px;
 }
-.dark :is(.cd-sheet, .ct-add-dialog, .ct-pop, .sg-dialog, .forms-dialog, .ap-dialog, .ap-sheet, .ap-workspace, .ap-public),
+.dark :is(body:has(.contacts-home, .appointments-home) .ct-sheet, .ct-add-dialog, .ct-pop, .sg-dialog, .forms-dialog, .ap-dialog, .ap-sheet, .ap-workspace, .ap-public),
 .dark .ct-controls {
   --background: #111218;
   --foreground: #f2f3f7;
@@ -585,5 +585,59 @@
     flex: 1 1 auto;
     min-width: 0;
     padding-inline: 10px;
+  }
+}
+
+body:has(.contacts-home, .appointments-home) .ct-sheet [role="tablist"] {
+  padding: 4px;
+  height: auto;
+  border-radius: 24px;
+}
+body:has(.contacts-home, .appointments-home) .ct-sheet [role="tab"] {
+  border-radius: 20px;
+  font-size: clamp(11px, 3.3vw, 13px);
+  padding: 8px 2px;
+  white-space: normal;
+}
+body:has(.contacts-home, .appointments-home) .ct-sheet [role="tab"][data-state="active"] {
+  background: var(--foreground);
+  color: var(--background);
+}
+body:has(.contacts-home, .appointments-home) .ct-sheet {
+  color: var(--foreground);
+  font-family: Jakarta, sans-serif;
+  letter-spacing: -0.015em;
+  border-radius: 26px 0 0 26px;
+}
+body:has(.contacts-home, .appointments-home) .ct-sheet > div:first-child {
+  border-radius: 20px;
+  padding: 22px 18px;
+  margin-top: 18px;
+  background: #b092ff26;
+  overflow-wrap: anywhere;
+}
+body:has(.contacts-home, .appointments-home) .ct-sheet h2 {
+  letter-spacing: -0.04em;
+  font-weight: 800;
+}
+body:has(.contacts-home, .appointments-home) .ct-sheet :is(input, textarea, button[role="combobox"]) {
+  border-radius: 13px;
+  box-shadow: none;
+  min-width: 0;
+}
+body:has(.contacts-home, .appointments-home) .ct-sheet button:not([role="checkbox"], [role="tab"]) {
+  border-radius: 22px;
+}
+body:has(.contacts-home, .appointments-home) .ct-sheet button[type="submit"] {
+  background: var(--foreground);
+  color: var(--background);
+}
+@media (max-width: 560px) {
+  body:has(.contacts-home, .appointments-home) .ct-sheet {
+    border-radius: 0;
+    padding: 16px;
+  }
+  body:has(.contacts-home, .appointments-home) .ct-sheet form > div:last-child {
+    flex-wrap: wrap;
   }
 }

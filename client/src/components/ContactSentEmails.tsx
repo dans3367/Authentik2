@@ -3,8 +3,9 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Eye, MailCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { EmailPreviewDialog } from "@/components/email-dialog";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiRequest } from "@/lib/queryClient";
-import { Panel } from "@/pages/email-contacts/contact-ui";
 
 interface SentEmail {
   id: string;
@@ -50,71 +51,82 @@ export default function ContactSentEmails({ contactId }: { contactId: string }) 
     });
 
   return (
-    <Panel icon={MailCheck} title={t("contactDrawer.sent.title")}>
-      {emails.length > 0 && (
-        <ul className="cd-emails">
-          {emails.map((email) => (
-            <li key={email.id}>
-              <div>
-                <strong>{subjectOf(email)}</strong>
-                <time dateTime={email.sentAt}>
-                  {formatSentAt(email)} · {t(`contactDrawer.sent.status.${email.status}`, { defaultValue: email.status })}
-                </time>
-              </div>
-              {email.hasContent && (
-                <button
-                  type="button"
-                  aria-label={t("contactDrawer.sent.view", { subject: subjectOf(email) })}
-                  title={t("contactDrawer.sent.view", { subject: subjectOf(email) })}
-                  onClick={() => {
-                    setSelected(email);
-                    setPreviewOpen(true);
-                  }}
-                >
-                  <Eye size={16} />
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {emails.some((email) => !email.hasContent) && (
-        <p className="cv-muted">{t("contactDrawer.sent.someWithoutContent")}</p>
-      )}
-      {canShowMore && (
-        <button
-          type="button"
-          className="cd-btn cd-more"
-          data-variant="small"
-          disabled={isFetching}
-          onClick={() => setLimit((current) => Math.min(current + PAGE, MAX))}
-        >
-          {t("contactDrawer.sent.showMore")}
-        </button>
-      )}
-      {isLoading ? (
-        <p className="cv-muted" role="status">{t("contactDrawer.sent.loading")}</p>
-      ) : isError ? (
-        <p className="cv-muted" role="alert">{t("contactDrawer.sent.loadError")}</p>
-      ) : emails.length === 0 && (
-        <p className="cv-muted">{t("contactDrawer.sent.empty")}</p>
-      )}
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base">
+          <MailCheck className="w-4 h-4" />
+          {t("contactDrawer.sent.title")}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {emails.length > 0 && (
+          <ul className="divide-y">
+            {emails.map((email) => (
+              <li key={email.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-gray-900 dark:text-white">{subjectOf(email)}</p>
+                  <time className="text-xs text-gray-500 dark:text-gray-400" dateTime={email.sentAt}>
+                    {formatSentAt(email)} · {t(`contactDrawer.sent.status.${email.status}`, { defaultValue: email.status })}
+                  </time>
+                </div>
+                {email.hasContent && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 shrink-0"
+                    aria-label={t("contactDrawer.sent.view", { subject: subjectOf(email) })}
+                    title={t("contactDrawer.sent.view", { subject: subjectOf(email) })}
+                    onClick={() => {
+                      setSelected(email);
+                      setPreviewOpen(true);
+                    }}
+                  >
+                    <Eye size={16} />
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {emails.some((email) => !email.hasContent) && (
+          <p className="text-sm text-gray-500 dark:text-gray-400">{t("contactDrawer.sent.someWithoutContent")}</p>
+        )}
+        {canShowMore && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isFetching}
+            onClick={() => setLimit((current) => Math.min(current + PAGE, MAX))}
+          >
+            {t("contactDrawer.sent.showMore")}
+          </Button>
+        )}
+        {isLoading ? (
+          <p className="text-sm text-gray-500 dark:text-gray-400" role="status">{t("contactDrawer.sent.loading")}</p>
+        ) : isError ? (
+          <p className="text-sm text-gray-500 dark:text-gray-400" role="alert">{t("contactDrawer.sent.loadError")}</p>
+        ) : emails.length === 0 && (
+          <p className="text-sm text-gray-500 dark:text-gray-400">{t("contactDrawer.sent.empty")}</p>
+        )}
 
-      {selected && (
-        <EmailPreviewDialog
-          open={previewOpen}
-          onOpenChange={setPreviewOpen}
-          title={t("contactDrawer.sent.previewTitle")}
-          description={t("contactDrawer.sent.previewDescription")}
-          details={{
-            [t("contactDrawer.sent.to")]: content.data?.to,
-            [t("contactDrawer.sent.subject")]: subjectOf(selected),
-            [t("contactDrawer.sent.date")]: formatSentAt(selected),
-          }}
-          html={content.data?.html}
-          message={t(content.isError ? "contactDrawer.sent.contentError" : "contactDrawer.sent.contentLoading")}
-        />
-      )}
-    </Panel>
+        {selected && (
+          <EmailPreviewDialog
+            open={previewOpen}
+            onOpenChange={setPreviewOpen}
+            title={t("contactDrawer.sent.previewTitle")}
+            description={t("contactDrawer.sent.previewDescription")}
+            details={{
+              [t("contactDrawer.sent.to")]: content.data?.to,
+              [t("contactDrawer.sent.subject")]: subjectOf(selected),
+              [t("contactDrawer.sent.date")]: formatSentAt(selected),
+            }}
+            html={content.data?.html}
+            message={t(content.isError ? "contactDrawer.sent.contentError" : "contactDrawer.sent.contentLoading")}
+          />
+        )}
+      </CardContent>
+    </Card>
   );
 }
