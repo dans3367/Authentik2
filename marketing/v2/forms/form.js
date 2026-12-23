@@ -1,5 +1,6 @@
 // Draws a form with the same class names, row rules and style ids as the app.
 import { formStyleClass } from '../../../shared/form-themes/index.ts'
+import { createAnimation, formAnimation } from '../../../shared/form-themes/illustrations/animated.ts'
 import { formRows } from '../../../shared/formLayout.ts'
 import pastries from '../assets/pastries.webp'
 import { element } from '../common.js'
@@ -132,8 +133,10 @@ export function drawField(field) {
 export const pairedIds = form =>
   new Set(formRows(form.fields, form.compact).filter(row => row.length === 2).flat().map(field => field.id))
 
-export function drawHeader({ title, description }) {
+export function drawHeader({ title, description }, style, miniature = false) {
   const header = element('div', 'tf-header', element('div', 'tf-title', title || 'Untitled form'))
+  const animation = formAnimation(style)
+  if (animation) header.prepend(createAnimation(animation, miniature))
   if (description) header.append(element('p', 'tf-description', description))
   return header
 }
@@ -163,5 +166,5 @@ export function drawForm(form, style, onSubmit) {
       return [field, field.type === 'rate-scale' && answer ? `${answer} / ${field.max}` : answer]
     }))
   }
-  return element('div', sheetClass(style), drawHeader(form), node)
+  return element('div', sheetClass(style), drawHeader(form, style), node)
 }

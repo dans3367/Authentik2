@@ -84,7 +84,8 @@ test("browse and preview every theme, then generate from the selected design", a
     ["Food & drink", 21, 10], ["Wellness", 23, 8], ["Travel & events", 22, 10], ["Community", 22, 9],
     ["Home & garden", 3, 3], ["Arts & culture", 3, 3], ["Learning", 3, 3], ["Celebrations", 3, 3],
     ["Wildlife", 3, 3], ["Local services", 3, 3], ["Earth science", 3, 3], ["Seasons", 3, 3],
-    ["Work life", 3, 3], ["Pastimes", 3, 3]] as const) {
+    ["Work life", 3, 3], ["Pastimes", 3, 3], ["Engineering", 3, 3], ["Weather", 3, 3],
+    ["Languages", 3, 3], ["Serial fiction", 3, 3], ["Milestones", 3, 3]] as const) {
     for (const [term, count] of [["photo", photos], ["illustration", illustrations]] as const) {
       await search.fill(term);
       await page.locator(".nt-categories button").filter({ hasText: category }).click();
@@ -94,6 +95,7 @@ test("browse and preview every theme, then generate from the selected design", a
   await search.clear();
   await page.waitForFunction(() => Array.from(document.images).every(img => img.naturalWidth > 0));
   for (const [term, name] of [
+    ["vector locomotive", "piston"], ["photo indonesian", "pagi"],
     ["photo golf", "fairway"], ["vector cassettes", "mixtape"],
     ["vector bowling", "tenpin"], ["photo waterfall", "cascade"],
     ["vector penguins", "floe"], ["photo colosseum", "ruins"],
@@ -130,6 +132,10 @@ test("browse and preview every theme, then generate from the selected design", a
   assert.equal(await prompt.inputValue(), "Announce our new menu");
   await page.setViewportSize({ width: 375, height: 770 });
   await button(/^Theme Supper/).click();
+  await page.getByLabel("Category", { exact: true }).selectOption("Milestones");
+  assert.equal(await cards.count(), 6);
+  await button(/Preview Lullaby/).click();
+  await button(/Back to themes/).click();
   await page.getByLabel("Category", { exact: true }).selectOption("Pastimes");
   assert.equal(await cards.count(), 6);
   await button(/Preview Illusion/).click();

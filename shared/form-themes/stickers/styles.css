@@ -1,4 +1,4 @@
-/* Each sticker is a self-contained SVG that loops, and holds still when the visitor prefers reduced motion. */
+/* SVG backgrounds and Lottie artwork share the same placement and scale. */
 .tf-sticker {
   position: absolute;
   z-index: 2;

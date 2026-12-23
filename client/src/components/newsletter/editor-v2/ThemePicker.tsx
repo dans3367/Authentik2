@@ -1,7 +1,8 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import {
-  ArrowLeft, BriefcaseBusiness, Check, ChevronDown, ChevronLeft, ChevronRight, Coffee, Earth, Expand,
-  Gamepad2, GraduationCap, HeartPulse, LayoutGrid, Leaf, Newspaper, Palette, PartyPopper, PawPrint,
+  ArrowLeft, BookOpen, BriefcaseBusiness, Check, ChevronDown, ChevronLeft, ChevronRight, CloudSun,
+  Coffee, Cog, Earth, Expand, Flag, Gamepad2, GraduationCap, HeartPulse, Languages, LayoutGrid,
+  Leaf, Newspaper, Palette, PartyPopper, PawPrint,
   Pin, Plane, Search, ShoppingBag, Sprout, Users, Utensils, Wrench, X,
 } from "lucide-react";
 import { isIllustratedTheme } from "@shared/newsletterArtwork";
@@ -17,6 +18,7 @@ const categories = {
   "Home & garden": Sprout, "Arts & culture": Palette, Learning: GraduationCap,
   Celebrations: PartyPopper, Wildlife: PawPrint,
   "Local services": Wrench, "Earth science": Earth, Seasons: Leaf, "Work life": Coffee, Pastimes: Gamepad2,
+  Engineering: Cog, Weather: CloudSun, Languages, "Serial fiction": BookOpen, Milestones: Flag,
 };
 
 export function themeEdition(theme: NewsletterTheme, publisher?: string) {

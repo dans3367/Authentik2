@@ -1,5 +1,7 @@
-/** The animated travel stickers, in the order the picker shows them. */
-export const formStickers = [
+import { lottiePacks } from './packs';
+
+/** Keep the original SVG IDs so existing form layouts keep their artwork. */
+export const travelStickers = [
   'plane',
   'suitcase',
   'passport',
@@ -11,6 +13,9 @@ export const formStickers = [
   'scooter',
   'ramen',
 ] as const;
+
+export const formStickers = [...travelStickers, ...lottiePacks.flatMap(pack => pack.stickers)];
+const validIds = new Set(formStickers);
 
 export type FormSticker = (typeof formStickers)[number];
 
@@ -37,11 +42,10 @@ export function placeSticker(id: FormSticker, others: readonly PlacedSticker[]):
 function parseSticker(value: unknown): PlacedSticker | undefined {
   if (!value || typeof value !== 'object') return;
   const { id, x, y, size } = value as PlacedSticker;
-  const known = formStickers.find(sticker => sticker === id);
   const within = (v: number, low: number, high: number) => Number.isFinite(v) && v >= low && v <= high;
   // The page can be several times wider than the card.
-  if (known && within(x, -500, 600) && within(y, -300, 400) && within(size, stickerSize.min, stickerSize.max)) {
-    return { id: known, x, y, size };
+  if (validIds.has(id) && within(x, -500, 600) && within(y, -300, 400) && within(size, stickerSize.min, stickerSize.max)) {
+    return { id, x, y, size };
   }
 }
 
@@ -50,7 +54,7 @@ export function parseStickers(theme: { stickers?: unknown; sticker?: unknown }):
   if (Array.isArray(theme.stickers)) {
     return theme.stickers.slice(0, maxStickers).flatMap(value => parseSticker(value) ?? []);
   }
-  const single = formStickers.find(sticker => sticker === theme.sticker);
+  const single = travelStickers.find(sticker => sticker === theme.sticker);
   return single ? [placeSticker(single, [])] : [];
 }
 

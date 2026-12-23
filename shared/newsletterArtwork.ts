@@ -15,6 +15,8 @@ export const illustratedThemes = [
   "crayon", "ginger", "blossom", "diya", "hoot", "floe", "flutter",
   "sitter", "airmail", "rinse", "magma", "relief", "sediment", "solstice", "pumpkin",
   "hop", "mentor", "dialogue", "memo", "tenpin", "quest", "illusion",
+  "pulley", "piston", "booster", "swell", "rainbow", "gust", "hola", "sushi",
+  "windmill", "manor", "saucer", "morel", "trophy", "swing", "lullaby",
 ] as const;
 export type IllustratedTheme = typeof illustratedThemes[number];
 

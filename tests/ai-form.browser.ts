@@ -344,7 +344,6 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   assert.equal(await page.evaluate(() => localStorage.getItem('form-wizard-data')), manual);
   await button('Create Another Form').click();
   await page.getByTestId('editor-picker-manual').click();
-  await page.getByTestId('layout-traditional').click();
   await page.locator('#form-title').waitFor();
   assert.equal(await page.locator('#form-title').inputValue(), 'Manual draft');
   // The public page should resolve both legacy IDs and saved JSON themes without falling back to Modern.
@@ -630,13 +629,21 @@ test('manual wizard groups questions, previews, saves, reopens and submits all s
   await page.evaluate(() => localStorage.removeItem('form-wizard-data'));
   await button('New Form').first().click();
   await page.getByTestId('editor-picker-manual').click();
-  await page.getByTestId('layout-wizard').click();
   await button('Second').click();
   await button('Next').click();
-  assert.equal(await button('Wizard').getAttribute('aria-pressed'), 'true');
+  assert.equal(await button('Traditional').getAttribute('aria-pressed'), 'true');
+  await button('Wizard').click();
   const transition = page.getByRole('combobox', { name: 'Transition type' });
   assert.equal(await transition.inputValue(), 'none');
   await transition.selectOption('slide-horizontal');
+  // Reopening the unfinished form keeps its layout.
+  await page.evaluate(() => history.pushState({}, '', '/forms'));
+  await button('New Form').first().click();
+  await page.getByTestId('editor-picker-manual').click();
+  await button('Second').click();
+  await button('Next').click();
+  assert.equal(await button('Wizard').getAttribute('aria-pressed'), 'true');
+  assert.equal(await transition.inputValue(), 'slide-horizontal');
   await page.locator('#form-title').fill('Wizard survey');
   await button('Email Input').click();
   await page.getByRole('checkbox', { name: 'Required field' }).click();
@@ -843,7 +850,6 @@ test('stickers can be added, moved, resized and removed, and visitors see them i
   await page.evaluate(() => localStorage.removeItem('form-wizard-data'));
   await button('New Form').first().click();
   await page.getByTestId('editor-picker-manual').click();
-  await page.getByTestId('layout-traditional').click();
   await button('Second').click();
   await button('Next').click();
   await page.locator('#form-title').fill('Plan your trip');
@@ -852,7 +858,7 @@ test('stickers can be added, moved, resized and removed, and visitors see them i
   await button('Minimal').click();
   const add = async (name: string) => {
     await button('Add sticker').click();
-    await button(name).click();
+    await page.getByRole('region', { name: 'Travel', exact: true }).getByRole('button', { name, exact: true }).click();
     await page.getByRole('dialog').waitFor({ state: 'detached' });
   };
   await add('Compass');
@@ -931,21 +937,54 @@ test('stickers can be added, moved, resized and removed, and visitors see them i
     return [(own.x + own.width / 2 - card.x) / card.width, (own.y + own.height / 2 - card.y) / card.height, own.width / card.width]
       .map(value => Math.round(value * 100));
   });
+  await button('Add sticker').click();
+  const library = page.getByRole('dialog', { name: 'Sticker library' });
+  await library.getByRole('region', { name: 'Arcade Alley' }).locator('.tf-sticker-arcade-alley-play svg').waitFor();
+  assert.ok(await library.locator('svg[viewBox="0 0 400 400"]').count() < 50);
+  await library.getByRole('navigation').getByRole('button', { name: 'Good Pup' }).click();
+  assert.equal(await library.getByRole('region').count(), 1);
+  const search = library.getByRole('textbox');
+  await search.fill('does not exist');
+  await library.getByText('No matching stickers').waitFor();
+  await search.fill('cafe latte');
+  await library.locator('.tf-sticker-capy-cafe-latte svg').waitFor();
+  await search.press('ArrowDown');
+  assert.ok(await library.getByRole('button', { name: 'Morning brew' }).evaluate(el => el === document.activeElement));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await library.getByRole('combobox').selectOption({ label: 'Arcade Alley' });
+  await library.locator('.tf-sticker-arcade-alley-play svg').waitFor();
+  assert.ok(await library.evaluate(el => el.scrollWidth <= el.clientWidth));
+  await library.getByRole('button', { name: 'Your turn' }).click();
+  await page.setViewportSize({ width: 1440, height: 960 });
+  const animated = page.locator('.tf-sticker-art.tf-sticker-arcade-alley-play svg');
+  await animated.waitFor();
+  const first = await animated.innerHTML();
+  await page.waitForFunction(first => {
+    const svg = document.querySelector('.tf-sticker-art.tf-sticker-arcade-alley-play svg');
+    return svg && svg.innerHTML !== first;
+  }, first);
   const placed = { compass: await place('compass'), plane: await place('plane') };
   await button('Save form').click();
   await button('Create Another Form').waitFor();
   const theme = JSON.parse(saves[0].theme);
-  assert.deepEqual(theme.stickers.map(({ id }: { id: string }) => id), ['compass', 'plane']);
+  assert.deepEqual(theme.stickers.map(({ id }: { id: string }) => id), ['compass', 'plane', 'arcade-alley-play']);
 
   await page.route('**/api/forms/saved', route => route.fulfill({ json: { ...saves[0], id: 'saved' } }));
   await page.evaluate(() => history.pushState({}, '', '/forms/saved/edit'));
   await page.locator('#form-title').waitFor();
   await button('Preview').click();
   await sticker('plane').waitFor();
+  await animated.waitFor();
   assert.deepEqual(await place('plane'), placed.plane);
 
   await page.evaluate(() => history.pushState({}, '', '/form/created'));
   await page.locator('.tf-page .tf-sheet > .tf-sticker').first().waitFor();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await animated.waitFor();
+  await page.waitForTimeout(100);
+  const still = await animated.innerHTML();
+  await page.waitForTimeout(150);
+  assert.equal(await animated.innerHTML(), still);
   assert.deepEqual({ compass: await place('compass'), plane: await place('plane') }, placed);
   assert.equal(await page.locator('.fw-sticker').count(), 0);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -968,7 +1007,6 @@ test('logo settings update the preview and follow a traditional form to the libr
   await page.evaluate(() => localStorage.removeItem('form-wizard-data'));
   await button('New Form').first().click();
   await page.getByTestId('editor-picker-manual').click();
-  await page.getByTestId('layout-traditional').click();
   await button('Second').click();
   await button('Next').click();
   await page.locator('#form-title').fill('Visit feedback');
@@ -1025,7 +1063,6 @@ test('None removes a photo icon in the editor, library and published form until 
   await page.evaluate(() => localStorage.removeItem('form-wizard-data'));
   await button('New Form').first().click();
   await page.getByTestId('editor-picker-manual').click();
-  await page.getByTestId('layout-traditional').click();
   await button('Second').click();
   await button('Next').click();
   await page.locator('#form-title').fill('Trip survey');
@@ -1062,5 +1099,47 @@ test('None removes a photo icon in the editor, library and published form until 
   assert.equal(await button('None').getAttribute('aria-pressed'), 'true');
   await button('Restore original icon').click();
   assert.notEqual(await header.evaluate(content), 'none');
+  assert.deepEqual(errors, []);
+});
+
+test('a category and search find a new form icon that carries through to the public page', async t => {
+  const { page, button, saves, errors } = await openForms(t);
+  await page.evaluate(() => localStorage.removeItem('form-wizard-data'));
+  await button('New Form').first().click();
+  await page.getByTestId('editor-picker-manual').click();
+  await button('Second').click();
+  await button('Next').click();
+  await page.locator('#form-title').fill('Book a visit');
+  await button('Email Input').click();
+  await button('Next').click();
+  await button('Photos').click();
+  await page.getByRole('navigation', { name: 'Style categories' }).getByRole('button', { name: 'Nature' }).click();
+  await button('Alpine Lake').click();
+  await button('Change icon').click();
+  const picker = page.getByRole('dialog', { name: 'Change icon' });
+  const category = picker.getByRole('combobox', { name: 'Icon category' });
+  await category.selectOption('events');
+  assert.equal(await picker.getByRole('button', { name: 'Heart', exact: true }).count(), 0);
+  await page.setViewportSize({ width: 375, height: 812 });
+  assert.ok(await picker.evaluate(el => el.scrollWidth <= el.clientWidth));
+  await picker.getByRole('searchbox').fill('calendar clock');
+  const choice = picker.getByRole('button', { name: 'Appointment' });
+  const mask = await choice.locator('.fw-icon-mask').evaluate(el => getComputedStyle(el).maskImage);
+  assert.match(mask, /url\(/);
+  await choice.click();
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await button('Next').click();
+  const header = page.locator('.tf-icon-calendar-clock .tf-header');
+  const readMask = (el: Element) => getComputedStyle(el, '::before').maskImage;
+  assert.equal(await header.evaluate(readMask), mask);
+  await button('Change icon').click();
+  assert.equal(await category.inputValue(), '');
+  assert.equal(await button('Appointment').getAttribute('aria-pressed'), 'true');
+  await page.keyboard.press('Escape');
+  await button('Save form').click();
+  await button('Create Another Form').waitFor();
+  assert.equal(JSON.parse(saves[0].theme).icon, 'calendar-clock');
+  await page.evaluate(() => history.pushState({}, '', '/form/created'));
+  assert.equal(await page.locator('.tf-page .tf-header').evaluate(readMask), mask);
   assert.deepEqual(errors, []);
 });

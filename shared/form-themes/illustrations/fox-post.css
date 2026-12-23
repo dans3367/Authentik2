@@ -1,0 +1,56 @@
+.tf-fox-post {
+  --tf-action-area: 11% 23% 22% 25%;
+  --tf-art: url("./fox-post.svg");
+  --tf-page: radial-gradient(ellipse at 50% 5%, #fff9e4, transparent 74%), #d3e6de;
+  --tf-paper: #fffcf3;
+  --tf-ink: #103844;
+  --tf-muted: #48616a;
+  --tf-line: #aec3bd;
+  --tf-accent: #c93b1a;
+  --tf-control: #fff;
+  --tf-radius: 24px;
+  --tf-corner: 12px;
+  --tf-face: var(--tf-serif);
+  --tf-weight: 700;
+  --tf-size: clamp(32px, 6vw, 50px);
+  --tf-tracking: -.05em;
+}
+.tf-fox-post .fp-clouds { animation: fp-clouds 24s ease-in-out infinite alternate; }
+.tf-fox-post .fp-birds { animation: fp-birds 7s ease-in-out infinite alternate; }
+.tf-fox-post .fp-trail { animation: fp-trail 1.2s linear infinite; }
+.tf-fox-post .fp-spark { animation: fp-spark 3s ease-in-out infinite; }
+.tf-fox-post .fp-flight, .tf-fox-post .fp-glide { transform-origin: 370px 154px; }
+.tf-fox-post .fp-glide { animation: fp-glide 5s ease-in-out infinite; }
+.tf-fox-post .fp-tail { transform-origin: 329px 156px; animation: fp-tail 2.5s ease-in-out infinite alternate; }
+.tf-fox-post .fp-scarf, .tf-fox-post .fp-ribbon {
+  transform-origin: 344px 127px;
+  animation: fp-scarf .82s ease-in-out infinite alternate;
+}
+.tf-fox-post .fp-ribbon { animation-name: fp-ribbon; animation-duration: 1.05s; animation-delay: -.6s; }
+.tf-fox-post [data-active=true] .fp-flight { animation: fp-flight 2.6s ease-in-out; }
+
+@keyframes fp-clouds { from { transform: translateX(44px); } to { transform: translateX(-60px); } }
+@keyframes fp-birds { to { transform: translate(36px, -9px); } }
+@keyframes fp-trail { to { stroke-dashoffset: 32; } }
+@keyframes fp-spark { 0%, 100% { opacity: .1; transform: scale(.4); } 50% { opacity: 1; transform: scale(1); } }
+@keyframes fp-glide {
+  0%, 100% { transform: translate(-6px, 9px) rotate(2deg); }
+  50% { transform: translate(7px, -8px) rotate(-3deg); }
+}
+@keyframes fp-tail { from { transform: rotate(-10deg); } to { transform: rotate(2deg); } }
+@keyframes fp-scarf {
+  to { d: path("M345 123c-38-4-52-64-92-45l15 5-14 9c37-14 51 35 91 42z"); transform: rotate(-4deg); }
+}
+@keyframes fp-ribbon {
+  to { d: path("M345 124c-34-23-30-42-81-73l15 12-19 2c45 14 39 50 85 68z"); transform: rotate(3deg); }
+}
+/* Cross behind the edge of the scene before returning from the left. */
+@keyframes fp-flight {
+  12% { transform: translate(-42px, 23px) rotate(6deg); }
+  43% { transform: translate(580px, -140px) rotate(-16deg) scale(.8); opacity: 1; }
+  44% { opacity: 0; }
+  49% { transform: translate(-580px, 80px) scale(.7); opacity: 0; }
+  50% { opacity: 1; }
+  84% { transform: translate(20px, -10px) rotate(-4deg); }
+  100% { transform: none; }
+}

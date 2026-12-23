@@ -56,6 +56,8 @@ export const newsletterThemes = [
   "teddy", "jubilee", "ganache", "burst", "stripes", "flamingo", "octopus",
   "latch", "gleam", "skimmer", "ridge", "moraine", "cascade", "snowfall", "russet",
   "sakura", "brew", "remote", "hush", "putt", "scuba", "remix",
+  "fountain", "span", "wingtip", "mist", "cumulus", "squall", "bonsoir", "pagi",
+  "saluti", "neon", "echo", "outpost", "thesis", "doorstep", "promise",
   ...illustratedThemes,
 ] as const;
 export type NewsletterTheme = typeof newsletterThemes[number];

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { useTranslation } from 'react-i18next';
 import { Scaling, X } from 'lucide-react';
 import { stickerSize, type PlacedSticker } from '@shared/form-themes';
-import { stickerPlace } from '@shared/form-themes/stickers/sticker';
+import { StickerArt, stickerPlace } from '@shared/form-themes/stickers/sticker';
 
 interface Gesture {
   index: number;
@@ -119,7 +119,7 @@ export function StickerEditor({ stickers, onChange }: { stickers: PlacedSticker[
         }}>
         <button type="button" className="fw-sticker-move" aria-label={t('move', { name })}
           onPointerDown={event => begin(event, index, 'move')} {...pointers} onKeyDown={event => nudge(event, index, 'move')}>
-          <span className={`tf-sticker-art tf-sticker-${sticker.id}`} />
+          <StickerArt id={sticker.id} />
         </button>
         {selected === index && (
           <>

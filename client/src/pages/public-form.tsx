@@ -1,7 +1,7 @@
 import { useFormLogo, type FormBranding, type FormLogoSettings } from '@shared/form-themes/form-logo';
 import { FormSuccessCard } from '@shared/form-themes/success';
 import { StepActions, StepFields, StepHeader, useFormSteps, type StepSettings } from '@shared/formSteps';
-import { FormBackgroundPhoto, FormHeaderPhoto } from '@shared/form-themes/header-photo';
+import { FormBackgroundPhoto, FormHeaderArt } from '@shared/form-themes/header-photo';
 import { FormStickers } from '@shared/form-themes/stickers/sticker';
 import { isFormStyle, publicFormTheme, publicFormThemes, savedFormBackground, savedFormHeader, savedFormStickers } from '@shared/form-themes';
 import '@shared/form-themes/styles.css';
@@ -732,7 +732,7 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
         <FormBackgroundPhoto photo={backgroundPhoto} />
         <div className={`w-full max-w-md ${theme?.card || 'bg-white rounded-lg shadow-md border border-gray-300'}`}>
           <div className={theme?.header || 'p-6 border-b border-gray-200'}>
-            <FormHeaderPhoto photo={headerPhoto} />
+            <FormHeaderArt themeId={theme?.id} photo={headerPhoto} />
             <h3 className={`flex items-center space-x-2 ${theme?.title || 'text-xl font-semibold text-gray-900'}`}>
               <AlertCircle className="h-5 w-5 text-red-500" />
               <span>Error</span>
@@ -778,7 +778,7 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
         {logo.above}
         <div className={theme?.card || 'bg-white rounded-lg shadow-md border border-gray-300'}>
           <div className={theme?.header || 'p-6 border-b border-gray-200'}>
-            <FormHeaderPhoto photo={headerPhoto} />
+            <FormHeaderArt themeId={theme?.id} photo={headerPhoto} />
             {logo.header}
             <h1 className={theme?.title || 'text-2xl font-bold text-gray-900'}>{form.title}</h1>
             {form.description && (

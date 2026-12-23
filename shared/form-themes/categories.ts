@@ -1,5 +1,6 @@
 /** The categories in the form style picker, in the order they are shown. */
 export const styleCategories = [
+  'animated',
   'essentials',
   'bold',
   'retro',

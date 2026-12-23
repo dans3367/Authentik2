@@ -5,8 +5,8 @@ import path from 'path';
 export default defineConfig({
   plugins: [react()],
   resolve: {
-    // Shared form components must use this app's React and JSX runtime.
-    dedupe: ['react', 'react-dom'],
+    // Resolve shared form components' runtimes from this app's dependencies.
+    dedupe: ['react', 'react-dom', 'lottie-web'],
     alias: {
       '@': path.resolve(__dirname, './src'),
       '@/components': path.resolve(__dirname, './src/components'),

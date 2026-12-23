@@ -191,4 +191,172 @@ export const storybookStyles = {
       {opening(parts, 24)}
     </>,
   },
+
+  // Engineering
+  pulley: {
+    font: sans, stories: "chapters", radius: 0, accentFooter: true,
+    hero: p => <>
+      {row(<>
+        <div style={{ ...label, fontFamily: mono, marginBottom: 14 }}>{p.kicker}</div>
+        {p.title(48, { fontWeight: 900, textTransform: "uppercase", lineHeight: 1 })}
+      </>, { padding: "6% 6% 0" })}
+      {row(art("pulley"), { padding: 0 })}
+      {stripes(repeat([p.text, p.accent, p.accent], 14), 8)}
+      {opening(p, 0)}
+    </>,
+  },
+  piston: {
+    font: serif, stories: "index", radius: 4,
+    hero: p => <>
+      {row(p.kicker, { ...label, ...p.reverse, letterSpacing: "4px", padding: "15px 6%", textAlign: "center" })}
+      {row(art("piston"), { padding: 0 })}
+      {row(p.title(46, { fontWeight: 700 }), { textAlign: "center", padding: "5% 6% 0" })}
+      {opening(p, 4, { fontFamily: serif, fontSize: 20, textAlign: "center" })}
+    </>,
+  },
+  booster: {
+    font: sans, stories: "panels", radius: 16, accentFooter: true,
+    hero: p => <>
+      {row(art("booster"), { padding: 0 })}
+      {row(<>
+        <div style={{ ...label, fontFamily: mono, color: p.accentText, marginBottom: 16, letterSpacing: "3px" }}>{p.kicker}</div>
+        {p.title(48, { fontWeight: 900, fontStyle: "italic" })}
+      </>, { padding: "5% 6% 0" })}
+      {opening(p, 16)}
+    </>,
+  },
+
+  // Weather
+  swell: {
+    font: serif, stories: "notes", radius: 0,
+    hero: p => <>
+      {row(<>
+        <div style={{ ...label, color: p.accentText, fontFamily: mono, marginBottom: 16 }}>{p.kicker}</div>
+        {p.title(48)}
+      </>, { textAlign: "center", padding: "6% 7% 4%" })}
+      {row(art("swell"), { padding: 0, borderBottom: "6px double " + p.accent })}
+      {opening(p, 0, { fontFamily: serif, fontSize: 20 })}
+    </>,
+  },
+  rainbow: {
+    font: sans, stories: "center", radius: 28,
+    hero: p => <>
+      {row(art("rainbow"), { padding: 0 })}
+      {row(<>
+        <div style={{ ...label, ...p.band, display: "inline-block", padding: "7px 16px", borderRadius: 24, marginBottom: 16 }}>{p.kicker}</div>
+        {p.title(48, { fontWeight: 900, letterSpacing: "-0.05em" })}
+      </>, { padding: "5% 7% 0", textAlign: "center" })}
+      {opening(p, 28, { textAlign: "center" })}
+    </>,
+  },
+  gust: {
+    font: serif, stories: "chapters", radius: 18, accentFooter: true,
+    hero: p => <>
+      {row(p.kicker, { ...label, ...p.band, letterSpacing: "3px", padding: "14px 6%" })}
+      {row(p.title(46, { fontStyle: "italic", fontWeight: 700 }), { padding: "5% 6% 0" })}
+      {row(art("gust"), { padding: 0 })}
+      {opening(p, 18, { fontFamily: serif, fontSize: 20 })}
+    </>,
+  },
+
+  // Languages
+  hola: {
+    font: sans, stories: "panels", radius: 14, accentFooter: true,
+    hero: p => <>
+      {row(art("hola"), { padding: 0 })}
+      {row(<>
+        <div style={{ ...label, letterSpacing: "3px", marginBottom: 14 }}>{p.kicker}</div>
+        {p.title(48, { color: p.accentText, fontWeight: 900 })}
+      </>, { padding: "5% 6% 0", textAlign: "center" })}
+      {opening(p, 14, { textAlign: "center" })}
+    </>,
+  },
+  sushi: {
+    font: sans, stories: "index", radius: 0,
+    hero: p => <>
+      {row(art("sushi"), { padding: 0 })}
+      {row(<>
+        <div style={{ ...label, fontFamily: mono, marginBottom: 14 }}>{p.kicker}</div>
+        {p.title(44)}
+      </>, { ...p.reverse, padding: "5% 6%", borderBottom: "6px solid " + p.accent })}
+      {opening(p, 0)}
+    </>,
+  },
+  windmill: {
+    font: serif, stories: "notes", radius: 12,
+    hero: p => <>
+      {row(<>
+        <div style={{ ...label, letterSpacing: "4px", marginBottom: 12 }}>{p.kicker}</div>
+        {p.title(47, { color: p.accentText, fontStyle: "italic" })}
+      </>, { padding: "6% 6% 3%", textAlign: "center" })}
+      {row(art("windmill"), { padding: 0 })}
+      {opening(p, 12, { fontFamily: serif, fontSize: 21, lineHeight: "30px" })}
+    </>,
+  },
+
+  // Serial fiction
+  manor: {
+    font: serif, stories: "article", radius: 0,
+    hero: p => <>
+      {row(art("manor"), { padding: 0 })}
+      {row(<>
+        <div style={{ ...label, color: p.accentText, letterSpacing: "4px", paddingBottom: 14, borderBottom: p.rule, marginBottom: 20 }}>{p.kicker}</div>
+        {p.title(48, { fontStyle: "italic" })}
+      </>, { padding: "5% 7% 0", textAlign: "center" })}
+      {opening(p, 0, { fontFamily: serif, fontSize: 21, lineHeight: "30px" })}
+    </>,
+  },
+  saucer: {
+    font: sans, stories: "notes", radius: 8, accentFooter: true,
+    hero: p => <>
+      {row(p.kicker, { ...label, ...p.band, fontFamily: mono, padding: "14px 6%", letterSpacing: "3px" })}
+      {row(art("saucer"), { padding: 0 })}
+      {row(p.title(44, { color: p.accentText, fontFamily: mono, letterSpacing: "-0.06em" }), { padding: "5% 6% 0" })}
+      {opening(p, 8, { fontFamily: serif, fontSize: 20 })}
+    </>,
+  },
+  morel: {
+    font: serif, stories: "center", radius: 24,
+    hero: p => <>
+      {row(<>
+        <div style={{ ...label, color: p.accentText, marginBottom: 14 }}>{p.kicker}</div>
+        {p.title(46, { fontWeight: 700 })}
+      </>, { padding: "6% 6% 0", textAlign: "center" })}
+      {row(art("morel"), { padding: 0 })}
+      {opening(p, 24, { fontFamily: serif, fontSize: 20, textAlign: "center" })}
+    </>,
+  },
+
+  // Milestones
+  trophy: {
+    font: sans, stories: "index", radius: 4, accentFooter: true,
+    hero: p => <>
+      {row(art("trophy"), { padding: 0 })}
+      {row(<>
+        <div style={{ ...label, letterSpacing: "3px", marginBottom: 14 }}>{p.kicker}</div>
+        {p.title(48, { fontWeight: 900, lineHeight: 1, textTransform: "uppercase" })}
+      </>, { ...p.band, textAlign: "center", padding: "5% 6%" })}
+      {opening(p, 4)}
+    </>,
+  },
+  swing: {
+    font: sans, stories: "panels", radius: 22,
+    hero: p => <>
+      {row(p.kicker, { ...label, color: p.accentText, padding: "22px 6% 0", letterSpacing: "3px" })}
+      {row(p.title(46, { fontWeight: 900 }), { padding: "3% 6% 0" })}
+      {row(art("swing"), { padding: 0, borderBottom: "3px dashed " + p.accent })}
+      {opening(p, 22)}
+    </>,
+  },
+  lullaby: {
+    font: serif, stories: "menu", radius: 28,
+    hero: p => <>
+      {row(art("lullaby"), { padding: 0 })}
+      {row(<div style={{ border: p.rule, borderRadius: 28, padding: "5%" }}>
+        <div style={{ ...label, letterSpacing: "3px", marginBottom: 12 }}>{p.kicker}</div>
+        {p.title(48, { fontStyle: "italic", color: p.accentText })}
+      </div>, { padding: "5% 6% 0", textAlign: "center" })}
+      {opening(p, 28, { fontFamily: serif, fontSize: 20, textAlign: "center" })}
+    </>,
+  },
 } as const satisfies Record<string, Layout>;

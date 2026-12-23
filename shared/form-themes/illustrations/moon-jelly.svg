@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 720 312">
+  <defs>
+    <radialGradient id="sea" cx=".48" cy="-.12" r="1.15">
+      <stop stop-color="#73f6e9"/><stop offset=".2" stop-color="#247ebe"/><stop offset=".54" stop-color="#344199"/>
+      <stop offset=".85" stop-color="#19194d"/><stop offset="1" stop-color="#100e36"/>
+    </radialGradient>
+    <linearGradient id="shaft" x2="0" y2="1">
+      <stop stop-color="#93fffd" stop-opacity=".39"/><stop offset="1" stop-color="#98c9ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="coral" x2="0" y2="1">
+      <stop stop-color="#ff91a7"/><stop offset=".55" stop-color="#e24583"/><stop offset="1" stop-color="#582877"/>
+    </linearGradient>
+    <linearGradient id="kelp" x2="0" y2="1">
+      <stop stop-color="#31dcd0"/><stop offset="1" stop-color="#21529a"/>
+    </linearGradient>
+    <path id="sprig" d="M0 0C-29-44 21-68-11-110 4-78-47-47 0 0M3-20c-10-35 40-37 33-68 1 30-45 17-33 68M-7-28c-21-46-44-28-38-73-14 40 14 43 38 73"/>
+    <path id="fan" fill="none" stroke-linecap="round" stroke-width="6" d="M0 0q-5-16 3-29t-3-33q-7-12-6-36M6-39q-27 1-24-28l-1-18m1 21q-16 0-15-15M3-29q11 1 17-6 12-13 26-13M20-35q8-7 5-28t5-27M24-59q17-2 15-15M-1-64q11-5 13-23M0-13q-22 1-33-14t-10-30m14 35q-1-11 3-19m-9 12q-14 0-19-14"/>
+    <g id="fish">
+      <path d="M0 0Q11-11 26-1L34-7 32 0 34 6 26 1Q12 9 0 0"/>
+      <path d="M10-4l8-6-2 6 5 1-5 8-4 4 1-6Z"/>
+    </g>
+    <g id="school">
+      <use xlink:href="#fish"/><use xlink:href="#fish" transform="translate(37 -11) scale(.64)"/>
+      <use xlink:href="#fish" transform="translate(31 12) scale(.8)"/><use xlink:href="#fish" transform="translate(70 16) scale(.55)"/>
+      <use xlink:href="#fish" transform="translate(61 -2) scale(.7)"/><use xlink:href="#fish" transform="translate(95 8) scale(.48)"/>
+    </g>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".58" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <path fill="url(#sea)" d="M0 0h720v312H0z"/>
+  <path fill="url(#shaft)" d="M252 0h50L12 257zM313 0h14L111 286zM346 0h43l-87 266zM393 0h12l103 294zM420 0h76l179 251z"/>
+  <path fill="url(#shaft)" opacity=".55" d="M157 0h62L0 145zM325 0h21L170 262zM477 0h31l212 185zM395 0h14l21 211z"/>
+  <path fill="#8ffff5" opacity=".38" d="M38 0h612l-92 9-53-4-87 10-80-4-70 8-64-8-70 3zm70 22 74-5 40 5-26 3-13-3zm209-2 59-5 55 5-37-1-20 5zm124 3 46-13 62 8-33-1-24-3zm18 7 38-7 24 3zM222 28l59-4-24 7z"/>
+  <path fill="#c0fff5" opacity=".7" d="M137 3l59 1 38 4-63-1zm124 7 47-9 71 4-55 1zm90 3 36-6 24 1zm85-9 69-3-42 5zM189 30l34 4-23 1zm223 0 33-6-4 3zm118-16 56 1-19 3z"/>
+  <g fill="#152565" opacity=".6">
+    <use xlink:href="#school" transform="translate(255 59) scale(-.78 .72) rotate(8)"/>
+    <use xlink:href="#school" transform="translate(504 84) scale(.95 .8) rotate(-10)"/>
+    <use xlink:href="#school" transform="translate(454 241) scale(.73 .68) rotate(8)"/>
+  </g>
+  <g fill="#232465">
+    <path d="M0 82l39 25 17 30 34 13 7 33 74 38 19 30 92 38 37 23H0zm720 32-33 18-25 6-19 28-19 4-22 37-80 28-14 33-61 20-12 24h285z"/>
+    <use xlink:href="#sprig" transform="translate(42 136) rotate(-10)"/>
+    <use xlink:href="#sprig" transform="translate(644 195) rotate(14) scale(1.22)"/>
+    <use xlink:href="#fan" stroke="#232465" transform="translate(163 246) scale(.76)"/>
+    <use xlink:href="#fan" stroke="#232465" transform="translate(573 242) scale(.65)"/>
+  </g>
+  <use xlink:href="#sprig" transform="translate(94 253) rotate(-12) scale(1.4)" fill="#7563c5"/>
+  <use xlink:href="#sprig" transform="translate(662 239) rotate(-6) scale(1.65)" fill="url(#kelp)"/>
+  <use xlink:href="#fan" transform="translate(82 278) rotate(13) scale(1.48)" stroke="url(#coral)"/>
+  <use xlink:href="#fan" transform="translate(611 291) rotate(-15) scale(1.25)" stroke="url(#coral)"/>
+  <path fill="#12123e" d="M0 149q40 14 50 75 49-11 73 38 22-14 68 3l47 30 88 17H0zm720-12q-24 12-37 44-3 37-50 63-63-9-85 34-56-15-109 34h281z"/>
+  <use xlink:href="#sprig" fill="url(#kelp)" transform="translate(185 305) rotate(-5) scale(.95)"/>
+  <use xlink:href="#sprig" fill="url(#kelp)" transform="translate(27 283) rotate(7) scale(1.5)"/>
+  <use xlink:href="#fan" stroke="#8667e8" transform="translate(523 319) scale(.77)"/>
+  <use xlink:href="#sprig" fill="#6951ba" transform="translate(686 302) rotate(15) scale(1.2)"/>
+  <use xlink:href="#sprig" fill="#2098ac" transform="translate(578 316) rotate(6) scale(.9)"/>
+  <g fill="#101331">
+    <path d="M0 218q37-16 88 47 39-3 87 20 46-13 81 14 70 15 114 11 59-4 99-14 35-12 57-6 48-30 94-23 43-46 100-44v89H0Z"/>
+    <use xlink:href="#sprig" transform="translate(82 326) rotate(8) scale(1.2)"/>
+    <use xlink:href="#sprig" transform="translate(644 314) scale(.99)"/>
+  </g>
+  <g fill="#fdc7cb">
+    <circle cx="85" cy="193" r="3"/><circle cx="112" cy="188" r="2"/><circle cx="117" cy="166" r="3"/><circle cx="94" cy="158" r="1.8"/>
+    <circle cx="599" cy="176" r="3"/><circle cx="572" cy="199" r="2.5"/><circle cx="620" cy="188" r="2"/>
+  </g>
+  <path filter="url(#grain)" opacity=".26" style="mix-blend-mode:soft-light" d="M0 0h720v312H0z"/>
+</svg>

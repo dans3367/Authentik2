@@ -30,9 +30,12 @@
 .nt-gallery .nt-search input { width: 0; flex: 1; outline: 0; border: none; background: transparent; font: inherit; font-size: 13px; color: var(--nl-ink) }
 .nt-search input::placeholder { color: var(--nl-muted) }
 .nt-content { display: grid; grid-template-columns: 214px 1fr; min-height: 0; flex: 1 }
-.nt-categories { padding: 12px; overflow-y: auto; border-right: 1px solid var(--nl-line) }
+.nt-categories {
+  display: flex; flex-direction: column; gap: 1px; padding: 12px;
+  overflow-y: auto; border-right: 1px solid var(--nl-line);
+}
 .nt-gallery .nt-categories button {
-  display: flex; align-items: center; width: 100%; gap: 10px; padding: 8px 12px; margin-bottom: 3px; border-radius: 12px;
+  display: flex; flex: 1 0 auto; align-items: center; width: 100%; gap: 10px; padding: 5px 12px; border-radius: 10px;
   color: var(--nl-muted); font-weight: 600; font-size: 13px;
 }
 .nt-categories span { margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums }

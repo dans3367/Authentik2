@@ -1,4 +1,4 @@
-import { FormHeaderPhoto } from '@shared/form-themes/header-photo';
+import { FormHeaderArt } from '@shared/form-themes/header-photo';
 import type { FormTheme } from '@/types/form-builder';
 import { type HeaderPhoto, isFormStyle, isPhotoStyle } from '@shared/form-themes';
 import '@shared/form-themes/styles.css';
@@ -37,7 +37,7 @@ export function FormThemeHeading({ theme, title, description, headerPhoto, logo,
   if (isFormStyle(theme.id) && (!theme.customColors || theme.id === 'modern' || isPhotoStyle(theme.id))) {
     return (
       <div className="tf-header">
-        <FormHeaderPhoto photo={headerPhoto} />
+        <FormHeaderArt themeId={theme.id} photo={headerPhoto} />
         {logo}
         {showTitle && <h1 className="tf-title">{title}</h1>}
         {showTitle && description && <p className="tf-description">{description}</p>}

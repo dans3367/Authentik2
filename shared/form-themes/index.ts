@@ -290,7 +290,7 @@ export const styleMoods = {
     'patisserie', 'check-up', 'bright-smile', 'metro-map', 'wedding-day', 'growth-chart', 'newsroom', 'paper-layers',
     'contour', 'polka-dot', 'kitchen-shelf', 'passport-stamps', 'chat-bubbles'],
   colorful: ['modern', 'playful', 'nature', 'aurora', 'pastel-dream', 'ocean-breeze', 'sunset-warmth', 'citrus',
-    'fiesta', 'tropical', 'mosaic', 'corner-cafe', 'koi-pond', 'toadstool', 'winter-village', 'plant-shop',
+    'fiesta', 'tropical', 'mosaic', 'fox-post', 'corner-cafe', 'koi-pond', 'toadstool', 'winter-village', 'plant-shop',
     'under-the-sea', 'sweet-shop', 'paws', 'rainy-day', 'folk-garden', 'pumpkin-patch', 'airmail', 'robot-lab',
     'bookshelf', 'barnyard', 'sunday-ride', 'picnic', 'dino-park', 'honeybee', 'steam-train', 'desert-bloom',
     'ramen-shop', 'butterfly-garden', 'sewing-box', 'laundry-day', 'science-lab', 'nursery', 'flamingos', 'treasure-map',
@@ -311,7 +311,7 @@ export const styleMoods = {
     'campfire', 'blueprint', 'chalkboard', 'stained-glass', 'night-market', 'arcade', 'jazz-club', 'jungle',
     'moon-phases', 'film-set', 'circuit-board', 'festival-lamps', 'haunted-house', 'crescent-night', 'owl-woods',
     'roller-disco', 'ufo-night', 'drive-in', 'submarine', 'peacock', 'stargazers',
-    'lava-lamps', 'planet-parade', 'jelly-glow', 'northern-glow', 'city-lights', 'fun-fair', 'magic-show'],
+    'lava-lamps', 'planet-parade', 'jelly-glow', 'moon-jelly', 'northern-glow', 'city-lights', 'fun-fair', 'magic-show'],
   photos: photoStyleIds,
 };
 
@@ -330,7 +330,8 @@ export function formStyleClass(id: FormStyle, icon?: unknown) {
   const symbol = parsePhotoIcon(id, icon) ?? defaultPhotoIcon(id);
   const style = symbol ? `tf-${id} tf-icon-${symbol}` : `tf-${id}`;
   if (!gallery) return kind === 'tf-photo' ? `tf-photo ${style}` : style;
-  return `tf-gallery ${kind} ${kind}-${gallery.layout}${gallery.dark ? ' tf-dark' : ''} ${style}`;
+  const animated = formStyles[id].category === 'animated' ? ' tf-animated' : '';
+  return `tf-gallery ${kind} ${kind}-${gallery.layout}${gallery.dark ? ' tf-dark' : ''}${animated} ${style}`;
 }
 
 export function publicFormTheme(id: FormStyle, icon?: unknown) {

@@ -21,7 +21,7 @@ function thank(page, form, style, again, ...actions) {
   const back = button('tf-button', 'Fill it in again')
   back.onclick = again
   const sheet = element('div', sheetClass(style) + ' thanks',
-    drawHeader({ title: 'Thank you!', description: `Your answers to “${form.title}” are in.` }), ...actions, back)
+    drawHeader({ title: 'Thank you!', description: `Your answers to “${form.title}” are in.` }, style), ...actions, back)
   sheet.tabIndex = -1
   page.replaceChildren(sheet)
   sheet.focus({ preventScroll: true })
@@ -35,6 +35,18 @@ const shops = [
     ['email-input', { required: true }],
     ['select', { label: 'Flavor', options: ['Lemon', 'Chocolate', 'Carrot', 'Pistachio'] }],
   ])],
+  ['Newsletter', 'fox-post', {
+    ...draft('The Sunday Post', 'A new trail, a cabin worth the hike, and a story from the mountains. In your inbox every Sunday.', [
+      ['email-input', { label: 'Email address', required: true }],
+    ]),
+    button: 'Subscribe for free',
+  }],
+  ['Dive club', 'moon-jelly', {
+    ...draft('The Night Dive', 'Meet a creature of the deep every Friday, with field notes and photos from our divers.', [
+      ['email-input', { label: 'Email address', required: true }],
+    ]),
+    button: 'Subscribe for free',
+  }],
   ['Pet groomer', 'paws', draft('Tell us about your pet', 'A few details before the first bath.', [
     ['text-input', { label: 'Pet’s name', placeholder: 'Biscuit', required: true }],
     ['radio', { label: 'How do they feel about baths?', options: ['Loves them', 'Puts up with them', 'Hides'] }],
@@ -461,7 +473,7 @@ function drawStyleName() {
 
 /** A whole page drawn at 760 pixels wide, which the stylesheet scales down. */
 function drawTile(id) {
-  const sheet = element('div', sheetClass(id), drawHeader({ title: 'Get in touch' }),
+  const sheet = element('div', sheetClass(id), drawHeader({ title: 'Get in touch' }, id, true),
     element('div', 'tf-label', 'Name'), element('div', 'tf-input', 'Your name'),
     element('div', 'tf-label', 'Email'), element('div', 'tf-input', 'you@example.com'),
     element('div', 'tf-button', 'Submit'))

@@ -1,3 +1,94 @@
+// Icon IDs are saved with a form and match the CSS masks in icons.css.
+export const photoIconGroups = {
+  contact: [
+    'at-sign', 'contact-round', 'handshake', 'headset', 'mail', 'mail-open', 'message-circle',
+    'messages-square', 'phone-call', 'send', 'share-2', 'smartphone', 'telephone', 'user-round',
+    'user-round-check', 'user-round-plus', 'users-round',
+  ],
+  feedback: [
+    'chart-pie', 'circle-help', 'clipboard-check', 'clipboard-list', 'file-pen-line', 'file-question',
+    'frown', 'list-checks', 'list-ordered', 'meh', 'message-square-heart', 'nib', 'smile',
+    'square-check-big', 'thumbs-down', 'thumbs-up', 'vote',
+  ],
+  events: [
+    'alarm-clock', 'balloon', 'bauble', 'bell', 'cake-slice', 'calendar', 'calendar-check',
+    'calendar-clock', 'calendar-days', 'calendar-heart', 'candle', 'church', 'clock', 'confetti', 'crown',
+    'drama', 'firework', 'gem', 'gift', 'hourglass', 'lantern', 'megaphone', 'party-popper', 'rings',
+    'ticket', 'wedding-bands', 'wreath',
+  ],
+  business: [
+    'banknote', 'briefcase-business', 'building-2', 'calculator', 'chart-column', 'coins', 'credit-card',
+    'id-card', 'landmark', 'network', 'piggy-bank', 'presentation', 'receipt-text', 'scales', 'target',
+    'trending-up', 'wallet',
+  ],
+  shopping: [
+    'badge-percent', 'barcode', 'glasses', 'hanger', 'package', 'package-open', 'qr-code', 'shirt',
+    'shopping-bag', 'shopping-basket', 'shopping-cart', 'store', 'tag', 'ticket-percent', 'truck',
+    'warehouse', 'watch',
+  ],
+  education: [
+    'apple', 'atom', 'backpack', 'book', 'book-marked', 'brain', 'brick', 'dna', 'flask',
+    'graduation-cap', 'languages', 'library-big', 'lightbulb', 'microscope', 'notebook-pen', 'openbook',
+    'pencil', 'ruler', 'school', 'scroll-text', 'teddy', 'telescope', 'test-tubes',
+  ],
+  health: [
+    'accessibility', 'activity', 'ambulance', 'baby', 'bandage', 'cross', 'eye', 'hand-heart', 'heart',
+    'heart-handshake', 'heart-pulse', 'hospital', 'lotus', 'pill', 'razor', 'ribbon', 'stethoscope',
+    'syringe', 'thermometer',
+  ],
+  tech: [
+    'bot', 'cloud-upload', 'code', 'cpu', 'database', 'download', 'fingerprint', 'key-round', 'keyboard',
+    'laptop', 'lock-keyhole', 'monitor', 'mouse', 'printer', 'shield-check', 'tablet', 'wifi',
+  ],
+  arts: [
+    'brush', 'camera', 'circle-play', 'clapperboard', 'drop', 'fader', 'gamepad', 'guitar', 'headphones',
+    'image', 'keys', 'mic-vocal', 'music', 'newspaper', 'origami', 'paint-roller', 'palette', 'pen-tool',
+    'podcast', 'pottery', 'projector', 'puzzle', 'radio', 'record', 'reel', 'scissors', 'sparkles',
+    'spotlight', 'swirl', 'vase', 'video', 'yarn',
+  ],
+  travel: [
+    'airballoon', 'anchor', 'archway', 'arena', 'bike', 'bridge', 'bus', 'castle', 'citadel', 'city',
+    'clifftop', 'compass', 'coupe', 'crossing', 'dock', 'dome', 'facade', 'fuel', 'globe', 'gondola',
+    'hotel', 'locomotive', 'luggage', 'map', 'map-pin', 'meru', 'navigation', 'pagoda', 'plane',
+    'pyramid', 'rocket', 'route', 'sailboat', 'ship', 'skyline', 'tickets-plane', 'tower', 'townhouses',
+    'tram-front', 'van', 'zellige',
+  ],
+  home: [
+    'bath', 'bed', 'bulb', 'cabin', 'chair', 'construction', 'cooking-pot', 'door-open', 'drill', 'fan',
+    'fence', 'hammer', 'hard-hat', 'house', 'key', 'lamp', 'planter', 'plug', 'recycle', 'refrigerator',
+    'shower-head', 'sofa', 'turbine', 'washing-machine', 'wrench', 'zap',
+  ],
+  outdoors: [
+    'award', 'binoculars', 'carabiner', 'dices', 'dumbbell', 'ferris-wheel', 'flag', 'flame',
+    'floodlight', 'football', 'footprints', 'goal', 'golfflag', 'hoop', 'horseshoe', 'joystick', 'mask',
+    'medal', 'mountain', 'mountain-snow', 'pawn', 'racket', 'roller-coaster', 'shovel', 'skis',
+    'stopwatch', 'surf', 'swimmer', 'swords', 'tent', 'trail', 'trophy', 'volleyball',
+  ],
+  nature: [
+    'aurora', 'blossom', 'bouquet', 'bubbles', 'cactus', 'cloud', 'cloud-fog', 'cloud-lightning',
+    'cloud-rain', 'cloud-snow', 'cloud-sun', 'clover', 'comet', 'droplets', 'dunes', 'eclipse', 'falls',
+    'fern', 'flower-2', 'hills', 'lavender', 'leaf', 'maple', 'moon', 'mountains', 'orbit', 'palm',
+    'peaks', 'petals', 'pine', 'planet', 'poppy', 'rainbow', 'rose', 'rosebud', 'shell', 'snowflake',
+    'spark', 'sprig', 'sprout', 'star', 'sun', 'sunflower', 'sunrise', 'sunset', 'tide', 'tornado',
+    'tree', 'trees', 'tulip', 'umbrella', 'waves', 'wind',
+  ],
+  animals: [
+    'bird', 'bone', 'bug', 'cat', 'cow', 'dog', 'feather', 'fish', 'fish-symbol', 'flamingo', 'fox',
+    'kingfisher', 'octopus', 'paw', 'rabbit', 'rat', 'snail', 'squirrel', 'turtle', 'worm', 'zebra',
+  ],
+  food: [
+    'avocado', 'banana', 'beef', 'beer', 'blueberry', 'bowl', 'burger', 'cake', 'candy', 'carrot',
+    'chef-hat', 'cherry', 'cinnamon', 'citrus', 'cloche', 'cocktail', 'cone', 'cookie', 'croissant',
+    'cup', 'cup-soda', 'cupcake', 'dessert', 'donut', 'egg-fried', 'glass', 'grape', 'ice-cream-bowl',
+    'milk', 'orange', 'popsicle', 'pumpkin', 'salad', 'sandwich', 'slice', 'soup', 'strawberry', 'sushi',
+    'utensils', 'wheat',
+  ],
+} as const;
+
+type IconId = (typeof photoIconGroups)[keyof typeof photoIconGroups][number];
+export type PhotoIcon = IconId | 'none';
+export const photoIcons: ReadonlySet<IconId> = new Set(Object.values(photoIconGroups).flat());
+
 // Only styles with a default symbol offer the icon picker.
 const defaultPhotoIcons = {
   'alpine-lake': 'mountains',
@@ -171,10 +262,7 @@ const defaultPhotoIcons = {
   'zellige-fountain': 'zellige',
   'lake-temple': 'meru',
   'cliff-village': 'clifftop',
-} as const;
-
-export type PhotoIcon = (typeof defaultPhotoIcons)[keyof typeof defaultPhotoIcons] | 'none';
-export const photoIcons: ReadonlySet<PhotoIcon> = new Set(Object.values(defaultPhotoIcons));
+} as const satisfies Record<string, IconId>;
 
 export function defaultPhotoIcon(id: string): PhotoIcon | undefined {
   if (Object.prototype.hasOwnProperty.call(defaultPhotoIcons, id)) {
@@ -186,7 +274,7 @@ export function defaultPhotoIcon(id: string): PhotoIcon | undefined {
 export function parsePhotoIcon(id: string, value: unknown): PhotoIcon | undefined {
   const original = defaultPhotoIcon(id);
   if (original && value === 'none') return 'none';
-  if (original && value !== original && typeof value === 'string' && photoIcons.has(value as PhotoIcon)) {
-    return value as PhotoIcon;
+  if (original && value !== original && typeof value === 'string' && photoIcons.has(value as IconId)) {
+    return value as IconId;
   }
 }

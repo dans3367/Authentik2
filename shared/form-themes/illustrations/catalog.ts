@@ -2,6 +2,23 @@
 export type IllustrationLayout = 'banner' | 'scene' | 'footer';
 
 export const illustrationGallery = {
+  'fox-post': {
+    id: 'fox-post',
+    name: 'Fox Post',
+    category: 'animated',
+    description: 'An animated fox delivers the mail by paper plane over the Alps',
+    swatch: 'linear-gradient(135deg, #318f9c 38%, #ffe4a3 38% 66%, #e94d1c 66%)',
+    layout: 'banner',
+  },
+  'moon-jelly': {
+    id: 'moon-jelly',
+    name: 'Moon Jelly',
+    category: 'animated',
+    description: 'A glowing jellyfish sends ripples of light across a midnight reef',
+    swatch: 'linear-gradient(135deg, #111942 38%, #ff9dc8 38% 66%, #69f1ed 66%)',
+    layout: 'banner',
+    dark: true,
+  },
   'corner-cafe': {
     id: 'corner-cafe',
     name: 'Corner Cafe',

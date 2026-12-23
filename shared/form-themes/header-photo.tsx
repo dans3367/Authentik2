@@ -1,4 +1,14 @@
+import { useCallback } from 'react';
 import type { HeaderPhoto } from './index';
+import { createAnimation, formAnimation } from './illustrations/animated';
+
+export function FormHeaderArt({ themeId, photo, miniature }: { themeId?: string; photo?: HeaderPhoto; miniature?: boolean }) {
+  const animation = formAnimation(themeId);
+  const mount = useCallback((host: HTMLSpanElement | null) => {
+    if (host && animation) createAnimation(animation, miniature, host);
+  }, [animation, miniature]);
+  return animation ? <span key={themeId} ref={mount} /> : <FormHeaderPhoto photo={photo} />;
+}
 
 function FramedImage({ photo }: { photo: HeaderPhoto }) {
   const { x, y, zoom } = photo.frame;

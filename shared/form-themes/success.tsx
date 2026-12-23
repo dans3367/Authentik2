@@ -1,11 +1,11 @@
 import { CheckCircle2 } from 'lucide-react';
 import { publicFormThemes, type HeaderPhoto, type PlacedSticker } from './index';
-import { FormHeaderPhoto } from './header-photo';
+import { FormHeaderArt } from './header-photo';
 import { FormStickers } from './stickers/sticker';
 import { customSuccessMessage, defaultSuccessMessage } from '../formSuccess';
 
 interface FormSuccessCardProps {
-  theme?: Pick<(typeof publicFormThemes)[string], 'card' | 'header' | 'title' | 'description'> | null;
+  theme?: Pick<(typeof publicFormThemes)[string], 'card' | 'header' | 'title' | 'description'> & { id?: string } | null;
   headerPhoto?: HeaderPhoto;
   stickers?: PlacedSticker[];
   message?: string;
@@ -18,7 +18,7 @@ export function FormSuccessCard({ theme, headerPhoto, stickers, message }: FormS
   return (
     <div role="status" className={`w-full max-w-md ${styles.card}`}>
       <div className={styles.header}>
-        <FormHeaderPhoto photo={headerPhoto} />
+        <FormHeaderArt themeId={theme?.id} photo={headerPhoto} />
         <h3 className={`flex items-center space-x-2 ${styles.title}`}>
           <CheckCircle2 className="h-5 w-5 text-green-600" aria-hidden="true" />
           <span>Success!</span>

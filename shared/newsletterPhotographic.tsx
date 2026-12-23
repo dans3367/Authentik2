@@ -192,4 +192,179 @@ export const photographicStyles = {
       </div>, image("4 / 5", "90px 20px 90px 20px")), { padding: "6% 4% 3%" })}
     </>,
   },
+
+  // Engineering
+  fountain: {
+    font: serif, stories: "index", radius: 4,
+    hero: ({ kicker, accentText, accent, pair, image, title, lead }) => <>
+      {row(pair(<>
+        <div style={{ ...label, fontFamily: mono, color: accentText, marginBottom: 16 }}>{kicker}</div>
+        {title(42)}
+      </>, <div style={{ padding: 6, border: "4px double " + accent, borderRadius: "130px 130px 0 0" }}>
+        {image("1 / 1", "122px 122px 0 0")}
+      </div>, true), { padding: "6% 4% 0", textAlign: "center" })}
+      {row(lead({ fontFamily: serif, fontSize: 20 }), { padding: "5% 6%" })}
+    </>,
+  },
+  span: {
+    font: sans, stories: "chapters", radius: 0, accentFooter: true,
+    hero: ({ kicker, accent, accentText, cover, image, title, lead }) => <>
+      {row(kicker, { ...label, color: accentText, fontFamily: mono, padding: "18px 6%", letterSpacing: "3px" })}
+      {cover && row(image("2.15 / 1", 0, "center 44%"), { padding: 0, borderBottom: "8px solid " + accent })}
+      {row(<>
+        {title(49, { fontWeight: 900, letterSpacing: "-0.055em" })}
+        {lead({ marginTop: 16 })}
+      </>, { padding: "5% 6% 2%" })}
+    </>,
+  },
+  wingtip: {
+    font: sans, stories: "panels", radius: 20,
+    hero: ({ kicker, band, rule, pair, image, title, lead }) => <>
+      {row(pair(<div style={{ textAlign: "left" }}>
+        <div style={{ ...label, ...band, display: "inline-block", padding: "7px 12px", marginBottom: 16 }}>{kicker}</div>
+        {title(41, { fontStyle: "italic" })}
+      </div>, <div style={{ border: rule, padding: 8, borderRadius: 96 }}>
+        {image("1 / 1", 88, "right center")}
+      </div>), { padding: "6% 4% 0" })}
+      {row(lead(), { padding: "5% 6%" })}
+    </>,
+  },
+
+  // Weather
+  mist: {
+    font: serif, stories: "article", radius: 0,
+    hero: ({ kicker, accentText, rule, cover, image, title, lead }) => <>
+      {row(<>
+        <div style={{ ...label, color: accentText, letterSpacing: "4px", marginBottom: 16 }}>{kicker}</div>
+        {title(50, { fontStyle: "italic" })}
+      </>, { padding: "6% 7% 4%", textAlign: "center" })}
+      {cover && row(image("2.5 / 1", 0, "center 85%"), { padding: 0, borderBottom: rule })}
+      {row(lead({ fontFamily: serif, fontSize: 21, lineHeight: "30px" }), { padding: "5% 6%" })}
+    </>,
+  },
+  cumulus: {
+    font: serif, stories: "center", radius: 30,
+    hero: ({ kicker, accentText, cover, image, title, lead }) => <>
+      {cover && row(image("2.25 / 1", "0 0 50% 50%"), { padding: 0 })}
+      {row(<>
+        <div style={{ ...label, marginBottom: 12, letterSpacing: "3px" }}>{kicker}</div>
+        {title(48, { color: accentText, fontWeight: 700 })}
+        {lead({ marginTop: 16, fontFamily: serif, fontSize: 20 })}
+      </>, { padding: "5% 8% 2%", textAlign: "center" })}
+    </>,
+  },
+  squall: {
+    font: sans, stories: "index", radius: 0, accentFooter: true,
+    hero: ({ kicker, accent, background, band, cover, image, title, lead }) => <>
+      {row(kicker, { ...label, ...band, fontFamily: mono, padding: "14px 6%", letterSpacing: "3px" })}
+      {row(title(48, { fontWeight: 900, textTransform: "uppercase", lineHeight: 1 }), { padding: "5% 6%" })}
+      {cover && row(image("2.5 / 1", 0, "center 38%"), { padding: 0 })}
+      {stripes(repeat([background, accent, background, background], 18), 8)}
+      {row(lead(), { padding: "5% 6%" })}
+    </>,
+  },
+
+  // Languages
+  bonsoir: {
+    font: serif, stories: "menu", radius: 4,
+    hero: ({ kicker, accentText, accent, cover, image, title, lead }) => <>
+      {row(kicker, { ...label, color: accentText, letterSpacing: "4px", textAlign: "center", padding: "5% 6% 3%" })}
+      {cover && row(image("2 / 1", "120px 120px 0 0", "center 43%"), { padding: "0 6%" })}
+      {row(<>
+        {title(49, { fontStyle: "italic" })}
+        <div aria-hidden="true" style={{ width: 64, borderTop: "4px double " + accent, margin: "18px auto" }}/>
+        {lead({ fontFamily: serif, fontSize: 20 })}
+      </>, { padding: "4% 8% 5%", textAlign: "center" })}
+    </>,
+  },
+  pagi: {
+    font: serif, stories: "notes", radius: 14, accentFooter: true,
+    hero: ({ kicker, rule, accentText, image, pair, title, lead }) => <>
+      {row(pair(<>
+        <div style={{ ...label, color: accentText, borderBottom: rule, paddingBottom: 16, marginBottom: 18 }}>{kicker}</div>
+        {title(43, { fontStyle: "italic" })}
+      </>, image("3 / 4", "130px 130px 14px 14px"), true), { padding: "6% 4% 0", textAlign: "center" })}
+      {row(lead({ fontFamily: serif, fontSize: 20 }), { padding: "5% 6% 1%" })}
+    </>,
+  },
+  saluti: {
+    font: sans, stories: "chapters", radius: 12,
+    hero: ({ kicker, band, cover, image, title, lead }) => <>
+      {row(<>
+        <div style={{ ...label, letterSpacing: "3px", marginBottom: 12 }}>{kicker}</div>
+        {title(46, { fontFamily: serif, fontWeight: 400 })}
+      </>, { ...band, textAlign: "center", padding: "5% 7%" })}
+      {cover && row(image("2.35 / 1", "0 0 16px 16px", "center 48%"), { padding: "0 6%" })}
+      {row(lead(), { padding: "5% 6% 2%" })}
+    </>,
+  },
+
+  // Serial fiction
+  neon: {
+    font: sans, stories: "article", radius: 0,
+    hero: ({ kicker, accentText, accent, cover, image, title, lead }) => <>
+      {cover && row(image("2.3 / 1", 0, "center 38%"), { padding: 0 })}
+      {row(<>
+        <div style={{ ...label, color: accentText, fontFamily: mono, letterSpacing: "3px", marginBottom: 16 }}>{kicker}</div>
+        {title(52, { textTransform: "uppercase", fontWeight: 900, lineHeight: 1 })}
+        {lead({ fontFamily: serif, fontSize: 20, marginTop: 20, paddingLeft: "4%", borderLeft: "3px solid " + accent })}
+      </>, { padding: "6%" })}
+    </>,
+  },
+  echo: {
+    font: serif, stories: "center", radius: 28,
+    hero: ({ kicker, accentText, rule, cover, image, title, lead }) => <>
+      {row(kicker, { ...label, letterSpacing: "4px", textAlign: "center", padding: "22px 6%", borderBottom: rule })}
+      {row(title(48, { color: accentText, fontStyle: "italic" }), { padding: "5% 8%", textAlign: "center" })}
+      {cover && row(image("2.2 / 1", "50%", "center 62%"), { padding: "0 7%" })}
+      {row(lead({ fontFamily: serif, fontSize: 20 }), { padding: "5% 9% 2%", textAlign: "center" })}
+    </>,
+  },
+  outpost: {
+    font: serif, stories: "article", radius: 0,
+    hero: ({ kicker, reverse, accent, cover, image, title, lead }) => <>
+      {row(kicker, { ...label, ...reverse, fontFamily: mono, padding: "14px 6%" })}
+      {cover && row(image("2.2 / 1", 0, "center 43%"), { padding: "5% 6% 0" })}
+      {row(<>
+        {title(47, { fontWeight: 700 })}
+        {lead({ fontFamily: serif, fontSize: 21, lineHeight: "30px", marginTop: 18, borderTop: "3px solid " + accent, paddingTop: 18 })}
+      </>, { padding: "4% 6% 5%" })}
+    </>,
+  },
+
+  // Milestones
+  thesis: {
+    font: serif, stories: "index", radius: 2,
+    hero: ({ kicker, accent, accentText, cover, image, title, lead }) => <>
+      {row(<>
+        <div style={{ ...label, color: accentText, letterSpacing: "3px", marginBottom: 18 }}>{kicker}</div>
+        {title(47)}
+      </>, { padding: "6% 6% 4%", borderTop: "7px double " + accent })}
+      {cover && row(image("2.7 / 1", 0, "center 68%"), { padding: 0 })}
+      {row(lead({ fontFamily: serif, fontSize: 20 }), { padding: "5% 6%" })}
+    </>,
+  },
+  doorstep: {
+    font: sans, stories: "panels", radius: 18, accentFooter: true,
+    hero: ({ kicker, accentText, image, pair, title, lead }) => <>
+      {row(pair(<div style={{ textAlign: "left" }}>
+        <div style={{ ...label, letterSpacing: "3px", color: accentText, marginBottom: 14 }}>{kicker}</div>
+        {title(42, { fontWeight: 700 })}
+      </div>, image("1 / 1", "80px 18px 80px 18px")), { padding: "5% 4% 0" })}
+      {row(lead(), { padding: "5% 6%" })}
+    </>,
+  },
+  promise: {
+    font: serif, stories: "menu", radius: 22,
+    hero: ({ kicker, accentText, rule, cover, image, title, lead }) => <>
+      {row(<>
+        <div style={{ ...label, letterSpacing: "4px", marginBottom: 14 }}>{kicker}</div>
+        {title(49, { color: accentText, fontStyle: "italic" })}
+      </>, { textAlign: "center", padding: "6% 7% 4%" })}
+      {cover && row(<div style={{ border: rule, borderRadius: 130, padding: 6 }}>
+        {image("2.45 / 1", 124, "center 27%")}
+      </div>, { padding: "0 8%" })}
+      {row(lead({ fontFamily: serif, fontSize: 20 }), { padding: "4% 8% 5%", textAlign: "center" })}
+    </>,
+  },
 } as const satisfies Record<string, Layout>;

@@ -1,4 +1,8 @@
-/* Vector scenes, drawn at 640 x 160. The layout comes from the style's catalog entry. */
+@import "./fox-post.css";
+@import "./moon-jelly.css";
+@import "./animated.css";
+
+/* Most vector scenes are drawn at 640 x 160. The layout comes from the style's catalog entry. */
 .tf-background.tf-art { background: var(--tf-page); }
 .tf-sheet.tf-art {
   box-shadow: var(--tf-shadow, 0 0 0 1px color-mix(in srgb, var(--tf-ink) 10%, transparent),

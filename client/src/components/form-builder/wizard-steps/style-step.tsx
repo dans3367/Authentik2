@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Check, Palette } from 'lucide-react';
-import { FormBackgroundPhoto, FormHeaderPhoto } from '@shared/form-themes/header-photo';
+import { ArrowRight, Check, CirclePlay, Palette } from 'lucide-react';
+import { FormBackgroundPhoto, FormHeaderArt } from '@shared/form-themes/header-photo';
 import { FormStickers } from '@shared/form-themes/stickers/sticker';
 import { type HeaderPhoto, type PhotoIcon, type PlacedSticker, isFormStyle, isPhotoStyle, styleCategories, type StyleCategory, styleMoods } from '@shared/form-themes';
 import { ColorCustomizer } from '@/components/form-builder/color-customizer';
@@ -57,6 +57,18 @@ function ThemeSample({ theme, headerPhoto, background, stickers }: { theme: Form
   const { styles } = theme;
   const custom = customStyles(theme.customColors);
   const illustrated = isFormStyle(theme.id);
+  // Give the moving artwork the full width of the tile.
+  if (theme.category === 'animated') {
+    return (
+      <div className={`fw-sample ${styles.background}`} aria-hidden>
+        <div className={styles.container}>
+          <div className="tf-header">
+            <FormHeaderArt themeId={theme.id} miniature />
+          </div>
+        </div>
+      </div>
+    );
+  }
   const fields = [[t('name'), t('nameHint')], [t('email'), 'you@example.com']];
   return (
     <div aria-hidden className={`fw-sample ${styles.background}`} style={background ? undefined : custom.page}>
@@ -65,7 +77,7 @@ function ThemeSample({ theme, headerPhoto, background, stickers }: { theme: Form
         <div className={styles.container} style={custom.sheet}>
           {illustrated ? (
             <div className="tf-header">
-              <FormHeaderPhoto photo={headerPhoto} />
+              <FormHeaderArt photo={headerPhoto} />
               <div className="tf-title" style={custom.title}>{t('title')}</div>
             </div>
           ) : (
@@ -200,9 +212,11 @@ export function StyleStep({ themes, headerPhoto, onHeaderChange, icons, onIconCh
       <div className="fw-browse">
         <nav ref={categoryList} className="fw-categories" aria-label={t('categoryList')}>
           {[{ key: 'all' as const, themes: matching }, ...groups].map(group => (
-            <button key={group.key} type="button" aria-pressed={category === group.key} disabled={!group.themes.length}
+            <button key={group.key} type="button" data-category={group.key} aria-pressed={category === group.key} disabled={!group.themes.length}
               onClick={() => pickCategory(group.key)}>
+              {group.key === 'animated' && <CirclePlay size={19} aria-hidden />}
               {t(`categories.${group.key}`)}
+              {group.key === 'animated' && <strong>{t('newBadge')}</strong>}
               <span>{group.themes.length}</span>
             </button>
           ))}
@@ -227,7 +241,7 @@ export function StyleStep({ themes, headerPhoto, onHeaderChange, icons, onIconCh
                     </button>
                   )}
                 </div>
-                <div className="fw-theme-grid" data-preview={category === 'all'}>
+                <div className="fw-theme-grid" data-category={group.key} data-preview={category === 'all'}>
                   {(preview ? group.themes.slice(0, previewCount) : group.themes).map(card)}
                 </div>
               </section>

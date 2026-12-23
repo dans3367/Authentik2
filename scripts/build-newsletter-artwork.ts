@@ -94,6 +94,21 @@ const sharedArt: Partial<Record<IllustratedTheme, string>> = {
   tenpin: "strike",
   quest: "treasure-map",
   illusion: "magic-show",
+  pulley: "crane-site",
+  piston: "steam-train",
+  booster: "lift-off",
+  swell: "great-wave",
+  rainbow: "over-the-rainbow",
+  gust: "acorn-woods",
+  hola: "papel-picado",
+  sushi: "sushi-bar",
+  windmill: "tulip-fields",
+  manor: "haunted-house",
+  saucer: "ufo-night",
+  morel: "toadstool",
+  trophy: "trophy-shelf",
+  swing: "playground",
+  lullaby: "nursery",
 };
 
 const root = "client/public";

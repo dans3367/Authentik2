@@ -610,6 +610,49 @@
   .fw-categories button { flex: none; border: 1px solid var(--nl-line); }
   .fw-categories button[aria-pressed=true] { border-color: var(--nl-ink); }
 }
+/* Highlight the animated collection in both the sidebar and the mobile row. */
+.fw-categories button[data-category=animated] {
+  justify-content: flex-start;
+  gap: 7px;
+  margin-block: 3px;
+  padding-inline: 12px;
+  border: 1px solid #cfc0ff;
+  background: linear-gradient(110deg, #efeaff, #ffe7f5);
+  color: #542196;
+  font-weight: 800;
+}
+.fw-categories button[data-category=animated] strong {
+  padding: 4px 7px;
+  border-radius: 99px;
+  background: #702fca;
+  color: white;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.fw-categories button[data-category=animated] span { margin-left: auto; color: inherit; }
+.fw-categories button[data-category=animated]:is(:hover:enabled, [aria-pressed=true]) {
+  background: linear-gradient(105deg, #5330bf, #982ca9);
+  color: white;
+  border-color: transparent;
+}
+.fw-categories button[data-category=animated]:is(:hover:enabled, [aria-pressed=true]) strong {
+  color: #37135c;
+  background: #ffe581;
+}
+.fw-styles .fw-theme-grid[data-category=animated] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fw-styles .fw-sample.tf-animated { height: auto; display: block; }
+.fw-styles .fw-sample.tf-animated .tf-sheet {
+  --tf-pad: 0px;
+  width: 100%;
+  max-width: none;
+  padding: 0;
+}
+.fw-styles .fw-sample.tf-animated .tf-sheet .tf-header,
+.fw-styles .fw-sample.tf-animated .tf-sheet .tf-header::before { margin: 0; }
+
 /* Each card holds a miniature of the actual form. */
 .fw-sample {
   display: grid;

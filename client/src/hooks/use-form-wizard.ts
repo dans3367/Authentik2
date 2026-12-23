@@ -248,7 +248,8 @@ export function useFormWizard(existingForm?: ExistingFormData, newCategory: Form
         saved.selectedTheme = { ...editorTheme(theme.id), customColors: theme.customColors };
       }
       if (initialLayout) {
-        saved.formData.settings = { ...saved.formData.settings, layout: initialLayout };
+        // A resumed draft keeps the layout chosen in the editor.
+        saved.formData.settings = { layout: initialLayout, ...saved.formData.settings };
         saved.currentStep = 'build';
       }
       return saved;
