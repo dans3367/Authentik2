@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <style>
+    .cut { fill: #fff; stroke: #fff; stroke-width: 11; stroke-linejoin: round; stroke-linecap: round }
+    .shade { fill: #1b1430; stroke: #1b1430; stroke-width: 11; stroke-linejoin: round; opacity: .18 }
+    .ink { stroke: #2b2140; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round }
+    .line { fill: none; stroke: #2b2140; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round }
+    .sticks { transform-origin: 104px 30px; animation: lift 3.8s infinite }
+    .strands { transform-origin: 64px 58px; animation: pull 3.8s infinite }
+    .steam { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; animation: steam 2.8s ease-in-out infinite }
+    .late { animation-delay: -1.4s }
+    .bowl { transform-origin: 60px 104px; animation: settle 3.8s ease-in-out infinite }
+    @keyframes lift { 0%, 12%, 100% { transform: rotate(-4deg); animation-timing-function: cubic-bezier(.3,0,.2,1) } 42%, 62% { transform: translateY(-5px) rotate(2deg); animation-timing-function: cubic-bezier(.4,0,.6,1) } 86% { transform: rotate(-4deg) } }
+    @keyframes pull { 0%, 12%, 86%, 100% { transform: scaleY(.62); animation-timing-function: cubic-bezier(.3,0,.2,1) } 42% { transform: scaleY(1.06); animation-timing-function: ease-in-out } 52% { transform: scaleY(1) } 62% { transform: scaleY(1.04) } }
+    @keyframes steam { 0% { opacity: 0; transform: translateY(6px) } 40% { opacity: .95 } 100% { opacity: 0; transform: translateY(-9px) } }
+    @keyframes settle { 0%, 100% { transform: rotate(-1deg) } 50% { transform: rotate(1deg) } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+  </style>
+  <defs>
+    <g id="cut"><path d="M16 58h88q-2 32-28 42v5H44v-5Q18 90 16 58Z"/><circle cx="60" cy="56" r="42"/></g>
+  </defs>
+  <g>
+    <use href="#cut" class="shade" y="2.5"/>
+    <use href="#cut" class="cut"/>
+    <circle class="ink" cx="60" cy="56" r="42" fill="#ffd9a0"/><path d="M26 44a36 36 0 0 1 14-18" fill="none" stroke="#fff3da" stroke-width="3.6" stroke-linecap="round"/>
+    <path class="steam" d="M40 44q-5-6 0-11t0-11"/><path class="steam late" d="M88 48q-5-5 0-10t0-9"/>
+    <g class="bowl"><ellipse class="ink" cx="60" cy="58" rx="44" ry="10" fill="#c7502f"/><ellipse cx="60" cy="59" rx="38" ry="7" fill="#ffb347"/>
+    <path d="M28 59q8-7 16 0t16 0 16 0 16-1M34 63q8-5 14 0t14 0 14 0 12-1" fill="none" stroke="#fff0b0" stroke-width="3" stroke-linecap="round"/>
+    <path class="ink" d="m84 60-2-19 14-2 2 19Z" fill="#2f5a45"/>
+    <ellipse class="ink" cx="36" cy="55" rx="10" ry="8" fill="#fff"/><ellipse cx="36" cy="55.5" rx="5" ry="4" fill="#ff9d2e"/>
+    <g class="strands"><path d="M56 59V28M62 60V26M68 60V25M74 59V24" fill="none" stroke="#2b2140" stroke-width="6.6" stroke-linecap="round"/><path d="M56 59V28M62 60V26M68 60V25M74 59V24" fill="none" stroke="#ffe08a" stroke-width="3.4" stroke-linecap="round"/></g>
+    <path class="ink" d="M16 58q44 18 88 0-1 32-28 42v5H44v-5Q17 90 16 58Z" fill="#e4483d"/><path d="M19 72q41 17 82 0" fill="none" stroke="#fff" stroke-width="3.4"/><path d="M24 66q2 18 14 26" fill="none" stroke="#ff9385" stroke-width="3.4" stroke-linecap="round"/>
+    <g fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><circle cx="60" cy="90" r="5"/><path d="M46 91q-3-3 0-6M74 91q3-3 0-6"/></g></g>
+    <g class="sticks"><path d="M48 30 106 20M48 24l57-11" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round"/><path d="M48 30 106 20M48 24l57-11" stroke="#2b2140" stroke-width="6.4" stroke-linecap="round"/><path d="M48 30 106 20M48 24l57-11" stroke="#d98c4a" stroke-width="3" stroke-linecap="round"/></g>
+  </g>
+</svg>

@@ -4,7 +4,7 @@ import { Check, Copy, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { FormElement } from '@/types/form-builder';
-import { publicFormThemes, type HeaderPhoto } from '@shared/form-themes';
+import { publicFormThemes, type FormSticker, type HeaderPhoto } from '@shared/form-themes';
 import { FormSuccessCard } from '@shared/form-themes/success';
 import { customSuccessMessage, defaultSuccessMessage } from '@shared/formSuccess';
 // The dialog's colors and base styles, which not every page that opens it loads.
@@ -56,10 +56,11 @@ interface SubmissionPreviewProps {
   successMessage?: string;
   themeId: string;
   headerPhoto?: HeaderPhoto;
+  sticker?: FormSticker;
 }
 
 export function SubmissionPreview({
-  open, onClose, formTitle, elements, submission, successMessage, themeId, headerPhoto,
+  open, onClose, formTitle, elements, submission, successMessage, themeId, headerPhoto, sticker,
 }: SubmissionPreviewProps) {
   const { t, i18n } = useTranslation();
   const message = customSuccessMessage(successMessage);
@@ -124,7 +125,7 @@ export function SubmissionPreview({
 
         <div className="fw-mail-body" tabIndex={0} role="region" aria-label={t(`formBuilder.emailPreview.${view}`)}>
           {view === 'success' ? (
-            <FormSuccessCard theme={publicFormThemes[themeId]} headerPhoto={headerPhoto} message={message} />
+            <FormSuccessCard theme={publicFormThemes[themeId]} headerPhoto={headerPhoto} sticker={sticker} message={message} />
           ) : view === 'json' ? <pre>{json}</pre> : (
             <article>
               <header>

@@ -2903,3 +2903,94 @@
   outline: 1px solid var(--tf-line);
   outline-offset: -8px;
 }
+.tf-golden-gate {
+  --tf-scene: url("./golden-gate.webp");
+  --tf-thumbnail: url("./golden-gate-small.webp");
+  --tf-backdrop: #1f7f8c;
+  --tf-paper: #fbfdfc;
+  --tf-ink: #12343c;
+  --tf-muted: #4b666c;
+  --tf-line: #b7cfd2;
+  --tf-accent: #b8371a;
+  --tf-control: #ffffff;
+  --tf-radius: 18px;
+  --tf-corner: 8px;
+  --tf-title-ink: #b8371a;
+  --tf-tracking: -.05em;
+  --tf-align: left;
+  --tf-inset: 0;
+  --tf-spot: 34% 50%;
+}
+.tf-misty-citadel {
+  --tf-scene: url("./misty-citadel.webp");
+  --tf-thumbnail: url("./misty-citadel-small.webp");
+  --tf-backdrop: #26374a;
+  --tf-paper: #17232f;
+  --tf-ink: #f3f7f5;
+  --tf-muted: #b0c0c9;
+  --tf-line: #4a6072;
+  --tf-accent: #d9dc7c;
+  --tf-on-accent: #20260a;
+  --tf-control: #1f2e3c;
+  --tf-radius: 10px;
+  --tf-corner: 5px;
+  --tf-face: var(--tf-book);
+  --tf-weight: 500;
+  --tf-tracking: -.02em;
+  --tf-spot: 40% 50%;
+}
+.tf-zellige-fountain {
+  --tf-scene: url("./zellige-fountain.webp");
+  --tf-thumbnail: url("./zellige-fountain-small.webp");
+  --tf-backdrop: #ead9b8;
+  --tf-paper: #fffcf5;
+  --tf-ink: #1c2c4d;
+  --tf-muted: #5f6273;
+  --tf-line: #d8c8a8;
+  --tf-accent: #1f4b99;
+  --tf-control: #ffffff;
+  --tf-radius: 24px;
+  --tf-corner: 10px;
+  --tf-face: var(--tf-display);
+  --tf-weight: 500;
+  --tf-size: clamp(34px, 5.4vw, 50px);
+  --tf-tracking: -.02em;
+  --tf-title-ink: #1f4b99;
+  --tf-spot: 50% 30%;
+}
+.tf-lake-temple {
+  --tf-scene: url("./lake-temple.webp");
+  --tf-thumbnail: url("./lake-temple-small.webp");
+  --tf-backdrop: #151d17;
+  --tf-paper: #1f2a22;
+  --tf-ink: #fbf5e8;
+  --tf-muted: #bcc5b3;
+  --tf-line: #55654f;
+  --tf-accent: #f0c583;
+  --tf-on-accent: #2c1d06;
+  --tf-control: #28352b;
+  --tf-radius: 22px;
+  --tf-corner: 11px;
+  --tf-face: var(--tf-serif);
+  --tf-weight: 400;
+  --tf-tracking: -.02em;
+  --tf-button-radius: 99px;
+  --tf-spot: 50% 30%;
+}
+.tf-cliff-village {
+  --tf-scene: url("./cliff-village.webp");
+  --tf-thumbnail: url("./cliff-village-small.webp");
+  --tf-backdrop: #fbe3d2;
+  --tf-paper: #fffdfa;
+  --tf-ink: #173a4e;
+  --tf-muted: #566d79;
+  --tf-line: #e3cdbd;
+  --tf-accent: #125a80;
+  --tf-control: #ffffff;
+  --tf-radius: 28px;
+  --tf-corner: 14px;
+  --tf-face: var(--tf-round);
+  --tf-title-ink: #b5432c;
+  --tf-button-radius: 99px;
+  --tf-spot: 40% 40%;
+}

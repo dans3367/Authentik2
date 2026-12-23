@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <style>
+    .cut { fill: #fff; stroke: #fff; stroke-width: 11; stroke-linejoin: round; stroke-linecap: round }
+    .shade { fill: #1b1430; stroke: #1b1430; stroke-width: 11; stroke-linejoin: round; opacity: .18 }
+    .ink { stroke: #2b2140; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round }
+    .line { fill: none; stroke: #2b2140; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round }
+    .land { animation: spin 9s linear infinite }
+    .ball { transform-origin: 58px 103px; animation: rock 4.5s ease-in-out infinite }
+    .shine { animation: shine 4.5s ease-in-out infinite }
+    @keyframes spin { to { transform: translateX(-112px) } }
+    @keyframes rock { 0%, 100% { transform: rotate(-2.5deg) } 50% { transform: rotate(2.5deg) } }
+    @keyframes shine { 0%, 100% { opacity: .9 } 50% { opacity: .5 } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+  </style>
+  <defs>
+    <g id="cut"><circle cx="58" cy="56" r="35"/><path d="M64 13q36 6 36 43 0 33-32 42l-10 5-14 4h34"/><rect x="38" y="99" width="42" height="9" rx="4.5"/></g>
+    <clipPath id="ball"><circle cx="58" cy="56" r="33"/></clipPath>
+    <g id="map" fill="#5cc46a" stroke="#2f8f4c" stroke-width="1.6" stroke-linejoin="round"><path d="M30 33q8-6 17-3 5 3 1 8t-6 9q-3 5-7 1-8-7-5-15Z"/><path d="M43 55q8-2 11 4 1 7-5 13-2 8-6 5-4-11 0-22Z"/><path d="M73 32q9-6 18-3 12-1 20 5 6 6-2 10-5 8-12 5-5 7-9 0-7-1-10-6-8-4-5-11Z"/><path d="M77 53q9-2 13 4-1 9-7 16-5 2-6-7-4-8 0-13Z"/><path d="M108 65q8-4 13 1 1 7-6 8-8 0-7-9Z"/></g>
+  </defs>
+  <g class="ball">
+    <use href="#cut" class="shade" y="2.5"/>
+    <use href="#cut" class="cut"/>
+    <path d="M66 14q33 6 33 42 0 32-31 42H50" fill="none" stroke="#2b2140" stroke-width="8" stroke-linecap="round"/><path d="M66 14q33 6 33 42 0 32-31 42H50" fill="none" stroke="#ffc34a" stroke-width="3.4" stroke-linecap="round"/>
+    <path class="ink" d="M54 90h9v11h-9Z" fill="#ffc34a"/><rect class="ink" x="38" y="99" width="42" height="9" rx="4.5" fill="#e9942b"/>
+    <circle cx="58" cy="56" r="34" fill="#43b4ee"/>
+    <g clip-path="url(#ball)"><g class="land"><use href="#map"/><use href="#map" x="112"/></g><path d="M58 22a34 34 0 0 1 0 68 44 44 0 0 0 20-34 44 44 0 0 0-20-34Z" fill="#15307a" opacity=".2"/></g>
+    <circle class="line" cx="58" cy="56" r="34"/><path class="shine" d="M34 47q4-12 15-16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".85"/>
+  </g>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <style>
+    .cut { fill: #fff; stroke: #fff; stroke-width: 11; stroke-linejoin: round; stroke-linecap: round }
+    .shade { fill: #1b1430; stroke: #1b1430; stroke-width: 11; stroke-linejoin: round; opacity: .18 }
+    .ink { stroke: #2b2140; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round }
+    .line { fill: none; stroke: #2b2140; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round }
+    .case { transform-origin: 60px 104px; animation: hop 3.2s infinite }
+    .tag { transform-origin: 74px 34px; animation: swing 3.2s ease-in-out infinite }
+    .grip { animation: grip 3.2s cubic-bezier(.3,0,.2,1) infinite }
+    @keyframes hop { 0%, 44%, 100% { transform: none } 50% { transform: scale(1.05,.94) } 60% { transform: translateY(-9px) rotate(-4deg) scale(.98,1.03) } 69% { transform: scale(1.05,.95) } 76% { transform: translateY(-3px) rotate(2deg) } 83% { transform: none } }
+    @keyframes swing { 0%, 46%, 100% { transform: rotate(0) } 60% { transform: rotate(26deg) } 72% { transform: rotate(-20deg) } 82% { transform: rotate(12deg) } 91% { transform: rotate(-5deg) } }
+    @keyframes grip { 0%, 6%, 44%, 100% { transform: none } 16%, 34% { transform: translateY(6px) } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+  </style>
+  <defs>
+    <g id="cut"><rect x="24" y="40" width="72" height="58" rx="11"/><path d="M47 42V22q0-4 4-4h18q4 0 4 4v20Z"/><circle cx="38" cy="101" r="5"/><circle cx="82" cy="101" r="5"/></g>
+  </defs>
+  <g class="case">
+    <use href="#cut" class="shade" y="2.5"/>
+    <use href="#cut" class="cut"/>
+    <g class="grip"><path d="M48 46V23q0-4 4-4h16q4 0 4 4v23" fill="none" stroke="#2b2140" stroke-width="8" stroke-linejoin="round"/><path d="M48 46V23q0-4 4-4h16q4 0 4 4v23" fill="none" stroke="#c9d3e6" stroke-width="3"/></g>
+    <circle class="ink" cx="38" cy="101" r="5" fill="#5b5275"/><circle class="ink" cx="82" cy="101" r="5" fill="#5b5275"/>
+    <rect class="ink" x="24" y="40" width="72" height="58" rx="11" fill="#1fae9f"/>
+    <path d="M26 80v7q0 9.5 9.5 9.5h49q9.5 0 9.5-9.5v-7Z" fill="#13877f"/>
+    <path d="M38 42v54M82 42v54" class="line"/><path d="M31 50v18" stroke="#8ff0e0" stroke-width="3" stroke-linecap="round"/>
+    <circle class="ink" cx="55" cy="62" r="9" fill="#ffd34d"/><path d="m55 56 1.8 3.9 4.2.5-3.1 2.9.8 4.2-3.7-2.1-3.7 2.1.8-4.2-3.1-2.9 4.2-.5Z" fill="#fff"/>
+    <path class="ink" d="m65 74 12-3 3 12-12 3Z" fill="#ff7a6b"/><path d="m69.5 77 5-1.2M70.5 81l5-1.2" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+    <g class="tag"><path d="M74 34v7" class="line"/><path class="ink" d="M70 45q0-4 4-4t4 4v11h-8Z" fill="#ffd34d"/><path d="M72.5 49h3M72.5 52.5h3" stroke="#2b2140" stroke-width="1.5" stroke-linecap="round"/></g>
+  </g>
+</svg>

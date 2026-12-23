@@ -2342,6 +2342,24 @@
       "limit": "Please wait a minute before trying again.",
       "unavailable": "AI is unavailable right now. You can continue in Form Editor."
     },
+    "stickerPicker": {
+      "add": "Add sticker",
+      "change": "Change sticker",
+      "hint": "Choose an animated sticker for the corner of your form.",
+      "remove": "Remove sticker",
+      "names": {
+        "plane": "Plane",
+        "suitcase": "Suitcase",
+        "passport": "Passport",
+        "camera": "Camera",
+        "globe": "Globe",
+        "compass": "Compass",
+        "airballoon": "Hot air balloon",
+        "island": "Island",
+        "scooter": "Scooter",
+        "ramen": "Ramen"
+      }
+    },
     "iconPicker": {
       "change": "Change icon",
       "hint": "Choose an icon for your form.",
@@ -2501,7 +2519,12 @@
         "gamepad": "Game controller",
         "flask": "Lab flask",
         "code": "Code",
-        "spark": "Sparks"
+        "spark": "Sparks",
+        "bridge": "Suspension bridge",
+        "citadel": "Mountain citadel",
+        "zellige": "Mosaic star",
+        "meru": "Tiered temple",
+        "clifftop": "Clifftop village"
       }
     },
     "headerImage": {

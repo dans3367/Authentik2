@@ -1,4 +1,4 @@
-import type { PhotoIcon, StyleCategory } from '@shared/form-themes';
+import type { FormSticker, PhotoIcon, StyleCategory } from '@shared/form-themes';
 import type { FormLayout, RowLayout } from '@shared/formLayout';
 
 export interface FormElement {
@@ -169,5 +169,6 @@ export interface WizardState {
   };
   selectedTheme: FormTheme | null;
   photoIcons?: Record<string, PhotoIcon | undefined>;
+  sticker?: FormSticker;
   isComplete: boolean;
 }

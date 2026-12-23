@@ -2260,6 +2260,24 @@
       "limit": "Espera un minuto antes de intentarlo de nuevo.",
       "unavailable": "La IA no está disponible en este momento. Puedes continuar en el editor."
     },
+    "stickerPicker": {
+      "add": "Añadir pegatina",
+      "change": "Cambiar pegatina",
+      "hint": "Elige una pegatina animada para la esquina de tu formulario.",
+      "remove": "Quitar pegatina",
+      "names": {
+        "plane": "Avión",
+        "suitcase": "Maleta",
+        "passport": "Pasaporte",
+        "camera": "Cámara",
+        "globe": "Globo terráqueo",
+        "compass": "Brújula",
+        "airballoon": "Globo aerostático",
+        "island": "Isla",
+        "scooter": "Escúter",
+        "ramen": "Ramen"
+      }
+    },
     "iconPicker": {
       "change": "Cambiar icono",
       "hint": "Elige un icono para tu formulario.",
@@ -2419,7 +2437,12 @@
         "gamepad": "Mando de juego",
         "flask": "Matraz",
         "code": "Código",
-        "spark": "Chispas"
+        "spark": "Chispas",
+        "bridge": "Puente colgante",
+        "citadel": "Ciudadela de montaña",
+        "zellige": "Estrella de mosaico",
+        "meru": "Templo escalonado",
+        "clifftop": "Pueblo en el acantilado"
       }
     },
     "headerImage": {

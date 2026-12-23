@@ -1,5 +1,6 @@
 import { FormBackgroundPhoto } from '@shared/form-themes/header-photo';
-import type { HeaderPhoto } from '@shared/form-themes';
+import { FormStickerArt } from '@shared/form-themes/stickers/sticker';
+import type { FormSticker, HeaderPhoto } from '@shared/form-themes';
 import { FormElement, FormTheme, WizardState } from '@/types/form-builder';
 import { CustomThemedForm } from '@/components/form-builder/custom-themed-form';
 import { useState, useMemo, useCallback, useEffect } from 'react';
@@ -16,6 +17,7 @@ interface PreviewStepProps {
   formTitle: string;
   headerPhoto?: HeaderPhoto;
   backgroundPhoto?: HeaderPhoto;
+  sticker?: FormSticker;
   elements: FormElement[];
   selectedTheme: FormTheme | null;
   formSettings?: WizardState['formData']['settings'];
@@ -26,6 +28,7 @@ export function PreviewStep({
   formTitle,
   headerPhoto,
   backgroundPhoto,
+  sticker,
   elements, 
   selectedTheme, 
   formSettings = {},
@@ -342,6 +345,7 @@ export function PreviewStep({
 
 
           </form>
+          <FormStickerArt sticker={sticker} />
         </div>
       </div>
 
@@ -352,6 +356,7 @@ export function PreviewStep({
         successMessage={formSettings.successMessage}
         themeId={selectedTheme.id}
         headerPhoto={headerPhoto}
+        sticker={sticker}
         elements={elements}
         submission={submission}
       />

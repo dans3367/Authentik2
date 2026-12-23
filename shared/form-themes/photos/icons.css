@@ -15,6 +15,7 @@
 .tf-icon-bouquet { --tf-mark: url("./marks/bouquet.svg"); }
 .tf-icon-bowl { --tf-mark: url("./marks/bowl.svg"); }
 .tf-icon-brick { --tf-mark: url("./marks/brick.svg"); }
+.tf-icon-bridge { --tf-mark: url("./marks/bridge.svg"); }
 .tf-icon-brush { --tf-mark: url("./marks/brush.svg"); }
 .tf-icon-bubbles { --tf-mark: url("./marks/bubbles.svg"); }
 .tf-icon-bulb { --tf-mark: url("./marks/bulb.svg"); }
@@ -29,7 +30,9 @@
 .tf-icon-chair { --tf-mark: url("./marks/chair.svg"); }
 .tf-icon-cherry { --tf-mark: url("./marks/cherry.svg"); }
 .tf-icon-cinnamon { --tf-mark: url("./marks/cinnamon.svg"); }
+.tf-icon-citadel { --tf-mark: url("./marks/citadel.svg"); }
 .tf-icon-city { --tf-mark: url("./skyline.svg"); }
+.tf-icon-clifftop { --tf-mark: url("./marks/clifftop.svg"); }
 .tf-icon-cloche { --tf-mark: url("./marks/cloche.svg"); }
 .tf-icon-cloud { --tf-mark: url("./marks/cloud.svg"); }
 .tf-icon-cocktail { --tf-mark: url("./marks/cocktail.svg"); }
@@ -83,6 +86,7 @@
 .tf-icon-lotus { --tf-mark: url("./marks/lotus.svg"); }
 .tf-icon-maple { --tf-mark: url("./marks/maple.svg"); }
 .tf-icon-mask { --tf-mark: url("./marks/mask.svg"); }
+.tf-icon-meru { --tf-mark: url("./marks/meru.svg"); }
 .tf-icon-moon { --tf-mark: url("./marks/moon.svg"); }
 .tf-icon-mountains { --tf-mark: url("./peaks.svg"); }
 .tf-icon-nib { --tf-mark: url("./marks/nib.svg"); }
@@ -152,3 +156,4 @@
 .tf-icon-wreath { --tf-mark: url("./marks/wreath.svg"); }
 .tf-icon-yarn { --tf-mark: url("./marks/yarn.svg"); }
 .tf-icon-zebra { --tf-mark: url("./marks/zebra.svg"); }
+.tf-icon-zellige { --tf-mark: url("./marks/zellige.svg"); }

@@ -1,5 +1,6 @@
 import type { FormLayout } from '@shared/formLayout';
 import type { HeaderChoice } from './form-header-picker';
+import { StickerPicker } from './sticker-picker';
 import { PhotoStyleActions } from './photo-style-actions';
 import { formStyles, isFormStyle, isPhotoStyle, savedFormBackground, savedFormHeader } from '@shared/form-themes';
 import { ColorCustomizer } from './color-customizer';
@@ -123,6 +124,7 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
     updateFormData,
     selectTheme,
     changeIcon,
+    changeSticker,
     customizeThemeColors,
     resetThemeColors,
     completeWizard,
@@ -219,6 +221,7 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
         theme: JSON.stringify({
           id: wizardState.selectedTheme.id,
           icon: wizardState.photoIcons?.[wizardState.selectedTheme.id],
+          sticker: wizardState.sticker,
           backgroundFrame: background?.frame,
           headerFrame: selectedTheme?.id === 'modern' ? headerChoice?.frame : undefined,
           name: wizardState.selectedTheme.name,
@@ -414,6 +417,7 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
             <PhotoStyleActions id={selectedTheme.id} photo={background} icon={wizardState.photoIcons?.[selectedTheme.id]}
               onBackgroundChange={changeBackground} onIconChange={changeIcon} />
           )}
+          <StickerPicker selected={wizardState.sticker} onChange={changeSticker} />
           <ColorCustomizer
             theme={selectedTheme}
             onColorsChange={customizeThemeColors}
@@ -441,6 +445,8 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
             onHeaderChange={setHeaderChoice}
             icons={wizardState.photoIcons}
             onIconChange={changeIcon}
+            sticker={wizardState.sticker}
+            onStickerChange={changeSticker}
             backgrounds={backgroundChoices}
             onBackgroundChange={changeBackground}
             selectedTheme={wizardState.selectedTheme}
@@ -463,6 +469,7 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
               formTitle={wizardState.formData.title}
               backgroundPhoto={background ?? undefined}
               headerPhoto={selectedTheme?.id === 'modern' ? headerPhoto : undefined}
+              sticker={wizardState.sticker}
               elements={wizardState.formData.elements}
               selectedTheme={wizardState.selectedTheme}
               formSettings={wizardState.formData.settings}

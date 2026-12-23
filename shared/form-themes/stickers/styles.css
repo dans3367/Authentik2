@@ -1,0 +1,25 @@
+/* Each sticker is a self-contained SVG that loops, and holds still when the visitor prefers reduced motion. */
+.tf-sticker {
+  position: absolute;
+  z-index: 2;
+  top: -32px;
+  right: -18px;
+  width: 92px;
+  height: 92px;
+  transform: rotate(6deg);
+  pointer-events: none;
+}
+:has(> .tf-sticker) { position: relative; }
+@media (max-width: 640px) {
+  .tf-sticker { top: -22px; right: -10px; width: 72px; height: 72px; }
+}
+.tf-sticker-plane { background: url("./plane.svg") center / contain no-repeat; }
+.tf-sticker-suitcase { background: url("./suitcase.svg") center / contain no-repeat; }
+.tf-sticker-passport { background: url("./passport.svg") center / contain no-repeat; }
+.tf-sticker-camera { background: url("./camera.svg") center / contain no-repeat; }
+.tf-sticker-globe { background: url("./globe.svg") center / contain no-repeat; }
+.tf-sticker-compass { background: url("./compass.svg") center / contain no-repeat; }
+.tf-sticker-airballoon { background: url("./airballoon.svg") center / contain no-repeat; }
+.tf-sticker-island { background: url("./island.svg") center / contain no-repeat; }
+.tf-sticker-scooter { background: url("./scooter.svg") center / contain no-repeat; }
+.tf-sticker-ramen { background: url("./ramen.svg") center / contain no-repeat; }
