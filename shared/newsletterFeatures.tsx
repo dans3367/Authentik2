@@ -2,14 +2,23 @@ import React, { type CSSProperties } from "react";
 import { commerceCover, commerceStyles } from "./newsletterCommerce";
 import { illustratedStyles } from "./newsletterIllustrated";
 import { lifestyleStyles } from "./newsletterLifestyle";
+import { photographicStyles } from "./newsletterPhotographic";
 import { specialtyStyles } from "./newsletterSpecialty";
+import { storybookStyles } from "./newsletterStorybook";
 import { copy, createCover, label, mono, row, sans, serif } from "./newsletterCover";
 import { SectionFlow } from "./newsletterDesign";
 import { emailPhoto, type LetterLayoutProps } from "./newsletterPhoto";
 import { sectionTitle } from "./newsletterV2";
+import type { IllustratedTheme } from "./newsletterArtwork";
+import type { Layout } from "./newsletterLifestyle";
+
+// Every illustrated theme needs a layout in one of these two sets.
+const drawnStyles = { ...illustratedStyles, ...storybookStyles } satisfies Record<IllustratedTheme, Layout>;
 
 // These themes define their own cover next to their settings.
-const customStyles = { ...lifestyleStyles, ...specialtyStyles, ...illustratedStyles };
+const customStyles = {
+  ...lifestyleStyles, ...specialtyStyles, ...photographicStyles, ...drawnStyles,
+};
 function isCustomTheme(theme: string): theme is keyof typeof customStyles {
   return Object.hasOwn(customStyles, theme);
 }

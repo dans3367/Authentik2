@@ -3,7 +3,7 @@ import { label, mono, row, sans, serif } from "./newsletterCover";
 import type { Layout } from "./newsletterLifestyle";
 
 // Solid table cells keep these patterns visible without background images.
-function stripes(colors: string[], height: number, rows = 1) {
+export function stripes(colors: string[], height: number, rows = 1) {
   return row(<table role="presentation" aria-hidden="true" width="100%" cellPadding="0" cellSpacing="0"
     style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse" }}>
     <tbody>{Array.from({ length: rows }, (_, y) => <tr key={y}>{colors.map((_, x) =>
@@ -11,7 +11,7 @@ function stripes(colors: string[], height: number, rows = 1) {
     </tr>)}</tbody>
   </table>, { padding: 0 });
 }
-const repeat = (colors: string[], times: number) => Array.from({ length: times }, () => colors).flat();
+export const repeat = (colors: string[], times: number) => Array.from({ length: times }, () => colors).flat();
 
 export const specialtyStyles = {
   // Editorial

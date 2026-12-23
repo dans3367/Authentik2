@@ -80,9 +80,9 @@ test("browse and preview every theme, then generate from the selected design", a
   const cards = page.locator(".nt-card");
   assert.equal(await cards.count(), newsletterThemes.length);
   const search = page.getByRole("searchbox");
-  for (const [category, illustrations] of [["Editorial", 5], ["Business", 4], ["Retail", 5], ["Food & drink", 5],
-    ["Wellness", 4], ["Travel & events", 5], ["Community", 5]] as const) {
-    for (const [term, count] of [["photo", 18], ["illustration", illustrations]] as const) {
+  for (const [category, photos, illustrations] of [["Editorial", 20, 7], ["Business", 20, 7], ["Retail", 20, 7],
+    ["Food & drink", 20, 7], ["Wellness", 20, 6], ["Travel & events", 21, 7], ["Community", 20, 7]] as const) {
+    for (const [term, count] of [["photo", photos], ["illustration", illustrations]] as const) {
       await search.fill(term);
       await page.locator(".nt-categories button").filter({ hasText: category }).click();
       assert.equal(await cards.count(), count, category + " " + term);
@@ -91,6 +91,7 @@ test("browse and preview every theme, then generate from the selected design", a
   await search.clear();
   await page.waitForFunction(() => Array.from(document.images).every(img => img.naturalWidth > 0));
   for (const [term, name] of [
+    ["photo golf", "fairway"], ["vector cassettes", "mixtape"],
     ["vector quilting", "quilt"], ["photo tennis", "baseline"],
     ["vector jazz", "brass"], ["photo swim", "freestyle"], ["tutorial", "guide"],
     ["cycling", "cadence"], ["balloon tours", "aloft"], ["library", "shelf"],
@@ -116,7 +117,7 @@ test("browse and preview every theme, then generate from the selected design", a
   assert.equal(await prompt.getAttribute("placeholder"), placeholder);
   await button(/^Theme Pulse/).click();
   await button(/Food & drink/).click();
-  assert.equal(await cards.count(), 23);
+  assert.equal(await cards.count(), 27);
   await button(/Choose Supper/).click();
   await button(/^Theme Supper/).waitFor();
   assert.deepEqual(await examples.allTextContents(), initial);

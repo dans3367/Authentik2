@@ -4,13 +4,13 @@ import { label, mono, row, sans, serif, type NewsletterCover } from "./newslette
 import type { Layout } from "./newsletterLifestyle";
 
 // Decorative, so screen readers go straight to the headline.
-function art(theme: IllustratedTheme, style?: CSSProperties) {
+export function art(theme: IllustratedTheme, style?: CSSProperties) {
   return <img src={artworkUrl(theme)} alt="" width="100%" style={{
     display: "block", width: "100%", maxWidth: "100%", height: "auto", ...style,
   }}/>;
 }
 
-function opening({ cover, image, lead }: NewsletterCover, radius: CSSProperties["borderRadius"], style?: CSSProperties) {
+export function opening({ cover, image, lead }: NewsletterCover, radius: CSSProperties["borderRadius"], style?: CSSProperties) {
   return <>
     {row(lead(style), { padding: "5% 6%" })}
     {cover && row(image("2.3 / 1", radius), { padding: "0 6% 5%" })}
@@ -396,4 +396,4 @@ export const illustratedStyles = {
       {opening(parts, 4, { fontFamily: serif, fontSize: 20 })}
     </>,
   },
-} as const satisfies Record<IllustratedTheme, Layout>;
+} as const satisfies Partial<Record<IllustratedTheme, Layout>>;

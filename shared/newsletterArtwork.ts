@@ -2,6 +2,9 @@
 // stays in place when the copy and stock photos are generated.
 export const illustratedThemes = [
   "orchard", "voyage", "lunar", "playroom", "boulevard",
+  "airmail", "bauhaus", "chatter", "corkboard", "transit", "mixtape", "clothesline",
+  "lemonade", "diner", "bamboo", "drizzle", "lighthouse", "bazaar", "alumni",
+  "tenpin",
   "byline", "brass", "circuit", "haul", "bobbin", "glasshouse", "noodle", "bonbon",
   "koi", "checkup", "timber", "midway", "hive", "symphony",
   "panel", "signal", "metrics", "joinery", "playbox", "rouge", "boba", "picnic",
