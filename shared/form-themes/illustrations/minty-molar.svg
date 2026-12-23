@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <linearGradient id="sky" x2=".2" y2="1">
+      <stop stop-color="#40d4d2"/><stop offset=".78" stop-color="#a2f7df"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#f4ffda"/><stop offset="1" stop-color="#e6ffda" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="tile" width="78" height="78" patternUnits="userSpaceOnUse">
+      <rect x="2" y="2" width="74" height="74" rx="9" fill="none" stroke="#ecffff" stroke-width="4"/>
+    </pattern>
+    <g id="mint">
+      <path fill="#017e81" d="M0 0Q-58-34-34-116L-21-103L-17-109L-6-91L-3-98L6-78L10-84L15-62L19-67Q28-22 0 0"/>
+      <path fill="#19b899" d="M0 0Q-58-34-34-116Q-7-63 0 0"/>
+      <path fill="none" stroke="#8affce" stroke-width="3" d="M0 0Q-8-65-30-108M-11-48L-33-65M-14-61L-5-80M-6-30L12-50"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H720V312H0Z"/>
+  <path fill="url(#tile)" opacity=".19" d="M0 0H720V312H0Z"/>
+  <ellipse cx="350" cy="142" rx="322" ry="260" fill="url(#glow)"/>
+  <path fill="#23c2bf" d="M0 141Q94 163 200 222T544 217Q638 157 720 166V312H0Z"/>
+  <path fill="#079fae" d="M0 201Q88 167 207 241T518 238Q624 204 720 229V312H0Z"/>
+  <use href="#mint" transform="translate(113 280) rotate(-34) scale(1.24)"/>
+  <use href="#mint" transform="translate(110 281) rotate(22)"/>
+  <use href="#mint" transform="translate(642 278) rotate(49) scale(1.32)"/>
+  <use href="#mint" transform="translate(653 271) rotate(-5) scale(.8)"/>
+  <path fill="#77e4e5" d="M0 230Q46 224 68 255Q93 230 126 257Q154 202 202 234Q249 227 259 265Q353 232 413 268Q451 219 491 250Q558 198 591 247Q626 230 645 259Q698 224 720 239V312H0Z"/>
+  <path fill="#d3ffff" d="M0 253Q34 229 73 266Q118 246 140 277Q188 226 232 270Q254 248 288 276Q361 254 423 276Q455 234 492 259Q531 235 551 271Q587 252 614 279Q646 237 672 258Q705 218 720 236V312H0Z"/>
+  <path fill="#f9fffe" d="M0 271Q49 243 66 283Q88 268 108 289Q155 246 190 285Q235 256 270 289Q292 269 323 289Q362 274 406 289Q444 258 477 288Q509 268 538 288Q591 252 617 289Q648 270 671 282Q698 254 720 268V312H0Z"/>
+</svg>

@@ -77,6 +77,16 @@ for (const [id, title, action] of [
   ['snow-globe', 'The Winter Market', 'Shake the snow globe'],
   ['hocus-pocus', 'Magic Club', 'Perform the trick'],
   ['sunny-side', 'The Breakfast List', 'Make the toast'],
+  ['canyon-cruise', 'The Scenic Route', 'Send the camper down the road'],
+  ['after-hours', 'On Rotation', 'Drop the needle'],
+  ['paper-bloom', 'The Garden Letter', 'Turn the page and grow the garden'],
+  ['pixel-loot', 'Side Quest', 'Open the treasure chest'],
+  ['minty-molar', 'The Smile Club', 'Brush the smiling tooth'],
+  ['rose-atelier', 'The Beauty Edit', 'Spritz the perfume'],
+  ['pizza-presto', 'The Supper Club', 'Lift a slice of pizza'],
+  ['power-paws', 'The Weekly Rep', 'Press the barbell overhead'],
+  ['palm-keys', 'The Home List', 'Flip the sign to sold'],
+  ['brew-bear', 'The Morning Pour', 'Make the latte bear wave'],
 ]) {
   test(`${id} controls respect reduced motion and leave newsletter submission to the form`, async t => {
     const { page, responses } = await openHost(t, {

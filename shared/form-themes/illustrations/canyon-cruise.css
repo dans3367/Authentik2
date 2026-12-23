@@ -1,0 +1,58 @@
+.tf-canyon-cruise {
+  --tf-art: url("./canyon-cruise.svg");
+  --tf-action-area: 14% 24% 12% 23%;
+  --tf-page: radial-gradient(ellipse at top, #ffefb5, transparent 75%), #f6b795;
+  --tf-paper: #fff9e9;
+  --tf-ink: #193d40;
+  --tf-muted: #63564e;
+  --tf-line: #d5b99b;
+  --tf-control: #fffefa;
+  --tf-accent: #076861;
+  --tf-radius: 24px;
+  --tf-corner: 10px;
+  --tf-button-radius: 99px;
+  --tf-face: var(--tf-slab);
+  --tf-slant: italic;
+  --tf-size: clamp(32px, 6vw, 48px);
+  --tf-weight: 700;
+}
+.tf-canyon-cruise .crz-cloud { animation: crz-cloud 26s ease-in-out infinite alternate; }
+.tf-canyon-cruise .crz-land { animation: crz-scroll 9s linear infinite; }
+.tf-canyon-cruise .crz-verge { animation: crz-scroll 2.7s linear infinite; }
+.tf-canyon-cruise .crz-road { animation: crz-road .6s linear infinite; }
+.tf-canyon-cruise .crz-wheel { animation: crz-roll .89s linear infinite; }
+.tf-canyon-cruise .crz-cab { transform-origin: 360px 230px; animation: crz-suspension .72s ease-in-out infinite; }
+.tf-canyon-cruise .crz-pup { animation: crz-pup 2.3s ease-in-out infinite alternate; }
+.tf-canyon-cruise .crz-ear { transform-origin: -10px -28px; animation: crz-ear .34s ease-in-out infinite alternate; }
+.tf-canyon-cruise .crz-dust { opacity: 0; animation: crz-dust 1.04s ease-out infinite; }
+.tf-canyon-cruise .crz-drive { transform-origin: 258px 260px; }
+.tf-canyon-cruise [data-active=true] .crz-drive { animation: crz-drive 3.6s; }
+
+@keyframes crz-cloud { to { transform: translateX(-95px); } }
+@keyframes crz-scroll { to { transform: translateX(-720px); } }
+@keyframes crz-road { to { stroke-dashoffset: 144; } }
+@keyframes crz-roll { to { transform: rotate(360deg); } }
+@keyframes crz-suspension {
+  25% { transform: translateY(-3px) rotate(-.55deg); }
+  60% { transform: translateY(1px); }
+  85% { transform: rotate(.45deg); }
+}
+@keyframes crz-pup { to { transform: translateY(-5px) rotate(-5deg); } }
+@keyframes crz-ear { from { transform: rotate(-5deg); } to { transform: rotate(10deg); } }
+@keyframes crz-dust {
+  from { transform: scale(.5); opacity: .8; }
+  to { transform: translate(-140px, var(--rise)) scale(2); opacity: 0; }
+}
+/* Rock back, pull away, then return from beyond the left edge. */
+@keyframes crz-drive {
+  0% { animation-timing-function: ease-out; }
+  14% { transform: translateX(-62px) rotate(1deg); animation-timing-function: ease-in; }
+  24% { transform: translateX(18px) rotate(-6deg); animation-timing-function: linear; }
+  43% { transform: translateX(610px); opacity: 1; }
+  44% { opacity: 0; }
+  50% { transform: translateX(-570px); opacity: 0; }
+  51% { opacity: 1; animation-timing-function: ease-out; }
+  80% { transform: translateX(64px); }
+  85% { transform: translateX(67px) rotate(1deg); }
+  100% { transform: none; }
+}

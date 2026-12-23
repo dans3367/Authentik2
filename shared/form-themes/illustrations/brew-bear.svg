@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <radialGradient id="wall">
+      <stop stop-color="#d58445"/><stop offset="1" stop-color="#743326"/>
+    </radialGradient>
+    <linearGradient id="dough" x2=".2" y2="1">
+      <stop stop-color="#ffdb73"/><stop offset=".4" stop-color="#f8942c"/><stop offset="1" stop-color="#a84014"/>
+    </linearGradient>
+    <pattern id="tile" width="60" height="36" patternUnits="userSpaceOnUse">
+      <rect x="1" y="1" width="58" height="34" rx="3" fill="none" stroke="#ffc38c" stroke-width="2"/>
+    </pattern>
+    <g id="lamp">
+      <path stroke="#3c211e" stroke-width="5" d="M0-120V0"/>
+      <circle cy="17" r="14" fill="#ffe58c"/>
+      <path fill="#25453c" d="M-12-13H12V-6Q39-1 45 21H-45Q-39-1-12-6Z"/>
+      <path fill="#497d60" d="M-8-6V-11H0V-6Q-16-3-23 17H-37Q-25-4-8-6Z"/>
+      <path stroke="#ffb745" stroke-width="5" d="M-46 21H46"/>
+    </g>
+    <g id="jar">
+      <rect x="-19" y="-50" width="38" height="51" rx="6" fill="#d89759"/>
+      <rect x="-20" y="-55" width="40" height="9" rx="3" fill="#56281c"/>
+      <rect x="-15" y="-39" width="30" height="35" rx="4" fill="#64321e"/>
+      <rect x="-12" y="-33" width="24" height="20" rx="2" fill="#ffce7d"/>
+      <ellipse cy="-23" rx="4" ry="7" fill="#773c26"/>
+    </g>
+    <filter id="paper">
+      <feTurbulence type="fractalNoise" baseFrequency=".62" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <path fill="url(#wall)" d="M0 0H720V191H0Z"/>
+  <path fill="url(#tile)" opacity=".21" d="M0 0H720V191H0Z"/>
+  <path fill="#f8ad5a" opacity=".26" d="M57 49L-17 205H222L145 49ZM539 40L436 205H659L605 40Z"/>
+  <path fill="#572719" d="M0 143H191V163H0ZM492 135H720V155H492Z"/>
+  <path fill="#e99252" d="M0 143H191V150H0ZM492 135H720V142H492Z"/>
+  <use href="#jar" x="18" y="142"/>
+  <use href="#jar" x="65" y="142"/>
+  <use href="#jar" x="534" y="134"/>
+  <g fill="#ffdda3">
+    <path d="M103 116H155Q152 143 130 143T103 116M105 92H157Q154 115 132 115T105 92"/>
+    <path stroke="#ffdda3" stroke-width="5" fill="none" d="M152 120C176 111 172 138 146 135M155 96C178 87 173 113 147 110"/>
+  </g>
+  <use href="#lamp" x="102" y="32"/>
+  <use href="#lamp" x="563" y="19"/>
+  <path fill="#df8a44" d="M0 189H720V312H0Z"/>
+  <path fill="#ffc474" d="M0 192H720V218H0ZM0 266H720V270H0Z"/>
+  <path fill="#9f4a26" d="M0 226H720V230H0ZM0 287H720V293H0Z"/>
+  <!-- Stovetop espresso pot -->
+  <ellipse cx="605" cy="241" rx="88" ry="15" fill="#a74828"/>
+  <path d="M627 115C713 83 680 161 661 184" stroke="#38201b" stroke-width="17" stroke-linecap="round" fill="none"/>
+  <g stroke="#50271f" stroke-width="4" stroke-linejoin="round">
+    <path fill="#243c36" d="M576 63H610L605 81H581Z"/>
+    <path fill="#fff0bd" d="M526 105L590 78L648 94L635 171H560Z"/>
+    <path fill="#f5dfb2" d="M560 171H635L650 236Q598 253 544 236Z"/>
+    <path fill="#884326" d="M554 166H640V178H554Z"/>
+  </g>
+  <path fill="#b4744b" d="M609 103L646 96L633 164H603ZM602 180H634L647 234L607 240Z"/>
+  <path fill="#cd9260" d="M547 104L575 107L581 164H562ZM562 180H582L577 238L548 234Z"/>
+  <path fill="#fff9d8" d="M579 107L598 104L594 164H585ZM586 180H596L598 240H582Z"/>
+  <path stroke="#55251b" stroke-width="4" d="M531 105L648 94"/>
+  <circle cx="624" cy="196" r="5" fill="#491e16"/>
+  <!-- Butter croissant -->
+  <ellipse cx="115" cy="249" rx="110" ry="22" fill="#ae4e22"/>
+  <ellipse cx="114" cy="239" rx="105" ry="24" fill="#ffe1a4"/>
+  <g fill="url(#dough)" stroke="#8e391b" stroke-width="4" stroke-linejoin="round">
+    <path d="M26 245Q22 186 109 185Q170 178 199 240Q192 245 157 225Q101 197 62 232Q35 251 26 245Z"/>
+    <path d="M39 223Q32 183 82 175L94 214L59 232Z"/>
+    <path d="M126 184Q163 155 181 222L160 231L127 213Z"/>
+    <path d="M59 183C66 151 145 150 151 179L132 219Q114 232 83 218Z"/>
+  </g>
+  <path fill="none" stroke="#ffdf81" stroke-width="6" stroke-linecap="round" d="M79 179Q95 164 125 172M47 208L52 194M158 190L166 201"/>
+  <path fill="#fff" opacity=".12" filter="url(#paper)" d="M0 0H720V312H0Z"/>
+</svg>

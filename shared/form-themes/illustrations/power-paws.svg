@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <radialGradient id="blue">
+      <stop stop-color="#547aff"/><stop offset="1" stop-color="#162899"/>
+    </radialGradient>
+    <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="2.8" fill="#111958"/>
+      <circle cx="9" cy="9" r="2.8" fill="#111958"/>
+    </pattern>
+    <g id="burst">
+      <path fill="#3258f9" d="M0 13L346 214L0 86ZM95 0L346 214L161 0ZM234 0L346 214L267 0ZM0 154L346 214L0 186ZM0 253L346 214L0 294ZM79 312L346 214L171 312Z"/>
+      <path fill="url(#dots)" opacity=".6" d="M0 0H70L248 200L92 312H0Z"/>
+      <path fill="#0b154e" d="M0 61L156 157L71 128L174 220L0 137ZM0 274L134 244L52 312H0Z"/>
+      <path fill="#c6ff35" d="M0 46L141 143L56 114L154 206L0 105Z"/>
+      <path fill="white" d="M0 50L118 132L0 76ZM0 242L87 230L0 252ZM150 0L222 78L172 0Z"/>
+      <path fill="#c6ff35" d="M33 312L124 257L84 312ZM0 20L47 53L0 32Z"/>
+    </g>
+  </defs>
+  <path fill="url(#blue)" d="M0 0H720V312H0Z"/>
+  <use href="#burst"/>
+  <use href="#burst" transform="translate(720 0) scale(-1 1)"/>
+  <circle cx="360" cy="174" r="151" fill="#142173" stroke="#678cff" stroke-width="2"/>
+  <circle cx="360" cy="174" r="141" fill="#4369fa" stroke="#0e1853" stroke-width="5"/>
+  <path fill="url(#dots)" opacity=".42" d="M219 174A141 141 0 0 0 501 174Z"/>
+</svg>

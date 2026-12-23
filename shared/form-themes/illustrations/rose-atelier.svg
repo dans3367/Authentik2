@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <linearGradient id="wall" x2="0" y2="1">
+      <stop stop-color="#ed9c95"/><stop offset=".9" stop-color="#ffcdb4"/>
+    </linearGradient>
+    <linearGradient id="silk" x2=".6" y2=".5">
+      <stop stop-color="#a33155"/><stop offset=".45" stop-color="#ee8283"/><stop offset=".68" stop-color="#b43658"/><stop offset=".83" stop-color="#781638"/><stop offset="1" stop-color="#a92e46"/>
+    </linearGradient>
+    <linearGradient id="stone">
+      <stop stop-color="#d88b71"/><stop offset=".24" stop-color="#ffe4be"/><stop offset=".8" stop-color="#fdb48e"/><stop offset="1" stop-color="#b6464c"/>
+    </linearGradient>
+    <linearGradient id="petal" x2=".22" y2="1">
+      <stop stop-color="#fff3d6"/><stop offset=".42" stop-color="#ffb595"/><stop offset="1" stop-color="#dd5155"/>
+    </linearGradient>
+    <g id="leaf">
+      <path fill="#612b40" d="M0 0Q-59-53 2-135Q53-59 0 0Z"/>
+      <path fill="#9c4250" d="M0 0Q-59-53 2-135Q-12-78 0 0Z"/>
+      <path fill="none" stroke="#fbc483" stroke-width="1.3" d="M0 0Q-7-47 0-107M-3-41L-22-70M-3-59L15-87"/>
+    </g>
+    <g id="rose">
+      <path fill="#c83f51" d="M-2-55C-59-83-97-15-68 11C-77 61-10 72 5 56C70 72 87 25 70 0C76-49 37-70-2-55Z"/>
+      <path fill="url(#petal)" d="M-55 24C-116-58-40-94 1-58C29-88 88-50 71 12Q66-29 22-31Q-36-55-55 24Z"/>
+      <path fill="url(#petal)" d="M-38-14C-48-59 32-60 42-11Q25-31 5-29Q-19-30-38-14Z"/>
+      <path fill="url(#petal)" d="M-50-6C-38-37-3-32 12-20C-11-26-15-8 5 2Q-31-13-29 21Z"/>
+      <path fill="url(#petal)" d="M0-16Q30-33 37-9Q38 1 16 14Q-16 18-19 0Q5 10 18-4Q25-15 0-16"/>
+      <path fill="url(#petal)" d="M47-29Q79 17 32 38L-12 26Q34 22 47-29Z"/>
+      <path fill="url(#petal)" d="M-62-21Q-36 14 2 24Q26 32 25 53Q-64 73-62-21Z"/>
+      <path fill="url(#petal)" d="M-73 3Q-60 31-19 44Q1 51 28 49C-14 89-82 60-73 3Z"/>
+      <path fill="url(#petal)" d="M-6 65Q27 36 43 31Q63 27 76-4C89 44 38 74-6 65"/>
+    </g>
+    <filter id="texture">
+      <feTurbulence type="fractalNoise" baseFrequency=".58" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <path fill="url(#wall)" d="M0 0H720V312H0Z"/>
+  <circle cx="363" cy="179" r="166" fill="#ffe8c9"/>
+  <g fill="none" stroke="#ffedb9" stroke-width="1.6">
+    <circle cx="363" cy="179" r="178"/><circle cx="363" cy="179" r="185"/>
+    <path d="M24 0Q26 132 178 153M39 0Q49 108 181 145M697 0Q692 127 545 161M678 0Q663 98 545 152"/>
+  </g>
+  <path fill="url(#silk)" d="M0 44Q72 169 224 201T720 63V312H0Z"/>
+  <path fill="#ffab85" opacity=".65" d="M0 60Q112 201 312 233Q138 225 0 60"/>
+  <path fill="url(#silk)" d="M720 54C586 236 323 128 0 291V312H720Z"/>
+  <path fill="#ffd797" d="M720 54C586 236 323 128 0 291C343 117 593 236 720 54"/>
+  <use href="#leaf" transform="translate(160 258) rotate(-21) scale(1.2)"/>
+  <use href="#leaf" transform="translate(110 246) rotate(-43) scale(1.1)"/>
+  <use href="#leaf" transform="translate(114 236) rotate(29) scale(.72)"/>
+  <use href="#leaf" transform="translate(562 285) rotate(8) scale(.99)"/>
+  <use href="#leaf" transform="translate(592 245) rotate(39) scale(1.33)"/>
+  <use href="#leaf" transform="translate(612 223) rotate(-1) scale(.88)"/>
+  <path fill="url(#stone)" d="M134 266H592V312H134Z"/>
+  <ellipse cx="363" cy="266" rx="229" ry="32" fill="#ffdeb7" stroke="#ffefbe" stroke-width="3"/>
+  <path fill="none" stroke="#fff2be" stroke-width="2" d="M134 274A229 32 0 0 0 592 274"/>
+  <ellipse cx="384" cy="265" rx="148" ry="16" fill="#cf6f64" opacity=".54"/>
+  <use href="#rose" transform="translate(193 247) rotate(22) scale(.66)"/>
+  <use href="#rose" transform="translate(73 249) rotate(-15) scale(1.28)"/>
+  <use href="#rose" transform="translate(675 226) rotate(33) scale(1.08)"/>
+  <use href="#rose" transform="translate(578 293) rotate(-14) scale(.88)"/>
+  <path fill="#fff" opacity=".12" filter="url(#texture)" d="M0 0H720V312H0Z"/>
+</svg>

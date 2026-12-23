@@ -1,0 +1,64 @@
+.tf-paper-bloom {
+  --tf-art: url("./paper-bloom.svg");
+  --tf-action-area: 9% 19% 6%;
+  --tf-page: radial-gradient(ellipse at 50% 0%, #fff5cf, transparent 70%), #b1d7c0;
+  --tf-paper: #fffdf2;
+  --tf-ink: #143f36;
+  --tf-muted: #50665c;
+  --tf-control: #fff;
+  --tf-line: #acbfa9;
+  --tf-accent: #b33323;
+  --tf-radius: 26px;
+  --tf-corner: 12px;
+  --tf-button-radius: 99px;
+  --tf-face: var(--tf-book);
+  --tf-size: clamp(32px, 6vw, 50px);
+  --tf-weight: 700;
+  --tf-tracking: -.046em;
+}
+.tf-paper-bloom .pbm-sway { animation: pbm-sway 5s ease-in-out infinite alternate; }
+.tf-paper-bloom .pbm-wing { animation: pbm-flap .46s ease-in-out infinite alternate; }
+.tf-paper-bloom .pbm-float { animation: pbm-float 4s ease-in-out infinite; }
+.tf-paper-bloom .pbm-dust { animation: pbm-dust 5s ease-in-out infinite; }
+.tf-paper-bloom .pbm-page { opacity: 0; }
+
+/* Fold the bouquet flat before the page rises, then unfold each flower in turn. */
+.tf-paper-bloom [data-active=true] .pbm-garden { animation: pbm-grow 3.8s ease-in-out; }
+.tf-paper-bloom [data-active=true] .pbm-page { animation: pbm-turn 3.8s ease-in-out; }
+.tf-paper-bloom [data-active=true] .pbm-flower { animation: pbm-open 3.3s ease-in-out; }
+.tf-paper-bloom [data-active=true] .pbm-trip { animation: pbm-trip 3.8s ease-in-out; }
+@keyframes pbm-sway { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+@keyframes pbm-flap { to { transform: scaleX(.32) skewY(-14deg); } }
+@keyframes pbm-float {
+  30% { transform: translate(18px,-9px) rotate(-15deg); }
+  67% { transform: translate(4px,13px) rotate(8deg); }
+}
+@keyframes pbm-dust {
+  0%, 100% { opacity: 0; }
+  40% { opacity: 1; }
+  100% { transform: translate(14px,-54px) scale(.4); }
+}
+@keyframes pbm-grow {
+  0%, 100% { transform: scale(1); }
+  15%, 40% { transform: scale(.12,0); }
+  62% { transform: scale(.95,1.04); }
+  72% { transform: scale(1); }
+}
+@keyframes pbm-turn {
+  0%, 13% { opacity: 0; transform: scale(-1,1); }
+  16% { opacity: 1; }
+  28% { transform: scale(0,1) skewY(23deg); }
+  41% { opacity: 1; transform: scale(1,1); }
+  45%, 100% { opacity: 0; }
+}
+@keyframes pbm-open {
+  0%, 100% { transform: scale(1); }
+  18%, 54% { transform: scale(0) rotate(-85deg); }
+  74% { transform: scale(1.15) rotate(8deg); }
+  83% { transform: scale(.94); }
+}
+@keyframes pbm-trip {
+  24% { transform: translate(115px,43px) rotate(35deg); }
+  47% { transform: translate(166px,-13px) rotate(-28deg); }
+  74% { transform: translate(-48px,63px) rotate(-42deg); }
+}

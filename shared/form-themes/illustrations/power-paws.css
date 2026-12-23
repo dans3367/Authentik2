@@ -1,0 +1,66 @@
+.tf-power-paws {
+  --tf-art: url("./power-paws.svg");
+  --tf-action-area: 9% 9% 4%;
+  --tf-page: radial-gradient(ellipse at 50% 0%, #263ea1, transparent 72%), #090e21;
+  --tf-paper: #101731;
+  --tf-ink: #f7faff;
+  --tf-muted: #bdcaea;
+  --tf-control: #0b1128;
+  --tf-line: #53648b;
+  --tf-accent: #caff3e;
+  --tf-on-accent: #101731;
+  --tf-radius: 14px;
+  --tf-corner: 7px;
+  --tf-size: clamp(32px, 6.8vw, 54px);
+  --tf-weight: 900;
+  --tf-case: uppercase;
+  --tf-slant: italic;
+  --tf-tracking: -.045em;
+}
+.tf-power-paws .ppw-arm { transform: rotate(49.8deg); }
+.tf-power-paws .ppw-forearm { transform: rotate(104.8deg); }
+.tf-power-paws .ppw-head { animation: ppw-breathe 1.4s ease-in-out infinite alternate; }
+.tf-power-paws .ppw-eye { animation: ppw-blink 3.7s ease-in-out infinite; }
+.tf-power-paws .ppw-bolt { animation: ppw-pulse 1.4s ease-in-out infinite alternate; }
+.tf-power-paws .ppw-sweat { opacity: 0; }
+.tf-power-paws [data-active=true] .ppw-bar { animation: ppw-press 1.85s ease-in-out 2; }
+.tf-power-paws [data-active=true] .ppw-arm { animation: ppw-curl 1.85s ease-in-out 2; }
+.tf-power-paws [data-active=true] .ppw-forearm { animation: ppw-grip 1.85s ease-in-out 2; }
+.tf-power-paws [data-active=true] .ppw-sweat { animation: ppw-sweat 1.85s ease-out 2; }
+@keyframes ppw-breathe { to { transform: translateY(-5px) rotate(2deg); } }
+@keyframes ppw-blink {
+  48%, 53% { transform: scaleY(1); }
+  50% { transform: scaleY(.1); }
+}
+@keyframes ppw-pulse {
+  from { transform: rotate(8deg) scale(.73); }
+  to { transform: rotate(-4deg) scale(1.08); }
+}
+@keyframes ppw-sweat {
+  24% { opacity: 0; transform: none; }
+  35%, 48% { opacity: 1; }
+  68%, 100% { opacity: 0; transform: translate(58px,-26px) rotate(18deg); }
+}
+/* The shoulder and wrist pivots are 89 units apart horizontally.
+   Match their angles to the 105-unit upper arm and 83-unit forearm. */
+@keyframes ppw-press {
+  10%, 65% { animation-timing-function: ease-in; }
+  26%, 81% { animation-timing-function: ease-out; }
+  10% { transform: translateY(10px); }
+  26%, 81% { transform: translateY(-80px); }
+  41%, 65% { transform: translateY(-160px); }
+}
+@keyframes ppw-curl {
+  10%, 65% { animation-timing-function: ease-in; }
+  26%, 81% { animation-timing-function: ease-out; }
+  10% { transform: rotate(56.1deg); }
+  26%, 81% { transform: rotate(.8deg); }
+  41%, 65% { transform: rotate(-49.3deg); }
+}
+@keyframes ppw-grip {
+  10%, 65% { animation-timing-function: ease-in; }
+  26%, 81% { animation-timing-function: ease-out; }
+  10% { transform: rotate(111.6deg); }
+  26%, 81% { transform: rotate(78.9deg); }
+  41%, 65% { transform: rotate(104.3deg); }
+}

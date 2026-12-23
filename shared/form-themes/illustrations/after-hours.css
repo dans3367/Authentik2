@@ -1,0 +1,59 @@
+.tf-after-hours {
+  --tf-art: url("./after-hours.svg");
+  --tf-action-area: 6% 25% 9%;
+  --tf-page: radial-gradient(ellipse at 22% 0%, #511663, transparent 68%),
+    radial-gradient(ellipse at 95% 95%, #332269, transparent 58%), #100a26;
+  --tf-paper: #1e1339;
+  --tf-ink: #fff3e5;
+  --tf-muted: #d6c7e8;
+  --tf-line: #725993;
+  --tf-control: #2d1c4a;
+  --tf-accent: #67f9d8;
+  --tf-on-accent: #16102d;
+  --tf-radius: 23px;
+  --tf-corner: 12px;
+  --tf-face: var(--tf-round);
+  --tf-size: clamp(32px, 6vw, 48px);
+  --tf-weight: 800;
+  --tf-tracking: -.05em;
+}
+.tf-after-hours.tf-animated .tf-motion .tf-motion-toggle { background: #251345ca; }
+.tf-after-hours.tf-animated .tf-motion .tf-motion-toggle:hover { background: #251345; }
+.tf-after-hours :is(.ah-label, .ah-rim) { animation: ah-spin 1.8s linear infinite; }
+.tf-after-hours .ah-bar { animation: ah-meter 1.2s ease-in-out infinite alternate; }
+.tf-after-hours .ah-led { animation: ah-blink 1.4s ease-in-out infinite alternate; }
+.tf-after-hours .ah-glint { animation: ah-glint 3.4s ease-in-out infinite; }
+.tf-after-hours :is(.ah-note, .ah-wave) { opacity: 0; }
+
+/* The needle lands just before the first beat. */
+.tf-after-hours [data-active=true] .ah-arm { animation: ah-cue 4s ease-in-out; }
+.tf-after-hours [data-active=true] .ah-note { animation: ah-note 1.85s ease-out .55s; }
+.tf-after-hours [data-active=true] .ah-wave { animation: ah-wave .48s ease-out .56s 6; }
+.tf-after-hours [data-active=true] .ah-cone { animation: ah-beat .48s ease-out .56s 6; }
+.tf-after-hours [data-active=true] .ah-cabinet { animation: ah-bounce .48s ease-out .56s 6; }
+.tf-after-hours [data-active=true] .ah-bar { animation: ah-peak .24s linear infinite alternate; }
+@keyframes ah-spin { to { transform: rotate(360deg); } }
+@keyframes ah-meter { from { transform: scaleY(.16); } to { transform: scaleY(var(--peak)); } }
+@keyframes ah-peak { from { transform: scaleY(.22); } to { transform: scaleY(1); } }
+@keyframes ah-blink { to { opacity: .4; } }
+@keyframes ah-glint {
+  0%, 100% { transform: scale(.4); opacity: .36; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+@keyframes ah-cue {
+  0%, 100% { transform: none; }
+  14% { transform: rotate(26deg); }
+  85% { transform: rotate(41deg); }
+}
+@keyframes ah-note {
+  0% { transform: scale(.24); opacity: 0; }
+  20% { opacity: 1; }
+  68% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(var(--tilt)) scale(1.15); opacity: 0; }
+}
+@keyframes ah-wave {
+  from { transform: scale(.9); opacity: .95; }
+  to { transform: scale(1.72); opacity: 0; }
+}
+@keyframes ah-beat { 16% { transform: scale(1.16); } 48% { transform: scale(.93); } }
+@keyframes ah-bounce { 17% { transform: translateY(-6px) rotate(2deg); } 45% { transform: none; } }

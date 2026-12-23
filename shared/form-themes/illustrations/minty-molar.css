@@ -1,0 +1,63 @@
+.tf-minty-molar {
+  --tf-art: url("./minty-molar.svg");
+  --tf-action-area: 10% 14% 9% 29%;
+  --tf-page: radial-gradient(ellipse at 50% 0%, #ecfffc, transparent 70%), #a4efea;
+  --tf-paper: #f9fffe;
+  --tf-ink: #10365c;
+  --tf-muted: #45627b;
+  --tf-control: white;
+  --tf-line: #91c4cf;
+  --tf-accent: #075ec6;
+  --tf-radius: 30px;
+  --tf-corner: 14px;
+  --tf-button-radius: 99px;
+  --tf-face: var(--tf-round);
+  --tf-size: clamp(31px, 6vw, 48px);
+  --tf-weight: 800;
+  --tf-tracking: -.045em;
+}
+.tf-minty-molar .mm-hover { animation: mm-hover 3.5s ease-in-out infinite alternate; }
+.tf-minty-molar .mm-blink { animation: mm-blink 4.3s ease-in-out infinite; }
+.tf-minty-molar .mm-paste { animation: mm-hover 4s ease-in-out -2.3s infinite alternate; }
+.tf-minty-molar .mm-rock { animation: mm-rock 2.7s ease-in-out infinite alternate; }
+.tf-minty-molar .mm-bubble { animation: mm-bubble 6s ease-in-out infinite; }
+.tf-minty-molar .mm-star { animation: mm-star 2.6s ease-in-out infinite; }
+.tf-minty-molar :is(.mm-foam, .mm-gleam) { opacity: 0; }
+.tf-minty-molar [data-active=true] .mm-brush { animation: mm-scrub 3.8s ease-in-out; }
+.tf-minty-molar [data-active=true] .mm-tooth { animation: mm-hop 3.8s ease-in-out; }
+.tf-minty-molar [data-active=true] .mm-foam { animation: mm-foam .83s ease-out; }
+.tf-minty-molar [data-active=true] .mm-gleam { animation: mm-gleam 1s ease-out; }
+@keyframes mm-hover { to { transform: translateY(-10px) rotate(3deg); } }
+@keyframes mm-rock { to { transform: translate(4px,-12px) rotate(-5deg); } }
+@keyframes mm-blink {
+  47%, 51%, 100% { transform: scaleY(1); }
+  49% { transform: scaleY(.08); }
+}
+@keyframes mm-bubble {
+  0%, 100% { opacity: 0; }
+  26%, 70% { opacity: 1; }
+  100% { transform: translate(13px,-104px); }
+}
+@keyframes mm-star {
+  0%, 100% { transform: scale(.58); }
+  50% { transform: scale(1.25) rotate(12deg); }
+}
+@keyframes mm-scrub {
+  0%, 75%, 100% { transform: none; }
+  18%, 31%, 44%, 57% { transform: translate(-224px,-63px) rotate(-58deg); }
+  24.5%, 37.5%, 50.5% { transform: translate(-136px,-61px) rotate(-58deg); }
+}
+@keyframes mm-hop {
+  16%, 59% { transform: translateY(6px) scale(1.02,.98); }
+  72% { transform: translateY(-18px) rotate(-7deg); }
+  83% { transform: translateY(4px) rotate(3deg); }
+}
+@keyframes mm-foam {
+  15%, 55% { opacity: 1; }
+  to { transform: translate(var(--drift),-75px) scale(.4); }
+}
+@keyframes mm-gleam {
+  0% { transform: scale(0) rotate(-60deg); }
+  42% { opacity: 1; transform: scale(1.6); }
+  100% { transform: scale(.2) rotate(70deg); }
+}

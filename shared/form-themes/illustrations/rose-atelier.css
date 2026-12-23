@@ -1,0 +1,57 @@
+.tf-rose-atelier {
+  --tf-art: url("./rose-atelier.svg");
+  --tf-action-area: 7% 13% 8% 32%;
+  --tf-page: radial-gradient(ellipse at 30% 0%, #fff1d9, transparent 68%), #efb1ab;
+  --tf-paper: #fff8f3;
+  --tf-ink: #53152b;
+  --tf-muted: #79505a;
+  --tf-control: #fffdfb;
+  --tf-line: #d7ada6;
+  --tf-accent: #922342;
+  --tf-radius: 18px;
+  --tf-corner: 6px;
+  --tf-face: var(--tf-display);
+  --tf-size: clamp(35px, 6.7vw, 54px);
+  --tf-weight: 500;
+  --tf-slant: italic;
+  --tf-tracking: -.04em;
+}
+.tf-rose-atelier .rse-petal { animation: rse-petal 6s ease-in-out infinite alternate; }
+.tf-rose-atelier .rse-star { animation: rse-star 3.6s ease-in-out infinite; }
+.tf-rose-atelier .rse-swing { animation: rse-swing 3s ease-in-out infinite alternate; }
+.tf-rose-atelier .rse-sheen { animation: rse-sheen 6s ease-in-out infinite; }
+.tf-rose-atelier .rse-mist { opacity: 0; }
+.tf-rose-atelier [data-active=true] .rse-bulb { animation: rse-squeeze 3.6s ease-in-out; }
+.tf-rose-atelier [data-active=true] .rse-mist { animation: rse-spray 1.31s ease-out 2; }
+.tf-rose-atelier [data-active=true] .rse-sheen { animation: rse-flash 1.31s ease-in-out 2 forwards; }
+@keyframes rse-petal {
+  from { transform: translate(-6px,-13px) rotate(-35deg); }
+  44% { transform: translate(12px,4px) rotate(40deg) scaleY(.5); }
+  to { transform: translate(-12px,17px) rotate(110deg); }
+}
+@keyframes rse-star {
+  0%, 100% { transform: scale(.35); opacity: .4; }
+  50% { transform: scale(1.15); opacity: 1; }
+}
+@keyframes rse-swing {
+  from { transform: rotate(-6deg); }
+  to { transform: rotate(6deg); }
+}
+@keyframes rse-sheen {
+  0%, 62% { transform: translateX(-162px); }
+  96%, 100% { transform: translateX(190px); }
+}
+@keyframes rse-squeeze {
+  10%, 46.4% { transform: scale(1.08,.56); }
+  23%, 59.4% { transform: scale(.96,1.09); }
+  33%, 69% { transform: none; }
+}
+@keyframes rse-spray {
+  0% { transform: scale(.3); }
+  12%, 42% { opacity: 1; }
+  100% { transform: translate(var(--x),var(--y)) scale(1.4); }
+}
+@keyframes rse-flash {
+  0%, 22% { transform: translateX(-162px); }
+  92%, 100% { transform: translateX(190px); }
+}

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 720 312">
+  <defs>
+    <linearGradient id="paper" x2=".2" y2="1">
+      <stop stop-color="#99cebb"/><stop offset="1" stop-color="#e0e8b5"/>
+    </linearGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#fff7c9"/><stop offset="1" stop-color="#ffda8a"/>
+    </linearGradient>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <path id="leaf" d="M0 0Q-39-28 0-91 32-39 0 0Z"/>
+    <g id="sprig">
+      <path fill="none" stroke="currentColor" stroke-width="3" d="M0 0Q8-88 69-152"/>
+      <use xlink:href="#leaf" transform="translate(3 -23) rotate(-26)"/>
+      <use xlink:href="#leaf" transform="translate(6 -29) rotate(67) scale(.94)"/>
+      <use xlink:href="#leaf" transform="translate(21 -72) rotate(-7) scale(.86)"/>
+      <use xlink:href="#leaf" transform="translate(22 -75) rotate(76) scale(.91)"/>
+      <use xlink:href="#leaf" transform="translate(42 -111) rotate(6) scale(.69)"/>
+      <use xlink:href="#leaf" transform="translate(45 -118) rotate(82) scale(.72)"/>
+      <use xlink:href="#leaf" transform="translate(58 -139) rotate(48) scale(.75)"/>
+    </g>
+    <g id="seeds" fill="#fcdfa1">
+      <path d="M0 0Q3-70 30-110M4-34L-9-64M10-61 46-84" fill="none" stroke="#ffdd98" stroke-width="2"/>
+      <circle cx="32" cy="-113" r="6"/><circle cx="-10" cy="-63" r="5"/><circle cx="45" cy="-84" r="7"/>
+    </g>
+  </defs>
+  <path fill="url(#paper)" d="M0 0h720v312H0z"/>
+  <circle cx="360" cy="172" r="152" fill="url(#sun)"/>
+  <circle cx="360" cy="172" r="161" stroke="#fff7ce" stroke-width="1.2" fill="none" stroke-dasharray="1 7" stroke-linecap="round"/>
+  <g color="#7cb098" fill="currentColor" opacity=".52">
+    <use xlink:href="#sprig" transform="translate(6 213) rotate(-8) scale(1.25)"/>
+    <use xlink:href="#sprig" transform="translate(717 187) scale(-1.09 1.09)"/>
+    <use xlink:href="#sprig" transform="translate(94 234) rotate(14) scale(.78)"/>
+    <use xlink:href="#sprig" transform="translate(612 219) rotate(-10) scale(-.78 .78)"/>
+  </g>
+  <path fill="#65a383" d="M0 179Q108 136 220 230T501 241Q657 149 720 171V312H0Z"/>
+  <path fill="#347a65" d="M0 199Q70 185 190 250T468 275Q651 222 720 189V312H0Z"/>
+  <g color="#347a65" fill="currentColor">
+    <use xlink:href="#sprig" transform="translate(-8 262) rotate(-15) scale(1.13)"/>
+    <use xlink:href="#sprig" transform="translate(726 288) rotate(21) scale(-1.23 1.23)"/>
+  </g>
+  <path fill="#18594f" d="M0 246Q128 230 274 269T562 270Q657 246 720 242V312H0Z"/>
+  <g color="#18594f" fill="currentColor">
+    <use xlink:href="#sprig" transform="translate(29 316) rotate(21) scale(.88)"/>
+    <use xlink:href="#sprig" transform="translate(700 318) rotate(-15) scale(-.81 .81)"/>
+  </g>
+  <use xlink:href="#seeds" transform="translate(68 277) rotate(11)"/>
+  <use xlink:href="#seeds" transform="translate(659 299) scale(-1.23 1.23)"/>
+  <g color="#103f39" fill="currentColor">
+    <use xlink:href="#sprig" transform="translate(-6 344) rotate(39) scale(.92)"/>
+    <use xlink:href="#sprig" transform="translate(703 362) rotate(-32) scale(-1 1)"/>
+  </g>
+  <ellipse cx="360" cy="269" rx="224" ry="16" fill="#092e31" opacity=".42"/>
+  <path filter="url(#grain)" opacity=".48" style="mix-blend-mode:soft-light" d="M0 0h720v312H0z"/>
+</svg>

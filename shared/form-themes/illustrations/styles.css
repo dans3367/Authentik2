@@ -4,6 +4,16 @@
 @import "./snow-globe.css";
 @import "./hocus-pocus.css";
 @import "./sunny-side.css";
+@import "./canyon-cruise.css";
+@import "./after-hours.css";
+@import "./paper-bloom.css";
+@import "./pixel-loot.css";
+@import "./minty-molar.css";
+@import "./rose-atelier.css";
+@import "./pizza-presto.css";
+@import "./power-paws.css";
+@import "./palm-keys.css";
+@import "./brew-bear.css";
 @import "./animated.css";
 
 /* Most vector scenes are drawn at 640 x 160. The layout comes from the style's catalog entry. */

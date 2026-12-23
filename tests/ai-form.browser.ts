@@ -191,7 +191,9 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
       const animated = categories.getByRole('button', { name: /Animated/ });
       assert.equal(await animated.getAttribute('aria-pressed'), 'true');
       assert.ok(await animated.getByText('New').isVisible());
-      for (const name of ['Fox Post', 'Moon Jelly']) assert.ok(await button(name).isVisible());
+      for (const { name } of illustrations.filter(style => style.category === 'animated')) {
+        assert.ok(await button(name).isVisible(), name);
+      }
       assert.equal(await page.locator('.fw-sample .tf-motion button').count(), 0);
     }
     // Miniatures use a shorter banner than the full form. Its width must still match the sheet.

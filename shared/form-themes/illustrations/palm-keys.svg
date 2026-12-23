@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#65cde0"/><stop offset=".89" stop-color="#ffedbd"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".2" y2="1">
+      <stop stop-color="#123b53"/><stop offset=".6" stop-color="#337881"/><stop offset="1" stop-color="#75b6ae"/>
+    </linearGradient>
+    <pattern id="wood" width="10" height="6" patternUnits="userSpaceOnUse">
+      <path fill="#bd6841" d="M0 0H10V6H0Z"/><path stroke="#904434" stroke-width="3" d="M0 0V6"/>
+    </pattern>
+    <pattern id="breeze" width="25" height="25" patternUnits="userSpaceOnUse">
+      <path fill="#ecc79c" d="M0 0H25V25H0Z"/>
+      <path fill="#ffefc2" d="M1 1H24V24H1Z"/>
+      <path fill="#bd8163" d="M3 12L12 3L22 12L12 22Z"/>
+      <path fill="#764440" d="M6 14L14 6L21 12L12 21Z"/>
+    </pattern>
+    <g id="palm">
+      <path fill="#773f39" d="M-13 208Q13 97-3 0H4Q26 102 8 208Z"/>
+      <path fill="#b86742" d="M-8 208Q16 98 0 0Q25 104 1 208Z"/>
+      <g fill="#0c5655">
+        <path d="M0 2Q-69-28-90 32L-62 14L-60 5L-58 13L-31 8L-26 3L-28 9Z"/>
+        <path d="M1 1Q-49-51-92-19L-53-16L-54-20L-46-15Z"/>
+        <path d="M0 1Q22-52 75-29L40-17L37-22L35-15Z"/>
+        <path d="M2 0Q74-28 91 35L58 12L55 5L55 12L37 6L31 1L31 6Z"/>
+        <path d="M0 1Q-61 0-53 67L-39 40L-39 33L-34 37Z"/>
+      </g>
+      <path fill="#21816c" d="M0 0Q49-3 53 60L34 40L32 29L29 34ZM0 0Q-5-27-52-49Q-9-52 0 0M0 0Q-8-43 29-55Z"/>
+    </g>
+    <g id="agave">
+      <path fill="#10494c" d="M0 0L-55-35L-24-24L-36-62L-12-27L0-71L10-32L37-53L23-21L51-28L19 0Z"/>
+      <path fill="#379783" d="M-9 0L-38-33L-10-14L1-54L7-16L30-38L11 0Z"/>
+      <path fill="#b4cd6d" d="M-5 0L-12-25L1-9L15-32L5 0Z"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H720V206H0Z"/>
+  <circle cx="446" cy="83" r="61" fill="#fff2af"/>
+  <path fill="#f69970" d="M0 117L47 84L91 113L171 68L260 127L307 96L341 109L391 80L438 109L517 66L585 116L672 58L720 94V211H0Z"/>
+  <path fill="#d67059" d="M96 142L171 68L145 121L229 153ZM350 129L391 80L379 119L408 133ZM435 113L517 66L493 104L560 156ZM563 142L672 58L647 118L703 144Z"/>
+  <path fill="#a15954" d="M0 152L56 116L163 159L302 123L371 155L506 107L554 133L609 105L720 148V198H0Z"/>
+  <path fill="#407566" d="M0 149Q105 173 274 160T720 155V208H0Z"/>
+  <path fill="#b2c662" d="M0 198H720V312H0Z"/>
+  <path fill="#94ac55" d="M0 214L720 250V207H0Z"/>
+  <use href="#palm" transform="translate(95 53) rotate(7) scale(.96)"/>
+  <use href="#palm" transform="translate(32 105) scale(.67)"/>
+  <use href="#palm" transform="translate(664 71) rotate(-6) scale(.91)"/>
+  <use href="#palm" transform="translate(709 114) scale(.67)"/>
+  <!-- Butterfly roof with clerestory windows -->
+  <path fill="#fdf0ce" d="M136 97L323 135L521 94V228H136Z"/>
+  <path fill="#11394a" d="M153 109L319 140L507 105V163H153Z"/>
+  <path fill="#4c9093" d="M162 115L305 143H162ZM358 143L504 114V143Z"/>
+  <path fill="#ffe5ac" d="M152 145H512V153H152Z"/>
+  <path fill="#fff7dc" d="M117 76L321 122L539 78V92L321 140L117 91Z"/>
+  <path fill="#203847" d="M117 91L321 135L539 92V101L321 144L117 100Z"/>
+  <path fill="url(#wood)" d="M305 141H406V227H305Z"/>
+  <path fill="#163649" d="M158 153H306V230H158ZM414 153H503V230H414Z"/>
+  <path fill="url(#glass)" d="M164 158H300V226H164ZM419 158H498V226H419Z"/>
+  <path fill="#9de0d4" opacity=".35" d="M189 158H221L174 226H164V199ZM236 158H245L199 226H190ZM466 158H487L441 226H420Z"/>
+  <path fill="#0d4151" d="M205 156H211V228H205ZM253 156H259V228H253ZM457 156H463V228H457Z"/>
+  <path fill="url(#breeze)" d="M109 150H159V226H109ZM500 150H549V226H500Z"/>
+  <path fill="#193e49" d="M322 152H389V231H322Z"/>
+  <path fill="#ff6547" d="M328 156H382V228H328Z"/>
+  <path fill="#ffaf73" d="M329 158H337V227H329Z"/>
+  <path fill="#133d50" d="M342 163H357V176H342ZM342 181H357V194H342ZM342 199H357V212H342Z"/>
+  <path stroke="#ffe9ba" stroke-width="4" d="M375 186V204"/>
+  <path fill="#fffae3" d="M98 226H558V234H98Z"/>
+  <path fill="#806654" d="M108 234H536V241H108Z"/>
+  <path fill="#fff0ca" d="M311 234H400L409 244H300ZM295 249H413L426 261H281ZM273 267H431L451 283H250ZM240 291H463L494 312H207Z"/>
+  <path fill="#176451" d="M0 219Q31 176 65 210Q102 181 129 214Q161 203 174 234Q206 205 222 242L0 270ZM621 213Q655 191 673 204Q703 173 720 180V273H636Z"/>
+  <use href="#agave" transform="translate(252 243) scale(.64)"/>
+  <use href="#agave" transform="translate(440 241) scale(.62)"/>
+  <use href="#agave" transform="translate(97 263) scale(1.23)"/>
+  <use href="#agave" transform="translate(690 275) scale(1.23)"/>
+  <path fill="#266b50" d="M0 222Q48 246 77 274Q119 224 161 261Q210 240 238 281L188 312H0ZM492 312Q552 249 617 272Q649 244 720 260V312Z"/>
+  <path fill="#104845" d="M0 251Q47 254 65 294Q126 251 172 292L195 312H0ZM592 312Q649 265 720 273V312Z"/>
+  <use href="#agave" transform="translate(25 316) scale(1.2)"/>
+  <use href="#agave" transform="translate(678 323) scale(1.4)"/>
+</svg>

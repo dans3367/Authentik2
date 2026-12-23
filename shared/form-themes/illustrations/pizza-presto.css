@@ -1,0 +1,44 @@
+.tf-pizza-presto {
+  --tf-art: url("./pizza-presto.svg");
+  --tf-action-area: 6% 20% 12%;
+  --tf-page: radial-gradient(ellipse at top, #ffeebd, transparent 75%), #ffae77;
+  --tf-paper: #fff8e4;
+  --tf-ink: #193d31;
+  --tf-muted: #63544a;
+  --tf-control: #fffef9;
+  --tf-line: #cca689;
+  --tf-accent: #b52d19;
+  --tf-radius: 24px;
+  --tf-corner: 10px;
+  --tf-button-radius: 99px;
+  --tf-face: var(--tf-book);
+  --tf-size: clamp(33px, 6.5vw, 52px);
+  --tf-weight: 700;
+  --tf-tracking: -.045em;
+}
+.tf-pizza-presto .pzp-steam { animation: pzp-steam 2.65s ease-in-out infinite; }
+.tf-pizza-presto .pzp-spark { animation: pzp-spark 3.3s ease-in-out infinite; }
+.tf-pizza-presto [data-active=true] .pzp-slice { animation: pzp-lift 3.8s ease-in-out; }
+.tf-pizza-presto [data-active=true] .pzp-cheese { animation: pzp-stretch 3.8s ease-in-out; }
+@keyframes pzp-steam {
+  0%, 100% { opacity: 0; }
+  38% { opacity: .82; }
+  100% { transform: translate(10px,-70px) skewX(-16deg); }
+}
+@keyframes pzp-spark {
+  0%, 100% { transform: scale(.12); opacity: 0; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+/* The strands are 49 units tall at rest and elongate as the peel rises. */
+@keyframes pzp-lift {
+  14% { transform: translateY(27px); }
+  38%, 66% { transform: translateY(-44px); }
+  51% { transform: translateY(-35px); }
+  87% { transform: translateY(10px); }
+}
+@keyframes pzp-stretch {
+  14% { transform: scale(1.22,.45); }
+  38%, 66% { transform: scale(.64,1.9); }
+  51% { transform: scale(.72,1.72); }
+  87% { transform: scale(1.05,.8); }
+}

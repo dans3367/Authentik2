@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#ff8b6f"/><stop offset=".65" stop-color="#ffc06d"/><stop offset="1" stop-color="#ffe4a5"/>
+    </linearGradient>
+    <linearGradient id="sand" x2="0" y2="1">
+      <stop stop-color="#f89048"/><stop offset=".85" stop-color="#fcbd5b"/>
+    </linearGradient>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".58" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h720v213H0z"/>
+  <circle fill="#ffdb86" cx="488" cy="118" r="104" opacity=".42"/>
+  <circle fill="#fff1ac" cx="488" cy="118" r="92"/>
+  <path fill="#ffce7b" d="M352 126l272-3-10 6zm6 14 224-4 32 6zm70 11 144-2-8 7z"/>
+  <!-- Far mesas in the haze. -->
+  <path fill="#f08053" d="M0 152l107-23 55 4 33-18 12-22 5-35 25-4 5 31 7 7 5 23 34 10 8 10 44-9 45 22 57 7 38-17 8-18 25-1 7-14 36-2 6 17 72 26 86-34v108H0Z"/>
+  <path fill="#c7533f" d="M0 82l29 3 16 16 23-11 5-34 27-2 7-23 46 2 7 16 2 47 10 6 5 18 32 22 65 23 84 21H0Z"/>
+  <path fill="#f2723c" d="M107 32l46 1 7 16 2 47 10 6 5 18 32 22 65 23-128-22-26-20 9-32-6-37z"/>
+  <path fill="#ffac53" d="M147 33h6l7 16 2 47-5-10-3-37zm18 73 10 8 1 6 26 20-34-16z"/>
+  <path fill="#993641" d="M0 80l27-3 9 21 17 7 3 13 20-10 5-43 6-3 3 55 9-13 5-51 7-8 3 57 12-9-7 39 29 11 77 21L0 191z"/>
+  <path fill="#e6613d" d="M720 72l-23 16-11 35-25 4-11-18-5-56-16-4-7 22-33 3-5 40-14 6-5 13-32 17-85 21v34h272z"/>
+  <path fill="#a63d3e" d="M720 71l-23 16-11 35-25 4-11-18-5-55-8 28 2 42-8 2-11-50-3 44-7 4-5-35-3 37-17 15-22 3-54 25 122 24h89z"/>
+  <path fill="#ffad59" d="M629 49l-7 22-33 3-5 40-14 6-5 13-32 17 39-14 4-12 14-5 4-39 31-4z"/>
+  <!-- Eroded ledges, then the desert floor. -->
+  <path fill="#822f42" d="M0 130l76 4 20 13 87 12 66 17 122 14 162-21 57-13 82-12 48-26v82H0Z"/>
+  <path fill="url(#sand)" d="M0 173l141-6 121 12 158-4 107-7 193 1v80H0Z"/>
+  <path fill="#de6134" d="M0 178l167-4-96 11 172 3-195 7-48-2zm720-3-144 7 103 6-213 17 254-11z"/>
+  <path fill="#ffe38c" d="M0 202l310-2-54 4-256 2zm468-7 88-9 73 4zm-25 19 277-8v5zM0 235h720v8H0z"/>
+  <path fill="#642f3e" d="M0 240h720v47H0z"/>
+  <path fill="#9c4641" d="M0 244h720v22H0zm0 37h720v8H0z"/>
+  <path fill="#ef7740" d="M0 285h720v27H0z"/>
+  <path fill="#ffc65e" d="M0 285h720v5H0zm0 12 276-2-143 6zm412 6 308-6v6z"/>
+  <path filter="url(#grain)" opacity=".31" style="mix-blend-mode:soft-light" d="M0 0h720v312H0z"/>
+</svg>

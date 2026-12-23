@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#fc8462"/><stop offset=".83" stop-color="#ffe8a5"/>
+    </linearGradient>
+    <pattern id="awning" width="90" height="54" patternUnits="userSpaceOnUse">
+      <path fill="#b32424" d="M0 0H45V26a22.5 21 0 0 1-45 0Z"/>
+      <path fill="#ffdda1" d="M45 0H90V26a22.5 21 0 0 1-45 0Z"/>
+      <path fill="#ee4427" d="M0 0H45V18H0Z"/>
+      <path fill="#fff2d5" d="M45 0H90V18H45Z"/>
+    </pattern>
+    <pattern id="cloth" width="80" height="48" patternUnits="userSpaceOnUse" patternTransform="skewX(-18)">
+      <rect width="80" height="48" fill="#fff2cf"/>
+      <path fill="#ed4135" fill-opacity=".54" d="M0 0H40V48H0Z"/>
+      <path fill="#d42420" fill-opacity=".54" d="M0 0H80V24H0Z"/>
+    </pattern>
+    <g id="house">
+      <path fill="currentColor" d="M0 0H66V113H0Z"/>
+      <path fill="#903332" d="M-5 1L7-11H61L72 1V5H-5Z"/>
+      <path fill="#66353b" d="M9 16H20V34H9ZM27 16H38V34H27ZM45 16H56V34H45ZM9 49H20V67H9ZM45 49H56V67H45Z"/>
+      <path fill="#ffc359" d="M12 19H17V31H12ZM48 52H53V64H48Z"/>
+    </g>
+    <g id="tree">
+      <path fill="#124d3d" d="M-3 0V-20Q-26-26 0-117Q26-26 3-20V0Z"/>
+      <path fill="#39724b" d="M-4-21Q-26-26 0-117Z"/>
+    </g>
+    <path id="basil" fill="#268549" d="M0 0Q-47-33 0-77Q40-28 0 0"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H720V202H0Z"/>
+  <circle cx="522" cy="104" r="47" fill="#fff7bf"/>
+  <path fill="#e97651" d="M0 113Q98 75 250 140T548 111Q644 63 720 72V205H0Z"/>
+  <path fill="#ab4d47" d="M0 90Q111 90 230 145T506 137T720 106V205H0Z"/>
+  <use href="#house" x="100" y="120" color="#ffc05f"/>
+  <use href="#house" x="150" y="146" color="#f77950"/>
+  <use href="#house" x="39" y="91" color="#f58a57"/>
+  <use href="#house" x="-25" y="127" color="#ffbc68"/>
+  <use href="#house" x="555" y="145" color="#f39555"/>
+  <use href="#house" x="610" y="121" color="#ffd07a"/>
+  <use href="#house" x="675" y="83" color="#fa8b4c"/>
+  <use href="#tree" x="169" y="212"/>
+  <use href="#tree" x="196" y="221"/>
+  <use href="#tree" x="591" y="189"/>
+  <path fill="#224b3c" d="M0 152Q55 185 158 177T357 172T720 157V226H0Z"/>
+  <path fill="url(#awning)" d="M0 0H720V51H0Z"/>
+  <path fill="url(#cloth)" d="M0 198H720V312H0Z"/>
+  <ellipse fill="#76272b" opacity=".4" cx="367" cy="254" rx="235" ry="53"/>
+  <ellipse fill="#993e25" cx="360" cy="232" rx="235" ry="70"/>
+  <ellipse fill="#ffc673" stroke="#bf5f29" stroke-width="5" cx="360" cy="210" rx="233" ry="81"/>
+  <ellipse fill="#e58d48" cx="360" cy="209" rx="212" ry="74"/>
+  <!-- Olive oil cruet and basil -->
+  <path fill="#173f2e" d="M66 96H91V148C91 165 113 154 113 187V251Q83 264 44 251V187C44 154 66 165 66 148Z"/>
+  <path fill="#678833" d="M71 112H77V151C77 169 56 166 56 190V248L50 246V186C50 163 71 165 71 149Z"/>
+  <rect x="63" y="89" width="31" height="25" rx="4" fill="#eda23c"/>
+  <path fill="#ffdc7c" d="M68 91H76V112H68Z"/>
+  <rect fill="#fff0ba" x="48" y="186" width="61" height="46" rx="6"/>
+  <use href="#basil" transform="translate(77 226) rotate(25) scale(.47)"/>
+  <use href="#basil" transform="translate(78 225) rotate(-28) scale(.34)"/>
+  <use href="#basil" transform="translate(660 246) rotate(-24) scale(1.35)"/>
+  <use href="#basil" transform="translate(665 242) rotate(31)"/>
+  <use href="#basil" transform="translate(640 239) rotate(-62) scale(.88)"/>
+  <path fill="none" stroke="#9fc63e" stroke-width="2" d="M660 240L624 161M666 237L697 185"/>
+  <g fill="#db3026">
+    <circle cx="655" cy="250" r="31"/><circle cx="610" cy="264" r="24"/>
+  </g>
+  <path fill="#ff7754" d="M633 238Q637 225 650 226Q645 238 633 238M592 261Q595 249 606 249Q604 258 592 261"/>
+  <path fill="#225933" d="M658 224L665 211L665 224L683 226L666 232L670 244L656 232L645 235L652 227L641 220ZM612 246L618 231V244L632 245L618 249L620 258L610 250L603 251Z"/>
+</svg>

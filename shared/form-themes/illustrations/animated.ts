@@ -1,7 +1,17 @@
+import { afterHours } from './after-hours';
+import { brewBear } from './brew-bear';
+import { canyonCruise } from './canyon-cruise';
 import { foxPost } from './fox-post';
 import { hocusPocus } from './hocus-pocus';
 import { luckyCat } from './lucky-cat';
+import { mintyMolar } from './minty-molar';
 import { moonJelly } from './moon-jelly';
+import { palmKeys } from './palm-keys';
+import { paperBloom } from './paper-bloom';
+import { pixelLoot } from './pixel-loot';
+import { pizzaPresto } from './pizza-presto';
+import { powerPaws } from './power-paws';
+import { roseAtelier } from './rose-atelier';
 import { snowGlobe } from './snow-globe';
 import { sunnySide } from './sunny-side';
 import { trueColors } from './true-colors';
@@ -14,6 +24,16 @@ const animations = {
   'snow-globe': { art: snowGlobe, action: 'Shake the snow globe' },
   'hocus-pocus': { art: hocusPocus, action: 'Perform the trick' },
   'sunny-side': { art: sunnySide, action: 'Make the toast' },
+  'canyon-cruise': { art: canyonCruise, action: 'Send the camper down the road' },
+  'after-hours': { art: afterHours, action: 'Drop the needle' },
+  'paper-bloom': { art: paperBloom, action: 'Turn the page and grow the garden' },
+  'pixel-loot': { art: pixelLoot, action: 'Open the treasure chest' },
+  'minty-molar': { art: mintyMolar, action: 'Brush the smiling tooth' },
+  'rose-atelier': { art: roseAtelier, action: 'Spritz the perfume' },
+  'pizza-presto': { art: pizzaPresto, action: 'Lift a slice of pizza' },
+  'power-paws': { art: powerPaws, action: 'Press the barbell overhead' },
+  'palm-keys': { art: palmKeys, action: 'Flip the sign to sold' },
+  'brew-bear': { art: brewBear, action: 'Make the latte bear wave' },
 };
 
 export function formAnimation(id?: string) {

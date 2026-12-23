@@ -1,0 +1,68 @@
+.tf-brew-bear {
+  --tf-art: url("./brew-bear.svg");
+  --tf-action-area: 7% 26% 10%;
+  --tf-page: radial-gradient(ellipse at top, #ffe4ac, transparent 70%), #ca8960;
+  --tf-paper: #fff5de;
+  --tf-ink: #4d241a;
+  --tf-muted: #735141;
+  --tf-line: #c5a07d;
+  --tf-control: #fffdf7;
+  --tf-accent: #185749;
+  --tf-radius: 28px;
+  --tf-corner: 13px;
+  --tf-button-radius: 99px;
+  --tf-face: var(--tf-slab);
+  --tf-size: clamp(32px, 6.2vw, 50px);
+  --tf-weight: 700;
+  --tf-tracking: -.045em;
+}
+.tf-brew-bear .brb-head { animation: brb-tilt 3s ease-in-out infinite alternate; }
+.tf-brew-bear .brb-light { animation: brb-glow 3s ease-in-out infinite alternate; }
+.tf-brew-bear .brb-eye { animation: brb-blink 4.2s ease-in-out infinite; }
+.tf-brew-bear .brb-steam { animation: brb-steam 3s ease-in-out infinite; }
+.tf-brew-bear :is(.brb-arm, .brb-heart, .brb-ring) { opacity: 0; }
+.tf-brew-bear [data-active=true] .brb-ring { animation: brb-ring .66s .44s ease-out 2; }
+.tf-brew-bear [data-active=true] .brb-arm { animation: brb-arm 4s ease-in-out; }
+.tf-brew-bear [data-active=true] .brb-bear { animation: brb-dip 4s ease-in-out; }
+.tf-brew-bear [data-active=true] .brb-wave { animation: brb-wave 4s ease-in-out; }
+.tf-brew-bear [data-active=true] .brb-heart { animation: brb-heart 1.4s ease-out; }
+@keyframes brb-tilt {
+  from { transform: rotate(-4deg); }
+  to { transform: translateY(5px) rotate(5deg); }
+}
+@keyframes brb-glow { to { opacity: .52; } }
+@keyframes brb-blink {
+  43%, 48% { transform: none; }
+  45% { transform: scaleY(.07); }
+}
+@keyframes brb-steam {
+  0%, 100% { opacity: 0; }
+  41% { opacity: .75; }
+  100% { transform: translateY(-61px) skewX(-12deg); }
+}
+@keyframes brb-dip {
+  16%, 23% { transform: translateY(143px); }
+  34% { transform: translateY(-26px); }
+  41%, 76% { transform: translateY(-14px); }
+  91% { transform: translateY(6px); }
+}
+@keyframes brb-ring {
+  from { transform: scale(.2); }
+  24% { opacity: .9; }
+  to { transform: scale(1); }
+}
+@keyframes brb-arm {
+  25%, 84% { transform: scale(.2); opacity: 0; }
+  36%, 71% { transform: scale(1); opacity: 1; }
+}
+@keyframes brb-wave {
+  25%, 84% { transform: none; }
+  36%, 50%, 64% { transform: translate(28px,-39px) rotate(12deg); }
+  43%, 57%, 71% { transform: translate(24px,-45px) rotate(-19deg); }
+}
+@keyframes brb-heart {
+  0% { transform: scale(.1); }
+  22%, 61% { opacity: 1; }
+  50% { transform: translate(53px,-56px) rotate(18deg) scale(1.25); }
+  100% { transform: translate(25px,-113px) rotate(-9deg); }
+}

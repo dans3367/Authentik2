@@ -1,0 +1,53 @@
+.tf-palm-keys {
+  --tf-art: url("./palm-keys.svg");
+  --tf-action-area: 19% 12% 12% 20%;
+  --tf-page: radial-gradient(ellipse at top, #ffedce, transparent 75%), #a3cec7;
+  --tf-paper: #fffaf0;
+  --tf-ink: #123d42;
+  --tf-muted: #526663;
+  --tf-line: #afc1b8;
+  --tf-control: #fff;
+  --tf-accent: #00665d;
+  --tf-radius: 16px;
+  --tf-corner: 6px;
+  --tf-face: var(--tf-display);
+  --tf-weight: 600;
+  --tf-size: clamp(32px, 6.5vw, 52px);
+  --tf-tracking: -.04em;
+}
+.tf-palm-keys .pmk-birds { animation: pmk-glide 8s ease-in-out infinite alternate; }
+.tf-palm-keys .pmk-bloom { animation: pmk-wind 2.4s ease-in-out infinite alternate; }
+.tf-palm-keys .pmk-sway { animation: pmk-sway 2.6s ease-in-out infinite alternate; }
+.tf-palm-keys :is(.pmk-sold, .pmk-confetti, .pmk-key, .pmk-lights) { opacity: 0; }
+.tf-palm-keys [data-active=true] .pmk-panel { animation: pmk-flip 4s ease-in-out; }
+.tf-palm-keys [data-active=true] .pmk-sold { animation: pmk-sold 4s step-end; }
+.tf-palm-keys [data-active=true] .pmk-key { animation: pmk-key 4s ease-in-out; }
+.tf-palm-keys [data-active=true] .pmk-confetti { animation: pmk-fall 2.1s ease-in; }
+.tf-palm-keys [data-active=true] .pmk-lights { animation: pmk-lights 4s ease-in-out; }
+@keyframes pmk-glide { to { transform: translate(86px,-12px); } }
+@keyframes pmk-wind {
+  from { transform: rotate(-7deg); }
+  to { transform: rotate(11deg); }
+}
+@keyframes pmk-sway {
+  from { transform: rotate(-2deg); }
+  to { transform: rotate(2deg); }
+}
+@keyframes pmk-flip {
+  10%, 90% { transform: scaleY(0); }
+  21%, 79% { transform: scaleY(1.08); }
+  28%, 72% { transform: none; }
+}
+@keyframes pmk-sold { 10% { opacity: 1; } 90% { opacity: 0; } }
+@keyframes pmk-lights { 23%, 78% { opacity: .92; } }
+@keyframes pmk-key {
+  0%, 10%, 92%, 100% { opacity: 0; transform: translateY(65px) rotate(-85deg) scale(0); }
+  25% { opacity: 1; transform: translateY(-5px) rotate(-5deg) scale(1.08); }
+  42%, 76% { opacity: 1; transform: rotate(5deg); }
+  57% { transform: translateY(-6px) rotate(-6deg); }
+}
+@keyframes pmk-fall {
+  9%, 77% { opacity: 1; }
+  50% { transform: translate(-34px,70px) rotate(187deg) scaleX(.3); }
+  100% { transform: translate(18px,208px) rotate(369deg); }
+}

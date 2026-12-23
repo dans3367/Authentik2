@@ -1,0 +1,87 @@
+.tf-pixel-loot {
+  --tf-art: url("./pixel-loot.svg");
+  --tf-action-area: 24% 33% 16%;
+  --tf-page: radial-gradient(ellipse at top, #50419b, transparent 70%), #10112c;
+  --tf-paper: #19183c;
+  --tf-ink: #fff8db;
+  --tf-muted: #cbc8f5;
+  --tf-control: #10102c;
+  --tf-line: #7769bc;
+  --tf-accent: #ffdb50;
+  --tf-on-accent: #261937;
+  --tf-lift: 0 4px 0 #bd5a34;
+  --tf-radius: 14px;
+  --tf-corner: 5px;
+  --tf-face: var(--tf-mono);
+  --tf-button-face: var(--tf-mono);
+  --tf-size: clamp(30px, 6vw, 46px);
+  --tf-case: uppercase;
+  --tf-tracking: -.045em;
+  --tf-weight: 900;
+}
+.tf-pixel-loot .tf-title { text-shadow: 0 3px #8852ad; }
+.tf-pixel-loot .plx-water { animation: plx-water .7s steps(12) infinite; }
+.tf-pixel-loot .plx-star { animation: plx-star 2.8s steps(3) infinite; }
+.tf-pixel-loot .plx-shine { transform-origin: -16px -34px; animation: plx-shine 3s steps(5) infinite; }
+.tf-pixel-loot .plx-rock { animation: plx-rock 3s steps(2) infinite; }
+.tf-pixel-loot :is(.plx-aura, .plx-coin, .plx-gem, .plx-inside, .plx-glint) { opacity: 0; }
+.tf-pixel-loot [data-active=true] .plx-bounce { animation: plx-bounce 4s steps(4); }
+.tf-pixel-loot [data-active=true] .plx-lid { animation: plx-lid 4s steps(6); }
+.tf-pixel-loot [data-active=true] .plx-inside { animation: plx-inside 4s step-end; }
+.tf-pixel-loot [data-active=true] .plx-lock { animation: plx-lock 4s steps(4); }
+.tf-pixel-loot [data-active=true] .plx-aura { animation: plx-aura 4s ease-out; }
+.tf-pixel-loot [data-active=true] .plx-gem { animation: plx-gem 4s steps(8); }
+.tf-pixel-loot [data-active=true] .plx-coin { animation: plx-coin 1.38s cubic-bezier(.22,.52,.4,.9); }
+.tf-pixel-loot [data-active=true] .plx-arc { animation: plx-arc 1.38s; animation-delay: inherit; }
+.tf-pixel-loot [data-active=true] .plx-flip { animation: plx-flip .35s steps(4) infinite; }
+.tf-pixel-loot [data-active=true] .plx-glint { animation: plx-glint .76s steps(5) 2; }
+.tf-pixel-loot [data-active=true] .plx-shine { opacity: 0; animation: none; }
+
+@keyframes plx-water { to { stroke-dashoffset: -12; } }
+@keyframes plx-star { 0%, 100% { opacity: .16; } 50% { opacity: 1; } }
+@keyframes plx-shine {
+  0%, 60%, 100% { transform: scale(0); }
+  78% { transform: scale(1.35); }
+}
+@keyframes plx-rock {
+  62%, 78% { transform: none; }
+  66%, 74% { transform: rotate(-2deg); }
+  70% { transform: rotate(2deg); }
+}
+@keyframes plx-bounce {
+  9% { transform: scale(1.04,.9); }
+  15% { transform: translateY(-4px); }
+  21%, 89% { transform: none; }
+  94% { transform: scale(1.03,.95); }
+}
+@keyframes plx-lock { 9%, 89% { transform: translateY(4px); } }
+@keyframes plx-lid {
+  0%, 10%, 92%, 100% { transform: none; }
+  18%, 84% { transform: translateY(-4px) scaleY(.62); }
+}
+@keyframes plx-inside { 15% { opacity: 1; } 87% { opacity: 0; } }
+@keyframes plx-aura {
+  0%, 13%, 90%, 100% { opacity: 0; }
+  23%, 78% { opacity: 1; }
+}
+@keyframes plx-gem {
+  0%, 17%, 88%, 100% { opacity: 0; transform: translateY(-21px) scale(.2); }
+  21%, 83% { opacity: 1; }
+  32%, 59%, 75% { transform: translateY(-45px); }
+  45%, 67% { transform: translateY(-42px); }
+}
+@keyframes plx-coin {
+  0% { opacity: 0; }
+  8%, 72% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(var(--travel)); }
+}
+@keyframes plx-arc {
+  from { animation-timing-function: ease-out; }
+  50% { transform: translateY(var(--height)); animation-timing-function: ease-in; }
+  to { transform: translateY(16px); }
+}
+@keyframes plx-flip { 50% { transform: scaleX(.18); } }
+@keyframes plx-glint {
+  0%, 100% { opacity: 0; transform: scale(0); }
+  50% { opacity: 1; transform: scale(1.4); }
+}
