@@ -269,6 +269,23 @@
   width: 19px;
   height: 19px;
 }
+/* Coming up: the icon carries the color, with no circle behind it. */
+.db-icon-appointment {
+  color: #e8590c;
+}
+.db-icon-email {
+  color: #2563eb;
+}
+.dark .db-icon-appointment {
+  color: #ff9a52;
+}
+.dark .db-icon-email {
+  color: #7cb0ff;
+}
+:is(.db-icon-appointment, .db-icon-email) svg {
+  width: 25px;
+  height: 25px;
+}
 .db-slot .db-link,
 .db-slot .db-pill,
 .db-slot .db-count {

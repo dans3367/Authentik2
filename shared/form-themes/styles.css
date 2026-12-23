@@ -1527,6 +1527,7 @@
 }
 .tf-step-heading .tf-progress { margin-top: 8px; height: 6px; background-color: color-mix(in srgb, currentColor 12%, transparent); }
 .tf-step-heading .tf-progress > div { background-color: var(--tf-accent, #4f46e5); }
+.tf-step-fields > :not([hidden]) ~ :not([hidden]) { margin-block: var(--tf-gap, 1.5rem) 0; }
 .tf-step-actions { display: flex; align-items: center; gap: 16px; }
 .tf-step-actions > button[type=button] {
   flex: none;

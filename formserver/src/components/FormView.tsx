@@ -1,6 +1,6 @@
 import { FormSuccessCard } from '../../../shared/form-themes/success';
 import { formRows, type RowLayout } from '../../../shared/formLayout';
-import { StepActions, StepHeader, useFormSteps, type StepSettings } from '../../../shared/formSteps';
+import { StepActions, StepFields, StepHeader, useFormSteps, type StepSettings } from '../../../shared/formSteps';
 import { FormBackgroundPhoto, FormHeaderPhoto } from '../../../shared/form-themes/header-photo';
 import { FormStickers } from '../../../shared/form-themes/stickers/sticker';
 import React, { useEffect, useState } from 'react';
@@ -498,14 +498,16 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
               </div>
 
               <StepHeader flow={flow} />
-              {formRows(flow.fields, form.formData.settings?.compactMode).map(row =>
-                row.length === 1 ? renderFormElement(row[0]) : (
-                  <div key={row[0].id} className="grid md:grid-cols-2 gap-4 items-start">
-                    {row.map(renderFormElement)}
-                  </div>
-                )
-              )}
-              
+              <StepFields flow={flow}>
+                {formRows(flow.fields, form.formData.settings?.compactMode).map(row =>
+                  row.length === 1 ? renderFormElement(row[0]) : (
+                    <div key={row[0].id} className="grid md:grid-cols-2 gap-4 items-start">
+                      {row.map(renderFormElement)}
+                    </div>
+                  )
+                )}
+              </StepFields>
+
               {form.category === 'email-signup' && (
                 <div className="tf-consent p-4 bg-gray-50 border border-gray-200 rounded-lg">
                   <p className="text-xs text-gray-500 leading-relaxed">

@@ -120,7 +120,7 @@ function EmptyEmails() {
   const { t } = useTranslation();
   return (
     <Empty
-      icon={<span className="db-icon bg-[var(--blue)]"><Mail /></span>}
+      icon={<span className="db-icon db-icon-email"><Mail /></span>}
       title={t("dashboard.scheduledEmails.noEmailsTitle")}
       text={t("dashboard.scheduledEmails.noEmailsDesc")}
     >
@@ -195,14 +195,14 @@ export function ComingUpCard() {
       t(`dashboard.appointments.status_${appointment.status}`, appointment.status),
     ].join(" · "),
     end: duration(appointment.duration),
-    icon: <span className="db-icon bg-[var(--peach)]"><CalendarDays aria-hidden /></span>,
+    icon: <span className="db-icon db-icon-appointment"><CalendarDays aria-hidden /></span>,
     onOpen: () => {
       setSelected(appointment);
       setDetailsOpen(true);
     },
   }));
   const emailEvents = emails.map((email) =>
-    toEvent(email, <span className="db-icon bg-[var(--blue)]"><Mail aria-hidden /></span>));
+    toEvent(email, <span className="db-icon db-icon-email"><Mail aria-hidden /></span>));
 
   const events = {
     all: [...appointmentEvents, ...emailEvents].sort((a, b) => a.date.getTime() - b.date.getTime()),
@@ -234,7 +234,7 @@ export function ComingUpCard() {
         <Agenda key={tab} events={events[tab]} unit={tab === "emails" ? "emails" : "events"} />
       ) : tab === "emails" ? <EmptyEmails /> : (
         <Empty
-          icon={<span className="db-icon bg-[var(--peach)]"><CalendarDays /></span>}
+          icon={<span className="db-icon db-icon-appointment"><CalendarDays /></span>}
           title={t("dashboard.appointments.scheduleClear")}
           text={t(tab === "all" ? "dashboard.comingUp.nothing" : "dashboard.appointments.noAppointmentsDesc")}
         >

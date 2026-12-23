@@ -1,5 +1,5 @@
 import type { PhotoIcon, PlacedSticker, StyleCategory } from '@shared/form-themes';
-import type { FormLayout, RowLayout } from '@shared/formLayout';
+import type { LayoutSettings, RowLayout } from '@shared/formLayout';
 
 export interface FormElement {
   id: string;
@@ -150,7 +150,7 @@ export interface WizardState {
     category: FormCategory;
     elements: FormElement[];
     tags?: string[];
-    settings?: {
+    settings?: LayoutSettings & {
       description?: string;
       submitButtonText?: string;
       successMessage?: string;
@@ -159,7 +159,6 @@ export interface WizardState {
       allowSaveProgress?: boolean;
       showFormTitle?: boolean;
       compactMode?: boolean;
-      layout?: FormLayout;
       language?: string;
       promotionEnabled?: boolean;
       promotionId?: string;

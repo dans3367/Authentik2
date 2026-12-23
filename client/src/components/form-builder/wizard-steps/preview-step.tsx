@@ -8,7 +8,7 @@ import { lightenColor } from '@/utils/theme-color-utils';
 import { FormLanguage, getFormTranslations } from '@/utils/form-translations';
 
 import { formRows, isQuestion } from '@shared/formLayout';
-import { StepActions, StepHeader, useFormSteps } from '@shared/formSteps';
+import { StepActions, StepFields, StepHeader, useFormSteps } from '@shared/formSteps';
 import { previewElements } from '../preview-elements';
 import { FormThemeHeading } from '../form-theme-heading';
 import { StickerEditor } from '../sticker-editor';
@@ -296,23 +296,25 @@ export function PreviewStep({
             <StepHeader flow={flow} />
             {flow.wizard ? (
               <>
-                {/* Keep earlier controls mounted for Back and FormData. Disable
-                    future steps so required fields cannot block Next. */}
-                {flow.steps.map((step, index) => (
-                  <fieldset key={index} hidden={index !== flow.index} disabled={index > flow.index}
-                    className="min-w-0 space-y-4">
-                    {formRows(step, formSettings.compactMode).map(row => (
-                      <div key={row[0].id} className={row.length === 2 ? 'grid md:grid-cols-2 gap-4 items-start' : undefined}>
-                        {row.map(element => (
-                          <div key={element.id}>
-                            <CustomThemedForm theme={selectedTheme} element={element} onChange={handleFormChange} />
-                            {missingField === element.id && <p role="alert" className="text-sm text-red-500">{formT.required}</p>}
-                          </div>
-                        ))}
-                      </div>
-                    ))}
-                  </fieldset>
-                ))}
+                <StepFields flow={flow}>
+                  {/* Keep earlier controls mounted for Back and FormData. Disable
+                      future steps so required fields cannot block Next. */}
+                  {flow.steps.map((step, index) => (
+                    <fieldset key={index} hidden={index !== flow.index} disabled={index > flow.index}
+                      className="min-w-0 space-y-4">
+                      {formRows(step, formSettings.compactMode).map(row => (
+                        <div key={row[0].id} className={row.length === 2 ? 'grid md:grid-cols-2 gap-4 items-start' : undefined}>
+                          {row.map(element => (
+                            <div key={element.id}>
+                              <CustomThemedForm theme={selectedTheme} element={element} onChange={handleFormChange} />
+                              {missingField === element.id && <p role="alert" className="text-sm text-red-500">{formT.required}</p>}
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                    </fieldset>
+                  ))}
+                </StepFields>
                 <StepActions flow={flow} buttonClass={themeStyles.button}>
                   <button type="submit" className={themeStyles.button}>{formT.submit}</button>
                 </StepActions>

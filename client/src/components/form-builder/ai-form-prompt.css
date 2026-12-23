@@ -64,7 +64,7 @@
   .newsletter-shell .fw-ai .fw-ai-toggle { display: inline-flex; background: var(--lilac); border-color: transparent; }
   .fw-ai-toggle[aria-expanded=true] .lucide-chevron-down { transform: rotate(180deg); }
   .fw-ai-review .fw-ai-heading,
-  .fw-ai-review .fw-ai[data-expanded=false] > :is(p, form, .fw-layout, .fw-step-overview) { display: none; }
+  .fw-ai-review .fw-ai[data-expanded=false] > :is(p, form, .fw-layout-settings, .fw-step-overview) { display: none; }
   .fw-ai-review .fw-ai[data-expanded=false] { border: none; padding: 0; box-shadow: none; gap: 8px; }
   .fw-ai-review .fw-ai[data-expanded=false] .nl-btn { min-height: 40px; }
   .fw-header .fw-meta { overflow: hidden; }

@@ -2128,6 +2128,14 @@
       "traditionalHint": "Muestra todas las preguntas en una sola página.",
       "wizard": "Por pasos",
       "wizardHint": "Guía a las personas por el formulario paso a paso.",
+      "transition": {
+        "label": "Tipo de transición",
+        "none": "Ninguna",
+        "fade": "Fundido",
+        "slide-horizontal": "Deslizamiento horizontal",
+        "slide-vertical": "Deslizamiento vertical",
+        "zoom": "Zoom"
+      },
       "groupHint": "Cada pregunta inicia un paso. Selecciona un campo para agruparlo con la pregunta anterior.",
       "join": "Incluir en el paso anterior"
     },

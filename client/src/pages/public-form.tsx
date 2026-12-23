@@ -1,5 +1,5 @@
 import { FormSuccessCard } from '@shared/form-themes/success';
-import { StepActions, StepHeader, useFormSteps, type StepSettings } from '@shared/formSteps';
+import { StepActions, StepFields, StepHeader, useFormSteps, type StepSettings } from '@shared/formSteps';
 import { FormBackgroundPhoto, FormHeaderPhoto } from '@shared/form-themes/header-photo';
 import { FormStickers } from '@shared/form-themes/stickers/sticker';
 import { isFormStyle, publicFormTheme, publicFormThemes, savedFormBackground, savedFormHeader, savedFormStickers } from '@shared/form-themes';
@@ -829,11 +829,13 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
                   </div>
                 </div>
               )}
-              {formRows(flow.fields, settings?.compactMode).map(row => row.length === 1 ? renderField(row[0]) : (
-                <div key={row[0].id} className="grid md:grid-cols-2 gap-4 items-start">
-                  {row.map(renderField)}
-                </div>
-              ))}
+              <StepFields flow={flow}>
+                {formRows(flow.fields, settings?.compactMode).map(row => row.length === 1 ? renderField(row[0]) : (
+                  <div key={row[0].id} className="grid md:grid-cols-2 gap-4 items-start">
+                    {row.map(renderField)}
+                  </div>
+                ))}
+              </StepFields>
 
               {form.category === 'email-signup' && (
                 <div className="tf-consent p-4 bg-gray-50 border border-gray-200 rounded-lg">

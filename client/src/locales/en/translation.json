@@ -2210,6 +2210,14 @@
       "traditionalHint": "Show all questions on one page.",
       "wizard": "Wizard",
       "wizardHint": "Guide people through the form one step at a time.",
+      "transition": {
+        "label": "Transition type",
+        "none": "None",
+        "fade": "Fade",
+        "slide-horizontal": "Slide horizontally",
+        "slide-vertical": "Slide vertically",
+        "zoom": "Zoom"
+      },
       "groupHint": "Each question starts a new step. Select a field to group it with the previous question.",
       "join": "Keep on the previous step"
     },

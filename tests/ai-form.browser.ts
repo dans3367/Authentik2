@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test, { type TestContext } from 'node:test';
 import { build } from 'esbuild';
-import { chromium } from 'playwright';
+import { chromium, type Page } from 'playwright';
 import postcss from 'postcss';
 import tailwindcss from 'tailwindcss';
 import { formStyles, photoIcons, photoStyleIds, styleCategories, type StyleCategory } from '../shared/form-themes';
@@ -608,6 +608,22 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   assert.deepEqual(errors, []);
 });
 
+// Inspect the browser's actual keyframes without racing short animation durations.
+async function watchStepTransitions(page: Page) {
+  const starts = await page.locator('.tf-step-fields').evaluateHandle(fields => {
+    const transforms: string[] = [];
+    const animate = fields.animate.bind(fields);
+    fields.animate = (...args) => {
+      const animation = animate(...args);
+      const frames = (animation.effect as KeyframeEffect).getKeyframes();
+      transforms.push(String(frames[0].transform));
+      return animation;
+    };
+    return transforms;
+  });
+  return () => starts.jsonValue();
+}
+
 test('manual wizard groups questions, previews, saves, reopens and submits all steps once', async t => {
   const { page, button, saves, submissions, requests, errors } = await openForms(t);
   await page.evaluate(() => localStorage.removeItem('form-wizard-data'));
@@ -617,6 +633,9 @@ test('manual wizard groups questions, previews, saves, reopens and submits all s
   await button('Second').click();
   await button('Next').click();
   assert.equal(await button('Wizard').getAttribute('aria-pressed'), 'true');
+  const transition = page.getByRole('combobox', { name: 'Transition type' });
+  assert.equal(await transition.inputValue(), 'none');
+  await transition.selectOption('slide-horizontal');
   await page.locator('#form-title').fill('Wizard survey');
   await button('Email Input').click();
   await page.getByRole('checkbox', { name: 'Required field' }).click();
@@ -629,7 +648,9 @@ test('manual wizard groups questions, previews, saves, reopens and submits all s
   await page.getByRole('tab', { name: 'Form', exact: true }).click();
   await button('Traditional').click();
   assert.equal(await dividers.count(), 0);
+  assert.equal(await transition.count(), 0);
   await button('Wizard').click();
+  assert.equal(await transition.inputValue(), 'slide-horizontal');
   assert.equal(await dividers.count(), 2);
   const message = 'Thanks for visiting!\n\nWe’ll be in touch within two days.';
   const afterSubmit = page.getByRole('tab', { name: 'After submit' });
@@ -642,11 +663,14 @@ test('manual wizard groups questions, previews, saves, reopens and submits all s
   const step = page.locator('.tf-step-heading');
   const email = page.locator('form input[type=email]');
   const next = page.locator('.tf-step-actions button[type=submit]');
+  const previewStarts = await watchStepTransitions(page);
   await next.click();
   assert.equal(await step.innerText(), 'Step 1 of 2');
+  assert.deepEqual(await previewStarts(), []);
   await email.fill('visitor@example.org');
   await next.click();
   assert.equal(await step.innerText(), 'Step 2 of 2');
+  assert.match((await previewStarts())[0], /^translateX\(\d/);
   assert.ok(await email.isHidden());
   await page.locator('form textarea').fill('Excellent');
   await button('Submit').click();
@@ -665,6 +689,7 @@ test('manual wizard groups questions, previews, saves, reopens and submits all s
   assert.equal(saves[0].category, 'survey');
   const { elements, settings } = JSON.parse(saves[0].formData);
   assert.equal(settings.layout, 'wizard');
+  assert.equal(settings.stepTransition, 'slide-horizontal');
   assert.equal(settings.successMessage, message);
   assert.equal(elements[1].joinPrevious, true);
   await button('Preview Wizard survey').click();
@@ -673,6 +698,7 @@ test('manual wizard groups questions, previews, saves, reopens and submits all s
   await page.route('**/api/forms/wizard', route => route.fulfill({ json: { ...saves[0], id: 'wizard', isActive: true } }));
   await page.evaluate(() => history.pushState({}, '', '/forms/wizard/edit'));
   assert.equal(await button('Wizard').getAttribute('aria-pressed'), 'true');
+  assert.equal(await transition.inputValue(), 'slide-horizontal');
   assert.equal(await dividers.count(), 2);
   await afterSubmit.click();
   assert.equal(await messageInput.inputValue(), message);
@@ -680,14 +706,20 @@ test('manual wizard groups questions, previews, saves, reopens and submits all s
   await page.setViewportSize({ width: 375, height: 812 });
   await page.evaluate(() => history.pushState({}, '', '/form/created'));
   const publicEmail = page.getByLabel('Email Address');
+  const publicStarts = await watchStepTransitions(page);
   await publicEmail.fill('test@example.org');
   await page.getByLabel('Text Field').fill('Mia');
   await publicEmail.press('Enter');
   await page.getByLabel('Text Area').fill('Great');
   await button('Previous').click();
   assert.equal(await publicEmail.inputValue(), 'test@example.org');
+  const [forward, backward] = await publicStarts();
+  assert.match(forward, /^translateX\(\d/);
+  assert.match(backward, /^translateX\(-/);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await button('Next').click();
   assert.equal(await page.getByLabel('Text Area').inputValue(), 'Great');
+  assert.equal((await publicStarts()).length, 2);
   assert.equal(submissions.length, 0);
   assert.equal(await successText.count(), 0);
   await button('Submit Form').click();
@@ -724,6 +756,8 @@ test('AI wizard supports grouping, instant layout changes, revisions, undo, savi
   await button('Next').click();
   const prompt = page.locator('#ai-prompt');
   assert.equal(await button('Wizard').getAttribute('aria-pressed'), 'true');
+  const transition = page.getByRole('combobox', { name: 'Transition type' });
+  await transition.selectOption('zoom');
   await button('Use this example').click();
   assert.match(await prompt.inputValue(), /next step/);
   await button('Same step').click();
@@ -734,6 +768,22 @@ test('AI wizard supports grouping, instant layout changes, revisions, undo, savi
   await button('Generate form').click();
   const heading = page.locator('.tf-step-heading');
   assert.equal(await heading.innerText(), 'Step 1 of 2');
+  assert.equal(await transition.inputValue(), 'zoom');
+  const starts = await watchStepTransitions(page);
+  const nextStep = page.locator('.tf-step-actions button[type=submit]');
+  const previousStep = page.locator('.tf-step-actions').getByRole('button', { name: 'Previous' });
+  await page.locator('.tf-sheet input[type=email]').fill('visitor@example.org');
+  await nextStep.click();
+  assert.match((await starts())[0], /^scale\(/);
+  await transition.selectOption('none');
+  await previousStep.click();
+  assert.equal((await starts()).length, 1);
+  await transition.selectOption('fade');
+  await nextStep.click();
+  assert.equal((await starts())[1], 'none');
+  await transition.selectOption('slide-vertical');
+  await previousStep.click();
+  assert.match((await starts())[2], /^translateY\(-/);
   assert.equal(requests[0].layout, 'wizard');
   assert.equal(requests[0].category, 'survey');
   await page.getByText('Step overview (2)').click();
@@ -757,6 +807,7 @@ test('AI wizard supports grouping, instant layout changes, revisions, undo, savi
   await button('Create Another Form').click();
   const stored = JSON.parse(saves[0].formData);
   assert.equal(stored.settings.layout, 'wizard');
+  assert.equal(stored.settings.stepTransition, 'slide-vertical');
   assert.equal(stored.elements[1].joinPrevious, true);
   assert.equal(saves[0].shopId, 'First');
 

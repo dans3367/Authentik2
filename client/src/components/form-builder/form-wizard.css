@@ -149,7 +149,11 @@
 .fw-sheet-head span { display: block; }
 .fw-sheet-head span:first-child { font-size: 27px; font-weight: 800; line-height: 1.2; letter-spacing: -.05em; }
 .fw-sheet-head span + span { margin-top: 6px; color: var(--nl-muted); white-space: pre-line; }
-.fw-drop { container-type: inline-size; }
+.fw-drop {
+  container-type: inline-size;
+  /* Keep selected fields and drop indicators below the sticky editor header. */
+  isolation: isolate;
+}
 @container (min-width: 480px) {
   .fw-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fw-field-grid > :not([data-paired=true]) { grid-column: 1 / -1; }
@@ -298,7 +302,7 @@
   font-weight: 700;
   color: inherit;
 }
-.fw-options > div > p { font-size: 12px; margin-top: 7px; color: var(--nl-muted); }
+.fw-options > div > p, .fw-layout-settings > p { font-size: 12px; margin-top: 7px; color: var(--nl-muted); }
 .fw-types { display: grid; grid-template-columns: 1fr 1fr 1.35fr; gap: 6px; }
 .fw-types.fw-layout { grid-template-columns: 1fr 1fr; --tone: var(--lilac); }
 .fw-types.fw-layout button { flex-direction: row; }
@@ -328,6 +332,7 @@
 .fw-checks h4 { margin: 0; }
 .fw-checks input { accent-color: var(--nl-ink); width: 16px; height: 16px; }
 .fw-checks label { font-size: 13px; }
+.fw-layout-settings select,
 .fw-build :is(input:not([type=checkbox],[type=radio],[type=color]), textarea, select, .fw-tag-select, button[role=combobox]),
 .fw-mobile .fw-element :is(input:not([type=color]), textarea, select) {
   background: var(--nl-panel);

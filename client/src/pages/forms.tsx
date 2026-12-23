@@ -322,6 +322,13 @@ export default function FormsPage() {
           {createButton}
         </div>
       </AudienceHeader>
+      <AudienceSummary
+        items={stats.map((stat, index) => ({
+          ...stat,
+          value: data ? stat.value : undefined,
+          testId: `forms-stat-${index}`,
+        }))}
+      />
       <div className="forms-tabs" role="group" aria-label={t("formsPage.filter")}>
         {["all", ...Object.keys(categories)].map((type) => (
           <button key={type} aria-pressed={category === type} onClick={() => setCategory(type)}>
@@ -337,13 +344,6 @@ export default function FormsPage() {
           </button>
         ))}
       </div>
-      <AudienceSummary
-        items={stats.map((stat, index) => ({
-          ...stat,
-          value: data ? stat.value : undefined,
-          testId: `forms-stat-${index}`,
-        }))}
-      />
       <AudienceToolbar
         title={t("formsPage.library")}
         count={data && filtered.length}

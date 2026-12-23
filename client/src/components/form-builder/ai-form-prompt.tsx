@@ -4,14 +4,14 @@ import { ChevronDown, ClipboardList, FileQuestion, Loader2, Mail, Pencil, Sparkl
 import { formElements, formDraftSchema, formPromptLimit, type FormDraft } from '@shared/aiForm';
 import type { FormCategory, WizardState } from '@/types/form-builder';
 import { apiRequest } from '@/lib/queryClient';
-import { formSteps, type FormLayout } from '@shared/formLayout';
+import { formSteps, type LayoutSettings } from '@shared/formLayout';
 import { FormLayoutSwitch } from './form-layout-switch';
 import { RowPrompt } from './row-prompt';
 import './ai-form-prompt.css';
 
 type Version = { draft: FormDraft; language: string; category: FormCategory; prompt: string };
 
-export function useAiForm(initialCategory: FormCategory, shopId: string | undefined, layout: FormLayout,
+export function useAiForm(initialCategory: FormCategory, shopId: string | undefined, layoutSettings: LayoutSettings,
   onApply: (data: WizardState['formData']) => void) {
   const [category, setCategory] = useState(initialCategory);
   const [description, setDescription] = useState('');
@@ -32,7 +32,7 @@ export function useAiForm(initialCategory: FormCategory, shopId: string | undefi
       title,
       category: next.category,
       elements: formElements(next.draft),
-      settings: { description, layout, compactMode, showProgressBar, showFormTitle: true, language: next.language },
+      settings: { description, ...layoutSettings, compactMode, showProgressBar, showFormTitle: true, language: next.language },
     });
   }
 
@@ -44,7 +44,7 @@ export function useAiForm(initialCategory: FormCategory, shopId: string | undefi
     const type = revising && version ? version.category : category;
     try {
       const response = await apiRequest('POST', '/api/forms/generate', {
-        prompt, category: type, layout, current: revising ? version?.draft : undefined,
+        prompt, category: type, layout: layoutSettings.layout, current: revising ? version?.draft : undefined,
       }, { shopId });
       const result = await response.json();
       const draft = formDraftSchema.parse(result.draft);
@@ -70,7 +70,7 @@ export function useAiForm(initialCategory: FormCategory, shopId: string | undefi
   }
 
   return {
-    category, setCategory, layout, description, setDescription, change, setChange,
+    category, setCategory, layoutSettings, description, setDescription, change, setChange,
     pending, error, clearError: () => setError(''), generate, undo, canUndo: !!previous,
     hasDraft: !!version,
     fields: version?.draft.fields,
@@ -85,7 +85,7 @@ export function AiFormPrompt({ ai, revising = false, disabled, onLayoutChange, o
   ai: ReturnType<typeof useAiForm>;
   revising?: boolean;
   disabled: boolean;
-  onLayoutChange: (layout: FormLayout) => void;
+  onLayoutChange: (changes: LayoutSettings) => void;
   onEdit: () => void;
 }) {
   const { t } = useTranslation();
@@ -94,7 +94,7 @@ export function AiFormPrompt({ ai, revising = false, disabled, onLayoutChange, o
   const prompt = revising ? ai.change : ai.description;
   const setPrompt = revising ? ai.setChange : ai.setDescription;
   const signup = ai.category === 'email-signup';
-  const wizard = ai.layout === 'wizard' && !signup;
+  const wizard = ai.layoutSettings.layout === 'wizard' && !signup;
   const example = t(`formBuilder.ai.${wizard ? 'wizardExample' : 'example'}.${ai.category}`);
   const steps = revising && wizard && ai.fields ? formSteps(ai.fields) : undefined;
   const hint = signup ? 'signupHint' : steps ? 'wizardReviseHint' : wizard ? 'wizardHint' : revising ? 'reviseHint' : 'describeHint';
@@ -121,7 +121,7 @@ export function AiFormPrompt({ ai, revising = false, disabled, onLayoutChange, o
           ))}
         </div>
       )}
-      <FormLayoutSwitch layout={ai.layout} onChange={onLayoutChange} disabled={disabled} />
+      <FormLayoutSwitch settings={ai.layoutSettings} onChange={onLayoutChange} disabled={disabled} />
       {steps && (
         <details className="fw-advanced fw-step-overview">
           <summary>{t('formBuilder.ai.stepOverview', { count: steps.length })}<ChevronDown size={16} /></summary>

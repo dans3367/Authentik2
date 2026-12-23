@@ -165,8 +165,8 @@ export function FormProperties({
 
         <div>
           <Label>{t('formBuilder.layout.label')}</Label>
-          <FormLayoutSwitch layout={layout} onChange={value => handleSettingChange('layout', value)} />
-          <p>{t(layout === 'wizard' ? 'formBuilder.layout.groupHint' : 'formBuilder.layout.traditionalHint')}</p>
+          <FormLayoutSwitch settings={settings} onChange={changes => onUpdateSettings(prev => ({ ...prev, ...changes }))}
+            hint={t(layout === 'wizard' ? 'formBuilder.layout.groupHint' : 'formBuilder.layout.traditionalHint')} />
         </div>
 
         {/* Form Category */}

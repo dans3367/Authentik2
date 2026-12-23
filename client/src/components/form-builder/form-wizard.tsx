@@ -1,4 +1,4 @@
-import type { FormLayout } from '@shared/formLayout';
+import type { FormLayout, LayoutSettings } from '@shared/formLayout';
 import type { HeaderChoice } from './form-header-picker';
 import { StickerPicker } from './sticker-picker';
 import { PhotoStyleActions } from './photo-style-actions';
@@ -132,11 +132,11 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
   } = useFormWizard(editMode ? existingFormData : undefined, newCategory, startWithAI, initialLayout);
 
   const { formData, selectedTheme, currentStep } = wizardState;
-  const layout = formData.settings?.layout ?? 'traditional';
-  const changeLayout = (value: FormLayout) => {
-    updateFormData(formData.title, formData.elements, { ...formData.settings, layout: value });
+  const { layout = 'traditional', stepTransition } = formData.settings ?? {};
+  const changeLayout = (changes: LayoutSettings) => {
+    updateFormData(formData.title, formData.elements, { ...formData.settings, ...changes });
   };
-  const ai = useAiForm(newCategory, chosenShopId || selectedShopId || undefined, layout, data => {
+  const ai = useAiForm(newCategory, chosenShopId || selectedShopId || undefined, { layout, stepTransition }, data => {
     updateFormData(data.title, data.elements, data.settings, [], data.category);
     scrollPositions.current.preview = 0;
     goToStep('preview');
