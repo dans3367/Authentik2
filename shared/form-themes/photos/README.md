@@ -1,6 +1,6 @@
 # Form photography
 
-The two WebP sizes are served locally. The picker and library use the small versions, 520 px wide (Soft Serve is a 420 px portrait). The editor and public forms use the 1600 px versions. Fresh Bread is 960 px, so its layout shows the photo as a banner no wider than that. Treetops and Amber Lake are 1280 px, because their fine detail makes larger files heavy. Two Rings is a 1200 px crop that brings the rings above the form. The upright and close crops (Teddy Bear, Candlelight, Strawberry Pop, Cinnamon Rolls, Dutch Bouquet, Potter's Wheel and Rotary Phone) are 900 to 1540 px. Reel Room (1270 px) and Yellow Guitar (1300 px) are cropped to leave out maker names, and Full Moon has extra black sky added on the left to make room for the form. The newer split and arch photos (such as Avocado Pop, Pink Flamingo and Taj Gate) are cropped to 1200 to 1400 px. Poppy Meadow and Cactus Row are wide strips, so the plants stay above the form on phones. Starting Blocks and Storybook Town are cropped to leave out a maker's logo, a shop sign and passers-by, and the maker's plate on Projector Beam is softened.
+The two WebP sizes are served locally. The picker and library use the small versions, 520 px wide (Soft Serve is a 420 px portrait). The editor and public forms use the 1600 px versions. Fresh Bread is 960 px, so its layout shows the photo as a banner no wider than that. Treetops and Amber Lake are 1280 px, because their fine detail makes larger files heavy. Two Rings is a 1200 px crop that brings the rings above the form. The upright and close crops (Teddy Bear, Candlelight, Strawberry Pop, Cinnamon Rolls, Dutch Bouquet, Potter's Wheel and Rotary Phone) are 900 to 1540 px. Reel Room (1270 px) and Yellow Guitar (1300 px) are cropped to leave out maker names, and Full Moon has extra black sky added on the left to make room for the form. The newer split and arch photos (such as Avocado Pop, Pink Flamingo and Taj Gate) are cropped to 1200 to 1400 px. Poppy Meadow and Cactus Row are wide strips, so the plants stay above the form on phones. Starting Blocks and Storybook Town are cropped to leave out a maker's logo, a shop sign and passers-by, and the maker's plate on Projector Beam is softened. Misty Citadel is cropped so the peak stays beside the form, Zellige Fountain to its middle arch, and Cliffside Village to leave out the swimmers on the rocks.
 
 The photographs are from [Unsplash](https://unsplash.com/license).
 
@@ -170,3 +170,8 @@ The photographs are from [Unsplash](https://unsplash.com/license).
 - [weld-sparks](https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122)
 - [sunlit-lounge](https://images.unsplash.com/photo-1534889156217-d643df14f14a)
 - [quiet-corner](https://images.unsplash.com/photo-1513694203232-719a280e022f)
+- [golden-gate](https://images.unsplash.com/photo-1501594907352-04cda38ebc29)
+- [misty-citadel](https://images.unsplash.com/photo-1526392060635-9d6019884377)
+- [zellige-fountain](https://images.unsplash.com/photo-1539020140153-e479b8c22e70)
+- [lake-temple](https://images.unsplash.com/photo-1537996194471-e657df975ab4)
+- [cliff-village](https://images.unsplash.com/photo-1516483638261-f4dbaf036963)

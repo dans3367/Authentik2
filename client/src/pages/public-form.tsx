@@ -1,7 +1,8 @@
 import { FormSuccessCard } from '@shared/form-themes/success';
 import { StepActions, StepHeader, useFormSteps, type StepSettings } from '@shared/formSteps';
 import { FormBackgroundPhoto, FormHeaderPhoto } from '@shared/form-themes/header-photo';
-import { isFormStyle, publicFormTheme, publicFormThemes, savedFormBackground, savedFormHeader } from '@shared/form-themes';
+import { FormStickerArt } from '@shared/form-themes/stickers/sticker';
+import { isFormStyle, publicFormTheme, publicFormThemes, savedFormBackground, savedFormHeader, savedFormSticker } from '@shared/form-themes';
 import '@shared/form-themes/styles.css';
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useRoute } from 'wouter';
@@ -731,6 +732,7 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
 
   const backgroundPhoto = savedFormBackground(form?.theme);
   const headerPhoto = savedFormHeader(form?.theme);
+  const sticker = savedFormSticker(form?.theme);
 
   if (error || !form) {
     return (
@@ -756,7 +758,7 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
     return (
       <div className={`min-h-screen flex items-center justify-center px-5 py-8 ${theme?.background || 'bg-gray-50'}`}>
         <FormBackgroundPhoto photo={backgroundPhoto} />
-        <FormSuccessCard theme={theme} headerPhoto={headerPhoto} message={form.formData.settings?.successMessage} />
+        <FormSuccessCard theme={theme} headerPhoto={headerPhoto} sticker={sticker} message={form.formData.settings?.successMessage} />
       </div>
     );
   }
@@ -918,6 +920,7 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
               </div>
             )}
           </div>
+          <FormStickerArt sticker={sticker} />
         </div>
 
       </div>

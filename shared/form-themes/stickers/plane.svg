@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <style>
+    .cut { fill: #fff; stroke: #fff; stroke-width: 11; stroke-linejoin: round; stroke-linecap: round }
+    .shade { fill: #1b1430; stroke: #1b1430; stroke-width: 11; stroke-linejoin: round; opacity: .18 }
+    .ink { stroke: #2b2140; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round }
+    .line { fill: none; stroke: #2b2140; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round }
+    .sky { animation: drift 7s linear infinite }
+    .jet { transform-origin: 60px 62px; animation: fly 3.6s cubic-bezier(.45,0,.55,1) infinite }
+    .trail { animation: trail 1.2s ease-out infinite }
+    @keyframes drift { to { transform: translateX(-104px) } }
+    @keyframes fly { 0%, 100% { transform: rotate(-10deg) translateY(3px) } 50% { transform: rotate(-15deg) translateY(-4px) } }
+    @keyframes trail { from { stroke-dashoffset: 0 } to { stroke-dashoffset: 18 } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+  </style>
+  <defs>
+    <g id="cut"><circle cx="60" cy="62" r="43"/></g>
+    <clipPath id="disc"><circle cx="60" cy="62" r="43"/></clipPath>
+    <g id="clouds" fill="#fff"><path d="M22 44q1-7 8-6 4-7 11-2 7-1 7 6 0 4-4 4H25q-4 0-3-2Z"/><path d="M62 92q1-7 8-6 4-7 11-2 7-1 7 6 0 4-4 4H65q-4 0-3-2Z" opacity=".85"/><path d="M80 34q1-5 6-4 3-5 8-1 5 0 5 4 0 3-3 3H82q-3 0-2-2Z" opacity=".7"/></g>
+    <g id="body"><path d="M14 63q-1-9 12-9h58q19 0 24 10-5 8-24 8H30q-14 0-16-9Z"/><path d="M19 56 12 35h12l16 19Z"/><path d="M52 65 37 91h12l28-26Z"/><path d="m56 54-8-17h10l17 17Z"/></g>
+  </defs>
+  <g>
+    <use href="#cut" class="shade" y="2.5"/>
+    <use href="#cut" class="cut"/>
+    <circle cx="60" cy="62" r="43" fill="#6cc7f2"/>
+    <g clip-path="url(#disc)"><path d="M10 84q50-20 100 0v30H10Z" fill="#a6e0f8"/><g class="sky"><use href="#clouds"/><use href="#clouds" x="104"/></g></g>
+    <circle cx="60" cy="62" r="43" class="line"/>
+    <g class="jet">
+    <path class="trail" d="M-2 60h12M-6 68h14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-dasharray="9 9"/>
+    <use href="#body" class="cut" style="stroke-width:9"/>
+    <path class="ink" fill="#d9473f" d="m56 54-8-17h10l17 17Z"/>
+    <path class="ink" fill="#ff6b5e" d="M19 56 12 35h12l16 19Z"/>
+    <path class="ink" fill="#fff" d="M14 63q-1-9 12-9h58q19 0 24 10-5 8-24 8H30q-14 0-16-9Z"/>
+    <path fill="#ff6b5e" d="M16.5 65.5h89q-6 5.2-21.5 5.2H30q-10 0-13.5-5.2Z"/>
+    <path class="ink" fill="#8fd9ff" d="M88 57q9 0 14 4H88Z"/>
+    <g fill="#2b2140"><circle cx="44" cy="60" r="2.2"/><circle cx="53" cy="60" r="2.2"/><circle cx="62" cy="60" r="2.2"/><circle cx="71" cy="60" r="2.2"/><circle cx="80" cy="60" r="2.2"/></g>
+    <path class="ink" fill="#ff8a7a" d="M52 65 37 91h12l28-26Z"/>
+    </g>
+  </g>
+</svg>

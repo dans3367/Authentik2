@@ -778,3 +778,45 @@ test('AI wizard supports grouping, instant layout changes, revisions, undo, savi
   assert.equal(await page.evaluate(() => localStorage.getItem('form-wizard-data')), manual);
   assert.deepEqual(errors, []);
 });
+
+test('a sticker is previewed, saved with the form, shown to visitors and can be removed', async t => {
+  const { page, button, errors, saves } = await openForms(t);
+  await page.evaluate(() => localStorage.removeItem('form-wizard-data'));
+  await button('New Form').first().click();
+  await page.getByTestId('editor-picker-manual').click();
+  await page.getByTestId('layout-traditional').click();
+  await button('Second').click();
+  await button('Next').click();
+  await page.locator('#form-title').fill('Plan your trip');
+  await button('Email Input').click();
+  await button('Next').click();
+  await button('Minimal').click();
+  await button('Add sticker').click();
+  await button('Compass').click();
+  await page.locator('.fw-theme[data-selected=true] .tf-sticker-compass').waitFor();
+  await button('Next').click();
+  await page.locator('.tf-editor > .tf-sticker-compass').waitFor();
+  await button('Change sticker').click();
+  await button('Remove sticker').click();
+  await button('Add sticker').waitFor();
+  assert.equal(await page.locator('.tf-editor > .tf-sticker').count(), 0);
+  await button('Add sticker').click();
+  await button('Plane').click();
+  await button('Save form').click();
+  await button('Create Another Form').waitFor();
+  assert.equal(JSON.parse(saves[0].theme).sticker, 'plane');
+
+  await page.route('**/api/forms/saved', route => route.fulfill({ json: { ...saves[0], id: 'saved' } }));
+  await page.evaluate(() => history.pushState({}, '', '/forms/saved/edit'));
+  await page.locator('#form-title').waitFor();
+  await button('Preview').click();
+  await page.locator('.tf-editor > .tf-sticker-plane').waitFor();
+
+  await page.evaluate(() => history.pushState({}, '', '/form/created'));
+  const sticker = page.locator('.tf-page .tf-sheet > .tf-sticker-plane');
+  await sticker.waitFor();
+  assert.ok(await sticker.evaluate(el => getComputedStyle(el).backgroundImage.includes('data:image/svg+xml')));
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert.deepEqual(errors, []);
+});

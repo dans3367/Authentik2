@@ -166,6 +166,11 @@ const defaultPhotoIcons = {
   'weld-sparks': 'spark',
   'sunlit-lounge': 'sofa',
   'quiet-corner': 'planter',
+  'golden-gate': 'bridge',
+  'misty-citadel': 'citadel',
+  'zellige-fountain': 'zellige',
+  'lake-temple': 'meru',
+  'cliff-village': 'clifftop',
 } as const;
 
 export type PhotoIcon = (typeof defaultPhotoIcons)[keyof typeof defaultPhotoIcons];

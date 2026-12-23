@@ -1,5 +1,6 @@
 import { PreviewStep } from './form-builder/wizard-steps/preview-step';
 import { FormBackgroundPhoto } from '@shared/form-themes/header-photo';
+import { FormStickerArt } from '@shared/form-themes/stickers/sticker';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -10,7 +11,7 @@ import { Eye, RotateCcw } from 'lucide-react';
 
 import { defaultThemes, editorTheme } from '@/hooks/use-form-wizard';
 import { FormThemeHeading } from './form-builder/form-theme-heading';
-import { isFormStyle, savedFormHeader } from '@shared/form-themes';
+import { isFormStyle, savedFormHeader, savedFormSticker } from '@shared/form-themes';
 import { libraryTheme } from './form-builder/library-theme';
 
 import { formRows } from '@shared/formLayout';
@@ -357,7 +358,8 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
             <PreviewStep key={resetCount} formTitle={form.title} elements={elements}
               selectedTheme={selectedTheme} formCategory={form.category}
               formSettings={{ ...parsedFormSettings, description: form.description || parsedFormSettings.description }}
-              headerPhoto={savedFormHeader(form.theme)} backgroundPhoto={theme.background} />
+              headerPhoto={savedFormHeader(form.theme)} backgroundPhoto={theme.background}
+              sticker={savedFormSticker(form.theme)} />
           ) : (
             <div
               className={`p-6 ${pageBackground}`}
@@ -404,6 +406,7 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
                     </p>
                   </div>
                 )}
+                <FormStickerArt sticker={savedFormSticker(form.theme)} />
               </form>
             </div>
           )}
@@ -415,6 +418,7 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
           successMessage={parsedFormSettings.successMessage}
           themeId={selectedTheme.id}
           headerPhoto={savedFormHeader(form.theme)}
+          sticker={savedFormSticker(form.theme)}
           elements={elements}
           submission={submission}
         />

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <style>
+    .cut { fill: #fff; stroke: #fff; stroke-width: 11; stroke-linejoin: round; stroke-linecap: round }
+    .shade { fill: #1b1430; stroke: #1b1430; stroke-width: 11; stroke-linejoin: round; opacity: .18 }
+    .ink { stroke: #2b2140; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round }
+    .line { fill: none; stroke: #2b2140; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round }
+    .needle { transform-origin: 60px 68px; transform: rotate(28deg); animation: seek 5s infinite }
+    .case { transform-origin: 60px 14px; animation: sway 5s ease-in-out infinite }
+    .gleam { animation: gleam 5s ease-in-out infinite }
+    @keyframes seek { 0%, 12% { transform: rotate(28deg); animation-timing-function: cubic-bezier(.5,0,.2,1) } 30% { transform: rotate(-92deg); animation-timing-function: ease-in-out } 40% { transform: rotate(-58deg); animation-timing-function: cubic-bezier(.5,0,.2,1) } 58% { transform: rotate(56deg); animation-timing-function: ease-in-out } 68% { transform: rotate(14deg); animation-timing-function: ease-in-out } 77% { transform: rotate(35deg); animation-timing-function: ease-in-out } 85% { transform: rotate(25deg); animation-timing-function: ease-in-out } 92%, 100% { transform: rotate(28deg) } }
+    @keyframes sway { 0%, 100% { transform: rotate(-3deg) } 50% { transform: rotate(3deg) } }
+    @keyframes gleam { 0%, 55% { transform: translateX(-70px) } 80%, 100% { transform: translateX(80px) } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+  </style>
+  <defs>
+    <g id="cut"><circle cx="60" cy="68" r="39"/><circle cx="60" cy="20" r="8"/></g>
+    <clipPath id="face"><circle cx="60" cy="68" r="29"/></clipPath>
+  </defs>
+  <g class="case">
+    <use href="#cut" class="shade" y="2.5"/>
+    <use href="#cut" class="cut"/>
+    <circle cx="60" cy="20" r="7" fill="none" stroke="#2b2140" stroke-width="7.5"/><circle cx="60" cy="20" r="7" fill="none" stroke="#ffc34a" stroke-width="2.8"/>
+    <path class="ink" d="M54 26h12v7H54Z" fill="#e9942b"/><circle class="ink" cx="60" cy="68" r="39" fill="#ffc34a"/><path d="M27 60q6-22 26-26" fill="none" stroke="#fff0b8" stroke-width="3.6" stroke-linecap="round"/>
+    <circle class="ink" cx="60" cy="68" r="30" fill="#fffaf0"/>
+    <path d="M60 42v6M60 88v6M34 68h6M80 68h6" stroke="#2b2140" stroke-width="3" stroke-linecap="round"/><path d="m42 50 2.5 2.5M78 50l-2.5 2.5M42 86l2.5-2.5M78 86l-2.5-2.5" stroke="#a99cc4" stroke-width="2.4" stroke-linecap="round"/>
+    <g class="needle"><path class="ink" d="m60 46 7 22H53Z" fill="#f0503f"/><path class="ink" d="m60 90 7-22H53Z" fill="#5c7fe0"/><circle class="ink" cx="60" cy="68" r="4" fill="#fff"/></g>
+    <g clip-path="url(#face)"><path class="gleam" d="m50 34 12 0-20 70H30Z" fill="#fff" opacity=".7"/></g>
+  </g>
+</svg>

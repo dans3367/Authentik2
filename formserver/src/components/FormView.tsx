@@ -2,9 +2,10 @@ import { FormSuccessCard } from '../../../shared/form-themes/success';
 import { formRows, type RowLayout } from '../../../shared/formLayout';
 import { StepActions, StepHeader, useFormSteps, type StepSettings } from '../../../shared/formSteps';
 import { FormBackgroundPhoto, FormHeaderPhoto } from '../../../shared/form-themes/header-photo';
+import { FormStickerArt } from '../../../shared/form-themes/stickers/sticker';
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Star } from 'lucide-react';
-import { savedFormBackground, savedFormHeader } from '../../../shared/form-themes';
+import { savedFormBackground, savedFormHeader, savedFormSticker } from '../../../shared/form-themes';
 import { parseTheme, ThemeStyles } from '../themes';
 import { FullName } from './ui/FullName';
 import { PhoneInput } from './ui/PhoneInput';
@@ -437,6 +438,7 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
 
   const backgroundPhoto = savedFormBackground(form?.theme);
   const headerPhoto = savedFormHeader(form?.theme);
+  const sticker = savedFormSticker(form?.theme);
 
   if (error || !form) {
     return (
@@ -462,7 +464,7 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
     return (
       <div className={`min-h-screen flex items-center justify-center px-5 py-8 ${theme?.background || 'bg-gray-50'}`}>
         <FormBackgroundPhoto photo={backgroundPhoto} />
-        <FormSuccessCard theme={theme} headerPhoto={headerPhoto} message={form.formData.settings?.successMessage} />
+        <FormSuccessCard theme={theme} headerPhoto={headerPhoto} sticker={sticker} message={form.formData.settings?.successMessage} />
       </div>
     );
   }
@@ -579,6 +581,7 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
               </div>
             )}
           </div>
+          <FormStickerArt sticker={sticker} />
         </div>
 
         <PrivacyStatement className="tf-privacy" />

@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState, useEffect } from 'react';
 import { WizardStep, WizardState, FormTheme, FormElement, CustomColors, FormCategory } from '@/types/form-builder';
 import { applyCustomColors } from '@/utils/theme-color-utils';
 
-import { formStyles, illustrationStyleIds, isFormStyle, photoStyleIds, publicFormTheme, parsePhotoIcon, type PhotoIcon, type FormStyle } from '@shared/form-themes';
+import { formStyles, illustrationStyleIds, isFormStyle, photoStyleIds, publicFormTheme, parsePhotoIcon, parseSticker, type PhotoIcon, type FormSticker, type FormStyle } from '@shared/form-themes';
 
 export function editorTheme(id: FormStyle, icon?: PhotoIcon): FormTheme {
   const theme = publicFormTheme(id, icon);
@@ -225,6 +225,7 @@ export function useFormWizard(existingForm?: ExistingFormData, newCategory: Form
             }
           },
           photoIcons: selectedTheme ? { [selectedTheme.id]: parsePhotoIcon(selectedTheme.id, parsedTheme.icon) } : {},
+          sticker: parseSticker(parsedTheme.sticker),
           selectedTheme: selectedTheme ? {
             ...selectedTheme,
             customColors: parsedTheme.customColors || null
@@ -319,6 +320,10 @@ export function useFormWizard(existingForm?: ExistingFormData, newCategory: Form
     }));
   };
 
+  const changeSticker = (sticker?: FormSticker) => {
+    setWizardState(prev => ({ ...prev, sticker }));
+  };
+
   const customizeThemeColors = (colors: CustomColors) => {
     setWizardState(prev => prev.selectedTheme
       ? { ...prev, selectedTheme: applyCustomColors(prev.selectedTheme, colors) }
@@ -349,6 +354,7 @@ export function useFormWizard(existingForm?: ExistingFormData, newCategory: Form
     wizardState: { ...wizardState, selectedTheme: selected },
     themes,
     changeIcon,
+    changeSticker,
     goToStep,
     updateFormData,
     selectTheme,

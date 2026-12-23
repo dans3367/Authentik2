@@ -5,6 +5,7 @@ import { photoGallery } from './photos/catalog';
 
 export * from './categories';
 export * from './photos/icons';
+export * from './stickers/catalog';
 
 // The editor and both public renderers use the same class names and artwork.
 const photoStyles = {

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <style>
+    .cut { fill: #fff; stroke: #fff; stroke-width: 11; stroke-linejoin: round; stroke-linecap: round }
+    .shade { fill: #1b1430; stroke: #1b1430; stroke-width: 11; stroke-linejoin: round; opacity: .18 }
+    .ink { stroke: #2b2140; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round }
+    .line { fill: none; stroke: #2b2140; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round }
+    .body { transform-origin: 60px 100px; animation: click 3.4s infinite }
+    .button { animation: button 3.4s infinite }
+    .iris { transform-origin: 58px 72px; animation: iris 3.4s infinite }
+    .flash { transform-origin: 92px 30px; transform: scale(0); animation: flash 3.4s infinite }
+    .glint { animation: glint 3.4s ease-in-out infinite }
+    @keyframes click { 0%, 36%, 60%, 100% { transform: none } 42% { transform: scale(1.03,.96) } 50% { transform: rotate(-3deg) scale(.99,1.02) } }
+    @keyframes button { 0%, 32%, 50%, 100% { transform: none } 38%, 43% { transform: translateY(4px) } }
+    @keyframes iris { 0%, 37%, 54%, 100% { transform: none } 43% { transform: scale(.25) } }
+    @keyframes flash { 0%, 41%, 66%, 100% { transform: scale(0) rotate(-20deg); opacity: 0 } 46% { transform: scale(1.15); opacity: 1 } 56% { transform: scale(.95) rotate(8deg); opacity: 1 } }
+    @keyframes glint { 0%, 100% { opacity: .9 } 50% { opacity: .5 } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+  </style>
+  <defs>
+    <g id="cut"><rect x="14" y="42" width="88" height="58" rx="12"/><path d="m40 42 6-13h24l6 13Z"/></g>
+  </defs>
+  <g>
+    <use href="#cut" class="shade" y="2.5"/>
+    <use href="#cut" class="cut"/>
+    <g class="body"><path class="ink button" d="M22 36h14v8H22Z" fill="#ff6b5e"/>
+    <path class="ink" d="m40 44 6-15h24l6 15Z" fill="#e9942b"/><rect class="ink" x="14" y="42" width="88" height="58" rx="12" fill="#ffbe3d"/>
+    <path d="M15.3 60h85.4v25H15.3Z" fill="#4a3f6b"/>
+    <path class="ink" d="M82 47h12v8H82Z" fill="#fffbe6"/><path d="M50 36h16" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    <circle class="ink" cx="58" cy="72" r="23" fill="#f4f0ff"/><circle class="ink" cx="58" cy="72" r="16" fill="#3a63c9"/><circle class="iris" cx="58" cy="72" r="9" fill="#15224f"/>
+    <path class="glint" d="M49 68q2-6 8-7" fill="none" stroke="#bfe4ff" stroke-width="3.4" stroke-linecap="round"/><circle cx="64" cy="78" r="2" fill="#bfe4ff"/>
+    <path d="M21 52h11" stroke="#fff1c4" stroke-width="3" stroke-linecap="round"/></g>
+    <path class="flash ink" d="m92 10 4.5 11.5L107 15l-4 11.5L114 31l-11 4 4 11-10.5-5.5L92 52l-4.5-11.5L77 46l4-11-11-4 11-4.5L77 15l10.5 6.5Z" fill="#fff6a8" style="stroke:#ffb52e"/>
+  </g>
+</svg>

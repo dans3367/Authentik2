@@ -3,6 +3,7 @@
 @import "./photos/gallery.css";
 @import "./photos/icons.css";
 @import "./illustrations/styles.css";
+@import "./stickers/styles.css";
 
 .tf-modern {
   --tf-ink: #211b41;

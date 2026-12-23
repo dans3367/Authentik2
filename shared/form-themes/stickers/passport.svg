@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <style>
+    .cut { fill: #fff; stroke: #fff; stroke-width: 11; stroke-linejoin: round; stroke-linecap: round }
+    .shade { fill: #1b1430; stroke: #1b1430; stroke-width: 11; stroke-linejoin: round; opacity: .18 }
+    .ink { stroke: #2b2140; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round }
+    .line { fill: none; stroke: #2b2140; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round }
+    .stamper { transform: translate(8px,-16px) rotate(5deg); animation: press 3.8s infinite }
+    .mark { transform-origin: 71px 79px; animation: mark 3.8s infinite }
+    .book { transform-origin: 60px 104px; animation: thud 3.8s infinite }
+    .foil { transform-origin: 53px 47px; animation: foil 3.8s ease-in-out infinite }
+    @keyframes press { 0%, 12%, 54%, 100% { transform: translate(8px,-16px) rotate(5deg); animation-timing-function: cubic-bezier(.3,0,.2,1) } 24% { transform: translate(6px,-26px) rotate(8deg); animation-timing-function: cubic-bezier(.6,0,1,.6) } 32%, 38% { transform: translate(-1px,12px); animation-timing-function: cubic-bezier(.2,.8,.2,1) } }
+    @keyframes mark { 0%, 31% { opacity: 0; transform: scale(1) } 32% { opacity: 1; transform: scale(1.08) } 42%, 88% { opacity: 1; transform: none } 97%, 100% { opacity: 0; transform: none } }
+    @keyframes thud { 0%, 31%, 46%, 100% { transform: none } 34% { transform: scale(1.03,.96) } 40% { transform: scale(.99,1.01) } }
+    @keyframes foil { 0%, 50%, 100% { transform: none } 75% { transform: scale(1.06) } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+  </style>
+  <defs>
+    <g id="cut"><rect x="23" y="20" width="62" height="84" rx="7"/></g>
+    <g id="tool"><path d="M64 34a8 8 0 0 1 16 0q0 5-4 9v14h-8V43q-4-4-4-9Z"/><path d="M56 57h32v10H56Z"/></g>
+  </defs>
+  <g>
+    <use href="#cut" class="shade" y="2.5"/>
+    <use href="#cut" class="cut"/>
+    <g class="book"><path class="ink" d="M28 23h53q4 0 4 4v72q0 5-5 5H28Z" fill="#fff6df"/>
+    <path class="ink" d="M30 20h46q6 0 6 6v68q0 6-6 6H30q-7 0-7-7V27q0-7 7-7Z" fill="#2f55b8"/>
+    <path d="M29 22v76" stroke="#1f3d8c" stroke-width="3"/>
+    <g class="foil" fill="none" stroke="#ffd66b" stroke-width="2.2" stroke-linecap="round"><circle cx="53" cy="47" r="12"/><path d="M41 47h24M53 35q-7 12 0 24M53 35q7 12 0 24"/></g>
+    <path d="M41 29h24M40 90h11" stroke="#ffd66b" stroke-width="3" stroke-linecap="round"/>
+    <g class="mark"><circle cx="71" cy="79" r="13" fill="#fff6df" stroke="#e4483d" stroke-width="2.8"/><path d="m64 79 5 5 9-10" fill="none" stroke="#e4483d" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+    <g class="stamper"><use href="#tool" class="cut" style="stroke-width:8"/>
+    <path class="ink" d="M64 34a8 8 0 0 1 16 0q0 5-4 9v14h-8V43q-4-4-4-9Z" fill="#e08a4a"/><path d="M68.5 32q1-3 3.5-3" fill="none" stroke="#ffc798" stroke-width="2.4" stroke-linecap="round"/>
+    <path class="ink" d="M56 57h32v7H56Z" fill="#8a4a2a"/><path class="ink" d="M58 64h28v4H58Z" fill="#e4483d"/></g>
+  </g>
+</svg>
