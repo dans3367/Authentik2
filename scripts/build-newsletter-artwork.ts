@@ -1,0 +1,49 @@
+// Export the illustrated newsletter themes after editing their SVGs.
+// Run with node --import tsx scripts/build-newsletter-artwork.ts
+import { join } from "node:path";
+import sharp from "sharp";
+import { artworkPath, illustratedThemes, type IllustratedTheme } from "../shared/newsletterArtwork";
+
+// Reuse the vector masters shared with the form gallery.
+const sharedArt: Partial<Record<IllustratedTheme, string>> = {
+  byline: "newsroom",
+  brass: "jazz-club",
+  circuit: "circuit-board",
+  haul: "moving-day",
+  bobbin: "sewing-box",
+  glasshouse: "greenhouse",
+  noodle: "ramen-shop",
+  bonbon: "sweet-shop",
+  koi: "koi-pond",
+  checkup: "check-up",
+  timber: "national-park",
+  midway: "fun-fair",
+  hive: "honeybee",
+  symphony: "orchestra",
+  panel: "halftone",
+  signal: "test-pattern",
+  metrics: "growth-chart",
+  joinery: "workshop",
+  playbox: "toy-box",
+  rouge: "beauty-counter",
+  boba: "bubble-tea",
+  picnic: "picnic",
+  soak: "bubble-bath",
+  roller: "roller-disco",
+  regatta: "regatta",
+  caravan: "desert-caravan",
+  kite: "kite-day",
+  quilt: "patchwork",
+};
+
+const root = "client/public";
+for (const theme of illustratedThemes) {
+  const png = join(root, artworkPath(theme));
+  const source = sharedArt[theme];
+  const file = source ? `shared/form-themes/illustrations/${source}.svg` : png.replace(/\.png$/, ".svg");
+  const svg = () => sharp(file, { density: 144 });
+  // Email clients don't render SVG, and older ones don't render WebP.
+  const { size } = await svg().resize({ width: 1200 }).png({ palette: true, compressionLevel: 9, effort: 10 }).toFile(png);
+  await svg().resize({ width: 960 }).webp({ quality: 82 }).toFile(join(root, `images/newsletter-themes/${theme}.webp`));
+  console.log(theme, Math.round(size / 1024) + " KB");
+}

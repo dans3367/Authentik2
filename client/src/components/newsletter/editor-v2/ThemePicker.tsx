@@ -3,10 +3,11 @@ import {
   ArrowLeft, BriefcaseBusiness, Check, ChevronDown, ChevronLeft, ChevronRight, Expand, HeartPulse,
   LayoutGrid, Newspaper, Pin, Plane, Search, ShoppingBag, Users, Utensils, X,
 } from "lucide-react";
+import { isIllustratedTheme } from "@shared/newsletterArtwork";
 import { newsletterLayouts } from "@shared/newsletterLayouts";
 import { coverPlaceholder } from "@shared/newsletterPhoto";
 import { newsletterThemes, type Draft, type NewsletterTheme } from "@shared/newsletterV2";
-import { themeSamples } from "./themeSamples";
+import { themeSamples, type Sample } from "./themeSamples";
 import "./themes.css";
 
 const categories = {
@@ -29,17 +30,17 @@ export function ThemeSample({ theme, edition, editable }: {
   editable?: boolean;
 }) {
   const { Layout } = newsletterLayouts[theme];
-  const { kicker, headline, intro, stories, closing, action, photoId } = themeSamples[theme];
+  const { kicker, headline, intro, stories, closing, action, photoId }: Sample = themeSamples[theme];
   // Local thumbnails and dummy links must never end up in a sent email.
   const src = editable ? `https://images.unsplash.com/photo-${photoId}?auto=format&fit=crop&w=1200&q=80`
     : "/images/newsletter-themes/" + theme + ".webp";
   return <Layout letter={{
     theme, edition, kicker, headline, intro, closing, sections: stories.map(([heading, text]) => ({ heading, text })),
-    photos: [coverPlaceholder(src)], action: { label: action, href: editable ? "" : "#" },
+    photos: photoId ? [coverPlaceholder(src)] : [], action: { label: action, href: editable ? "" : "#" },
   }}/>;
 }
 
-function Sample({ theme }: { theme: NewsletterTheme }) {
+function SampleLetter({ theme }: { theme: NewsletterTheme }) {
   return <div inert className="nt-sample"><ThemeSample theme={theme}/></div>;
 }
 
@@ -53,7 +54,7 @@ function Thumbnail({ theme }: { theme: NewsletterTheme }) {
     observer.observe(box);
     return () => observer.disconnect();
   }, []);
-  return <div ref={frame} className="nt-thumb" aria-hidden="true"><Sample theme={theme}/></div>;
+  return <div ref={frame} className="nt-thumb" aria-hidden="true"><SampleLetter theme={theme}/></div>;
 }
 
 export interface DefaultThemeProps {
@@ -115,7 +116,8 @@ export function ThemeGallery({ theme, onSelect, onClose, defaultTheme, onDefault
   const back = useRef<HTMLButtonElement>(null);
   const matches = newsletterThemes.filter(name => {
     const { category, industry, keywords } = themeSamples[name];
-    const text = [name, category, industry, keywords].join(" ").toLowerCase();
+    const medium = isIllustratedTheme(name) ? "illustration illustrated vector drawing" : "photo";
+    const text = [name, category, industry, keywords, medium].join(" ").toLowerCase();
     return query.trim().toLowerCase().split(/\s+/).every(term => text.includes(term));
   });
   const inCategory = (key: string) => matches.filter(name => key === "All themes" || themeSamples[name].category === key);
@@ -239,7 +241,7 @@ export function ThemeGallery({ theme, onSelect, onClose, defaultTheme, onDefault
         {close}
       </div>
       {problem}
-      <div className="nt-sheet" key={preview} tabIndex={0} aria-label="Newsletter preview"><Sample theme={preview}/></div>
+      <div className="nt-sheet" key={preview} tabIndex={0} aria-label="Newsletter preview"><SampleLetter theme={preview}/></div>
       <div className="nt-footer">
         <button className="nt-icon" type="button" disabled={results.length < 2} aria-label="Previous theme" onClick={() => step(-1)}><ChevronLeft size={19}/></button>
         {results.indexOf(preview) + 1} / {results.length}

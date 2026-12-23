@@ -1,0 +1,32 @@
+// These themes come with their own illustration. It belongs to the layout, so it
+// stays in place when the copy and stock photos are generated.
+export const illustratedThemes = [
+  "orchard", "voyage", "lunar", "playroom", "boulevard",
+  "byline", "brass", "circuit", "haul", "bobbin", "glasshouse", "noodle", "bonbon",
+  "koi", "checkup", "timber", "midway", "hive", "symphony",
+  "panel", "signal", "metrics", "joinery", "playbox", "rouge", "boba", "picnic",
+  "soak", "roller", "regatta", "caravan", "kite", "quilt",
+] as const;
+export type IllustratedTheme = typeof illustratedThemes[number];
+
+export function isIllustratedTheme(theme: string): theme is IllustratedTheme {
+  return (illustratedThemes as readonly string[]).includes(theme);
+}
+
+export function artworkPath(theme: IllustratedTheme) {
+  return `/images/newsletter-artwork/${theme}.png`;
+}
+
+// Emails need an absolute address. The delivery pipeline copies it to storage.
+export function artworkUrl(theme: IllustratedTheme) {
+  const origin = typeof window === "undefined"
+    ? (process.env.APP_URL || `http://localhost:${process.env.PORT || 5002}`).replace(/\/$/, "")
+    : window.location.origin;
+  return origin + artworkPath(theme);
+}
+
+/** The app's own copy of a theme illustration, whichever host the draft was edited on. */
+export function trustedArtwork(src?: string) {
+  const theme = /^https?:\/\/[\w.:-]+\/images\/newsletter-artwork\/([a-z]+)\.png$/.exec(src ?? "")?.[1];
+  return theme && isIllustratedTheme(theme) ? artworkUrl(theme) : undefined;
+}

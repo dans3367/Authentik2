@@ -13,10 +13,11 @@ const color = z.string().regex(/^#[0-9a-f]{6}$/i);
 const id = z.string().regex(/^b_[\w-]{1,48}$/);
 const url = z.string().max(2048).url().regex(/^https?:\/\//i).or(z.literal(""));
 const text = z.string().max(20000);
+export const linkUrl = z.string().max(2048).url().regex(/^(?:https?:\/\/|mailto:|tel:)\S+$/i);
 const linkMark = z.object({
   type: z.literal("link"),
   attrs: z.object({
-    href: z.string().max(2048).url().regex(/^(?:https?:\/\/|mailto:|tel:)\S+$/i),
+    href: linkUrl,
   }),
 });
 const richText = z.object({
@@ -33,24 +34,52 @@ const richText = z.object({
 
 // Only the properties below can reach email components. Never accept arbitrary
 // styles, HTML, nesting, bindings or json-render directives from an AI response.
+const integer = (max: number, min = 0) => z.number().int().min(min).max(max).optional();
 const product = z.object({
+  imageWidth: integer(100, 10),
+  imageRadius: integer(100),
+  imageRatio: z.enum(["auto", "1/1", "4/3", "16/9", "3/4"]).optional(),
+  imageFit: z.enum(["contain", "cover"]).optional(),
   text: text.optional(), detail: text.optional(), price: z.string().max(120).optional(),
-  src: url.optional(), alt: z.string().max(500).optional(), href: url.optional(),
+  src: url.optional(), alt: z.string().max(500).optional(), href: linkUrl.or(z.literal("")).optional(),
 });
-export type GridProduct = z.infer<typeof product>;
+export const fonts = {
+  Arial: "Arial, Helvetica, sans-serif",
+  Georgia: "Georgia, serif",
+  Verdana: "Verdana, sans-serif",
+  Times: '"Times New Roman", Times, serif',
+  Courier: '"Courier New", monospace',
+};
 export const editableProps = product.extend({
   products: z.array(product).length(3).optional(),
   align: z.enum(["left", "center", "right"]).optional(),
   color: color.optional(), background: color.optional(), fill: color.optional(),
   size: z.number().int().min(10).max(64).optional(),
-  padding: z.number().int().min(0).max(80).optional(),
+  padding: integer(80), paddingX: integer(80), height: integer(320),
+  font: z.enum(["Arial", "Georgia", "Verdana", "Times", "Courier"]).optional(),
+  lineHeight: integer(240, 100),
+  level: z.enum(["h1", "h2", "h3", "h4"]).optional(),
+  list: z.enum(["ul", "ol"]).optional(),
+  caption: z.string().max(500).optional(),
+  buttonRadius: integer(80), buttonX: integer(64), buttonY: integer(48), fullWidth: z.boolean().optional(),
+  columnWidth: integer(75, 25), gap: integer(48),
+  imageSide: z.enum(["left", "right"]).optional(),
+  cardRadius: integer(40), borderColor: color.optional(),
+  lineStyle: z.enum(["solid", "dashed", "dotted"]).optional(),
+  thickness: integer(12, 1), lineWidth: integer(100, 10),
 });
 export const unsplashReferral = "https://unsplash.com/?utm_source=authentik&utm_medium=referral";
 export const photoCreditSchema = z.object({
   name: z.string().trim().min(1).max(160),
   profileUrl: z.string().max(2048).url().regex(/^https:\/\/unsplash\.com\/@[\w.-]+(?:[/?].*)?$/),
 });
-const props = editableProps.extend({ html: z.string().trim().min(1).max(64_000).optional(), rich: richText.optional(), photoCredit: photoCreditSchema.optional() });
+const card = product.extend({ photoCredit: photoCreditSchema.optional() });
+export type GridProduct = z.infer<typeof card>;
+const props = editableProps.extend({
+  products: z.array(card).length(3).optional(),
+  html: z.string().trim().min(1).max(64_000).optional(),
+  rich: richText.optional(), photoCredit: photoCreditSchema.optional(),
+});
 const block = z.object({ type: z.enum([...blockTypes, "Design"]), props }).refine(
   b => (b.type === "Design") === !!b.props.html, "Only an imported design can contain HTML",
 ).refine(
@@ -115,13 +144,23 @@ export function copyDesignChild(elements: NewsletterV1["elements"], key: string)
   return copy;
 }
 
+// A new source must not inherit the previous photographer or description.
+function mergePhoto<T extends GridProduct>(current: T, patch: T): T {
+  const next = { ...current, ...patch };
+  if (patch.src !== undefined && patch.src !== current.src) {
+    if (!patch.photoCredit) delete next.photoCredit;
+    if (patch.alt === undefined) delete next.alt;
+  }
+  return next;
+}
+
 export function updateBlock(doc: NewsletterV1, key: string, changes: Props): NewsletterV1 {
   const current = doc.elements[key];
   if (!current) return doc;
-  const next = { ...current.props, ...changes };
+  const next = mergePhoto(current.props, changes);
   // AI can update a single card with a positional patch such as [{}, { price: "$25" }, {}].
   if (changes.products && current.props.products) {
-    next.products = changes.products.map((item, i) => ({ ...current.props.products?.[i], ...item }));
+    next.products = changes.products.map((item, i) => mergePhoto(current.props.products![i] ?? {}, item));
   }
   if (changes.text !== undefined && changes.text !== current.props.text && !changes.rich) delete next.rich;
   return { ...doc, elements: { ...doc.elements, [key]: { ...current, props: next } } };

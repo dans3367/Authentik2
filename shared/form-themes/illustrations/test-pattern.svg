@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160">
+  <path fill="#f3dfb8" d="M0 0h640v160H0Z"/>
+  <path fill="#eed3a0" d="M-10 0h24v128h-24Zm48 0h24v128H38Zm48 0h24v128H86Zm48 0h24v128h-24Zm48 0h24v128h-24Zm48 0h24v128h-24Zm48 0h24v128h-24Zm48 0h24v128h-24Zm48 0h24v128h-24Zm48 0h24v128h-24Zm48 0h24v128h-24Zm48 0h24v128h-24Zm48 0h24v128h-24Zm48 0h24v128h-24Z"/>
+  <path fill="#7d4a2c" d="M0 128h640v32H0z"/>
+  <path fill="#9c623e" d="M0 128h640v5H0z"/>
+  <defs>
+    <clipPath id="tube">
+      <rect width="58" height="50" x="-29" y="-25" rx="9"/>
+    </clipPath>
+  </defs>
+  <g transform="matrix(.98 0 0 .98 94 122)">
+    <path fill="none" stroke="#4a4038" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="m-10-78-14-26m34 26 18-24"/>
+    <circle cx="-24" cy="-104" r="3" fill="#c94f2f"/>
+    <circle cx="28" cy="-102" r="3" fill="#c94f2f"/>
+    <path fill="none" stroke="#5a3320" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" d="m-34-6-8 12M34-6l8 12"/>
+    <rect width="104" height="76" x="-52" y="-80" fill="#e07b39" rx="12"/>
+    <rect width="68" height="60" x="-44" y="-72" fill="#7a3517" rx="10"/>
+    <g clip-path="url(#tube)" transform="translate(-10 -42)">
+      <path fill="#d9ece6" d="M-29-25h58v50h-58z"/>
+      <circle r="19" fill="none" stroke="#23505a" stroke-width="2.5"/>
+      <circle r="11" fill="none" stroke="#23505a" stroke-width="2.5"/>
+      <path fill="none" stroke="#23505a" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M-29 0h58M0-25v50"/>
+      <circle r="4" fill="#e4483a"/>
+    </g>
+    <circle cx="38" cy="-60" r="6" fill="#f7ead0"/>
+    <path fill="none" stroke="#7a3517" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m38-60 3-4"/>
+    <circle cx="38" cy="-42" r="6" fill="#f7ead0"/>
+    <path fill="none" stroke="#7a3517" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m38-42-3-4m-3 20h12m-12 5h12m-12 5h12"/>
+  </g>
+  <g transform="translate(222 122)scale(1.12)">
+    <path fill="none" stroke="#4a4038" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="m-10-78-14-26m34 26 18-24"/>
+    <circle cx="-24" cy="-104" r="3" fill="#c94f2f"/>
+    <circle cx="28" cy="-102" r="3" fill="#c94f2f"/>
+    <path fill="none" stroke="#5a3320" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" d="m-34-6-8 12M34-6l8 12"/>
+    <rect width="104" height="76" x="-52" y="-80" fill="#2f8f8b" rx="12"/>
+    <rect width="68" height="60" x="-44" y="-72" fill="#174b4c" rx="10"/>
+    <g clip-path="url(#tube)" transform="translate(-10 -42)">
+      <path fill="#27405f" d="M-29-25h58v50h-58z"/>
+      <circle cx="12" cy="-9" r="8" fill="#ffe08a"/>
+      <path fill="#5f8fae" d="m-30 26 20-30L4 14l8-8 20 20Z"/>
+      <path fill="none" stroke="#9fc0d6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M-24-16h14m-8 6h12"/>
+    </g>
+    <circle cx="38" cy="-60" r="6" fill="#f7ead0"/>
+    <path fill="none" stroke="#174b4c" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m38-60 3-4"/>
+    <circle cx="38" cy="-42" r="6" fill="#f7ead0"/>
+    <path fill="none" stroke="#174b4c" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m38-42-3-4m-3 20h12m-12 5h12m-12 5h12"/>
+  </g>
+  <g transform="translate(358 122)scale(1.24)">
+    <path fill="none" stroke="#4a4038" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="m-10-78-14-26m34 26 18-24"/>
+    <circle cx="-24" cy="-104" r="3" fill="#c94f2f"/>
+    <circle cx="28" cy="-102" r="3" fill="#c94f2f"/>
+    <path fill="none" stroke="#5a3320" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" d="m-34-6-8 12M34-6l8 12"/>
+    <rect width="104" height="76" x="-52" y="-80" fill="#c9402f" rx="12"/>
+    <rect width="68" height="60" x="-44" y="-72" fill="#6b1c15" rx="10"/>
+    <g clip-path="url(#tube)" transform="translate(-10 -42)">
+      <path fill="#fff" d="M-29-25h8.6v36H-29z"/>
+      <path fill="#ffd43b" d="M-20.7-25h8.6v36h-8.6z"/>
+      <path fill="#29b8c9" d="M-12.4-25h8.6v36h-8.6z"/>
+      <path fill="#3bb273" d="M-4.1-25h8.6v36h-8.6z"/>
+      <path fill="#d857a8" d="M4.2-25h8.6v36H4.2z"/>
+      <path fill="#e4483a" d="M12.5-25h8.6v36h-8.6z"/>
+      <path fill="#3b5bb5" d="M20.8-25h8.6v36h-8.6z"/>
+      <path fill="#222" d="M-29 11h58v14h-58z"/>
+      <path fill="#fff" d="M-14 14h28v8h-28z"/>
+    </g>
+    <circle cx="38" cy="-60" r="6" fill="#f7ead0"/>
+    <path fill="none" stroke="#6b1c15" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m38-60 3-4"/>
+    <circle cx="38" cy="-42" r="6" fill="#f7ead0"/>
+    <path fill="none" stroke="#6b1c15" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m38-42-3-4m-3 20h12m-12 5h12m-12 5h12"/>
+  </g>
+  <g transform="translate(492 122)scale(1.05)">
+    <path fill="none" stroke="#4a4038" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="m-10-78-14-26m34 26 18-24"/>
+    <circle cx="-24" cy="-104" r="3" fill="#c94f2f"/>
+    <circle cx="28" cy="-102" r="3" fill="#c94f2f"/>
+    <path fill="none" stroke="#5a3320" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" d="m-34-6-8 12M34-6l8 12"/>
+    <rect width="104" height="76" x="-52" y="-80" fill="#f0b429" rx="12"/>
+    <rect width="68" height="60" x="-44" y="-72" fill="#7a5410" rx="10"/>
+    <g clip-path="url(#tube)" transform="translate(-10 -42)">
+      <path fill="#d9ece6" d="M-29-25h58v50h-58z"/>
+      <circle r="19" fill="none" stroke="#23505a" stroke-width="2.5"/>
+      <circle r="11" fill="none" stroke="#23505a" stroke-width="2.5"/>
+      <path fill="none" stroke="#23505a" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M-29 0h58M0-25v50"/>
+      <circle r="4" fill="#e4483a"/>
+    </g>
+    <circle cx="38" cy="-60" r="6" fill="#f7ead0"/>
+    <path fill="none" stroke="#7a5410" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m38-60 3-4"/>
+    <circle cx="38" cy="-42" r="6" fill="#f7ead0"/>
+    <path fill="none" stroke="#7a5410" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m38-42-3-4m-3 20h12m-12 5h12m-12 5h12"/>
+  </g>
+  <path fill="#2f8f8b" d="M574 128h28l-4-26h-20Z"/>
+  <path fill="#4c8a4a" d="M586 104q-26-14-22-40 18 6 22 40 2-36 18-44 8 22-14 44 12-16 28-14-6 16-28 14"/>
+</svg>

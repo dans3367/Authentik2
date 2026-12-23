@@ -11,6 +11,9 @@ import { readEditorDocument, renderNewsletterV1 } from "../server/utils/newslett
 import { cleanNewsletterHtml } from "../server/utils/newsletterHtml";
 import { toV1 } from "../client/src/components/newsletter/editor-v3/toV1";
 
+// Theme artwork is served by the app itself.
+process.env.APP_URL = "https://app.example.org";
+
 test("v1 and v3 display the same design at desktop and phone widths, including custom HTML", async t => {
   const bundle = await build({
     stdin: { contents: `
@@ -144,7 +147,8 @@ test("edit and drop native blocks inside an imported table, then undo and reopen
   await page.locator(".ev-insert-line").waitFor();
   await page.mouse.up();
   const added = page.getByRole("textbox", { name: "Heading text" });
-  await added.click();
+  // dnd-kit clears text selections for 50ms after a pointer drop.
+  await added.click({ delay: 60 });
   await added.press("ControlOrMeta+a");
   await page.keyboard.type("Inside the right cell");
   assert.ok((await added.boundingBox())!.x >= target.x);

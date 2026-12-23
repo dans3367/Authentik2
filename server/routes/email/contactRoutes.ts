@@ -4,7 +4,7 @@ import { birthdayRecipient, prepareBirthdayTheme } from '../../utils/birthdayCar
 import { cardEmailText } from '@shared/cardEmail';
 import { Router } from 'express';
 import { db } from '../../db';
-import { sql, eq, and, inArray } from 'drizzle-orm';
+import { sql, eq, and, or, isNull, inArray } from 'drizzle-orm';
 import { emailContacts, emailLists, bouncedEmails, contactListMemberships, contactTagAssignments, contactTags, emailActivity, tenants, emailSends, emailContent, companies, masterEmailDesign, triggerTasks, birthdaySettings, unsubscribeTokens, shops, yearlyContactEmails } from '@shared/schema';
 import { authenticateToken, requireTenant, requirePermission, requestPermissions } from '../../middleware/auth-middleware';
 import { requireTrustedOrigin } from '../../middleware/trusted-origin';
@@ -343,6 +343,94 @@ contactRoutes.get("/email-contacts/:id/scheduled", authenticateToken, requireTen
   } catch (error) {
     console.error('❌ [ScheduledEmails] Failed to list scheduled emails:', error);
     res.status(500).json({ message: 'Failed to list scheduled emails' });
+  }
+});
+
+// Emails that went out to a contact. Rows logged without a contact id are matched by address.
+async function sentEmailsFilter(contactId: string, tenantId: string) {
+  const contact = await db.query.emailContacts.findFirst({
+    where: and(eq(emailContacts.id, contactId), eq(emailContacts.tenantId, tenantId)),
+    columns: { id: true, email: true },
+  });
+  if (!contact) return null;
+
+  return and(
+    eq(emailSends.tenantId, tenantId),
+    inArray(emailSends.status, ['sent', 'delivered', 'bounced', 'complained']),
+    or(
+      eq(emailSends.contactId, contact.id),
+      and(
+        isNull(emailSends.contactId),
+        sql`LOWER(${emailSends.recipientEmail}) = ${String(contact.email).toLowerCase().trim()}`,
+      ),
+    ),
+  );
+}
+
+// List emails already sent to a specific contact, newest first
+contactRoutes.get("/email-contacts/:id/sent", authenticateToken, requireTenant, requirePermission('contacts.view'), requirePermission('emails.view'), async (req: any, res) => {
+  try {
+    const limit = Math.min(200, Math.max(1, Math.floor(Number(req.query.limit)) || 5));
+    const filter = await sentEmailsFilter(req.params.id, req.user.tenantId);
+    if (!filter) return res.status(404).json({ message: 'Contact not found' });
+
+    const [emails, [{ total }]] = await Promise.all([
+      db.select({
+        id: emailSends.id,
+        subject: emailSends.subject,
+        status: emailSends.status,
+        sentAt: emailSends.sentAt,
+        createdAt: emailSends.createdAt,
+      })
+        .from(emailSends)
+        .where(filter)
+        .orderBy(sql`COALESCE(${emailSends.sentAt}, ${emailSends.createdAt}) DESC`)
+        .limit(limit),
+      db.select({ total: sql<number>`cast(count(*) as int)` }).from(emailSends).where(filter),
+    ]);
+
+    const saved = emails.length === 0 ? [] : await db.select({ emailSendId: emailContent.emailSendId })
+      .from(emailContent)
+      .where(and(
+        inArray(emailContent.emailSendId, emails.map((email) => email.id)),
+        sql`${emailContent.htmlContent} <> ''`,
+      ));
+    const savedIds = new Set(saved.map((row) => row.emailSendId));
+
+    res.json({
+      emails: emails.map(({ createdAt, ...email }) => ({
+        ...email,
+        sentAt: email.sentAt ?? createdAt,
+        hasContent: savedIds.has(email.id),
+      })),
+      total,
+    });
+  } catch (error) {
+    console.error('❌ [SentEmails] Failed to list sent emails:', error);
+    res.status(500).json({ message: 'Failed to list sent emails' });
+  }
+});
+
+// Read one email already sent to a specific contact
+contactRoutes.get("/email-contacts/:id/sent/:emailId", authenticateToken, requireTenant, requirePermission('contacts.view'), requirePermission('emails.view'), async (req: any, res) => {
+  try {
+    const filter = await sentEmailsFilter(req.params.id, req.user.tenantId);
+    if (!filter) return res.status(404).json({ message: 'Contact not found' });
+
+    const [email] = await db.select({
+      to: emailSends.recipientEmail,
+      html: emailContent.htmlContent,
+    })
+      .from(emailSends)
+      .innerJoin(emailContent, eq(emailContent.emailSendId, emailSends.id))
+      .where(and(filter, eq(emailSends.id, req.params.emailId)))
+      .limit(1);
+
+    if (!email?.html) return res.status(404).json({ message: 'The content of this email was not saved' });
+    res.json(email);
+  } catch (error) {
+    console.error('❌ [SentEmails] Failed to load sent email:', error);
+    res.status(500).json({ message: 'Failed to load sent email' });
   }
 });
 
@@ -2533,6 +2621,17 @@ contactRoutes.post("/email-contacts/:id/send-email", authenticateToken, requireT
             message: 'Email was accepted by the provider, but usage status finalization failed. Please contact support.',
             sentCount: successfulSends.length + 1,
           });
+        }
+
+        // Keep the content so the email can be read later from the contact.
+        try {
+          await db.insert(emailContent).values(emailSendIds.map((emailSendId) => ({
+            emailSendId,
+            htmlContent,
+            textContent: resolvedContent,
+          })));
+        } catch (contentError) {
+          console.error(`⚠️ [SendEmail] Failed to save email content:`, contentError);
         }
 
         // Mirror to Convex for live tracking. campaignId is synthetic from the

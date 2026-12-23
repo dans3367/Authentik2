@@ -286,7 +286,8 @@ export const formStyles = {
 /** Looks that cut across the categories: filters in the form editor and on the marketing page. */
 export const styleMoods = {
   clean: ['minimal', 'professional', 'silk', 'botanical', 'paper-cranes', 'tea-time', 'azulejo', 'terrazzo',
-    'patisserie', 'check-up', 'bright-smile', 'metro-map', 'wedding-day', 'growth-chart', 'newsroom', 'paper-layers'],
+    'patisserie', 'check-up', 'bright-smile', 'metro-map', 'wedding-day', 'growth-chart', 'newsroom', 'paper-layers',
+    'contour', 'polka-dot', 'kitchen-shelf', 'passport-stamps', 'chat-bubbles'],
   colorful: ['modern', 'playful', 'nature', 'aurora', 'pastel-dream', 'ocean-breeze', 'sunset-warmth', 'citrus',
     'fiesta', 'tropical', 'mosaic', 'corner-cafe', 'koi-pond', 'toadstool', 'winter-village', 'plant-shop',
     'under-the-sea', 'sweet-shop', 'paws', 'rainy-day', 'folk-garden', 'pumpkin-patch', 'airmail', 'robot-lab',
@@ -296,15 +297,20 @@ export const styleMoods = {
     'gingerbread', 'pencil-case', 'moving-day', 'beach-day', 'orchestra', 'beauty-counter', 'panda-grove', 'ice-pops',
     'brunch-table', 'whale-song', 'desert-caravan', 'cap-and-gown', 'helping-hands', 'row-houses', 'acorn-woods', 'egg-hunt',
     'bubble-bath', 'birthday-bash', 'fireside', 'chairlift', 'tulip-fields', 'volcano-island', 'frog-chorus', 'playground',
-    'monster-party', 'nesting-dolls', 'lemonade-stand'],
+    'monster-party', 'nesting-dolls', 'lemonade-stand',
+    'climbing-wall', 'skate-park', 'up-and-away', 'over-the-rainbow', 'seashells', 'harbor-town', 'flower-cart',
+    'greenhouse', 'toy-box', 'paper-boats', 'puppet-show', 'window-sill', 'songbirds', 'sleepy-sloth', 'fox-den',
+    'bubble-tea', 'donut-box', 'camper-van', 'paint-box', 'sticky-notes', 'love-letters', 'papel-picado'],
   bold: ['modern-bold', 'retro', 'brutalist', 'brutalist-pop', 'pop-art', 'voltage', 'speedway',
     'promotional', 'big-deal', 'record-club', 'bauhaus', 'big-top', 'great-wave', 'workshop', 'memphis',
     'lift-off', 'sushi-bar', 'mid-century', 'strike', 'game-night', 'groovy', 'kilim', 'lunar-new-year', 'regatta', 'crane-site',
-    'tartan', 'op-art', 'fire-station', 'mixtape', 'diner-counter', 'halftone'],
+    'tartan', 'op-art', 'fire-station', 'mixtape', 'diner-counter', 'halftone',
+    'zigzag', 'cut-outs', 'test-pattern', 'trophy-shelf', 'national-park', 'patchwork'],
   dark: ['elegant', 'neon', 'luxury', 'neo-modern', 'cosmic', 'brutalist-noir', 'monospace-terminal', 'art-deco', 'vapor',
     'campfire', 'blueprint', 'chalkboard', 'stained-glass', 'night-market', 'arcade', 'jazz-club', 'jungle',
     'moon-phases', 'film-set', 'circuit-board', 'festival-lamps', 'haunted-house', 'crescent-night', 'owl-woods',
-    'roller-disco', 'ufo-night', 'drive-in', 'submarine', 'peacock', 'stargazers'],
+    'roller-disco', 'ufo-night', 'drive-in', 'submarine', 'peacock', 'stargazers',
+    'lava-lamps', 'planet-parade', 'jelly-glow', 'northern-glow', 'city-lights', 'fun-fair', 'magic-show'],
   photos: photoStyleIds,
 };
 

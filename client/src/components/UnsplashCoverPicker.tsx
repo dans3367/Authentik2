@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2, Search } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -78,12 +78,14 @@ export function UnsplashCoverPicker(props: Props) {
   );
 }
 
-export function UnsplashSearch({ resource, adding, choose, placeholder, empty }: {
+export function UnsplashSearch({ resource, adding, choose, placeholder, empty, gallery, shopId }: {
   resource: "forms" | "card-images" | "newsletter-images";
   adding: string | null;
   choose: (photo: UnsplashPhoto) => void;
   placeholder: string;
   empty: React.ReactNode;
+  gallery?: boolean;
+  shopId?: string;
 }) {
   const { t } = useTranslation(undefined, { keyPrefix: "ecards.designer.unsplash" });
   const [query, setQuery] = useState("");
@@ -94,14 +96,24 @@ export function UnsplashSearch({ resource, adding, choose, placeholder, empty }:
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
 
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => {
+    if (gallery) void search("Nature");
+    return () => pending.current?.abort();
+  }, [gallery]);
+
   async function search(term: string, nextPage = 1) {
-    if (!term.trim() || searching) return;
+    if (!term.trim()) return;
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
     setSearching(true);
     setSearchError("");
     try {
       const params = new URLSearchParams({ q: term.trim(), page: String(nextPage) });
-      const res = await apiRequest("GET", `/api/${resource}/unsplash/search?${params}`);
+      const res = await apiRequest("GET", `/api/${resource}/unsplash/search?${params}`, undefined, { signal: controller.signal, shopId });
       const data = await res.json();
+      if (controller.signal.aborted) return;
       setResults((prev) => {
         if (nextPage === 1) return data.results;
         const seen = new Set(prev.map((photo) => photo.id));
@@ -111,9 +123,9 @@ export function UnsplashSearch({ resource, adding, choose, placeholder, empty }:
       setPage(nextPage);
       setTotalPages(data.totalPages);
     } catch (error) {
-      setSearchError(reason(error) || t("searchFailed"));
+      if (!controller.signal.aborted) setSearchError(reason(error) || t("searchFailed"));
     } finally {
-      setSearching(false);
+      if (!controller.signal.aborted) setSearching(false);
     }
   }
 
@@ -137,12 +149,18 @@ export function UnsplashSearch({ resource, adding, choose, placeholder, empty }:
           autoFocus
         />
       </div>
-      <Button type="submit" disabled={!query.trim() || searching || !!adding}>
+      <Button type="submit" disabled={!query.trim() || (searching && !gallery) || !!adding}>
         {searching && page === 1 ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
         {t("search")}
       </Button>
     </form>
 
+    {gallery && <div className="flex shrink-0 gap-2 overflow-x-auto px-6 pt-3" aria-label="Photo topics" role="group">
+      {["Nature", "Food", "Travel", "People", "Business", "Abstract"].map(topic =>
+        <button key={topic} type="button" disabled={!!adding} aria-pressed={searched === topic}
+          className="rounded-full border px-3 py-1 text-xs font-medium hover:bg-muted aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+          onClick={() => { setQuery(""); void search(topic); }}>{topic}</button>)}
+    </div>}
     {searchError && <p role="alert" className="px-6 pt-3 text-sm text-destructive">{searchError}</p>}
     <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
       {searching && !results.length ? (

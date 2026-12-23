@@ -1,0 +1,320 @@
+/* Send Email and Schedule Email modals and their preview. Same neutral look as the contact drawer;
+   the base palette comes from .tasky-dialog in tasky-forms.css. */
+
+.tasky-dialog.se-dialog[role="dialog"] {
+  --primary: var(--foreground);
+  --primary-foreground: var(--background);
+  --ring: var(--foreground);
+  --se-pad: 28px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: min(94vw, 680px);
+  max-width: none;
+  max-height: min(92dvh, 860px);
+  padding: 0;
+  overflow: hidden;
+}
+.se-dialog > form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.se-dialog header {
+  flex: none;
+  padding: 20px 64px 14px var(--se-pad);
+  border-bottom: 1px solid var(--border);
+}
+.se-dialog header p {
+  margin-top: 3px;
+}
+.se-dialog header strong {
+  color: var(--foreground);
+  font-weight: 700;
+}
+/* Close button supplied by DialogContent */
+.tasky-dialog.se-dialog > button:last-child {
+  top: 20px;
+  right: 20px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+}
+.tasky-dialog.se-dialog > button:last-child:hover {
+  background: var(--muted);
+}
+.se-dialog button:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.se-body {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 15px;
+  min-height: 0;
+  padding: 16px var(--se-pad) 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.se-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+}
+.se-dialog label,
+.se-field > span {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.se-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.se-label button {
+  line-height: 1;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+.se-label button:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Recipient picker: opens inside the dialog */
+.se-dialog [data-radix-popper-content-wrapper] > div {
+  overflow: hidden;
+  border-radius: 14px;
+}
+.se-dialog [cmdk-input] {
+  outline: none;
+  box-shadow: none;
+}
+
+/* The chained :not() outranks the global ".dark input" rule in index.css. */
+.se-dialog input:not([cmdk-input]):not([type="file"]):not([type="checkbox"]):not([type="radio"]),
+.se-dialog button[role="combobox"] {
+  height: 44px;
+  padding-inline: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--background);
+  box-shadow: none;
+  color: var(--foreground);
+  font-size: 14px;
+}
+.se-dialog input:not([cmdk-input]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):focus-visible,
+.se-dialog button[role="combobox"]:focus-visible,
+.se-editor > div:focus-within {
+  border-color: var(--foreground);
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--foreground);
+}
+
+/* Editor: a light toolbar in place of the default black one */
+.se-editor > div {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--background);
+}
+.se-editor [data-editor-toolbar] {
+  gap: 2px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--foreground);
+}
+.se-editor [data-editor-toolbar] button {
+  border-radius: 9px;
+  color: var(--foreground);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.se-editor [data-editor-toolbar] button > svg {
+  margin-inline: 0;
+}
+.se-editor [data-editor-toolbar] button:is(:hover, .bg-gray-700) {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.se-editor [data-editor-toolbar] button.bg-gray-700 {
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.se-editor [data-divider] {
+  height: 18px;
+  margin-inline: 4px;
+  background: var(--border);
+}
+.se-editor .ProseMirror {
+  padding: 6px 8px;
+  color: var(--foreground);
+}
+
+.se-when {
+  display: grid;
+  grid-template-columns: 1fr 0.85fr 1.35fr;
+  gap: 12px;
+}
+.se-hint {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.se-hint[data-error] {
+  color: #b51b48;
+}
+.dark .se-hint[data-error] {
+  color: #ff97b0;
+}
+
+.se-drop,
+.se-files li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  font-size: 13.5px;
+}
+.se-drop {
+  flex-wrap: wrap;
+  width: 100%;
+  border: 1px dashed color-mix(in srgb, var(--muted-foreground) 45%, transparent);
+  font-weight: 600;
+  text-align: left;
+}
+.se-drop:is(:hover, [data-active]) {
+  border-color: var(--foreground);
+  background: var(--muted);
+}
+.se-drop * {
+  pointer-events: none;
+}
+.se-drop > span {
+  flex: 1;
+}
+.se-dialog :is(.se-drop, .se-files) :is(svg, small) {
+  flex: none;
+  color: var(--muted-foreground);
+}
+.se-dialog :is(.se-drop, .se-files) small {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.se-files {
+  display: grid;
+  gap: 6px;
+}
+.se-files li {
+  padding-right: 8px;
+  background: var(--muted);
+}
+.se-files li > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.se-files button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+.se-files button:hover {
+  background: var(--border);
+}
+
+.se-dialog footer {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  padding: 14px var(--se-pad);
+  border-top: 1px solid var(--border);
+}
+.se-dialog footer button {
+  min-height: 42px;
+  padding-inline: 18px;
+  font-size: 13.5px;
+}
+.se-dialog footer button[type="submit"] {
+  background: var(--foreground);
+  color: var(--background);
+}
+.se-dialog footer button[type="submit"]:hover {
+  background: color-mix(in srgb, var(--foreground) 86%, var(--background));
+}
+.se-dialog footer button:first-child {
+  margin: 0 auto 0 -14px;
+  padding-inline: 14px;
+}
+
+.tasky-dialog.se-preview[role="dialog"] {
+  width: min(94vw, 760px);
+}
+.se-message {
+  padding: 64px 24px;
+  color: #626a80;
+  text-align: center;
+}
+.se-preview .pr-stage {
+  border-radius: 0;
+}
+
+@media (max-width: 600px) {
+  .tasky-dialog.se-dialog[role="dialog"] {
+    --se-pad: 16px;
+    padding: 0;
+  }
+  .se-dialog header {
+    padding-top: 18px;
+    padding-bottom: 14px;
+  }
+  .tasky-dialog.se-dialog > button:last-child {
+    top: 14px;
+    right: 12px;
+  }
+  .se-when {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 12px 8px;
+  }
+  .se-when > :last-child {
+    grid-column: 1 / -1;
+  }
+  /* 16px stops iOS zooming in on focus */
+  .se-dialog input:not([cmdk-input]):not([type="file"]):not([type="checkbox"]):not([type="radio"]) {
+    padding-inline: 12px;
+    font-size: 16px;
+  }
+  .se-editor [data-divider] {
+    display: none;
+  }
+  .se-dialog footer button {
+    padding-inline: 15px;
+  }
+}
+
+/* The contact list opens Send Email from its row menu, which stays mounted behind the dialog. */
+body:has(.se-dialog) .ct-pop[role="menu"] {
+  visibility: hidden;
+}

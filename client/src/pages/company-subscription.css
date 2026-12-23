@@ -1,0 +1,196 @@
+/* Company billing shares the plan artwork, palette and controls with /subscribe. */
+.cp-billing {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+.cp-billing h2 {
+  font-size: clamp(23px, 2.2vw, 28px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.05em;
+}
+.cp-current {
+  display: grid;
+  gap: 18px;
+  padding: 22px clamp(18px, 2.4vw, 32px);
+  margin-bottom: 32px;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--lilac) 34%, var(--nl-panel));
+}
+.cp-current-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 24px;
+}
+.cp-current-head > svg {
+  width: 84px;
+}
+.cp-current-head p {
+  margin-top: 6px;
+  color: var(--nl-muted);
+}
+.cp-current-badge {
+  background: var(--nl-panel);
+  font-size: 12px;
+}
+.cp-current .sb-plan-price {
+  margin: 0;
+}
+.cp-billing .sb-plan-price {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.cp-billing .sb-plan-price strong {
+  font-size: clamp(33px, 2.8vw, 40px);
+}
+.cp-billing .sb-plans {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+/* Keep prices, actions and limits on the same baseline across a row. */
+.cp-billing .sb-plan {
+  --plan-pad: clamp(17px, 1.55vw, 24px);
+  container-type: normal;
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+}
+.cp-billing .sb-plan[data-highlighted] {
+  outline: 3px solid #8861e5;
+  outline-offset: 3px;
+}
+.cp-billing .sb-plan-top {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 18px var(--plan-pad) 14px;
+}
+.cp-rate {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  min-height: 68px;
+}
+.cp-rate .sb-plan-price {
+  margin: 0;
+  font-size: 13px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.cp-rate .sb-plan-price strong {
+  font-size: clamp(30px, 13.5cqi, 40px);
+}
+.cp-rate > div {
+  flex: none;
+}
+.cp-billing .cp-rate p {
+  font-size: 12px;
+  font-weight: 700;
+}
+.cp-billing .cp-rate img {
+  position: static;
+  width: min(36%, 105px);
+  height: clamp(68px, 29cqi, 86px);
+  object-fit: contain;
+  min-width: 0;
+}
+.cp-description {
+  margin: 18px var(--plan-pad) 0;
+  color: var(--nl-muted);
+  line-height: 1.5;
+}
+.newsletter-shell .cp-billing .sb-plan-action {
+  margin: 16px var(--plan-pad) 20px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-color: color-mix(in srgb, var(--nl-ink) 24%, transparent);
+}
+.cp-features {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  margin: 0 var(--plan-pad) 20px;
+}
+.cp-features li,
+.cp-limits li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+.cp-features .sb-included {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin-top: 2px;
+}
+.cp-limits {
+  display: grid;
+  grid-template-columns: .85fr 1fr;
+  align-content: start;
+  gap: 10px 8px;
+  margin: 0 var(--plan-pad) 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--nl-line);
+  color: var(--nl-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.cp-limits li {
+  gap: 6px;
+}
+.cp-limits svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 1px;
+}
+@container (max-width: 1000px) {
+  .cp-billing .sb-plans {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 620px) {
+  .cp-current {
+    padding: 18px;
+    margin-bottom: 24px;
+  }
+  .cp-current-head {
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+  }
+  .cp-current-head > svg {
+    display: none;
+  }
+  .cp-current-head > div:first-of-type {
+    display: contents;
+  }
+  .cp-current-head p {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin: 0;
+  }
+  .cp-current .sb-plan-price {
+    justify-content: end;
+  }
+  .cp-current .sb-plan-price strong {
+    font-size: 28px;
+  }
+  .cp-billing .sb-plans {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cp-billing .sb-cycle button {
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 365px) {
+  .company-page .pf-page [role="tab"] {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+}

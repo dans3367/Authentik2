@@ -6,8 +6,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
@@ -17,16 +15,23 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import RichTextEditor from "@/components/LazyRichTextEditor";
 import { Label } from "@/components/ui/label";
-import { Loader2, Mail, Paperclip, X, FileText, Image, FileSpreadsheet, File, Check, ChevronsUpDown } from "lucide-react";
+import { Check, ChevronsUpDown, Eye, Loader2, Mail, Send } from "lucide-react";
+import {
+  AttachmentsField,
+  EmailPreviewDialog,
+  MAX_FILES,
+  MAX_TOTAL_SIZE,
+  formatFileSize,
+  hasEditorContent,
+} from "@/components/email-dialog";
 import { wrapInEmailPreview } from "@/utils/email-preview-wrapper";
 import { sanitizeHtmlForPreview } from "@/utils/sanitize-html";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-// 40MB total limit (including base64 overhead ~33%)
-const MAX_TOTAL_RAW_SIZE = 30 * 1024 * 1024; // 30MB raw = ~40MB after base64
-const MAX_FILES = 10;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ACCEPTED_FILES =
+  ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.jpg,.jpeg,.png,.gif,.webp,.zip,.json,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain,text/csv,image/jpeg,image/png,image/gif,image/webp,application/zip,application/x-zip-compressed,application/json";
 
 interface SelectableContact {
   id: string;
@@ -34,23 +39,6 @@ interface SelectableContact {
   firstName?: string | null;
   lastName?: string | null;
   status?: string;
-}
-
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function getFileIcon(type: string) {
-  if (type.startsWith("image/")) return Image;
-  if (type.includes("spreadsheet") || type.includes("excel") || type === "text/csv") return FileSpreadsheet;
-  if (type.includes("pdf") || type.includes("word") || type.includes("document") || type === "text/plain") return FileText;
-  return File;
-}
-
-function hasEditorContent(html: string): boolean {
-  return html.replace(/<[^>]*>/g, "").trim().length > 0;
 }
 
 function getContactDisplayName(contact: Pick<SelectableContact, "firstName" | "lastName" | "email">): string {
@@ -98,13 +86,8 @@ export default function SendEmailModal({
   const [subject, setSubject] = useState("");
   const [content, setContent] = useState("");
   const [attachments, setAttachments] = useState<File[]>([]);
-  const [isDragOver, setIsDragOver] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const ccInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
-
-  const totalSize = attachments.reduce((sum, f) => sum + f.size, 0);
-  const estimatedBase64Size = Math.ceil(totalSize / 3) * 4;
 
   useEffect(() => {
     if (open) {
@@ -188,6 +171,8 @@ export default function SendEmailModal({
   const ccEmails = useMemo(() => parseEmailList(ccInput), [ccInput]);
   const invalidCcEmails = useMemo(() => ccEmails.filter((email) => !EMAIL_PATTERN.test(email)), [ccEmails]);
 
+  const ccOpen = showCcInput || ccInput.length > 0;
+
   const toggleRecipient = (recipientId: string, checked: boolean) => {
     setSelectedContactIds((prev) => {
       if (checked) return prev.includes(recipientId) ? prev : [...prev, recipientId];
@@ -248,10 +233,10 @@ export default function SendEmailModal({
         return prev;
       }
       const newTotal = combined.reduce((s, f) => s + f.size, 0);
-      if (newTotal > MAX_TOTAL_RAW_SIZE) {
+      if (newTotal > MAX_TOTAL_SIZE) {
         toast({
           title: "Attachments too large",
-          description: `Total size (${formatFileSize(newTotal)}) exceeds the ~30MB limit (40MB after encoding).`,
+          description: `These files add up to ${formatFileSize(newTotal)}. The limit is 30 MB.`,
           variant: "destructive",
         });
         return prev;
@@ -263,24 +248,6 @@ export default function SendEmailModal({
   const removeAttachment = (index: number) => {
     setAttachments((prev) => prev.filter((_, i) => i !== index));
   };
-
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(true);
-  }, []);
-
-  const handleDragLeave = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(false);
-  }, []);
-
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(false);
-    if (e.dataTransfer.files.length > 0) {
-      addFiles(e.dataTransfer.files);
-    }
-  }, [addFiles]);
 
   const sendEmailMutation = useMutation({
     mutationFn: async () => {
@@ -425,29 +392,22 @@ export default function SendEmailModal({
           )}
         </DialogTrigger>
       )}
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[600px]">
+      <DialogContent className="tasky-dialog se-dialog">
         <form onSubmit={handleSubmit}>
-          <DialogHeader>
+          <header>
             <DialogTitle>Send Email</DialogTitle>
-            <DialogDescription>
-              Send an email to one or more contacts. The current contact is selected by default:{" "}
-              {contactName ? (
-                <>
-                  <strong>{contactName}</strong> ({contactEmail})
-                </>
-              ) : (
-                <strong>{contactEmail}</strong>
-              )}
-            </DialogDescription>
-          </DialogHeader>
+            <DialogDescription>Send to one or more contacts.</DialogDescription>
+          </header>
 
-          <div className="grid gap-4 py-4">
-            <div className="grid gap-2">
-              <div className="flex items-center justify-between gap-3">
+          <div className="se-body">
+            <div className="se-field">
+              <div className="se-label">
                 <Label htmlFor="recipients-trigger">To</Label>
-                <span className="text-xs text-gray-500 dark:text-gray-400">
-                  {selectedContactIds.length} selected
-                </span>
+                {!ccOpen && (
+                  <button type="button" onClick={() => setShowCcInput(true)} disabled={sendEmailMutation.isPending}>
+                    Add Cc
+                  </button>
+                )}
               </div>
               <Popover open={recipientPickerOpen} onOpenChange={setRecipientPickerOpen}>
                 <PopoverTrigger asChild>
@@ -480,7 +440,7 @@ export default function SendEmailModal({
                     />
                     <CommandList className="max-h-72 overflow-y-auto">
                       {contactsLoading ? (
-                        <div className="flex items-center gap-2 px-3 py-3 text-sm text-gray-500 dark:text-gray-400">
+                        <div className="flex items-center gap-2 px-3 py-3 text-sm text-muted-foreground">
                           <Loader2 className="h-4 w-4 animate-spin" />
                           Loading contacts...
                         </div>
@@ -522,56 +482,45 @@ export default function SendEmailModal({
               </Popover>
             </div>
 
-            <div className="grid gap-2">
-              {!showCcInput && ccInput.length === 0 ? (
-                <button
-                  type="button"
-                  onClick={() => setShowCcInput(true)}
-                  disabled={sendEmailMutation.isPending}
-                  className="ml-auto w-fit text-sm font-medium text-blue-600 transition-colors hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50 dark:text-blue-400 dark:hover:text-blue-300"
-                >
-                  Add Cc
-                </button>
-              ) : (
-                <>
-                  <div className="flex items-center justify-between gap-3">
-                    <Label htmlFor="cc">Cc</Label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCcInput("");
-                        setShowCcInput(false);
-                      }}
-                      disabled={sendEmailMutation.isPending}
-                      className="text-xs text-gray-500 transition-colors hover:text-gray-700 disabled:cursor-not-allowed disabled:opacity-50 dark:text-gray-400 dark:hover:text-gray-200"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                  <Input
-                    ref={ccInputRef}
-                    id="cc"
-                    type="text"
-                    placeholder="cc@example.com, another@example.com"
-                    value={ccInput}
-                    onChange={(e) => setCcInput(e.target.value)}
+            {ccOpen && (
+              <div className="se-field">
+                <div className="se-label">
+                  <Label htmlFor="cc">Cc</Label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCcInput("");
+                      setShowCcInput(false);
+                    }}
                     disabled={sendEmailMutation.isPending}
-                    aria-invalid={invalidCcEmails.length > 0}
-                  />
-                  <p className={`text-xs ${invalidCcEmails.length > 0 ? "text-red-600 dark:text-red-400" : "text-gray-500 dark:text-gray-400"}`}>
-                    {invalidCcEmails.length > 0
-                      ? `Invalid email: ${invalidCcEmails[0]}`
-                      : "Optional. Separate multiple CC addresses with commas, spaces, or semicolons."}
-                  </p>
-                </>
-              )}
-            </div>
+                  >
+                    Remove
+                  </button>
+                </div>
+                <Input
+                  ref={ccInputRef}
+                  id="cc"
+                  type="text"
+                  placeholder="name@example.com, another@example.com"
+                  value={ccInput}
+                  onChange={(e) => setCcInput(e.target.value)}
+                  disabled={sendEmailMutation.isPending}
+                  aria-invalid={invalidCcEmails.length > 0}
+                  aria-describedby="cc-hint"
+                />
+                <p id="cc-hint" className="se-hint" data-error={invalidCcEmails.length > 0 || undefined}>
+                  {invalidCcEmails.length > 0
+                    ? `Invalid email: ${invalidCcEmails[0]}`
+                    : "Separate addresses with commas."}
+                </p>
+              </div>
+            )}
 
-            <div className="grid gap-2">
+            <div className="se-field">
               <Label htmlFor="subject">Subject</Label>
               <Input
                 id="subject"
-                placeholder="Enter email subject"
+                placeholder="What is this email about?"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 disabled={sendEmailMutation.isPending}
@@ -579,171 +528,71 @@ export default function SendEmailModal({
               />
             </div>
 
-            <div className="grid gap-2">
-              <Label htmlFor="content">Content</Label>
-              <div id="content" aria-disabled={sendEmailMutation.isPending}>
+            <div className="se-field">
+              <Label asChild>
+                <span>Message</span>
+              </Label>
+              <div className="se-editor" aria-disabled={sendEmailMutation.isPending}>
                 <RichTextEditor
                   allowPromotions
+                  ariaLabel="Message"
                   value={content}
                   onChange={setContent}
                   placeholder="Write your email..."
-                  className="min-h-[220px]"
+                  className="min-h-[170px]"
                   customerInfo={{
                     firstName: contactName?.split(" ")[0] || undefined,
                     lastName: contactName?.split(" ").slice(1).join(" ") || undefined,
                   }}
                 />
               </div>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                Rich text content will be sent as HTML in the email.
-              </p>
             </div>
 
-            {/* Attachments */}
-            <div className="grid gap-2">
-              <Label>Attachments</Label>
-              <div
-                className={`border-2 border-dashed rounded-lg p-4 text-center cursor-pointer transition-colors ${isDragOver
-                    ? "border-blue-500 bg-blue-50 dark:bg-blue-950/20"
-                    : "border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500"
-                  }`}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <Paperclip className="w-5 h-5 mx-auto mb-1 text-gray-400" />
-                <p className="text-sm text-gray-500 dark:text-gray-400">
-                  Drop files here or <span className="text-blue-600 dark:text-blue-400 font-medium">browse</span>
-                </p>
-                <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
-                  Max {MAX_FILES} files, 40MB total (PDF, images, docs, spreadsheets, etc.)
-                </p>
-              </div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                multiple
-                className="hidden"
-                accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.jpg,.jpeg,.png,.gif,.webp,.zip,.json,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain,text/csv,image/jpeg,image/png,image/gif,image/webp,application/zip,application/x-zip-compressed,application/json"
-                onChange={(e) => {
-                  if (e.target.files) addFiles(e.target.files);
-                  e.target.value = "";
-                }}
-                disabled={sendEmailMutation.isPending}
-              />
-
-              {attachments.length > 0 && (
-                <div className="space-y-1.5 mt-1">
-                  {attachments.map((file, idx) => {
-                    const Icon = getFileIcon(file.type);
-                    return (
-                      <div
-                        key={`${file.name}-${idx}`}
-                        className="flex items-center gap-2 px-3 py-1.5 bg-gray-50 dark:bg-gray-800 rounded-md text-sm"
-                      >
-                        <Icon className="w-4 h-4 text-gray-500 flex-shrink-0" />
-                        <span className="truncate flex-1 text-gray-700 dark:text-gray-300">{file.name}</span>
-                        <span className="text-xs text-gray-400 flex-shrink-0">{formatFileSize(file.size)}</span>
-                        <button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); removeAttachment(idx); }}
-                          className="text-gray-400 hover:text-red-500 transition-colors flex-shrink-0"
-                          disabled={sendEmailMutation.isPending}
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    );
-                  })}
-                  <p className="text-xs text-gray-400 dark:text-gray-500">
-                    {attachments.length} file{attachments.length !== 1 ? "s" : ""} &middot; {formatFileSize(totalSize)} raw &middot; ~{formatFileSize(estimatedBase64Size)} encoded
-                  </p>
-                </div>
-              )}
-            </div>
+            <AttachmentsField
+              files={attachments}
+              onAdd={addFiles}
+              onRemove={removeAttachment}
+              accept={ACCEPTED_FILES}
+              disabled={sendEmailMutation.isPending}
+            />
           </div>
 
-          <DialogFooter>
+          <footer>
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               onClick={() => setShowPreview(true)}
               disabled={sendEmailMutation.isPending || !hasEditorContent(content)}
             >
-              Preview Email
+              <Eye />
+              Preview
             </Button>
             <Button
               type="button"
               variant="outline"
-              onClick={() => setOpen(false)}
+              onClick={() => handleOpenChange(false)}
               disabled={sendEmailMutation.isPending}
             >
               Cancel
             </Button>
-            <Button
-              type="submit"
-              disabled={sendEmailMutation.isPending}
-            >
-              {sendEmailMutation.isPending ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Sending...
-                </>
-              ) : (
-                <>
-                  <Mail className="w-4 h-4 mr-2" />
-                  Send Email
-                </>
-              )}
+            <Button type="submit" disabled={sendEmailMutation.isPending}>
+              {sendEmailMutation.isPending ? <Loader2 className="animate-spin" /> : <Send />}
+              {sendEmailMutation.isPending ? "Sending..." : "Send"}
             </Button>
-          </DialogFooter>
+          </footer>
         </form>
       </DialogContent>
 
-      <Dialog open={showPreview} onOpenChange={setShowPreview}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
-          <DialogHeader>
-            <DialogTitle>Email Preview</DialogTitle>
-            <DialogDescription>
-              Preview of how this message will look in an email client.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="flex-1 overflow-y-auto">
-            <div className="mx-auto p-4 sm:p-6 bg-slate-200/50 dark:bg-slate-900/50 rounded-xl">
-              <div className="bg-white text-slate-900 shadow-2xl mx-auto rounded overflow-hidden max-w-[600px] w-full">
-                <div className="border-b bg-gray-50 p-4 text-xs sm:text-sm text-gray-500">
-                  <div className="flex gap-2 mb-1">
-                    <span className="font-semibold text-right w-14">To:</span>
-                    <span className="text-gray-900">
-                      {selectedRecipientContacts.map((contact) => contact.email).join(", ")}
-                    </span>
-                  </div>
-                  {ccEmails.length > 0 && (
-                    <div className="flex gap-2 mb-1">
-                      <span className="font-semibold text-right w-14">Cc:</span>
-                      <span className="text-gray-900">{ccEmails.join(", ")}</span>
-                    </div>
-                  )}
-                  <div className="flex gap-2">
-                    <span className="font-semibold text-right w-14">Subject:</span>
-                    <span className="text-gray-900 font-bold">{subject || "(no subject)"}</span>
-                  </div>
-                </div>
-
-                <iframe
-                  srcDoc={previewHtml}
-                  title="Email body preview"
-                  sandbox=""
-                  className="w-full border-0"
-                  style={{ minHeight: "640px", background: "#fff" }}
-                />
-              </div>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <EmailPreviewDialog
+        open={showPreview}
+        onOpenChange={setShowPreview}
+        details={{
+          To: selectedRecipientContacts.map((contact) => contact.email).join(", "),
+          Cc: ccEmails.join(", "),
+          Subject: subject || "(no subject)",
+        }}
+        html={previewHtml}
+      />
     </Dialog>
   );
 }

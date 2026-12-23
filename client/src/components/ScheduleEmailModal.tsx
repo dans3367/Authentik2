@@ -1,13 +1,12 @@
-import { useState, useRef, useCallback, useMemo, type ReactNode } from "react";
+import { useState, useCallback, useMemo, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
@@ -26,27 +25,18 @@ import { TIMEZONE_OPTIONS } from "@/utils/appointment-utils";
 import { wrapInEmailPreview } from "@/utils/email-preview-wrapper";
 import { sanitizeHtmlForPreview } from "@/utils/sanitize-html";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Clock, Loader2, Paperclip, X, FileText, Image, FileSpreadsheet, File } from "lucide-react";
+import { Clock, Eye, Loader2 } from "lucide-react";
+import {
+  AttachmentsField,
+  EmailPreviewDialog,
+  MAX_FILES,
+  MAX_TOTAL_SIZE,
+  formatFileSize,
+  hasEditorContent,
+} from "@/components/email-dialog";
 
-const MAX_TOTAL_RAW_SIZE = 30 * 1024 * 1024;
-const MAX_FILES = 10;
-
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function getFileIcon(type: string) {
-  if (type.startsWith("image/")) return Image;
-  if (type.includes("spreadsheet") || type.includes("excel") || type === "text/csv") return FileSpreadsheet;
-  if (type.includes("pdf") || type.includes("word") || type.includes("document") || type === "text/plain") return FileText;
-  return File;
-}
-
-function hasEditorContent(html: string): boolean {
-  return html.replace(/<[^>]*>/g, "").trim().length > 0;
-}
+const DEFAULT_TIME = "09:00";
+const MAX_DELAY_MS = 30 * 24 * 60 * 60 * 1000; // Same limit as the server
 
 interface ScheduleEmailModalProps {
   contactId: string;
@@ -72,17 +62,29 @@ export default function ScheduleEmailModal({
   const [subject, setSubject] = useState("");
   const [content, setContent] = useState("");
   const [date, setDate] = useState("");
-  const [time, setTime] = useState("");
+  const [time, setTime] = useState(DEFAULT_TIME);
   const [timezone, setTimezone] = useState(
     Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Chicago"
   );
   const [attachments, setAttachments] = useState<File[]>([]);
-  const [isDragOver, setIsDragOver] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  const totalSize = attachments.reduce((sum, f) => sum + f.size, 0);
-  const estimatedBase64Size = Math.ceil(totalSize / 3) * 4;
+  // Browsers report zones that are not in the list; keep the current one selectable.
+  const timezoneOptions = TIMEZONE_OPTIONS.some((tz) => tz.value === timezone)
+    ? TIMEZONE_OPTIONS
+    : [{ value: timezone, label: timezone.replace(/_/g, " ") }, ...TIMEZONE_OPTIONS];
+
+  const sendAt = date && time ? fromZonedTime(`${date}T${time}`, timezone) : null;
+  const validSendAt = sendAt && !isNaN(sendAt.getTime()) ? sendAt : null;
+  const now = Date.now();
+  const dateError = !validSendAt
+    ? null
+    : validSendAt.getTime() <= now
+      ? "That time has already passed. Choose a later one."
+      : validSendAt.getTime() > now + MAX_DELAY_MS
+        ? "Emails can be scheduled up to 30 days ahead."
+        : null;
+  const sendAtText = validSendAt && formatInTimeZone(validSendAt, timezone, "EEE, MMM d, yyyy 'at' h:mm a (zzz)");
 
   const { data: masterDesign } = useQuery({
     queryKey: ["/api/master-email-design"],
@@ -150,10 +152,10 @@ export default function ScheduleEmailModal({
           return prev;
         }
         const newTotal = combined.reduce((s, f) => s + f.size, 0);
-        if (newTotal > MAX_TOTAL_RAW_SIZE) {
+        if (newTotal > MAX_TOTAL_SIZE) {
           toast({
             title: "Attachments too large",
-            description: `Total size (${formatFileSize(newTotal)}) exceeds the ~30MB limit (40MB after encoding).`,
+            description: `These files add up to ${formatFileSize(newTotal)}. The limit is 30 MB.`,
             variant: "destructive",
           });
           return prev;
@@ -168,27 +170,6 @@ export default function ScheduleEmailModal({
     setAttachments((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(true);
-  }, []);
-
-  const handleDragLeave = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(false);
-  }, []);
-
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      setIsDragOver(false);
-      if (e.dataTransfer.files.length > 0) {
-        addFiles(e.dataTransfer.files);
-      }
-    },
-    [addFiles]
-  );
-
   const scheduleMutation = useMutation({
     mutationFn: async () => {
       if (attachments.length > 0) {
@@ -196,7 +177,7 @@ export default function ScheduleEmailModal({
         formData.append("subject", subject);
         formData.append("html", content);
         formData.append("date", date);
-        formData.append("time", time || "00:00");
+        formData.append("time", time);
         formData.append("timezone", timezone);
         attachments.forEach((file) => {
           formData.append("attachments", file);
@@ -222,7 +203,7 @@ export default function ScheduleEmailModal({
             subject,
             html: content,
             date,
-            time: time || "00:00",
+            time,
             timezone,
           }
         );
@@ -232,13 +213,13 @@ export default function ScheduleEmailModal({
     onSuccess: () => {
       toast({
         title: "Email Scheduled",
-        description: `Scheduled for ${date} at ${time || "00:00"} (${timezone}).`,
+        description: `Scheduled for ${sendAtText}.`,
       });
       setOpen(false);
       setSubject("");
       setContent("");
       setDate("");
-      setTime("");
+      setTime(DEFAULT_TIME);
       setAttachments([]);
       onScheduled?.();
     },
@@ -264,6 +245,10 @@ export default function ScheduleEmailModal({
     }
     if (!date) {
       toast({ title: "Validation Error", description: "Please choose a date", variant: "destructive" });
+      return;
+    }
+    if (dateError) {
+      toast({ title: "Validation Error", description: dateError, variant: "destructive" });
       return;
     }
 
@@ -310,28 +295,21 @@ export default function ScheduleEmailModal({
           )}
         </DialogTrigger>
       )}
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="tasky-dialog se-dialog">
         <form onSubmit={handleSubmit}>
-          <DialogHeader>
+          <header>
             <DialogTitle>Schedule Email</DialogTitle>
             <DialogDescription>
-              Schedule an email to{" "}
-              {contactName ? (
-                <>
-                  <strong>{contactName}</strong> ({contactEmail})
-                </>
-              ) : (
-                <strong>{contactEmail}</strong>
-              )}
+              To {contactName ? <><strong>{contactName}</strong> · {contactEmail}</> : <strong>{contactEmail}</strong>}
             </DialogDescription>
-          </DialogHeader>
+          </header>
 
-          <div className="grid gap-4 py-4">
-            <div className="grid gap-2">
+          <div className="se-body">
+            <div className="se-field">
               <Label htmlFor="schedule-subject">Subject</Label>
               <Input
                 id="schedule-subject"
-                placeholder="Enter email subject"
+                placeholder="What is this email about?"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 disabled={scheduleMutation.isPending}
@@ -339,15 +317,18 @@ export default function ScheduleEmailModal({
               />
             </div>
 
-            <div className="grid gap-2">
-              <Label htmlFor="schedule-content">Content</Label>
-              <div id="schedule-content" aria-disabled={scheduleMutation.isPending}>
+            <div className="se-field">
+              <Label asChild>
+                <span>Message</span>
+              </Label>
+              <div className="se-editor" aria-disabled={scheduleMutation.isPending}>
                 <RichTextEditor
                   allowPromotions
+                  ariaLabel="Message"
                   value={content}
                   onChange={setContent}
                   placeholder="Write your email..."
-                  className="min-h-[220px]"
+                  className="min-h-[170px]"
                   customerInfo={{
                     firstName: contactName?.split(" ")[0] || undefined,
                     lastName: contactName?.split(" ").slice(1).join(" ") || undefined,
@@ -356,192 +337,93 @@ export default function ScheduleEmailModal({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="grid gap-2">
-                <Label htmlFor="schedule-date">Date</Label>
-                <Input
-                  id="schedule-date"
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  disabled={scheduleMutation.isPending}
-                  required
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="schedule-time">Time</Label>
-                <Input
-                  id="schedule-time"
-                  type="time"
-                  value={time}
-                  onChange={(e) => setTime(e.target.value)}
-                  disabled={scheduleMutation.isPending}
-                />
-              </div>
-            </div>
-
-            <div className="grid gap-2">
-              <Label htmlFor="schedule-timezone">Timezone</Label>
-              <Select value={timezone} onValueChange={setTimezone} disabled={scheduleMutation.isPending}>
-                <SelectTrigger id="schedule-timezone">
-                  <SelectValue placeholder="Select timezone" />
-                </SelectTrigger>
-                <SelectContent className="max-h-[300px]">
-                  {TIMEZONE_OPTIONS.map((tz) => (
-                    <SelectItem key={tz.value} value={tz.value}>
-                      {tz.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="grid gap-2">
-              <Label>Attachments</Label>
-              <div
-                className={`border-2 border-dashed rounded-lg p-4 text-center cursor-pointer transition-colors ${
-                  isDragOver
-                    ? "border-blue-500 bg-blue-50 dark:bg-blue-950/20"
-                    : "border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500"
-                }`}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <Paperclip className="w-5 h-5 mx-auto mb-1 text-gray-400" />
-                <p className="text-sm text-gray-500 dark:text-gray-400">
-                  Drop files here or{" "}
-                  <span className="text-blue-600 dark:text-blue-400 font-medium">browse</span>
-                </p>
-                <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
-                  Max {MAX_FILES} files, 40MB total
-                </p>
-              </div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                multiple
-                className="hidden"
-                onChange={(e) => {
-                  if (e.target.files) addFiles(e.target.files);
-                  e.target.value = "";
-                }}
-                disabled={scheduleMutation.isPending}
-              />
-
-              {attachments.length > 0 && (
-                <div className="space-y-1.5 mt-1">
-                  {attachments.map((file, idx) => {
-                    const Icon = getFileIcon(file.type);
-                    return (
-                      <div
-                        key={`${file.name}-${idx}`}
-                        className="flex items-center gap-2 px-3 py-1.5 bg-gray-50 dark:bg-gray-800 rounded-md text-sm"
-                      >
-                        <Icon className="w-4 h-4 text-gray-500 flex-shrink-0" />
-                        <span className="truncate flex-1 text-gray-700 dark:text-gray-300">{file.name}</span>
-                        <span className="text-xs text-gray-400 flex-shrink-0">{formatFileSize(file.size)}</span>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            removeAttachment(idx);
-                          }}
-                          className="text-gray-400 hover:text-red-500 transition-colors flex-shrink-0"
-                          disabled={scheduleMutation.isPending}
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    );
-                  })}
-                  <p className="text-xs text-gray-400 dark:text-gray-500">
-                    {attachments.length} file{attachments.length !== 1 ? "s" : ""} &middot;{" "}
-                    {formatFileSize(totalSize)} raw &middot; ~{formatFileSize(estimatedBase64Size)} encoded
-                  </p>
+            <div className="se-field">
+              <div className="se-when">
+                <div className="se-field">
+                  <Label htmlFor="schedule-date">Date</Label>
+                  <Input
+                    id="schedule-date"
+                    type="date"
+                    min={formatInTimeZone(now, timezone, "yyyy-MM-dd")}
+                    max={formatInTimeZone(now + MAX_DELAY_MS, timezone, "yyyy-MM-dd")}
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                    disabled={scheduleMutation.isPending}
+                    required
+                  />
                 </div>
-              )}
+                <div className="se-field">
+                  <Label htmlFor="schedule-time">Time</Label>
+                  <Input
+                    id="schedule-time"
+                    type="time"
+                    value={time}
+                    onChange={(e) => setTime(e.target.value)}
+                    disabled={scheduleMutation.isPending}
+                    required
+                  />
+                </div>
+                <div className="se-field">
+                  <Label htmlFor="schedule-timezone">Timezone</Label>
+                  <Select value={timezone} onValueChange={setTimezone} disabled={scheduleMutation.isPending}>
+                    <SelectTrigger id="schedule-timezone">
+                      <SelectValue placeholder="Select timezone" />
+                    </SelectTrigger>
+                    <SelectContent className="ct-pop max-h-[300px]">
+                      {timezoneOptions.map((tz) => (
+                        <SelectItem key={tz.value} value={tz.value}>
+                          {tz.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <p className="se-hint" data-error={!!dateError || undefined} aria-live="polite">
+                {dateError ?? (sendAtText ? `Sends ${sendAtText}` : "Pick a date to see when this will send.")}
+              </p>
             </div>
+
+            <AttachmentsField
+              files={attachments}
+              onAdd={addFiles}
+              onRemove={removeAttachment}
+              disabled={scheduleMutation.isPending}
+            />
           </div>
 
-          <DialogFooter>
+          <footer>
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               onClick={() => setShowPreview(true)}
               disabled={scheduleMutation.isPending || !hasEditorContent(content)}
             >
-              Preview Email
+              <Eye />
+              Preview
             </Button>
             <Button
               type="button"
               variant="outline"
-              onClick={() => setOpen(false)}
+              onClick={() => handleOpenChange(false)}
               disabled={scheduleMutation.isPending}
             >
               Cancel
             </Button>
             <Button type="submit" disabled={scheduleMutation.isPending}>
-              {scheduleMutation.isPending ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Scheduling...
-                </>
-              ) : (
-                <>
-                  <Clock className="w-4 h-4 mr-2" />
-                  Schedule Email
-                </>
-              )}
+              {scheduleMutation.isPending ? <Loader2 className="animate-spin" /> : <Clock />}
+              {scheduleMutation.isPending ? "Scheduling..." : "Schedule"}
             </Button>
-          </DialogFooter>
+          </footer>
         </form>
       </DialogContent>
 
-      <Dialog open={showPreview} onOpenChange={setShowPreview}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
-          <DialogHeader>
-            <DialogTitle>Email Preview</DialogTitle>
-            <DialogDescription>
-              Preview of how this message will look in an email client for {contactEmail}.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="flex-1 overflow-y-auto">
-            <div className="mx-auto p-4 sm:p-6 bg-slate-200/50 dark:bg-slate-900/50 rounded-xl">
-              <div className="bg-white text-slate-900 shadow-2xl mx-auto rounded overflow-hidden max-w-[600px] w-full">
-                <div className="border-b bg-gray-50 p-4 text-xs sm:text-sm text-gray-500">
-                  <div className="flex gap-2 mb-1">
-                    <span className="font-semibold text-right w-14">To:</span>
-                    <span className="text-gray-900">{contactEmail}</span>
-                  </div>
-                  <div className="flex gap-2">
-                    <span className="font-semibold text-right w-14">Subject:</span>
-                    <span className="text-gray-900 font-bold">{subject || "(no subject)"}</span>
-                  </div>
-                  {date && (
-                    <div className="flex gap-2 mt-1">
-                      <span className="font-semibold text-right w-14">Scheduled:</span>
-                      <span className="text-gray-900">
-                        {`${date} ${time || "00:00"} (${timezone})`}
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                <iframe
-                  srcDoc={previewHtml}
-                  title="Email body preview"
-                  sandbox=""
-                  className="w-full border-0"
-                  style={{ minHeight: "640px", background: "#fff" }}
-                />
-              </div>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <EmailPreviewDialog
+        open={showPreview}
+        onOpenChange={setShowPreview}
+        details={{ To: contactEmail, Subject: subject || "(no subject)", Sends: sendAtText }}
+        html={previewHtml}
+      />
     </Dialog>
   );
 }

@@ -1,4 +1,5 @@
 import sanitizeHtml from "sanitize-html";
+import { trustedArtwork } from "../../shared/newsletterArtwork";
 import { v3DocumentSchema } from "../../shared/newsletterV3";
 import { R2_CONFIG } from "../config/r2";
 
@@ -29,7 +30,8 @@ const emailOptions: sanitizeHtml.IOptions = {
     ol: ["start", "type", "reversed"], li: ["value"], font: ["color", "size", "face"],
   },
   allowedSchemes: ["http", "https", "mailto", "tel"],
-  allowedSchemesByTag: { img: ["https"] },
+  // onOpenTag checks every image. HTTP only covers theme artwork in development.
+  allowedSchemesByTag: { img: ["https", "http"] },
   allowProtocolRelative: false,
   allowedStyles: { "*": Object.fromEntries(properties.map(name => [name, [cssValue]])) },
   nonTextTags: ["script", "style", "textarea", "option", "noscript", "iframe", "object", "svg", "math", "head"],
@@ -43,6 +45,8 @@ export function cleanNewsletterHtml(html: string, visit?: sanitizeHtml.IOptions[
     ...emailOptions,
     allowedAttributes: allowSlots ? { ...emailOptions.allowedAttributes, div: ["data-v1-block"] } : emailOptions.allowedAttributes,
     onOpenTag(tag, attrs) {
+      const artwork = tag === "img" ? trustedArtwork(attrs.src) : undefined;
+      if (artwork) attrs.src = artwork;
       visit?.(tag, attrs);
       if (tag === "a") {
         if (!/^(?:https?:\/\/|mailto:|tel:)\S+$/i.test(attrs.href)) delete attrs.href;
@@ -51,7 +55,7 @@ export function cleanNewsletterHtml(html: string, visit?: sanitizeHtml.IOptions[
       }
       // The delivery pipeline fetches external images. Keep the same stock
       // origins used by v2 and allow assets already hosted by the app.
-      if (tag === "img") {
+      if (tag === "img" && !artwork) {
         if (!attrs.src?.startsWith("https://images.unsplash.com/") &&
             !(hosted && attrs.src?.startsWith(hosted + "/"))) delete attrs.src;
       }

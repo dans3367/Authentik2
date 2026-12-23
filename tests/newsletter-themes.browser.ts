@@ -5,7 +5,7 @@ import { build } from "esbuild";
 import { chromium } from "playwright";
 import { missingContent } from "../shared/newsletterV1";
 import { newsletterThemes } from "../shared/newsletterV2";
-import { themeSamples } from "../client/src/components/newsletter/editor-v2/themeSamples";
+import { themeSamples, type Sample } from "../client/src/components/newsletter/editor-v2/themeSamples";
 import { readEditorDocument, renderNewsletterV1 } from "../server/utils/newsletterV1";
 
 async function openStudio(t: TestContext, version: "v1" | "v3" = "v3") {
@@ -79,14 +79,22 @@ test("browse and preview every theme, then generate from the selected design", a
   await button(/^Theme Basic/).click();
   const cards = page.locator(".nt-card");
   assert.equal(await cards.count(), newsletterThemes.length);
-  for (const category of ["Editorial", "Business", "Retail", "Food & drink", "Wellness", "Travel & events", "Community"]) {
-    await page.locator(".nt-categories button").filter({ hasText: category }).click();
-    assert.equal(await cards.count(), 12, category);
-  }
-  await button(/All themes/).click();
-  await page.waitForFunction(() => Array.from(document.images).every(img => img.naturalWidth > 0));
   const search = page.getByRole("searchbox");
-  for (const [term, name] of [["tutorial", "guide"], ["cycling", "cadence"], ["balloon tours", "aloft"], ["library", "shelf"]] as const) {
+  for (const [category, illustrations] of [["Editorial", 5], ["Business", 4], ["Retail", 5], ["Food & drink", 5],
+    ["Wellness", 4], ["Travel & events", 5], ["Community", 5]] as const) {
+    for (const [term, count] of [["photo", 18], ["illustration", illustrations]] as const) {
+      await search.fill(term);
+      await page.locator(".nt-categories button").filter({ hasText: category }).click();
+      assert.equal(await cards.count(), count, category + " " + term);
+    }
+  }
+  await search.clear();
+  await page.waitForFunction(() => Array.from(document.images).every(img => img.naturalWidth > 0));
+  for (const [term, name] of [
+    ["vector quilting", "quilt"], ["photo tennis", "baseline"],
+    ["vector jazz", "brass"], ["photo swim", "freestyle"], ["tutorial", "guide"],
+    ["cycling", "cadence"], ["balloon tours", "aloft"], ["library", "shelf"],
+  ] as const) {
     await search.fill(term);
     await button(new RegExp("^Preview " + name + "$", "i")).click();
     await page.locator(".nt-sheet").getByText(themeSamples[name].headline, { exact: true }).waitFor();
@@ -108,7 +116,7 @@ test("browse and preview every theme, then generate from the selected design", a
   assert.equal(await prompt.getAttribute("placeholder"), placeholder);
   await button(/^Theme Pulse/).click();
   await button(/Food & drink/).click();
-  assert.equal(await cards.count(), 12);
+  assert.equal(await cards.count(), 23);
   await button(/Choose Supper/).click();
   await button(/^Theme Supper/).waitFor();
   assert.deepEqual(await examples.allTextContents(), initial);
@@ -395,7 +403,7 @@ test("V1 applies each theme as an editable, undoable design and sends only fresh
   for (const theme of newsletterThemes) {
     await gallery();
     await button(new RegExp("^Choose " + theme + " ·", "i")).click();
-    const { headline, photoId } = themeSamples[theme];
+    const { headline, photoId }: Sample = themeSamples[theme];
     await frame.getByText(headline, { exact: true }).waitFor();
     await frame.locator("img").evaluate((el: HTMLImageElement) => el.decode());
     const doc = await saved();
@@ -404,7 +412,7 @@ test("V1 applies each theme as an editable, undoable design and sends only fresh
     assert.equal(doc.elements[doc.order[0]].type, "Design");
     assert.match(missingContent(doc)!, /Link URL/);
     const html = await renderNewsletterV1(doc);
-    assert.ok(html.includes("https://images.unsplash.com/photo-" + photoId), theme);
+    assert.ok(html.includes(photoId ? "https://images.unsplash.com/photo-" + photoId : `/images/newsletter-artwork/${theme}.png`), theme);
     assert.equal(html.includes("Studio &amp; Co"), theme === "folio" || theme === "spectrum");
     assert.doesNotMatch(html, /newsletter-themes|href="#"|nt-sample|inert|contenteditable|<link\b/);
     await button("Undo").click();
@@ -451,4 +459,188 @@ test("V1 applies each theme as an editable, undoable design and sends only fresh
   assert.equal(revision.theme, undefined);
   assert.ok(revision.current.subject);
   assert.match(revision.current.html, /My house blend/);
+});
+
+test("V1 chooses and scales photos in blocks, product cards and imported HTML", async t => {
+  const { page } = await openStudio(t, "v1");
+  const { default: postcss } = await import("postcss");
+  const { default: tailwindcss } = await import("tailwindcss");
+  const styles = await postcss([tailwindcss({ config: "./tailwind.config.ts" })])
+    .process("@tailwind base; @tailwind components; @tailwind utilities;", { from: "client/src/index.css" });
+  await page.addStyleTag({ content: styles.css });
+  const errors: Error[] = [];
+  page.on("pageerror", e => errors.push(e));
+  const src = "https://images.unsplash.com/photo-ocean";
+  const photo = { id: "ocean", url: src, thumbUrl: src, alt: "Blue ocean",
+    attribution: { name: "Kay", profileUrl: "https://unsplash.com/@kay" } };
+  await page.route("**/api/newsletter-images/unsplash/search?*", route => {
+    const query = new URL(route.request().url()).searchParams.get("q");
+    return route.fulfill({ json: { results: [{ ...photo, alt: query + " photo" }], totalPages: 1 } });
+  });
+  await page.route("**/api/newsletter-images/unsplash", route => {
+    assert.deepEqual(route.request().postDataJSON(), { photoId: "ocean" });
+    return route.fulfill({ json: { url: src, alt: photo.alt } });
+  });
+  const saved = async () => {
+    const doc = readEditorDocument(await page.evaluate(() => JSON.stringify((window as any).draft)));
+    assert.ok(doc?.editor === "v1");
+    return doc;
+  };
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const properties = page.locator(".ev-right");
+  const dialog = page.getByRole("dialog");
+  await button("Templates").click();
+  assert.deepEqual((await page.locator(".ev-templates button").allTextContents()).map(text => text.trim()), [`Browse ${newsletterThemes.length} themes`, "Blank"]);
+  await button("Blank").click();
+  await button("Add Image").click();
+  await page.locator(".ev-paper .ev-image").click();
+  await button("Nature photo").waitFor();
+  await button("Travel").click();
+  await button("Travel photo").waitFor();
+  await dialog.getByLabel("Search Unsplash").fill("waves");
+  await dialog.getByLabel("Search Unsplash").press("Enter");
+  await button("waves photo").click();
+  await dialog.waitFor({ state: "detached" });
+  const image = page.locator(".ev-paper img").first();
+  await image.evaluate((el: HTMLImageElement) => el.decode());
+  await properties.getByLabel("Image width").fill("56");
+  await properties.getByLabel("Aspect ratio").selectOption("1/1");
+  await properties.getByLabel("Image fit").selectOption("contain");
+  await properties.getByLabel("Caption").fill("Summer");
+  await properties.getByLabel("Link URL").fill("https://example.org/shop");
+  await button("Align right").click();
+  for (const mode of ["Desktop", "Mobile"]) {
+    await button(mode).click();
+    assert.ok(await image.evaluate(el => {
+      const rect = el.getBoundingClientRect(), parent = el.parentElement!.getBoundingClientRect();
+      return Math.abs(rect.width / parent.width - .56) < .01 && Math.abs(rect.width - rect.height) < 1 && Math.abs(rect.right - parent.right) < 1;
+    }));
+  }
+  const doc = await saved();
+  assert.match(await renderNewsletterV1(doc), /example.org\/shop.*alt="Blue ocean".*width:56%.*@kay.*Summer/s);
+  const handle = await page.getByRole("slider", { name: "Resize image" }).boundingBox();
+  assert.ok(handle);
+  await page.mouse.move(handle.x + 12, handle.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(handle.x + 65, handle.y + 12, { steps: 12 });
+  await page.mouse.up();
+  assert.ok(Number(await properties.getByLabel("Image width").inputValue()) < 45);
+  await button("Undo").click();
+  assert.deepEqual(await saved(), doc);
+  await properties.getByRole("button", { name: "Remove image" }).click();
+  await button("Undo").click();
+  assert.deepEqual(await saved(), doc);
+  await button("Add Product Grid").click();
+  await button("Choose image for product 2").click();
+  await button("Nature photo").click();
+  await dialog.waitFor({ state: "detached" });
+  await properties.getByLabel("Image width").fill("73");
+  const grid = await saved();
+  const items = grid.elements[grid.order[1]].props.products!;
+  assert.equal(items[1].imageWidth, 73);
+  assert.equal(items[1].photoCredit?.name, "Kay");
+  assert.equal(items[0].src, undefined);
+  assert.equal(items[2].src, undefined);
+  const uploaded = "https://cdn.example.org/newsletter-images/cup.webp";
+  await page.route("**/api/newsletter-images/upload", route => route.fulfill({ json: { url: uploaded } }));
+  await button("Add Product").click();
+  await page.setViewportSize({ width: 375, height: 760 });
+  await page.locator(".ev-product .ev-image").click();
+  await button("Nature photo").waitFor();
+  assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
+  await dialog.getByRole("tab", { name: "Upload" }).click();
+  await dialog.locator('input[type=file]').setInputFiles("client/public/images/newsletter-themes/basic.webp");
+  await dialog.getByLabel("Alt text (optional)").fill("A travel cup");
+  await button("Use image").click();
+  await dialog.waitFor({ state: "detached" });
+  const product = await saved();
+  assert.equal(product.elements[product.order[2]].props.src, uploaded);
+  assert.match(await renderNewsletterV1(product), /alt="A travel cup"/);
+  await page.setViewportSize({ width: 1366, height: 900 });
+
+  await page.evaluate(() => (window as any).reopen({ editor: "v1", order: ["b_html"], elements: {
+    b_html: { type: "Design", props: { html: '<div><img src="https://images.unsplash.com/photo-test" width="200" height="32" style="height:32px;max-width:120px"/></div>' } },
+  } }));
+  const imported = page.frameLocator("iframe").locator("img");
+  await imported.click();
+  await properties.getByLabel("Image width").fill("70");
+  await button("Replace image").click();
+  await button("Nature photo").click();
+  await dialog.waitFor({ state: "detached" });
+  const html = await renderNewsletterV1(await saved());
+  assert.match(html, /photo-ocean/);
+  assert.match(html, /width:70%/);
+  assert.match(html, /height:auto/);
+  assert.doesNotMatch(html, /height="32"|120px|photo-test/);
+  assert.deepEqual(errors, []);
+});
+
+test("V1 creates and removes an inline link and exports a numbered list", async t => {
+  const { page } = await openStudio(t, "v1");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("Templates").click();
+  await button("Blank").click();
+  await button("Add Text").click();
+  const text = page.getByRole("textbox", { name: "Paragraph text" });
+  await text.click();
+  await text.press("ControlOrMeta+a");
+  await page.keyboard.type("Read more");
+  await text.press("ControlOrMeta+a");
+  await button("Edit link").click();
+  await page.getByLabel("Link URL").fill("javascript:alert(1)");
+  assert.ok(await button("Apply link").isDisabled());
+  await page.getByLabel("Link URL").fill("https://example.org/news");
+  await button("Apply link").click();
+  await text.locator("a").waitFor();
+  await page.getByLabel("Paragraph style").selectOption("ol");
+  const html = await renderNewsletterV1(await page.evaluate(() => (window as any).draft));
+  assert.match(html, /<ol[^>]*><li><a[^>]*example.org\/news[^>]*>Read more<\/a><\/li>/);
+  await text.locator("a").click();
+  await button("Edit link").click();
+  await button("Remove link").click();
+  await text.locator("a").waitFor({ state: "detached" });
+  assert.equal(await text.innerText(), "Read more");
+});
+
+test("V1 block controls update the canvas and reopen with matching email styles", async t => {
+  const { page } = await openStudio(t, "v1");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const panel = page.locator(".ev-right");
+  const range = (name: string, value: string) => panel.getByRole("slider", { name, exact: true }).fill(value);
+  await button("Templates").click();
+  await button("Blank").click();
+  await button("Add Heading").click();
+  await panel.getByLabel("Heading level").selectOption("h1");
+  await panel.getByRole("combobox", { name: "Font", exact: true }).selectOption("Georgia");
+  await range("Line height", "125");
+  await range("Horizontal padding", "35");
+  await button("Add Button").click();
+  await panel.getByLabel("Button URL").fill("mailto:hello@example.org");
+  await panel.getByLabel("Full width").check();
+  await range("Button corners", "20");
+  await button("Add Columns").click();
+  await range("First column width", "40");
+  await range("Column gap", "22");
+  await button("Add Divider").click();
+  await panel.getByLabel("Line style").selectOption("dotted");
+  await range("Thickness", "3");
+  await range("Line width", "65");
+  await button("Add Spacer").click();
+  await range("Height", "180");
+  const saved = readEditorDocument(await page.evaluate(() => JSON.stringify((window as any).draft)));
+  assert.ok(saved?.editor === "v1");
+  await button("Templates").click();
+  await button("Blank").click();
+  await page.evaluate(doc => (window as any).reopen(doc), saved);
+  await page.locator(".ev-cta").waitFor();
+  assert.deepEqual(await page.evaluate(() => [
+    getComputedStyle(document.querySelector('[data-block="Heading"] .ev-content')!).fontFamily,
+    getComputedStyle(document.querySelector(".ev-cta")!).borderRadius,
+    getComputedStyle(document.querySelector(".ev-columns > div")!).paddingRight,
+    getComputedStyle(document.querySelector(".ev-content hr")!).borderTopStyle,
+    getComputedStyle(document.querySelector('[data-block="Spacer"] .ev-content')!).height,
+  ]), ["Georgia, serif", "20px", "11px", "dotted", "180px"]);
+  const html = await renderNewsletterV1(saved);
+  assert.match(html, /<h1[^>]*font-family:Georgia[^>]*line-height:1.25/);
+  assert.match(html, /mailto:hello@example.org.*border-radius:20px.*width="40%".*padding-right:11px.*3px dotted.*height:180px/s);
 });

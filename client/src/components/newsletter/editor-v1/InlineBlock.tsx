@@ -1,8 +1,12 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { Bold, Italic, Underline, Strikethrough, ImagePlus } from "lucide-react";
-import type { Block, GridProduct, Props } from "@shared/newsletterV1";
+import { Bold, Italic, Underline, Strikethrough, ImagePlus, Link2, RemoveFormatting, MoveHorizontal } from "lucide-react";
+import { linkUrl, type Block, type GridProduct, type Props } from "@shared/newsletterV1";
+import { blockSpacing, buttonStyle, dividerStyle, photoStyle, typography } from "@shared/newsletterV1Styles";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 // React must not reset the caret on each keystroke. Only write to the DOM
 // when an external edit (undo, redo, or AI) actually changed the value.
@@ -23,6 +27,7 @@ function content(p: Props) {
 }
 
 function RichText({ p, selected, change }: { p: Props; selected: boolean; change: (next: Props) => void }) {
+  const [href, setHref] = useState<string>();
   const editor = useEditor({
     // The lazy editor can suspend during handoff. Create Tiptap after mount
     // so it cannot expire while the block is waiting to appear.
@@ -30,7 +35,7 @@ function RichText({ p, selected, change }: { p: Props; selected: boolean; change
     extensions: [StarterKit.configure({
       blockquote: false, bulletList: false, orderedList: false, listItem: false, listKeymap: false,
       codeBlock: false, code: false, heading: false, horizontalRule: false, undoRedo: false,
-      link: { openOnClick: false, autolink: false, linkOnPaste: false, HTMLAttributes: { class: "underline" } },
+      link: { isAllowedUri: href => linkUrl.safeParse(href).success, openOnClick: false, autolink: false, linkOnPaste: false, HTMLAttributes: { class: "underline" } },
     })],
     content: content(p),
     editorProps: { attributes: { "aria-label": "Paragraph text", role: "textbox" } },
@@ -46,6 +51,11 @@ function RichText({ p, selected, change }: { p: Props; selected: boolean; change
       editor.commands.setContent(next, { emitUpdate: false });
     }
   }, [p, editor]);
+  function openLink() {
+    if (!editor) return;
+    setHref(editor.getAttributes("link").href ?? "");
+  }
+  const linked = editor?.isActive("link");
   return <>
     {selected && editor && <div className="ev-format" role="toolbar" aria-label="Text formatting">
       {([["bold", Bold], ["italic", Italic], ["underline", Underline], ["strike", Strikethrough]] as const).map(([mark, Icon]) =>
@@ -53,9 +63,94 @@ function RichText({ p, selected, change }: { p: Props; selected: boolean; change
           onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().toggleMark(mark).run()}>
           <Icon size={15} />
         </button>)}
+      <button aria-label="Edit link" title="Edit link" aria-pressed={linked}
+        onMouseDown={e => e.preventDefault()} onClick={openLink}><Link2 size={15}/></button>
+      <button aria-label="Clear formatting" title="Clear formatting" onMouseDown={e => e.preventDefault()}
+        onClick={() => editor.chain().focus().unsetAllMarks().run()}><RemoveFormatting size={15}/></button>
     </div>}
-    <EditorContent editor={editor} />
+    {selected && editor && href !== undefined && <Dialog open onOpenChange={open => { if (!open) setHref(undefined); }}>
+      <DialogContent className="max-w-sm" aria-describedby={undefined}>
+        <DialogHeader><DialogTitle>{linked ? "Edit link" : "Add link"}</DialogTitle></DialogHeader>
+        <form className="grid gap-4" onSubmit={event => {
+          event.preventDefault();
+          if (!linkUrl.safeParse(href).success) return;
+          const chain = editor.chain().focus();
+          if (editor.state.selection.empty && !linked) {
+            chain.insertContent({ type: "text", text: href, marks: [{ type: "link", attrs: { href } }] }).run();
+          } else chain.extendMarkRange("link").setLink({ href }).run();
+          setHref(undefined);
+        }}>
+          <label className="grid gap-2 text-sm">Link URL
+            <Input autoFocus placeholder="https://" value={href} maxLength={2048} onChange={e => setHref(e.target.value.trim())}/>
+          </label>
+          <p className="text-xs text-muted-foreground">Use https://, http://, mailto: or tel:.</p>
+          <div className="flex justify-end gap-2">
+            {linked && <Button type="button" variant="outline" onClick={() => {
+              editor.chain().focus().extendMarkRange("link").unsetLink().run();
+              setHref(undefined);
+            }}>Remove link</Button>}
+            <Button type="submit" disabled={!linkUrl.safeParse(href).success}>Apply link</Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>}
+    <EditorContent editor={editor} data-list={p.list} onKeyDown={e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openLink(); }
+    }}/>
   </>;
+}
+
+function BlockPhoto({ item, card, align, choose, resize }: {
+  item: GridProduct; card?: number; align: Props["align"]; choose: () => void; resize: (width: number) => void;
+}) {
+  const [preview, setPreview] = useState<number>();
+  const drag = useRef<{ x: number; scale: number } | undefined>(undefined);
+  const width = item.imageWidth ?? 100;
+  const shown = preview ?? width;
+  const edge = align === "right" ? 100 - shown : align === "center" ? 50 + shown / 2 : shown;
+  const label = (item.src ? "Replace image" : "Choose image") + (card === undefined ? "" : " for product " + (card + 1));
+  const clamp = (n: number) => Math.max(10, Math.min(100, Math.round(n)));
+  return <div className="ev-photo">
+    <div className="ev-image-frame">
+      <button className="ev-image" onClick={choose} aria-label={label} title={label}>
+        {item.src ? <img draggable={false} src={/^https?:\/\//i.test(item.src) ? item.src : undefined}
+          style={photoStyle({ ...item, imageWidth: shown }, align, card !== undefined)} alt={item.alt ?? item.text ?? ""} /> :
+          <span><ImagePlus size={24} />{card === undefined ? "Choose image" : "Add image"}</span>}
+      </button>
+      {item.src && <div className="ev-resize" role="slider" tabIndex={0} aria-label="Resize image"
+        title="Drag to resize" aria-valuemin={10} aria-valuemax={100} aria-valuenow={shown} aria-valuetext={shown + "%"}
+        style={{ left: "clamp(12px, " + edge + "%, 100% - 12px)" }}
+        onKeyDown={e => {
+          const step = e.shiftKey ? 10 : 1;
+          const next = { ArrowLeft: width - step, ArrowRight: width + step, ArrowUp: width + step, ArrowDown: width - step, Home: 10, End: 100 };
+          if (!Object.hasOwn(next, e.key)) return;
+          e.preventDefault();
+          resize(clamp(next[e.key as keyof typeof next]));
+        }}
+        onPointerDown={e => {
+          if (!e.isPrimary || e.button !== 0) return;
+          const frame = e.currentTarget.parentElement!.getBoundingClientRect();
+          const direction = align === "right" ? -1 : align === "center" ? 2 : 1;
+          drag.current = { x: e.clientX, scale: 100 * direction / frame.width };
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={e => {
+          if (drag.current && e.currentTarget.hasPointerCapture(e.pointerId)) {
+            setPreview(clamp(width + (e.clientX - drag.current.x) * drag.current.scale));
+          }
+        }}
+        onPointerUp={e => {
+          if (!drag.current || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+          const next = clamp(width + (e.clientX - drag.current.x) * drag.current.scale);
+          if (next !== width) resize(next);
+        }}
+        onLostPointerCapture={() => { drag.current = undefined; setPreview(undefined); }}>
+        <MoveHorizontal size={14} />
+        {preview !== undefined && <span>{shown}%</span>}
+      </div>}
+    </div>
+    {item.src && item.photoCredit && <div className="ev-credit">Photo by {item.photoCredit.name} on Unsplash</div>}
+  </div>;
 }
 
 export function InlineBlock({ block, selected, change, chooseImage, cardIndex, selectCard, changeProduct }: {
@@ -65,22 +160,26 @@ export function InlineBlock({ block, selected, change, chooseImage, cardIndex, s
   const { type, props: p } = block;
   const field = (key: "text" | "detail" | "price", label: string) =>
     <Inline label={label} value={p[key]} change={value => change({ [key]: value })} />;
-  const image = (item: GridProduct, card?: number) => <button className="ev-image" onClick={() => chooseImage(card)}
-    aria-label={(item.src ? "Replace image" : "Choose image") + (card === undefined ? "" : " for product " + (card + 1))}>
-    {item.src ? <img draggable={false} src={/^https?:\/\//i.test(item.src) ? item.src : undefined} alt={item.alt} /> :
-      <span><ImagePlus size={24} />{card === undefined ? "Choose image" : "Add image"}</span>}
-  </button>;
-  return <div className="ev-content" style={{
-    backgroundColor: p.background, color: p.color, fontSize: p.size,
-    paddingBlock: type === "Spacer" ? 0 : p.padding ?? 10, paddingInline: type === "ProductGrid" ? 6 : 16,
-    textAlign: p.align, lineHeight: type === "Heading" ? 1.2 : 1.55,
-  }}>
+  const image = (item: GridProduct, card?: number) => <BlockPhoto item={item} card={card} align={p.align}
+    choose={() => chooseImage(card)}
+    resize={imageWidth => card === undefined ? change({ imageWidth }) : changeProduct(card, { imageWidth })}/>;
+  const right = p.imageSide === "right";
+  const column = (p.columnWidth ?? 34) + "%";
+  return <div className="ev-content" style={{ ...blockSpacing(block), ...typography(block) }}>
     {type === "Heading" && <strong>{field("text", "Heading text")}</strong>}
     {type === "Text" && <RichText p={p} selected={selected} change={change} />}
-    {type === "Button" && <span className="ev-cta" style={{ backgroundColor: p.fill }}>{field("text", "Button label")}</span>}
-    {type === "Columns" && <div className="ev-columns">{field("text", "First column")}{field("detail", "Second column")}</div>}
-    {type === "Image" && image(p)}
-    {type === "Product" && <div className="ev-product">{image(p)}<div>
+    {type === "Button" && <span className="ev-cta" style={buttonStyle(p)}>{field("text", "Button label")}</span>}
+    {type === "Columns" && <div className="ev-columns" style={{
+      gridTemplateColumns: (p.columnWidth ?? 50) + "% minmax(0,1fr)",
+    }}>
+      <div style={{ paddingRight: (p.gap ?? 20) / 2 }}>{field("text", "First column")}</div>
+      <div style={{ paddingLeft: (p.gap ?? 20) / 2 }}>{field("detail", "Second column")}</div>
+    </div>}
+    {type === "Image" && <>{image(p)}{p.src && p.caption && <div style={{ fontSize: 14, marginTop: 6 }}>{p.caption}</div>}</>}
+    {type === "Product" && <div className="ev-product" style={{
+      gridTemplateColumns: right ? "minmax(0,1fr) " + column : column + " minmax(0,1fr)",
+    }}>
+      <div style={{ order: right ? 1 : 0, [right ? "paddingLeft" : "paddingRight"]: p.gap ?? 16 }}>{image(p)}</div><div>
       <strong>{field("text", "Product name")}</strong>
       <div style={{ fontSize: 15, margin: "4px 0" }}>{field("detail", "Product description")}</div>
       <strong style={{ fontSize: 16 }}>{field("price", "Price")}</strong>
@@ -91,6 +190,7 @@ export function InlineBlock({ block, selected, change, chooseImage, cardIndex, s
         const edit = (key: "text" | "detail" | "price", name: string) =>
           <Inline label={label + " " + name} value={item[key]} change={value => changeProduct(i, { [key]: value })} />;
         return <div className="ev-product-item" key={i} data-active={selected && cardIndex === i}
+          style={{ borderRadius: p.cardRadius, borderColor: selected && cardIndex === i ? undefined : p.borderColor }}
           onFocus={() => selectCard(i)} onClick={() => selectCard(i)}>
           {image(item, i)}
           <div className="ev-product-copy">
@@ -101,7 +201,7 @@ export function InlineBlock({ block, selected, change, chooseImage, cardIndex, s
         </div>;
       })}
     </div>}
-    {type === "Divider" && <hr style={{ margin: 0, borderTop: "1px solid currentColor" }} />}
-    {type === "Spacer" && <div style={{ height: p.padding, minHeight: 6 }} />}
+    {type === "Divider" && <hr style={dividerStyle(p)} />}
+    {type === "Spacer" && <div style={{ height: p.height ?? p.padding ?? 24 }} />}
   </div>;
 }

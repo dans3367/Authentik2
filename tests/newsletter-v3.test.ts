@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { v3GenerationSchema, v3StreamType } from "../shared/newsletterV3";
 import { readDraft } from "../client/src/components/newsletter/editor-v3/readDraft";
+import { artworkPath, illustratedThemes, isIllustratedTheme } from "../shared/newsletterArtwork";
 import { newsletterThemes } from "../shared/newsletterV2";
 import { safeV3Document } from "../server/utils/newsletterHtml";
 import { readEditorDocument, renderNewsletterV1 } from "../server/utils/newsletterV1";
@@ -82,7 +83,9 @@ test("each theme supplies its rendered HTML to the model on creation", async t =
     assert.doesNotMatch(request.templateHtml, /newsletter-themes|\.webp|<link\b/);
     // The sanitizer removes the unresolved image. All copy must still be live text.
     const saved = safeV3Document.parse({ editor: "v3", html: request.templateHtml });
-    assert.doesNotMatch(saved.html, /<img\b/);
+    // Only a theme's own illustration stays.
+    const illustrated = illustratedThemes.some(theme => request.templateHtml.includes(artworkPath(theme)));
+    assert.equal(saved.html.match(/<img\b/g)?.length ?? 0, illustrated ? 1 : 0);
     for (const field of ["Kicker", "Headline", "Opening", "Heading", "Details", "Closing"]) {
       assert.ok(saved.html.includes("[" + field + "]"), field);
     }
@@ -91,6 +94,26 @@ test("each theme supplies its rendered HTML to the model on creation", async t =
   });
   for (const theme of newsletterThemes) await run({ theme, prompt: "Write about books" });
   assert.equal(templates.size, newsletterThemes.length);
+});
+
+test("illustrated themes keep their artwork through generation and saving, on the app's own origin only", async t => {
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    const { templateHtml, current } = JSON.parse(JSON.parse(String(init.body)).messages[1].content);
+    return reply(current?.html ?? templateHtml.replace(/<img data-photo[^>]*>/, ""));
+  });
+  for (const theme of newsletterThemes.filter(isIllustratedTheme)) {
+    const { html } = await run({ theme, prompt: "Write about apples" });
+    assert.ok(html.includes(artworkPath(theme)), theme);
+    // A draft edited on another host is saved with the configured address.
+    const moved = html.replace(/https?:\/\/[^/"]+(?=\/images\/newsletter-artwork)/, "https://other.example.org");
+    const saved = safeV3Document.parse({ editor: "v3", html: moved }).html;
+    assert.equal(saved, html);
+    assert.equal((await run({ prompt: "Fix a typo", current: { ...meta, html: moved } })).html, html);
+  }
+  for (const src of ["http://example.org/a.png", "http://example.org/images/newsletter-artwork/basic.png",
+    "https://example.org/images/newsletter-artwork/lunar.png?track=1"]) {
+    assert.doesNotMatch(safeV3Document.parse({ editor: "v3", html: `<p>Hi<img src="${src}"></p>` }).html, /<img/);
+  }
 });
 
 test("each revision receives the latest full HTML, including after a save and reopen", async t => {

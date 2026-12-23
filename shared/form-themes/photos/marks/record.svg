@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 36">
+  <path fill-rule="evenodd" d="M10 18a16 16 0 1 0 32 0 16 16 0 1 0 -32 0ZM21 18a5 5 0 1 0 10 0 5 5 0 1 0 -10 0ZM24.4 18a1.6 1.6 0 1 0 3.2 0 1.6 1.6 0 1 0 -3.2 0Z"/>
+  <g fill="none" stroke="black" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M50 3v16l-7 7"/>
+  </g>
+</svg>

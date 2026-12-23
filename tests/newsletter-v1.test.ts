@@ -191,3 +191,53 @@ test("native blocks inside a design are validated, rendered in place and copied 
     { ...placed, elements: { ...placed.elements, [key]: doc.elements[design] } },
   ]) assert.throws(() => readEditorDocument(JSON.stringify(invalid)));
 });
+
+test("V1 style properties survive edits, saved drafts and the rendered HTML for all nine blocks", async () => {
+  const src = "https://images.unsplash.com/photo-mug";
+  const href = "https://example.com/shop";
+  const photoCredit = { name: "Jo", profileUrl: "https://unsplash.com/@jo" };
+  let doc = insertBlock(template("Blank"), "Heading", { level: "h1", font: "Georgia", lineHeight: 145, paddingX: 28 });
+  doc = insertBlock(doc, "Text", { text: "One\nTwo", list: "ol" });
+  doc = insertBlock(doc, "Button", { href: "mailto:hello@example.org", buttonX: 27, buttonY: 11, buttonRadius: 31, fullWidth: true });
+  doc = insertBlock(doc, "Image", { src, href, photoCredit, alt: "Cup", caption: "<Blue mug>", align: "right",
+    imageWidth: 57, imageRadius: 14, imageRatio: "1/1", imageFit: "contain" });
+  doc = insertBlock(doc, "Columns", { columnWidth: 35, gap: 36 });
+  doc = insertBlock(doc, "Product", { src, imageWidth: 82, imageSide: "right", columnWidth: 42 });
+  doc = insertBlock(doc, "ProductGrid", { cardRadius: 21, borderColor: "#223344" });
+  const grid = doc.order.at(-1)!;
+  doc = updateBlock(doc, grid, { products: [{}, { src, photoCredit, alt: "Other cup", imageWidth: 68, imageRatio: "auto" }, {}] });
+  doc = insertBlock(doc, "Divider", { thickness: 4, lineStyle: "dashed", lineWidth: 73 });
+  doc = insertBlock(doc, "Spacer", { height: 148 });
+  const saved = readEditorDocument(JSON.stringify(doc));
+  assert.ok(saved?.editor === "v1");
+  assert.deepEqual(saved, doc);
+  assert.equal(missingContent(saved), undefined);
+  const html = await renderNewsletterV1(saved);
+  assert.match(html, /<h1[^>]*font-family:Georgia[^>]*line-height:1.45/);
+  assert.match(html, /padding:12px 28px/);
+  assert.match(html, /<ol[^>]*><li>One<\/li><li>Two<\/li>/);
+  assert.match(html, /<a[^>]*mailto:hello@example.org[^>]*display:block[^>]*padding:11px 27px[^>]*border-radius:31px/);
+  assert.match(html, /<a[^>]*example.com\/shop[^>]*><img[^>]*width:57%[^>]*margin-left:auto[^>]*height:auto[^>]*aspect-ratio:1\/1[^>]*object-fit:contain[^>]*border-radius:14px/);
+  assert.match(html, /&lt;Blue mug&gt;/);
+  assert.match(html, /width="35%"[^>]*padding-right:18px/);
+  assert.match(html, /Product name.*width="42%".*width="82%"/s);
+  assert.match(html, /1px solid #223344;border-radius:21px/);
+  assert.match(html, /width="68%"/);
+  assert.equal(html.match(/Photo by /g)?.length, 2);
+  assert.match(html, /width:73%[^>]*border-top:4px dashed/);
+  assert.match(html, /height:148px/);
+  const replaced = applyEdits(saved, { edits: [
+    { action: "update", key: saved.order[3], props: { src: "https://example.com/logo" } },
+    { action: "update", key: grid, props: { products: [{}, { src: "" }, {}] } },
+  ] });
+  assert.doesNotMatch(await renderNewsletterV1(replaced), /Photo by |Other cup|alt="Cup"/);
+  assert.equal(replaced.elements[grid].props.products![1].imageWidth, 68);
+});
+
+test("style controls accept bounded values and safe link destinations only", () => {
+  const doc = insertBlock(template("Blank"), "Image");
+  for (const patch of [{ imageWidth: 101 }, { imageRadius: -1 }, { imageRatio: "url(test)" }, { paddingX: 9999 },
+    { lineStyle: "double" }, { font: "custom" }, { href: "javascript:alert(1)" }, { src: "mailto:x@y.com" }]) {
+    assert.throws(() => documentSchema.parse(updateBlock(doc, doc.order[0], patch as any)));
+  }
+});

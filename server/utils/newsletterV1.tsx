@@ -2,19 +2,19 @@ import { z } from "zod";
 import { cleanNewsletterHtml, safeV3Document } from "./newsletterHtml";
 import { v2DocumentSchema } from "../../shared/newsletterV2";
 import React from "react";
-import { Button, Column, Heading, Hr, Img, Link, Row, Section, Text } from "@react-email/components";
+import { Button, Column, Heading, Hr, Img, Link, Row, Text } from "@react-email/components";
 import { renderToHtml } from "@authentik/newsletter-renderer";
-import { blockTypes, designKeys, designSlot, documentSchema, unsplashReferral, type Block, type NewsletterV1, type Props } from "../../shared/newsletterV1";
+import { blockTypes, designKeys, designSlot, documentSchema, unsplashReferral, type Block, type GridProduct, type NewsletterV1, type Props } from "../../shared/newsletterV1";
+import { blockSpacing, buttonStyle, dividerStyle, photoStyle, typography } from "../../shared/newsletterV1Styles";
 
 function lines(text = "") {
   return text.split("\n").map((line, i) => <React.Fragment key={i}>{i > 0 && <br />}{line}</React.Fragment>);
 }
 
 function paragraphs(p: Props) {
-  if (!p.rich) return lines(p.text);
+  if (!p.rich) return (p.text ?? "").split("\n");
   const tags = { bold: "strong", italic: "em", underline: "u", strike: "s" } as const;
   return p.rich.content.map((paragraph, i) => <React.Fragment key={i}>
-    {i > 0 && <br />}
     {paragraph.content?.map((part, j) => {
       let value: React.ReactNode = part.type === "hardBreak" ? <br /> : part.text;
       for (const mark of part.marks ?? []) {
@@ -27,44 +27,60 @@ function paragraphs(p: Props) {
   </React.Fragment>);
 }
 
-function blockContent({ type, props: p }: Block) {
-  const style: React.CSSProperties = {
-    margin: 0, fontSize: p.size ?? 16, textAlign: p.align ?? "left",
-    color: p.color ?? "#202133", lineHeight: type === "Heading" ? "1.2" : "1.55",
-    overflowWrap: "anywhere",
-  };
+function photo(item: GridProduct, align: Props["align"], grid = false) {
+  if (!item.src) return null;
+  const image = <Img alt={item.alt ?? (grid ? item.text : "")} src={item.src}
+    width={(item.imageWidth ?? 100) + "%"} style={photoStyle(item, align, grid)} />;
+  return <>
+    {item.href ? <Link href={item.href}>{image}</Link> : image}
+    {item.photoCredit && <div style={{ marginTop: 6, fontSize: 12, color: "#696b7e", textAlign: align }}>
+      Photo by <Link href={item.photoCredit.profileUrl}>{item.photoCredit.name}</Link> on <Link href={unsplashReferral}>Unsplash</Link>
+    </div>}
+  </>;
+}
+
+function blockContent(block: Block) {
+  const { type, props: p } = block;
+  const style: React.CSSProperties = { margin: 0, ...typography(block) };
   switch (type) {
-    case "Heading": return <Heading as="h2" style={style}>{lines(p.text)}</Heading>;
-    case "Text": return <Text style={style}>{paragraphs(p)}</Text>;
-    case "Button": return <Button href={p.href || undefined} style={{ ...style, backgroundColor: p.fill, padding: "12px 22px", borderRadius: 8, fontWeight: 700 }}>{p.text}</Button>;
-    case "Image": {
-      if (!p.src) return null;
-      const image = <Img alt={p.alt || ""} src={p.src} width="100%" style={{ maxWidth: "100%", height: "auto" }} />;
-      if (p.photoCredit) return <>
-        {image}
-        <Text style={{ margin: "6px 0 0", fontSize: 12, color: "#696b7e" }}>
-          Photo by <Link href={p.photoCredit.profileUrl}>{p.photoCredit.name}</Link> on <Link href={unsplashReferral}>Unsplash</Link>
-        </Text>
-      </>;
-      return p.href ? <Link href={p.href}>{image}</Link> : image;
+    case "Heading": return <Heading as={p.level ?? "h2"} style={style}>{lines(p.text)}</Heading>;
+    case "Text": {
+      const List = p.list;
+      const parts = paragraphs(p);
+      return List
+        ? <List style={{ ...style, padding: 0, listStylePosition: "inside" }}>{parts.map((part, i) => <li key={i}>{part}</li>)}</List>
+        : <Text style={style}>{parts.map((part, i) => <React.Fragment key={i}>{i > 0 && <br />}{part}</React.Fragment>)}</Text>;
     }
-    case "Columns": return <Row>
-      <Column width="50%" valign="top" style={{ ...style, paddingRight: 10 }}>{lines(p.text)}</Column>
-      <Column width="50%" valign="top" style={{ ...style, paddingLeft: 10 }}>{lines(p.detail)}</Column>
-    </Row>;
-    case "Product": return <Row>
-      {p.src && <Column width="34%" style={{ paddingRight: 16 }}><Img alt={p.alt || ""} src={p.src} width="100%" style={{ height: "auto" }} /></Column>}
-      <Column style={style}>
-        <strong>{p.href ? <Link href={p.href} style={{ color: style.color }}>{p.text}</Link> : p.text}</strong>
-        <Text style={{ ...style, fontSize: 15, margin: "4px 0" }}>{lines(p.detail)}</Text>
-        <strong style={{ fontSize: 16 }}>{p.price}</strong>
-      </Column>
-    </Row>;
+    case "Button": return <Button href={p.href || undefined} style={{ ...style, ...buttonStyle(p) }}>{lines(p.text)}</Button>;
+    case "Image": return p.src && <>
+      {photo(p, p.align)}
+      {p.caption && <div style={{ ...style, marginTop: 6, fontSize: 14 }}>{p.caption}</div>}
+    </>;
+    case "Columns": {
+      const gap = (p.gap ?? 20) / 2;
+      const width = p.columnWidth ?? 50;
+      return <Row style={{ tableLayout: "fixed" }}>
+        <Column width={width + "%"} valign="top" style={{ ...style, paddingRight: gap }}>{lines(p.text)}</Column>
+        <Column width={100 - width + "%"} valign="top" style={{ ...style, paddingLeft: gap }}>{lines(p.detail)}</Column>
+      </Row>;
+    }
+    case "Product": {
+      const right = p.imageSide === "right";
+      const image = p.src && <Column width={(p.columnWidth ?? 34) + "%"} style={{ [right ? "paddingLeft" : "paddingRight"]: p.gap ?? 16 }}>
+        {photo(p, p.align)}
+      </Column>;
+      return <Row style={{ tableLayout: "fixed" }}>
+        {!right && image}
+        <Column style={style}>
+          <strong>{p.href ? <Link href={p.href} style={{ color: style.color }}>{lines(p.text)}</Link> : lines(p.text)}</strong>
+          {p.detail && <Text style={{ ...style, fontSize: 15, margin: "4px 0" }}>{lines(p.detail)}</Text>}
+          <strong style={{ fontSize: 16 }}>{p.price}</strong>
+        </Column>
+        {right && image}
+      </Row>;
+    }
     case "ProductGrid": return <Row style={{ tableLayout: "fixed", width: "100%" }}>
       {p.products?.map((item, i) => {
-        const image = item.src && <Img src={item.src} alt={item.alt || item.text || ""} width="100%" style={{
-          width: "100%", maxWidth: "100%", height: "auto", aspectRatio: "4 / 3", objectFit: "cover", borderRadius: "11px 11px 0 0",
-        }} />;
         const linked = (value: React.ReactNode) => item.href
           ? <Link href={item.href} style={{ color: style.color, textDecoration: "none" }}>{value}</Link>
           : value;
@@ -74,10 +90,10 @@ function blockContent({ type, props: p }: Block) {
           height: 1, paddingLeft: (i * 0.8) + "%", paddingRight: ((2 - i) * 0.8) + "%",
         }}>
           <div style={{
-            ...style, lineHeight: "1.35", border: "1px solid #e5e5ed", borderRadius: 12,
+            ...style, border: "1px solid " + (p.borderColor ?? "#e5e5ed"), borderRadius: p.cardRadius ?? 12, overflow: "hidden",
             display: "flex", flexDirection: "column", height: "100%", boxSizing: "border-box",
           }}>
-            {image && linked(image)}
+            {photo(item, p.align, true)}
             <div style={{ padding: "10px 6%", display: "flex", flexDirection: "column", flexGrow: 1 }}>
               <strong>{linked(lines(item.text))}</strong>
               {item.detail && <div style={{ fontSize: 13, marginTop: 5, opacity: 0.78 }}>{lines(item.detail)}</div>}
@@ -87,17 +103,18 @@ function blockContent({ type, props: p }: Block) {
         </Column>;
       })}
     </Row>;
-    case "Divider": return <Hr style={{ margin: 0, borderTop: "1px solid " + (p.color || "#e1e3ea") }} />;
-    case "Spacer": return <div style={{ height: p.padding, lineHeight: (p.padding || 0) + "px" }}>&nbsp;</div>;
+    case "Divider": return <Hr style={dividerStyle(p)} />;
+    case "Spacer": {
+      const height = p.height ?? p.padding ?? 24;
+      return <div style={{ height, fontSize: 0, lineHeight: height + "px" }}>&nbsp;</div>;
+    }
   }
 }
 
 function EmailBlock({ element }: { element: Block }) {
-  const p = element.props;
-  return <Section style={{
-    textAlign: p.align ?? "left", backgroundColor: p.background,
-    padding: element.type === "Spacer" ? 0 : (p.padding ?? 10) + (element.type === "ProductGrid" ? "px 0" : "px 16px"),
-  }}>{blockContent(element)}</Section>;
+  return <Row style={{ tableLayout: "fixed" }}>
+    <Column style={{ textAlign: element.props.align ?? "left", ...blockSpacing(element) }}>{blockContent(element)}</Column>
+  </Row>;
 }
 
 const registry = Object.fromEntries(blockTypes.map(type => [type, EmailBlock]));

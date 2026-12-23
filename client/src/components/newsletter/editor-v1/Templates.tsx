@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { ChevronRight, FileText, ShoppingBag, SquareDashed } from "lucide-react";
+import { ChevronRight, SquareDashed } from "lucide-react";
 import { template, type NewsletterV1 } from "@shared/newsletterV1";
 import { newsletterLayouts } from "@shared/newsletterLayouts";
 import { newsletterThemes, type NewsletterTheme } from "@shared/newsletterV2";
@@ -46,10 +46,9 @@ export function Templates({ disabled, publisher, theme, onApply, defaultTheme, o
           <img key={name} src={"/images/newsletter-themes/" + name + ".webp"} alt=""/>)}</span>
         Browse {newsletterThemes.length} themes <ChevronRight size={16}/>
       </button>
-      {([["Letter", FileText], ["Showcase", ShoppingBag], ["Blank", SquareDashed]] as const).map(([name, Icon]) =>
-        <button type="button" key={name} disabled={disabled} onClick={() => onApply(template(name))}>
-          <Icon size={18} />{name}
-        </button>)}
+      <button type="button" disabled={disabled} onClick={() => onApply(template("Blank"))}>
+        <SquareDashed size={18} />Blank
+      </button>
       <p>Choose a layout to replace the body. Undo restores your previous version.</p>
       {defaultTheme && <p>New newsletters start with your default theme, {newsletterLayouts[defaultTheme].label}.</p>}
     </div>

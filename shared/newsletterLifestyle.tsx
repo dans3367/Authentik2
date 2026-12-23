@@ -1,7 +1,7 @@
 import React from "react";
 import { label, mono, row, sans, serif, type NewsletterCover } from "./newsletterCover";
 
-interface Layout {
+export interface Layout {
   font: string;
   stories: "index" | "chapters" | "notes" | "center" | "menu" | "article" | "panels";
   radius: number;
@@ -265,7 +265,3 @@ export const lifestyleStyles = {
     </>,
   },
 } as const satisfies Record<string, Layout>;
-
-export function isLifestyleTheme(theme: string): theme is keyof typeof lifestyleStyles {
-  return Object.hasOwn(lifestyleStyles, theme);
-}

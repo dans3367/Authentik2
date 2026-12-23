@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { illustratedThemes } from "./newsletterArtwork";
 import { insertBlock, photoCreditSchema, template } from "./newsletterV1";
 
 const copy = (max: number) => z.string().trim().min(1).max(max);
@@ -40,6 +41,13 @@ export const newsletterThemes = [
   "stride", "nourish", "drift", "pause", "cadence", "smile", "glow", "rhythm",
   "detour", "lodge", "metro", "aloft", "forum", "marquee", "confetti", "lagoon",
   "local", "patch", "chorus", "beacon", "circle", "maker", "shelf", "shoreline",
+  "vinyl", "canvas", "girder", "acre", "optic", "wick", "squeeze", "cocoa",
+  "clipper", "boulder", "alpine", "savanna", "gambit", "pantry",
+  "plume", "pigment", "turbine", "forge", "velvet", "console", "stack", "brunch",
+  "freestyle", "lavender", "highway", "rialto", "whiskers", "volley",
+  "depth", "sonata", "flask", "hotline", "skein", "fret", "frost", "bistro",
+  "baseline", "grove", "aurora", "lantern", "stables", "dunk",
+  ...illustratedThemes,
 ] as const;
 export type NewsletterTheme = typeof newsletterThemes[number];
 export const defaultThemeSchema = z.object({ theme: z.enum(newsletterThemes).nullable() });

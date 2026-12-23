@@ -94,10 +94,9 @@
 .ev-content strong { font-weight: 700 }
 .ev-inline, .ev-content .tiptap { display: block; min-width: 4px; outline: none !important; min-height: 1.2em; cursor: text; white-space: pre-wrap }
 .ev-inline:empty:before { content: attr(data-placeholder); opacity: .45 }
-.ev-content .tiptap p { font: inherit; color: inherit; min-height: 1.55em; margin: 0; padding: 0 }
-.ev-cta { display: inline-block; max-width: 100%; padding: 12px 22px; font-weight: 700; border-radius: 8px }
-.ev-columns, .ev-product { display: grid; grid-template-columns: 1fr 1fr; gap: 20px }
-.ev-product { grid-template-columns: 32% minmax(0,1fr); align-items: center; gap: 16px }
+.ev-content .tiptap p { font: inherit; color: inherit; min-height: 1lh; margin: 0; padding: 0 }
+.ev-columns, .ev-product { display: grid }
+.ev-product { align-items: center }
 .ev-image, .ev-image img { width: 100%; display: block; height: auto }
 .ev-image span, .ev-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 115px; border: 1px dashed #b3abcb; border-radius: 8px; background: #f7f6fb; color: #655d79; font: 500 13px/1.4 Jakarta, sans-serif }
 .ev-empty { min-height: 200px }
@@ -110,7 +109,7 @@
 .ev-field, .ev-range { display: grid; gap: 8px; min-width: 0 }
 .ev-range input { width: 100%; accent-color: var(--ev-accent); cursor: pointer; height: 5px }
 .ev-range span, .ev-swatch, .ev-swatch span { display: flex; align-items: center; justify-content: space-between; gap: 6px }
-.ev-range output { color: var(--nl-muted) }
+.ev-range span span { color: var(--nl-muted) }
 .ev-swatch span, .ev-field input { background: var(--nl-surface); border-radius: 9px; border: 1px solid var(--nl-line); padding: 8px; font-weight: 500; font-size: 12px; color: var(--nl-ink); min-width: 0 }
 .ev-field input { width: 100% }
 .ev-field small { color: #df4957; font-size: 11px }
@@ -164,7 +163,6 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 2.4%;
-  line-height: 1.35;
 }
 .ev-product-item {
   min-width: 0;
@@ -175,8 +173,7 @@
   overflow: hidden;
 }
 .ev-product-item[data-active=true] { border-color: #9473f0; box-shadow: 0 0 0 1px #9473f0 }
-.ev-product-item .ev-image { aspect-ratio: 4/3; overflow: hidden }
-.ev-product-item .ev-image img { height: 100%; object-fit: cover }
+.ev-product-item .ev-image:has(span) { aspect-ratio: 4/3; overflow: hidden }
 .ev-product-item .ev-image span {
   height: 100%;
   min-height: 0;
@@ -223,3 +220,43 @@
   background: var(--ev-accent); border-radius: 50%;
 }
 .ev-insert-line::after { right: 0 }
+
+.ev-controls fieldset {
+  display: grid; gap: 16px; min-width: 0; padding: 0; border: 0;
+  border-top: 1px solid var(--nl-line);
+}
+.ev-controls legend { padding-right: 9px; margin-bottom: 12px; color: var(--nl-muted); font-size: 11px; letter-spacing: .04em; text-transform: uppercase }
+.ev-controls select {
+  width: 100%; min-width: 0; border: 1px solid var(--nl-line); border-radius: 9px;
+  padding: 8px; background: var(--nl-surface); color: var(--nl-ink); font: inherit; font-weight: 500;
+}
+.ev-check { display: flex; align-items: center; gap: 8px; accent-color: var(--ev-accent) }
+.ev-clear { justify-self: start; font-weight: 500 }
+.ev-clear:hover { text-decoration: underline }
+
+.ev-content [data-list] .tiptap p { display: list-item; list-style: disc inside }
+.ev-content [data-list="ol"] .tiptap { counter-reset: item }
+.ev-content [data-list="ol"] .tiptap p { list-style-type: decimal; counter-increment: item }
+.ev-content [data-list="ol"] .tiptap p::marker { content: counter(item) ". " }
+.ev-content .tiptap a { color: inherit; text-decoration: underline }
+.ev-credit { margin-top: 6px; color: #696b7e; font-size: 12px }
+.ev-photo { min-width: 0 }
+.ev-image { text-align: inherit }
+.ev-image:hover img { outline: 2px solid #9473f0; outline-offset: -2px }
+.ev-format { z-index: 2; max-width: 100% }
+.ev-format button { min-width: 0; flex-shrink: 1 }
+.ev-image-frame { position: relative }
+.ev-resize {
+  position: absolute; top: 50%; transform: translate(-50%, -50%); touch-action: none;
+  display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--ev-accent); color: white; border: 2px solid white; box-shadow: 0 1px 5px #27175444;
+  cursor: ew-resize; opacity: 0;
+}
+.ev-image-frame:hover .ev-resize, .ev-resize:focus, .ev-resize:active,
+.ev-block[data-selected=true] > .ev-content > .ev-photo .ev-resize,
+.ev-block[data-selected=true] > .ev-content > .ev-product .ev-resize,
+.ev-product-item[data-active=true] .ev-resize { opacity: 1 }
+.ev-resize span {
+  position: absolute; bottom: 28px; padding: 3px 6px; border-radius: 5px;
+  background: #222234; color: white; font: 600 11px/1.4 Arial, sans-serif;
+}

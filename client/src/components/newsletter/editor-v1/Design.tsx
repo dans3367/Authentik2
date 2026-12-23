@@ -1,5 +1,8 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, Underline, Upload, Copy, Trash2, ArrowUp, ArrowDown } from "lucide-react";
+import { Bold, Italic, Underline, Images, Copy, Trash2, ArrowUp, ArrowDown } from "lucide-react";
+import type { GridProduct, Props } from "@shared/newsletterV1";
+import type { NewsletterImage } from "../NewsletterImagePicker";
+import { Alignment, ImageControls, Range } from "./Controls";
 import { NewsletterFrame } from "../NewsletterFrame";
 import { designHtml, enableText, slotSelector, type PartAction } from "./designLayout";
 
@@ -124,7 +127,7 @@ function color(value: string) {
 export function DesignProperties({ selection, chooseImage, edit }: {
   edit: (element: HTMLElement, action: PartAction) => void;
   selection?: DesignSelection;
-  chooseImage: (replace: (url: string) => void) => void;
+  chooseImage: (replace: (image: NewsletterImage) => void) => void;
 }) {
   const [, redraw] = useState(0);
   if (!selection || !selection.element.ownerDocument.defaultView) {
@@ -161,14 +164,14 @@ export function DesignProperties({ selection, chooseImage, edit }: {
     save();
     redraw(n => n + 1);
   }
-  function range(label: string, property: "fontSize" | "paddingTop", min: number, max: number) {
-    const value = Math.round(parseFloat(css[property]));
-    return <label className="ev-range"><span>{label}<output>{value}px</output></span>
-      <input type="range" min={min} max={max} value={value} onChange={e => change(() => {
-        element.style[property] = e.target.value + "px";
-        if (property === "paddingTop") element.style.paddingBottom = element.style.paddingTop;
-      }, property)} />
-    </label>;
+  function range(label: string, property: "fontSize" | "paddingTop" | "paddingLeft" | "borderRadius", min: number, max: number) {
+    const value = Math.round(parseFloat(css[property])) || 0;
+    return <Range label={label} min={min} max={max} value={value} change={next => change(() => {
+      element.style[property] = next + "px";
+      if (property === "paddingTop") element.style.paddingBottom = element.style.paddingTop;
+      if (property === "paddingLeft") element.style.paddingRight = element.style.paddingLeft;
+      if (image) element.style.boxSizing = "border-box";
+    }, property)}/>;
   }
   function swatch(label: string, property: "color" | "backgroundColor") {
     const value = color(css[property]);
@@ -180,6 +183,45 @@ export function DesignProperties({ selection, chooseImage, edit }: {
   }
   const parent = element.parentElement;
   const row = element.closest("tr");
+  const style = element.style;
+  function imageSettings(): GridProduct {
+    const ratio = style.aspectRatio.replace(/\s/g, "");
+    const width = style.width.endsWith("%") ? parseFloat(style.width)
+      : element.getBoundingClientRect().width / (parent?.clientWidth || parent?.parentElement?.clientWidth || 1) * 100;
+    return {
+      imageWidth: Math.min(100, Math.round(width)) || 100,
+      imageFit: style.objectFit === "contain" ? "contain" : "cover",
+      imageRadius: Math.round(parseFloat(css.borderTopLeftRadius)) || 0,
+      imageRatio: ratio === "4/3" || ratio === "3/4" || ratio === "16/9" || ratio === "1/1" ? ratio : "auto",
+    };
+  }
+  function resize(patch: GridProduct) {
+    if (patch.imageRadius !== undefined) {
+      style.borderRadius = patch.imageRadius + "px";
+      return;
+    }
+    // Imported HTML may have both hard-coded attributes and inline dimensions.
+    element.removeAttribute("height");
+    style.height = "auto";
+    style.minHeight = style.maxHeight = "";
+    style.maxWidth = "100%";
+    style.boxSizing = "border-box";
+    if (patch.imageWidth !== undefined) {
+      style.minWidth = "";
+      style.width = patch.imageWidth + "%";
+      element.setAttribute("width", style.width);
+    }
+    if (patch.imageRatio) {
+      style.aspectRatio = patch.imageRatio;
+      style.objectFit = patch.imageRatio === "auto" ? "" : imageSettings().imageFit!;
+    }
+    if (patch.imageFit) style.objectFit = patch.imageFit;
+  }
+  function alignImage(align: Props["align"]) {
+    style.display = "block";
+    style.marginLeft = align === "left" ? "0" : "auto";
+    style.marginRight = align === "right" ? "0" : "auto";
+  }
   return <>
     <div>
       <strong>{image ? "Image" : link ? "Link" : text ? "Text" : "Section"} · {element.localName}</strong>
@@ -196,25 +238,35 @@ export function DesignProperties({ selection, chooseImage, edit }: {
       </div>}
     </div>
     {image && <>
-      <button className="ev-upload" onClick={() => chooseImage(url =>
-        change(() => element.setAttribute("src", url)))}><Upload size={15}/>Replace image</button>
+      <button className="ev-upload" onClick={() => chooseImage(({ src, alt }) =>
+        change(() => {
+          element.setAttribute("src", src);
+          element.setAttribute("alt", alt);
+          resize({});
+        }))}><Images size={15}/>Replace image</button>
       {field(element, "alt", "Alt text")}
-      <label className="ev-range"><span>Image width</span>
-        <input type="range" min={10} max={100} aria-label="Image width"
-          value={element.style.width.endsWith("%") ? parseFloat(element.style.width) :
-            Math.min(100, Math.round(element.getBoundingClientRect().width / (parent?.clientWidth || 1) * 100))}
-          onChange={e => change(() => { element.style.width = e.target.value + "%"; }, "width")} />
-      </label>
+      <ImageControls item={imageSettings()} change={patch => change(() => resize(patch), Object.keys(patch)[0])}/>
+      <Alignment value={style.marginLeft === "auto" ? style.marginRight === "auto" ? "center" : "right" : "left"}
+        change={align => change(() => alignImage(align))}/>
     </>}
-    {link && field(link, "href", "Link URL")}
+    {link && <>
+      {field(link, "href", "Link URL")}
+      <button className="ev-clear" onClick={() => {
+        const parent = link.parentElement!;
+        const span = link.ownerDocument.createElement("span");
+        span.style.cssText = link.style.cssText;
+        span.append(...link.childNodes);
+        link.replaceWith(span);
+        if (!image && !parent.isContentEditable) span.contentEditable = "true";
+        selection.select(element === link ? span : element);
+        save();
+      }}>Remove link</button>
+    </>}
     {!link && (image || text) && !element.querySelector("a") &&
       <button className="ev-upload" onClick={addLink}>Add link</button>}
     {!image && <>
-      <div className="ev-buttons">
-        {([["left", AlignLeft], ["center", AlignCenter], ["right", AlignRight]] as const).map(([align, Icon]) =>
-          <button key={align} aria-label={"Align " + align} aria-pressed={css.textAlign === align}
-            onClick={() => change(() => { element.style.textAlign = align; })}><Icon/></button>)}
-      </div>
+      <Alignment value={css.textAlign === "right" || css.textAlign === "center" ? css.textAlign : "left"}
+        change={align => change(() => { style.textAlign = align ?? "left"; })}/>
       <div className="ev-buttons">
         {([["fontWeight", "Bold", Bold, "700"], ["fontStyle", "Italic", Italic, "italic"],
           ["textDecorationLine", "Underline", Underline, "underline"]] as const).map(([key, label, Icon, value]) => {
@@ -226,9 +278,14 @@ export function DesignProperties({ selection, chooseImage, edit }: {
         })}
       </div>
       {range("Font size", "fontSize", 8, 96)}
+      <Range label="Line height" min={100} max={240} unit="%"
+        value={Math.round(100 * parseFloat(css.lineHeight) / parseFloat(css.fontSize)) || 120}
+        change={value => change(() => { style.lineHeight = String(value / 100); }, "lineHeight")}/>
+      {range("Corners", "borderRadius", 0, 100)}
       {swatch("Text", "color")}
     </>}
     {range("Vertical padding", "paddingTop", 0, 100)}
+    {range("Horizontal padding", "paddingLeft", 0, 100)}
     {swatch("Background", "backgroundColor")}
     {row && row !== element && <div>Section
       <div className="ev-buttons">

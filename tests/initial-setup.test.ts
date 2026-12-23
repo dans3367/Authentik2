@@ -276,10 +276,11 @@ test("onboarding generates nothing, concurrent clicks and retries produce four n
 
   // Exercise the actual CLI against this disposable schema only.
   await pool`update better_auth_user set email='david1@zendwise.com' where id='owner'`;
-  const reset = (...args: string[]) => execFileSync(process.execPath,
+  const resetWith = (env: Record<string, string>, ...args: string[]) => execFileSync(process.execPath,
     ["--import", "tsx", "scripts/reset-david.ts", ...args], {
-      encoding: "utf8", env: { ...process.env, DATABASE_URL: url.href, NODE_ENV: "test", CONVEX_URL: "" },
+      encoding: "utf8", env: { ...process.env, DATABASE_URL: url.href, NODE_ENV: "test", CONVEX_URL: "", CONVEX_SITE_URL: "", ...env },
     });
+  const reset = (...args: string[]) => resetWith({}, ...args);
   assert.match(reset(), /4 newsletters, 3 forms, 0 pending jobs/);
   assert.equal((await pool`select id from newsletters`).length, 4);
   assert.match(reset("--apply", "--forms"), /0 newsletters, 3 forms/);
@@ -291,7 +292,13 @@ test("onboarding generates nothing, concurrent clicks and retries produce four n
   await pool`insert into form_responses (tenant_id, form_id, response_data) values ('tenant',${received.id},'{}')`;
   await pool`update newsletters set updated_at=created_at + interval '1 minute' where id=${newsletters[0].id}`;
   await pool`update newsletters set puck_data='{}' where id=${newsletters[1].id}`;
-  assert.match(reset("--apply", "--newsletters"), /2 newsletters, 0 forms, 0 pending jobs/);
+  // Neither missing Convex credentials nor an unreachable Convex may block a reset.
+  await pool`update newsletters set updated_at=created_at + interval '1 minute' where id=${newsletters[2].id}`;
+  assert.match(resetWith({ CONVEX_URL: "https://offline.convex.cloud", CONVEX_TRACKING_SECRET: "" }, "--apply", "--newsletters"),
+    /1 newsletters, 0 forms, 0 pending jobs[^]*Reset complete/);
+  await pool`update newsletters set updated_at=created_at where id=${newsletters[2].id}`;
+  assert.match(resetWith({ CONVEX_SITE_URL: "http://127.0.0.1:9", CONVEX_TRACKING_SECRET: "x".repeat(32) }, "--apply", "--newsletters"),
+    /1 newsletters, 0 forms, 0 pending jobs[^]*Reset complete/);
   assert.match(reset("--apply"), /0 newsletters, 0 forms, 2 pending jobs/);
   assert.match(reset("--apply"), /0 newsletters, 0 forms, 0 pending jobs/);
   assert.equal((await pool`select id from forms`).length, 1);

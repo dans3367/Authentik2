@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
-import { useLocation } from "wouter";
-import { Plus, ArrowUpRight, Newspaper } from "lucide-react";
+import { Link } from "wouter";
+import { Plus, Sparkles, Newspaper } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { EditorPickerModal } from "@/components/EditorPickerModal";
+import { usePermissions } from "@/hooks/usePermissions";
 
 export function NewsletterCard() {
-  const [, setLocation] = useLocation();
   const { t } = useTranslation();
+  const { hasPermission } = usePermissions();
   const [showEditorPicker, setShowEditorPicker] = useState(false);
 
   const handleCreateNewsletter = () => {
@@ -31,14 +32,16 @@ export function NewsletterCard() {
             <Plus size={17} />
             {t("dashboard.newsletterCard.create")}
           </button>
-          <button
-            onClick={() => setLocation("/newsletter")}
-            className="nl-btn"
-            data-testid="button-view-all-newsletters"
-          >
-            {t("dashboard.newsletterCard.viewAll")}
-            <ArrowUpRight size={17} />
-          </button>
+          {hasPermission("newsletters.create") && (
+            <Link
+              href="/newsletter?generate=1"
+              className="nl-btn"
+              data-testid="link-generate-newsletters"
+            >
+              <Sparkles size={17} />
+              {t("newsletter.starters.generate")}
+            </Link>
+          )}
         </div>
       </Card>
       <EditorPickerModal open={showEditorPicker} onOpenChange={setShowEditorPicker} />

@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   DndContext, DragOverlay, PointerSensor, KeyboardSensor, useDraggable, useDroppable,
   useSensor, useSensors, closestCenter, pointerWithin, type DragEndEvent,
@@ -14,12 +14,13 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { newsletterLayouts } from "@shared/newsletterLayouts";
 import {
-  blockLabel, blockTypes, designKeys, designSlot, documentSchema, insertBlock, updateBlock, moveBlock, removeBlock,
+  blockLabel, blockTypes, designKeys, designSlot, documentSchema, photoCreditSchema, insertBlock, updateBlock, moveBlock, removeBlock,
   type NewsletterV1, type GridProduct, type Props, type BlockType,
 } from "@shared/newsletterV1";
 import { v3DraftSchema } from "@shared/newsletterV3";
 import { Design, DesignProperties, type DesignSelection } from "./Design";
 import { editPart, placeInDesign, placement, pointPlacement, type Placement } from "./designLayout";
+import { NewsletterImagePicker, type NewsletterImage } from "../NewsletterImagePicker";
 import { InlineBlock } from "./InlineBlock";
 import { Inspector } from "./Inspector";
 import type { DefaultThemeProps } from "../editor-v2/ThemePicker";
@@ -95,9 +96,12 @@ export default function NewsletterEditor({ promotion, shopId, document: doc, onC
   const pointer = useRef<{ x: number; y: number } | null>(null);
   const [line, setLine] = useState<{ key: string; left: number; width: number; top: number }>();
   const [prompt, setPrompt] = useState("");
-  const [busy, setBusy] = useState<"upload" | "ai" | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
-  const imageTarget = useRef<{ key: string; card?: number; replace?: (url: string) => void }>({ key: "" });
+  const [busy, setBusy] = useState(false);
+  const [imageTarget, setImageTarget] = useState<{
+    key: string; card?: number; src?: string; replace?: (image: NewsletterImage) => void;
+  }>();
+  const properties = useRef<HTMLElement>(null);
+  useLayoutEffect(() => { properties.current?.scrollTo(0, 0); }, [selected, designTarget]);
   const [activeCard, setActiveCard] = useState({ key: "", index: 0 });
   const cardIndex = activeCard.key === selected ? activeCard.index : 0;
   const current = useRef(doc);
@@ -228,32 +232,41 @@ export default function NewsletterEditor({ promotion, shopId, document: doc, onC
     commit(updateBlock(current.current, key, { products: changes }), key, key + card + Object.keys(patch)[0]);
   }
 
-  function chooseImage(key: string, card?: number, replace?: (url: string) => void) {
+  function chooseImage(key: string, card?: number, replace?: (image: NewsletterImage) => void) {
     if (busy) return;
-    imageTarget.current = { key, card, replace };
-    fileInput.current?.click();
+    const p = doc.elements[key].props;
+    const src = replace ? target?.element.getAttribute("src") ?? undefined
+      : card === undefined ? p.src : p.products?.[card].src;
+    setImageTarget({ key, card, src, replace });
   }
 
-  async function upload(file: File) {
-    const { key, card, replace } = imageTarget.current;
-    const body = new FormData();
-    body.append("file", file);
-    setBusy("upload");
-    try {
-      const response = await apiRequest("POST", "/api/newsletter-images/upload", body);
-      const { url } = await response.json();
-      if (!url || !current.current.elements[key]) return;
-      if (replace) replace(url);
-      else if (card === undefined) change(key, { src: url });
-      else changeProduct(key, card, { src: url });
-    } catch (error) {
-      toast({ title: "Upload failed", description: (error as Error).message, variant: "destructive" });
-    } finally { setBusy(null); }
+  function pickImage(image: NewsletterImage) {
+    if (!imageTarget) return;
+    const { key, card, replace } = imageTarget;
+    const draft = current.current;
+    const block = draft.elements[key];
+    if (!block || (card !== undefined && !block.props.products?.[card]) ||
+        (replace && !target?.element.isConnected)) return "This block has changed. Close the gallery and select it again.";
+    if (replace) {
+      replace(image);
+    } else {
+      const credit = photoCreditSchema.safeParse(image.attribution);
+      if (credit.success) {
+        const profile = new URL(credit.data.profileUrl);
+        profile.searchParams.set("utm_source", "authentik");
+        profile.searchParams.set("utm_medium", "referral");
+        credit.data.profileUrl = profile.href;
+      }
+      const patch = { src: image.src, alt: image.alt, photoCredit: credit.data };
+      const changes = card === undefined ? patch : { products: block.props.products!.map((_, i) => i === card ? patch : {}) };
+      commit(updateBlock(draft, key, changes), key);
+    }
+    setImageTarget(undefined);
   }
 
   async function generate() {
     if (busy || prompt.trim().length < 3) return;
-    setBusy("ai");
+    setBusy(true);
     try {
       const original = documentSchema.safeParse(doc);
       if (!original.success) throw new Error("Check your links and image URLs before using AI.");
@@ -288,20 +301,17 @@ export default function NewsletterEditor({ promotion, shopId, document: doc, onC
       toast({ title: promotion ? "Promotion updated" : "Newsletter updated", description: "Use Undo to restore the previous version." });
     } catch (error) {
       toast({ title: "Could not update the draft", description: (error as Error).message, variant: "destructive" });
-    } finally { setBusy(null); }
+    } finally { setBusy(false); }
   }
 
   return <div className="ev" data-panel={panel} data-dragging={!!dragging} onKeyDown={e => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !(e.target as Element).closest("input,textarea")) {
+    if (!imageTarget && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !(e.target as Element).closest("input,textarea")) {
       e.preventDefault();
       history(e.shiftKey);
     }
   }}>
-    <input type="file" hidden ref={fileInput} accept="image/png,image/jpeg,image/webp" onChange={e => {
-      const file = e.target.files?.[0];
-      if (file && !busy) void upload(file);
-      e.target.value = "";
-    }} />
+    {imageTarget && <NewsletterImagePicker gallery src={imageTarget.src} shopId={shopId}
+      onClose={() => setImageTarget(undefined)} onPick={pickImage} />}
     <DndContext sensors={sensors} collisionDetection={args => {
       pointer.current = args.pointerCoordinates;
       if (!args.pointerCoordinates) return closestCenter(args);
@@ -323,7 +333,7 @@ export default function NewsletterEditor({ promotion, shopId, document: doc, onC
             <button aria-pressed={!templates} onClick={() => setTemplates(false)}>Blocks</button>
             <button aria-pressed={templates} onClick={() => setTemplates(true)}>Templates</button>
           </div>
-          {templates ? <Templates disabled={!!busy} publisher={publisher} theme={starter?.theme}
+          {templates ? <Templates disabled={busy} publisher={publisher} theme={starter?.theme}
             defaultTheme={defaultTheme} onDefaultTheme={onDefaultTheme} onApply={next => {
             commit(next, next.order[0]);
             setTemplates(false);
@@ -335,13 +345,13 @@ export default function NewsletterEditor({ promotion, shopId, document: doc, onC
         </div>
         <div className="ev-ai">
           <strong><Sparkles size={16} /> Ask AI{starter && " · " + newsletterLayouts[starter.theme].label}</strong>
-          <textarea aria-label="Ask AI" value={prompt} disabled={busy === "ai"} maxLength={2000}
+          <textarea aria-label="Ask AI" value={prompt} disabled={busy} maxLength={2000}
             onChange={e => setPrompt(e.target.value)} placeholder={promotion ? "Describe your offer, who qualifies and how to redeem it…" : starter ? "Describe a newsletter for this theme…"
               : block?.type === "Design" ? "Describe a change to this design…" : "Describe a new email or ask for an edit…"}
             onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void generate(); }} />
-          <button disabled={!!busy || prompt.trim().length < 3} onClick={generate}>
-            {busy === "ai" ? <Loader2 className="animate-spin" size={15} /> : <ArrowUp size={15} />}
-            {busy === "ai" ? "Working…" : "Generate"}
+          <button disabled={busy || prompt.trim().length < 3} onClick={generate}>
+            {busy ? <Loader2 className="animate-spin" size={15} /> : <ArrowUp size={15} />}
+            {busy ? "Working…" : "Generate"}
           </button>
         </div>
       </aside>
@@ -355,7 +365,7 @@ export default function NewsletterEditor({ promotion, shopId, document: doc, onC
             <button aria-label="Desktop" title="Desktop" aria-pressed={!mobile} onClick={() => setMobile(false)}><Monitor /></button>
             <button aria-label="Mobile" title="Mobile" aria-pressed={mobile} onClick={() => setMobile(true)}><Smartphone /></button>
           </div>
-          <span>{busy === "upload" ? "Uploading…" : count + (count === 1 ? " block" : " blocks")}</span>
+          <span>{count + (count === 1 ? " block" : " blocks")}</span>
           <button className="ev-small" aria-label="Show properties" disabled={!block} onClick={() => setPanel("styles")}><SlidersHorizontal /></button>
         </div>
         <div className="ev-scroll">
@@ -385,7 +395,7 @@ export default function NewsletterEditor({ promotion, shopId, document: doc, onC
         </div>
       </section>
 
-      <aside className="ev-right">
+      <aside className="ev-right" ref={properties}>
         <div className="ev-head"><strong><SlidersHorizontal size={16} /> Properties</strong>
           <button className="ev-small" aria-label="Close properties" onClick={() => setPanel(null)}><X size={16} /></button>
         </div>

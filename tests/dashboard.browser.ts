@@ -100,4 +100,5 @@ test("dashboard cards stay usable when newsletter tracking is unavailable", { ti
   list = "empty";
   await alert.getByRole("button").click();
   await page.getByTestId("button-create-newsletter").waitFor();
+  assert.equal(await page.getByRole("link", { name: "Generate my first newsletters" }).getAttribute("href"), "/newsletter?generate=1");
 });

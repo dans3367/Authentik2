@@ -1,14 +1,22 @@
 import React, { type CSSProperties } from "react";
 import { commerceCover, commerceStyles } from "./newsletterCommerce";
-import { isLifestyleTheme, lifestyleStyles } from "./newsletterLifestyle";
+import { illustratedStyles } from "./newsletterIllustrated";
+import { lifestyleStyles } from "./newsletterLifestyle";
+import { specialtyStyles } from "./newsletterSpecialty";
 import { copy, createCover, label, mono, row, sans, serif } from "./newsletterCover";
 import { SectionFlow } from "./newsletterDesign";
 import { emailPhoto, type LetterLayoutProps } from "./newsletterPhoto";
 import { sectionTitle } from "./newsletterV2";
 
+// These themes define their own cover next to their settings.
+const customStyles = { ...lifestyleStyles, ...specialtyStyles, ...illustratedStyles };
+function isCustomTheme(theme: string): theme is keyof typeof customStyles {
+  return Object.hasOwn(customStyles, theme);
+}
+
 const styles = {
   ...commerceStyles,
-  ...lifestyleStyles,
+  ...customStyles,
   shutter:  { font: sans,  stories: "index",    radius: 0 },
   airwave:  { font: sans,  stories: "chapters", radius: 24 },
   ledger:   { font: serif, stories: "index",    radius: 0 },
@@ -318,7 +326,7 @@ export function featureLayout(theme: Theme) {
             {row(lead({ fontFamily: serif, fontSize: 20 }), { padding: "5% 6%" })}
           </>;
         default:
-          return isLifestyleTheme(theme) ? lifestyleStyles[theme].hero(parts) : commerceCover(theme, parts);
+          return isCustomTheme(theme) ? customStyles[theme].hero(parts) : commerceCover(theme, parts);
       }
     }
 

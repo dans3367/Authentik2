@@ -16,35 +16,14 @@ import { useReduxAuth } from "@/hooks/useReduxAuth";
 import { useRefreshCooldown } from "@/hooks/useRefreshCooldown";
 import { clearCachedFlag, subscriptionCacheKey } from "@/lib/protectedFlagCache";
 import type { SubscriptionPlan, UserSubscriptionResponse } from "@shared/schema";
+import { BillingIllustration } from "@/components/tasky-illustrations";
 import "./subscribe.css";
-
-function SubscribeArt() {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 96 72"
-      strokeWidth="2.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      fill="none"
-    >
-      <g stroke="#17171d" transform="rotate(-8 48 38)">
-        <rect x="12" y="16" width="70" height="44" rx="8" fill="#c7b2ff" />
-        <path d="M12 28h70" strokeWidth="6" />
-        <rect x="21" y="40" width="16" height="10" rx="2.5" fill="#ffdf72" />
-        <path d="M46 46h12M64 46h8" />
-      </g>
-      <path stroke="currentColor" d="M8 9v11M2.5 14.5h11M86 6l2-6m4 13 6-3M5 60l6-3" />
-      <path stroke="#17171d" d="m84 44 3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#a8edbf" />
-    </svg>
-  );
-}
 
 // Page frame shared by the management view and the loading/empty states.
 function SubscribeFrame({ children }: { children: ReactNode }) {
   return (
     <div className="nl-width nl-page subscribe-page">
-      <AudienceHeader title="Subscription" illustration={<SubscribeArt />}>
+      <AudienceHeader title="Subscription" illustration={<BillingIllustration />}>
         {null}
       </AudienceHeader>
       {children}

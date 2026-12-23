@@ -62,6 +62,7 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
         export const usePermissions = () => ({hasPermission: () => !localStorage.getItem("read-only")});
         export const useReduxAuth = () => ({user: {id:"author"}});
         export const useAppSelector = () => null;
+        export const store = {}, persistor = {}, queryClient = {};
         export const useRealtimeNewsletters = (newsletters=[]) => ({newsletters});
         export const useTenantRecentEvents = () => [];
         export const apiRequest = (method,url) => fetch(url,{method});
@@ -148,6 +149,7 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
   const clones: string[] = [];
   let emptyOffers = false;
   let failedStarters = false;
+  let emptyLibrary = false;
   await page.route("**/*", (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path === "/newsletter")
@@ -172,6 +174,7 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
     if (path === "/api/newsletters/page-data" && failedStarters) return route.fulfill({
       json: { newsletters: [newsletters[1]], archivedCount: "0", starters: { ready: 1, failed: true } },
     });
+    if (path === "/api/newsletters/page-data" && emptyLibrary) return route.fulfill({ json: { newsletters: [], archivedCount: 0 } });
     if (path === "/api/newsletters/page-data") return route.fulfill({ json: { newsletters, archivedCount: 1 } });
     if (path === "/api/newsletters/page-data/archived")
       return route.fulfill({ json: { archivedNewsletters: [{ ...newsletters[2], id: "archived" }] } });
@@ -182,8 +185,8 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
     if (/^\/(images|fonts|locales)\//.test(path)) return route.fulfill({ path: "client/public" + path });
     return route.abort();
   });
-  async function loadPage() {
-    await page.goto("http://localhost/newsletter");
+  async function loadPage(search = "") {
+    await page.goto("http://localhost/newsletter" + search);
     await page.addStyleTag({ content: base.css });
     await page.addStyleTag({ content: outputFiles.find((f) => f.path.endsWith(".css"))!.text });
     await page.addScriptTag({ content: outputFiles.find((f) => f.path.endsWith(".js"))!.text });
@@ -394,11 +397,44 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
   await tasky.filter({ hasText: "We couldn’t finish your newsletters." }).waitFor();
   assert.equal(await tasky.locator(".tasky-count").innerText(), "1/4");
   assert.equal(await tasky.locator(".tasky-typing").count(), 0);
+  const size = async () => (await tasky.boundingBox())!;
+  await page.locator("[data-sonner-toast]").evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+  const full = await size();
+  await tasky.click();
+  await tasky.locator(".tasky-copy").waitFor({ state: "detached" });
+  await tasky.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+  const small = await size();
+  assert.ok(small.width < full.width / 2 && small.height < full.height);
+  assert.ok(Math.abs(small.x + small.width - full.x - full.width) < 1, "Compact pill stays in the right corner");
+  assert.ok(Math.abs(small.y + small.height - full.y - full.height) < 1, "Compact pill stays at the bottom");
+  assert.equal(await tasky.getAttribute("title"), "Expand notification");
+  assert.equal(await tasky.locator(".tasky-count").innerText(), "1/4");
+  assert.equal(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest("[data-sonner-toast]"),
+    [full.x + 20, full.y + full.height / 2]), false, "The space it leaves is clickable");
+  await tasky.click();
+  await tasky.filter({ hasText: "We couldn’t finish your newsletters." }).locator(".tasky-copy").waitFor();
+  await tasky.click();
+  await page.mouse.move(0, 0);
   await button("Retry unfinished drafts").click();
   await button("Retry unfinished drafts").waitFor({ state: "detached" });
   assert.equal(failedStarters, false);
   await tasky.filter({ hasText: "All done!" }).waitFor();
-  await tasky.click();
-  await tasky.waitFor({ state: "detached" });
+  assert.equal(await tasky.locator(".tasky-copy").count(), 0, "Finishing keeps the pill compact");
+  assert.equal(await tasky.locator(".tasky-count").innerText(), "4/4");
+  assert.equal(await tasky.locator("img").getAttribute("src"), "/images/zippy-clear.webp");
+  await tasky.waitFor({ state: "detached", timeout: 10000 });
+  // The dashboard's generate link opens the style gallery once.
+  emptyLibrary = true;
+  await loadPage("?generate=1");
+  const gallery = page.getByRole("dialog", { name: "Choose a newsletter style" });
+  await gallery.waitFor();
+  await page.waitForURL("http://localhost/newsletter");
+  if (process.env.TEST_PREVIEW_DIR) await page.screenshot({ path: `${process.env.TEST_PREVIEW_DIR}/generate-link.png` });
+  await page.keyboard.press("Escape");
+  await gallery.waitFor({ state: "hidden" });
+  await button("Generate my first newsletters").waitFor();
+  await loadPage();
+  await button("Generate my first newsletters").waitFor();
+  assert.equal(await gallery.count(), 0);
   assert.deepEqual(errors, []);
 });

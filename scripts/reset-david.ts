@@ -68,19 +68,25 @@ try {
     }
 
     const ids = letters.map(row => row.id);
-    if (ids.length && (process.env.CONVEX_URL || process.env.CONVEX_SITE_URL) && !getConvexClient()) {
-      throw new Error("Configure Convex tracking credentials before resetting newsletters");
-    }
     if (jobs.length) await tx`delete from initial_setup_jobs where id in ${tx(jobs.map(row => row.id))}`;
     if (ids.length) await tx`delete from newsletters where tenant_id = ${tenant} and user_id = ${id} and id in ${tx(ids)}`;
     if (forms.length) await tx`delete from forms where tenant_id = ${tenant} and user_id = ${id} and id in ${tx(forms.map(row => row.id))}`;
     return ids;
   });
 
+  // The local reset is already committed. Convex only mirrors the list, so it
+  // must never fail the reset, but report any copies it may still hold.
   if (removed.length && (process.env.CONVEX_URL || process.env.CONVEX_SITE_URL)) {
     const client = getConvexClient();
-    if (!client) throw new Error("Configure Convex tracking credentials");
-    await Promise.all(removed.map(newsletterId => client.mutation(internal.newsletterListItems.removeItem, { newsletterId })));
+    const results = await Promise.allSettled(removed.map(async newsletterId => {
+      if (!client) throw new Error("CONVEX_TRACKING_SECRET is missing or invalid");
+      await client.mutation(internal.newsletterListItems.removeItem, { newsletterId });
+    }));
+    const failed = results.flatMap((result, i) => result.status === "rejected" ? [{ id: removed[i], reason: result.reason }] : []);
+    if (failed.length) {
+      console.warn(`Convex cleanup skipped for ${failed.length} newsletters: ${failed[0].reason?.message ?? failed[0].reason}`);
+      console.warn(`They may reappear in the library if Convex still lists them: ${failed.map(row => row.id).join(", ")}`);
+    }
   }
   if (values.apply) console.log("Reset complete. Refresh the library to see the changes.");
 } finally {

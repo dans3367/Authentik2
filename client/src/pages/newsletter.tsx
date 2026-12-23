@@ -1,5 +1,5 @@
 import { refreshNewsletters } from "@/hooks/useNewsletterReview";
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useStarterDrafts } from "@/components/StarterDrafts";
 import { fallbackNewsletterStyle } from "@shared/starters";
 import { newsletterLayouts } from "@shared/newsletterLayouts";
@@ -7,7 +7,7 @@ import type { NewsletterTheme } from "@shared/newsletterV2";
 import { useDefaultNewsletterTheme } from "@/hooks/useDefaultNewsletterTheme";
 import { ThemeGallery } from "@/components/newsletter/editor-v2/ThemePicker";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { useCampaign } from "@/hooks/useCampaign";
 import { MegaphoneIllustration } from "@/components/promotions/PromotionsShell";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -145,8 +145,14 @@ function LibrarySkeleton({ view }: { view: LibraryView }) {
 function NewsletterStarterPicker({ userId, onGenerate }: { userId?: string; onGenerate: (style: string) => void }) {
   const { t } = useCampaign();
   const { defaultTheme, saveDefaultTheme } = useDefaultNewsletterTheme(userId);
-  const [open, setOpen] = useState(false);
+  // The dashboard links here with ?generate=1 to open the gallery right away.
+  const [location, setLocation] = useLocation();
+  const requested = new URLSearchParams(useSearch()).has("generate");
+  const [open, setOpen] = useState(requested);
   const [selection, setSelection] = useState<NewsletterTheme>();
+  useEffect(() => {
+    if (requested) setLocation(location, { replace: true });
+  }, [requested, location, setLocation]);
   const theme = selection ?? defaultTheme ?? fallbackNewsletterStyle;
 
   return <>

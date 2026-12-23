@@ -56,17 +56,6 @@
 }
 .nt-showcase-label button:hover:enabled { background: var(--nl-surface) }
 
-/* ── Draft: let the letter fade out behind the composer ── */
-.nc-editor[data-editor="v3"] .nv-dock { position: relative }
-.nc-editor[data-editor="v3"] .nv-dock::before {
-  content: "";
-  position: absolute;
-  inset: auto 0 100%;
-  height: 32px;
-  background: linear-gradient(transparent, var(--nl-surface));
-  pointer-events: none;
-}
-
 /* ── Composer ──────────────────────────────────────────── */
 .nc-editor[data-editor="v3"] .nv-composer { scroll-margin: 16px }
 /* Neutral until there is something to submit, so it doesn't read as a live action. */

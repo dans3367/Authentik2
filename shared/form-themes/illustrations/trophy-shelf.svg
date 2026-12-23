@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160">
+  <path fill="#15395f" d="M0 0h640v160H0Z"/>
+  <path fill="#1a416b" d="M-10 0h42v134h-42Zm84 0h42v134H74Zm84 0h42v134h-42Zm84 0h42v134h-42Zm84 0h42v134h-42Zm84 0h42v134h-42Zm84 0h42v134h-42Zm84 0h42v134h-42Z"/>
+  <path fill="none" stroke="#0e2947" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M0 14q160 26 320 0t320 0"/>
+  <path fill="#f4b93a" d="M6 15h20L16 33Z"/>
+  <path fill="#e4483a" d="M38 18.7h20l-10 18Z"/>
+  <path fill="#fff4dc" d="M70 22.1h20l-10 18Z"/>
+  <path fill="#f4b93a" d="M102 24.7h20l-10 18Z"/>
+  <path fill="#e4483a" d="M134 26.4h20l-10 18Z"/>
+  <path fill="#fff4dc" d="M166 27h20l-10 18Z"/>
+  <path fill="#f4b93a" d="M198 26.4h20l-10 18Z"/>
+  <path fill="#e4483a" d="M230 24.7h20l-10 18Z"/>
+  <path fill="#fff4dc" d="M262 22.1h20l-10 18Z"/>
+  <path fill="#f4b93a" d="M294 18.7h20l-10 18Z"/>
+  <path fill="#e4483a" d="M326 15h20l-10 18Z"/>
+  <path fill="#fff4dc" d="M358 11.3h20l-10 18Z"/>
+  <path fill="#f4b93a" d="M390 7.9h20l-10 18Z"/>
+  <path fill="#e4483a" d="M422 5.3h20l-10 18Z"/>
+  <path fill="#fff4dc" d="M454 3.6h20l-10 18Z"/>
+  <path fill="#f4b93a" d="M486 3h20l-10 18Z"/>
+  <path fill="#e4483a" d="M518 3.6h20l-10 18Z"/>
+  <path fill="#fff4dc" d="M550 5.3h20l-10 18Z"/>
+  <path fill="#f4b93a" d="M582 7.9h20l-10 18Z"/>
+  <path fill="#e4483a" d="M614 11.3h20l-10 18Z"/>
+  <path fill="#8a532f" d="M0 134h640v26H0z"/>
+  <path fill="#b47443" d="M0 134h640v6H0z"/>
+  <g transform="translate(50 134)">
+    <rect width="40" height="60" x="-20" y="-60" fill="#f6ead2" rx="3"/>
+    <path fill="#2f8f8b" d="M-12-56h9l7 20h-8Zm24 0H3l-7 20h8Z"/>
+    <circle cy="-24" r="14" fill="#c98242"/>
+    <circle cy="-24" r="10" fill="#e2a468"/>
+    <path fill="#c98242" d="m0-31 1.9 4.5 4.8.3L3-23l1.1 4.7L0-20.9l-4.1 2.6L-3-23l-3.7-3.2 4.8-.3Z"/>
+  </g>
+  <g transform="matrix(.86 0 0 .86 124 134)">
+    <path fill="none" stroke="#aab4c6" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" d="M-20-66q-20-2-16 14t24 18m32-32q20-2 16 14T12-34"/>
+    <path fill="#d5dbe6" d="M-24-72h48q0 38-20 46v10h-8v-10q-20-8-20-46"/>
+    <path fill="#aab4c6" d="M8-72h16q0 38-20 46 8-14 4-46"/>
+    <rect width="28" height="5" x="-14" y="-17" fill="#aab4c6" rx="2"/>
+    <rect width="40" height="12" x="-20" y="-12" fill="#3b2416" rx="2"/>
+    <rect width="18" height="6" x="-9" y="-9" fill="#f4d58a" rx="1"/>
+    <path fill="#fff" d="m0-63 2.4 5.7 6.2.5-4.7 4.1 1.4 6L0-50l-5.3 3.3 1.4-6-4.7-4.1 6.2-.5Z"/>
+  </g>
+  <g transform="translate(196 134)">
+    <rect width="32" height="8" x="-16" y="-8" fill="#3b2416" rx="2"/>
+    <circle cy="-28" r="20" fill="#fff"/>
+    <path fill="#22304a" d="m0-35.5 7.1 5.2-2.7 8.4h-8.8l-2.7-8.4Z"/>
+    <path fill="none" stroke="#22304a" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M0-36v-11m8 16 10-5M5-22l7 9m-17-9-7 9m4-18-10-5"/>
+    <path fill="#22304a" d="M-6-47q6-2 12 0l-6 5Zm25 11 1 10-5-3Zm-38 0-1 10 5-3Zm31 23L4-8l1-5Zm-24 0 8 5-1-5Z"/>
+  </g>
+  <g transform="matrix(1.3 0 0 1.3 320 134)">
+    <path fill="none" stroke="#dd9d24" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" d="M-20-66q-20-2-16 14t24 18m32-32q20-2 16 14T12-34"/>
+    <path fill="#ffcf4a" d="M-24-72h48q0 38-20 46v10h-8v-10q-20-8-20-46"/>
+    <path fill="#dd9d24" d="M8-72h16q0 38-20 46 8-14 4-46"/>
+    <rect width="28" height="5" x="-14" y="-17" fill="#dd9d24" rx="2"/>
+    <rect width="40" height="12" x="-20" y="-12" fill="#3b2416" rx="2"/>
+    <rect width="18" height="6" x="-9" y="-9" fill="#f4d58a" rx="1"/>
+    <path fill="#fff7dc" d="m0-63 2.4 5.7 6.2.5-4.7 4.1 1.4 6L0-50l-5.3 3.3 1.4-6-4.7-4.1 6.2-.5Z"/>
+  </g>
+  <g transform="matrix(.8 0 0 .8 256 134)">
+    <rect width="40" height="60" x="-20" y="-60" fill="#f6ead2" rx="3"/>
+    <path fill="#e4483a" d="M-12-56h9l7 20h-8Zm24 0H3l-7 20h8Z"/>
+    <circle cy="-24" r="14" fill="#f0b429"/>
+    <circle cy="-24" r="10" fill="#ffd873"/>
+    <path fill="#f0b429" d="m0-31 1.9 4.5 4.8.3L3-23l1.1 4.7L0-20.9l-4.1 2.6L-3-23l-3.7-3.2 4.8-.3Z"/>
+  </g>
+  <g transform="matrix(.8 0 0 .8 386 134)">
+    <rect width="40" height="60" x="-20" y="-60" fill="#f6ead2" rx="3"/>
+    <path fill="#3b6fc0" d="M-12-56h9l7 20h-8Zm24 0H3l-7 20h8Z"/>
+    <circle cy="-24" r="14" fill="#aab4c6"/>
+    <circle cy="-24" r="10" fill="#dbe1ea"/>
+    <path fill="#aab4c6" d="m0-31 1.9 4.5 4.8.3L3-23l1.1 4.7L0-20.9l-4.1 2.6L-3-23l-3.7-3.2 4.8-.3Z"/>
+  </g>
+  <path fill="#fff6e6" d="M435 134q-8-16-3-28 4-10 6-18-3-6-2-13 2-9 10-9t10 9q1 7-2 13 2 8 6 18 5 12-3 28Z"/>
+  <path fill="#e2d3ba" d="M449 66q7 1 7 9 1 7-2 13 2 8 6 18 5 12-3 28h-7q8-30-1-68"/>
+  <path fill="none" stroke="#e4483a" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M439 88h14m-15 5h16"/>
+  <g transform="matrix(.92 0 0 .92 518 134)">
+    <path fill="none" stroke="#b87442" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" d="M-20-66q-20-2-16 14t24 18m32-32q20-2 16 14T12-34"/>
+    <path fill="#e0a070" d="M-24-72h48q0 38-20 46v10h-8v-10q-20-8-20-46"/>
+    <path fill="#b87442" d="M8-72h16q0 38-20 46 8-14 4-46"/>
+    <rect width="28" height="5" x="-14" y="-17" fill="#b87442" rx="2"/>
+    <rect width="40" height="12" x="-20" y="-12" fill="#3b2416" rx="2"/>
+    <rect width="18" height="6" x="-9" y="-9" fill="#f4d58a" rx="1"/>
+    <path fill="#fff3e2" d="m0-63 2.4 5.7 6.2.5-4.7 4.1 1.4 6L0-50l-5.3 3.3 1.4-6-4.7-4.1 6.2-.5Z"/>
+  </g>
+  <g transform="translate(592 134)">
+    <rect width="44" height="9" x="-22" y="-10" fill="#e4483a" rx="2"/>
+    <rect width="44" height="9" x="-22" y="-20" fill="#f4b93a" rx="2"/>
+    <rect width="44" height="9" x="-22" y="-30" fill="#2f8f8b" rx="2"/>
+    <circle cy="-42" r="12" fill="#d8ee4a"/>
+    <path fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M-9-50q8 8 0 17M9-50q-8 8 0 17"/>
+  </g>
+  <path fill="#ffe9a8" d="M284 31q1.1 6 7 7-6 1.1-7 7-1.1-6-7-7 6-1.1 7-7m82 12q.8 4.3 5 5-4.3.8-5 5-.8-4.3-5-5 4.3-.8 5-5"/>
+  <path fill="#fff" d="M148 58q.6 3.4 4 4-3.4.6-4 4-.6-3.4-4-4 3.4-.6 4-4m412-7q.8 4.3 5 5-4.3.8-5 5-.8-4.3-5-5 4.3-.8 5-5"/>
+</svg>

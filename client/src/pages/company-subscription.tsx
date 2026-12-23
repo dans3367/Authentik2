@@ -1,20 +1,53 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, CreditCard, Loader2, Star } from "lucide-react";
+import { ArrowRight, Check, CircleCheck, Folder, HardDrive, Headphones, Loader2, Sparkles, Star, Store, Users } from "lucide-react";
 import { Link, useSearchParams } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import type { SubscriptionPlan, UserSubscriptionResponse } from "@shared/schema";
 import { useTranslation } from "react-i18next";
 import { includedShops } from "@shared/planFeatures";
 import { SubscriptionRenewal } from "@/components/SubscriptionRenewal";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { BillingIllustration } from "@/components/tasky-illustrations";
 import { usePermissions } from "@/hooks/usePermissions";
-import { cn } from "@/lib/utils";
 import { useDowngradeDialog } from "@/components/DowngradeDialog";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { Badge } from "@/components/ui/badge";
+import "./subscribe.css";
+import "./company-subscription.css";
+
+function formatPrice(price: string | number) {
+  return Number(price).toFixed(2).replace(/\.00$/, "");
+}
+
+function PlanLimits({ plan }: { plan: SubscriptionPlan }) {
+  const { t } = useTranslation();
+  const shops = includedShops(plan.maxShops);
+  const unlimited = t("profile.subscription.unlimited");
+  return (
+    <ul className="cp-limits">
+      <li>
+        <Users aria-hidden />
+        {plan.maxUsers ?? unlimited} {t("profile.subscription.users", { count: plan.maxUsers ?? undefined })}
+      </li>
+      <li>
+        <Store aria-hidden />
+        {shops ?? unlimited} {t("profile.subscription.shops", { count: shops ?? undefined })}
+      </li>
+      <li>
+        <HardDrive aria-hidden />
+        {plan.storageLimit == null ? unlimited : `${plan.storageLimit} GB`} {t("profile.subscription.storage")}
+      </li>
+      {plan.supportLevel && (
+        <li>
+          <Headphones aria-hidden />
+          <span>{t(`profile.subscription.supportTypes.${plan.supportLevel}`, { defaultValue: plan.supportLevel })}</span>
+        </li>
+      )}
+      {plan.maxProjects != null && (
+        <li><Folder aria-hidden />{t("profile.subscription.maxProjects", { count: plan.maxProjects })}</li>
+      )}
+    </ul>
+  );
+}
 
 interface SubscriptionManagementProps {
   subscription: UserSubscriptionResponse['subscription'];
@@ -25,12 +58,12 @@ interface SubscriptionManagementProps {
 }
 
 const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, isCheckingDowngrade }: SubscriptionManagementProps) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { permissions } = usePermissions();
   const canManage = permissions['billing.manage_subscription'] === true;
   const [params] = useSearchParams();
   const selectedPlan = params.get('plan');
-  const selectedCard = useRef<HTMLDivElement>(null);
+  const selectedCard = useRef<HTMLElement>(null);
   useEffect(() => {
     selectedCard.current?.focus({ preventScroll: true });
     selectedCard.current?.scrollIntoView({ block: 'center' });
@@ -43,184 +76,171 @@ const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, i
   if (!subscription) return null;
 
   const currentPlan = subscription.plan;
-  const isTrialing = subscription.status === 'trialing' && !!subscription.trialEnd;
-  const trialEndsAt = subscription.trialEnd ? new Date(subscription.trialEnd) : null;
-  const daysLeft = trialEndsAt ? Math.ceil((trialEndsAt.getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : null;
+  const yearly = billingCycle === "yearly";
+  const trialEnd = subscription.status === "trialing" && subscription.trialEnd
+    ? new Date(subscription.trialEnd) : null;
+  const daysLeft = trialEnd ? Math.ceil((trialEnd.getTime() - Date.now()) / 86_400_000) : 0;
 
   if (!currentPlan) {
-    return (
-      <div className="text-center">
-        <h2 className="text-xl font-bold mb-4">{t('profile.subscription.loading')}</h2>
-      </div>
-    );
+    return <div className="sb-state" role="status">{t("profile.subscription.loading")}</div>;
   }
 
-  const formatDate = (date: Date) => {
-    return date.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
-  };
+  const currentPrice = subscription.isYearly ? currentPlan.yearlyPrice : currentPlan.price;
 
   return (
-    <div className="space-y-8">
-      {/* Current Subscription Status */}
-      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 p-6 rounded-lg border border-blue-200 dark:border-blue-700">
-        <div className="flex items-center justify-between mb-4">
+    <div className="cp-billing">
+      <section className="cp-current" aria-label={t("profile.subscription.currentPlanButton")}>
+        <div className="cp-current-head">
+          <BillingIllustration />
           <div>
-            <h3 className="text-xl font-bold text-blue-900 dark:text-blue-100">{currentPlan.displayName}</h3>
-            <p className="text-blue-700 dark:text-blue-300">{currentPlan.description}</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <h2>{currentPlan.displayName}</h2>
+              <span className="sb-badge cp-current-badge">
+                <CircleCheck size={14} aria-hidden />
+                {t("profile.subscription.currentPlanButton")}
+              </span>
+            </div>
+            <p>{currentPlan.description}</p>
           </div>
-          <div className="text-right">
-            <div className="text-2xl font-bold text-blue-900 dark:text-blue-100">
-              ${subscription.isYearly ? currentPlan.yearlyPrice : currentPlan.price}
-            </div>
-            <div className="text-sm text-blue-700 dark:text-blue-300">
-              {t(subscription.isYearly ? 'profile.subscription.perYear' : 'profile.subscription.perMonth')}
-            </div>
+          <div className="sb-plan-price">
+            {currentPrice != null && (
+              <>
+                <strong>${formatPrice(currentPrice)}</strong>
+                <span>{t(subscription.isYearly ? "profile.subscription.perYear" : "profile.subscription.perMonth")}</span>
+              </>
+            )}
           </div>
         </div>
-
-        {isTrialing && daysLeft !== null && daysLeft > 0 && (
-          <div className="bg-yellow-100 dark:bg-yellow-900/50 border border-yellow-300 dark:border-yellow-700 rounded-md p-3 mb-4">
-            <p className="text-yellow-800 dark:text-yellow-200 text-sm">
-              <strong>{t('profile.subscription.trialActive')}:</strong> {daysLeft} {t('profile.subscription.daysRemaining')} {formatDate(trialEndsAt!)}
+        {trialEnd && daysLeft > 0 && (
+          <div className="sb-note">
+            <Sparkles size={18} aria-hidden />
+            <p>
+              <strong>{t("profile.subscription.trialActive")}</strong>
+              {" · "}{t("profile.subscription.trialRemaining", {
+                count: daysLeft, date: trialEnd.toLocaleDateString(i18n.language, { dateStyle: "long" }),
+              })}
             </p>
           </div>
         )}
+        {canManage && subscription.canManageRenewal && (
+          <div className="sb-renewal"><SubscriptionRenewal subscription={subscription} /></div>
+        )}
+      </section>
 
-        {canManage && <SubscriptionRenewal subscription={subscription} />}
-      </div>
-
-      {/* Upgrade Options */}
-      <div>
-        <div className="flex justify-between items-center mb-6">
-          <h3 className="text-lg font-semibold">{t('profile.subscription.availablePlans')}</h3>
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm text-gray-600 dark:text-gray-400">{t('profile.subscription.billingCycle')}:</span>
-            <Tabs value={billingCycle} onValueChange={(value) => setBillingCycle(value as 'monthly' | 'yearly')}>
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="monthly">{t('profile.subscription.monthly')}</TabsTrigger>
-                <TabsTrigger value="yearly">
-                  {t('profile.subscription.yearly')}
-                  <Badge variant="secondary" className="ml-2">{t('profile.subscription.save20')}</Badge>
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
+      <section aria-labelledby="cp-compare-plans">
+        <div className="sb-change-head">
+          <h2 id="cp-compare-plans">{t("profile.subscription.availablePlans")}</h2>
+          <div className="sb-cycle" role="group" aria-label={t("profile.subscription.billingCycle")}>
+            <button type="button" aria-pressed={!yearly} onClick={() => setBillingCycle("monthly")}>
+              {t("profile.subscription.monthly")}
+            </button>
+            <button type="button" aria-pressed={yearly} onClick={() => setBillingCycle("yearly")}>
+              {t("profile.subscription.yearly")}
+              <span>{t("profile.subscription.save20")}</span>
+            </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
-          {plans?.map((plan) => {
-            const isCurrent = plan.id === currentPlan.id && (Number(plan.price) === 0 ||
-              Boolean(subscription.isYearly) === (billingCycle === 'yearly'));
-            const trial = subscription.trialEligible && Number(plan.price) > 0 && plan.trialDays;
+        <div className="sb-plans">
+          {plans.map(plan => {
+            const samePlan = plan.id === currentPlan.id;
+            const monthly = Number(plan.price);
+            const isCurrent = samePlan && (monthly === 0 || Boolean(subscription.isYearly) === yearly);
+            const trial = subscription.trialEligible && monthly > 0 && plan.trialDays;
             const isSelected = plan.id === selectedPlan;
-            const isUpgrade = parseFloat(plan.price) > parseFloat(currentPlan.price);
-            const isDowngrade = parseFloat(plan.price) < parseFloat(currentPlan.price);
+            const downgrade = isDowngrade(currentPlan, plan);
+            const unavailable = yearly && monthly > 0 && plan.yearlyPrice == null;
+            const price = yearly && plan.yearlyPrice != null ? Number(plan.yearlyPrice) : monthly;
+            const savings = yearly && !unavailable ? monthly * 12 - price : 0;
+            const name = plan.displayName.replace(/ Plan$/, "");
+            const busy = isUpgrading || (downgrade && isCheckingDowngrade);
 
             return (
-              <Card
+              <article
                 key={plan.id}
                 ref={isSelected ? selectedCard : undefined}
                 tabIndex={isSelected ? -1 : undefined}
-                className={cn(
-                  'relative',
-                  isSelected && 'outline outline-2 outline-offset-4 outline-primary',
-                  plan.isPopular && 'border-primary shadow-lg',
-                  isCurrent && 'bg-blue-50 dark:bg-blue-900/20 border-blue-300 dark:border-blue-600'
-                )}
+                aria-label={plan.displayName}
+                className="sb-plan"
+                data-plan={plan.name}
+                data-selected={isCurrent || undefined}
+                data-highlighted={isSelected || undefined}
               >
-                {plan.isPopular && (
-                  <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
-                    <Badge className="bg-primary text-primary-foreground px-3 py-1">
-                      <Star className="w-3 h-3 mr-1" />
-                      {t('profile.subscription.mostPopular')}
-                    </Badge>
+                <div className="sb-plan-top">
+                  <div className="sb-plan-heading">
+                    <h3>{name}</h3>
+                    {plan.isPopular && (
+                      <span className="sb-badge">
+                        <Star size={13} fill="#ffdc64" aria-hidden />
+                        {t("profile.subscription.mostPopular")}
+                      </span>
+                    )}
                   </div>
-                )}
-
-                <CardHeader className="text-center pb-4">
-                  <CardTitle className="text-xl">{plan.displayName}</CardTitle>
-                  <CardDescription className="text-sm">{plan.description}</CardDescription>
-
-                  <div className="py-4">
-                    <div className="text-3xl font-bold">
-                      ${billingCycle === 'yearly' ? plan.yearlyPrice : plan.price}
-                    </div>
-                    <div className="text-sm text-muted-foreground">
-                      {t(billingCycle === 'yearly' ? 'profile.subscription.perYear' : 'profile.subscription.perMonth')}
-                    </div>
-                    {billingCycle === 'yearly' && plan.yearlyPrice && (
-                      <div className="text-xs text-green-600 mt-1">
-                        {t('profile.subscription.savePerYear', { amount: ((parseFloat(plan.price) * 12) - parseFloat(plan.yearlyPrice)).toFixed(2) })}
+                  <div className="cp-rate">
+                    <div>
+                      <div className="sb-plan-price">
+                        <strong>${formatPrice(price)}</strong>
+                        <span>{t(yearly && !unavailable ? "profile.subscription.perYear" : "profile.subscription.perMonth")}</span>
                       </div>
-                    )}
-                  </div>
-                </CardHeader>
-
-                <CardContent className="space-y-4">
-                  <Button
-                    variant={isCurrent ? "outline" : "default"}
-                    className="w-full"
-                    disabled={isCurrent || isUpgrading || isCheckingDowngrade || !canManage}
-                    onClick={() => onUpgrade(plan.id, billingCycle)}
-                  >
-                    {isUpgrading ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        {t('profile.subscription.processing')}
-                      </>
-                    ) : isDowngrade && isCheckingDowngrade ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        {t('profile.subscription.checking', 'Checking...')}
-                      </>
-                    ) : isCurrent ? (
-                      t('profile.subscription.currentPlanButton')
-                    ) : trial ? (
-                      `Start ${trial}-day free trial`
-                    ) : plan.id === currentPlan.id ? (
-                      `Switch to ${billingCycle}`
-                    ) : isUpgrade ? (
-                      t('profile.subscription.upgrade')
-                    ) : (
-                      t('profile.subscription.downgrade')
-                    )}
-                  </Button>
-
-                  <ul className="space-y-2">
-                    {plan.features.map((feature, index) => (
-                      <li key={index} className="flex items-center text-sm">
-                        <Check className="h-4 w-4 text-green-500 mr-2 flex-shrink-0" />
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
-
-                  <div className="mt-4 pt-4 border-t text-xs text-muted-foreground">
-                    <div className="space-y-1">
-                      {plan.maxUsers && <div>{t('profile.subscription.maxUsers', { count: plan.maxUsers })}</div>}
-                      {plan.maxShops !== null && <div>{t('profile.subscription.maxShops', { count: includedShops(plan.maxShops) ?? 1 })}</div>}
-                      {plan.maxProjects && <div>{t('profile.subscription.maxProjects', { count: plan.maxProjects })}</div>}
-                      {plan.storageLimit && <div>{t('profile.subscription.storageLimit', { size: plan.storageLimit })}</div>}
-                      <div className="capitalize">{t('profile.subscription.supportLevel', { level: plan.supportLevel })}</div>
+                      {savings > 0 && <p>{t("profile.subscription.savePerYear", { amount: formatPrice(savings) })}</p>}
                     </div>
+                    {["Free", "Light", "Basic", "Plus", "Pro"].includes(plan.name) && (
+                      <img src={`/images/plan-${plan.name.toLowerCase()}.svg`} alt="" />
+                    )}
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+                <p className="cp-description">{plan.description}</p>
+                <button
+                  type="button"
+                  aria-current={isCurrent || undefined}
+                  className={`nl-btn sb-plan-action${plan.isPopular && !isCurrent ? " nl-primary" : ""}`}
+                  disabled={isCurrent || unavailable || isUpgrading || isCheckingDowngrade || !canManage}
+                  onClick={() => onUpgrade(plan.id, billingCycle)}
+                >
+                  {isCurrent ? (
+                    <><CircleCheck size={17} aria-hidden />{t("profile.subscription.currentPlanButton")}</>
+                  ) : unavailable ? (
+                    t("profile.subscription.monthlyOnly")
+                  ) : busy ? (
+                    <><Loader2 className="animate-spin" size={16} aria-hidden />{t(isUpgrading ? "profile.subscription.processing" : "profile.subscription.checking")}</>
+                  ) : trial ? (
+                    t("profile.subscription.startTrial", { count: trial })
+                  ) : samePlan ? (
+                    t(yearly ? "profile.subscription.switchYearly" : "profile.subscription.switchMonthly")
+                  ) : (
+                    <>
+                      {t(monthly < Number(currentPlan.price) ? "profile.subscription.downgrade" : "profile.subscription.upgrade", { plan: name })}
+                      <ArrowRight size={16} aria-hidden />
+                    </>
+                  )}
+                </button>
+                <ul className="cp-features">
+                  {plan.features.map(feature => (
+                    <li key={feature}>
+                      <span className="sb-included"><Check size={13} strokeWidth={3} aria-hidden /></span>
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+                <PlanLimits plan={plan} />
+              </article>
             );
           })}
         </div>
-      </div>
+      </section>
 
-      <div className="text-center text-sm text-muted-foreground">
-        <p>{t('profile.subscription.needHelp')} <a href="mailto:support@example.com" className="text-primary hover:underline">{t('profile.subscription.contactSupport')}</a></p>
-      </div>
+      <p className="sb-help">
+        {t("profile.subscription.needHelp")}{" "}
+        <a href="mailto:support@zendwise.com">{t("profile.subscription.contactSupport")}</a>
+      </p>
     </div>
   );
 };
+
+function isDowngrade(current: SubscriptionPlan, target: SubscriptionPlan) {
+  return Number(target.price) < Number(current.price) ||
+    (target.featureSet === "light" && current.featureSet === "full");
+}
 
 export function CompanySubscription() {
   const { t } = useTranslation();
@@ -278,12 +298,7 @@ export function CompanySubscription() {
     // Determine if this is a downgrade
     const targetPlan = plans?.find((p: SubscriptionPlan) => p.id === planId);
     const currentPlanData = userSubscription?.subscription?.plan;
-    const currentPrice = currentPlanData ? parseFloat(currentPlanData.price) : 0;
-    const targetPrice = targetPlan ? parseFloat(targetPlan.price) : 0;
-    const isDowngrade = targetPrice < currentPrice ||
-      (targetPlan?.featureSet === 'light' && currentPlanData?.featureSet === 'full');
-
-    if (isDowngrade) {
+    if (currentPlanData && targetPlan && isDowngrade(currentPlanData, targetPlan)) {
       requestDowngrade({ planId, billingCycle });
     } else {
       if (userSubscription?.subscription?.canManageRenewal && targetPlan &&
@@ -294,55 +309,35 @@ export function CompanySubscription() {
 
   return (
     <>
-      <Card className="bg-white dark:bg-slate-950 border border-gray-200 dark:border-slate-800 shadow-sm">
-        <CardHeader>
-          <CardTitle className="text-xl font-semibold text-gray-900 dark:text-gray-50">
-            {t('profile.subscription.title')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {/* Show loading state */}
-          {subscriptionLoading || plansLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin" />
-              <span className="ml-4">{t('profile.subscription.loading')}</span>
-            </div>
-          ) : plansError || subscriptionError ? (
-            <div className="text-center py-8">
-              <p className="text-red-600 dark:text-red-400 mb-4">
-                {t('profile.subscription.loadError')}
-              </p>
-              <Button onClick={() => subscriptionError ? refetchSubscription() : refetchPlans()} variant="outline">
-                {t('profile.subscription.retry')}
-              </Button>
-            </div>
-          ) : userSubscription?.subscription ? (
-            /* Show subscription management for existing subscribers */
-            <SubscriptionManagement
-              subscription={userSubscription.subscription}
-              plans={plans || []}
-              onUpgrade={handleUpgrade}
-              isUpgrading={upgradeSubscriptionMutation.isPending}
-              isCheckingDowngrade={isCheckingDowngrade}
-            />
-          ) : (
-            /* No subscription — link to plan selection page */
-            <div className="text-center py-12 space-y-4">
-              <CreditCard className="mx-auto h-12 w-12 text-muted-foreground" />
-              <h3 className="text-xl font-semibold">{t('profile.subscription.chooseYourPlan')}</h3>
-              <p className="text-muted-foreground max-w-md mx-auto">
-                You don't have an active subscription yet. Choose a plan to get started.
-              </p>
-              <Link href="/select-plan">
-                <Button size="lg">
-                  <CreditCard className="mr-2 h-4 w-4" />
-                  Choose a Plan
-                </Button>
-              </Link>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      {subscriptionLoading || plansLoading ? (
+        <div className="sb-state" role="status">
+          <Loader2 size={28} className="animate-spin" aria-hidden />
+          {t("profile.subscription.loading")}
+        </div>
+      ) : plansError || subscriptionError ? (
+        <div className="sb-state" role="alert">
+          <p>{t("profile.subscription.loadError")}</p>
+          <button className="nl-btn" onClick={() => subscriptionError ? refetchSubscription() : refetchPlans()}>
+            {t("profile.subscription.retry")}
+          </button>
+        </div>
+      ) : userSubscription?.subscription ? (
+        <SubscriptionManagement
+          subscription={userSubscription.subscription}
+          plans={plans || []}
+          onUpgrade={handleUpgrade}
+          isUpgrading={upgradeSubscriptionMutation.isPending}
+          isCheckingDowngrade={isCheckingDowngrade}
+        />
+      ) : (
+        <div className="sb-state">
+          <div className="w-20"><BillingIllustration /></div>
+          <h2 className="text-xl font-extrabold">{t("profile.subscription.noSubscription")}</h2>
+          <Link href="/select-plan" className="nl-btn nl-primary">
+            {t("profile.subscription.chooseYourPlan")} <ArrowRight size={16} aria-hidden />
+          </Link>
+        </div>
+      )}
       {downgradeDialog}
     </>
   );
