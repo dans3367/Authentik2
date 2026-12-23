@@ -132,9 +132,26 @@ test("library snippets are per active form and only render on approved sites", a
   await page.goto("https://unapproved.example");
   await page.locator("iframe").waitFor();
   assert.equal(reads, 1);
+  form.formData = JSON.stringify({
+    settings: { layout: "wizard", language: "es", showProgressBar: true },
+    elements: [
+      { type: "text", id: "visit", label: "Your visit", required: true },
+      { type: "checkbox", id: "topics", label: "Temas", options: ["Eventos", "Ofertas"], required: true },
+    ],
+  });
   await page.goto(site + "/head");
   await page.locator("body > iframe").waitFor();
-  await frame.getByLabel("Your visit").waitFor();
+  await frame.getByText("Paso 1 de 2").waitFor();
+  await frame.getByLabel("Your visit").fill("Bien");
+  await frame.getByRole("button", { name: "Siguiente" }).click();
+  await frame.getByText("Paso 2 de 2").waitFor();
+  await frame.getByRole("button", { name: "Enviar Formulario" }).click();
+  await frame.getByText("Este campo es obligatorio").waitFor();
+  assert.equal(submissions.length, 1);
+  await frame.getByLabel("Eventos").check();
+  await frame.getByRole("button", { name: "Enviar Formulario" }).click();
+  await frame.getByText("Success!").waitFor();
+  assert.deepEqual(submissions[1].data, { visit: "Bien", topics: ["Eventos"] });
 
   await page.goto(app + "/forms");
   await open.click();

@@ -4,12 +4,14 @@ import { ChevronDown, ClipboardList, FileQuestion, Loader2, Mail, Pencil, Sparkl
 import { formElements, formDraftSchema, formPromptLimit, type FormDraft } from '@shared/aiForm';
 import type { FormCategory, WizardState } from '@/types/form-builder';
 import { apiRequest } from '@/lib/queryClient';
+import { formSteps, type FormLayout } from '@shared/formLayout';
+import { FormLayoutSwitch } from './form-layout-switch';
 import { RowPrompt } from './row-prompt';
 import './ai-form-prompt.css';
 
 type Version = { draft: FormDraft; language: string; category: FormCategory; prompt: string };
 
-export function useAiForm(initialCategory: FormCategory, shopId: string | undefined,
+export function useAiForm(initialCategory: FormCategory, shopId: string | undefined, layout: FormLayout,
   onApply: (data: WizardState['formData']) => void) {
   const [category, setCategory] = useState(initialCategory);
   const [description, setDescription] = useState('');
@@ -30,7 +32,7 @@ export function useAiForm(initialCategory: FormCategory, shopId: string | undefi
       title,
       category: next.category,
       elements: formElements(next.draft),
-      settings: { description, compactMode, showProgressBar, showFormTitle: true, language: next.language },
+      settings: { description, layout, compactMode, showProgressBar, showFormTitle: true, language: next.language },
     });
   }
 
@@ -42,7 +44,7 @@ export function useAiForm(initialCategory: FormCategory, shopId: string | undefi
     const type = revising && version ? version.category : category;
     try {
       const response = await apiRequest('POST', '/api/forms/generate', {
-        prompt, category: type, current: revising ? version?.draft : undefined,
+        prompt, category: type, layout, current: revising ? version?.draft : undefined,
       }, { shopId });
       const result = await response.json();
       const draft = formDraftSchema.parse(result.draft);
@@ -68,7 +70,7 @@ export function useAiForm(initialCategory: FormCategory, shopId: string | undefi
   }
 
   return {
-    category, setCategory, description, setDescription, change, setChange,
+    category, setCategory, layout, description, setDescription, change, setChange,
     pending, error, clearError: () => setError(''), generate, undo, canUndo: !!previous,
     hasDraft: !!version,
     fields: version?.draft.fields,
@@ -79,10 +81,11 @@ const categories = [
   ['intake', ClipboardList], ['survey', FileQuestion], ['email-signup', Mail],
 ] as const;
 
-export function AiFormPrompt({ ai, revising = false, disabled, onEdit }: {
+export function AiFormPrompt({ ai, revising = false, disabled, onLayoutChange, onEdit }: {
   ai: ReturnType<typeof useAiForm>;
   revising?: boolean;
   disabled: boolean;
+  onLayoutChange: (layout: FormLayout) => void;
   onEdit: () => void;
 }) {
   const { t } = useTranslation();
@@ -91,7 +94,11 @@ export function AiFormPrompt({ ai, revising = false, disabled, onEdit }: {
   const prompt = revising ? ai.change : ai.description;
   const setPrompt = revising ? ai.setChange : ai.setDescription;
   const signup = ai.category === 'email-signup';
-  const example = t(`formBuilder.ai.example.${ai.category}`);
+  const wizard = ai.layout === 'wizard' && !signup;
+  const example = t(`formBuilder.ai.${wizard ? 'wizardExample' : 'example'}.${ai.category}`);
+  const steps = revising && wizard && ai.fields ? formSteps(ai.fields) : undefined;
+  const hint = signup ? 'signupHint' : steps ? 'wizardReviseHint' : wizard ? 'wizardHint' : revising ? 'reviseHint' : 'describeHint';
+  const changeHint = signup ? 'signupChange' : wizard ? 'wizardChange' : 'change';
   return (
     <section className="fw-ai fw-panel" data-revising={revising} data-expanded={expanded || !!ai.error}>
       {revising && (
@@ -114,10 +121,22 @@ export function AiFormPrompt({ ai, revising = false, disabled, onEdit }: {
           ))}
         </div>
       )}
-      <p>{t(signup ? 'formBuilder.ai.signupHint' : revising ? 'formBuilder.ai.reviseHint' : 'formBuilder.ai.describeHint')}</p>
+      <FormLayoutSwitch layout={ai.layout} onChange={onLayoutChange} disabled={disabled} />
+      {steps && (
+        <details className="fw-advanced fw-step-overview">
+          <summary>{t('formBuilder.ai.stepOverview', { count: steps.length })}<ChevronDown size={16} /></summary>
+          <ol>
+            {steps.map((step, index) => (
+              <li key={index}>{step.map(field => field.label).join(' · ')}</li>
+            ))}
+          </ol>
+        </details>
+      )}
+      <p>{t(`formBuilder.ai.${hint}`)}</p>
       <form id={revising ? "ai-revision" : undefined} onSubmit={event => { event.preventDefault(); if (!disabled) void ai.generate(revising); }} aria-busy={ai.pending}>
         {!signup && (
           <RowPrompt
+            wizard={wizard}
             prompt={prompt}
             fields={revising ? ai.fields : undefined}
             disabled={disabled}
@@ -137,7 +156,7 @@ export function AiFormPrompt({ ai, revising = false, disabled, onEdit }: {
           maxLength={formPromptLimit}
           value={prompt}
           disabled={disabled}
-          placeholder={revising ? t(signup ? 'formBuilder.ai.signupChange' : 'formBuilder.ai.change') : example}
+          placeholder={revising ? t(`formBuilder.ai.${changeHint}`) : example}
           onChange={event => { ai.clearError(); setPrompt(event.target.value); }}
           onKeyDown={event => {
             if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {

@@ -7,6 +7,7 @@ import { contentLanguageSchema, type ContentLanguage } from "./contentLanguages"
 import { DEFAULT_BLOG_TEMPLATE, type BlogTemplate } from "./blogTemplates";
 import { createCompanySchema, updateCompanySchema, completeOnboardingSchema } from "./companySchemas";
 import type { PlanFeatureSet } from "./planFeatures";
+import type { ProfileLinks } from "./socialLinks";
 import type { IdeaKind, SavedIdeaBatch } from "./newsletterIdeas";
 
 // Better Auth Tables
@@ -495,6 +496,7 @@ export const companies = pgTable("companies", {
   companyEmail: text("company_email"),
   phone: text("phone"),
   website: text("website"),
+  socialLinks: jsonb("social_links").$type<ProfileLinks>(),
   description: text("description"),
   // Onboarding wizard fields
   setupCompleted: boolean("setup_completed").default(false),

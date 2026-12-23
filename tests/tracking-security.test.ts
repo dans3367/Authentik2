@@ -45,3 +45,38 @@ test('trajectory returns no data for a different tenant or an individual email',
     assert.equal(await Reflect.get(tracking.getEmailTrajectory, '_handler')(ctx, { trackedSendId: 'test', tenantId: 'mine' }), null);
   }
 });
+
+test('delivery reconciliation only returns matching individual provider outcomes within the tenant', async () => {
+  const event = {
+    _id: 'delivery', tenantId: 'mine', providerMessageId: 'message', sendType: 'individual',
+    campaignId: 'individual:send', eventType: 'delivered', occurredAt: 123,
+  };
+  const rows = [
+    { ...event, _id: 'wrong-tenant', tenantId: 'other' },
+    { ...event, _id: 'wrong-provider', providerMessageId: 'other' },
+    { ...event, _id: 'newsletter', sendType: 'newsletter' },
+    { ...event, _id: 'open', eventType: 'opened' },
+    event,
+  ];
+  const ctx = { db: { query(table: string) {
+    assert.equal(table, 'trackedEmailEvents');
+    return {
+      withIndex(index: string, match: Function) {
+        assert.equal(index, 'by_provider_event');
+        const matching = rows.filter(row => match({ eq: (key: keyof typeof event, value: string) => row[key] === value }));
+        return { filter(predicate: Function) {
+          return { first: async () => matching.find(row => predicate({
+            field: (key: keyof typeof event) => row[key],
+            eq: (a: string, b: string) => a === b,
+            and: (...values: boolean[]) => values.every(Boolean),
+            or: (...values: boolean[]) => values.some(Boolean),
+          })) };
+        } };
+      },
+    };
+  } } };
+  const query = Reflect.get(tracking.getIndividualDeliveries, '_handler');
+  const result = await query(ctx, { tenantId: 'mine', providerMessageIds: ['message', 'absent'] });
+  assert.deepEqual(result.map((row: typeof event) => row._id), ['delivery']);
+  await assert.rejects(query(ctx, { tenantId: 'mine', providerMessageIds: Array(101).fill('message') }), /Too many/);
+});

@@ -1,3 +1,5 @@
+import { formRows, type RowLayout } from '../../../shared/formLayout';
+import { StepActions, StepHeader, useFormSteps, type StepSettings } from '../../../shared/formSteps';
 import { FormBackgroundPhoto, FormHeaderPhoto } from '../../../shared/form-themes/header-photo';
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
@@ -13,6 +15,13 @@ import TurnstileWidget from './TurnstileWidget';
 interface FormElement {
   id: string;
   type: string;
+  joinPrevious?: boolean;
+  rowLayout?: RowLayout;
+  labelSubtext?: string;
+  dateTimeVariant?: 'date-only' | 'time-only' | 'datetime';
+  validation?: { min?: number; max?: number; minLength?: number; maxLength?: number };
+  src?: string;
+  alt?: string;
   label: string;
   required?: boolean;
   placeholder?: string;
@@ -42,7 +51,7 @@ interface FormData {
   category?: string;
   formData: {
     elements: FormElement[];
-    settings?: {
+    settings?: StepSettings & {
       language?: FormLanguage;
       [key: string]: any;
     };
@@ -56,6 +65,7 @@ interface FormViewProps {
 
 const FormView: React.FC<FormViewProps> = ({ formId }) => {
   const [form, setForm] = useState<FormData | null>(null);
+  const flow = useFormSteps(form?.formData.elements ?? [], form?.formData.settings);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -75,6 +85,7 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
     const fetchForm = async () => {
       try {
         setLoading(true);
+        flow.reset();
         const response = await fetch(`/api/forms/${formId}`);
         
         if (!response.ok) {
@@ -99,7 +110,8 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
         // Initialize form values
         const initialValues: Record<string, any> = {};
         formData.formData.elements?.forEach((element: FormElement) => {
-          initialValues[element.id] = '';
+          if (element.type === 'label') return;
+          initialValues[element.id] = element.type === 'boolean-switch' ? false : '';
         });
         setFormValues(initialValues);
         
@@ -124,6 +136,8 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
     e.preventDefault();
 
     if (!form) return;
+
+    if (flow.advance()) return;
 
     // Client-side bot detection: if suspicious and Turnstile is available, require challenge
     if (turnstileSiteKey && botDetection.isSuspicious && !turnstileToken) {
@@ -189,20 +203,28 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
     const { id, type, label, required, placeholder, options } = element;
 
     switch (type) {
+      case 'label':
+        return <div key={id}><p className={theme?.label}>{label}</p>{element.labelSubtext}</div>;
+      case 'image':
+        return element.src ? <img key={id} className="w-full rounded" src={element.src} alt={element.alt || label} /> : null;
+      case 'spacer':
+        return <div key={id} className="h-8" />;
       case 'tel':
         return renderPhoneField(element);
 
       case 'number-input':
-        if (element.numberVariant === 'phone' || element.numberVariant === 'country-phone') {
-          return renderPhoneField(element);
-        }
-        return null;
-
+      case 'datetime-picker':
       case 'text':
       case 'text-input':
       case 'email':
       case 'email-input':
-      case 'url':
+      case 'url': {
+        if (element.numberVariant === 'phone' || element.numberVariant === 'country-phone') {
+          return renderPhoneField(element);
+        }
+        const inputType = type === 'datetime-picker'
+          ? element.dateTimeVariant === 'datetime' ? 'datetime-local' : element.dateTimeVariant === 'time-only' ? 'time' : 'date'
+          : type.replace(/-input$/, '');
         return (
           <div key={id} className="space-y-2">
             <label htmlFor={id} className={theme?.label || 'text-sm font-medium text-gray-700'}>
@@ -210,7 +232,12 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
             </label>
             <input
               id={id}
-              type={type === 'text-input' ? 'text' : type === 'email-input' ? 'email' : type}
+              type={inputType}
+              step={inputType === 'number' ? 'any' : undefined}
+              min={element.validation?.min}
+              max={element.validation?.max}
+              minLength={element.validation?.minLength}
+              maxLength={element.validation?.maxLength}
               placeholder={placeholder}
               required={required}
               value={formValues[id] || ''}
@@ -219,6 +246,7 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
             />
           </div>
         );
+      }
 
       case 'full-name':
         return (
@@ -230,8 +258,8 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
               lastNameValue={formValues[`${id}_last`] || ''}
               onFirstNameChange={(value) => handleInputChange(`${id}_first`, value)}
               onLastNameChange={(value) => handleInputChange(`${id}_last`, value)}
-              firstNamePlaceholder="First Name"
-              lastNamePlaceholder="Last Name"
+              firstNamePlaceholder={flow.spanish ? 'Nombre' : 'First Name'}
+              lastNamePlaceholder={flow.spanish ? 'Apellido' : 'Last Name'}
               theme={theme}
             />
           </div>
@@ -264,6 +292,8 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
             </label>
             <textarea
               id={id}
+              minLength={element.validation?.minLength}
+              maxLength={element.validation?.maxLength}
               placeholder={placeholder}
               required={required}
               value={formValues[id] || ''}
@@ -325,14 +355,51 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
           </div>
         );
 
+      case 'rate-scale': {
+        const min = Math.min(10, Math.max(1, element.validation?.min || 1));
+        const max = Math.max(min, Math.min(10, element.validation?.max || 10));
+        return (
+          <fieldset key={id} className="space-y-2">
+            <legend className={theme?.label}>{label} {required && '*'}</legend>
+            <div className="flex flex-wrap gap-3">
+              {Array.from({ length: max - min + 1 }, (_, i) => i + min).map(value => (
+                <label key={value} className="flex items-center gap-1">
+                  <input type="radio" name={id} className={theme?.radio} required={required}
+                    checked={formValues[id] === value} onChange={() => handleInputChange(id, value)} />
+                  {value}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        );
+      }
+
+      case 'boolean-switch':
       case 'checkbox':
+        if (type === 'checkbox' && options?.length) {
+          const selected: string[] = Array.isArray(formValues[id]) ? formValues[id] : [];
+          return (
+            <fieldset key={id} className="space-y-2">
+              <legend className={theme?.label}>{label} {required && '*'}</legend>
+              {options.map((option, index) => (
+                <label key={index} className="flex items-center gap-2">
+                  <input type="checkbox" className={theme?.checkbox} checked={selected.includes(option)}
+                    required={required && !selected.length && index === 0}
+                    onChange={event => handleInputChange(id, event.target.checked
+                      ? [...selected, option] : selected.filter(item => item !== option))} />
+                  {option}
+                </label>
+              ))}
+            </fieldset>
+          );
+        }
         return (
           <div key={id} className="space-y-2">
             <div className="flex items-center space-x-2">
               <input
                 type="checkbox"
                 id={id}
-                required={required}
+                required={type === 'checkbox' && required}
                 checked={formValues[id] || false}
                 onChange={(e) => handleInputChange(id, e.target.checked)}
                 className={theme?.checkbox || 'h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded'}
@@ -433,7 +500,14 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
                 />
               </div>
 
-              {form.formData.elements?.map(renderFormElement)}
+              <StepHeader flow={flow} />
+              {formRows(flow.fields, form.formData.settings?.compactMode).map(row =>
+                row.length === 1 ? renderFormElement(row[0]) : (
+                  <div key={row[0].id} className="grid md:grid-cols-2 gap-4 items-start">
+                    {row.map(renderFormElement)}
+                  </div>
+                )
+              )}
               
               {form.category === 'email-signup' && (
                 <div className="tf-consent p-4 bg-gray-50 border border-gray-200 rounded-lg">
@@ -447,24 +521,26 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
                 </div>
               )}
 
-              {showTurnstile && turnstileSiteKey && (
+              {flow.last && showTurnstile && turnstileSiteKey && (
                 <TurnstileWidget
                   siteKey={turnstileSiteKey}
                   onVerify={(token) => setTurnstileToken(token)}
                 />
               )}
 
-              <button
-                type="submit"
-                disabled={submitting || (showTurnstile && !turnstileToken)}
-                className={theme?.button || 'w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-4 rounded-md transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed'}
-              >
-                {(() => {
-                  const lang = (form?.formData?.settings?.language || 'en') as FormLanguage;
-                  const t = formButtonTranslations[lang] || formButtonTranslations.en;
-                  return submitting ? t.submitting : t.submit;
-                })()}
-              </button>
+              <StepActions flow={flow} buttonClass={theme?.button} busy={submitting}>
+                <button
+                  type="submit"
+                  disabled={submitting || (showTurnstile && !turnstileToken)}
+                  className={theme?.button || 'w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-4 rounded-md transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed'}
+                >
+                  {(() => {
+                    const lang = (form?.formData?.settings?.language || 'en') as FormLanguage;
+                    const t = formButtonTranslations[lang] || formButtonTranslations.en;
+                    return submitting ? t.submitting : t.submit;
+                  })()}
+                </button>
+              </StepActions>
             </form>
 
             {form.category === 'email-signup' && (

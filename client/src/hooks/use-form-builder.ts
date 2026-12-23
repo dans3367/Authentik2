@@ -167,45 +167,6 @@ export function useFormBuilder(
     linkElement.click();
   }, [state]);
 
-
-
-  const addElementAtIndex = (type: FormElementType, index?: number) => {
-    const newElement: FormElement = {
-      id: nanoid(),
-      type,
-      label: getDefaultLabel(type),
-      placeholder: getDefaultPlaceholder(type),
-      required: false,
-      disabled: false,
-      readonly: false,
-      name: generateFieldName(type),
-      ...(type === 'select' && { options: [] }),
-      ...(type === 'radio' && { options: [] }),
-      ...(type === 'checkbox' && { checked: false }),
-      ...(type === 'image' && { src: '', alt: '' }),
-      ...(type === 'rate-scale' && { rateVariant: 'numbers' }),
-      ...(type === 'boolean-switch' && { booleanVariant: 'yes-no' }),
-      ...(type === 'datetime-picker' && { dateTimeVariant: 'date-only' }),
-      ...(type === 'label' && { labelSize: 'body', labelSubtext: '', labelTextColor: undefined, labelSubtextColor: undefined }),
-    };
-
-    if (index !== undefined && index >= 0 && index <= state.elements.length) {
-      const newElements = [...state.elements];
-      newElements.splice(index, 0, newElement);
-      setState(prev => ({
-        ...prev,
-        elements: newElements,
-        selectedElementId: newElement.id,
-      }));
-    } else {
-      setState(prev => ({
-        ...prev,
-        elements: [...prev.elements, newElement],
-        selectedElementId: newElement.id,
-      }));
-    }
-  };
-
   const updateFormTags = useCallback((tags: string[]) => {
     setFormTags(tags);
   }, []);
@@ -215,7 +176,6 @@ export function useFormBuilder(
     formSettings,
     formTags,
     addElement,
-    addElementAtIndex,
     updateElement,
     removeElement,
     moveElement,

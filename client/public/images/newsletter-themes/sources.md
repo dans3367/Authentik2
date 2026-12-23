@@ -143,6 +143,21 @@ These preview photos come from [Unsplash](https://unsplash.com/license). The edi
 - [lantern.webp](https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e)
 - [stables.webp](https://images.unsplash.com/photo-1553284965-83fd3e82fa5a)
 - [dunk.webp](https://images.unsplash.com/photo-1546519638-68e109498ffc)
+- [crossing.webp](https://images.unsplash.com/photo-1540959733332-eab4deabeeaf)
+- [meridian.webp](https://images.unsplash.com/photo-1451187580459-43490279c0fa)
+- [syntax.webp](https://images.unsplash.com/photo-1461749280684-dccba630e2f6)
+- [beam.webp](https://images.unsplash.com/photo-1478720568477-152d9b164e26)
+- [iron.webp](https://images.unsplash.com/photo-1534438327276-14e5300c3a48)
+- [linen.webp](https://images.unsplash.com/photo-1558769132-cb1aea458c5e)
+- [parfait.webp](https://images.unsplash.com/photo-1488477181946-6428a0291777)
+- [cactus.webp](https://images.unsplash.com/photo-1459411552884-841db9b3cc2a)
+- [sprint.webp](https://images.unsplash.com/photo-1461896836934-ffe607ba8211)
+- [clay.webp](https://images.unsplash.com/photo-1493106641515-6b5631de4bb9)
+- [dusk.webp](https://images.unsplash.com/photo-1495616811223-4d98c6e9c869)
+- [wreath.webp](https://images.unsplash.com/photo-1512389142860-9c449e58a543)
+- [floodlight.webp](https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d)
+- [eclipse.webp](https://images.unsplash.com/photo-1532693322450-2cb5c511067d)
+- [nib.webp](https://images.unsplash.com/photo-1471107340929-a87cd0f5b5f3)
 
 ## Illustrated themes
 

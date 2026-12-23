@@ -71,6 +71,7 @@ companyRoutes.post("/", authenticateToken, requireTenant, requireRole('Owner'), 
       name: sanitizedName,
       description: sanitizedDescription,
       website: sanitizedWebsite,
+      socialLinks: validatedData.socialLinks,
       address: sanitizedAddress,
       companyType: sanitizedCompanyType,
       businessType: businessType || null,
@@ -127,6 +128,10 @@ companyRoutes.patch("/", authenticateToken, requireTenant, requirePermission('se
 
     if (website !== undefined) {
       updateData.website = website ? sanitizeString(website) : null;
+    }
+
+    if (validatedData.socialLinks !== undefined) {
+      updateData.socialLinks = validatedData.socialLinks;
     }
 
     if (address !== undefined) {

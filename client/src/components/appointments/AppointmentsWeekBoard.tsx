@@ -5,7 +5,6 @@ import {
   addMonths,
   addWeeks,
   eachDayOfInterval,
-  endOfDay,
   endOfMonth,
   endOfWeek,
   format,
@@ -101,15 +100,29 @@ const STATUS_PILL: Record<string, string> = {
 };
 
 const STATUS_CALENDAR_CHIP: Record<string, string> = {
-  scheduled: "border-l-rose-500 bg-rose-50/80 text-rose-950 hover:bg-rose-100 dark:bg-rose-950/30 dark:text-rose-100 dark:hover:bg-rose-950/50",
-  confirmed: "border-l-emerald-500 bg-emerald-50/80 text-emerald-950 hover:bg-emerald-100 dark:bg-emerald-950/30 dark:text-emerald-100 dark:hover:bg-emerald-950/50",
-  cancelled: "border-l-slate-400 bg-slate-100/80 text-slate-600 hover:bg-slate-200 dark:bg-slate-800/70 dark:text-slate-300 dark:hover:bg-slate-800",
-  completed: "border-l-emerald-500 bg-emerald-50/80 text-emerald-950 hover:bg-emerald-100 dark:bg-emerald-950/30 dark:text-emerald-100 dark:hover:bg-emerald-950/50",
-  no_show: "border-l-amber-500 bg-amber-50/80 text-amber-950 hover:bg-amber-100 dark:bg-amber-950/30 dark:text-amber-100 dark:hover:bg-amber-950/50",
-  in_progress: "border-l-emerald-500 bg-emerald-50/80 text-emerald-950 hover:bg-emerald-100 dark:bg-emerald-950/30 dark:text-emerald-100 dark:hover:bg-emerald-950/50",
+  scheduled: "[--chip:theme(colors.rose.500)] bg-rose-50/80 text-rose-950 hover:bg-rose-100 dark:bg-rose-950/30 dark:text-rose-100 dark:hover:bg-rose-950/50",
+  confirmed: "[--chip:theme(colors.emerald.500)] bg-emerald-50/80 text-emerald-950 hover:bg-emerald-100 dark:bg-emerald-950/30 dark:text-emerald-100 dark:hover:bg-emerald-950/50",
+  cancelled: "[--chip:theme(colors.slate.400)] bg-slate-100/80 text-slate-600 hover:bg-slate-200 dark:bg-slate-800/70 dark:text-slate-300 dark:hover:bg-slate-800",
+  completed: "[--chip:theme(colors.emerald.500)] bg-emerald-50/80 text-emerald-950 hover:bg-emerald-100 dark:bg-emerald-950/30 dark:text-emerald-100 dark:hover:bg-emerald-950/50",
+  no_show: "[--chip:theme(colors.amber.500)] bg-amber-50/80 text-amber-950 hover:bg-amber-100 dark:bg-amber-950/30 dark:text-amber-100 dark:hover:bg-amber-950/50",
+  in_progress: "[--chip:theme(colors.emerald.500)] bg-emerald-50/80 text-emerald-950 hover:bg-emerald-100 dark:bg-emerald-950/30 dark:text-emerald-100 dark:hover:bg-emerald-950/50",
 };
 
 const dayKey = (date: Date) => format(date, "yyyy-MM-dd");
+
+function countByFilter(items: AppointmentWithCustomer[], now: Date): Record<SidebarFilterKey, number> {
+  const today = startOfDay(now);
+  const confirmed = items.filter(a => a.status === "confirmed").length;
+  const reminders = items.filter(a => a.reminderSent).length;
+  return {
+    upcoming: items.filter(a => new Date(a.appointmentDate) >= today).length,
+    today: items.filter(a => isToday(new Date(a.appointmentDate))).length,
+    confirmed,
+    notConfirmed: items.length - confirmed,
+    reminders,
+    remindersNotSent: items.length - reminders,
+  };
+}
 
 interface AppointmentsWeekBoardProps {
   appointments: AppointmentWithCustomer[];
@@ -133,7 +146,8 @@ export function AppointmentsWeekBoard({
   // i18n language to a date-fns locale so the calendar reads in that language.
   const dfLocale = i18n.language?.toLowerCase().startsWith("es") ? es : undefined;
   const [selectedFilter, setSelectedFilter] = useState<SidebarFilterKey>("upcoming");
-  const [listTab, setListTab] = useState<ListTabKey>("all");
+  // null until the user picks a tab, so each view can open on its own default.
+  const [listTab, setListTab] = useState<ListTabKey | null>(null);
   const [viewMode, setViewMode] = useState<BoardViewMode>("list");
   const [search, setSearch] = useState("");
   const [pageSize, setPageSize] = useState(8);
@@ -203,16 +217,16 @@ export function AppointmentsWeekBoard({
     [selectedMonthDate, now]
   );
 
-  const effectiveListTab = isCurrentMonth ? listTab : "all";
+  // Status filters only apply to the current month. The week view has its own
+  // date range, so the selected month doesn't restrict it.
+  const canFilterByStatus = viewMode === "week" || isCurrentMonth;
+  // The list opens on what's still ahead; the week and calendar grids open on
+  // everything, so past days don't look empty.
+  const defaultListTab: ListTabKey = viewMode === "list" ? "selected" : "all";
+  const effectiveListTab = canFilterByStatus ? listTab ?? defaultListTab : "all";
 
   const handleMonthChange = (value: string) => {
     setSelectedMonth(value);
-
-    const [year, month] = value.split("-").map(Number);
-    const nextMonthDate = new Date(year, month - 1, 1);
-    if (!isSameMonth(nextMonthDate, now)) {
-      setListTab("all");
-    }
   };
 
   const shiftSelectedMonth = (monthDelta: number) => {
@@ -220,8 +234,10 @@ export function AppointmentsWeekBoard({
   };
 
   useEffect(() => {
-    if (!isCurrentMonth && listTab !== "all") setListTab("all");
-  }, [isCurrentMonth, listTab]);
+    if (canFilterByStatus) return;
+    setListTab(null);
+    setSelectedFilter("upcoming");
+  }, [canFilterByStatus]);
 
   // When the displayed month changes, reset the selected day to a sensible
   // default — unless the change was driven by the day stepper crossing a month
@@ -272,52 +288,33 @@ export function AppointmentsWeekBoard({
       );
   }, [scopedAppointments, selectedMonthDate]);
 
-  const upcomingCount = useMemo(
+  const weekStart = useMemo(() => startOfWeek(selectedWeekDate, { weekStartsOn: 0 }), [selectedWeekDate]);
+  const weekEnd = useMemo(() => endOfWeek(selectedWeekDate, { weekStartsOn: 0 }), [selectedWeekDate]);
+  const weekDays = useMemo(() => eachDayOfInterval({ start: weekStart, end: weekEnd }), [weekStart, weekEnd]);
+
+  const weekAppointments = useMemo(
     () =>
-      monthAppointments.filter(a => {
+      scopedAppointments.filter(a => {
         const d = new Date(a.appointmentDate);
-        return d >= startOfDay(now);
-      }).length,
-    [monthAppointments, now]
+        return d >= weekStart && d <= weekEnd;
+      }),
+    [scopedAppointments, weekStart, weekEnd]
   );
-  const todayCount = useMemo(
-    () => monthAppointments.filter(a => isToday(new Date(a.appointmentDate))).length,
-    [monthAppointments]
-  );
-  const confirmedCount = useMemo(
-    () => monthAppointments.filter(a => a.status === "confirmed").length,
-    [monthAppointments]
-  );
-  const notConfirmedCount = useMemo(
-    () => monthAppointments.filter(a => a.status !== "confirmed").length,
-    [monthAppointments]
-  );
-  const remindersCount = useMemo(
-    () => monthAppointments.filter(a => a.reminderSent).length,
-    [monthAppointments]
-  );
-  const remindersNotSentCount = useMemo(
-    () => monthAppointments.filter(a => !a.reminderSent).length,
-    [monthAppointments]
-  );
+
+  // The filter counts describe whichever range is on screen; the summary cards
+  // always describe the selected month.
+  const periodAppointments = viewMode === "week" ? weekAppointments : monthAppointments;
+  const filterCounts = useMemo(() => countByFilter(periodAppointments, now), [periodAppointments, now]);
+  const monthCounts = useMemo(() => countByFilter(monthAppointments, now), [monthAppointments, now]);
 
   const filterItems: { key: SidebarFilterKey; label: string; count: number; dotClass: string }[] = [
-    { key: "upcoming", label: t('reminders.board.stats.upcoming'), count: upcomingCount, dotClass: "bg-rose-500" },
-    { key: "today", label: t('reminders.board.stats.today'), count: todayCount, dotClass: "bg-slate-400" },
-    { key: "confirmed", label: t('reminders.board.stats.confirmed'), count: confirmedCount, dotClass: "bg-emerald-500" },
-    { key: "notConfirmed", label: t('reminders.board.stats.notConfirmed'), count: notConfirmedCount, dotClass: "bg-amber-500" },
-    { key: "reminders", label: t('reminders.board.stats.remindersSent'), count: remindersCount, dotClass: "bg-rose-500" },
-    { key: "remindersNotSent", label: t('reminders.board.stats.remindersNotSent'), count: remindersNotSentCount, dotClass: "bg-slate-400" },
+    { key: "upcoming", label: t('reminders.board.stats.upcoming'), count: filterCounts.upcoming, dotClass: "bg-rose-500" },
+    { key: "today", label: t('reminders.board.stats.today'), count: filterCounts.today, dotClass: "bg-slate-400" },
+    { key: "confirmed", label: t('reminders.board.stats.confirmed'), count: filterCounts.confirmed, dotClass: "bg-emerald-500" },
+    { key: "notConfirmed", label: t('reminders.board.stats.notConfirmed'), count: filterCounts.notConfirmed, dotClass: "bg-amber-500" },
+    { key: "reminders", label: t('reminders.board.stats.remindersSent'), count: filterCounts.reminders, dotClass: "bg-rose-500" },
+    { key: "remindersNotSent", label: t('reminders.board.stats.remindersNotSent'), count: filterCounts.remindersNotSent, dotClass: "bg-slate-400" },
   ];
-
-  const filterCounts: Record<SidebarFilterKey, number> = {
-    upcoming: upcomingCount,
-    today: todayCount,
-    confirmed: confirmedCount,
-    notConfirmed: notConfirmedCount,
-    reminders: remindersCount,
-    remindersNotSent: remindersNotSentCount,
-  };
 
   const selectedFilterItem = filterItems.find(item => item.key === selectedFilter) ?? filterItems[0];
 
@@ -380,10 +377,6 @@ export function AppointmentsWeekBoard({
     );
   }, [dfLocale]);
 
-  const weekStart = useMemo(() => startOfWeek(selectedWeekDate, { weekStartsOn: 0 }), [selectedWeekDate]);
-  const weekEnd = useMemo(() => endOfWeek(selectedWeekDate, { weekStartsOn: 0 }), [selectedWeekDate]);
-  const weekDays = useMemo(() => eachDayOfInterval({ start: weekStart, end: weekEnd }), [weekStart, weekEnd]);
-
   const weekRangeLabel = useMemo(() => {
     if (isSameMonth(weekStart, weekEnd)) {
       return `${format(weekStart, "MMM d", { locale: dfLocale })} – ${format(weekEnd, "d, yyyy", { locale: dfLocale })}`;
@@ -396,11 +389,8 @@ export function AppointmentsWeekBoard({
 
   const weekFiltered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const rangeStart = startOfDay(weekStart);
-    const rangeEnd = endOfDay(weekEnd);
-    return scopedAppointments.filter(a => {
+    return weekAppointments.filter(a => {
       const d = new Date(a.appointmentDate);
-      if (d < rangeStart || d > rangeEnd) return false;
       if (effectiveListTab === "selected") {
         if (selectedFilter === "upcoming" && d < startOfDay(now)) return false;
         if (selectedFilter === "today" && !isToday(d)) return false;
@@ -417,7 +407,7 @@ export function AppointmentsWeekBoard({
         (a.serviceType || "").toLowerCase().includes(q)
       );
     });
-  }, [scopedAppointments, weekStart, weekEnd, effectiveListTab, selectedFilter, search, now]);
+  }, [weekAppointments, effectiveListTab, selectedFilter, search, now]);
 
   const weekAppointmentsByDay = useMemo(() => {
     const map = new Map<string, AppointmentWithCustomer[]>();
@@ -502,6 +492,9 @@ export function AppointmentsWeekBoard({
     { mode: "week", icon: CalendarRange, title: t("reminders.board.week.title") },
     { mode: "calendar", icon: CalendarDays, title: t("reminders.board.calendar.title") },
   ] as const;
+  // Week and calendar already show their count and range above the grid.
+  const showListFooter = viewMode === "list" && filtered.length > 0;
+  const hasFooterActions = Boolean(onExportCsv || onManageTemplates || onViewCalendar);
   const period = format(selectedMonthDate, "MMMM yyyy", { locale: dfLocale });
 
   return (
@@ -515,9 +508,9 @@ export function AppointmentsWeekBoard({
             ? `${pctDelta >= 0 ? "+" : ""}${pctDelta}% ${t("reminders.board.vsLastMonth")}`
             : period,
         },
-        { icon: CalendarCheck, label: t("reminders.board.stats.confirmed"), value: confirmedCount, hint: period },
-        { icon: Clock, label: t("reminders.board.stats.notConfirmed"), value: notConfirmedCount, hint: period },
-        { icon: Bell, label: t("reminders.board.stats.remindersSent"), value: remindersCount, hint: period },
+        { icon: CalendarCheck, label: t("reminders.board.stats.confirmed"), value: monthCounts.confirmed, hint: period },
+        { icon: Clock, label: t("reminders.board.stats.notConfirmed"), value: monthCounts.notConfirmed, hint: period },
+        { icon: Bell, label: t("reminders.board.stats.remindersSent"), value: monthCounts.reminders, hint: period },
       ]} />
 
       <section className="ap-board">
@@ -622,14 +615,14 @@ export function AppointmentsWeekBoard({
         <div className="ap-schedule" data-view={viewMode}>
           <div className="ap-filters">
             <div className="ap-quick">
-              <TabPill active={effectiveListTab === "all"} onClick={() => setListTab("all")} count={monthAppointments.length}>
+              <TabPill active={effectiveListTab === "all"} onClick={() => setListTab("all")} count={periodAppointments.length}>
                 {t('reminders.board.tabs.all')}
               </TabPill>
               <TabPill
                 active={effectiveListTab === "selected"}
                 onClick={() => setListTab("selected")}
                 count={filterCounts[selectedFilter]}
-                disabled={!isCurrentMonth}
+                disabled={!canFilterByStatus}
               >
                 {selectedFilterItem.label}
               </TabPill>
@@ -660,7 +653,7 @@ export function AppointmentsWeekBoard({
                   setListTab("selected");
                 }
               }}
-              disabled={!isCurrentMonth}
+              disabled={!canFilterByStatus}
             >
               <SelectTrigger
                 aria-label={t('reminders.board.filterByStatus')}
@@ -673,8 +666,8 @@ export function AppointmentsWeekBoard({
                   <span className="flex w-full items-center gap-2">
                     <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
                     <span>{t('reminders.board.tabs.all')}</span>
-                    <span className="ml-auto pl-3 text-sm font-semibold tabular-nums text-slate-500 dark:text-slate-400">
-                      {isCurrentMonth ? monthAppointments.length : "—"}
+                    <span className="ap-count ml-auto pl-3 text-sm font-semibold text-slate-500 dark:text-slate-400">
+                      {canFilterByStatus ? periodAppointments.length : "—"}
                     </span>
                   </span>
                 </SelectItem>
@@ -683,8 +676,8 @@ export function AppointmentsWeekBoard({
                     <span className="flex w-full items-center gap-2">
                       <span className={`h-1.5 w-1.5 rounded-full ${item.dotClass}`} />
                       <span>{item.label}</span>
-                      <span className="ml-auto pl-3 text-sm font-semibold tabular-nums text-slate-500 dark:text-slate-400">
-                        {isCurrentMonth ? item.count : "—"}
+                      <span className="ap-count ml-auto pl-3 text-sm font-semibold text-slate-500 dark:text-slate-400">
+                        {canFilterByStatus ? item.count : "—"}
                       </span>
                     </span>
                   </SelectItem>
@@ -753,7 +746,7 @@ export function AppointmentsWeekBoard({
                             {format(day, "EEE", { locale: dfLocale })}
                           </div>
                           <div
-                            className={`mt-0.5 inline-flex h-7 min-w-[28px] items-center justify-center rounded-full px-1.5 text-sm font-semibold tabular-nums ${
+                            className={`mt-0.5 inline-flex h-7 min-w-[28px] items-center justify-center rounded-full px-1.5 text-sm font-semibold ${
                               today
                                 ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
                                 : "text-slate-900 dark:text-slate-100"
@@ -794,16 +787,16 @@ export function AppointmentsWeekBoard({
                               const appointmentDate = new Date(appointment.appointmentDate);
                               const chipClass =
                                 STATUS_CALENDAR_CHIP[appointment.status] ||
-                                "border-l-slate-400 bg-slate-100/80 text-slate-700 hover:bg-slate-200 dark:bg-slate-800/70 dark:text-slate-300 dark:hover:bg-slate-800";
+                                "[--chip:theme(colors.slate.400)] bg-slate-100/80 text-slate-700 hover:bg-slate-200 dark:bg-slate-800/70 dark:text-slate-300 dark:hover:bg-slate-800";
                               const name = getCustomerName(appointment.customer);
                               return (
                                 <button
                                   key={appointment.id}
                                   type="button"
                                   onClick={() => onViewAppointment(appointment)}
-                                  className={`block w-full rounded-xl border-l-[3px] px-2 py-1.5 text-left transition-colors ${chipClass}`}
+                                  className={`ap-chip block w-full py-1.5 text-left transition-colors ${chipClass}`}
                                 >
-                                  <div className="text-[11px] font-semibold tabular-nums">
+                                  <div className="text-[11px] font-semibold">
                                     {format(appointmentDate, "h:mm a", { locale: dfLocale })}
                                   </div>
                                   <div className="mt-0.5 truncate text-xs font-medium">
@@ -902,7 +895,7 @@ export function AppointmentsWeekBoard({
                           >
                             <div className="ap-date">
                               <span
-                                className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold tabular-nums ${
+                                className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold ${
                                   today
                                     ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
                                     : selected
@@ -913,11 +906,6 @@ export function AppointmentsWeekBoard({
                                 {format(day, "d")}
                               </span>
                               <div className="flex items-center gap-1">
-                                {dayAppointments.length > 0 && (
-                                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 px-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 tabular-nums">
-                                    {dayAppointments.length}
-                                  </span>
-                                )}
                                 {onAddAppointment && (
                                   <button
                                     type="button"
@@ -933,6 +921,11 @@ export function AppointmentsWeekBoard({
                                     <Plus className="h-3 w-3" />
                                   </button>
                                 )}
+                                {dayAppointments.length > 0 && (
+                                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 px-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                                    {dayAppointments.length}
+                                  </span>
+                                )}
                               </div>
                             </div>
                             <div className="ap-day-chips mt-2 space-y-1 overflow-hidden">
@@ -940,7 +933,7 @@ export function AppointmentsWeekBoard({
                                 const appointmentDate = new Date(appointment.appointmentDate);
                                 const chipClass =
                                   STATUS_CALENDAR_CHIP[appointment.status] ||
-                                  "border-l-slate-400 bg-slate-100/80 text-slate-700 hover:bg-slate-200 dark:bg-slate-800/70 dark:text-slate-300 dark:hover:bg-slate-800";
+                                  "[--chip:theme(colors.slate.400)] bg-slate-100/80 text-slate-700 hover:bg-slate-200 dark:bg-slate-800/70 dark:text-slate-300 dark:hover:bg-slate-800";
 
                                 return (
                                   <button
@@ -951,10 +944,10 @@ export function AppointmentsWeekBoard({
                                       setSelectedCalendarDate(day);
                                       onViewAppointment(appointment);
                                     }}
-                                    className={`flex w-full items-center gap-1 rounded-xl border-l-[3px] px-2 py-1 text-left text-[11px] leading-4 transition-colors ${chipClass}`}
+                                    className={`ap-chip flex w-full items-center gap-1 py-1 text-left text-[11px] leading-4 transition-colors ${chipClass}`}
                                     aria-label={`${format(appointmentDate, "h:mm a", { locale: dfLocale })} ${appointment.title}`}
                                   >
-                                    <span className="shrink-0 font-semibold tabular-nums">
+                                    <span className="shrink-0 font-semibold">
                                       {format(appointmentDate, "h:mm a", { locale: dfLocale })}
                                     </span>
                                     <span className="min-w-0 truncate">
@@ -977,7 +970,7 @@ export function AppointmentsWeekBoard({
                 </div>
 
                 <aside ref={selectedDaySectionRef} className="scroll-mt-4 border-t border-border">
-                  <div className="flex flex-wrap items-start justify-between gap-3 p-5 border-b border-border">
+                  <div className="ap-day-header">
                     <div>
                       <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400">
                         {t('reminders.board.calendar.selectedDay')}
@@ -1017,7 +1010,7 @@ export function AppointmentsWeekBoard({
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="h-8 shrink-0 gap-1.5 rounded-lg"
+                          className="h-9 shrink-0 gap-1.5"
                           onClick={() => onAddAppointment(selectedCalendarDate)}
                         >
                           <Plus className="h-4 w-4" />
@@ -1026,7 +1019,7 @@ export function AppointmentsWeekBoard({
                       )}
                     </div>
                   </div>
-                  <div className="max-h-[520px] overflow-y-auto p-4">
+                  <div className="ap-day-agenda">
                     {selectedDayAppointments.length === 0 ? (
                       <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed border-slate-200 dark:border-slate-800 px-4 text-center">
                         <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -1048,7 +1041,7 @@ export function AppointmentsWeekBoard({
                               className="ap-day-event"
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
+                                <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                                   {format(appointmentDate, "h:mm a", { locale: dfLocale })}
                                 </span>
                                 <span className={`h-2 w-2 rounded-full ${dotClass}`} />
@@ -1116,21 +1109,21 @@ export function AppointmentsWeekBoard({
                         // Past appointments read as muted grey so the eye lands on what's still upcoming.
                         const isPast = aptDate.getTime() < now.getTime();
                         const avatarClass = isPast
-                          ? "bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-400"
+                          ? "bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300"
                           : AVATAR_PALETTE[hashString(name) % AVATAR_PALETTE.length];
                         const dotClass = isPast
                           ? "bg-slate-300 dark:bg-slate-600"
                           : STATUS_DOT[apt.status] || "bg-slate-400";
                         const pillClass = isPast
-                          ? "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+                          ? "bg-slate-200/70 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                           : STATUS_PILL[apt.status] || "bg-slate-100 text-slate-600";
                         const providerName = apt.provider?.name || apt.provider?.email;
 
                         return (
                           <li key={apt.id} className="ap-entry">
-                            <div className="w-[56px] shrink-0 flex flex-col items-end pt-4">
-                              <div className={`flex items-baseline gap-0.5 ${isPast ? "text-slate-400 dark:text-slate-500" : "text-slate-900 dark:text-slate-100"}`}>
-                                <span className="text-xl font-semibold tracking-tight tabular-nums">
+                            <div className="ap-time">
+                              <div className={`flex items-baseline gap-0.5 ${isPast ? "text-slate-500 dark:text-slate-400" : "text-slate-900 dark:text-slate-100"}`}>
+                                <span className="text-lg font-semibold tracking-tight">
                                   {format(aptDate, "h:mm", { locale: dfLocale })}
                                 </span>
                                 <span className="text-[10px] font-medium uppercase text-slate-500 dark:text-slate-400">
@@ -1142,7 +1135,7 @@ export function AppointmentsWeekBoard({
                               </span>
                             </div>
 
-                            <div className="relative shrink-0 flex items-center pt-5">
+                            <div className="ap-dot">
                               <span
                                 aria-hidden="true"
                                 className={`relative z-10 h-2.5 w-2.5 rounded-full ring-2 ring-white dark:ring-slate-900 ${dotClass}`}
@@ -1159,7 +1152,7 @@ export function AppointmentsWeekBoard({
                               </div>
 
                               <div className="flex-1 min-w-0">
-                                <div className={`truncate text-sm font-semibold ${isPast ? "text-slate-500 dark:text-slate-500" : "text-slate-900 dark:text-slate-100"}`}>
+                                <div className={`truncate text-sm font-semibold ${isPast ? "text-slate-600 dark:text-slate-300" : "text-slate-900 dark:text-slate-100"}`}>
                                   {name}
                                 </div>
                                 <div className="ap-description mt-0.5 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 min-w-0">
@@ -1192,38 +1185,22 @@ export function AppointmentsWeekBoard({
             </div>
           )}
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 border-t border-border text-sm">
-            <div className="text-slate-500 dark:text-slate-400">
-              {viewMode === "week" ? (
-                <>
-                  <span className="font-medium text-slate-700 dark:text-slate-300">
-                    {formatAppointmentCount(weekFiltered.length)}
-                  </span>{" "}
-                  · {weekRangeLabel}
-                </>
-              ) : viewMode === "calendar" ? (
-                <>
-                  <span className="font-medium text-slate-700 dark:text-slate-300">
-                    {formatAppointmentCount(filtered.length)}
-                  </span>{" "}
-                  · {format(selectedMonthDate, "MMMM yyyy", { locale: dfLocale })}
-                </>
-              ) : (
-                <>
+          {(showListFooter || hasFooterActions) && (
+          <div className="ap-footer">
+            {showListFooter && (
+              <div className="flex items-center gap-4 text-slate-500 dark:text-slate-400">
+                <span>
                   {t('reminders.board.showing')} <span className="font-medium text-slate-700 dark:text-slate-300">{visible.length}</span>{" "}
                   {t('reminders.board.of')} <span className="font-medium text-slate-700 dark:text-slate-300">{filtered.length}</span>
-                  {filtered.length > pageSize && (
-                    <button
-                      type="button"
-                      onClick={() => setPageSize(p => p + 8)}
-                      className="ml-3 text-slate-900 dark:text-slate-100 hover:underline"
-                    >
-                      {t('reminders.board.showMore')}
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
+                </span>
+                {filtered.length > pageSize && (
+                  <button type="button" className="ap-more" onClick={() => setPageSize(p => p + 8)}>
+                    {t('reminders.board.showMore')}
+                  </button>
+                )}
+              </div>
+            )}
+            {hasFooterActions && (
             <div className="flex items-center gap-4">
               {onExportCsv && (
                 <button
@@ -1256,7 +1233,9 @@ export function AppointmentsWeekBoard({
                 </button>
               )}
             </div>
+            )}
           </div>
+          )}
         </div>
       </section>
     </>

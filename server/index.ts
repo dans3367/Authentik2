@@ -22,6 +22,9 @@ import { startAppointmentAutoReminderWorker, stopAppointmentAutoReminderWorker }
 import { startTenantPurgeWorker, stopTenantPurgeWorker } from "./workers/TenantPurgeWorker";
 import { startInitialSetupWorker, stopInitialSetupWorker } from "./workers/InitialSetupWorker";
 import { startYearlyContactWorker, stopYearlyContactWorker } from "./workers/YearlyContactWorker";
+import { db } from "./db";
+import { runScheduledJob } from "./utils/scheduledJobs";
+import { syncEmailDeliveries } from "./services/emailDeliverySync";
 import { flushSecurityCache } from "./utils/userSecurityCache";
 
 const app = express();
@@ -243,6 +246,7 @@ app.use((req, res, next) => {
   // It is the only port that is not firewalled.
   const port = parseInt(process.env.PORT || "5002", 10);
   const localStripe = new AbortController();
+  let deliverySync: NodeJS.Timeout | undefined;
   server.listen(port, "0.0.0.0", () => {
     log(`Server is running on http://localhost:${port} (API + Frontend)`);
     if (process.env.NODE_ENV === 'development' && process.env.STRIPE_LOCAL_LISTEN === 'true') {
@@ -254,6 +258,16 @@ app.use((req, res, next) => {
     startAppointmentAutoReminderWorker();
     startTenantPurgeWorker();
     startYearlyContactWorker();
+    let syncing = false;
+    deliverySync = runScheduledJob("email-delivery-sync", 60_000, async () => {
+      if (syncing) return;
+      syncing = true;
+      try {
+        await syncEmailDeliveries(db);
+      } finally {
+        syncing = false;
+      }
+    });
     startInitialSetupWorker();
   });
 
@@ -264,6 +278,7 @@ app.use((req, res, next) => {
     stopAppointmentAutoReminderWorker();
     stopTenantPurgeWorker();
     stopYearlyContactWorker();
+    clearInterval(deliverySync);
     stopInitialSetupWorker();
     flushSecurityCache();
   };

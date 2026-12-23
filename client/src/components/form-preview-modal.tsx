@@ -1,3 +1,4 @@
+import { PreviewStep } from './form-builder/wizard-steps/preview-step';
 import { FormBackgroundPhoto } from '@shared/form-themes/header-photo';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
@@ -37,6 +38,7 @@ interface FormPreviewModalProps {
 }
 
 export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: FormPreviewModalProps) {
+  const [resetCount, setResetCount] = useState(0);
   const [liveFormData, setLiveFormData] = useState<Record<string, any>>({});
   const [submission, setSubmission] = useState<Submission | null>(null);
   const [selectedTheme, setSelectedTheme] = useState<FormTheme | null>(null);
@@ -105,6 +107,7 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
 
   // Handle form reset
   const handleFormReset = useCallback(() => {
+    setResetCount(count => count + 1);
     setLiveFormData({});
     // Also reset all form inputs by clearing their values
     const formElement = document.querySelector('#form-preview-form');
@@ -350,53 +353,60 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
         </DialogHeader>
 
         <div className="overflow-y-auto max-h-[calc(90vh-80px)]">
-          <div 
-            className={`p-6 ${pageBackground}`}
-            style={!theme.photoClass && selectedTheme.customColors ? pageStyle : undefined}
-          >
-            <FormBackgroundPhoto photo={theme.background} />
-            <form 
-              id="form-preview-form"
-              className={`${themeStyles.container} ${selectedTheme.customColors ? 'custom-theme-wrapper-modal' : ''}`}
-              style={selectedTheme.customColors ? formStyle : {}}
-              onSubmit={(e) => {
-                e.preventDefault();
-                setSubmission(readSubmission(e.currentTarget, elements));
-              }}
+          {parsedFormSettings.layout === 'wizard' ? (
+            <PreviewStep key={resetCount} formTitle={form.title} elements={elements}
+              selectedTheme={selectedTheme} formCategory={form.category}
+              formSettings={{ ...parsedFormSettings, description: form.description || parsedFormSettings.description }}
+              headerPhoto={savedFormHeader(form.theme)} backgroundPhoto={theme.background} />
+          ) : (
+            <div
+              className={`p-6 ${pageBackground}`}
+              style={!theme.photoClass && selectedTheme.customColors ? pageStyle : undefined}
             >
-              <FormThemeHeading theme={selectedTheme} title={form.title} description={form.description || parsedFormSettings.description}
-                showTitle={parsedFormSettings.showFormTitle} headerPhoto={savedFormHeader(form.theme)} />
+              <FormBackgroundPhoto photo={theme.background} />
+              <form
+                id="form-preview-form"
+                className={`${themeStyles.container} ${selectedTheme.customColors ? 'custom-theme-wrapper-modal' : ''}`}
+                style={selectedTheme.customColors ? formStyle : {}}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setSubmission(readSubmission(e.currentTarget, elements));
+                }}
+              >
+                <FormThemeHeading theme={selectedTheme} title={form.title} description={form.description || parsedFormSettings.description}
+                  showTitle={parsedFormSettings.showFormTitle} headerPhoto={savedFormHeader(form.theme)} />
 
-              <ThemedProgressBar />
+                <ThemedProgressBar />
 
-              {formRows(elementsWithButtons, parsedFormSettings.compactMode).map(row => (
-                <div key={row[0].id} className={row[0].type === 'spacer' ? 'h-6' : themeStyles.field}>
-                  <div className={row.length === 2 ? 'grid md:grid-cols-2 gap-4 items-start' : undefined}>
-                    {row.map(element => (
-                      <ThemedFormRenderer
-                        key={element.id}
-                        element={element}
-                        themeStyles={themeStyles}
-                        onChange={handleFormChange}
-                        onReset={handleFormReset}
-                      />
-                    ))}
+                {formRows(elementsWithButtons, parsedFormSettings.compactMode).map(row => (
+                  <div key={row[0].id} className={row[0].type === 'spacer' ? 'h-6' : themeStyles.field}>
+                    <div className={row.length === 2 ? 'grid md:grid-cols-2 gap-4 items-start' : undefined}>
+                      {row.map(element => (
+                        <ThemedFormRenderer
+                          key={element.id}
+                          element={element}
+                          themeStyles={themeStyles}
+                          onChange={handleFormChange}
+                          onReset={handleFormReset}
+                        />
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
 
-              {form.category === 'email-signup' && (
-                <div className="tf-consent mt-4 p-4 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-lg">
-                  <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-                    By submitting this form, you agree to receive email and phone communications from us, 
-                    including marketing messages, updates, and promotional offers. Standard message and data 
-                    rates may apply to phone communications. You can opt out at any time by following the 
-                    unsubscribe instructions in our emails or by contacting us directly.
-                  </p>
-                </div>
-              )}
-            </form>
-          </div>
+                {form.category === 'email-signup' && (
+                  <div className="tf-consent mt-4 p-4 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-lg">
+                    <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                      By submitting this form, you agree to receive email and phone communications from us,
+                      including marketing messages, updates, and promotional offers. Standard message and data
+                      rates may apply to phone communications. You can opt out at any time by following the
+                      unsubscribe instructions in our emails or by contacting us directly.
+                    </p>
+                  </div>
+                )}
+              </form>
+            </div>
+          )}
         </div>
         <SubmissionPreview
           open={!!submission}

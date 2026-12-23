@@ -1,11 +1,13 @@
 import { z } from "zod";
 import { nanoid } from "nanoid";
+import { socialLinksSchema, socialUrl } from "./socialLinks";
 
-export const blockTypes = ["Heading", "Text", "Button", "Image", "Columns", "Product", "ProductGrid", "Divider", "Spacer"] as const;
+export const blockTypes = ["Heading", "Text", "Button", "Image", "Columns", "Product", "ProductGrid", "SocialLinks", "Divider", "Spacer"] as const;
 // An imported layout can be edited, moved and duplicated, but is never
 // inserted by the block palette or by a structured AI edit.
 export type BlockType = typeof blockTypes[number] | "Design";
 export function blockLabel(type: BlockType) {
+  if (type === "SocialLinks") return "Social Links";
   return type === "ProductGrid" ? "Product Grid" : type;
 }
 
@@ -51,6 +53,9 @@ export const fonts = {
   Courier: '"Courier New", monospace',
 };
 export const editableProps = product.extend({
+  socialLinks: socialLinksSchema.optional(),
+  socialDisplay: z.enum(["icons", "both", "labels"]).optional(),
+  iconSize: integer(48, 20),
   products: z.array(product).length(3).optional(),
   align: z.enum(["left", "center", "right"]).optional(),
   color: color.optional(), background: color.optional(), fill: color.optional(),
@@ -68,7 +73,6 @@ export const editableProps = product.extend({
   lineStyle: z.enum(["solid", "dashed", "dotted"]).optional(),
   thickness: integer(12, 1), lineWidth: integer(100, 10),
 });
-export const unsplashReferral = "https://unsplash.com/?utm_source=authentik&utm_medium=referral";
 export const photoCreditSchema = z.object({
   name: z.string().trim().min(1).max(160),
   profileUrl: z.string().max(2048).url().regex(/^https:\/\/unsplash\.com\/@[\w.-]+(?:[/?].*)?$/),
@@ -85,6 +89,9 @@ const block = z.object({ type: z.enum([...blockTypes, "Design"]), props }).refin
 ).refine(
   b => (b.type === "ProductGrid") === !!b.props.products,
   "A product grid must contain exactly three products",
+).refine(
+  b => (b.type === "SocialLinks") === !!b.props.socialLinks,
+  "Only a Social Links block can contain social links",
 );
 export type Block = z.infer<typeof block>;
 export type Props = Block["props"];
@@ -122,6 +129,7 @@ export const defaults: Record<BlockType, Props> = {
     padding: 16, size: 15, color: "#202133", align: "left",
   },
   Divider: { color: "#e1e3ea", padding: 16 },
+  SocialLinks: { socialLinks: [], socialDisplay: "icons", iconSize: 32, align: "center", padding: 14, size: 14 },
   Spacer: { padding: 24 },
 };
 
@@ -207,7 +215,13 @@ export function template(kind: "Blank" | "Letter" | "Showcase" = "Letter"): News
 }
 
 export function missingContent(doc: NewsletterV1) {
+  for (const { type, props } of Object.values(doc.elements)) {
+    if (type === "SocialLinks" && (!props.socialLinks?.length || props.socialLinks.some(link => !socialUrl.safeParse(link.href).success))) {
+      return "Add a URL for each social profile or remove the unused platform or block.";
+    }
+  }
   if (!Object.values(doc.elements).some(({ type, props }) => {
+    if (type === "SocialLinks") return !!props.socialLinks?.length;
     if (type === "Design") return /<img\b/i.test(props.html!) || !!props.html!.replace(/<[^>]*>/g, "").trim();
     if (type === "ProductGrid") return props.products?.some(item => item.text?.trim());
     return type === "Image" ? props.src : props.text?.trim() || props.detail?.trim();

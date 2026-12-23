@@ -1,5 +1,3 @@
-import React from 'react';
-
 interface FullNameProps {
   id: string;
   required?: boolean;
@@ -37,7 +35,7 @@ export function FullName({
           htmlFor={`${id}-first`} 
           className={theme?.label || 'text-sm font-medium text-gray-700'}
         >
-          First Name {required && <span className="text-red-500">*</span>}
+          {firstNamePlaceholder} {required && <span className="text-red-500">*</span>}
         </label>
         <input
           id={`${id}-first`}
@@ -56,7 +54,7 @@ export function FullName({
           htmlFor={`${id}-last`} 
           className={theme?.label || 'text-sm font-medium text-gray-700'}
         >
-          Last Name {required && <span className="text-red-500">*</span>}
+          {lastNamePlaceholder} {required && <span className="text-red-500">*</span>}
         </label>
         <input
           id={`${id}-last`}

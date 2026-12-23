@@ -429,6 +429,31 @@ export const getTenantCampaignStats = internalQuery({
   },
 });
 
+// The API reconciles outstanding PostgreSQL sends in bounded batches.
+// Look up the actual delivery event even after an open or click changed status.
+export const getIndividualDeliveries = internalQuery({
+  args: { tenantId: v.string(), providerMessageIds: v.array(v.string()) },
+  handler: async (ctx, { tenantId, providerMessageIds }) => {
+    if (providerMessageIds.length > 100) throw new Error("Too many provider IDs");
+    const events = await Promise.all(providerMessageIds.map(providerMessageId =>
+      ctx.db.query("trackedEmailEvents")
+        .withIndex("by_provider_event", q => q.eq("providerMessageId", providerMessageId))
+        .filter(q => q.and(
+          q.eq(q.field("tenantId"), tenantId), q.eq(q.field("sendType"), "individual"),
+          q.or(q.eq(q.field("eventType"), "delivered"), q.eq(q.field("eventType"), "failed"),
+            q.eq(q.field("eventType"), "suppressed")),
+        ))
+        .first()
+    ));
+    return events.flatMap(event => event ? [{
+      _id: event._id, tenantId: event.tenantId, campaignId: event.campaignId,
+      providerMessageId: event.providerMessageId, occurredAt: event.occurredAt,
+      eventType: event.eventType, sendType: event.sendType,
+      metadata: { error: event.metadata?.error, message: event.metadata?.message },
+    }] : []);
+  },
+});
+
 export const getTenantRecentEvents = internalQuery({
   args: {
     tenantId: v.string(),

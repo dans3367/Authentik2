@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, Columns2, Plus, RectangleHorizontal } from 'lucide-react';
+import { ChevronDown, Columns2, Layers, Plus, RectangleHorizontal, Rows2 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -11,26 +11,31 @@ import { iconMap } from './draggable-component';
 // The AI writes the form's text and fields, but can't supply pictures.
 const promptFields = paletteItems.filter(item => item.type !== 'image');
 
+const rowActions = [['full', RectangleHorizontal], ['pair', Columns2]] as const;
+const stepActions = [['ownStep', Layers], ['sameStep', Rows2]] as const;
+type Action = (typeof rowActions | typeof stepActions)[number][0];
+
 interface RowPromptProps {
+  wizard: boolean;
   prompt: string;
   fields?: FormDraft['fields'];
   disabled: boolean;
   onChange: (value: string) => void;
 }
 
-export function RowPrompt({ prompt, fields, disabled, onChange }: RowPromptProps) {
+export function RowPrompt({ prompt, fields, disabled, onChange, wizard }: RowPromptProps) {
   const { t } = useTranslation();
   const list = useId();
-  const [mode, setMode] = useState<'full' | 'pair'>();
+  const [mode, setMode] = useState<Action>();
+  const actions = wizard ? [...stepActions, ...rowActions] : rowActions;
   const [first, setFirst] = useState('');
   const [second, setSecond] = useState('');
   const [showFields, setShowFields] = useState(false);
   const fieldList = useId();
   const left = first.trim();
   const right = second.trim();
-  const instruction = mode === 'pair'
-    ? t('formBuilder.ai.pairRequest', { left, right })
-    : t('formBuilder.ai.fullRequest', { field: left });
+  const twoFields = mode === 'pair' || mode === 'sameStep';
+  const instruction = mode ? t(`formBuilder.ai.${mode}Request`, { field: left, left, right }) : '';
   const append = (text: string) => [prompt.trimEnd(), text].filter(Boolean).join('\n');
   const next = append(instruction);
   const tooLong = next.length > formPromptLimit;
@@ -38,11 +43,11 @@ export function RowPrompt({ prompt, fields, disabled, onChange }: RowPromptProps
     const value = append(t(`formBuilder.ai.fieldRequest.${item.type}`));
     return { ...item, value, tooLong: value.length > formPromptLimit };
   });
-  const canAdd = !disabled && !tooLong && left && (mode === 'full' || (right && left !== right));
+  const canAdd = !disabled && !tooLong && left && (!twoFields || (right && left !== right));
 
   return (
     <div className="fw-row-prompt">
-      {([['full', RectangleHorizontal], ['pair', Columns2]] as const).map(([kind, Icon]) => (
+      {actions.map(([kind, Icon]) => (
         <Popover key={kind} open={mode === kind} onOpenChange={open => {
           setMode(open ? kind : undefined);
           setFirst('');
@@ -62,13 +67,13 @@ export function RowPrompt({ prompt, fields, disabled, onChange }: RowPromptProps
               setMode(undefined);
             }}>
               <label className="block text-sm font-semibold">
-                {t(kind === 'full' ? 'formBuilder.ai.field' : 'formBuilder.ai.left')}
+                {t(kind === 'pair' ? 'formBuilder.ai.left' : kind === 'sameStep' ? 'formBuilder.ai.firstField' : 'formBuilder.ai.field')}
                 <Input list={list} value={first} onChange={event => setFirst(event.target.value)}
                   maxLength={200} className="mt-1" placeholder={t('formBuilder.ai.firstExample')} />
               </label>
-              {kind === 'pair' && (
+              {twoFields && (
                 <label className="block text-sm font-semibold">
-                  {t('formBuilder.ai.right')}
+                  {t(kind === 'pair' ? 'formBuilder.ai.right' : 'formBuilder.ai.secondField')}
                   <Input list={list} value={second} onChange={event => setSecond(event.target.value)}
                     maxLength={200} className="mt-1" placeholder={t('formBuilder.ai.secondExample')} />
                 </label>

@@ -1,5 +1,6 @@
+import { Fragment } from 'react';
 import { useDroppable } from '@dnd-kit/core';
-import { formRows } from '@shared/formLayout';
+import { formRows, formSteps } from '@shared/formLayout';
 import { SortableContext, rectSortingStrategy, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { FormElement, FormElementType } from '@/types/form-builder';
 import { SortableFormElement } from './sortable-form-element';
@@ -43,6 +44,7 @@ function EndDropZone({ elementCount }: { elementCount: number }) {
 }
 
 interface DroppableCanvasProps {
+  wizard?: boolean;
   compactMode?: boolean;
   elements: FormElement[];
   selectedElementId: string | null;
@@ -58,6 +60,7 @@ interface DroppableCanvasProps {
 }
 
 export function DroppableCanvas({
+  wizard,
   compactMode,
   elements,
   selectedElementId,
@@ -75,7 +78,9 @@ export function DroppableCanvas({
     id: 'form-canvas',
   });
   const { t } = useTranslation();
-  const paired = new Set(formRows(elements, compactMode).filter(row => row.length === 2).flat());
+  const steps = wizard ? formSteps(elements) : [elements];
+  const starts = new Map(steps.map((step, index) => [step[0], index + 1]));
+  const paired = new Set(steps.flatMap(step => formRows(step, compactMode)).filter(row => row.length === 2).flat());
   const isMobile = window.innerWidth < 1024; // lg breakpoint
 
   return (
@@ -107,40 +112,47 @@ export function DroppableCanvas({
                 showMoveIndicators && moveDirection === 'down' && moveFromIndex === index - 1;
 
               return (
-                <div key={element.id} className="relative group" data-paired={paired.has(element)}>
-                  {/* Move indicator above */}
-                  {showMoveIndicatorAbove && (
-                    <div className="h-6 flex items-center justify-center mb-2">
-                      <div className="w-full h-1 bg-gradient-to-r from-violet-500 via-purple-500 to-pink-500 rounded-full shadow-lg shadow-purple-500/30 animate-pulse" />
+                <Fragment key={element.id}>
+                  {wizard && starts.has(element) && (
+                    <div className="fw-step-divider">
+                      {t('formBuilder.wizard.stepOf', { current: starts.get(element), total: steps.length })}
                     </div>
                   )}
+                  <div className="relative group" data-paired={paired.has(element)}>
+                    {/* Move indicator above */}
+                    {showMoveIndicatorAbove && (
+                      <div className="h-6 flex items-center justify-center mb-2">
+                        <div className="w-full h-1 bg-gradient-to-r from-violet-500 via-purple-500 to-pink-500 rounded-full shadow-lg shadow-purple-500/30 animate-pulse" />
+                      </div>
+                    )}
 
-                  <div
-                    className={`animate-slide-up relative ${isMovingElement ? 'opacity-50' : ''}`}
-                    style={{
-                      animationDelay: `${index * 50}ms`,
-                      zIndex: selectedElementId === element.id ? 200 : 10,
-                    }}
-                  >
-                    <SortableFormElement
-                      element={element}
-                      isSelected={selectedElementId === element.id}
-                      onSelect={onSelectElement}
-                      onRemove={onRemoveElement}
-                      onUpdate={onUpdateElement}
-                      isGlobalDragging={isDragging}
-                      showDropIndicators={!isMobile && isDragging}
-                      elementIndex={index}
-                    />
+                    <div
+                      className={`animate-slide-up relative ${isMovingElement ? 'opacity-50' : ''}`}
+                      style={{
+                        animationDelay: `${index * 50}ms`,
+                        zIndex: selectedElementId === element.id ? 200 : 10,
+                      }}
+                    >
+                      <SortableFormElement
+                        element={element}
+                        isSelected={selectedElementId === element.id}
+                        onSelect={onSelectElement}
+                        onRemove={onRemoveElement}
+                        onUpdate={onUpdateElement}
+                        isGlobalDragging={isDragging}
+                        showDropIndicators={!isMobile && isDragging}
+                        elementIndex={index}
+                      />
+                    </div>
+
+                    {/* Move indicator below */}
+                    {showMoveIndicatorBelow && (
+                      <div className="h-6 flex items-center justify-center mt-2">
+                        <div className="w-full h-1 bg-gradient-to-r from-violet-500 via-purple-500 to-pink-500 rounded-full shadow-lg shadow-purple-500/30 animate-pulse" />
+                      </div>
+                    )}
                   </div>
-
-                  {/* Move indicator below */}
-                  {showMoveIndicatorBelow && (
-                    <div className="h-6 flex items-center justify-center mt-2">
-                      <div className="w-full h-1 bg-gradient-to-r from-violet-500 via-purple-500 to-pink-500 rounded-full shadow-lg shadow-purple-500/30 animate-pulse" />
-                    </div>
-                  )}
-                </div>
+                </Fragment>
               );
             })}
 

@@ -16,12 +16,14 @@ import { validateFieldName, normalizeFieldName } from '@/hooks/use-form-builder'
 
 interface PropertiesPanelProps {
   selectedElement: FormElement;
+  canGroup?: boolean;
   onUpdateElement: (id: string, updates: Partial<FormElement>) => void;
   onDeselectElement: () => void;
 }
 
 export function PropertiesPanel({
   selectedElement,
+  canGroup,
   onUpdateElement,
   onDeselectElement,
 }: PropertiesPanelProps) {
@@ -67,6 +69,14 @@ export function PropertiesPanel({
 
         {/* Basic Properties */}
         <div className="space-y-4 mb-8">
+          {canGroup && (
+            <label className="rounded-xl bg-[var(--lilac)] px-3 py-3">
+              <input type="checkbox" className="mr-2 align-middle accent-current"
+                checked={!!selectedElement.joinPrevious}
+                onChange={event => handleUpdate('joinPrevious', event.target.checked)} />
+              {t('formBuilder.layout.join')}
+            </label>
+          )}
           <div>
             <Label htmlFor="label" className="text-sm font-medium text-neutral-700 mb-2">
               Label

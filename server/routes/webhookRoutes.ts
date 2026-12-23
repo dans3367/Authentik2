@@ -5,6 +5,7 @@ import { emailSends, bouncedEmails, emailContacts, emailEvents, emailActivity } 
 import { authenticateToken, requireTenant, requireRole } from '../middleware/auth-middleware';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { isAwsSnsUrl, verifySnsMessage } from '../utils/snsVerify';
+import { recordSendStatus } from '../services/emailSendStatus';
 import { getConvexClient, internal } from '../utils/convexClient';
 
 export const webhookRoutes = Router();
@@ -627,14 +628,11 @@ async function handleEmailSent(data: any, tenantId?: string) {
       return;
     }
 
-    // Update email_sends status
-    await db.update(emailSends)
-      .set({
-        status: 'sent',
-        sentAt: new Date(),
-        updatedAt: new Date(),
-      })
-      .where(sql`${emailSends.id} = ${emailSend.id} AND ${emailSends.tenantId} = ${emailSend.tenantId}`);
+    // The worker or Convex reconciliation may already have applied this event.
+    const result = await db.transaction(tx => recordSendStatus(tx, emailSend.id, {
+      status: 'sent', providerMessageId,
+    }));
+    if (!result?.changed) return;
 
     // Create email_events record
     await createEmailEvent(emailSend.id, data, 'sent');
@@ -673,14 +671,11 @@ async function handleEmailDelivered(data: any, tenantId?: string) {
       return;
     }
 
-    // Update email_sends status
-    await db.update(emailSends)
-      .set({
-        status: 'delivered',
-        deliveredAt: new Date(),
-        updatedAt: new Date(),
-      })
-      .where(sql`${emailSends.id} = ${emailSend.id} AND ${emailSends.tenantId} = ${emailSend.tenantId}`);
+    // The worker or Convex reconciliation may already have applied this event.
+    const result = await db.transaction(tx => recordSendStatus(tx, emailSend.id, {
+      status: 'delivered', providerMessageId,
+    }));
+    if (!result?.changed) return;
 
     // Create email_events record
     await createEmailEvent(emailSend.id, data, 'delivered');

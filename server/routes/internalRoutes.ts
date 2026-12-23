@@ -14,6 +14,7 @@ import {
   buildCampaignId,
 } from '../utils/convexEmailTracker';
 
+import { recordSendStatus } from '../services/emailSendStatus';
 import { composeDelivery } from './email/composeDelivery';
 
 const router = Router();
@@ -318,59 +319,28 @@ router.post(
         });
       }
 
-      const existingSend = await db.query.emailSends.findFirst({
-        where: eq(emailSends.id, emailTrackingId),
-        columns: { id: true, tenantId: true },
-      });
-
-      if (!existingSend) {
-        console.warn(`⚠️ [Internal API] No email_sends record found for tracking ID ${emailTrackingId}`);
-        return res.status(404).json({
-          success: false,
-          error: 'Email send record not found',
+      const { scheduledForUTC, timezone, occurredAt } = req.body;
+      if (occurredAt !== undefined && (typeof occurredAt !== 'string' || !Number.isFinite(Date.parse(occurredAt)))) {
+        return res.status(400).json({ success: false, error: 'Invalid occurrence time' });
+      }
+      const result = await db.transaction(tx => recordSendStatus(tx, emailTrackingId, {
+        status: validatedStatus, providerMessageId, errorMessage, scheduledForUTC, timezone,
+        occurredAt: occurredAt ? new Date(occurredAt) : undefined,
+      }));
+      if (!result) {
+        return res.status(404).json({ success: false, error: 'Email send record not found' });
+      }
+      const sendRow = result.row;
+      if (!result.changed) {
+        return res.json({
+          success: true, emailSendId: sendRow.id, providerMessageId: sendRow.providerMessageId,
+          status: sendRow.status, skipped: true,
         });
       }
 
-      console.log(`📧 [Internal API] Updating email_sends record for tracking ID ${emailTrackingId} with status ${validatedStatus}${providerMessageId ? ` and provider ID ${providerMessageId}` : ''}`);
-
-      // Find and update the email_sends record by the email tracking ID
       const now = new Date();
-
-      const updatePayload: Record<string, unknown> = {
-        status: validatedStatus,
-        updatedAt: now,
-      };
-
-      // Only include providerMessageId in updatePayload when a real value is provided
-      if (providerMessageId) {
-        updatePayload.providerMessageId = providerMessageId;
-      }
-      if (errorMessage) {
-        updatePayload.errorMessage = String(errorMessage).slice(0, 1000);
-      }
-
-      if (validatedStatus === 'sent') {
-        updatePayload.sentAt = now;
-      }
-
-      const result = await db.update(emailSends)
-        .set(updatePayload)
-        .where(and(
-          eq(emailSends.id, emailTrackingId),
-          eq(emailSends.tenantId, existingSend.tenantId)
-        ))
-        .returning();
-
-      if (result.length === 0) {
-        console.warn(`⚠️ [Internal API] No email_sends record found for tracking ID ${emailTrackingId}`);
-        return res.status(404).json({
-          success: false,
-          error: 'Email send record not found',
-        });
-      }
-
       // Increment emailsSent counter on the contact when status is 'sent'
-      if (validatedStatus === 'sent' && result[0].contactId) {
+      if (validatedStatus === 'sent' && sendRow.contactId) {
         try {
           await db.update(emailContacts)
             .set({
@@ -379,10 +349,10 @@ router.post(
               updatedAt: now,
             })
             .where(and(
-              eq(emailContacts.id, result[0].contactId),
-              eq(emailContacts.tenantId, result[0].tenantId)
+              eq(emailContacts.id, sendRow.contactId),
+              eq(emailContacts.tenantId, sendRow.tenantId)
             ));
-          console.log(`✅ [Internal API] Incremented emailsSent for contact ${result[0].contactId}`);
+          console.log(`✅ [Internal API] Incremented emailsSent for contact ${sendRow.contactId}`);
         } catch (metricsUpdateError) {
           console.warn(`⚠️ [Internal API] Failed to update contact emailsSent:`, metricsUpdateError);
         }
@@ -391,7 +361,6 @@ router.post(
       // Mirror to Convex live tracking for individual email sends (scheduled,
       // direct-send retries, etc.). campaignId mirrors the Postgres emailSends.id
       // so webhook events resolve back here. Fire-and-forget.
-      const sendRow = result[0];
       if (validatedStatus === 'sent' || validatedStatus === 'failed' || validatedStatus === 'suppressed') {
         const campaignId = buildCampaignId('individual', sendRow.id);
         const trackStatus: 'sent' | 'failed' | 'suppressed' = validatedStatus;
@@ -424,11 +393,11 @@ router.post(
         });
       }
 
-      console.log(`✅ [Internal API] Updated email_sends record ${result[0].id} with status ${validatedStatus}${providerMessageId ? ` and provider ID ${providerMessageId}` : ''}`);
+      console.log(`✅ [Internal API] Updated email_sends record ${sendRow.id} with status ${validatedStatus}${providerMessageId ? ` and provider ID ${providerMessageId}` : ''}`);
 
       return res.json({
         success: true,
-        emailSendId: result[0].id,
+        emailSendId: sendRow.id,
         providerMessageId,
         status: validatedStatus,
       });

@@ -518,7 +518,7 @@ test("V1 chooses and scales photos in blocks, product cards and imported HTML", 
     }));
   }
   const doc = await saved();
-  assert.match(await renderNewsletterV1(doc), /example.org\/shop.*alt="Blue ocean".*width:56%.*@kay.*Summer/s);
+  assert.match(await renderNewsletterV1(doc), /example.org\/shop.*alt="Blue ocean".*width:56%.*Summer/s);
   const handle = await page.getByRole("slider", { name: "Resize image" }).boundingBox();
   assert.ok(handle);
   await page.mouse.move(handle.x + 12, handle.y + 12);
@@ -540,6 +540,8 @@ test("V1 chooses and scales photos in blocks, product cards and imported HTML", 
   const items = grid.elements[grid.order[1]].props.products!;
   assert.equal(items[1].imageWidth, 73);
   assert.equal(items[1].photoCredit?.name, "Kay");
+  assert.doesNotMatch(await page.locator(".ev-paper").innerText(), /Photo by |on Unsplash/);
+  assert.doesNotMatch(await renderNewsletterV1(grid), /Photo by |@kay|>Unsplash</);
   assert.equal(items[0].src, undefined);
   assert.equal(items[2].src, undefined);
   const uploaded = "https://cdn.example.org/newsletter-images/cup.webp";

@@ -2202,6 +2202,17 @@
     "error": "Could not load forms."
   },
   "formBuilder": {
+    "layout": {
+      "label": "Form layout",
+      "choose": "Choose a form layout",
+      "change": "You can change this in the form editor.",
+      "traditional": "Traditional",
+      "traditionalHint": "Show all questions on one page.",
+      "wizard": "Wizard",
+      "wizardHint": "Guide people through the form one step at a time.",
+      "groupHint": "Each question starts a new step. Select a field to group it with the previous question.",
+      "join": "Keep on the previous step"
+    },
     "emailPreview": {
       "title": "Form Submission Email Preview",
       "hint": "A sample notification using the answers you just entered.",
@@ -2267,6 +2278,20 @@
       "describe": "Describe",
       "describeTitle": "What kind of form do you need?",
       "describeHint": "Describe the fields, their order, and which ones are required. Every form includes an email field.",
+      "wizardHint": "Each question starts a step. Tell the AI which questions belong together. Every form includes email.",
+      "wizardReviseHint": "Ask to add, move, or group questions by step.",
+      "stepOverview": "Step overview ({{count}})",
+      "wizardChange": "Put name and email together on the first step. Ask for feedback on the next step.",
+      "wizardExample": {
+        "intake": "Create a workshop registration form. Ask for name and email together on the first step. Let guests choose a session on the second step, then ask about dietary needs.",
+        "survey": "Ask customers to rate their visit from 1 to 5 stars. On the next step, ask which service they used and what we could improve. End with an optional email address."
+      },
+      "ownStep": "Own step",
+      "sameStep": "Same step",
+      "firstField": "First field",
+      "secondField": "Second field",
+      "ownStepRequest": "Put “{{field}}” on its own step.",
+      "sameStepRequest": "Keep “{{left}}” and “{{right}}” together on the same step.",
       "full": "Own row",
       "pair": "Two columns",
       "field": "Field name",
@@ -2628,7 +2653,7 @@
       "emailSignupForms": "Email Signup",
       "emailSignupHint": "Collect email addresses and consent to receive messages.",
       "formLanguage": "Form Language",
-      "formLanguageHint": "Sets the language for the Submit and Reset buttons.",
+      "formLanguageHint": "Sets the language for form buttons and step numbers.",
       "templateEmailSection": "Confirmation Email",
       "templateEmailHint": "Send a confirmation email when someone submits this form.",
       "enableTemplateEmail": "Send Template Email on Submit",

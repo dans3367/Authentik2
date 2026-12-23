@@ -34,6 +34,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
 import type { Company, CreateCompanyData, UpdateCompanyData } from "@shared/schema";
 import { businessTypeLimit, createCompanySchema, updateCompanySchema } from "@shared/companySchemas";
+import { platforms, platformNames, profileLinks, socialIcon } from "@shared/socialLinks";
 
 import { useCompanyProfile } from "@/hooks/useCompanyProfile";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -122,6 +123,7 @@ export default function CompanyPage() {
       companyEmail: "",
       phone: "",
       website: "",
+      socialLinks: {},
       description: "",
       ...(company && { isActive: true }),
     },
@@ -142,6 +144,7 @@ export default function CompanyPage() {
         companyEmail: company.companyEmail || "",
         phone: company.phone || "",
         website: company.website || "",
+        socialLinks: company.socialLinks ?? {},
         description: company.description || "",
         isActive: company.isActive ?? true,
       });
@@ -332,6 +335,27 @@ export default function CompanyPage() {
                     )}
                   />
 
+                  <fieldset className="space-y-4">
+                    <legend className="text-lg font-bold">Social links</legend>
+                    <p className="text-sm text-[var(--nl-muted)]">New Social Links blocks in newsletters start with these profiles. Leave any you don’t use blank.</p>
+                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                      {platforms.map(platform => <FormField key={platform} control={form.control}
+                        name={`socialLinks.${platform}`}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="flex items-center gap-2">
+                              <img src={socialIcon(platform)} width={20} height={20} alt="" />
+                              {platformNames[platform]}
+                            </FormLabel>
+                            <FormControl>
+                              <Input type="url" placeholder="https://" maxLength={2048} {...field} value={field.value ?? ""} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )} />)}
+                    </div>
+                  </fieldset>
+
                   <div className="tasky-actionbar cp-actions">
                     <Button
                       type="button"
@@ -415,6 +439,7 @@ export default function CompanyPage() {
 
 function CompanyDetails({ company, planName, canEditLogo }: { company: Company; planName?: string; canEditLogo: boolean }) {
   const { t } = useTranslation();
+  const links = profileLinks(company.socialLinks);
   return (
     <>
       <section className="cp-profile" aria-labelledby="company-name">
@@ -429,6 +454,11 @@ function CompanyDetails({ company, planName, canEditLogo }: { company: Company; 
             </span>
           </div>
           {company.description && <p>{company.description}</p>}
+          {links.length > 0 && <div className="mt-4 flex flex-wrap gap-3">
+            {links.map(({ platform, href }) => <a key={platform} href={href} target="_blank" rel="noopener noreferrer" title={platformNames[platform]}>
+              <img src={socialIcon(platform)} alt={platformNames[platform]} width={28} height={28} />
+            </a>)}
+          </div>}
           {canEditLogo && (
             <Link href="/management?tab=design&design=email" className="mt-3 inline-block text-sm font-semibold underline underline-offset-4">
               {t("userMenu.manageLogo")}

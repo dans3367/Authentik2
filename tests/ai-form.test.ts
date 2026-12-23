@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formDraftSchema, formGenerationSchema, formPromptLimit, type FormDraft } from '../shared/aiForm';
-import { formRows } from '../shared/formLayout';
-import { prepareFormDraft } from '../server/utils/aiForm';
+import { formElements, formDraftSchema, formGenerationSchema, formPromptLimit, type FormDraft } from '../shared/aiForm';
+import { formRows, formSteps } from '../shared/formLayout';
+import { generateFormDraft, prepareFormDraft } from '../server/utils/aiForm';
 
 const draft: FormDraft = {
   title: 'Workshop',
@@ -74,4 +74,60 @@ test('splitting a row leaves its old partner full width without shifting subsequ
   assert.equal(result.fields[0].rowLayout, 'full');
   assert.deepEqual(formRows(result.fields, true).map(row => row.map(f => f.label)),
     [['City'], ['Street'], ['State', 'Zip'], ['Email']]);
+});
+
+test('the editor controls the layout and the model supplies typed step groups', () => {
+  const input = { prompt: 'Keep name and session together', category: 'survey', layout: 'wizard' };
+  const grouped = { ...draft, fields: draft.fields.map(f => ({ ...f, joinPrevious: true })) };
+  assert.deepEqual(formGenerationSchema.parse({ ...input, current: grouped }), { ...input, current: grouped });
+  assert.throws(() => formGenerationSchema.parse({ ...input, layout: 'unknown' }));
+  assert.throws(() => formDraftSchema.parse({ ...draft, fields: [{ ...draft.fields[0], joinPrevious: 'yes' }] }));
+  assert.deepEqual(formDraftSchema.parse({ ...draft, layout: 'wizard' }), draft);
+  const wizard = prepareFormDraft(grouped, 'survey', 'en', 'wizard');
+  assert.equal(wizard.fields[0].joinPrevious, undefined);
+  assert.deepEqual(formSteps(formElements(wizard)).map(step => step.map(f => f.label)), [['Name', 'Session'], ['Email']]);
+  assert.deepEqual(prepareFormDraft(grouped, 'survey', 'en', 'traditional'), prepareFormDraft(draft, 'survey', 'en'));
+  const signup = prepareFormDraft(wizard, 'email-signup', 'en', 'wizard');
+  assert.deepEqual(signup.fields, [{ type: 'email-input', label: 'Email', required: true }]);
+  assert.equal(signup.showProgressBar, false);
+});
+
+test('wizard generation and revisions preserve headings and complete two-column rows', async t => {
+  const key = process.env.VITE_AI_GATEWAY_API_KEY;
+  process.env.VITE_AI_GATEWAY_API_KEY = 'test';
+  t.after(() => {
+    if (key === undefined) delete process.env.VITE_AI_GATEWAY_API_KEY;
+    else process.env.VITE_AI_GATEWAY_API_KEY = key;
+  });
+  const modelDraft = {
+    ...draft,
+    fields: [
+      { type: 'email-input', label: 'Email', required: true },
+      { type: 'label', label: 'Address', required: false, joinPrevious: true },
+      { type: 'text-input', label: 'City', required: true, rowLayout: 'left' },
+      { type: 'text-input', label: 'Zip', required: true, rowLayout: 'right' },
+      { type: 'text-input', label: 'State', required: true, joinPrevious: true },
+    ],
+  };
+  const calls: any[] = [];
+  t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+    calls.push(JSON.parse(String(init.body)));
+    return Response.json({
+      content: [{ type: 'text', text: JSON.stringify(modelDraft) }],
+      usage: { inputTokens: 50, outputTokens: 120, totalTokens: 170 }, finishReason: 'stop',
+    });
+  });
+  const request = { prompt: 'Collect contact details', category: 'intake', layout: 'wizard' } as const;
+  const result = await generateFormDraft(request, 'en');
+  assert.match(calls[0].prompt[0].content, /step-by-step wizard/);
+  assert.match(JSON.stringify(calls[0].responseFormat.schema), /joinPrevious/);
+  assert.equal(result.fields[1].joinPrevious, undefined);
+  const steps = formSteps(formElements(result));
+  assert.deepEqual(steps.map(step => formRows(step).map(row => row.map(f => f.label))),
+    [[['Email']], [['Address'], ['City', 'Zip'], ['State']]]);
+  const revision = await generateFormDraft({ ...request, current: result, prompt: 'Keep these steps' }, 'en');
+  assert.deepEqual(JSON.parse(calls[1].prompt[1].content[0].text).current, result);
+  assert.deepEqual(revision, result);
+  await generateFormDraft({ ...request, layout: 'traditional' }, 'en');
+  assert.match(calls[2].prompt[0].content, /single page/);
 });

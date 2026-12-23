@@ -45,6 +45,7 @@ const queries = [
   internal.emailTracking.getCampaignStats,
   internal.emailTracking.getTenantCampaignStats,
   internal.emailTracking.getTenantRecentEvents,
+  internal.emailTracking.getIndividualDeliveries,
   internal.emailTracking.getCampaignSends,
   internal.emailTracking.getCampaignEvents,
   internal.emailTracking.getEmailTrajectory,

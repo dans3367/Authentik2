@@ -53,6 +53,7 @@ support only update by key. Use plain text. Columns use text and detail for left
 Product uses text, detail, price, src, alt, href. ProductGrid displays a horizontal row of exactly three
 products in props.products with those same fields. For a grid update send all three positions, using
 {} for unchanged products, e.g. [{}, {"price":"$25"}, {}]. Button uses text, href and fill. Image uses src and alt.
+SocialLinks uses socialLinks, an ordered array of unique {platform, href} profiles. Use only profiles supplied by the author.
 Use only supplied image and destination URLs. Do not invent URLs. Colors must be six-digit hex.
 Omit unchanged or unused fields. Do not include a company header, footer or unsubscribe link.`;
   const plan = await requestNewsletterJson("Editor v1 edit", system, { blocks, instruction: prompt }, model, apiKey);

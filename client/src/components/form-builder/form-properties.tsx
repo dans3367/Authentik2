@@ -1,3 +1,4 @@
+import { FormLayoutSwitch } from './form-layout-switch';
 import { useState, useEffect, type Dispatch, type SetStateAction } from 'react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -52,6 +53,7 @@ export function FormProperties({
     showProgressBar = false,
     showFormTitle = true,
     compactMode = false,
+    layout = 'traditional',
     language = 'en' as FormLanguage,
   } = settings;
 
@@ -160,6 +162,12 @@ export function FormProperties({
           />
         </div>
 
+        <div>
+          <Label>{t('formBuilder.layout.label')}</Label>
+          <FormLayoutSwitch layout={layout} onChange={value => handleSettingChange('layout', value)} />
+          <p>{t(layout === 'wizard' ? 'formBuilder.layout.groupHint' : 'formBuilder.layout.traditionalHint')}</p>
+        </div>
+
         {/* Form Category */}
         <div>
           <Label>
@@ -202,7 +210,7 @@ export function FormProperties({
             ))}
           </select>
           <p>
-            {t('formBuilder.properties.formLanguageHint', 'Sets the language for the Submit and Reset buttons.')}
+            {t('formBuilder.properties.formLanguageHint', 'Sets the language for form buttons and step numbers.')}
           </p>
         </div>
 

@@ -31,7 +31,7 @@ before(async () => {
   });
 });
 
-async function openCreatePage(t: TestContext, editor: "v1" | "v3", options: { theme?: string | null; loadFails?: boolean; promotion?: boolean } = {}) {
+async function openCreatePage(t: TestContext, editor: "v1" | "v3", options: { theme?: string | null; loadFails?: boolean; promotion?: boolean; socialLinks?: Record<string, string> } = {}) {
   const path = options.promotion ? "/promotion-campaigns/create" : "/newsletter/create";
   const browser = await chromium.launch();
   t.after(() => browser.close());
@@ -72,6 +72,7 @@ async function openCreatePage(t: TestContext, editor: "v1" | "v3", options: { th
       api.created.push(request.postDataJSON());
       return route.fulfill({ json: { id: "new" } });
     }
+    if (pathname === "/api/company") return route.fulfill({ json: { socialLinks: options.socialLinks } });
     if (pathname === "/api/master-email-design") return route.fulfill({ json: { companyName: "Studio & Co", showCompanyName: "true" } });
     return route.fulfill({ json: {} });
   });
@@ -184,5 +185,64 @@ test("the manual promotion editor starts with a product showcase", async t => {
   await Promise.all([page.waitForResponse("**/api/newsletters"), page.getByTestId("button-save-draft").click()]);
   assert.equal(api.created[0].emailType, "promotion");
   assert.match(api.created[0].puckData, /Shop the collection/);
+  assert.deepEqual(errors, []);
+});
+
+test("Social Links can be dropped in the newsletter body and customized independently of the profile", async t => {
+  const { page, api, errors, button } = await openCreatePage(t, "v1", { socialLinks: {
+    instagram: "https://instagram.com/studio", facebook: "https://facebook.com/studio",
+  } });
+  const tile = await button("Add Social Links").boundingBox();
+  const target = await page.locator('[data-block="Text"]').first().boundingBox();
+  assert.ok(tile && target);
+  await page.mouse.move(tile.x + 15, tile.y + 15);
+  await page.mouse.down();
+  await page.mouse.move(target.x + 30, target.y + 5, { steps: 20 });
+  await page.mouse.up();
+  const block = page.locator('[data-block="SocialLinks"]');
+  await block.waitFor();
+  assert.equal(await page.getByLabel("Instagram URL").inputValue(), "https://instagram.com/studio");
+  assert.equal(await block.locator("img").count(), 2);
+  await button("Remove Facebook").click({ delay: 60 });
+  await button("Add YouTube").click();
+  await page.getByLabel("YouTube URL").fill("javascript:alert(1)");
+  await page.getByText("Use a full http or https URL.").waitFor();
+  await page.getByLabel("YouTube URL").fill("https://youtube.com/@studio");
+  await page.getByLabel("Instagram URL").fill("https://instagram.com/event");
+  await button("Move YouTube up").click();
+  await button("Undo").click();
+  assert.equal(await block.locator("img").first().getAttribute("alt"), "Instagram");
+  await button("Redo").click();
+  await page.getByRole("combobox", { name: "Display" }).selectOption("both");
+  await button("Mobile").click();
+  await page.waitForFunction(() => Array.from(document.querySelectorAll('[data-block="SocialLinks"] img')).every(img => (img as HTMLImageElement).naturalWidth === 96));
+  assert.match(await block.innerText(), /YouTube\s*Instagram/);
+  await button("Add Social Links").click();
+  assert.equal(await page.getByLabel("Instagram URL").inputValue(), "https://instagram.com/studio");
+  await button("Delete block").click();
+  await page.getByLabel("Newsletter name").fill("Studio update");
+  await Promise.all([page.waitForResponse("**/api/newsletters"), page.getByTestId("button-save-draft").click()]);
+  const { order, elements } = JSON.parse(api.created[0].puckData);
+  assert.equal(elements[order[2]].type, "SocialLinks");
+  assert.deepEqual(elements[order[2]].props.socialLinks, [
+    { platform: "youtube", href: "https://youtube.com/@studio" },
+    { platform: "instagram", href: "https://instagram.com/event" },
+  ]);
+  assert.deepEqual(errors, []);
+});
+
+test("Social Links works on a phone without saved company profiles", async t => {
+  const { page, errors, button } = await openCreatePage(t, "v1");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await button("Show blocks").click();
+  await button("Add Social Links").click();
+  await button("Add TikTok").click();
+  await page.getByLabel("TikTok URL").fill("https://tiktok.com/@studio");
+  await button("Add Pinterest").click();
+  await page.getByLabel("Pinterest URL").fill("https://pinterest.com/studio");
+  await button("Close properties").click();
+  const block = page.locator('[data-block="SocialLinks"]');
+  assert.equal(await block.locator("img").count(), 2);
+  assert.ok(await block.evaluate(el => el.scrollWidth <= el.clientWidth));
   assert.deepEqual(errors, []);
 });

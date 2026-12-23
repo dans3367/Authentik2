@@ -1,10 +1,11 @@
+import { NewsletterSocialLinks } from "../../shared/newsletterSocialLinks";
 import { z } from "zod";
 import { cleanNewsletterHtml, safeV3Document } from "./newsletterHtml";
 import { v2DocumentSchema } from "../../shared/newsletterV2";
 import React from "react";
 import { Button, Column, Heading, Hr, Img, Link, Row, Text } from "@react-email/components";
 import { renderToHtml } from "@authentik/newsletter-renderer";
-import { blockTypes, designKeys, designSlot, documentSchema, unsplashReferral, type Block, type GridProduct, type NewsletterV1, type Props } from "../../shared/newsletterV1";
+import { blockTypes, designKeys, designSlot, documentSchema, type Block, type GridProduct, type NewsletterV1, type Props } from "../../shared/newsletterV1";
 import { blockSpacing, buttonStyle, dividerStyle, photoStyle, typography } from "../../shared/newsletterV1Styles";
 
 function lines(text = "") {
@@ -31,12 +32,7 @@ function photo(item: GridProduct, align: Props["align"], grid = false) {
   if (!item.src) return null;
   const image = <Img alt={item.alt ?? (grid ? item.text : "")} src={item.src}
     width={(item.imageWidth ?? 100) + "%"} style={photoStyle(item, align, grid)} />;
-  return <>
-    {item.href ? <Link href={item.href}>{image}</Link> : image}
-    {item.photoCredit && <div style={{ marginTop: 6, fontSize: 12, color: "#696b7e", textAlign: align }}>
-      Photo by <Link href={item.photoCredit.profileUrl}>{item.photoCredit.name}</Link> on <Link href={unsplashReferral}>Unsplash</Link>
-    </div>}
-  </>;
+  return item.href ? <Link href={item.href}>{image}</Link> : image;
 }
 
 function blockContent(block: Block) {
@@ -103,6 +99,7 @@ function blockContent(block: Block) {
         </Column>;
       })}
     </Row>;
+    case "SocialLinks": return <NewsletterSocialLinks block={block} />;
     case "Divider": return <Hr style={dividerStyle(p)} />;
     case "Spacer": {
       const height = p.height ?? p.padding ?? 24;

@@ -30,3 +30,32 @@ export function formRows<T extends LayoutField>(fields: T[], compact = false): T
   }
   return rows;
 }
+
+export const formLayouts = ['traditional', 'wizard'] as const;
+export type FormLayout = typeof formLayouts[number];
+
+export interface StepField {
+  type: string;
+  joinPrevious?: boolean;
+}
+
+export function isQuestion(field: StepField) {
+  return !standalone.has(field.type);
+}
+
+/** Each question starts a step unless the author groups it with the previous
+ * question. Headings and images introduce the next question. Keep trailing
+ * content on the last step so it never creates an empty page. */
+export function formSteps<T extends StepField>(fields: T[]): T[][] {
+  const steps: T[][] = [];
+  let start = 0;
+  for (const [index, field] of fields.entries()) {
+    if (!isQuestion(field)) continue;
+    if (!steps.length || !field.joinPrevious) steps.push([]);
+    steps[steps.length - 1].push(...fields.slice(start, index + 1));
+    start = index + 1;
+  }
+  if (!steps.length) return [fields];
+  steps[steps.length - 1].push(...fields.slice(start));
+  return steps;
+}

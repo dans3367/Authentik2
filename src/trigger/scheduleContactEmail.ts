@@ -1,4 +1,4 @@
-import { task, wait, logger } from "@trigger.dev/sdk/v3";
+import { task, wait, logger, retry } from "@trigger.dev/sdk/v3";
 import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
 import { DB_RETRY_CONFIG, dbConnectionCatchError } from "./retryStrategy";
@@ -26,7 +26,7 @@ const scheduleContactEmailPayloadSchema = z.object({
   contactId: z.string(),
   tenantId: z.string(),
   scheduledBy: z.string().optional(),
-  emailTrackingId: z.string().optional(),
+  emailTrackingId: z.string().min(1),
   // Attachments (base64 encoded)
   attachments: z.array(emailAttachmentSchema).optional(),
 });
@@ -44,6 +44,13 @@ export const scheduleContactEmailTask = task({
   maxDuration: 2592000,
   retry: DB_RETRY_CONFIG,
   catchError: dbConnectionCatchError,
+  // Only a permanent failure should close the task. A transient provider or
+  // validation failure can still succeed on the next Trigger attempt.
+  onFailure: async ({ payload, error }: { payload: ScheduleContactEmailPayload; error: unknown }) => {
+    if (payload?.emailTrackingId) {
+      await finalizeStatus(payload, 'failed', error instanceof Error ? error.message : String(error));
+    }
+  },
   run: async (payload: ScheduleContactEmailPayload, { ctx }) => {
     const data = scheduleContactEmailPayloadSchema.parse(payload);
 
@@ -96,7 +103,7 @@ export const scheduleContactEmailTask = task({
         tenantId: data.tenantId,
         reason,
       });
-      await notifyBackend(data, 'suppressed', reason, undefined, reason !== 'contact_not_found');
+      await finalizeStatus(data, 'suppressed', reason);
       return {
         success: false,
         blocked: true,
@@ -109,56 +116,37 @@ export const scheduleContactEmailTask = task({
       };
     }
 
-    // Notify the backend that we're about to send (update status to 'running')
-    await notifyBackend(data, 'sending');
-
-    try {
-      const { data: emailData, error } = await sendVerifiedEmail({
-        from: data.from || process.env.EMAIL_FROM || "admin@zendwise.com",
-        to: data.to,
-        subject: data.subject,
-        html: data.html,
-        text: data.text,
-        replyTo: data.replyTo,
-        tags: [
-          { name: "type", value: "scheduled-b2c" },
-          { name: "contactId", value: data.contactId },
-          { name: "tenantId", value: data.tenantId },
-        ],
-        attachments: data.attachments?.length ? data.attachments : undefined,
-      }, ctx.run.id);
-
-      if (error) {
-        logger.error("Resend API returned error", { error });
-        await notifyBackend(data, 'failed', error.message);
-        throw new Error(error.message);
-      }
-
-      logger.info("Scheduled email sent successfully", {
-        emailId: emailData?.id,
-        to: data.to,
-        subject: data.subject,
-        contactId: data.contactId,
-      });
-
-      // Notify backend of successful send
-      await notifyBackend(data, 'sent', undefined, emailData?.id);
-
-      return {
-        success: true,
-        emailId: emailData?.id,
-        to: data.to,
-        subject: data.subject,
-        contactId: data.contactId,
-        tenantId: data.tenantId,
-        sentAt: new Date().toISOString(),
-      };
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Unknown error";
-      logger.error("Exception sending scheduled email", { error: errorMessage });
-      await notifyBackend(data, 'failed', errorMessage);
-      throw new Error(`Failed to send scheduled email: ${errorMessage}`);
+    const claim = await notifyBackend({ emailTrackingId: data.emailTrackingId, status: 'pending' });
+    if (claim?.skipped) {
+      logger.info("Scheduled send already finalized", { status: claim.status });
+      return { success: claim.status === 'sent' || claim.status === 'delivered', skipped: true };
     }
+
+    const { data: emailData, error } = await sendVerifiedEmail({
+      from: data.from || process.env.EMAIL_FROM || "admin@zendwise.com",
+      to: data.to,
+      subject: data.subject,
+      html: data.html,
+      text: data.text,
+      replyTo: data.replyTo,
+      tags: [
+        { name: "type", value: "scheduled-b2c" },
+        { name: "contactId", value: data.contactId },
+        { name: "tenantId", value: data.tenantId },
+      ],
+      attachments: data.attachments?.length ? data.attachments : undefined,
+    }, ctx.run.id);
+
+    if (error) throw new Error(error.message);
+
+    // Resend has accepted this message. Retry only the signed callback, never
+    // report a send failure or re-enter the provider call for a tracking error.
+    const sentAt = new Date().toISOString();
+    const backendSynced = await finalizeStatus(data, 'sent', undefined, emailData.id);
+    return {
+      success: true, backendSynced, emailId: emailData.id, to: data.to, subject: data.subject,
+      contactId: data.contactId, tenantId: data.tenantId, sentAt,
+    };
   },
 });
 
@@ -214,42 +202,57 @@ async function validateScheduledContactEmail(data: ScheduleContactEmailPayload):
   };
 }
 
-/**
- * Notify the backend server about the status of a scheduled email send.
- * - Updates email_sends record via internal API (when emailTrackingId exists)
- * - Logs email_activity for sent/failed status
- * Both use internal service authentication.
- */
-async function notifyBackend(
+type StatusUpdate = {
+  emailTrackingId: string;
+  status: 'sent' | 'failed' | 'suppressed';
+  providerMessageId?: string;
+  errorMessage?: string;
+  scheduledForUTC: string;
+  timezone?: string;
+  occurredAt: string;
+};
+
+// A prolonged backend outage must never put the original email back in the
+// queue. This recovery task carries only tracking data and cannot send mail.
+export const retryScheduledEmailStatus = task({
+  id: 'retry-scheduled-email-status',
+  retry: DB_RETRY_CONFIG,
+  catchError: dbConnectionCatchError,
+  run: async (body: StatusUpdate) => notifyBackend(body),
+});
+
+async function finalizeStatus(
   data: ScheduleContactEmailPayload,
-  status: 'sending' | 'sent' | 'failed' | 'suppressed',
+  status: StatusUpdate['status'],
   errorMessage?: string,
   providerMessageId?: string,
-  logActivity = true,
 ) {
+  const body = {
+    emailTrackingId: data.emailTrackingId, status, errorMessage, providerMessageId,
+    scheduledForUTC: data.scheduledForUTC, timezone: data.timezone, occurredAt: new Date().toISOString(),
+  };
+  try {
+    await notifyBackend(body);
+    return true;
+  } catch (error) {
+    logger.warn('Scheduling a status-only retry', { emailTrackingId: body.emailTrackingId, status, error: String(error) });
+    try {
+      await retryScheduledEmailStatus.trigger(body, { idempotencyKey: `scheduled-status/${body.emailTrackingId}/${status}` });
+    } catch (queueError) {
+      logger.error('Could not queue scheduled email status', {
+        emailTrackingId: body.emailTrackingId, status, providerMessageId, error: String(queueError),
+      });
+    }
+    return false;
+  }
+}
+
+async function notifyBackend(body: StatusUpdate | { emailTrackingId: string; status: 'pending' }) {
   const apiUrl = process.env.API_URL || 'http://localhost:5002';
   const secret = process.env.INTERNAL_SERVICE_SECRET;
-
-  if (!secret) {
-    logger.warn("INTERNAL_SERVICE_SECRET not configured, skipping backend notification");
-    return;
-  }
-
-  // 1. Update email_sends record via internal API
-  if (data.emailTrackingId) {
-    const body: Record<string, any> = {
-      emailTrackingId: data.emailTrackingId,
-      status: status === 'sending' ? 'pending' : status,
-    };
-    if (providerMessageId) {
-      body.providerMessageId = providerMessageId;
-    }
-    if (errorMessage) {
-      body.errorMessage = errorMessage;
-    }
-
+  if (!secret) throw new Error('INTERNAL_SERVICE_SECRET not configured');
+  return retry.onThrow(async () => {
     const { timestamp, signature } = await signInternal(body, secret);
-
     const response = await fetch(`${apiUrl}/api/internal/update-email-send`, {
       method: 'POST',
       headers: {
@@ -259,54 +262,11 @@ async function notifyBackend(
         'x-internal-signature': signature,
       },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(15000),
     });
-
     if (!response.ok) {
       throw new Error(`Internal API error updating email_sends: ${response.status}`);
     }
-
-    logger.info("Updated email_sends record", {
-      emailTrackingId: data.emailTrackingId,
-      status,
-      providerMessageId,
-    });
-  }
-
-  // 2. Log email_activity for sent/failed (so it shows in the contact timeline)
-  if (logActivity && (status === 'sent' || status === 'failed' || status === 'suppressed')) {
-    const activityBody: Record<string, any> = {
-      tenantId: data.tenantId,
-      contactId: data.contactId,
-      activityType: status,
-      activityData: JSON.stringify({
-        type: 'scheduled-email',
-        subject: data.subject,
-        to: data.to,
-        scheduledFor: data.scheduledForUTC,
-        timezone: data.timezone,
-        providerMessageId: providerMessageId || null,
-        emailTrackingId: data.emailTrackingId || null,
-        error: errorMessage || null,
-      }),
-    };
-
-    const { timestamp, signature } = await signInternal(activityBody, secret);
-
-    const response = await fetch(`${apiUrl}/api/internal/log-email-activity`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-internal-service': 'trigger.dev',
-        'x-internal-timestamp': timestamp.toString(),
-        'x-internal-signature': signature,
-      },
-      body: JSON.stringify(activityBody),
-    });
-
-    if (!response.ok) {
-      throw new Error(`Internal API error logging activity: ${response.status}`);
-    }
-
-    logger.info("Logged email_activity", { contactId: data.contactId, status });
-  }
+    return await response.json() as { skipped?: boolean; status?: string };
+  }, { maxAttempts: 5, minTimeoutInMs: 1000, maxTimeoutInMs: 30000, factor: 3 });
 }

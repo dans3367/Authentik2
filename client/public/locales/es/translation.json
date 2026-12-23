@@ -2120,6 +2120,17 @@
     "error": "No se pudieron cargar los formularios."
   },
   "formBuilder": {
+    "layout": {
+      "label": "Formato del formulario",
+      "choose": "Elige un formato de formulario",
+      "change": "Puedes cambiarlo en el editor del formulario.",
+      "traditional": "Tradicional",
+      "traditionalHint": "Muestra todas las preguntas en una sola página.",
+      "wizard": "Por pasos",
+      "wizardHint": "Guía a las personas por el formulario paso a paso.",
+      "groupHint": "Cada pregunta inicia un paso. Selecciona un campo para agruparlo con la pregunta anterior.",
+      "join": "Incluir en el paso anterior"
+    },
     "emailPreview": {
       "title": "Vista previa del correo de respuesta",
       "hint": "Una notificación de ejemplo con las respuestas que acabas de ingresar.",
@@ -2185,6 +2196,20 @@
       "describe": "Describir",
       "describeTitle": "¿Qué tipo de formulario necesitas?",
       "describeHint": "Describe los campos, su orden y cuáles son obligatorios. Todos los formularios incluyen un campo de correo electrónico.",
+      "wizardHint": "Cada pregunta inicia un paso. Indica qué preguntas deben ir juntas. Todos los formularios incluyen un campo de correo electrónico.",
+      "wizardReviseHint": "Pide agregar, mover o agrupar preguntas por paso.",
+      "stepOverview": "Resumen de pasos ({{count}})",
+      "wizardChange": "Agrupa el nombre y el correo en el primer paso. Pide comentarios en el siguiente.",
+      "wizardExample": {
+        "intake": "Crea un registro para un taller. Pide el nombre y el correo juntos en el primer paso. Deja que elijan un turno en el segundo paso y luego pregunta por las restricciones alimentarias.",
+        "survey": "Pide a los clientes que califiquen su visita de 1 a 5 estrellas. En el siguiente paso, pregunta qué servicio usaron y qué podríamos mejorar. Termina con un campo de correo opcional."
+      },
+      "ownStep": "Paso propio",
+      "sameStep": "Mismo paso",
+      "firstField": "Primer campo",
+      "secondField": "Segundo campo",
+      "ownStepRequest": "Coloca «{{field}}» en su propio paso.",
+      "sameStepRequest": "Agrupa «{{left}}» y «{{right}}» en el mismo paso.",
       "full": "Fila propia",
       "pair": "Dos columnas",
       "field": "Nombre del campo",
@@ -2545,7 +2570,7 @@
       "emailSignupForms": "Registro de Correo",
       "emailSignupHint": "Recopilación solo de correo con consentimiento de comunicación",
       "formLanguage": "Idioma del Formulario",
-      "formLanguageHint": "Cambia los textos de los botones (Enviar, Restablecer) al idioma seleccionado",
+      "formLanguageHint": "Elige el idioma de los botones y los indicadores de paso.",
       "templateEmailSection": "Plantilla de Correo de Confirmación",
       "templateEmailHint": "Enviar automáticamente un correo basado en plantilla al remitente cuando se complete este formulario.",
       "enableTemplateEmail": "Enviar Correo de Plantilla al Enviar",

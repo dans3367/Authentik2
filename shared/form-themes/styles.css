@@ -1489,3 +1489,24 @@
   color: var(--tf-on-accent, white);
 }
 .tf-sheet .tf-divider { background: var(--background); color: var(--tf-muted); }
+
+.tf-step-heading {
+  font-size: 14px;
+  font-weight: 600;
+  scroll-margin-block: 100px 24px;
+}
+.tf-step-heading .tf-progress { margin-top: 8px; height: 6px; background-color: color-mix(in srgb, currentColor 12%, transparent); }
+.tf-step-heading .tf-progress > div { background-color: var(--tf-accent, #4f46e5); }
+.tf-step-actions { display: flex; align-items: center; gap: 16px; }
+.tf-step-actions > button[type=button] {
+  flex: none;
+  padding: 12px 4px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.tf-step-actions > button[type=submit] { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 400px) {
+  .tf-step-actions { flex-direction: column-reverse; gap: 4px; }
+}

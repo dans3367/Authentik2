@@ -299,6 +299,18 @@
 }
 .fw-options > div > p { font-size: 12px; margin-top: 7px; color: var(--nl-muted); }
 .fw-types { display: grid; grid-template-columns: 1fr 1fr 1.35fr; gap: 6px; }
+.fw-types.fw-layout { grid-template-columns: 1fr 1fr; --tone: var(--lilac); }
+.fw-types.fw-layout button { flex-direction: row; }
+.fw-step-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 14px 18px;
+  color: var(--nl-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.fw-step-divider::after { content: ''; flex: 1; height: 1px; background: var(--nl-line); }
 .fw-types button {
   display: flex;
   align-items: center;

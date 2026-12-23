@@ -9,6 +9,8 @@ export const illustratedThemes = [
   "koi", "checkup", "timber", "midway", "hive", "symphony",
   "panel", "signal", "metrics", "joinery", "playbox", "rouge", "boba", "picnic",
   "soak", "roller", "regatta", "caravan", "kite", "quilt",
+  "pond", "origami", "slate", "skate", "embers", "popsicle", "observatory", "reel",
+  "glaze", "taqueria", "gondola", "pedal", "fossil", "robotics", "firehouse",
 ] as const;
 export type IllustratedTheme = typeof illustratedThemes[number];
 
@@ -22,10 +24,14 @@ export function artworkPath(theme: IllustratedTheme) {
 
 // Emails need an absolute address. The delivery pipeline copies it to storage.
 export function artworkUrl(theme: IllustratedTheme) {
+  return newsletterAssetUrl(artworkPath(theme));
+}
+
+export function newsletterAssetUrl(path: string) {
   const origin = typeof window === "undefined"
-    ? (process.env.APP_URL || `http://localhost:${process.env.PORT || 5002}`).replace(/\/$/, "")
+    ? (process.env.APP_URL || process.env.BASE_URL || `http://localhost:${process.env.PORT || 5002}`).replace(/\/$/, "")
     : window.location.origin;
-  return origin + artworkPath(theme);
+  return origin + path;
 }
 
 /** The app's own copy of a theme illustration, whichever host the draft was edited on. */

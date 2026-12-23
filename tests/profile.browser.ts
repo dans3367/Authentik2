@@ -83,7 +83,7 @@ test("team members have personal settings and separate permission-gated company 
       }
       if (pathname === "/api/master-email-design") return route.fulfill({ json: { logoUrl } });
       if (pathname === "/api/me/permissions") return route.fulfill({ json: { permissions: {
-        "billing.view": owner, "billing.delete_account": owner, "emails.manage_design": owner,
+        "billing.view": owner, "billing.delete_account": owner, "emails.manage_design": owner, "settings.edit": owner,
       } } });
       if (pathname === "/api/subscription/tenant-plan") return route.fulfill({ json: { plan: { name: "Plus" } } });
       if (pathname === "/api/subscription/plans") return route.fulfill({ json: [] });
@@ -181,8 +181,17 @@ test("team members have personal settings and separate permission-gated company 
     if (owner) {
       await page.getByRole("button", { name: "Edit Information" }).click();
       await page.getByLabel("Company Name").fill("New Bakery");
+      await page.getByLabel("Instagram", { exact: true }).fill("https://instagram.com/bakery");
+      await page.getByLabel("YouTube", { exact: true }).fill("https://youtube.com/@bakery");
       await page.getByRole("button", { name: "Save Company Information" }).click();
       await page.getByRole("heading", { name: "New Bakery" }).waitFor();
+      const instagram = page.getByRole("link", { name: "Instagram" });
+      assert.equal(await instagram.getAttribute("href"), "https://instagram.com/bakery");
+      await page.getByRole("button", { name: "Edit Information" }).click();
+      await page.getByLabel("Instagram", { exact: true }).fill("");
+      await page.getByRole("button", { name: "Save Company Information" }).click();
+      await page.getByRole("link", { name: "YouTube" }).waitFor();
+      await instagram.waitFor({ state: "detached" });
       await menu.click();
       await page.getByRole("menu").getByText("New Bakery").waitFor();
       await page.getByRole("menu").getByText("Alex Rios").waitFor();

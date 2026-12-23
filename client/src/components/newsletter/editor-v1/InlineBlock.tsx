@@ -1,3 +1,4 @@
+import { NewsletterSocialLinks } from "@shared/newsletterSocialLinks";
 import { useLayoutEffect, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -149,7 +150,6 @@ function BlockPhoto({ item, card, align, choose, resize }: {
         {preview !== undefined && <span>{shown}%</span>}
       </div>}
     </div>
-    {item.src && item.photoCredit && <div className="ev-credit">Photo by {item.photoCredit.name} on Unsplash</div>}
   </div>;
 }
 
@@ -201,6 +201,9 @@ export function InlineBlock({ block, selected, change, chooseImage, cardIndex, s
         </div>;
       })}
     </div>}
+    {type === "SocialLinks" && (p.socialLinks?.length
+      ? <NewsletterSocialLinks block={block} editing />
+      : <div className="ev-social-empty">Choose social platforms in Properties</div>)}
     {type === "Divider" && <hr style={dividerStyle(p)} />}
     {type === "Spacer" && <div style={{ height: p.height ?? p.padding ?? 24 }} />}
   </div>;
