@@ -8,6 +8,10 @@ export const illustratedThemes = [
   "soak", "roller", "regatta", "caravan", "kite", "quilt",
   "pond", "origami", "slate", "skate", "embers", "popsicle", "observatory", "reel",
   "glaze", "taqueria", "gondola", "pedal", "fossil", "robotics", "firehouse",
+  "hearth", "terrace", "larder", "puppet", "prism", "modulo", "fable", "sonar",
+  "crayon", "ginger", "blossom", "diya", "hoot", "floe", "flutter",
+  "sitter", "airmail", "rinse", "magma", "relief", "sediment", "solstice", "pumpkin",
+  "hop", "mentor", "dialogue", "memo", "tenpin", "quest", "illusion",
 ] as const;
 export type IllustratedTheme = typeof illustratedThemes[number];
 

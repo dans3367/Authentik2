@@ -110,9 +110,7 @@ export default function NewsletterViewPage() {
   const urlParams = useMemo(() => new URLSearchParams(window.location.search), []);
   const isReviewerFromEmail = urlParams.get('reviewer') === 'true';
 
-  const liveStats = useNewsletterStats(id);
-
-  // Fetch newsletter data with auto-refresh every 10 seconds for sent newsletters
+  // Fetch document changes while a transition is pending.
   const { data: newsletterData, isLoading } = useQuery<{ newsletter: NewsletterWithUser }>({
     queryKey: ['/api/newsletters', id],
     queryFn: async () => {
@@ -122,15 +120,16 @@ export default function NewsletterViewPage() {
     enabled: !!id,
     refetchInterval: (query) => {
       const status = query.state.data?.newsletter?.status;
-      // Auto-refresh every 5 seconds while sending, every 10 seconds when sent
       if (status === 'pending_review') return 10000;
       if (status === 'sending') return 5000;
-      if (status === 'sent') return 10000;
+      if (status === 'scheduled') return 60000;
       return false;
     },
   });
 
   const newsletter = newsletterData?.newsletter;
+  const liveStats = useNewsletterStats(newsletter?.status === "sending" || newsletter?.status === "sent" ? id : undefined,
+    newsletter?.status === "sending" || (!!newsletter?.sentAt && Date.now() - +new Date(newsletter.sentAt) < 86400000));
 
   const [showSend, setShowSend] = useState(false);
 

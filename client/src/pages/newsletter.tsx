@@ -44,6 +44,7 @@ import {
 } from "lucide-react";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
 import { usePermissions } from "@/hooks/usePermissions";
+import { libraryPages, libraryRefresh } from "@/hooks/useNewsletterLibrary";
 import { useRealtimeNewsletters } from "@/hooks/useRealtimeNewsletters";
 import { ShopSelector } from "@/components/ShopSelector";
 import { NewsletterList, NewsletterRow, LibrarySortPicker, compareNewsletters, type LibrarySort } from "@/components/newsletter/NewsletterList";
@@ -215,13 +216,12 @@ export default function NewsletterPage() {
   const libraryKey = ['/api/newsletters/page-data', { emailType, shopId: selectedShopId }];
   const { data: pageData, isLoading, error, refetch } = useQuery({
     queryKey: libraryKey,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const params = new URLSearchParams({ emailType });
       if (selectedShopId) params.set('shopId', selectedShopId);
-      const response = await apiRequest('GET', `/api/newsletters/page-data?${params}`);
-      return response.json();
+      return libraryPages(`/api/newsletters/page-data?${params}`, 'newsletters', signal);
     },
-    refetchInterval: query => query.state.data?.starters && !query.state.data.starters.failed ? 2000 : false,
+    refetchInterval: query => query.state.data?.starters && !query.state.data.starters.failed ? 2000 : libraryRefresh(query.state.data?.newsletters),
     staleTime: 5000,
     refetchOnMount: 'always',
     refetchOnWindowFocus: true,
@@ -414,18 +414,18 @@ export default function NewsletterPage() {
   const archivedCount = Number(pageData?.archivedCount ?? 0);
   const { data: archivedData, isLoading: isArchivedLoading, isError: archiveError, refetch: retryArchive } = useQuery({
     queryKey: ['/api/newsletters/page-data/archived', { emailType, shopId: selectedShopId }],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const params = new URLSearchParams({ emailType });
       if (selectedShopId) params.set('shopId', selectedShopId);
-      const response = await apiRequest('GET', `/api/newsletters/page-data/archived?${params}`);
-      return response.json();
+      return libraryPages(`/api/newsletters/page-data/archived?${params}`, 'archivedNewsletters', signal);
     },
     enabled: showArchived,
     staleTime: 5000,
   });
   const archivedNewslettersData = archivedData?.archivedNewsletters;
-  const { newsletters: realtimeArchivedNewsletters } = useRealtimeNewsletters(archivedNewslettersData, tenantId, selectedShopId, true, emailType);
-  const archivedNewsletters: LibraryItem[] = realtimeArchivedNewsletters || [];
+  const { newsletters: archivedNewsletters } = useRealtimeNewsletters(
+    archivedNewslettersData as LibraryItem[] | undefined, showArchived ? tenantId : undefined,
+  );
 
   const filteredArchivedNewsletters = useMemo(() => {
     const q = archivedSearchQuery.trim().toLowerCase();
@@ -473,7 +473,7 @@ export default function NewsletterPage() {
     }
   };
 
-  const { newsletters } = useRealtimeNewsletters(newslettersData, tenantId, selectedShopId, false, emailType);
+  const { newsletters } = useRealtimeNewsletters(newslettersData as LibraryItem[] | undefined, tenantId);
   const firstRun = canCreate && !newsletters.length && !showArchived;
   const analytics = useMemo(() => report(newsletters, days), [newsletters, days]);
 

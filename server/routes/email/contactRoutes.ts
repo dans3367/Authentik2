@@ -21,9 +21,7 @@ import { appendPromotionTermsLink } from '../../utils/promotionTerms';
 import { sanitizeEmailHtml, sanitizeFontFamily, escapeHtml, isValidHttpUrl, maskEmail, renderBirthdayTemplate, enqueuePromotionalEmailJob } from './emailUtils';
 import { resolveShopId } from '../../utils/defaultShop';
 import {
-  initEmailCampaign,
-  trackEmailCampaignSend,
-  completeEmailCampaign,
+  trackEmailBatch,
   buildCampaignId,
 } from '../../utils/convexEmailTracker';
 import multer from 'multer';
@@ -2636,37 +2634,17 @@ contactRoutes.post("/email-contacts/:id/send-email", authenticateToken, requireT
 
         // Mirror to Convex for live tracking. campaignId is synthetic from the
         // primary emailSends row id so webhook events (open/click) can resolve
-        // back here. Fire-and-forget — failures must not block the send.
+        // back here. Tracking failures are non-fatal.
         const primarySendId = emailSendRows[0].id as string;
         const campaignId = buildCampaignId('individual', primarySendId);
         const totalRecipients = emailSendRows.length;
-        (async () => {
-          await initEmailCampaign({
-            tenantId,
-            sendType: 'individual',
-            campaignId,
-            totalRecipients,
-            shopId: recipientContact.shopId || undefined,
-          });
-          for (const row of emailSendRows) {
-            await trackEmailCampaignSend({
-              tenantId,
-              sendType: 'individual',
-              campaignId,
-              recipientEmail: row.recipientEmail,
-              recipientId: row.contactId || undefined,
-              recipientName: row.recipientName || undefined,
-              providerMessageId: providerMessageId || undefined,
-              status: 'sent',
-            });
-          }
-          await completeEmailCampaign({
-            campaignId,
-            sentCount: totalRecipients,
-            failedCount: 0,
-          });
-        })().catch((err) => {
-          console.error('[SendEmail] Convex live tracking failed (non-fatal):', err);
+        await trackEmailBatch({
+          tenantId, sendType: 'individual', campaignId, totalRecipients, shopId: recipientContact.shopId || undefined,
+          recipients: emailSendRows.map(row => ({
+            recipientEmail: row.recipientEmail, recipientId: row.contactId || undefined,
+            recipientName: row.recipientName || undefined, providerMessageId: providerMessageId || undefined,
+            status: 'sent',
+          })),
         });
 
         try {

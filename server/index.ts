@@ -24,6 +24,7 @@ import { startInitialSetupWorker, stopInitialSetupWorker } from "./workers/Initi
 import { startYearlyContactWorker, stopYearlyContactWorker } from "./workers/YearlyContactWorker";
 import { db } from "./db";
 import { runScheduledJob } from "./utils/scheduledJobs";
+import { syncTrackingArchive } from "./services/trackingArchive";
 import { syncEmailDeliveries } from "./services/emailDeliverySync";
 import { flushSecurityCache } from "./utils/userSecurityCache";
 
@@ -246,6 +247,7 @@ app.use((req, res, next) => {
   // It is the only port that is not firewalled.
   const port = parseInt(process.env.PORT || "5002", 10);
   const localStripe = new AbortController();
+  let archiveSync: NodeJS.Timeout | undefined;
   let deliverySync: NodeJS.Timeout | undefined;
   server.listen(port, "0.0.0.0", () => {
     log(`Server is running on http://localhost:${port} (API + Frontend)`);
@@ -268,6 +270,9 @@ app.use((req, res, next) => {
         syncing = false;
       }
     });
+    if (process.env.CONVEX_ARCHIVE_SECRET) {
+      archiveSync = runScheduledJob("newsletter-archive", 60_000, () => syncTrackingArchive(db));
+    }
     startInitialSetupWorker();
   });
 
@@ -279,6 +284,7 @@ app.use((req, res, next) => {
     stopTenantPurgeWorker();
     stopYearlyContactWorker();
     clearInterval(deliverySync);
+    clearInterval(archiveSync);
     stopInitialSetupWorker();
     flushSecurityCache();
   };

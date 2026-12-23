@@ -8,9 +8,7 @@ import crypto from 'crypto';
 import { sql, eq, and, or, ne } from 'drizzle-orm';
 import { wrapNewsletterContent } from '../utils/newsletterEmailWrapper';
 import {
-  initEmailCampaign,
-  trackEmailCampaignSend,
-  completeEmailCampaign,
+  trackEmailBatch,
   buildCampaignId,
 } from '../utils/convexEmailTracker';
 
@@ -360,36 +358,18 @@ router.post(
 
       // Mirror to Convex live tracking for individual email sends (scheduled,
       // direct-send retries, etc.). campaignId mirrors the Postgres emailSends.id
-      // so webhook events resolve back here. Fire-and-forget.
+      // so webhook events resolve back here.
       if (validatedStatus === 'sent' || validatedStatus === 'failed' || validatedStatus === 'suppressed') {
         const campaignId = buildCampaignId('individual', sendRow.id);
         const trackStatus: 'sent' | 'failed' | 'suppressed' = validatedStatus;
-        (async () => {
-          await initEmailCampaign({
-            tenantId: sendRow.tenantId,
-            sendType: 'individual',
-            campaignId,
-            totalRecipients: 1,
-            shopId: sendRow.shopId || undefined,
-          });
-          await trackEmailCampaignSend({
-            tenantId: sendRow.tenantId,
-            sendType: 'individual',
-            campaignId,
-            recipientEmail: sendRow.recipientEmail,
-            recipientId: sendRow.contactId || undefined,
-            recipientName: sendRow.recipientName || undefined,
-            providerMessageId: providerMessageId || undefined,
-            status: trackStatus,
-            error: errorMessage ? String(errorMessage).slice(0, 500) : undefined,
-          });
-          await completeEmailCampaign({
-            campaignId,
-            sentCount: trackStatus === 'sent' ? 1 : 0,
-            failedCount: trackStatus === 'sent' ? 0 : 1,
-          });
-        })().catch((convexErr) => {
-          console.warn('[Internal API] Convex live tracking failed (non-fatal):', convexErr);
+        await trackEmailBatch({
+          tenantId: sendRow.tenantId, sendType: 'individual', campaignId,
+          totalRecipients: 1, shopId: sendRow.shopId || undefined,
+          recipients: [{
+            recipientEmail: sendRow.recipientEmail, recipientId: sendRow.contactId || undefined,
+            recipientName: sendRow.recipientName || undefined, providerMessageId: providerMessageId || undefined,
+            status: trackStatus, error: errorMessage ? String(errorMessage).slice(0, 500) : undefined,
+          }],
         });
       }
 

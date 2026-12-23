@@ -91,6 +91,7 @@ export const migrateNewsletterToTrackedEmail = internalMutation({
     // ── Events ───────────────────────────────────────────────────────────
     const oldEvents = await ctx.db.query("newsletterEvents").take(batch);
     for (const e of oldEvents) {
+      if (e.excluded) continue;
       const dupe = await ctx.db
         .query("trackedEmailEvents")
         .withIndex("by_recipient_campaign_event", (q) =>

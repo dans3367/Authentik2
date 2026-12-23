@@ -9,8 +9,8 @@ import { internal } from "./_generated/api";
  * Called from Express after signature verification.
  */
 export const handleResendWebhook = internalAction({
-  args: { payload: v.any() },
-  handler: async (ctx, { payload: event }) => {
+  args: { payload: v.any(), eventId: v.optional(v.string()) },
+  handler: async (ctx, { payload: event, eventId }) => {
     try {
       // payload is already parsed JSON object passed from Express
 
@@ -43,37 +43,16 @@ export const handleResendWebhook = internalAction({
       }
 
       // Derive tenantId + campaignId + sendType from the trackedEmailSends record
-      const ids = await resolveIds(ctx, providerMessageId, recipientEmail);
-
-      if (ids) {
-        // For delivered/opened/clicked: ensure "sent" event exists first
-        // so the status progression is always Queued → Sent → Delivered → Opened
-        if (normalisedType === "delivered" || normalisedType === "opened" || normalisedType === "clicked") {
-          await ctx.runMutation(internal.emailTracking.trackEmailEvent, {
-            tenantId: ids.tenantId,
-            sendType: ids.sendType,
-            campaignId: ids.campaignId,
-            recipientEmail,
-            providerMessageId,
-            eventType: "sent" as any,
-            metadata: { ...buildMetadata(data), synthetic: true },
-          });
-        }
-
-        await ctx.runMutation(internal.emailTracking.trackEmailEvent, {
-          tenantId: ids.tenantId,
-          sendType: ids.sendType,
-          campaignId: ids.campaignId,
-          recipientEmail,
-          providerMessageId,
-          eventType: normalisedType as any,
-          metadata: buildMetadata(data),
-        });
-      } else {
-        console.log(
-          `No matching trackedEmailSend for providerMessageId=${providerMessageId}, email=${recipientEmail}`,
-        );
+      if (!providerMessageId) {
+        console.warn("Ignoring resend event without a provider message ID");
+        return;
       }
+      const identity = eventId ?? event.created_at;
+      await ctx.runMutation(internal.emailTracking.ingestWebhook, {
+        providerMessageId, recipientEmail, eventType: normalisedType,
+        eventKey: identity ? `resend:${normalisedType}:${identity}` : undefined,
+        metadata: buildMetadata(data), occurredAt: Date.now(),
+      });
     } catch (error) {
       console.error("Resend webhook error:", error);
       throw error; // Let Express handle the error
@@ -88,15 +67,15 @@ export const handleResendWebhook = internalAction({
  * Called from Express after signature verification.
  */
 export const handlePostmarkWebhook = internalAction({
-  args: { payload: v.any() },
-  handler: async (ctx, { payload: event }) => {
+  args: { payload: v.any(), eventId: v.optional(v.string()) },
+  handler: async (ctx, { payload: event, eventId }) => {
     try {
       // payload is already parsed JSON object passed from Express
 
       // Map Postmark RecordType → normalised type
       const eventTypeMap: Record<string, string> = {
         Sent: "sent",
-        Delivered: "delivered",
+        Delivered: "delivered", Delivery: "delivered",
         Bounce: "bounced",
         SpamComplaint: "complained",
         Open: "opened",
@@ -119,37 +98,16 @@ export const handlePostmarkWebhook = internalAction({
         return;
       }
 
-      const ids = await resolveIds(ctx, providerMessageId, recipientEmail);
-
-      if (ids) {
-        // For delivered/opened/clicked: ensure "sent" event exists first
-        // so the status progression is always Queued → Sent → Delivered → Opened
-        if (normalisedType === "delivered" || normalisedType === "opened" || normalisedType === "clicked") {
-          await ctx.runMutation(internal.emailTracking.trackEmailEvent, {
-            tenantId: ids.tenantId,
-            sendType: ids.sendType,
-            campaignId: ids.campaignId,
-            recipientEmail,
-            providerMessageId,
-            eventType: "sent" as any,
-            metadata: { ...buildMetadata(event), synthetic: true },
-          });
-        }
-
-        await ctx.runMutation(internal.emailTracking.trackEmailEvent, {
-          tenantId: ids.tenantId,
-          sendType: ids.sendType,
-          campaignId: ids.campaignId,
-          recipientEmail,
-          providerMessageId,
-          eventType: normalisedType as any,
-          metadata: buildMetadata(event),
-        });
-      } else {
-        console.log(
-          `No matching trackedEmailSend for providerMessageId=${providerMessageId}, email=${recipientEmail}`,
-        );
+      if (!providerMessageId) {
+        console.warn("Ignoring postmark event without a provider message ID");
+        return;
       }
+      const identity = eventId ?? event.ReceivedAt ?? event.DeliveredAt;
+      await ctx.runMutation(internal.emailTracking.ingestWebhook, {
+        providerMessageId, recipientEmail, eventType: normalisedType,
+        eventKey: identity ? `postmark:${normalisedType}:${identity}` : undefined,
+        metadata: buildMetadata(event), occurredAt: Date.now(),
+      });
     } catch (error) {
       console.error("Postmark webhook error:", error);
       throw error; // Let Express handle the error
@@ -174,8 +132,8 @@ export const handlePostmarkWebhook = internalAction({
  *   suppression.created → suppressed
  */
 export const handleAhaSendWebhook = internalAction({
-  args: { payload: v.any() },
-  handler: async (ctx, { payload: event }) => {
+  args: { payload: v.any(), eventId: v.optional(v.string()) },
+  handler: async (ctx, { payload: event, eventId }) => {
     try {
       // AhaSend event lifecycle:
       //   message.reception  → AhaSend received & queued the email (maps to "sent")
@@ -187,8 +145,6 @@ export const handleAhaSendWebhook = internalAction({
       //   message.suppressed  → Suppressed by AhaSend
       //
       // Note: AhaSend has NO separate "sent to recipient server" event.
-      // message.delivered implies the email was also sent, so we fire "sent"
-      // before "delivered" to ensure correct Queued → Sent → Delivered ordering.
       const eventTypeMap: Record<string, string> = {
         "message.reception": "sent",
         "message.delivered": "delivered",
@@ -217,39 +173,16 @@ export const handleAhaSendWebhook = internalAction({
         return;
       }
 
-      const ids = await resolveIds(ctx, providerMessageId, recipientEmail);
-
-      if (ids) {
-        const metadata = buildAhaSendMetadata(data);
-
-        // For delivered/opened/clicked: ensure "sent" event exists first
-        // so the status progression is always Queued → Sent → Delivered → Opened
-        if (normalisedType === "delivered" || normalisedType === "opened" || normalisedType === "clicked") {
-          await ctx.runMutation(internal.emailTracking.trackEmailEvent, {
-            tenantId: ids.tenantId,
-            sendType: ids.sendType,
-            campaignId: ids.campaignId,
-            recipientEmail,
-            providerMessageId,
-            eventType: "sent" as any,
-            metadata: { ...metadata, synthetic: true },
-          });
-        }
-
-        await ctx.runMutation(internal.emailTracking.trackEmailEvent, {
-          tenantId: ids.tenantId,
-          sendType: ids.sendType,
-          campaignId: ids.campaignId,
-          recipientEmail,
-          providerMessageId,
-          eventType: normalisedType as any,
-          metadata,
-        });
-      } else {
-        console.log(
-          `No matching trackedEmailSend for AhaSend providerMessageId=${providerMessageId}, email=${recipientEmail}`,
-        );
+      if (!providerMessageId) {
+        console.warn("Ignoring ahasend event without a provider message ID");
+        return;
       }
+      const identity = eventId ?? event.id ?? event.time;
+      await ctx.runMutation(internal.emailTracking.ingestWebhook, {
+        providerMessageId, recipientEmail, eventType: normalisedType,
+        eventKey: identity ? `ahasend:${normalisedType}:${identity}` : undefined,
+        metadata: buildAhaSendMetadata(data), occurredAt: Date.now(),
+      });
     } catch (error) {
       console.error("AhaSend webhook error:", error);
       throw error;
@@ -264,8 +197,8 @@ export const handleAhaSendWebhook = internalAction({
  * Called from Express or the Convex HTTP endpoint after SNS message parsing.
  */
 export const handleSESWebhook = internalAction({
-  args: { payload: v.any() },
-  handler: async (ctx, { payload: event }) => {
+  args: { payload: v.any(), eventId: v.optional(v.string()) },
+  handler: async (ctx, { payload: event, eventId }) => {
     try {
       // SES notification types → normalised types
       const eventTypeMap: Record<string, string> = {
@@ -313,37 +246,16 @@ export const handleSESWebhook = internalAction({
         return;
       }
 
-      const ids = await resolveIds(ctx, providerMessageId, recipientEmail);
-
-      if (ids) {
-        // For delivered/opened/clicked: ensure "sent" event exists first
-        // so the status progression is always Queued → Sent → Delivered → Opened
-        if (normalisedType === "delivered" || normalisedType === "opened" || normalisedType === "clicked") {
-          await ctx.runMutation(internal.emailTracking.trackEmailEvent, {
-            tenantId: ids.tenantId,
-            sendType: ids.sendType,
-            campaignId: ids.campaignId,
-            recipientEmail,
-            providerMessageId,
-            eventType: "sent" as any,
-            metadata: { ...buildSESMetadata(event), synthetic: true },
-          });
-        }
-
-        await ctx.runMutation(internal.emailTracking.trackEmailEvent, {
-          tenantId: ids.tenantId,
-          sendType: ids.sendType,
-          campaignId: ids.campaignId,
-          recipientEmail,
-          providerMessageId,
-          eventType: normalisedType as any,
-          metadata: buildSESMetadata(event),
-        });
-      } else {
-        console.log(
-          `No matching trackedEmailSend for SES providerMessageId=${providerMessageId}, email=${recipientEmail}`,
-        );
+      if (!providerMessageId) {
+        console.warn("Ignoring ses event without a provider message ID");
+        return;
       }
+      const identity = eventId ?? event.open?.timestamp ?? event.click?.timestamp;
+      await ctx.runMutation(internal.emailTracking.ingestWebhook, {
+        providerMessageId, recipientEmail, eventType: normalisedType,
+        eventKey: identity ? `ses:${normalisedType}:${identity}` : undefined,
+        metadata: buildSESMetadata(event), occurredAt: Date.now(),
+      });
     } catch (error) {
       console.error("SES webhook error:", error);
       throw error;
@@ -354,36 +266,6 @@ export const handleSESWebhook = internalAction({
 // SNS is handled only by Express, which verifies signatures before forwarding.
 
 // ─── HELPERS ─────────────────────────────────────────────────────────────────
-
-/**
- * Look up tenantId + campaignId + sendType from an existing trackedEmailSends
- * record, first by providerMessageId, then by recipientEmail.
- */
-async function resolveIds(
-  ctx: any,
-  providerMessageId: string | undefined,
-  recipientEmail: string,
-): Promise<{ tenantId: string; campaignId: string; sendType: string } | null> {
-  if (providerMessageId) {
-    const send = await ctx.runQuery(
-      internal.emailTracking.findSendByProviderMessageId,
-      { providerMessageId },
-    );
-    if (send) {
-      return { tenantId: send.tenantId, campaignId: send.campaignId, sendType: send.sendType };
-    }
-  }
-
-  const send = await ctx.runQuery(
-    internal.emailTracking.findSendByRecipientEmail,
-    { recipientEmail },
-  );
-  if (send) {
-    return { tenantId: send.tenantId, campaignId: send.campaignId, sendType: send.sendType };
-  }
-
-  return null;
-}
 
 /**
  * Extract recipient email from various webhook payload formats.
@@ -419,6 +301,7 @@ function buildMetadata(data: any): Record<string, any> | undefined {
     meta.type = data.suppressed.type;
   }
   // Capture Resend tags for newsletter tracking correlation
+  if (data.Metadata) meta.tags = data.Metadata;
   if (data.tags && typeof data.tags === "object") {
     meta.tags = data.tags;
     if (data.tags.trackingId) meta.trackingId = data.tags.trackingId;
@@ -594,11 +477,12 @@ export const resendWebhook = httpAction(async (ctx, request) => {
   try {
     const event = JSON.parse(body);
     await ctx.runAction(internal.webhookHandlers.handleResendWebhook, {
-      payload: event,
+      payload: event, eventId: svixId,
     });
   } catch (error) {
-    console.error("Error parsing webhook body:", error);
-    return new Response("Invalid JSON body", { status: 400 });
+    if (error instanceof SyntaxError) return new Response("Invalid JSON body", { status: 400 });
+    console.error("Resend processing failed", error);
+    return new Response("Webhook processing failed", { status: 500 });
   }
 
   return new Response(JSON.stringify({ received: true }), {
@@ -651,7 +535,9 @@ export const postmarkWebhook = httpAction(async (ctx, request) => {
   }
 
   try {
-    await ctx.runAction(internal.webhookHandlers.handlePostmarkWebhook, { payload: event });
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(event)));
+    const eventId = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+    await ctx.runAction(internal.webhookHandlers.handlePostmarkWebhook, { payload: event, eventId });
   } catch (error) {
     console.error("Error processing Postmark webhook:", error);
     return new Response("Webhook processing failed", { status: 500 });
@@ -764,7 +650,7 @@ export const ahasendWebhook = httpAction(async (ctx, request) => {
 
   try {
     await ctx.runAction(internal.webhookHandlers.handleAhaSendWebhook, {
-      payload: event,
+      payload: event, eventId: webhookId,
     });
   } catch (error) {
     console.error("Error processing AhaSend webhook:", error);

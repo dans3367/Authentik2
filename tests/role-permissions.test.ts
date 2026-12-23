@@ -61,7 +61,7 @@ test('Express role and tenant boundaries with signed Better Auth sessions', {
   t.after(() => pool.end());
   assert.equal((await pool`show search_path`)[0].search_path, 'pg_temp');
   for (const table of ['tenants', 'companies', 'better_auth_user', 'better_auth_session', 'role_permissions',
-    'temp_2fa_sessions', 'refresh_tokens', 'bounced_emails', 'newsletters', 'newsletter_reviewer_settings',
+    'temp_2fa_sessions', 'refresh_tokens', 'bounced_emails', 'newsletters', 'convex_newsletter_stats', 'newsletter_reviewer_settings',
     'newsletter_send_confirmation', 'activity_logs', 'email_contacts', 'master_email_design', 'unsubscribe_tokens']) {
     await pool`create temporary table ${pool(table)} (like public.${pool(table)} including defaults including indexes)`;
   }
@@ -177,14 +177,18 @@ test('Express role and tenant boundaries with signed Better Auth sessions', {
     check(owner, 'PUT', '/api/roles/permissions', expected, { role, permissions });
   await t.test('dashboard lists active newsletter summaries across pages for the current tenant only', async () => {
     await pool`insert into newsletters (tenant_id, user_id, title, subject, content)
-      select ${tenant}, ${employee.id}, 'Draft', 'Subject', 'Body' from generate_series(1, 51)`;
+      select ${tenant}, ${employee.id}, 'Draft', 'Subject', 'Body' from generate_series(1, 101)`;
     await pool`insert into newsletters (tenant_id, user_id, title, subject, content, archived_at, deleted_at, email_type)
       values (${tenant}, ${employee.id}, 'Archived', 'Subject', 'Body', now(), null, 'newsletter'),
              (${tenant}, ${employee.id}, 'Deleted', 'Subject', 'Body', null, now(), 'newsletter'),
              (${tenant}, ${employee.id}, 'Promotion', 'Subject', 'Body', null, null, 'promotion'),
              (${other}, ${outsider.id}, 'Other', 'Subject', 'Body', null, null, 'newsletter')`;
-    const { newsletters } = JSON.parse(await check(employee, 'GET', '/api/newsletters?view=dashboard', 200));
-    assert.equal(newsletters.length, 51);
+    const first = JSON.parse(await check(employee, 'GET', '/api/newsletters?view=dashboard', 200));
+    const next = JSON.parse(await check(employee, 'GET', '/api/newsletters?view=dashboard&offset=100', 200));
+    assert.equal(first.hasMore, true);
+    assert.equal(next.hasMore, false);
+    const newsletters = [...first.newsletters, ...next.newsletters];
+    assert.equal(new Set(newsletters.map(row => row.id)).size, 101);
     for (const row of newsletters) {
       assert.equal(row.title, 'Draft');
       assert.ok(row.id && !('content' in row) && !('puckData' in row) && !('selectedContactIds' in row));
@@ -359,14 +363,20 @@ test('Express role and tenant boundaries with signed Better Auth sessions', {
     await check(owner, 'POST', url, 400, { operation: 'exportAllSends' });
     await check(employee, 'POST', url, 403, { ...query, sendType: 'individual' });
     await check(employee, 'POST', url, 200, query);
-    await check(outsider, 'POST', url, 200, { operation: 'listByTenant' });
+    await check(employee, 'POST', url, 403, { operation: 'getTenantEventPage', sendType: 'individual' });
+    await check(employee, 'POST', url, 200, { operation: 'getTenantEventPage', cursor: 'page-two' });
+    await check(employee, 'POST', url, 400, { operation: 'getTenantCampaignStats', sendType: 'newsletter',
+      campaignIds: Array(101).fill(randomUUID()) });
+    await check(outsider, 'POST', url, 400, { operation: 'listByTenant' });
+    await check(outsider, 'POST', url, 200, { ...query, sendType: 'newsletter' });
     await policy({ 'newsletters.view': false, 'contacts.view': false }, 'Employee');
     await check(employee, 'GET', '/api/newsletters?view=dashboard', 403);
     await check(employee, 'POST', url, 403, query);
     await check(employee, 'POST', '/api/email-contacts/engagement', 403, { recipientEmail: employee.email });
     assert.deepEqual(calls, [
       { name: 'emailTracking:getTenantRecentEvents', args: { tenantId: tenant, sendType: 'newsletter' } },
-      { name: 'newsletterListItems:listByTenant', args: { tenantId: other } },
+      { name: 'emailTracking:getTenantEventPage', args: { tenantId: tenant, cursor: 'page-two', sendType: 'newsletter' } },
+      { name: 'emailTracking:getTenantRecentEvents', args: { tenantId: other, sendType: 'newsletter' } },
     ]);
     await check(owner, 'POST', '/api/roles/permissions/reset', 200, { role: 'Employee' });
   });

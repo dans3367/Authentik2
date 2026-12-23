@@ -5,7 +5,6 @@ import { contentLanguageSchema } from "@shared/contentLanguages";
 import { betterAuthUser, blogDesign, companies, forms, initialSetupJobs as jobs, masterEmailDesign, newsletters, shops } from "@shared/schema";
 import { db } from "../db";
 import { createSetupNewsletter, createSetupForm, starterBriefs, isSetupLogo } from "../services/initialSetup";
-import { syncNewsletterToConvex } from "../utils/convexNewsletterListSync";
 import { pickCover } from "../utils/newsletterV2";
 import { newsletterAiConfig } from "../utils/newsletterAiProvider";
 
@@ -118,7 +117,6 @@ export async function processSetupJob() {
   try {
     const [company] = await db.select({
       tenantId: companies.tenantId, userId: betterAuthUser.id, name: companies.name,
-      firstName: betterAuthUser.firstName, lastName: betterAuthUser.lastName,
       businessType: companies.businessType, description: companies.businessDescription,
       region: companies.geographicalLocation, language: companies.language, shopLanguage: shops.language,
       shopId: shops.id, shopLogo: shops.logoUrl, emailLogo: masterEmailDesign.logoUrl, blogLogo: blogDesign.logoUrl,
@@ -130,7 +128,7 @@ export async function processSetupJob() {
       .leftJoin(blogDesign, eq(blogDesign.tenantId, companies.tenantId))
       .where(and(eq(companies.id, job.companyId), eq(companies.setupCompleted, true), eq(companies.isActive, true)));
     if (!company) throw new Error("Company unavailable");
-    const { tenantId, userId, shopId, firstName, lastName, name, businessType, description, region } = company;
+    const { tenantId, userId, shopId, name, businessType, description, region } = company;
     const owner = { tenantId, userId, shopId };
     const profile = {
       name: name.slice(0, 160), businessType, description: description?.slice(0, 2000) ?? null,
@@ -154,16 +152,14 @@ export async function processSetupJob() {
       });
     } else {
       const draft = await createSetupNewsletter(job.brief, profile, ai, logo, keys => reserveCover(job, keys));
-      const saved = await db.transaction(async tx => {
+      await db.transaction(async tx => {
         const [claimed] = await tx.delete(jobs).where(lease).returning();
         if (!claimed) return;
         const now = new Date();
-        const [row] = await tx.insert(newsletters).values({
+        await tx.insert(newsletters).values({
           ...owner, ...draft, createdAt: now, updatedAt: now,
-        }).returning();
-        return row;
+        });
       });
-      if (saved) void syncNewsletterToConvex({ ...saved, user: { firstName, lastName } });
     }
   } catch (error) {
     const name = error instanceof Error ? error.name : "Unknown";
