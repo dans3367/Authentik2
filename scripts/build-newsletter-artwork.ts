@@ -6,7 +6,7 @@ import { artworkPath, illustratedThemes, type IllustratedTheme } from "../shared
 
 // Reuse the vector masters shared with the form gallery.
 const sharedArt: Partial<Record<IllustratedTheme, string>> = {
-  airmail: "airmail",
+  postmark: "airmail",
   bauhaus: "bauhaus",
   chatter: "chat-bubbles",
   corkboard: "sticky-notes",
@@ -20,7 +20,7 @@ const sharedArt: Partial<Record<IllustratedTheme, string>> = {
   lighthouse: "lighthouse",
   bazaar: "night-market",
   alumni: "cap-and-gown",
-  tenpin: "strike",
+  ninepin: "strike",
   byline: "newsroom",
   brass: "jazz-club",
   circuit: "circuit-board",

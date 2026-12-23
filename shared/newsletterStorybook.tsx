@@ -7,10 +7,10 @@ import { repeat, stripes } from "./newsletterSpecialty";
 // Vector-led themes. The illustration carries the design; a cover photo stays optional.
 export const storybookStyles = {
   // Editorial
-  airmail: {
+  postmark: {
     font: serif, stories: "article", radius: 4,
     hero: parts => <>
-      {row(art("airmail"), { padding: 0 })}
+      {row(art("postmark"), { padding: 0 })}
       {row(<>
         <div style={{ ...label, fontFamily: mono, color: parts.accentText, display: "inline-block", border: "2px solid " + parts.accent,
           borderRadius: 4, padding: "6px 12px", marginBottom: 20 }}>{parts.kicker}</div>
@@ -180,10 +180,10 @@ export const storybookStyles = {
       {opening(parts, 0, { fontFamily: serif, fontSize: 20, textAlign: "center" })}
     </>,
   },
-  tenpin: {
+  ninepin: {
     font: sans, stories: "chapters", radius: 24, accentFooter: true,
     hero: parts => <>
-      {row(art("tenpin"), { padding: 0 })}
+      {row(art("ninepin"), { padding: 0 })}
       {row(<>
         <div style={{ ...label, marginBottom: 12 }}>{parts.kicker}</div>
         {parts.title(56, { fontWeight: 900, fontStyle: "italic", textTransform: "uppercase", lineHeight: 0.98 })}

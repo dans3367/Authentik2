@@ -925,7 +925,7 @@ export const themeSamples = {
       ["Meet the calves", "Eleven arrived over the winter and the youngest is still finding her feet. Visit the small barn on Saturday to say hello."]],
     closing: "Thank you for buying your milk from us.", action: "Change my delivery",
   },
-  remote: {
+  homebase: {
     photoId: "1499951360447-b19be8fe80f5",
     category: "Business", industry: "Remote teams", keywords: "work from home office distributed hybrid laptop desk employees",
     kicker: "The Monday note", headline: "A calmer week, wherever you work",
@@ -1326,7 +1326,7 @@ export const themeSamples = {
       ["Halfway down", "Stop at the purple house for gift wrapping. Bring anything you bought on the street and choose a ribbon."]],
     closing: "Doors are open until six.", action: "See who’s taking part",
   },
-  airmail: {
+  postmark: {
     category: "Editorial", industry: "Travel letters", keywords: "post mail postcards stamps envelopes writing journal abroad",
     kicker: "Letters from elsewhere", headline: "I’m writing this from the ferry",
     intro: "The post office on the island opens for one hour a day, so I’m finishing this quickly. There’s too much to tell you about the last week.",
@@ -1438,7 +1438,7 @@ export const themeSamples = {
       ["Meet a student", "This year’s graduates are looking for mentors. An hour of your time could make their first job easier to find."]],
     closing: "Your class is saving you a seat.", action: "Reserve your place",
   },
-  tenpin: {
+  ninepin: {
     category: "Community", industry: "Bowling leagues", keywords: "bowling bowlers alley pins strike teams league night",
     kicker: "League night", headline: "Strikes, spares and rented shoes",
     intro: "The fall league starts on Tuesday and there are two lanes left. Bring four friends, pick a terrible team name and we’ll do the rest.",

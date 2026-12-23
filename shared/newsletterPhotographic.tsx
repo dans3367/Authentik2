@@ -42,7 +42,7 @@ export const photographicStyles = {
       </>, { padding: "6% 7% 4%", textAlign: "center" })}
     </>,
   },
-  remote: {
+  homebase: {
     font: sans, stories: "panels", radius: 14,
     hero: ({ kicker, accent, text, band, cover, image, title, lead }) => <>
       {row(<>

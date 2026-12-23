@@ -22,7 +22,7 @@ export function createCover(theme: NewsletterTheme, font: string, { letter, rend
   const dark = [
     "airwave", "rally", "spritz", "malt", "atlas", "cinema", "quasar", "launch", "garage", "facet", "tempo",
     "stride", "rhythm", "lodge", "metro", "marquee", "chorus",
-    "vanitas", "reef", "skyrocket", "bazaar", "tenpin",
+    "vanitas", "reef", "skyrocket", "bazaar", "ninepin",
     "vinyl", "wick", "lunar", "pigment", "forge", "console", "volley", "brass", "circuit", "midway",
     "depth", "fret", "bistro", "aurora", "dunk", "roller",
     "crossing", "meridian", "beam", "dusk", "floodlight", "eclipse", "slate", "embers", "observatory", "reel",

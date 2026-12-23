@@ -103,7 +103,7 @@ These preview photos come from [Unsplash](https://unsplash.com/license). The edi
 - [facade.webp](https://images.unsplash.com/photo-1518005020951-eccb494ad742)
 - [vanitas.webp](https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5)
 - [creamery.webp](https://images.unsplash.com/photo-1500595046743-cd271d694d30)
-- [remote.webp](https://images.unsplash.com/photo-1499951360447-b19be8fe80f5)
+- [homebase.webp](https://images.unsplash.com/photo-1499951360447-b19be8fe80f5)
 - [ribbon.webp](https://images.unsplash.com/photo-1549465220-1a8b9238cd48)
 - [brickyard.webp](https://images.unsplash.com/photo-1587654780291-39c9404d746b)
 - [torte.webp](https://images.unsplash.com/photo-1578985545062-69928b1d9587)

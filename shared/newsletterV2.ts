@@ -43,7 +43,7 @@ export const newsletterThemes = [
   "local", "patch", "chorus", "beacon", "circle", "maker", "shelf", "shoreline",
   "vinyl", "canvas", "girder", "acre", "optic", "wick", "squeeze", "cocoa",
   "clipper", "boulder", "alpine", "savanna", "gambit", "pantry",
-  "facade", "vanitas", "creamery", "remote", "ribbon", "brickyard", "torte",
+  "facade", "vanitas", "creamery", "homebase", "ribbon", "brickyard", "torte",
   "clementine", "reef", "fairway", "colosseum", "arctic", "skyrocket", "fetch",
   "splatter",
   "plume", "pigment", "turbine", "forge", "velvet", "console", "stack", "brunch",
