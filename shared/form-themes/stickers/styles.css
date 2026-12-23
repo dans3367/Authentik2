@@ -2,16 +2,22 @@
 .tf-sticker {
   position: absolute;
   z-index: 2;
-  top: -32px;
-  right: -18px;
-  width: 92px;
-  height: 92px;
-  transform: rotate(6deg);
+  left: calc(var(--tf-x) * 1%);
+  top: calc(var(--tf-y) * 1%);
+  width: calc(var(--tf-sticker) * 1%);
+  aspect-ratio: 1;
+  translate: -50% -50%;
   pointer-events: none;
 }
+.tf-sticker-art { display: block; width: 100%; height: 100%; rotate: 6deg; }
 :has(> .tf-sticker) { position: relative; }
+/* A sticker at the edge of a wide page must not make a narrow one scroll. */
+.tf-sticker-page:has(.tf-sticker) { overflow: clip; }
 @media (max-width: 640px) {
-  .tf-sticker { top: -22px; right: -10px; width: 72px; height: 72px; }
+  /* There is no room beside the form here. Let those stickers peek in from the side. */
+  .tf-sticker {
+    left: clamp(5% - var(--tf-sticker) * .5%, var(--tf-x) * 1%, 95% + var(--tf-sticker) * .5%);
+  }
 }
 .tf-sticker-plane { background: url("./plane.svg") center / contain no-repeat; }
 .tf-sticker-suitcase { background: url("./suitcase.svg") center / contain no-repeat; }

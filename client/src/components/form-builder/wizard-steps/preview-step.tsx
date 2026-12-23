@@ -1,6 +1,6 @@
 import { FormBackgroundPhoto } from '@shared/form-themes/header-photo';
-import { FormStickerArt } from '@shared/form-themes/stickers/sticker';
-import type { FormSticker, HeaderPhoto } from '@shared/form-themes';
+import { FormStickers } from '@shared/form-themes/stickers/sticker';
+import type { HeaderPhoto, PlacedSticker } from '@shared/form-themes';
 import { FormElement, FormTheme, WizardState } from '@/types/form-builder';
 import { CustomThemedForm } from '@/components/form-builder/custom-themed-form';
 import { useState, useMemo, useCallback, useEffect } from 'react';
@@ -11,13 +11,16 @@ import { formRows, isQuestion } from '@shared/formLayout';
 import { StepActions, StepHeader, useFormSteps } from '@shared/formSteps';
 import { previewElements } from '../preview-elements';
 import { FormThemeHeading } from '../form-theme-heading';
+import { StickerEditor } from '../sticker-editor';
 import { SubmissionPreview, readSubmission, type Submission } from '../submission-preview';
 
 interface PreviewStepProps {
   formTitle: string;
   headerPhoto?: HeaderPhoto;
   backgroundPhoto?: HeaderPhoto;
-  sticker?: FormSticker;
+  stickers?: PlacedSticker[];
+  /** Without it the stickers stay where they are. */
+  onStickersChange?: (stickers: PlacedSticker[]) => void;
   elements: FormElement[];
   selectedTheme: FormTheme | null;
   formSettings?: WizardState['formData']['settings'];
@@ -28,7 +31,8 @@ export function PreviewStep({
   formTitle,
   headerPhoto,
   backgroundPhoto,
-  sticker,
+  stickers,
+  onStickersChange,
   elements, 
   selectedTheme, 
   formSettings = {},
@@ -265,7 +269,7 @@ export function PreviewStep({
     <div className="flex flex-col">
       {/* Preview */}
       <div 
-        className={`rounded-[26px] p-3 sm:p-6 ${backgroundPhoto || !selectedTheme.customColors ? themeStyles.background : ''}`}
+        className={`tf-sticker-page rounded-[26px] p-3 sm:p-6 ${backgroundPhoto || !selectedTheme.customColors ? themeStyles.background : ''}`}
         style={!backgroundPhoto && selectedTheme.customColors ? pageStyle : undefined}
       >
         <FormBackgroundPhoto photo={backgroundPhoto} />
@@ -345,7 +349,9 @@ export function PreviewStep({
 
 
           </form>
-          <FormStickerArt sticker={sticker} />
+          {onStickersChange
+            ? <StickerEditor stickers={stickers ?? []} onChange={onStickersChange} />
+            : <FormStickers stickers={stickers} />}
         </div>
       </div>
 
@@ -356,7 +362,7 @@ export function PreviewStep({
         successMessage={formSettings.successMessage}
         themeId={selectedTheme.id}
         headerPhoto={headerPhoto}
-        sticker={sticker}
+        stickers={stickers}
         elements={elements}
         submission={submission}
       />

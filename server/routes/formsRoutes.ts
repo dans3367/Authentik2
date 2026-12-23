@@ -18,7 +18,7 @@ import { z } from 'zod';
 import rateLimit from 'express-rate-limit';
 import { verifyTurnstileToken } from '../utils/turnstile';
 import { getDefaultShopId, resolveShopId } from '../utils/defaultShop';
-import { isPhotoStyle, parseHeaderFrame, parsePhotoIcon, parseSticker } from '@shared/form-themes';
+import { isPhotoStyle, parseHeaderFrame, parsePhotoIcon, parseStickers } from '@shared/form-themes';
 import { FormHeaderError, formHeaderKey, planFormHeader, prepareFormImage } from '../lib/formHeader';
 import { deleteFromR2 } from '../config/r2';
 import { formGenerationSchema } from '@shared/aiForm';
@@ -358,7 +358,8 @@ function sanitizeTheme(theme: unknown): string | null {
     if (typeof parsed.id === 'string') safe.id = sanitizeString(parsed.id) ?? '';
     if (typeof parsed.name === 'string') safe.name = sanitizeString(parsed.name) ?? '';
     if (parsed.customColors !== undefined) safe.customColors = parsed.customColors;
-    safe.sticker = parseSticker(parsed.sticker);
+    const stickers = parseStickers(parsed);
+    if (stickers.length) safe.stickers = stickers;
     if (safe.id === 'modern') safe.headerFrame = parseHeaderFrame(parsed.headerFrame);
     if (typeof safe.id === 'string' && isPhotoStyle(safe.id)) {
       safe.backgroundFrame = parseHeaderFrame(parsed.backgroundFrame);

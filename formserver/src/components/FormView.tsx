@@ -2,10 +2,10 @@ import { FormSuccessCard } from '../../../shared/form-themes/success';
 import { formRows, type RowLayout } from '../../../shared/formLayout';
 import { StepActions, StepHeader, useFormSteps, type StepSettings } from '../../../shared/formSteps';
 import { FormBackgroundPhoto, FormHeaderPhoto } from '../../../shared/form-themes/header-photo';
-import { FormStickerArt } from '../../../shared/form-themes/stickers/sticker';
+import { FormStickers } from '../../../shared/form-themes/stickers/sticker';
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Star } from 'lucide-react';
-import { savedFormBackground, savedFormHeader, savedFormSticker } from '../../../shared/form-themes';
+import { savedFormBackground, savedFormHeader, savedFormStickers } from '../../../shared/form-themes';
 import { parseTheme, ThemeStyles } from '../themes';
 import { FullName } from './ui/FullName';
 import { PhoneInput } from './ui/PhoneInput';
@@ -438,7 +438,7 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
 
   const backgroundPhoto = savedFormBackground(form?.theme);
   const headerPhoto = savedFormHeader(form?.theme);
-  const sticker = savedFormSticker(form?.theme);
+  const stickers = savedFormStickers(form?.theme);
 
   if (error || !form) {
     return (
@@ -462,15 +462,15 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
 
   if (submitted) {
     return (
-      <div className={`min-h-screen flex items-center justify-center px-5 py-8 ${theme?.background || 'bg-gray-50'}`}>
+      <div className={`tf-sticker-page min-h-screen flex items-center justify-center px-5 py-8 ${theme?.background || 'bg-gray-50'}`}>
         <FormBackgroundPhoto photo={backgroundPhoto} />
-        <FormSuccessCard theme={theme} headerPhoto={headerPhoto} sticker={sticker} message={form.formData.settings?.successMessage} />
+        <FormSuccessCard theme={theme} headerPhoto={headerPhoto} stickers={stickers} message={form.formData.settings?.successMessage} />
       </div>
     );
   }
 
   return (
-    <div className={`${theme?.container || 'min-h-screen py-8'} ${theme?.background || 'bg-gray-50'}`}>
+    <div className={`tf-sticker-page ${theme?.container || 'min-h-screen py-8'} ${theme?.background || 'bg-gray-50'}`}>
       <FormBackgroundPhoto photo={backgroundPhoto} />
       <div className="container mx-auto px-4 max-w-2xl">
         <div className={theme?.card || 'bg-white rounded-lg shadow-md border border-gray-300'}>
@@ -581,7 +581,7 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
               </div>
             )}
           </div>
-          <FormStickerArt sticker={sticker} />
+          <FormStickers stickers={stickers} />
         </div>
 
         <PrivacyStatement className="tf-privacy" />

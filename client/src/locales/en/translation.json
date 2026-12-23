@@ -2344,9 +2344,13 @@
     },
     "stickerPicker": {
       "add": "Add sticker",
-      "change": "Change sticker",
-      "hint": "Choose an animated sticker for the corner of your form.",
-      "remove": "Remove sticker",
+      "hint": "Choose an animated sticker, then drag it into place in the preview.",
+      "full": "A form can have up to {{max}} stickers. Remove one to add another.",
+      "arrange": "Drag a sticker to move it, or pull its corner to resize it.",
+      "move": "{{name}} sticker. Use the arrow keys to move it and Delete to remove it.",
+      "resize": "Size of the {{name}} sticker",
+      "remove": "Remove {{name}} sticker",
+      "removeAll": "Remove all stickers",
       "names": {
         "plane": "Plane",
         "suitcase": "Suitcase",

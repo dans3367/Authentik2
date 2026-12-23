@@ -1,17 +1,19 @@
 import { CheckCircle2 } from 'lucide-react';
-import { publicFormThemes, type FormSticker, type HeaderPhoto } from './index';
+import { publicFormThemes, type HeaderPhoto, type PlacedSticker } from './index';
 import { FormHeaderPhoto } from './header-photo';
-import { FormStickerArt } from './stickers/sticker';
+import { FormStickers } from './stickers/sticker';
 import { customSuccessMessage, defaultSuccessMessage } from '../formSuccess';
 
 interface FormSuccessCardProps {
   theme?: Pick<(typeof publicFormThemes)[string], 'card' | 'header' | 'title' | 'description'> | null;
   headerPhoto?: HeaderPhoto;
-  sticker?: FormSticker;
+  stickers?: PlacedSticker[];
   message?: string;
 }
 
-export function FormSuccessCard({ theme, headerPhoto, sticker, message }: FormSuccessCardProps) {
+export function FormSuccessCard({ theme, headerPhoto, stickers, message }: FormSuccessCardProps) {
+  // This card is much shorter than the form. Leave out the stickers that would cover its text.
+  const clear = stickers?.filter(({ x, y, size }) => y <= 5 || y >= 95 || x + size / 2 < 0 || x - size / 2 > 100);
   const styles = theme ?? publicFormThemes.modern;
   return (
     <div role="status" className={`w-full max-w-md ${styles.card}`}>
@@ -27,7 +29,7 @@ export function FormSuccessCard({ theme, headerPhoto, sticker, message }: FormSu
           {customSuccessMessage(message) || defaultSuccessMessage}
         </p>
       </div>
-      <FormStickerArt sticker={sticker} />
+      <FormStickers stickers={clear} />
     </div>
   );
 }

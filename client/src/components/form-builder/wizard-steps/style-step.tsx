@@ -2,8 +2,8 @@ import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Check, Palette } from 'lucide-react';
 import { FormBackgroundPhoto, FormHeaderPhoto } from '@shared/form-themes/header-photo';
-import { FormStickerArt } from '@shared/form-themes/stickers/sticker';
-import { type FormSticker, type HeaderPhoto, type PhotoIcon, isFormStyle, isPhotoStyle, styleCategories, type StyleCategory, styleMoods } from '@shared/form-themes';
+import { FormStickers } from '@shared/form-themes/stickers/sticker';
+import { type HeaderPhoto, type PhotoIcon, type PlacedSticker, isFormStyle, isPhotoStyle, styleCategories, type StyleCategory, styleMoods } from '@shared/form-themes';
 import { ColorCustomizer } from '@/components/form-builder/color-customizer';
 import type { CustomColors, FormTheme } from '@/types/form-builder';
 import { lightenColor } from '@/utils/theme-color-utils';
@@ -52,7 +52,7 @@ function customStyles(colors?: CustomColors | null): Partial<Record<'page' | 'sh
 }
 
 /** A small copy of the form, drawn with the theme's own classes. */
-function ThemeSample({ theme, headerPhoto, background, sticker }: { theme: FormTheme; headerPhoto?: HeaderPhoto; background?: HeaderPhoto; sticker?: FormSticker }) {
+function ThemeSample({ theme, headerPhoto, background, stickers }: { theme: FormTheme; headerPhoto?: HeaderPhoto; background?: HeaderPhoto; stickers?: PlacedSticker[] }) {
   const { t } = useTranslation(undefined, { keyPrefix: 'formBuilder.styles.sample' });
   const { styles } = theme;
   const custom = customStyles(theme.customColors);
@@ -80,7 +80,7 @@ function ThemeSample({ theme, headerPhoto, background, sticker }: { theme: FormT
             </div>
           ))}
           <div className={illustrated ? styles.button : `${styles.button} text-center`} style={custom.button}>{t('submit')}</div>
-          <FormStickerArt sticker={sticker} />
+          <FormStickers stickers={stickers} />
         </div>
       </div>
     </div>
@@ -93,8 +93,8 @@ interface StyleStepProps {
   onHeaderChange: (choice: HeaderChoice) => void;
   icons?: Record<string, PhotoIcon | undefined>;
   onIconChange: (id: string, icon?: PhotoIcon) => void;
-  sticker?: FormSticker;
-  onStickerChange: (sticker?: FormSticker) => void;
+  stickers?: PlacedSticker[];
+  onStickersChange: (stickers: PlacedSticker[]) => void;
   backgrounds: Record<string, HeaderChoice>;
   onBackgroundChange: (id: string, choice: HeaderChoice) => void;
   selectedTheme: FormTheme | null;
@@ -103,7 +103,7 @@ interface StyleStepProps {
   onResetColors?: () => void;
 }
 
-export function StyleStep({ themes, headerPhoto, onHeaderChange, icons, onIconChange, sticker, onStickerChange, backgrounds, onBackgroundChange, selectedTheme, onSelectTheme, onCustomizeColors, onResetColors }: StyleStepProps) {
+export function StyleStep({ themes, headerPhoto, onHeaderChange, icons, onIconChange, stickers, onStickersChange, backgrounds, onBackgroundChange, selectedTheme, onSelectTheme, onCustomizeColors, onResetColors }: StyleStepProps) {
   const { t } = useTranslation(undefined, { keyPrefix: 'formBuilder.styles' });
   const [filter, setFilter] = useState<'all' | Mood>('all');
   // Reopen on the category of the style picked earlier.
@@ -166,7 +166,7 @@ export function StyleStep({ themes, headerPhoto, onHeaderChange, icons, onIconCh
           onClick={() => !selected && onSelectTheme(base)}
         />
         <ThemeSample theme={theme} background={backgrounds[theme.id] ?? undefined} headerPhoto={theme.id === 'modern' ? headerPhoto : undefined}
-          sticker={selected ? sticker : undefined} />
+          stickers={selected ? stickers : undefined} />
         {selected && <span className="fw-theme-check"><Check size={15} strokeWidth={3} /></span>}
         <div className="fw-theme-info">
           <h4>
@@ -187,7 +187,7 @@ export function StyleStep({ themes, headerPhoto, onHeaderChange, icons, onIconCh
           <p role="status">
             {selectedTheme ? t('selected', { name: selectedTheme.name }) : t('hint')}
           </p>
-          {selectedTheme && <div className="fw-sticker-action"><StickerPicker selected={sticker} onChange={onStickerChange} /></div>}
+          {selectedTheme && <div className="fw-sticker-action"><StickerPicker stickers={stickers} onChange={onStickersChange} /></div>}
         </div>
         <div className="fw-filters" role="group" aria-label={t('filter')}>
           {filters.map(key => (

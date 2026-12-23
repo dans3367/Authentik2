@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState, useEffect } from 'react';
 import { WizardStep, WizardState, FormTheme, FormElement, CustomColors, FormCategory } from '@/types/form-builder';
 import { applyCustomColors } from '@/utils/theme-color-utils';
 
-import { formStyles, illustrationStyleIds, isFormStyle, photoStyleIds, publicFormTheme, parsePhotoIcon, parseSticker, type PhotoIcon, type FormSticker, type FormStyle } from '@shared/form-themes';
+import { formStyles, illustrationStyleIds, isFormStyle, photoStyleIds, publicFormTheme, parsePhotoIcon, parseStickers, type PhotoIcon, type PlacedSticker, type FormStyle } from '@shared/form-themes';
 
 export function editorTheme(id: FormStyle, icon?: PhotoIcon): FormTheme {
   const theme = publicFormTheme(id, icon);
@@ -225,7 +225,7 @@ export function useFormWizard(existingForm?: ExistingFormData, newCategory: Form
             }
           },
           photoIcons: selectedTheme ? { [selectedTheme.id]: parsePhotoIcon(selectedTheme.id, parsedTheme.icon) } : {},
-          sticker: parseSticker(parsedTheme.sticker),
+          stickers: parseStickers(parsedTheme),
           selectedTheme: selectedTheme ? {
             ...selectedTheme,
             customColors: parsedTheme.customColors || null
@@ -241,6 +241,7 @@ export function useFormWizard(existingForm?: ExistingFormData, newCategory: Form
     // editor. They must never load, overwrite or clear a separate manual draft.
     const saved = !existingForm && !startWithAI ? loadFromStorage() : null;
     if (saved && !saved.isComplete) {
+      saved.stickers = parseStickers(saved);
       // Older drafts include the theme's CSS classes from the day they were saved.
       const theme = saved.selectedTheme;
       if (theme && isFormStyle(theme.id)) {
@@ -320,8 +321,8 @@ export function useFormWizard(existingForm?: ExistingFormData, newCategory: Form
     }));
   };
 
-  const changeSticker = (sticker?: FormSticker) => {
-    setWizardState(prev => ({ ...prev, sticker }));
+  const changeStickers = (stickers: PlacedSticker[]) => {
+    setWizardState(prev => ({ ...prev, stickers }));
   };
 
   const customizeThemeColors = (colors: CustomColors) => {
@@ -354,7 +355,7 @@ export function useFormWizard(existingForm?: ExistingFormData, newCategory: Form
     wizardState: { ...wizardState, selectedTheme: selected },
     themes,
     changeIcon,
-    changeSticker,
+    changeStickers,
     goToStep,
     updateFormData,
     selectTheme,
