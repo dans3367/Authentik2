@@ -273,9 +273,13 @@ router.get('/:id', validateUuidParam, async (req, res) => {
       description: forms.description,
       category: forms.category,
       formData: forms.formData,
-      theme: forms.theme
+      theme: forms.theme,
+      logoUrl: masterEmailDesign.logoUrl,
+      companyName: sql<string | null>`coalesce(nullif(${masterEmailDesign.companyName}, ''), ${companies.name})`,
     })
       .from(forms)
+      .leftJoin(masterEmailDesign, eq(masterEmailDesign.tenantId, forms.tenantId))
+      .leftJoin(companies, eq(companies.tenantId, forms.tenantId))
       .where(and(eq(forms.id, formId), eq(forms.isActive, true)))
       .limit(1);
 
@@ -299,6 +303,8 @@ router.get('/:id', validateUuidParam, async (req, res) => {
       description: formRecord.description,
       category: formRecord.category || 'intake',
       formData: parsedFormData,
+      logoUrl: formRecord.logoUrl,
+      companyName: formRecord.companyName,
       theme: formRecord.theme || 'modern',
       turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || null
     });

@@ -1,3 +1,4 @@
+import { useFormLogo, type FormBranding, type FormLogoSettings } from '@shared/form-themes/form-logo';
 import { FormSuccessCard } from '@shared/form-themes/success';
 import { StepActions, StepFields, StepHeader, useFormSteps, type StepSettings } from '@shared/formSteps';
 import { FormBackgroundPhoto, FormHeaderPhoto } from '@shared/form-themes/header-photo';
@@ -155,7 +156,7 @@ interface FormElement {
   };
 }
 
-interface FormData {
+interface FormData extends FormBranding {
   id: string;
   title: string;
   description?: string;
@@ -165,12 +166,11 @@ interface FormData {
     settings?: StepSettings & {
       language?: FormLanguage;
       successMessage?: string;
+      logo?: FormLogoSettings;
       [key: string]: any;
     };
   };
   theme: string;
-  logoUrl?: string | null;
-  companyName?: string | null;
 }
 
 // ─── Public Form Page ────────────────────────────────────────────────────────
@@ -182,6 +182,7 @@ const PublicFormPage: React.FC = () => {
 
 export function PublicForm({ formId, embedded = false }: { formId?: string; embedded?: boolean }) {
   const [form, setForm] = useState<FormData | null>(null);
+  const logo = useFormLogo(form, form?.formData.settings?.logo);
   const flow = useFormSteps(form?.formData.elements ?? [], form?.formData.settings);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -190,8 +191,6 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
   const [formValues, setFormValues] = useState<Record<string, any>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [theme, setTheme] = useState<ThemeStyles | null>(null);
-  const [logoUrl, setLogoUrl] = useState<string | null>(null);
-  const [companyName, setCompanyName] = useState<string | null>(null);
   const [formLoadTime] = useState<number>(Date.now());
   const [honeypot, setHoneypot] = useState('');
   const [turnstileSiteKey, setTurnstileSiteKey] = useState<string | null>(null);
@@ -315,13 +314,6 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
 
         setForm(normalized);
 
-        // Store logo URL and company name from API response
-        if (data.logoUrl) {
-          setLogoUrl(data.logoUrl);
-        }
-        if (data.companyName) {
-          setCompanyName(data.companyName);
-        }
         if (data.turnstileSiteKey) {
           setTurnstileSiteKey(data.turnstileSiteKey);
         }
@@ -783,22 +775,11 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
     <div className={`tf-sticker-page ${theme?.container || 'min-h-screen py-8'} ${theme?.background || 'bg-gray-50'}`}>
       <FormBackgroundPhoto photo={backgroundPhoto} />
       <div className="container mx-auto px-4 max-w-2xl">
-        {logoUrl ? (
-          <div className="flex justify-center mb-6">
-            <img
-              src={logoUrl}
-              alt={companyName || 'Company Logo'}
-              className="max-h-32 max-w-[400px] object-contain"
-            />
-          </div>
-        ) : companyName ? (
-          <div className="text-center mb-6">
-            <span className="text-lg font-semibold text-gray-700">{companyName}</span>
-          </div>
-        ) : null}
+        {logo.above}
         <div className={theme?.card || 'bg-white rounded-lg shadow-md border border-gray-300'}>
           <div className={theme?.header || 'p-6 border-b border-gray-200'}>
             <FormHeaderPhoto photo={headerPhoto} />
+            {logo.header}
             <h1 className={theme?.title || 'text-2xl font-bold text-gray-900'}>{form.title}</h1>
             {form.description && (
               <p className={theme?.description || 'text-gray-600 mt-2'}>{form.description}</p>

@@ -34,20 +34,21 @@ export const formsRoutes = Router();
 
 const emailService = new EmailService();
 
-// ─── Helper: Fetch the company name for a tenant (used for placeholder replacement) ─
-async function getCompanyName(tenantId: string): Promise<string> {
+// Only expose the two fields used on forms, even for the editor preview.
+async function getFormBranding(tenantId: string) {
   try {
     const design = await db.query.masterEmailDesign.findFirst({
+      columns: { logoUrl: true, companyName: true },
       where: eq(masterEmailDesign.tenantId, tenantId),
     });
-    if (design?.companyName) return design.companyName;
-
-    const company = await db.query.companies.findFirst({
+    const companyName = design?.companyName || (await db.query.companies.findFirst({
+      columns: { name: true },
       where: eq(companies.tenantId, tenantId),
-    });
-    return company?.name || '';
+    }))?.name;
+    return { logoUrl: design?.logoUrl || null, companyName: companyName || null };
   } catch {
-    return '';
+    // Branding is optional. A lookup failure must not block a response.
+    return { logoUrl: null, companyName: null };
   }
 }
 
@@ -83,7 +84,7 @@ async function sendPromotionEmailIfEnabled(
     }
 
     // Fetch company name for placeholder replacement
-    const companyName = await getCompanyName(form.tenantId);
+    const companyName = (await getFormBranding(form.tenantId)).companyName || '';
     const contactInfo = { firstName, lastName, email: recipientEmail };
 
     // Replace placeholders in promotion content before wrapping
@@ -201,7 +202,7 @@ async function sendTemplateEmailIfEnabled(
     }
 
     // Fetch company name for placeholder replacement
-    const companyName = await getCompanyName(form.tenantId);
+    const companyName = (await getFormBranding(form.tenantId)).companyName || '';
     const contactInfo = { firstName, lastName, email: recipientEmail };
 
     // Replace all placeholders in body and subject line
@@ -433,6 +434,11 @@ formsRoutes.get("/", authenticateToken, requireTenant, requirePermission('forms.
 
 formsRoutes.get('/unsplash/search', authenticateToken, requireTenant,
   requirePermission(['forms.create', 'forms.edit']), searchUnsplashPhotos);
+
+formsRoutes.get('/branding', authenticateToken, requireTenant,
+  requirePermission(['forms.view', 'forms.create', 'forms.edit']), async (req: any, res) => {
+    res.json(await getFormBranding(req.user.tenantId));
+  });
 
 // Get specific form
 formsRoutes.get("/:id", authenticateToken, requireTenant, requirePermission('forms.view'), validateUuidParam, async (req: any, res) => {
@@ -914,34 +920,6 @@ formsRoutes.get("/public/:id", validateUuidParam, async (req: any, res) => {
       return res.status(404).json({ message: 'Form not found or not active' });
     }
 
-    // Fetch company logo from email design settings and company name
-    let logoUrl: string | null = null;
-    let companyName: string | null = null;
-
-    try {
-      const emailDesign = await db.query.masterEmailDesign.findFirst({
-        where: eq(masterEmailDesign.tenantId, form.tenantId),
-      });
-
-      if (emailDesign?.logoUrl) {
-        logoUrl = emailDesign.logoUrl;
-      }
-
-      // Use companyName from email design first, then fall back to companies table
-      if (emailDesign?.companyName) {
-        companyName = emailDesign.companyName;
-      } else {
-        const company = await db.query.companies.findFirst({
-          where: eq(companies.tenantId, form.tenantId),
-        });
-        if (company?.name) {
-          companyName = company.name;
-        }
-      }
-    } catch (e) {
-      // Non-critical: proceed without logo/company name
-    }
-
     // Return only the necessary data for public access
     res.json({
       id: form.id,
@@ -950,8 +928,7 @@ formsRoutes.get("/public/:id", validateUuidParam, async (req: any, res) => {
       category: form.category,
       formData: form.formData ? JSON.parse(form.formData) : null,
       theme: form.theme || 'modern',
-      logoUrl,
-      companyName,
+      ...await getFormBranding(form.tenantId),
       turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || null,
     });
   } catch (error) {

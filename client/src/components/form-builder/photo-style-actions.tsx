@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, RotateCcw, Search } from 'lucide-react';
+import { Check, CircleOff, RotateCcw, Search } from 'lucide-react';
 import { defaultPhotoIcon, parsePhotoIcon, photoIcons, type PhotoIcon } from '@shared/form-themes';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -43,6 +43,9 @@ function IconPicker({ original, selected, onChange }: {
   const options = open ? Array.from(photoIcons, icon => ({ icon, name: t(`names.${icon}`) }))
     .filter(({ name }) => normalize(name).includes(search))
     .sort((a, b) => Number(b.icon === selected) - Number(a.icon === selected) || a.name.localeCompare(b.name, i18n.resolvedLanguage)) : [];
+  if (open && normalize(t('none')).includes(search)) {
+    options.unshift({ icon: 'none', name: t('none') });
+  }
 
   return (
     <Dialog open={open} onOpenChange={next => {
@@ -51,7 +54,7 @@ function IconPicker({ original, selected, onChange }: {
     }}>
       <DialogTrigger asChild>
         <Button type="button" size="sm" variant="outline" className="relative z-10 gap-1.5">
-          <span aria-hidden className={`fw-icon-mask tf-icon-${selected} h-4 w-5`} />
+          {selected === 'none' ? <CircleOff aria-hidden /> : <span aria-hidden className={`fw-icon-mask tf-icon-${selected} h-4 w-5`} />}
           {t('change')}
         </Button>
       </DialogTrigger>
@@ -79,7 +82,8 @@ function IconPicker({ original, selected, onChange }: {
             {options.map(({ icon, name }) => (
               <button key={icon} type="button" onClick={() => choose(icon)} aria-pressed={icon === selected}
                 className="relative flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-xl border px-1 py-2 text-xs [overflow-wrap:anywhere] font-medium hover:bg-muted focus-visible:outline-indigo-500 aria-pressed:border-indigo-500 aria-pressed:bg-indigo-50 aria-pressed:text-indigo-700 dark:aria-pressed:bg-indigo-950 dark:aria-pressed:text-indigo-200">
-                <span aria-hidden className={`fw-icon-mask tf-icon-${icon} h-8 w-12`} />
+                {icon === 'none' ? <CircleOff aria-hidden className="size-8" strokeWidth={1.5} />
+                  : <span aria-hidden className={`fw-icon-mask tf-icon-${icon} h-8 w-12`} />}
                 {name}
                 {icon === selected && <Check aria-hidden className="absolute right-1.5 top-1.5 size-3.5" />}
               </button>

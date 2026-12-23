@@ -1,3 +1,4 @@
+import { FormLogoPicker, usePreviewLogo } from './form-logo-picker';
 import type { FormLayout, LayoutSettings } from '@shared/formLayout';
 import type { HeaderChoice } from './form-header-picker';
 import { StickerPicker } from './sticker-picker';
@@ -132,12 +133,13 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
   } = useFormWizard(editMode ? existingFormData : undefined, newCategory, startWithAI, initialLayout);
 
   const { formData, selectedTheme, currentStep } = wizardState;
+  const logo = usePreviewLogo(currentStep === 'preview', formData.settings?.logo);
   const { layout = 'traditional', stepTransition } = formData.settings ?? {};
   const changeLayout = (changes: LayoutSettings) => {
     updateFormData(formData.title, formData.elements, { ...formData.settings, ...changes });
   };
   const ai = useAiForm(newCategory, chosenShopId || selectedShopId || undefined, { layout, stepTransition }, data => {
-    updateFormData(data.title, data.elements, data.settings, [], data.category);
+    updateFormData(data.title, data.elements, { ...data.settings, logo: formData.settings?.logo }, [], data.category);
     scrollPositions.current.preview = 0;
     goToStep('preview');
     window.scrollTo(0, 0);
@@ -418,6 +420,10 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
             <PhotoStyleActions id={selectedTheme.id} photo={background} icon={wizardState.photoIcons?.[selectedTheme.id]}
               onBackgroundChange={changeBackground} onIconChange={changeIcon} />
           )}
+          {currentStep === 'preview' && (
+            <FormLogoPicker preview={logo} settings={formData.settings?.logo} disabled={busy}
+              onChange={value => updateFormData(formData.title, formData.elements, { ...formData.settings, logo: value })} />
+          )}
           <StickerPicker stickers={wizardState.stickers} onChange={changeStickers} />
           <ColorCustomizer
             theme={selectedTheme}
@@ -470,6 +476,7 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
             {aiMode && <AiFormPrompt ai={ai} revising disabled={busy} onLayoutChange={changeLayout} onEdit={openEditor} />}
             <PreviewStep
               key={layout}
+              logo={logo}
               formTitle={wizardState.formData.title}
               backgroundPhoto={background ?? undefined}
               headerPhoto={selectedTheme?.id === 'modern' ? headerPhoto : undefined}

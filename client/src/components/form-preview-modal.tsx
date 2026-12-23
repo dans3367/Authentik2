@@ -1,5 +1,6 @@
 import { PreviewStep } from './form-builder/wizard-steps/preview-step';
-import { FormBackgroundPhoto } from '@shared/form-themes/header-photo';
+import { FormPreviewPage } from './form-builder/form-preview-page';
+import { usePreviewLogo } from './form-builder/form-logo-picker';
 import { FormStickers } from '@shared/form-themes/stickers/sticker';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
@@ -45,6 +46,7 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
   const [selectedTheme, setSelectedTheme] = useState<FormTheme | null>(null);
   const [elements, setElements] = useState<FormElement[]>([]);
   const [parsedFormSettings, setParsedFormSettings] = useState<any>({});
+  const logo = usePreviewLogo(isOpen, parsedFormSettings.logo);
   const theme = useMemo(() => libraryTheme(form.theme), [form.theme]);
 
   // Parse form data and theme on mount
@@ -355,17 +357,16 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
 
         <div className="overflow-y-auto max-h-[calc(90vh-80px)]">
           {parsedFormSettings.layout === 'wizard' ? (
-            <PreviewStep key={resetCount} formTitle={form.title} elements={elements}
+            <PreviewStep key={resetCount} logo={logo} formTitle={form.title} elements={elements}
               selectedTheme={selectedTheme} formCategory={form.category}
               formSettings={{ ...parsedFormSettings, description: form.description || parsedFormSettings.description }}
               headerPhoto={savedFormHeader(form.theme)} backgroundPhoto={theme.background}
               stickers={savedFormStickers(form.theme)} />
           ) : (
-            <div
-              className={`tf-sticker-page p-6 ${pageBackground}`}
+            <FormPreviewPage photo={theme.background} logo={logo.above}
+              className={`p-6 ${pageBackground}`}
               style={!theme.photoClass && selectedTheme.customColors ? pageStyle : undefined}
             >
-              <FormBackgroundPhoto photo={theme.background} />
               <form
                 id="form-preview-form"
                 className={`${themeStyles.container} ${selectedTheme.customColors ? 'custom-theme-wrapper-modal' : ''}`}
@@ -375,7 +376,7 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
                   setSubmission(readSubmission(e.currentTarget, elements));
                 }}
               >
-                <FormThemeHeading theme={selectedTheme} title={form.title} description={form.description || parsedFormSettings.description}
+                <FormThemeHeading logo={logo.header} theme={selectedTheme} title={form.title} description={form.description || parsedFormSettings.description}
                   showTitle={parsedFormSettings.showFormTitle} headerPhoto={savedFormHeader(form.theme)} />
 
                 <ThemedProgressBar />
@@ -408,7 +409,7 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
                 )}
                 <FormStickers stickers={savedFormStickers(form.theme)} />
               </form>
-            </div>
+            </FormPreviewPage>
           )}
         </div>
         <SubmissionPreview

@@ -506,6 +506,7 @@
 .fw-theme-action { position: relative; z-index: 2; display: grid; gap: 6px; margin-top: 4px; }
 .fw-icon-mask { flex: none; background: currentColor; mask: var(--tf-mark) center / contain no-repeat; }
 .fw-page .fw-theme-action > button { width: 100%; height: 36px; padding-inline: 10px; font-size: 12px; }
+.fw-page .fw-logo-trigger,
 .fw-page :is(.fw-theme, .fw-theme-bar, .fw-sticker-action) button[aria-haspopup=dialog] {
   background: var(--nl-panel);
   color: var(--nl-ink);

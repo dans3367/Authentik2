@@ -285,12 +285,12 @@
   margin-inline: auto;
   border-radius: 999px 999px 0 0;
 }
-/* A saved photo with an unknown style has no matching emblem or illustration. */
-.forms-cover-art.tf-photo.tf-minimal .forms-band,
+/* Omit the emblem when hidden or when a saved photo style is unknown. */
+.forms-cover-art.tf-photo:is(.tf-minimal, .tf-icon-none) .forms-band,
 .tf-background.tf-photo.tf-minimal .tf-header::before {
   display: none;
 }
-.forms-cover-art.tf-photo.tf-minimal .forms-sheet { padding-top: 14px; }
+.forms-cover-art.tf-photo:is(.tf-minimal, .tf-icon-none) .forms-sheet { padding-top: 14px; }
 .tf-background.tf-photo.tf-minimal .tf-header { padding-top: var(--tf-pad); }
 .forms-sheet.tf-art-deco {
   border-radius: 0;

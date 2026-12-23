@@ -2268,6 +2268,20 @@
       "limit": "Espera un minuto antes de intentarlo de nuevo.",
       "unavailable": "La IA no está disponible en este momento. Puedes continuar en el editor."
     },
+    "logo": {
+      "title": "Logotipo del formulario",
+      "hint": "Usa el logotipo del diseño de correo. Los cambios solo se aplican a este formulario.",
+      "missing": "Agrega un logotipo en el diseño de correo. Mientras tanto, se mostrará el nombre de tu empresa.",
+      "error": "No se pudo cargar el logotipo de la empresa para esta vista previa.",
+      "display": "Mostrar",
+      "name": "Nombre de la empresa",
+      "hidden": "Oculto",
+      "placement": "Ubicación",
+      "above": "Sobre el formulario",
+      "header": "En el encabezado",
+      "alignment": "Alineación",
+      "size": "Tamaño"
+    },
     "stickerPicker": {
       "add": "Añadir pegatina",
       "hint": "Elige una pegatina animada y arrástrala a su sitio en la vista previa.",
@@ -2292,6 +2306,7 @@
     },
     "iconPicker": {
       "change": "Cambiar icono",
+      "none": "Ninguno",
       "hint": "Elige un icono para tu formulario.",
       "search": "Buscar iconos",
       "empty": "No se encontraron iconos. Prueba otra búsqueda.",

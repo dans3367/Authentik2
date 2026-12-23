@@ -1541,3 +1541,32 @@
 @media (max-width: 400px) {
   .tf-step-actions { flex-direction: column-reverse; gap: 4px; }
 }
+
+/* Keep the logo and card together when a photo theme offsets the form. */
+.container.tf-preview-stack { margin-inline: auto; max-width: 640px; }
+.tf-photo > .tf-preview-stack { max-width: 580px; }
+.tf-form-logo {
+  --logo-height: 128px;
+  --logo-width: 400px;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 24px;
+  font-size: 18px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.tf-form-logo[data-align=left] { justify-content: flex-start; }
+.tf-form-logo[data-align=right] { justify-content: flex-end; }
+.tf-form-logo[data-size=small] { --logo-height: 64px; --logo-width: 200px; font-size: 14px; }
+.tf-form-logo[data-size=medium] { --logo-height: 96px; --logo-width: 300px; font-size: 16px; }
+.tf-form-logo[data-size=xlarge] { --logo-height: 160px; --logo-width: 500px; font-size: 22px; }
+.tf-form-logo > img {
+  width: auto;
+  max-width: min(100%, var(--logo-width));
+  max-height: var(--logo-height);
+  object-fit: contain;
+}
+.tf-form-logo[data-size] > img { height: var(--logo-height); }
+.tf-form-logo:has(+ .tf-sheet) { color: var(--tf-ink, #374151); }
+.tf-header .tf-form-logo { margin-bottom: 16px; }
+.tf-header .tf-form-logo:last-child { margin-bottom: 0; }

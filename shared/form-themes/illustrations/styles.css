@@ -31,7 +31,7 @@
 .tf-art-footer.tf-sheet::after { border-radius: 0 0 var(--tf-radius) var(--tf-radius); }
 .tf-art-footer.tf-editor::after { margin: 24px calc(-1 * var(--tf-pad)) calc(-1 * var(--tf-pad)); }
 /* The company name sits on the page itself. */
-.tf-page.tf-art > div > :not(.tf-sheet, .tf-privacy) :is(img, span) {
+.tf-art > .container > .tf-form-logo :is(img, span) {
   display: inline-block;
   padding: 8px 18px;
   border-radius: 14px;

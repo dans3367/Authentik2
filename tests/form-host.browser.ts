@@ -29,8 +29,8 @@ test('standalone host validates wizard steps and submits a single response', asy
     const path = new URL(request.url()).pathname;
     if (path === '/form/abc') return route.fulfill({ contentType: 'text/html', body: '<div id="root"></div>' });
     if (path === '/api/forms/abc') return route.fulfill({ json: {
-      id: 'abc', title: 'Feedback', theme: 'modern',
-      formData: { elements, settings: { layout: 'wizard', successMessage: 'Thanks, <strong>guest</strong>!' } },
+      id: 'abc', title: 'Feedback', theme: 'modern', companyName: 'Fennel', logoUrl: 'https://assets.example/missing.png',
+      formData: { elements, settings: { layout: 'wizard', logo: { placement: 'header' }, successMessage: 'Thanks, <strong>guest</strong>!' } },
     } });
     if (path === '/api/forms/abc/submit') {
       responses.push(request.postDataJSON().responseData);
@@ -42,6 +42,7 @@ test('standalone host validates wizard steps and submits a single response', asy
   await page.addScriptTag({ content: outputFiles.find(file => file.path.endsWith('.js'))!.text });
   const next = page.getByRole('button', { name: 'Next' });
   await page.getByText('About your visit').waitFor();
+  await page.locator('.tf-header .tf-form-logo').getByText('Fennel').waitFor();
   await next.click();
   await page.getByLabel('Guests').fill('3');
   await page.getByLabel('Visit date').fill('2026-10-25');

@@ -1,3 +1,4 @@
+import { useFormLogo, type FormBranding, type FormLogoSettings } from '../../../shared/form-themes/form-logo';
 import { FormSuccessCard } from '../../../shared/form-themes/success';
 import { formRows, type RowLayout } from '../../../shared/formLayout';
 import { StepActions, StepFields, StepHeader, useFormSteps, type StepSettings } from '../../../shared/formSteps';
@@ -47,7 +48,7 @@ const formButtonTranslations: Record<FormLanguage, { submit: string; submitting:
   },
 };
 
-interface FormData {
+interface FormData extends FormBranding {
   id: string;
   title: string;
   description?: string;
@@ -57,6 +58,7 @@ interface FormData {
     settings?: StepSettings & {
       language?: FormLanguage;
       successMessage?: string;
+      logo?: FormLogoSettings;
       [key: string]: any;
     };
   };
@@ -69,6 +71,7 @@ interface FormViewProps {
 
 const FormView: React.FC<FormViewProps> = ({ formId }) => {
   const [form, setForm] = useState<FormData | null>(null);
+  const logo = useFormLogo(form, form?.formData.settings?.logo);
   const flow = useFormSteps(form?.formData.elements ?? [], form?.formData.settings);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -473,9 +476,11 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
     <div className={`tf-sticker-page ${theme?.container || 'min-h-screen py-8'} ${theme?.background || 'bg-gray-50'}`}>
       <FormBackgroundPhoto photo={backgroundPhoto} />
       <div className="container mx-auto px-4 max-w-2xl">
+        {logo.above}
         <div className={theme?.card || 'bg-white rounded-lg shadow-md border border-gray-300'}>
           <div className={theme?.header || 'p-6 border-b border-gray-200'}>
             <FormHeaderPhoto photo={headerPhoto} />
+            {logo.header}
             <h1 className={theme?.title || 'text-2xl font-bold text-gray-900'}>{form.title}</h1>
             {form.description && (
               <p className={theme?.description || 'text-gray-600 mt-2'}>{form.description}</p>

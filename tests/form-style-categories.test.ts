@@ -35,6 +35,8 @@ test('photo icons have a mask and a translated name, and only override an existi
     assert.ok(original, id);
     const other = original === 'key' ? 'star' : 'key';
     assert.equal(parsePhotoIcon(id, original), undefined);
+    assert.equal(parsePhotoIcon(id, 'none'), 'none');
+    assert.ok(publicFormTheme(id, 'none').card.includes('tf-icon-none'));
     assert.equal(parsePhotoIcon(id, other), other);
     assert.ok(publicFormTheme(id, other).card.includes('tf-icon-' + other));
     for (const invalid of [null, ['key'], 'unknown', 'key tf-dark', '__proto__']) {
@@ -42,6 +44,7 @@ test('photo icons have a mask and a translated name, and only override an existi
     }
   }
   assert.equal(parsePhotoIcon('modern', 'key'), undefined);
+  assert.equal(parsePhotoIcon('modern', 'none'), undefined);
   assert.equal(parsePhotoIcon('toString', 'star'), undefined);
   assert.deepEqual(publicFormTheme('modern', 'key'), publicFormTheme('modern'));
 });

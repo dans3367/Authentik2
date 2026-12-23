@@ -1,3 +1,4 @@
+import type { FormLogoSettings } from '@shared/form-themes/form-logo';
 import type { PhotoIcon, PlacedSticker, StyleCategory } from '@shared/form-themes';
 import type { LayoutSettings, RowLayout } from '@shared/formLayout';
 
@@ -151,6 +152,7 @@ export interface WizardState {
     elements: FormElement[];
     tags?: string[];
     settings?: LayoutSettings & {
+      logo?: FormLogoSettings;
       description?: string;
       submitButtonText?: string;
       successMessage?: string;

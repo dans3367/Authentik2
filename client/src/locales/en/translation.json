@@ -2350,6 +2350,20 @@
       "limit": "Please wait a minute before trying again.",
       "unavailable": "AI is unavailable right now. You can continue in Form Editor."
     },
+    "logo": {
+      "title": "Form logo",
+      "hint": "Uses the logo from Email Design. Changes here apply only to this form.",
+      "missing": "Add a logo in Email Design. Until then, the form uses your company name.",
+      "error": "Unable to load the company logo for this preview.",
+      "display": "Display",
+      "name": "Company name",
+      "hidden": "Hidden",
+      "placement": "Placement",
+      "above": "Above form",
+      "header": "In header",
+      "alignment": "Alignment",
+      "size": "Size"
+    },
     "stickerPicker": {
       "add": "Add sticker",
       "hint": "Choose an animated sticker, then drag it into place in the preview.",
@@ -2374,6 +2388,7 @@
     },
     "iconPicker": {
       "change": "Change icon",
+      "none": "None",
       "hint": "Choose an icon for your form.",
       "search": "Search icons",
       "empty": "No icons found. Try a different search.",

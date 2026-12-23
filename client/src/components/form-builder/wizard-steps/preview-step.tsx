@@ -1,4 +1,5 @@
-import { FormBackgroundPhoto } from '@shared/form-themes/header-photo';
+import { FormPreviewPage } from '../form-preview-page';
+import type { useFormLogo } from '@shared/form-themes/form-logo';
 import { FormStickers } from '@shared/form-themes/stickers/sticker';
 import type { HeaderPhoto, PlacedSticker } from '@shared/form-themes';
 import { FormElement, FormTheme, WizardState } from '@/types/form-builder';
@@ -15,6 +16,7 @@ import { StickerEditor } from '../sticker-editor';
 import { SubmissionPreview, readSubmission, type Submission } from '../submission-preview';
 
 interface PreviewStepProps {
+  logo: ReturnType<typeof useFormLogo>;
   formTitle: string;
   headerPhoto?: HeaderPhoto;
   backgroundPhoto?: HeaderPhoto;
@@ -29,6 +31,7 @@ interface PreviewStepProps {
 
 export function PreviewStep({ 
   formTitle,
+  logo,
   headerPhoto,
   backgroundPhoto,
   stickers,
@@ -268,11 +271,10 @@ export function PreviewStep({
   return (
     <div className="flex flex-col">
       {/* Preview */}
-      <div 
-        className={`tf-sticker-page rounded-[26px] p-3 sm:p-6 ${backgroundPhoto || !selectedTheme.customColors ? themeStyles.background : ''}`}
+      <FormPreviewPage photo={backgroundPhoto} logo={logo.above}
+        className={`rounded-[26px] p-3 sm:p-6 ${backgroundPhoto || !selectedTheme.customColors ? themeStyles.background : ''}`}
         style={!backgroundPhoto && selectedTheme.customColors ? pageStyle : undefined}
       >
-        <FormBackgroundPhoto photo={backgroundPhoto} />
         <div 
           className={`${themeStyles.container} ${selectedTheme.customColors ? 'custom-theme-wrapper' : ''}`}
           style={selectedTheme.customColors ? {
@@ -287,7 +289,7 @@ export function PreviewStep({
                       '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)'
           } : {}}
         >
-          <FormThemeHeading theme={selectedTheme} title={formTitle} description={formSettings.description}
+          <FormThemeHeading logo={logo.header} theme={selectedTheme} title={formTitle} description={formSettings.description}
             showTitle={formSettings.showFormTitle} headerPhoto={headerPhoto} />
 
           <ThemedProgressBar />
@@ -355,7 +357,7 @@ export function PreviewStep({
             ? <StickerEditor stickers={stickers ?? []} onChange={onStickersChange} />
             : <FormStickers stickers={stickers} />}
         </div>
-      </div>
+      </FormPreviewPage>
 
       <SubmissionPreview
         open={showEmailPreview}

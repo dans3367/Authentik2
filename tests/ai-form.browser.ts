@@ -453,7 +453,8 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   await changeIcon.click();
   const picker = page.getByRole('dialog', { name: 'Change icon' });
   await picker.waitFor();
-  assert.equal(await picker.locator('button[aria-pressed]').count(), photoIcons.size);
+  assert.equal(await picker.locator('button[aria-pressed]').count(), photoIcons.size + 1);
+  assert.equal(await picker.locator('button[aria-pressed]').first().innerText(), 'None');
   assert.equal(await button('Key').getAttribute('aria-pressed'), 'true');
   assert.ok(await picker.evaluate(el => el.scrollWidth <= el.clientWidth));
   const iconSearch = picker.getByRole('searchbox');
@@ -732,6 +733,7 @@ test('manual wizard groups questions, previews, saves, reopens and submits all s
 
 test('AI wizard supports grouping, instant layout changes, revisions, undo, saving and manual handoff', async t => {
   const { page, button, saves, manual, errors } = await openForms(t);
+  await page.route('**/api/forms/branding', route => route.fulfill({ json: { companyName: 'Fennel' } }));
   const draft = {
     title: 'Visit feedback', description: 'Tell us about your visit.', compactMode: false, showProgressBar: true,
     fields: [
@@ -769,6 +771,11 @@ test('AI wizard supports grouping, instant layout changes, revisions, undo, savi
   const heading = page.locator('.tf-step-heading');
   assert.equal(await heading.innerText(), 'Step 1 of 2');
   assert.equal(await transition.inputValue(), 'zoom');
+  await page.locator('.tf-form-logo').getByText('Fennel').waitFor();
+  await button('Logo').click();
+  await button('Hidden').click();
+  assert.equal(await page.locator('.tf-form-logo').count(), 0);
+  await page.keyboard.press('Escape');
   const starts = await watchStepTransitions(page);
   const nextStep = page.locator('.tf-step-actions button[type=submit]');
   const previousStep = page.locator('.tf-step-actions').getByRole('button', { name: 'Previous' });
@@ -808,6 +815,7 @@ test('AI wizard supports grouping, instant layout changes, revisions, undo, savi
   const stored = JSON.parse(saves[0].formData);
   assert.equal(stored.settings.layout, 'wizard');
   assert.equal(stored.settings.stepTransition, 'slide-vertical');
+  assert.equal(stored.settings.logo.display, 'hidden');
   assert.equal(stored.elements[1].joinPrevious, true);
   assert.equal(saves[0].shopId, 'First');
 
@@ -946,5 +954,113 @@ test('stickers can be added, moved, resized and removed, and visitors see them i
   const peek = await box(page.locator('.tf-sticker', { has: page.locator('.tf-sticker-plane') }));
   const email = await box(page.locator('.tf-input').first());
   assert.ok(peek.x + peek.width > 16 && peek.x + peek.width <= email.x + 2, JSON.stringify({ peek, email }));
+  assert.deepEqual(errors, []);
+});
+
+test('logo settings update the preview and follow a traditional form to the library and public page', async t => {
+  const { page, button, errors, saves } = await openForms(t);
+  const branding = { companyName: 'Fennel', logoUrl: 'https://assets.example/logo.svg' };
+  await page.route('**/api/forms/branding', route => route.fulfill({ json: branding }));
+  await page.route(branding.logoUrl, route => route.fulfill({
+    contentType: 'image/svg+xml',
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="180"><rect width="100%" height="100%" rx="32" fill="#234b45"/><text x="180" y="114" fill="white" text-anchor="middle" font-size="78">Fennel</text></svg>',
+  }));
+  await page.evaluate(() => localStorage.removeItem('form-wizard-data'));
+  await button('New Form').first().click();
+  await page.getByTestId('editor-picker-manual').click();
+  await page.getByTestId('layout-traditional').click();
+  await button('Second').click();
+  await button('Next').click();
+  await page.locator('#form-title').fill('Visit feedback');
+  await button('Email Input').click();
+  await button('Next').click();
+  await button('Modern').click();
+  await button('Next').click();
+  const logo = page.getByRole('img', { name: branding.companyName });
+  await logo.waitFor();
+  assert.equal(await page.locator('.tf-form-logo + .tf-sheet').count(), 1);
+  await button('Logo').click();
+  const picker = page.getByRole('region', { name: 'Form logo' });
+  const choose = (name: string) => picker.getByRole('button', { name, exact: true }).click();
+  await choose('In header');
+  await choose('Right');
+  await choose('Small');
+  const checkLogo = async () => {
+    await page.locator('.tf-header .tf-form-logo img').waitFor();
+    assert.ok(await logo.evaluate(img => {
+      const rect = img.getBoundingClientRect();
+      return img.clientHeight === 64 && Math.abs(rect.right - img.parentElement!.getBoundingClientRect().right) < 1;
+    }));
+  };
+  await checkLogo();
+  await page.setViewportSize({ width: 375, height: 812 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await choose('Company name');
+  await page.locator('.tf-header .tf-form-logo').getByText('Fennel').waitFor();
+  await choose('Hidden');
+  assert.equal(await page.locator('.tf-form-logo').count(), 0);
+  await choose('Logo');
+  await page.keyboard.press('Escape');
+  await checkLogo();
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await button('Save form').click();
+  await button('Return to Forms').click();
+  assert.deepEqual(JSON.parse(saves[0].formData).settings.logo,
+    { placement: 'header', alignment: 'right', size: 'small', display: 'logo' });
+  assert.ok(!saves[0].formData.includes(branding.logoUrl));
+  await button('Preview Visit feedback').click();
+  await checkLogo();
+  await page.keyboard.press('Escape');
+  await page.route('**/api/forms/public/created', route => route.fulfill({ json: { ...saves[0], ...branding } }));
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.evaluate(() => history.pushState({}, '', '/form/created'));
+  await page.locator('.tf-page').waitFor();
+  await checkLogo();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert.deepEqual(errors, []);
+});
+
+test('None removes a photo icon in the editor, library and published form until restored', async t => {
+  const { page, button, saves, errors } = await openForms(t);
+  await page.evaluate(() => localStorage.removeItem('form-wizard-data'));
+  await button('New Form').first().click();
+  await page.getByTestId('editor-picker-manual').click();
+  await page.getByTestId('layout-traditional').click();
+  await button('Second').click();
+  await button('Next').click();
+  await page.locator('#form-title').fill('Trip survey');
+  await button('Email Input').click();
+  await button('Next').click();
+  await button('Photos').click();
+  await page.getByRole('navigation', { name: 'Style categories' }).getByRole('button', { name: 'Nature' }).click();
+  await button('Alpine Lake').click();
+  const content = (el: Element) => getComputedStyle(el, '::before').content;
+  const sample = page.locator('.fw-sample.tf-alpine-lake .tf-header');
+  assert.notEqual(await sample.evaluate(content), 'none');
+  await button('Change icon').click();
+  await button('None').click();
+  assert.equal(await sample.evaluate(content), 'none');
+  await button('Next').click();
+  const header = page.locator('.tf-header');
+  assert.equal(await header.evaluate(content), 'none');
+  await button('Save form').click();
+  await button('Return to Forms').click();
+  assert.equal(JSON.parse(saves[0].theme).icon, 'none');
+  const cover = button('Preview Trip survey');
+  await cover.waitFor();
+  assert.ok(await cover.locator('.forms-band').isHidden());
+  await cover.click();
+  assert.equal(await page.getByRole('dialog').locator('.tf-header').evaluate(content), 'none');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => history.pushState({}, '', '/form/created'));
+  assert.equal(await page.locator('.tf-page .tf-header').evaluate(content), 'none');
+  await page.route('**/api/forms/saved', route => route.fulfill({ json: { ...saves[0], id: 'saved' } }));
+  await page.evaluate(() => history.pushState({}, '', '/forms/saved/edit'));
+  await button('Preview').click();
+  assert.equal(await header.evaluate(content), 'none');
+  await button('Change icon').click();
+  assert.equal(await button('None').getAttribute('aria-pressed'), 'true');
+  await button('Restore original icon').click();
+  assert.notEqual(await header.evaluate(content), 'none');
   assert.deepEqual(errors, []);
 });

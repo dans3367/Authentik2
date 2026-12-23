@@ -173,7 +173,7 @@ const defaultPhotoIcons = {
   'cliff-village': 'clifftop',
 } as const;
 
-export type PhotoIcon = (typeof defaultPhotoIcons)[keyof typeof defaultPhotoIcons];
+export type PhotoIcon = (typeof defaultPhotoIcons)[keyof typeof defaultPhotoIcons] | 'none';
 export const photoIcons: ReadonlySet<PhotoIcon> = new Set(Object.values(defaultPhotoIcons));
 
 export function defaultPhotoIcon(id: string): PhotoIcon | undefined {
@@ -182,9 +182,10 @@ export function defaultPhotoIcon(id: string): PhotoIcon | undefined {
   }
 }
 
-// Save only overrides from the local library. Legacy styles keep their own symbol.
+// An omitted override restores the theme's symbol. 'none' hides it explicitly.
 export function parsePhotoIcon(id: string, value: unknown): PhotoIcon | undefined {
   const original = defaultPhotoIcon(id);
+  if (original && value === 'none') return 'none';
   if (original && value !== original && typeof value === 'string' && photoIcons.has(value as PhotoIcon)) {
     return value as PhotoIcon;
   }
