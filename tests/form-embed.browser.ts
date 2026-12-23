@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { build } from "esbuild";
 import { chromium } from "playwright";
 import { embedScript } from "../server/lib/formEmbed";
+import { formStyles } from "../shared/form-themes";
 import postcss from "postcss";
 import tailwindcss from "tailwindcss";
 
@@ -22,7 +23,8 @@ test("library snippets are per active form and only render on approved sites", a
         <QueryClientProvider client={queryClient}><Forms /></QueryClientProvider>);
     ` },
     jsx: "automatic", bundle: true, write: false, outdir: "out",
-    loader: { ".svg": "dataurl", ".webp": "dataurl" }, external: ["/fonts/*", "/images/*"],
+    // Keep unrelated photo themes out of the CSS transferred on every frame load.
+    loader: { ".svg": "dataurl", ".webp": "file" }, external: ["/fonts/*", "/images/*"],
     define: { "process.env.NODE_ENV": '"production"', "import.meta.env": "{}" },
     plugins: [{ name: "library", setup(b) {
       b.onResolve({ filter: /^@\/(hooks\/(useReduxAuth|usePermissions)|store|lib\/queryClient|components\/ShopSelector)$/ },
@@ -85,7 +87,7 @@ test("library snippets are per active form and only render on approved sites", a
       { "Content-Security-Policy": "frame-ancestors " + (origins.join(" ") || "'none'") });
     if (pathname === "/api/forms/public/" + id) {
       reads++;
-      return route.fulfill({ json: form });
+      return route.fulfill({ json: { ...form, formData: JSON.parse(form.formData) } });
     }
     if (pathname === "/api/forms/public/" + id + "/submit") {
       submissions.push(req.postDataJSON());
@@ -94,6 +96,10 @@ test("library snippets are per active form and only render on approved sites", a
     if (pathname === "/stdin.js" || pathname === "/frame.js")
       return route.fulfill({ contentType: "application/javascript", body: file(pathname.slice(1)) });
     if (pathname === "/frame.css") return route.fulfill({ contentType: "text/css", body: base.css + file("frame.css") });
+    if (pathname.endsWith(".webp")) {
+      const asset = outputFiles.find(f => f.path.endsWith(pathname));
+      if (asset) return route.fulfill({ contentType: "image/webp", body: Buffer.from(asset.contents) });
+    }
     return route.abort();
   });
   const button = (name: string) => page.getByRole("button", { name, exact: true });
@@ -155,6 +161,50 @@ test("library snippets are per active form and only render on approved sites", a
   await frame.getByText("Success!").waitFor();
   await frame.getByText("¡Gracias por tu visita!").waitFor();
   assert.deepEqual(submissions[1].data, { visit: "Bien", topics: ["Eventos"] });
+
+  await t.test("the same snippet supports every animated theme and keeps controls separate from signup", async () => {
+    const before = submissions.length;
+    form.category = "email-signup";
+    form.formData = JSON.stringify({
+      settings: {},
+      elements: [{ type: "email-input", id: "email", label: "Email address", required: true }],
+    });
+    const animated = Object.values(formStyles).filter(style => style.category === "animated");
+    assert.ok(animated.length);
+    const email = frame.getByRole("textbox", { name: "Email address" });
+    for (const style of animated) {
+      form.theme = JSON.stringify({ id: style.id });
+      await page.goto(site);
+      await email.fill("reader@example.org");
+      const scene = frame.locator(`.tf-sheet.tf-${style.id} .tf-motion`);
+      await scene.locator(".tf-motion-art").waitFor();
+      assert.ok(await scene.evaluate(el => el.getAnimations({ subtree: true }).some(a => a.playState === "running")), style.id);
+      await scene.locator(".tf-motion-action").click();
+      assert.ok(await scene.locator("[data-effect]").evaluate(el => el.getAnimations().length > 0), style.id);
+      await scene.getByRole("button", { name: "Pause animation" }).click();
+      assert.ok(await scene.evaluate(el => el.dataset.active === "true" &&
+        el.getAnimations({ subtree: true }).every(a => a.playState === "paused")), style.id);
+      await scene.getByRole("button", { name: "Play animation" }).click();
+      assert.ok(await scene.evaluate(el => el.getAnimations({ subtree: true }).some(a => a.playState === "running")), style.id);
+      assert.equal(submissions.length, before, style.id);
+    }
+
+    const scene = frame.locator(".tf-motion");
+    const mobileWidth = await scene.evaluate(el => el.clientWidth);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    const embedded = page.frames().find(f => f.url() === app + "/embed/forms/" + id)!;
+    await embedded.waitForFunction(width =>
+      document.querySelector(".tf-motion")!.clientWidth > width &&
+      innerHeight === Math.ceil(document.getElementById("form-embed")!.getBoundingClientRect().height), mobileWidth);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await scene.locator(".tf-motion-toggle").waitFor({ state: "hidden" });
+    assert.equal(await scene.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
+    assert.equal(await email.inputValue(), "reader@example.org");
+    await frame.getByRole("button", { name: "Submit Form" }).click();
+    await frame.getByText("Success!").waitFor();
+    assert.equal(submissions.length, before + 1);
+    assert.deepEqual(submissions[before].data, { email: "reader@example.org" });
+  });
 
   await page.goto(app + "/forms");
   await open.click();

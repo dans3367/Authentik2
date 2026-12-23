@@ -1,0 +1,56 @@
+.tf-golden-crust {
+  --tf-art: url("./golden-crust.svg");
+  --tf-action-area: 18% 23% 3%;
+  --tf-page: radial-gradient(ellipse at top, #ffe9ac, transparent 75%), #e5a458;
+  --tf-paper: #fff9e9;
+  --tf-ink: #512111;
+  --tf-muted: #765139;
+  --tf-line: #c9a178;
+  --tf-control: #fffefa;
+  --tf-accent: #a6341c;
+  --tf-radius: 18px;
+  --tf-corner: 8px;
+  --tf-face: var(--tf-book);
+  --tf-weight: 700;
+  --tf-size: clamp(33px, 6.5vw, 52px);
+  --tf-tracking: -.04em;
+}
+.tf-golden-crust .gcr-fire { animation: gcr-fire .93s ease-in-out infinite alternate; }
+.tf-golden-crust .gcr-ember { animation: gcr-ember 2.3s linear infinite; }
+.tf-golden-crust .gcr-steam { animation: gcr-steam 2.6s ease-in-out infinite; }
+.tf-golden-crust .gcr-brown { opacity: 0; }
+.tf-golden-crust [data-active=true] .gcr-peel { animation: gcr-bake 4s ease-in-out; }
+.tf-golden-crust [data-active=true] .gcr-rise { animation: gcr-rise 4s ease-in-out; }
+.tf-golden-crust [data-active=true] .gcr-score { animation: gcr-score 4s ease-in-out; }
+.tf-golden-crust [data-active=true] .gcr-brown { animation: gcr-toast 4s ease-in-out; }
+@keyframes gcr-fire {
+  from { transform: skewX(-7deg) scale(.93,.68); }
+  56% { transform: skewX(8deg) scale(1.09,.92); }
+  to { transform: skewX(-2deg) scale(.89,1.14); }
+}
+@keyframes gcr-ember {
+  0%, 100% { opacity: 0; }
+  27%, 61% { opacity: 1; }
+  100% { transform: translate(19px,-97px) scale(.25); }
+}
+@keyframes gcr-steam {
+  0%, 100% { opacity: 0; }
+  41% { opacity: .82; }
+  to { transform: translate(-5px,-58px) skewX(17deg) scale(1.3); }
+}
+@keyframes gcr-bake {
+  24%, 55% { transform: translateY(-52px) scale(.68); }
+  77% { transform: translateY(6px) scale(1.04); }
+  88% { transform: none; }
+}
+@keyframes gcr-rise {
+  22% { transform: scale(1,.58); }
+  47% { transform: scale(1.08,1.12); }
+  54% { transform: scale(1.04,.98); }
+  63%, 77% { transform: scale(1.05); }
+}
+@keyframes gcr-score {
+  23% { transform: scaleX(.48); opacity: .15; }
+  53% { transform: none; opacity: 1; }
+}
+@keyframes gcr-toast { 24% { opacity: 0; } 52%, 76% { opacity: .38; } }

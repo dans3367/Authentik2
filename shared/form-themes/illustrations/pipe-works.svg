@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <linearGradient id="tile" x2="0" y2="1">
+      <stop stop-color="#175478"/><stop offset="1" stop-color="#0d2e4e"/>
+    </linearGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M0 0H48V48H0Z" fill="none" stroke="#83e4ed" stroke-opacity=".18" stroke-width="2"/>
+      <path stroke="#6dcbdc" stroke-width="2" opacity=".38" d="M20 24H28M24 20V28"/>
+    </pattern>
+    <linearGradient id="copper">
+      <stop stop-color="#833927"/><stop offset=".16" stop-color="#df7233"/><stop offset=".32" stop-color="#ffc77c"/>
+      <stop offset=".58" stop-color="#e77b3b"/><stop offset=".83" stop-color="#923e26"/><stop offset="1" stop-color="#cd5930"/>
+    </linearGradient>
+    <g id="pipe">
+      <rect x="-18" y="-200" width="36" height="500" fill="url(#copper)" stroke="#102339" stroke-width="4"/>
+      <rect x="-25" y="-18" width="50" height="36" rx="5" fill="url(#copper)" stroke="#162038" stroke-width="4"/>
+      <path stroke="#ffde93" stroke-width="3" d="M-21-12H13M-21 8H13"/>
+    </g>
+    <g id="bolt">
+      <circle r="8" fill="#143554"/>
+      <circle cy="-2" r="6" fill="#80adc2"/>
+      <path stroke="#204463" stroke-width="2" d="M-3 1L3-5"/>
+    </g>
+  </defs>
+  <path fill="url(#tile)" d="M0 0H720V312H0Z"/>
+  <path fill="url(#grid)" d="M0 0H720V312H0Z"/>
+  <path fill="#0a2037" d="M0 271H720V312H0Z"/>
+  <path fill="#375876" d="M0 275H720V280H0ZM0 304H720V309H0Z"/>
+  <use href="#pipe" transform="translate(651 188)"/>
+  <use href="#pipe" transform="translate(698 116) scale(.62 1)"/>
+  <path d="M606 303H720" stroke="#0d2339" stroke-width="20"/>
+  <rect x="611" y="243" width="109" height="31" fill="#41657b" stroke="#0b253c" stroke-width="4"/>
+  <use href="#bolt" x="623" y="260"/><use href="#bolt" x="677" y="260"/>
+  <!-- A pipe wrench hangs from the peg above the workbench. -->
+  <g transform="translate(573 64) rotate(13)" stroke="#101e31" stroke-width="4" stroke-linejoin="round">
+    <path fill="#b9d9e6" d="M-25-24V-42H17V19H3V-27Z"/>
+    <path fill="#ee4429" d="M-25-8H19V19H7V95Q-4 112-14 95V18L-25 9Z"/>
+    <path fill="#bd2528" d="M-7 26H0V78H-7Z" stroke="none"/>
+    <rect x="-29" y="-13" width="30" height="11" rx="2" fill="#b0c5d1"/>
+    <rect x="1" y="-5" width="21" height="18" rx="4" fill="#33516a"/>
+    <path stroke="#a0becb" stroke-width="2" d="M6-2V9M11-2V9M16-2V9"/>
+    <circle cx="-4" cy="91" r="4" fill="#123750" stroke-width="2"/>
+  </g>
+  <use href="#bolt" x="567" y="50"/>
+  <path fill="none" stroke="#0a2035" stroke-width="36" d="M0 271H136Q165 271 165 302V316"/>
+  <path fill="none" stroke="#ae4a2a" stroke-width="30" d="M0 271H136Q165 271 165 302V316"/>
+  <path fill="none" stroke="#f19350" stroke-width="19" d="M0 267H136Q165 267 165 302V316"/>
+  <path fill="none" stroke="#ffce8a" stroke-width="6" d="M0 263H136Q165 263 165 302V316"/>
+  <rect x="39" y="250" width="21" height="42" rx="4" fill="#db6f39" stroke="#262234" stroke-width="3"/>
+  <path stroke="#ffda8e" stroke-width="6" d="M42 261H57"/>
+  <rect x="146" y="291" width="38" height="17" rx="4" fill="url(#copper)" stroke="#262234" stroke-width="3"/>
+  <ellipse cx="476" cy="292" rx="132" ry="13" fill="#030f23"/>
+</svg>

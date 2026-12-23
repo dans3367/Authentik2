@@ -1,0 +1,46 @@
+.tf-pit-stop {
+  --tf-art: url("./pit-stop.svg");
+  --tf-action-area: 12% 13% 11%;
+  --tf-page: radial-gradient(ellipse at top, #3c587a, transparent 75%), #090f1c;
+  --tf-paper: #131f32;
+  --tf-ink: #f3f8ff;
+  --tf-muted: #bdcce1;
+  --tf-line: #5f7590;
+  --tf-control: #0c1626;
+  --tf-accent: #ffb41e;
+  --tf-on-accent: #171a27;
+  --tf-radius: 14px;
+  --tf-corner: 6px;
+  --tf-size: clamp(30px, 6.5vw, 50px);
+  --tf-case: uppercase;
+  --tf-weight: 900;
+  --tf-slant: italic;
+  --tf-tracking: -.04em;
+}
+.tf-pit-stop .pit-glint { animation: pit-glint 3.5s ease-out infinite; }
+.tf-pit-stop .pit-light { animation: pit-idle 4.6s ease-in-out infinite; }
+.tf-pit-stop .pit-tool { opacity: 0; }
+.tf-pit-stop [data-active=true] .pit-lift { animation: pit-raise 4s ease-in-out; }
+.tf-pit-stop [data-active=true] .pit-ram { animation: pit-extend 4s ease-in-out; }
+.tf-pit-stop [data-active=true] .pit-tool { animation: pit-tighten 4s ease-in-out; }
+.tf-pit-stop [data-active=true] .pit-light { animation: pit-flash 4s ease-in-out; }
+@keyframes pit-glint {
+  0%, 41%, 100% { opacity: 0; transform: scale(0); }
+  19% { opacity: 1; transform: scale(1) rotate(32deg); }
+}
+@keyframes pit-idle {
+  0%, 60%, 100% { opacity: 0; }
+  75% { opacity: .62; }
+}
+/* Both rams start at 19 units and extend by the same 57 units as the platform. */
+@keyframes pit-raise { 23%, 67% { transform: translateY(-57px); } 87% { transform: none; } }
+@keyframes pit-extend { 23%, 67% { transform: scaleY(4); } 87% { transform: none; } }
+@keyframes pit-tighten {
+  0%, 20%, 70%, 100% { opacity: 0; transform: rotate(-49deg) scale(0); }
+  28%, 43%, 57% { opacity: 1; transform: rotate(-36deg); }
+  36%, 50%, 64% { opacity: 1; transform: rotate(37deg); }
+}
+@keyframes pit-flash {
+  0%, 70%, 80%, 92%, 100% { opacity: 0; }
+  75%, 86% { opacity: 1; }
+}

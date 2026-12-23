@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <linearGradient id="window" x2="0" y2="1">
+      <stop stop-color="#b2d8b2"/><stop offset="1" stop-color="#fff3bb"/>
+    </linearGradient>
+    <g id="vine">
+      <path d="M0 0Q16 55 0 125" fill="none" stroke="#316e56" stroke-width="3"/>
+      <path fill="#498f60" d="M6 33Q-27 35-27 3Q3 6 6 33M7 69Q-28 61-28 36Q3 36 7 69M3 102Q-23 100-22 73Q2 78 3 102M0 119Q18 134-5 154Q-22 140 0 119"/>
+      <path fill="#246850" d="M6 41Q35 38 39 3Q9 4 6 41M6 76Q39 69 37 38Q5 47 6 76M3 108Q31 107 33 79Q5 83 3 108"/>
+    </g>
+    <g id="tulip">
+      <path stroke="#427759" stroke-width="4" fill="none" d="M0 0Q12 67 1 112"/>
+      <path fill="#367659" d="M7 82Q-14 76-20 22Q1 31 7 82Q10 44 28 35Q22 75 7 82"/>
+      <path fill="currentColor" d="M0 8Q-26 4-20-30L-9-20L0-35L10-20L20-30Q27 7 0 8Z"/>
+      <path fill="#fff9dc" opacity=".35" d="M0 7Q-23-1-20-30Q2-14 0 7"/>
+    </g>
+    <g id="display">
+      <use href="#vine" transform="translate(19 -40) scale(1.2)"/>
+      <use href="#vine" transform="translate(72 -14) scale(.76)"/>
+      <use href="#vine" transform="translate(114 -38) scale(.66)"/>
+      <use href="#tulip" color="#ff8848" transform="translate(35 179) rotate(-23) scale(.86)"/>
+      <use href="#tulip" color="#e74867" transform="translate(68 146) rotate(-7)"/>
+      <use href="#tulip" color="#f96e8d" transform="translate(126 178) rotate(25) scale(.93)"/>
+      <use href="#tulip" color="#fff8e0" transform="translate(96 166) rotate(14)"/>
+      <ellipse fill="#824339" opacity=".28" cx="80" cy="277" rx="76" ry="9"/>
+      <path fill="#358978" d="M49 212H110C102 237 151 237 124 274Q80 284 34 274C9 241 59 237 49 212Z"/>
+      <path fill="#1b6660" d="M92 214H110C101 239 151 237 124 274L94 278Q117 245 92 214"/>
+      <path d="M41 248Q80 258 120 248M42 258Q80 268 118 258" fill="none" stroke="#ffdb91" stroke-width="3"/>
+      <rect x="42" y="207" width="74" height="10" rx="5" fill="#519f81"/>
+    </g>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <path fill="#f7c6a4" d="M0 0H720V312H0Z"/>
+  <path fill="url(#window)" stroke="#fff5d6" stroke-width="14" d="M118 250V169A242 207 0 0 1 602 169V250Z"/>
+  <path fill="none" stroke="#fff5d6" stroke-width="10" d="M118 155H602M360 155L211 5M360 155L509 5M360 155V0M221 155V238M499 155V238"/>
+  <path fill="#bc7969" d="M0 225H720V312H0Z"/>
+  <path fill="#ffdfb9" d="M0 233H720V312H0Z"/>
+  <path fill="#fff1ca" d="M0 234H720V245H0ZM0 293H720V297H0Z"/>
+  <use href="#display"/>
+  <use href="#display" transform="translate(720 0) scale(-1 1)"/>
+  <ellipse fill="#b05751" opacity=".32" cx="360" cy="285" rx="153" ry="15"/>
+  <path opacity=".12" filter="url(#grain)" fill="#fff" d="M0 0H720V312H0Z"/>
+</svg>

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <pattern id="shutter" width="10" height="21" patternUnits="userSpaceOnUse">
+      <rect width="10" height="21" fill="#314967"/>
+      <path fill="#22324e" d="M0 16H10V21H0Z"/>
+      <path fill="#4d6684" d="M0 0H10V3H0Z"/>
+    </pattern>
+    <pattern id="pegboard" width="14" height="14" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="2" fill="#060e1d"/>
+    </pattern>
+    <linearGradient id="beam" x2="0" y2="1">
+      <stop stop-color="#a2edff" stop-opacity=".35"/><stop offset="1" stop-color="#a2edff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="floor" x2="0" y2="1">
+      <stop stop-color="#455671"/><stop offset="1" stop-color="#151f36"/>
+    </linearGradient>
+    <g id="post">
+      <path fill="#0e1829" d="M0 0H39V248H0Z"/>
+      <path fill="#48769c" d="M6 0H32V242H6Z"/>
+      <path fill="#24537d" d="M6 0H26V242H6Z"/>
+      <path stroke="#8fbbce" stroke-width="3" stroke-dasharray="14 28" d="M15 23V230"/>
+      <rect y="226" width="39" height="15" fill="#ffb21a"/>
+    </g>
+    <g id="strip">
+      <path fill="url(#beam)" d="M-96 13H96L159 207H-159Z"/>
+      <rect fill="#172036" x="-102" y="-4" width="204" height="20" rx="6"/>
+      <rect fill="#a7eaff" x="-94" y="4" width="188" height="13" rx="5"/>
+      <rect fill="white" x="-90" y="6" width="180" height="8" rx="4"/>
+    </g>
+    <g id="tire">
+      <rect x="-44" y="-31" width="88" height="32" rx="10" fill="#0b1121"/>
+      <path stroke="#263148" stroke-width="5" stroke-dasharray="5 5" d="M-38-24H39M-37-7H38"/>
+      <path stroke="#374961" stroke-width="3" d="M-41-16H42"/>
+    </g>
+    <path id="spanner" d="M-6 0V-46Q-22-59-7-75V-61H7V-75Q22-59 6-46V0Q0 10-6 0"/>
+  </defs>
+  <path fill="#142339" d="M0 0H720V244H0Z"/>
+  <path fill="url(#pegboard)" d="M0 0H720V216H0Z"/>
+  <path fill="url(#shutter)" d="M143 0H577V237H143Z"/>
+  <path fill="#0e1829" d="M0 146H720V208H0Z"/>
+  <path fill="#ec4f24" d="M0 133H720V145H0Z"/>
+  <path fill="#f69624" d="M0 124H720V129H0Z"/>
+  <path fill="url(#floor)" d="M0 233H720V312H0Z"/>
+  <path fill="#ffba27" d="M76 312L159 240H172L105 312ZM644 312L561 240H548L615 312Z"/>
+  <path fill="#7e99a9" opacity=".4" d="M0 289H720V292H0ZM355 235H360V312H355Z"/>
+  <use href="#post" x="107"/>
+  <use href="#post" x="574"/>
+  <use href="#strip" x="201" y="8"/>
+  <use href="#strip" x="519" y="8"/>
+  <g fill="#92b7ce">
+    <use href="#spanner" transform="translate(23 106) scale(.82)"/>
+    <use href="#spanner" transform="translate(54 106)"/>
+    <use href="#spanner" transform="translate(85 106) scale(.72)"/>
+  </g>
+  <path stroke="#09111f" stroke-width="15" stroke-linecap="round" d="M23 249V254M85 249V254"/>
+  <rect x="10" y="151" width="90" height="96" rx="3" fill="#ad2520"/>
+  <path stroke="#ee4727" stroke-width="13" d="M15 165H95M15 185H95M15 205H95M15 225H95"/>
+  <path stroke="#ffe6bf" stroke-width="4" d="M26 161H84M26 181H84M26 201H84M26 221H84"/>
+  <rect x="3" y="146" width="102" height="10" fill="#97b1c3"/>
+  <use href="#tire" x="664" y="258"/>
+  <use href="#tire" x="664" y="226"/>
+  <use href="#tire" x="668" y="194"/>
+  <use href="#tire" x="662" y="162"/>
+  <path fill="#f9b21a" fill-rule="evenodd" d="M639 130V101L655 81H685V130ZM665 87H678V96H660Z"/>
+  <rect fill="#fa4720" x="639" y="91" width="14" height="9"/>
+  <path fill="#1b2941" d="M660 102Q679 124 660 124Q641 124 660 102"/>
+  <ellipse cx="359" cy="283" rx="249" ry="19" fill="#0b1423"/>
+</svg>

@@ -14,6 +14,14 @@
 @import "./power-paws.css";
 @import "./palm-keys.css";
 @import "./brew-bear.css";
+@import "./fluff-buff.css";
+@import "./golden-crust.css";
+@import "./petal-parcel.css";
+@import "./pit-stop.css";
+@import "./dapper-mane.css";
+@import "./fresh-stripes.css";
+@import "./clean-sweep.css";
+@import "./pipe-works.css";
 @import "./animated.css";
 
 /* Most vector scenes are drawn at 640 x 160. The layout comes from the style's catalog entry. */

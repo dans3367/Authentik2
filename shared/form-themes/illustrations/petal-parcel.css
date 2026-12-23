@@ -1,0 +1,60 @@
+.tf-petal-parcel {
+  --tf-art: url("./petal-parcel.svg");
+  --tf-action-area: 4% 23% 3%;
+  --tf-page: radial-gradient(ellipse at top, #fff3ce, transparent 72%), #f8b3b2;
+  --tf-paper: #fff9ef;
+  --tf-ink: #5b1737;
+  --tf-muted: #764952;
+  --tf-line: #d9a6a0;
+  --tf-control: #fff;
+  --tf-accent: #ad214b;
+  --tf-radius: 25px;
+  --tf-corner: 12px;
+  --tf-button-radius: 99px;
+  --tf-face: var(--tf-display);
+  --tf-slant: italic;
+  --tf-size: clamp(35px, 6.8vw, 54px);
+  --tf-weight: 500;
+  --tf-tracking: -.04em;
+}
+.tf-petal-parcel .ptp-sway { animation: ptp-sway 3s ease-in-out infinite alternate; }
+.tf-petal-parcel .ptp-petal { animation: ptp-drift 5s ease-in-out infinite alternate; }
+.tf-petal-parcel :is(.ptp-flight, .ptp-lid) { opacity: 0; }
+.tf-petal-parcel [data-active=true] .ptp-bouquet { animation: ptp-unpack 4s ease-in-out; }
+.tf-petal-parcel [data-active=true] .ptp-bloom { animation: ptp-open 3.4s ease-in-out; }
+.tf-petal-parcel [data-active=true] .ptp-lid { animation: ptp-lid 4s ease-in-out; }
+.tf-petal-parcel [data-active=true] .ptp-flight { animation: ptp-flight 3.7s ease-in-out; }
+.tf-petal-parcel [data-active=true] .ptp-wing { animation: ptp-flap .18s ease-in-out infinite alternate; }
+@keyframes ptp-sway {
+  from { transform: rotate(-2deg); }
+  to { transform: rotate(2deg); }
+}
+@keyframes ptp-drift {
+  from { transform: translate(-9px,-24px) rotate(-42deg); }
+  51% { transform: translate(13px,3px) rotate(10deg) scaleY(.46); }
+  to { transform: translate(-12px,37px) rotate(109deg); }
+}
+@keyframes ptp-unpack {
+  18%, 38% { transform: scale(.33,0); }
+  57% { transform: scale(1.06,1.03); }
+  69% { transform: scale(.98,.96); }
+}
+@keyframes ptp-open {
+  20%, 52% { transform: rotate(-58deg) scale(0); }
+  71% { transform: scale(1.09); }
+  82% { transform: scale(.98); }
+}
+@keyframes ptp-lid {
+  0%, 7%, 52%, 100% { transform: translateY(-208px) rotate(-12deg); opacity: 0; }
+  14% { opacity: 1; }
+  21%, 32% { transform: none; opacity: 1; }
+  27% { transform: rotate(3deg); }
+  43% { opacity: 1; transform: translateY(-123px) rotate(10deg); }
+}
+@keyframes ptp-flight {
+  0%, 44% { opacity: 0; transform: translateY(35px) scale(.1); }
+  54% { opacity: 1; transform: translate(95px,-35px); }
+  73% { opacity: 1; transform: translate(202px,5px) rotate(16deg); }
+  100% { opacity: 0; transform: translate(238px,-106px) rotate(-18deg) scale(.65); }
+}
+@keyframes ptp-flap { to { transform: scaleX(.25); } }

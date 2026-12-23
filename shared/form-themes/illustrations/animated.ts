@@ -1,13 +1,21 @@
 import { afterHours } from './after-hours';
 import { brewBear } from './brew-bear';
 import { canyonCruise } from './canyon-cruise';
+import { cleanSweep } from './clean-sweep';
+import { dapperMane } from './dapper-mane';
+import { fluffBuff } from './fluff-buff';
 import { foxPost } from './fox-post';
+import { freshStripes } from './fresh-stripes';
+import { goldenCrust } from './golden-crust';
 import { hocusPocus } from './hocus-pocus';
 import { luckyCat } from './lucky-cat';
 import { mintyMolar } from './minty-molar';
 import { moonJelly } from './moon-jelly';
 import { palmKeys } from './palm-keys';
 import { paperBloom } from './paper-bloom';
+import { petalParcel } from './petal-parcel';
+import { pipeWorks } from './pipe-works';
+import { pitStop } from './pit-stop';
 import { pixelLoot } from './pixel-loot';
 import { pizzaPresto } from './pizza-presto';
 import { powerPaws } from './power-paws';
@@ -34,6 +42,14 @@ const animations = {
   'power-paws': { art: powerPaws, action: 'Press the barbell overhead' },
   'palm-keys': { art: palmKeys, action: 'Flip the sign to sold' },
   'brew-bear': { art: brewBear, action: 'Make the latte bear wave' },
+  'fluff-buff': { art: fluffBuff, action: 'Blow-dry the puppy' },
+  'golden-crust': { art: goldenCrust, action: 'Bake the sourdough loaf' },
+  'petal-parcel': { art: petalParcel, action: 'Open the flower box' },
+  'pit-stop': { art: pitStop, action: 'Lift the car and tighten the wheel' },
+  'dapper-mane': { art: dapperMane, action: 'Give the lion a trim' },
+  'fresh-stripes': { art: freshStripes, action: 'Mow the lawn' },
+  'clean-sweep': { art: cleanSweep, action: 'Vacuum the paw prints' },
+  'pipe-works': { art: pipeWorks, action: 'Turn the water valve' },
 };
 
 export function formAnimation(id?: string) {

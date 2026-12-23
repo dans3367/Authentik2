@@ -7,6 +7,8 @@
 
 Editors can approve up to ten origins or choose **Manage websites → Disable embedding**. Viewers can copy a configured snippet. Changes to the form and its approved websites take effect on the next page load without replacing the snippet. Public links and QR codes work independently. Unpublish the form to stop public access.
 
+Animated themes work with the same snippet. Visitors can interact with the artwork or pause and resume it without submitting the form. Visitors who prefer reduced motion see a still illustration with the animation controls hidden.
+
 ## Deployment and security
 
 - Apply [migration 059](../migrations/059_form_embed_origins.sql) before deploying the server and client. The initial list is empty for every form.

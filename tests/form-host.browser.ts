@@ -87,6 +87,14 @@ for (const [id, title, action] of [
   ['power-paws', 'The Weekly Rep', 'Press the barbell overhead'],
   ['palm-keys', 'The Home List', 'Flip the sign to sold'],
   ['brew-bear', 'The Morning Pour', 'Make the latte bear wave'],
+  ['fluff-buff', 'The Groom Room', 'Blow-dry the puppy'],
+  ['golden-crust', 'Fresh from the Oven', 'Bake the sourdough loaf'],
+  ['petal-parcel', 'The Flower Letter', 'Open the flower box'],
+  ['pit-stop', 'Garage Notes', 'Lift the car and tighten the wheel'],
+  ['dapper-mane', 'The Chair List', 'Give the lion a trim'],
+  ['fresh-stripes', 'The Yard Report', 'Mow the lawn'],
+  ['clean-sweep', 'The Tidy Times', 'Vacuum the paw prints'],
+  ['pipe-works', 'The Pipe Report', 'Turn the water valve'],
 ]) {
   test(`${id} controls respect reduced motion and leave newsletter submission to the form`, async t => {
     const { page, responses } = await openHost(t, {

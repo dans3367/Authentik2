@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <linearGradient id="mirror" x2=".4" y2="1">
+      <stop stop-color="#3c6573"/><stop offset="1" stop-color="#132537"/>
+    </linearGradient>
+    <linearGradient id="brass">
+      <stop stop-color="#ad6936"/><stop offset=".26" stop-color="#ffe394"/><stop offset=".74" stop-color="#d18b3c"/><stop offset="1" stop-color="#ffd78f"/>
+    </linearGradient>
+    <pattern id="wall" width="46" height="46" patternUnits="userSpaceOnUse">
+      <rect width="46" height="46" fill="#192132"/>
+      <path stroke="#343947" stroke-width="1.5" fill="none" d="M23 0L46 23L23 46L0 23Z"/>
+      <circle cx="23" cy="23" r="3" fill="#645041"/>
+    </pattern>
+    <g id="bulb">
+      <circle r="10" fill="#a05b28"/><circle r="7" fill="#ffe7a7"/><circle cx="-2" cy="-2" r="3" fill="#fff"/>
+    </g>
+    <g id="side">
+      <use href="#bulb" x="174" y="199"/><use href="#bulb" x="182" y="136"/>
+      <use href="#bulb" x="211" y="80"/><use href="#bulb" x="254" y="36"/>
+      <use href="#bulb" x="309" y="11"/>
+      <path fill="#381c20" d="M0 233H175V312H0Z"/>
+      <path fill="#874127" d="M0 227H175V241H0ZM0 264H180V308H0Z"/>
+      <path fill="#d29153" d="M0 228H174V232H0Z"/>
+      <rect x="12" y="270" width="140" height="30" rx="3" fill="#642e21" stroke="#ae6942" stroke-width="2"/>
+      <rect x="55" y="282" width="55" height="8" rx="4" fill="url(#brass)"/>
+    </g>
+  </defs>
+  <path fill="url(#wall)" d="M0 0H720V312H0Z"/>
+  <path fill="url(#mirror)" stroke="#ac6b39" stroke-width="8" d="M150 312V190A210 210 0 0 1 570 190V312Z"/>
+  <path fill="none" stroke="#f7ce81" stroke-width="4" d="M193 312V190A167 167 0 0 1 527 190V312"/>
+  <path fill="#aecfd2" opacity=".13" d="M204 181L350 29L411 35L202 253ZM223 259L427 44L443 55L236 277Z"/>
+  <use href="#side"/><use href="#side" transform="translate(720 0) scale(-1 1)"/>
+  <!-- Pomade tins and the shaving brush -->
+  <rect x="21" y="210" width="91" height="21" rx="6" fill="#254e62" stroke="#101c29" stroke-width="4"/>
+  <rect x="28" y="190" width="81" height="20" rx="6" fill="#9c2d2a" stroke="#141d27" stroke-width="4"/>
+  <path stroke="#f5be72" stroke-width="4" d="M33 195H103M26 215H106"/>
+  <g transform="translate(136 36) scale(.84)">
+    <path fill="#fff1cb" d="M596 171L578 129Q615 103 654 129L638 171Z"/>
+    <path fill="#ad6d47" d="M578 129Q615 103 654 129L647 144Q617 128 585 144Z"/>
+    <path stroke="#cc9766" stroke-width="3" d="M595 135L605 169M610 133L613 171M632 135L625 171M642 136L632 169"/>
+    <path fill="#c23e27" stroke="#381c20" stroke-width="4" d="M597 168H638C619 205 653 218 637 231H595C579 216 611 210 597 168Z"/>
+    <rect x="591" y="160" width="52" height="18" rx="5" fill="url(#brass)"/>
+    <rect x="588" y="218" width="57" height="12" rx="4" fill="url(#brass)"/>
+  </g>
+  <path stroke="#321a1c" stroke-width="6" fill="#942926" d="M190 311V291Q190 234 264 234H456Q530 234 530 291V311"/>
+</svg>

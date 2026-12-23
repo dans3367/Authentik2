@@ -1,0 +1,65 @@
+.tf-clean-sweep {
+  --tf-art: url("./clean-sweep.svg");
+  --tf-action-area: 7% 27% 6%;
+  --tf-page: radial-gradient(ellipse at top, #fff8cf, transparent 70%), #a3e4da;
+  --tf-paper: #fffdf5;
+  --tf-ink: #1c3148;
+  --tf-muted: #49606c;
+  --tf-control: white;
+  --tf-line: #a0c0bd;
+  --tf-accent: #006e71;
+  --tf-radius: 26px;
+  --tf-corner: 13px;
+  --tf-button-radius: 99px;
+  --tf-face: var(--tf-round);
+  --tf-size: clamp(30px, 6vw, 48px);
+  --tf-weight: 800;
+  --tf-tracking: -.04em;
+}
+.tf-clean-sweep .csp-eye { animation: csp-blink 4.1s ease-in-out infinite; }
+.tf-clean-sweep .csp-head { animation: csp-tilt 3.2s ease-in-out infinite alternate; }
+.tf-clean-sweep .csp-tail { animation: csp-swish 1.8s ease-in-out infinite alternate; }
+.tf-clean-sweep .csp-spark { animation: csp-spark 3s ease-in-out infinite; }
+.tf-clean-sweep .csp-led { animation: csp-led 1.6s ease-in-out infinite alternate; }
+.tf-clean-sweep .csp-print { opacity: .66; }
+.tf-clean-sweep .csp-shine { opacity: 0; }
+.tf-clean-sweep [data-active=true] .csp-ride { animation: csp-sweep 4.3s ease-in-out; }
+.tf-clean-sweep [data-active=true] .csp-lean { animation: csp-lean 4.3s ease-in-out; }
+.tf-clean-sweep [data-active=true] .csp-brush { animation: csp-spin .35s linear 12; }
+.tf-clean-sweep [data-active=true] .csp-print { animation: csp-clean .2s var(--delay) ease-in forwards, csp-reset .4s 3.9s ease-in forwards; }
+.tf-clean-sweep [data-active=true] .csp-shine { animation: csp-shine .82s ease-out; }
+@keyframes csp-tilt {
+  from { transform: rotate(-3deg); }
+  to { transform: rotate(4deg) translateY(3px); }
+}
+@keyframes csp-swish {
+  from { transform: rotate(-9deg); }
+  to { transform: rotate(13deg); }
+}
+@keyframes csp-blink {
+  36%, 41% { transform: none; }
+  38% { transform: scaleY(.06); }
+}
+@keyframes csp-spark {
+  0%, 100% { transform: scale(.35); opacity: .3; }
+  50% { transform: scale(1.06) rotate(16deg); }
+}
+@keyframes csp-led { to { stroke: #169cbe; } }
+@keyframes csp-sweep {
+  25% { transform: translateX(154px); }
+  71% { transform: translateX(-170px); }
+  96% { transform: translateX(4px); }
+}
+@keyframes csp-lean {
+  13%, 79% { transform: rotate(7deg); }
+  27%, 65% { transform: rotate(-7deg); }
+  43%, 94% { transform: none; }
+}
+@keyframes csp-spin { to { transform: rotate(360deg); } }
+@keyframes csp-clean { to { transform: scale(.1); opacity: 0; } }
+@keyframes csp-reset { from { opacity: 0; transform: none; } to { opacity: .66; transform: none; } }
+@keyframes csp-shine {
+  0% { transform: scale(.2); }
+  50% { opacity: 1; transform: scale(1.6) rotate(30deg); }
+  to { transform: scale(.3) rotate(90deg); }
+}

@@ -1,0 +1,65 @@
+.tf-dapper-mane {
+  --tf-art: url("./dapper-mane.svg");
+  --tf-action-area: 5% 12% 7% 23%;
+  --tf-page: radial-gradient(ellipse at top, #424752, transparent 70%), #0b111b;
+  --tf-paper: #131f2c;
+  --tf-ink: #fff4d9;
+  --tf-muted: #cec6b8;
+  --tf-control: #0e1621;
+  --tf-line: #796955;
+  --tf-accent: #efbb66;
+  --tf-on-accent: #231b19;
+  --tf-radius: 16px;
+  --tf-corner: 6px;
+  --tf-face: var(--tf-slab);
+  --tf-weight: 700;
+  --tf-size: clamp(30px, 6.3vw, 49px);
+  --tf-tracking: -.04em;
+}
+.tf-dapper-mane .dpm-spin { animation: dpm-spin 3.2s linear infinite; }
+.tf-dapper-mane .dpm-head { animation: dpm-tilt 3s ease-in-out infinite alternate; }
+.tf-dapper-mane .dpm-eye { animation: dpm-blink 4.1s ease-in-out infinite; }
+.tf-dapper-mane .dpm-star { animation: dpm-star 3s ease-in-out infinite; }
+.tf-dapper-mane .dpm-blade { transform: rotate(23deg); }
+.tf-dapper-mane .dpm-lock { opacity: 0; }
+.tf-dapper-mane [data-active=true] .dpm-shears { animation: dpm-cut 4s ease-in-out; }
+.tf-dapper-mane [data-active=true] .dpm-blade { animation: dpm-snip .39s .32s ease-in-out 6; }
+.tf-dapper-mane [data-active=true] .dpm-lock { animation: dpm-fall 1.28s ease-in; }
+.tf-dapper-mane [data-active=true] .dpm-quiff { animation: dpm-style 4s ease-in-out; }
+.tf-dapper-mane [data-active=true] .dpm-trim { animation: dpm-trim 4s ease-in-out; }
+.tf-dapper-mane [data-active=true] .dpm-curl { animation: dpm-curl 4s ease-in-out; }
+@keyframes dpm-spin { to { transform: translateY(80px); } }
+@keyframes dpm-tilt {
+  from { transform: rotate(-3deg); }
+  to { transform: rotate(3deg) translateY(4px); }
+}
+@keyframes dpm-blink {
+  43%, 48% { transform: none; }
+  45% { transform: scaleY(.08); }
+}
+@keyframes dpm-star {
+  0%, 100% { transform: scale(.3); opacity: .25; }
+  50% { transform: scale(1.08); }
+}
+@keyframes dpm-cut {
+  14% { transform: translate(-17px,26px) rotate(-26deg); }
+  34% { transform: translate(-58px,-24px) rotate(-39deg); }
+  53% { transform: translate(-113px,-31px) rotate(-41deg); }
+  67% { transform: translate(-52px,-22px) rotate(-39deg); }
+  84% { transform: none; }
+}
+@keyframes dpm-snip { 50% { transform: rotate(5deg); } }
+@keyframes dpm-fall {
+  9%, 73% { opacity: 1; }
+  to { transform: translate(var(--drift),161px) rotate(242deg); }
+}
+@keyframes dpm-style {
+  34% { transform: scale(1.04,1.09); }
+  58%, 88% { transform: rotate(-5deg) scale(.92,.8); }
+}
+@keyframes dpm-trim { 46%, 85% { transform: scale(.9,.95); } }
+@keyframes dpm-curl {
+  58%, 87% { transform: none; }
+  69% { transform: rotate(-14deg); }
+  78% { transform: rotate(4deg); }
+}

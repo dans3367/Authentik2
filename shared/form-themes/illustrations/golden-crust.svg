@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <pattern id="wall" width="150" height="70" patternUnits="userSpaceOnUse">
+      <rect width="150" height="70" fill="#873b2c"/>
+      <g fill="#b55837">
+        <rect x="2" y="2" width="71" height="31" rx="5"/>
+        <rect x="77" y="2" width="71" height="31" rx="5" fill="#c7633c"/>
+        <rect x="39" y="37" width="71" height="31" rx="5"/>
+        <rect x="-36" y="37" width="71" height="31" rx="5" fill="#a74932"/>
+        <rect x="114" y="37" width="71" height="31" rx="5" fill="#a74932"/>
+      </g>
+    </pattern>
+    <radialGradient id="oven" cx=".5" cy="1" r=".86">
+      <stop stop-color="#ffc333"/><stop offset=".5" stop-color="#d84816"/><stop offset="1" stop-color="#44161a"/>
+    </radialGradient>
+    <linearGradient id="baguette">
+      <stop stop-color="#b94813"/><stop offset=".3" stop-color="#ed8021"/><stop offset=".59" stop-color="#ffce61"/><stop offset="1" stop-color="#c35415"/>
+    </linearGradient>
+    <g id="stick">
+      <rect x="-23" y="-201" width="46" height="202" rx="23" fill="url(#baguette)" stroke="#883416" stroke-width="4"/>
+      <path fill="#ffe39a" stroke="#e7781f" stroke-width="3" d="M-12-149Q-14-166 15-178Q14-158-12-149M-12-109Q-14-126 15-138Q14-118-12-109M-12-69Q-14-86 15-98Q14-78-12-69"/>
+    </g>
+    <pattern id="basket" width="34" height="26" patternUnits="userSpaceOnUse">
+      <rect width="34" height="26" fill="#914316"/>
+      <path stroke="#d87c2c" stroke-width="9" stroke-linecap="round" d="M6 6H28M-11 19H11M23 19H45"/>
+    </pattern>
+    <g id="wheat">
+      <path fill="none" stroke="currentColor" stroke-width="3" d="M0 0V-148"/>
+      <path fill="currentColor" d="M0-145Q-13-157 0-173Q13-157 0-145M0-125Q-16-129-15-148Q1-141 0-125M0-125Q16-129 15-148Q-1-141 0-125M0-105Q-16-109-15-128Q1-121 0-105M0-105Q16-109 15-128Q-1-121 0-105M0-85Q-16-89-15-108Q1-101 0-85M0-85Q16-89 15-108Q-1-101 0-85"/>
+    </g>
+    <filter id="paper">
+      <feTurbulence type="fractalNoise" baseFrequency=".65" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <path fill="url(#wall)" d="M0 0H720V211H0Z"/>
+  <!-- Firebrick arch and keystone -->
+  <path fill="none" stroke="#662521" stroke-width="76" d="M143 211V191A217 169 0 0 1 577 191V211"/>
+  <path fill="none" stroke="#e98746" stroke-width="60" stroke-dasharray="48 5" d="M143 210V191A217 169 0 0 1 577 191V210"/>
+  <path fill="#f8b55b" stroke="#762e21" stroke-width="5" d="M318-4H402L388 66H332Z"/>
+  <path fill="#9f4528" d="M360 53Q348 31 360 13Q372 31 360 53M357 53Q340 51 340 32Q354 37 357 53M363 53Q380 51 380 32Q366 37 363 53"/>
+  <path fill="url(#oven)" d="M166 213V195A194 138 0 0 1 554 195V213Z"/>
+  <path fill="#46171b" opacity=".44" d="M207 170Q225 78 360 80Q495 78 513 170Q454 105 360 105T207 170"/>
+  <path fill="#712417" d="M0 203H720V312H0Z"/>
+  <path fill="#e5964e" d="M0 215H720V312H0Z"/>
+  <path fill="#ffbf69" d="M0 217H720V237H0ZM0 283H720V289H0Z"/>
+  <path fill="#aa5328" d="M0 241H720V245H0ZM0 296H720V301H0Z"/>
+  <!-- Linen napkin and bread basket -->
+  <path fill="#ffeac3" d="M438 300L558 219L720 249V312H486Z"/>
+  <path fill="none" stroke="#bc4230" stroke-width="5" d="M460 304L567 227M478 310L581 232M560 312L633 257"/>
+  <ellipse cx="626" cy="251" rx="90" ry="15" fill="#85391a" opacity=".75"/>
+  <use href="#stick" transform="translate(619 238) rotate(-12)"/>
+  <use href="#stick" transform="translate(615 229) rotate(11) scale(.89)"/>
+  <use href="#stick" transform="translate(622 239) rotate(29) scale(.81)"/>
+  <path fill="url(#basket)" stroke="#6b2a14" stroke-width="5" d="M537 164H715L687 243Q629 266 563 243Z"/>
+  <rect x="531" y="155" width="187" height="22" rx="10" fill="#ffb64d" stroke="#712914" stroke-width="5"/>
+  <path fill="#ffc06a" d="M566 232Q628 245 689 232L685 242Q633 256 570 242Z"/>
+  <use href="#wheat" color="#ffbd34" transform="translate(92 190) rotate(-26) scale(.89)"/>
+  <use href="#wheat" color="#ffd34f" transform="translate(88 188) rotate(-7)"/>
+  <use href="#wheat" color="#ffb132" transform="translate(84 191) rotate(16)"/>
+  <use href="#wheat" color="#ffdc5f" transform="translate(87 201) rotate(32) scale(.92)"/>
+  <ellipse cx="94" cy="259" rx="87" ry="15" fill="#b35722"/>
+  <path fill="#ffdfa0" stroke="#71311d" stroke-width="5" d="M37 129L69 136L90 127L125 138L146 130L126 163C151 187 139 220 161 249Q106 273 23 257Q44 217 33 199Q35 176 53 161Z"/>
+  <path fill="#d98540" d="M43 142Q83 171 137 141L125 163Q98 165 62 198L68 169Q49 178 44 198L55 161Z"/>
+  <path fill="none" stroke="#b43e2d" stroke-width="8" d="M49 157Q93 168 132 157"/>
+  <ellipse cx="92" cy="212" rx="38" ry="34" fill="#b13829"/>
+  <use href="#wheat" color="#fff2be" transform="translate(93 238) scale(.31)"/>
+  <path fill="#fff2cc" d="M0 275Q17 268 30 277Q62 264 87 286H0ZM133 270Q144 247 171 260L195 275Z"/>
+  <path opacity=".14" filter="url(#paper)" fill="#fff" d="M0 0H720V312H0Z"/>
+</svg>

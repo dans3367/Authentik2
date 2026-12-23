@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <linearGradient id="wall" x2="0" y2="1">
+      <stop stop-color="#abe7dc"/><stop offset="1" stop-color="#e8f7d7"/>
+    </linearGradient>
+    <linearGradient id="floor" x2="0" y2="1">
+      <stop stop-color="#db8d5c"/><stop offset="1" stop-color="#ffcf8b"/>
+    </linearGradient>
+    <g id="frame">
+      <rect x="-52" width="104" height="100" rx="3" fill="#fffde8" stroke="#b46c41" stroke-width="6"/>
+      <circle cy="35" r="22" fill="#ffbd46"/>
+      <path fill="#e87950" d="M-37 47Q-6 40 37 76V86H-37Z"/>
+      <path fill="#207e72" d="M-37 82Q5 56 37 53V86H-37Z"/>
+    </g>
+    <g id="leaf">
+      <path fill="#227b5d" d="M0 0Q-45-19-6-79Q34-33 0 0"/>
+      <path fill="#5db972" d="M0 0Q-45-19-6-79Z"/>
+      <path stroke="#b4e280" stroke-width="2" d="M0 0L-5-58"/>
+    </g>
+    <g id="cushion">
+      <path fill="#168f93" d="M-36 2Q-26-27-36-64Q-2-51 35-64Q26-35 35 2Z"/>
+      <path fill="#8fe1c6" d="M-22-32L0-51L23-32L0-12Z"/>
+      <path fill="#168f93" d="M-11-32L0-42L11-32L0-23Z"/>
+    </g>
+  </defs>
+  <path fill="url(#wall)" d="M0 0H720V215H0Z"/>
+  <path fill="#fff7d8" d="M0 189H720V215H0Z"/>
+  <path fill="url(#floor)" d="M0 211H720V312H0Z"/>
+  <path fill="none" stroke="#c27a51" stroke-width="2" opacity=".65" d="M0 236H720M0 269H720M0 305H720M84 212L0 282M190 212L118 312M288 212L254 312M432 212L466 312M530 212L602 312M636 212L720 282"/>
+  <use href="#frame" x="219" y="-17"/>
+  <use href="#frame" transform="translate(366 -27) scale(.86)"/>
+  <path fill="#87d3ed" d="M524 0H720V144H524Z"/>
+  <path fill="#fff8da" d="M535 62Q535 43 550 43Q572 10 593 38Q615 32 623 62Z"/>
+  <path fill="#88bd65" d="M518 98Q574 64 648 92L720 63V139H518Z"/>
+  <path fill="#fcffea" d="M518 0H531V145H518ZM601 0H611V140H601ZM520 62H720V71H520Z"/>
+  <path fill="#fff7bf" opacity=".35" d="M542 0H625L184 312H0Z"/>
+  <path fill="#b17143" d="M506 134H720V147H506Z"/>
+  <path fill="#fc7968" d="M672 90Q615 68 629 0H720V210H645Q638 158 672 90"/>
+  <path fill="#ffab89" d="M662 0Q653 56 681 88Q685 142 670 207H687Q699 138 688 89Q673 34 684 0Z"/>
+  <path stroke="#fff2af" stroke-width="12" d="M664 89L720 101"/>
+  <ellipse fill="#9e5b38" opacity=".45" cx="360" cy="217" rx="251" ry="15"/>
+  <!-- Upholstered sofa -->
+  <path fill="#814830" d="M147 178H173L165 222H149ZM550 178H577L573 222H555Z"/>
+  <rect x="134" y="96" width="453" height="111" rx="33" fill="#c56627"/>
+  <rect x="139" y="90" width="215" height="93" rx="26" fill="#ffaf36"/>
+  <rect x="357" y="90" width="225" height="93" rx="26" fill="#ffaf36"/>
+  <use href="#cushion" transform="translate(214 154) rotate(-12)"/>
+  <use href="#cushion" transform="translate(508 154) rotate(12)"/>
+  <rect x="160" y="150" width="400" height="33" rx="14" fill="#ffcc55"/>
+  <rect x="116" y="125" width="57" height="82" rx="19" fill="#f28a2c"/>
+  <rect x="548" y="125" width="57" height="82" rx="19" fill="#f28a2c"/>
+  <path stroke="#ffdb67" stroke-width="7" stroke-linecap="round" d="M129 138H156M561 138H588"/>
+  <!-- Houseplant -->
+  <path fill="none" stroke="#28744e" stroke-width="5" d="M71 171L59 81M70 142L110 91M66 129L27 100"/>
+  <use href="#leaf" transform="translate(60 92) rotate(-10)"/>
+  <use href="#leaf" transform="translate(85 120) rotate(44)"/>
+  <use href="#leaf" transform="translate(54 123) rotate(-45) scale(.86)"/>
+  <use href="#leaf" transform="translate(66 148) rotate(16) scale(.81)"/>
+  <path fill="#bf573b" d="M29 159H112L99 226H42Z"/>
+  <path fill="#fc8058" d="M29 159H89L79 226H42Z"/>
+  <rect x="24" y="151" width="92" height="20" rx="6" fill="#f47252"/>
+  <path fill="none" stroke="#ffde9b" stroke-width="5" d="M37 188L48 198L59 188L70 198L81 188L92 198L106 188"/>
+</svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#5ec9ee"/><stop offset="1" stop-color="#f0fad2"/>
+    </linearGradient>
+    <g id="tree">
+      <path fill="#2e744e" d="M-3-165C-70-112-47-25 1-23C55-23 63-104-3-165"/>
+      <path fill="#64a135" d="M-3-165Q-64-101-18-54Q34-48 26-121Z"/>
+      <path fill="#99ca47" d="M-3-165Q-25-141-26-109Q-12-90 8-104Q18-125-3-165"/>
+      <path stroke="#65462b" fill="none" stroke-width="6" stroke-linecap="round" d="M0 0L-3-101M0-48L23-76M-1-66L-18-85"/>
+    </g>
+    <pattern id="fence" width="29" height="82" patternUnits="userSpaceOnUse">
+      <path fill="#fff6c8" d="M2 82V26L14 13L26 26V82Z"/>
+      <path fill="#dbdda2" d="M21 22L26 26V82H21Z"/>
+    </pattern>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H720V180H0Z"/>
+  <circle cx="545" cy="57" r="44" fill="#fff1a3"/>
+  <path fill="#fffdea" d="M57 71Q60 52 82 54Q98 17 132 35Q147 17 164 45Q188 46 190 71ZM402 53Q401 39 420 39Q432 17 454 35Q478 20 491 53Z"/>
+  <path fill="#88be55" d="M0 73Q180 99 274 133Q463 95 602 73Q684 61 720 93V191H0Z"/>
+  <path fill="#4f9d58" d="M0 106Q199 77 377 142Q573 93 720 106V197H0Z"/>
+  <use href="#tree" transform="translate(25 182) scale(1.04)"/>
+  <use href="#tree" transform="translate(87 164) scale(.64)"/>
+  <use href="#tree" transform="translate(634 181) scale(.88)"/>
+  <use href="#tree" transform="translate(699 161) scale(.67)"/>
+  <path fill="#e3e8bf" d="M0 120H720V132H0ZM0 151H720V163H0Z"/>
+  <path fill="url(#fence)" d="M0 92H720V164H0Z"/>
+  <path fill="#4a9038" d="M0 161H720V312H0Z"/>
+</svg>

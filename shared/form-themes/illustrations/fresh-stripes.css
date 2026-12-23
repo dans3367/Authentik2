@@ -1,0 +1,53 @@
+.tf-fresh-stripes {
+  --tf-art: url("./fresh-stripes.svg");
+  --tf-action-area: 9% 21% 10%;
+  --tf-page: radial-gradient(ellipse at top, #fffdd0, transparent 75%), #b9dd99;
+  --tf-paper: #fcfff3;
+  --tf-ink: #133d30;
+  --tf-muted: #49664f;
+  --tf-control: #fff;
+  --tf-line: #a0bc91;
+  --tf-accent: #186041;
+  --tf-radius: 22px;
+  --tf-corner: 10px;
+  --tf-button-radius: 99px;
+  --tf-face: var(--tf-round);
+  --tf-size: clamp(31px, 6vw, 48px);
+  --tf-weight: 800;
+  --tf-tracking: -.045em;
+}
+.tf-fresh-stripes .fst-bird { animation: fst-hop 3.1s ease-in-out infinite; }
+.tf-fresh-stripes .fst-wing { animation: fst-stretch 2s ease-in-out infinite alternate; }
+.tf-fresh-stripes .fst-clipping { opacity: 0; }
+.tf-fresh-stripes [data-active=true] .fst-engine { animation: fst-rumble .2s ease-in-out 20; }
+.tf-fresh-stripes [data-active=true] .fst-scroll { animation: fst-mow 4s ease-in-out; }
+.tf-fresh-stripes [data-active=true] .fst-rear { animation: fst-rear 4s ease-in-out; }
+.tf-fresh-stripes [data-active=true] .fst-front { animation: fst-front 4s ease-in-out; }
+.tf-fresh-stripes [data-active=true] .fst-bird { animation: fst-fly 4s ease-in-out; }
+.tf-fresh-stripes [data-active=true] .fst-wing { animation: fst-flap .24s ease-in-out 15; }
+.tf-fresh-stripes [data-active=true] .fst-clipping { animation: fst-toss .96s linear; }
+@keyframes fst-hop {
+  35%, 55%, 76% { transform: none; }
+  45% { transform: translateY(-11px) rotate(6deg); }
+  65% { transform: translateY(-5px) rotate(-4deg); }
+}
+@keyframes fst-stretch { to { transform: rotate(15deg); } }
+@keyframes fst-rumble { 50% { transform: translateY(-2px); } }
+/* Match each wheel's rotation to 720 units of travel at its own radius. */
+@keyframes fst-mow { to { transform: translateX(-720px); } }
+@keyframes fst-rear { to { transform: rotate(665.4deg); } }
+@keyframes fst-front { to { transform: rotate(959.4deg); } }
+@keyframes fst-fly {
+  12% { transform: translate(35px,-21px) rotate(-9deg); }
+  37% { transform: translate(118px,-7px) rotate(12deg); }
+  55% { transform: translate(84px,-24px) rotate(-5deg); }
+  82% { transform: translate(-21px,-13px) rotate(-8deg); }
+  94% { transform: none; }
+}
+@keyframes fst-flap { 50% { transform: rotate(72deg); } }
+@keyframes fst-toss {
+  0%, 100% { opacity: 0; }
+  10%, 84% { opacity: 1; }
+  45% { transform: translate(calc(var(--travel) * .5),var(--height)) rotate(165deg); }
+  100% { transform: translate(var(--travel),25px) rotate(315deg); }
+}
