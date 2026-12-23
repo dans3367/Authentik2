@@ -9,7 +9,7 @@ import { lightenColor } from '@/utils/theme-color-utils';
 import { FormLanguage, getFormTranslations } from '@/utils/form-translations';
 
 import { formRows, isQuestion } from '@shared/formLayout';
-import { StepActions, StepFields, StepHeader, useFormSteps } from '@shared/formSteps';
+import { StepActions, StepFields, useFormSteps } from '@shared/formSteps';
 import { previewElements } from '../preview-elements';
 import { FormThemeHeading } from '../form-theme-heading';
 import { StickerEditor } from '../sticker-editor';
@@ -295,7 +295,6 @@ export function PreviewStep({
           <ThemedProgressBar />
           
           <form key={resetCount} className="space-y-4" onSubmit={handleFormSubmit}>
-            <StepHeader flow={flow} />
             {flow.wizard ? (
               <>
                 <StepFields flow={flow}>

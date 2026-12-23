@@ -34,11 +34,15 @@ export function formRows<T extends LayoutField>(fields: T[], compact = false): T
 export const formLayouts = ['traditional', 'wizard'] as const;
 export type FormLayout = typeof formLayouts[number];
 
+export const wizardTypes = ['buttons', 'arrows', 'numbers', 'dots'] as const;
+export type WizardType = typeof wizardTypes[number];
+
 export const stepTransitions = ['none', 'fade', 'slide-horizontal', 'slide-vertical', 'zoom'] as const;
 export type StepTransition = typeof stepTransitions[number];
 
 export interface LayoutSettings {
   layout?: FormLayout;
+  wizardType?: WizardType;
   stepTransition?: StepTransition;
 }
 

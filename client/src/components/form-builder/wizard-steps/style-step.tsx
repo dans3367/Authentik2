@@ -8,7 +8,6 @@ import { ColorCustomizer } from '@/components/form-builder/color-customizer';
 import type { CustomColors, FormTheme } from '@/types/form-builder';
 import { lightenColor } from '@/utils/theme-color-utils';
 import { PhotoStyleActions } from '../photo-style-actions';
-import { StickerPicker } from '../sticker-picker';
 import { FormHeaderPicker, type HeaderChoice } from '../form-header-picker';
 
 type Mood = keyof typeof styleMoods;
@@ -106,7 +105,6 @@ interface StyleStepProps {
   icons?: Record<string, PhotoIcon | undefined>;
   onIconChange: (id: string, icon?: PhotoIcon) => void;
   stickers?: PlacedSticker[];
-  onStickersChange: (stickers: PlacedSticker[]) => void;
   backgrounds: Record<string, HeaderChoice>;
   onBackgroundChange: (id: string, choice: HeaderChoice) => void;
   selectedTheme: FormTheme | null;
@@ -115,7 +113,7 @@ interface StyleStepProps {
   onResetColors?: () => void;
 }
 
-export function StyleStep({ themes, headerPhoto, onHeaderChange, icons, onIconChange, stickers, onStickersChange, backgrounds, onBackgroundChange, selectedTheme, onSelectTheme, onCustomizeColors, onResetColors }: StyleStepProps) {
+export function StyleStep({ themes, headerPhoto, onHeaderChange, icons, onIconChange, stickers, backgrounds, onBackgroundChange, selectedTheme, onSelectTheme, onCustomizeColors, onResetColors }: StyleStepProps) {
   const { t } = useTranslation(undefined, { keyPrefix: 'formBuilder.styles' });
   const [filter, setFilter] = useState<'all' | Mood>('all');
   // Reopen on the category of the style picked earlier.
@@ -147,7 +145,8 @@ export function StyleStep({ themes, headerPhoto, onHeaderChange, icons, onIconCh
   const pickCategory = (key: 'all' | StyleCategory) => {
     setCategory(key);
     // A long list may be scrolled well past the start of the next one, or under the page header.
-    if (catalog.current && catalog.current.getBoundingClientRect().top < 100) catalog.current.scrollIntoView();
+    const list = catalog.current;
+    if (list && list.getBoundingClientRect().top < parseFloat(getComputedStyle(list).scrollMarginTop)) list.scrollIntoView();
   };
 
   const action = (theme: FormTheme) => {
@@ -199,7 +198,6 @@ export function StyleStep({ themes, headerPhoto, onHeaderChange, icons, onIconCh
           <p role="status">
             {selectedTheme ? t('selected', { name: selectedTheme.name }) : t('hint')}
           </p>
-          {selectedTheme && <div className="fw-sticker-action"><StickerPicker stickers={stickers} onChange={onStickersChange} /></div>}
         </div>
         <div className="fw-filters" role="group" aria-label={t('filter')}>
           {filters.map(key => (

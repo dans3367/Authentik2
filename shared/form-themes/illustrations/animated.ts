@@ -1,13 +1,23 @@
 import { foxPost } from './fox-post';
+import { hocusPocus } from './hocus-pocus';
+import { luckyCat } from './lucky-cat';
 import { moonJelly } from './moon-jelly';
+import { snowGlobe } from './snow-globe';
+import { sunnySide } from './sunny-side';
+import { trueColors } from './true-colors';
 
 const animations = {
   'fox-post': { art: foxPost, action: 'Send the fox flying' },
   'moon-jelly': { art: moonJelly, action: 'Light up the reef' },
+  'true-colors': { art: trueColors, action: 'Feed the chameleon' },
+  'lucky-cat': { art: luckyCat, action: 'Bring good fortune' },
+  'snow-globe': { art: snowGlobe, action: 'Shake the snow globe' },
+  'hocus-pocus': { art: hocusPocus, action: 'Perform the trick' },
+  'sunny-side': { art: sunnySide, action: 'Make the toast' },
 };
 
 export function formAnimation(id?: string) {
-  if (id && Object.hasOwn(animations, id)) return animations[id as keyof typeof animations];
+  if (id && Object.prototype.hasOwnProperty.call(animations, id)) return animations[id as keyof typeof animations];
 }
 
 const controls = `
@@ -30,7 +40,7 @@ export function createAnimation(
   scene = document.createElement('span'),
 ) {
   scene.className = 'tf-motion';
-  const art = animation.art.replaceAll('__scene__', `tf-motion-${++instance}`);
+  const art = animation.art.replace(/__scene__/g, `tf-motion-${++instance}`);
   scene.innerHTML = miniature ? art : art + controls;
   if (miniature) return scene;
 

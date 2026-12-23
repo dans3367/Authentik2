@@ -146,6 +146,7 @@
   overflow-wrap: anywhere;
 }
 .fw-sheet-head:hover { border-color: var(--nl-line); background: var(--nl-surface); }
+.fw-sheet-head:has(+ .fw-drop .fw-step-divider) { margin-bottom: 26px; }
 .fw-sheet-head span { display: block; }
 .fw-sheet-head span:first-child { font-size: 27px; font-weight: 800; line-height: 1.2; letter-spacing: -.05em; }
 .fw-sheet-head span + span { margin-top: 6px; color: var(--nl-muted); white-space: pre-line; }
@@ -306,6 +307,15 @@
 .fw-types { display: grid; grid-template-columns: 1fr 1fr 1.35fr; gap: 6px; }
 .fw-types.fw-layout { grid-template-columns: 1fr 1fr; --tone: var(--lilac); }
 .fw-types.fw-layout button { flex-direction: row; }
+.fw-wizard-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
+  gap: 14px;
+  margin-top: 16px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.fw-wizard-options select { display: block; width: 100%; margin-top: 8px; padding: 8px 12px; }
 .fw-step-divider {
   display: flex;
   align-items: center;
@@ -507,7 +517,7 @@
 .fw-icon-mask { flex: none; background: currentColor; mask: var(--tf-mark) center / contain no-repeat; }
 .fw-page .fw-theme-action > button { width: 100%; height: 36px; padding-inline: 10px; font-size: 12px; }
 .fw-page .fw-logo-trigger,
-.fw-page :is(.fw-theme, .fw-theme-bar, .fw-sticker-action) button[aria-haspopup=dialog] {
+.fw-page :is(.fw-theme, .fw-theme-bar) button[aria-haspopup=dialog] {
   background: var(--nl-panel);
   color: var(--nl-ink);
   border-color: var(--nl-line);
@@ -525,11 +535,10 @@
 }
 .fw-styles-head h2 { font-size: clamp(20px, 2vw, 26px); font-weight: 800; line-height: 1.2; letter-spacing: -.04em; }
 .fw-styles-head p { margin-top: 5px; color: var(--nl-muted); font-size: 13.5px; }
-.fw-sticker-action { margin-top: 10px; }
 .fw-sticker-hint { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin: -4px 0 12px; color: var(--nl-muted); font-size: 13px; }
 /* The editor keeps stickers on the page, and their handles can reach past its edge. */
 .fw-page .tf-sticker-page:has(.fw-sticker) { overflow: visible; }
-.fw-sticker { pointer-events: auto; }
+.tf-sticker.fw-sticker { pointer-events: auto; }
 .fw-sticker[data-selected=true] { z-index: 3; outline: 2px dashed #6366f1; outline-offset: 2px; border-radius: 6px; }
 .fw-sticker-move { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; outline: none; }
 .fw-sticker-move:active { cursor: grabbing; }
@@ -564,29 +573,49 @@
 .fw-browse { display: grid; grid-template-columns: 218px minmax(0, 1fr); align-items: start; gap: 28px; }
 .fw-categories {
   position: sticky;
-  top: var(--fw-top);
+  /* Where the catalog scrolls to, so picking a category leaves the menu in place. */
+  top: calc(var(--fw-top) + 12px);
+  /* Rows touch, so the highlight never drops out between them. */
   display: grid;
-  gap: 2px;
-  max-height: calc(100dvh - var(--fw-top) - 20px);
+  max-height: calc(100dvh - var(--fw-top) - 32px);
   overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 .fw-categories button {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 36px;
-  padding: 6px 14px;
-  border-radius: 99px;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  color: var(--nl-muted);
   font-size: 13.5px;
   font-weight: 600;
   text-align: left;
+  transition: background-color .15s, color .15s;
 }
-.fw-categories button span { color: var(--nl-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.fw-categories button:hover:enabled { background: var(--nl-surface); }
+.fw-categories button span { margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums; opacity: .8; }
 .fw-categories button:disabled { opacity: .45; }
+/* The picked category looks the same with the pointer over it. */
 .fw-categories button[aria-pressed=true] { background: var(--nl-ink); color: var(--nl-panel); }
-.fw-categories button[aria-pressed=true] span { color: inherit; opacity: .7; }
+@media (hover: hover) {
+  .fw-categories button:enabled:not([aria-pressed=true]):hover { background: var(--nl-surface); color: var(--nl-ink); }
+}
+/* The menu scrolls, which would clip an outline outside the row. */
+.fw-page .fw-categories button:focus-visible { outline-offset: -3px; }
+.fw-categories strong {
+  padding: 4px 7px;
+  border-radius: 99px;
+  background: #702fca;
+  color: white;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.fw-categories button[data-category=animated]:not([aria-pressed=true]) { color: color-mix(in srgb, #7c3aed 60%, var(--nl-ink)); }
 .fw-catalog { display: grid; gap: 34px; scroll-margin-top: calc(var(--fw-top) + 12px); outline: none; }
 .fw-category-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; margin-bottom: 10px; }
 .fw-category-head h3 { font-size: 17px; font-weight: 800; letter-spacing: -.03em; }
@@ -607,40 +636,8 @@
   .fw-categories { position: static; display: flex; gap: 6px; max-height: none; scrollbar-width: none; }
   /* Keep the row of categories in view above the list. */
   .fw-catalog { scroll-margin-top: calc(var(--fw-top) + 90px); }
-  .fw-categories button { flex: none; border: 1px solid var(--nl-line); }
+  .fw-categories button { flex: none; padding-inline: 14px; border: 1px solid var(--nl-line); border-radius: 99px; }
   .fw-categories button[aria-pressed=true] { border-color: var(--nl-ink); }
-}
-/* Highlight the animated collection in both the sidebar and the mobile row. */
-.fw-categories button[data-category=animated] {
-  justify-content: flex-start;
-  gap: 7px;
-  margin-block: 3px;
-  padding-inline: 12px;
-  border: 1px solid #cfc0ff;
-  background: linear-gradient(110deg, #efeaff, #ffe7f5);
-  color: #542196;
-  font-weight: 800;
-}
-.fw-categories button[data-category=animated] strong {
-  padding: 4px 7px;
-  border-radius: 99px;
-  background: #702fca;
-  color: white;
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: .05em;
-  text-transform: uppercase;
-}
-.fw-categories button[data-category=animated] span { margin-left: auto; color: inherit; }
-.fw-categories button[data-category=animated]:is(:hover:enabled, [aria-pressed=true]) {
-  background: linear-gradient(105deg, #5330bf, #982ca9);
-  color: white;
-  border-color: transparent;
-}
-.fw-categories button[data-category=animated]:is(:hover:enabled, [aria-pressed=true]) strong {
-  color: #37135c;
-  background: #ffe581;
 }
 .fw-styles .fw-theme-grid[data-category=animated] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .fw-styles .fw-sample.tf-animated { height: auto; display: block; }
@@ -861,5 +858,5 @@
   .fw-filters button { flex: 1 1 auto; padding-inline: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fw-theme { transition: none; }
+  .fw-theme, .fw-categories button { transition: none; }
 }

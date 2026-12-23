@@ -69,30 +69,83 @@ test('standalone host validates wizard steps and submits a single response', asy
   assert.deepEqual(responses, [{ count: '3', date: '2026-10-25', rating: 8, stars: 3, email: 'visitor@example.org' }]);
 });
 
-test('Fox Post flight controls respect reduced motion and leave newsletter submission to the form', async t => {
-  const { page, responses } = await openHost(t, {
-    title: 'The Sunday Post', theme: JSON.stringify({ id: 'fox-post' }), category: 'email-signup',
-    formData: { elements: [{ id: 'email', type: 'email-input', label: 'Email address', required: true }], settings: {} },
+for (const [id, title, action] of [
+  ['fox-post', 'The Sunday Post', 'Send the fox flying'],
+  ['moon-jelly', 'The Night Dive', 'Light up the reef'],
+  ['true-colors', 'The Color Letter', 'Feed the chameleon'],
+  ['lucky-cat', 'The Regulars Club', 'Bring good fortune'],
+  ['snow-globe', 'The Winter Market', 'Shake the snow globe'],
+  ['hocus-pocus', 'Magic Club', 'Perform the trick'],
+  ['sunny-side', 'The Breakfast List', 'Make the toast'],
+]) {
+  test(`${id} controls respect reduced motion and leave newsletter submission to the form`, async t => {
+    const { page, responses } = await openHost(t, {
+      title, theme: JSON.stringify({ id }), category: 'email-signup',
+      formData: { elements: [{ id: 'email', type: 'email-input', label: 'Email address', required: true }], settings: {} },
+    });
+    await page.setViewportSize({ width: 375, height: 800 });
+    const scene = page.locator('.tf-motion');
+    const launch = page.getByRole('button', { name: action });
+    await page.getByRole('textbox', { name: 'Email address' }).fill('reader@example.org');
+    const sizes = await scene.evaluate(el => [el.clientHeight, parseFloat(getComputedStyle(el.parentElement!, '::before').height)]);
+    assert.ok(sizes[0] > 100 && Math.abs(sizes[0] - sizes[1]) < 1);
+    await launch.click();
+    await page.locator('.tf-motion[data-active=true]').waitFor();
+    await page.getByRole('button', { name: 'Pause animation' }).click();
+    assert.ok(await launch.isDisabled());
+    const states = await scene.evaluate(el => el.getAnimations({ subtree: true }).map(a => a.playState));
+    assert.ok(states.length && states.every(state => state === 'paused'));
+    await page.getByRole('button', { name: 'Play animation' }).click();
+    await page.locator('.tf-motion[data-active=false]').waitFor();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    assert.equal(await scene.locator('button:visible').count(), 0);
+    assert.equal(await scene.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
+    assert.deepEqual(responses, []);
+    await page.getByRole('button', { name: 'Submit Form' }).click();
+    await page.getByText('Success!').waitFor();
+    assert.deepEqual(responses, [{ email: 'reader@example.org' }]);
   });
-  await page.setViewportSize({ width: 375, height: 800 });
-  const scene = page.locator('.fp-scene');
-  const launch = page.getByRole('button', { name: 'Send the fox flying' });
-  await page.getByRole('textbox', { name: 'Email address' }).fill('reader@example.org');
-  const sizes = await scene.evaluate(el => [el.clientHeight, parseFloat(getComputedStyle(el.parentElement!, '::before').height)]);
-  assert.ok(sizes[0] > 100 && Math.abs(sizes[0] - sizes[1]) < 1);
-  await launch.click();
-  await page.locator('.fp-scene[data-flying=true]').waitFor();
-  await page.getByRole('button', { name: 'Pause animation' }).click();
-  assert.ok(await launch.isDisabled());
-  const states = await scene.evaluate(el => el.getAnimations({ subtree: true }).map(a => a.playState));
-  assert.ok(states.length && states.every(state => state === 'paused'));
-  await page.getByRole('button', { name: 'Play animation' }).click();
-  await page.locator('.fp-scene[data-flying=false]').waitFor();
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  assert.equal(await scene.locator('button:visible').count(), 0);
-  assert.equal(await scene.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
+}
+
+test('mobile wizard dots allow revisiting answers but never skip required steps', async t => {
+  const elements = Array.from({ length: 7 }, (_, index) => ({
+    id: `q${index}`, type: 'text-input', label: `Pregunta ${index + 1}`, required: index === 0,
+  }));
+  const { page, responses } = await openHost(t, {
+    title: 'Encuesta', description: 'Tu visita', theme: 'elegant',
+    formData: { elements, settings: { layout: 'wizard', wizardType: 'dots', language: 'es', showProgressBar: true } },
+  });
+  await page.setViewportSize({ width: 320, height: 640 });
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const footer = page.locator('.tf-step-actions');
+  await footer.waitFor();
+  assert.equal(await footer.locator('.tf-step-markers button').count(), 5);
+  assert.ok(await footer.evaluate(el => el.scrollWidth <= el.clientWidth &&
+    el.getBoundingClientRect().top > document.querySelector('.tf-step-fields')!.getBoundingClientRect().bottom));
+  // A line with space on both sides separates the description from the first question.
+  const form = page.locator('form');
+  assert.equal(await form.evaluate(el => getComputedStyle(el).borderTopWidth), '1px');
+  const [introEnd, lineAt, stepStart] = await page.evaluate(() => [
+    document.querySelector('.tf-description')!.getBoundingClientRect().bottom,
+    document.querySelector('form')!.getBoundingClientRect().top,
+    document.querySelector('.tf-step-fields')!.getBoundingClientRect().top,
+  ]);
+  assert.ok(lineAt - introEnd >= 20 && stepStart - lineAt >= 20);
+  assert.ok(await button('Anterior').isDisabled());
+  assert.ok(await button('Paso 3').isDisabled());
+  await button('Paso 2').click();
+  assert.equal(await button('Paso 1').getAttribute('aria-current'), 'step');
+  await page.getByLabel('Pregunta 1').fill('A');
+  await button('Paso 2').click();
+  await page.getByLabel('Pregunta 2').fill('B');
+  await button('Siguiente').click();
+  await button('Paso 1').click();
+  assert.equal(await page.getByLabel('Pregunta 1').inputValue(), 'A');
+  for (let i = 1; i < elements.length; i++) await button('Siguiente').click();
+  assert.equal(await button('Paso 7').getAttribute('aria-current'), 'step');
+  assert.equal(await footer.locator('.tf-progress > div').evaluate(el => el.style.width), '100%');
   assert.deepEqual(responses, []);
-  await page.getByRole('button', { name: 'Submit Form' }).click();
+  await button('Enviar Formulario').click();
   await page.getByText('Success!').waitFor();
-  assert.deepEqual(responses, [{ email: 'reader@example.org' }]);
+  assert.deepEqual(responses, [{ q0: 'A', q1: 'B', q2: '', q3: '', q4: '', q5: '', q6: '' }]);
 });

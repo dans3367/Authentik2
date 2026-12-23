@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#ffdf5a"/><stop offset="1" stop-color="#ffc934"/></linearGradient>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#6cc8f5"/><stop offset="1" stop-color="#d9f4ff"/></linearGradient>
+    <radialGradient id="yolk" cx=".38" cy=".3" r=".8"><stop stop-color="#ffe66b"/><stop offset=".6" stop-color="#ffb81f"/><stop offset="1" stop-color="#f5920d"/></radialGradient>
+    <linearGradient id="juice" x2="0" y2="1"><stop stop-color="#ffb52e"/><stop offset="1" stop-color="#ff8a1c"/></linearGradient>
+    <pattern id="dots" width="34" height="34" patternUnits="userSpaceOnUse"><g fill="#fff3b0"><circle cx="8" cy="8" r="3.4"/><circle cx="25" cy="25" r="3.4"/></g></pattern>
+    <pattern id="gingham" width="18" height="18" patternUnits="userSpaceOnUse"><path fill="#fffdf4" d="M0 0h18v18H0z"/><path fill="#2f86d6" opacity=".5" d="M0 0h9v18H0zM0 0h18v9H0z"/></pattern>
+    <clipPath id="pane"><path d="M228 268V104C228 40 288 22 360 22S492 40 492 104V268Z"/></clipPath>
+    <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  </defs>
+  <path fill="url(#wall)" d="M0 0h720v312H0z"/><path fill="url(#dots)" d="M0 0h720v270H0z"/>
+  <!-- The window, with a sunny-side-up sun. -->
+  <path fill="#e7a51d" opacity=".5" d="M218 276V108C218 40 284 18 364 18S508 42 508 110V276Z"/>
+  <path fill="#fffdf4" d="M214 270V104C214 30 282 8 360 8S506 30 506 104V270Z"/>
+  <g clip-path="url(#pane)">
+    <path fill="url(#sky)" d="M228 20H492V270H228Z"/>
+    <path fill="#fff" d="M296 74C286 44 322 26 346 34 366 18 404 26 410 46 440 48 446 82 428 96 436 120 404 138 386 126 366 142 334 136 328 122 302 126 282 98 296 74Z"/><path fill="#e8f3f6" d="M328 122C334 136 366 142 386 126 404 138 436 120 428 96 424 112 402 118 388 112 366 126 338 122 328 108 312 112 296 104 293 88 290 112 308 124 328 122Z"/>
+    <circle cx="362" cy="80" r="31" fill="url(#yolk)"/><path fill="none" stroke="#fffbe0" stroke-width="5" stroke-linecap="round" d="M343 74Q347 62 358 59"/>
+    <g fill="#fff"><path d="M236 118q4-12 16-9 8-12 20-3 12-2 12 10 0 6-8 6h-34q-8 0-6-4zM444 146q2-10 12-8 8-10 18-2 12-2 11 8 0 5-7 5h-28q-7 0-6-3z"/></g>
+    <path fill="#8ed05a" d="M220 214Q288 178 366 206 430 176 500 204V276H220Z"/><path fill="#5fb445" d="M220 236Q300 206 380 232 440 214 500 230V276H220Z"/>
+  </g>
+  <g fill="url(#gingham)" stroke="#2f86d6" stroke-width="1.5"><path d="M210 18Q222 18 262 22C262 84 246 126 222 152L208 148ZM510 18Q498 18 458 22C458 84 474 126 498 152L512 148Z"/></g>
+  <path fill="#fffdf4" stroke="#e7a51d" stroke-width="1" d="M206 146Q220 142 236 150L232 158Q218 152 206 156ZM514 146Q500 142 484 150L488 158Q502 152 514 156Z"/>
+  <path fill="#1a5f9e" d="M196 8H524V14H196Z"/><circle cx="196" cy="11" r="6" fill="#ff5a3c"/><circle cx="524" cy="11" r="6" fill="#ff5a3c"/>
+  <!-- Shelf of jars, and hooks for the utensils. -->
+  <path fill="#e7a51d" opacity=".45" d="M24 158H184V164H24Z"/><path fill="#fffdf4" d="M20 148H188V158H20Z"/><path fill="#d8e6ea" d="M20 155H188V158H20Z"/><path fill="#1a5f9e" d="M40 158H48V172Q40 170 40 158ZM160 158H168Q168 170 160 172Z"/>
+  <g transform="translate(142 0)"><path fill="#fff" opacity=".9" d="M-16 116H16V142Q16 148 10 148H-10Q-16 148-16 142Z"/><path fill="#ff5a3c" d="M-13 124H13V141Q13 145 9 145H-9Q-13 145-13 141Z"/><path fill="#2f86d6" d="M-17 108H17V117H-17Z"/><path fill="#fffbea" d="M-9 128H9V138H-9Z"/></g><g transform="translate(60 0)"><path fill="#fff" opacity=".9" d="M-16 116H16V142Q16 148 10 148H-10Q-16 148-16 142Z"/><path fill="#7b4fc9" d="M-13 124H13V141Q13 145 9 145H-9Q-13 145-13 141Z"/><path fill="#ff5a3c" d="M-17 108H17V117H-17Z"/><path fill="#fffbea" d="M-9 128H9V138H-9Z"/></g>
+  <path fill="#1a5f9e" d="M556 60H680V67H556Z"/><g fill="#fffdf4"><circle cx="562" cy="63.5" r="2.4"/><circle cx="674" cy="63.5" r="2.4"/></g>
+  <!-- Counter. -->
+  <path fill="#fffdf4" d="M0 262H720V280H0Z"/><path fill="#cfdfe4" d="M0 275H720V280H0Z"/><path fill="url(#gingham)" d="M0 280H720V312H0Z"/><path fill="#1a5f9e" opacity=".22" d="M0 280H720V285H0Z"/>
+  <g fill="#b98a2a" opacity=".28"><ellipse cx="360" cy="270" rx="118" ry="6"/><ellipse cx="110" cy="270" rx="76" ry="5"/><ellipse cx="600" cy="271" rx="70" ry="5"/></g>
+  <!-- Orange juice and jam. -->
+  <path fill="#fff" opacity=".75" d="M54 214H100L96 268H58Z"/><path fill="url(#juice)" d="M57 224H97L93.5 264H60.500Z"/><path fill="#ffd36e" d="M57 224H97L96.5 229H57.500Z"/><path fill="none" stroke="#ff5a3c" stroke-width="5" stroke-linecap="round" d="M82 236L92 194 104 190"/><path fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8" d="M64 234L66 254"/>
+  <circle cx="56" cy="216" r="15" fill="#ff9d2e"/><circle cx="56" cy="216" r="12" fill="#ffd36e"/><path stroke="#ff9d2e" stroke-width="2" d="M56 205V227M46 210 66 222M66 210 46 222"/>
+  <path fill="#fff" d="M126 226H172V262Q172 270 164 270H134Q126 270 126 262Z"/><path fill="#e2314b" d="M129 236H169V261Q169 267 163 267H135Q129 267 129 261Z"/><path fill="url(#gingham)" stroke="#2f86d6" d="M121 212Q149 204 177 212L180 230 170 225 160 231 149 226 138 231 128 225 118 230Z"/><path fill="#fffbea" d="M137 243H161V260H137Z"/><path fill="#e2314b" d="M149 257C139 250 141 244 145 244.5 148 244.5 149 247 149 247 149 247 150 244.5 153 244.5 157 244 159 250 149 257Z"/>
+  <!-- Pancakes. -->
+  <path fill="#2f86d6" d="M532 258H668Q656 272 638 272H562Q544 272 532 258Z"/><path fill="#8cc4ef" d="M532 258H668L664 262H536Z"/>
+  <path fill="#c9722b" d="M550 245Q544 252 550 258H650Q656 252 650 245Z"/><path fill="#ffd489" d="M548 249H652V254H548Z"/><path fill="#c9722b" d="M553 232Q547 239 553 245H647Q653 239 647 232Z"/><path fill="#ffd489" d="M551 236H649V241H551Z"/><path fill="#c9722b" d="M551 219Q545 226 551 232H649Q655 226 649 219Z"/><path fill="#ffd489" d="M549 223H651V228H549Z"/><path fill="#c9722b" d="M554 206Q548 213 554 219H646Q652 213 646 206Z"/><path fill="#ffd489" d="M552 210H648V215H552Z"/>
+  <path fill="#e58a35" d="M554 206Q600 192 646 206 642 216 600 217 558 216 554 206Z"/>
+  <path fill="#9a3d12" d="M560 205Q600 194 640 205C642 212 636 214 634 222S628 238 624 226 618 216 610 220 606 250 599 246 594 220 584 219 578 232 572 226 568 214 560 205Z"/><path fill="none" stroke="#e58a35" stroke-width="2.5" stroke-linecap="round" d="M572 206Q590 201 606 201M599 226V236"/>
+  <path fill="#fff1a0" d="M586 192 606 188 620 196 600 202Z"/><path fill="#ffd94a" d="M586 192 600 202V209L586 199ZM620 196 600 202V209L620 203Z"/>
+  <g fill="#4b4fc0"><circle cx="546" cy="253" r="6.5"/><circle cx="656" cy="253" r="6.5"/><circle cx="645" cy="256" r="6"/></g><g fill="#8c90ee"><circle cx="544" cy="251" r="2"/><circle cx="654" cy="251" r="2"/></g>
+  <path filter="url(#grain)" opacity=".18" style="mix-blend-mode:soft-light" d="M0 0h720v312H0z"/>
+</svg>

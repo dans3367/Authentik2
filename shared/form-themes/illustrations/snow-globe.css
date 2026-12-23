@@ -1,0 +1,93 @@
+.tf-snow-globe {
+  --tf-art: url("./snow-globe.svg");
+  --tf-action-area: 5% 33% 5%;
+  --tf-page: radial-gradient(ellipse at 20% 0%, #fff, transparent 55%),
+    radial-gradient(ellipse at 100% 90%, #ffd6e2, transparent 60%), #d5cffb;
+  --tf-paper: #fcfaff;
+  --tf-ink: #262a6b;
+  --tf-muted: #5d5f92;
+  --tf-line: #c5bfe8;
+  --tf-accent: #c01c44;
+  --tf-control: #fff;
+  --tf-radius: 30px;
+  --tf-corner: 14px;
+  --tf-face: var(--tf-display);
+  --tf-size: clamp(34px, 6.4vw, 54px);
+  --tf-weight: 700;
+  --tf-tracking: -.025em;
+}
+.tf-snow-globe.tf-animated .tf-motion .tf-motion-toggle { background: #262a6bb0; }
+.tf-snow-globe.tf-animated .tf-motion .tf-motion-toggle:hover { background: #262a6b; }
+
+/* At rest: soft snowfall, a waving penguin, chimney smoke and warm lights. */
+.tf-snow-globe .sg-bulb { animation: sg-glow 2.6s ease-in-out infinite; }
+.tf-snow-globe .sg-window { animation: sg-window 3.1s ease-in-out infinite alternate; }
+.tf-snow-globe .sg-steam { animation: sg-steam 3.8s ease-in-out infinite; }
+.tf-snow-globe .sg-smoke { transform-origin: 336px 136px; animation: sg-smoke 4.2s ease-out infinite; }
+.tf-snow-globe .sg-fall { animation: sg-fall 7s linear infinite; }
+.tf-snow-globe .sg-waddle { animation: sg-waddle 1.7s ease-in-out infinite alternate; }
+.tf-snow-globe .sg-wave { transform-origin: 24px -50px; animation: sg-wave .85s ease-in-out infinite alternate; }
+.tf-snow-globe .sg-wing { transform-origin: -24px -44px; animation: sg-wing 1.7s ease-in-out infinite alternate; }
+.tf-snow-globe .sg-scarf { transform-origin: 17px -38px; animation: sg-scarf 1.7s ease-in-out infinite alternate; }
+
+/* Shaken: the globe rocks, a blizzard whirls and the penguin tumbles back to its feet. */
+.tf-snow-globe .sg-globe { transform-origin: 360px 292px; }
+.tf-snow-globe .sg-tumble { transform-origin: 0 -42px; }
+.tf-snow-globe .sg-swirl { transform-origin: 360px 140px; }
+.tf-snow-globe .sg-storm { opacity: 0; }
+.tf-snow-globe [data-active=true] .sg-globe { animation: sg-shake 3.8s ease-in-out; }
+.tf-snow-globe [data-active=true] .sg-tumble { animation: sg-tumble 3.8s ease-in-out; }
+.tf-snow-globe [data-active=true] .sg-shadow { animation: sg-shadow 3.8s ease-in-out; }
+.tf-snow-globe [data-active=true] .sg-storm { animation: sg-storm 3.8s ease-in-out; }
+.tf-snow-globe [data-active=true] .sg-swirl { animation: sg-swirl 3.8s cubic-bezier(.15, .55, .4, 1); }
+.tf-snow-globe [data-active=true] .sg-slow { animation-name: sg-slow; }
+.tf-snow-globe [data-active=true] :is(.sg-wave, .sg-wing) { animation-duration: .16s; }
+
+@keyframes sg-glow { 0%, 100% { opacity: .12; transform: scale(.8); } 50% { opacity: .5; transform: scale(1.1); } }
+@keyframes sg-window { from { fill: #ffc24d; } to { fill: #fff0a6; } }
+@keyframes sg-steam {
+  0% { opacity: 0; transform: translateY(12px); }
+  45% { opacity: .7; }
+  100% { opacity: 0; transform: translate(5px, -20px); }
+}
+@keyframes sg-smoke {
+  0% { opacity: 0; transform: scale(.4); }
+  20% { opacity: .8; }
+  100% { opacity: 0; transform: translate(13px, -27px) scale(1.7); }
+}
+@keyframes sg-fall {
+  0% { opacity: 0; transform: translate(-6px, -60px); }
+  15%, 85% { opacity: 1; }
+  50% { transform: translate(9px, 30px); }
+  100% { opacity: 0; transform: translate(-4px, 120px); }
+}
+@keyframes sg-waddle { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes sg-wave { from { transform: rotate(-10deg); } to { transform: rotate(20deg); } }
+@keyframes sg-wing { from { transform: rotate(-3deg); } to { transform: rotate(12deg); } }
+@keyframes sg-scarf { from { transform: rotate(6deg); } to { transform: rotate(-9deg); } }
+
+@keyframes sg-shake {
+  4% { transform: translateY(-9px) rotate(-7deg); }
+  9% { transform: translateY(-10px) rotate(8deg); }
+  14% { transform: translateY(-10px) rotate(-8deg); }
+  19% { transform: translateY(-9px) rotate(7deg); }
+  24% { transform: translateY(-6px) rotate(-4deg); }
+  29% { transform: rotate(2deg); }
+  33% { transform: scale(1.02, .985); }
+  37%, 100% { transform: none; }
+}
+@keyframes sg-tumble {
+  5% { transform: translate(6px, -8px) rotate(14deg); }
+  18% { transform: translate(-34px, -74px) rotate(-120deg); }
+  32% { transform: translate(-62px, -66px) rotate(-250deg); }
+  46% { transform: translate(-22px, -88px) rotate(-400deg); }
+  60% { transform: translate(0, -30px) rotate(-700deg); animation-timing-function: ease-in; }
+  65% { transform: translate(0, 5px) rotate(-720deg) scale(1.16, .8); }
+  71% { transform: translate(0, -9px) rotate(-720deg) scale(.95, 1.06); }
+  77% { transform: translate(0, 1px) rotate(-720deg) scale(1.04, .97); }
+  83%, 100% { transform: rotate(-720deg); }
+}
+@keyframes sg-shadow { 0%, 66%, 100% { opacity: .6; transform: none; } 18%, 50% { opacity: .1; transform: scale(.5); } }
+@keyframes sg-storm { 0% { opacity: 0; } 9%, 52% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes sg-swirl { from { transform: rotate(0) scale(.92); } to { transform: rotate(560deg); } }
+@keyframes sg-slow { from { transform: rotate(0) scale(1.05); } to { transform: rotate(-330deg) translateY(16px); } }

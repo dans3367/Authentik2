@@ -1,6 +1,6 @@
 import { List, ListOrdered } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { stepTransitions, type LayoutSettings, type StepTransition } from '@shared/formLayout';
+import { stepTransitions, wizardTypes, type LayoutSettings, type StepTransition, type WizardType } from '@shared/formLayout';
 
 export function FormLayoutSwitch({ settings, onChange, disabled, hint }: {
   settings: LayoutSettings;
@@ -9,7 +9,7 @@ export function FormLayoutSwitch({ settings, onChange, disabled, hint }: {
   hint?: string;
 }) {
   const { t } = useTranslation();
-  const { layout = 'traditional', stepTransition = 'none' } = settings;
+  const { layout = 'traditional', wizardType = 'buttons', stepTransition = 'none' } = settings;
   return (
     <div className="fw-layout-settings">
       <div className="fw-types fw-layout" role="group" aria-label={t('formBuilder.layout.label')}>
@@ -22,15 +22,26 @@ export function FormLayoutSwitch({ settings, onChange, disabled, hint }: {
       </div>
       {hint && <p>{hint}</p>}
       {layout === 'wizard' && (
-        <label className="mt-4 block text-[13px] font-bold">
-          {t('formBuilder.layout.transition.label')}
-          <select className="mt-2 block w-full px-3 py-2" value={stepTransition} disabled={disabled}
-            onChange={event => onChange({ stepTransition: event.target.value as StepTransition })}>
-            {stepTransitions.map(value => (
-              <option key={value} value={value}>{t(`formBuilder.layout.transition.${value}`)}</option>
-            ))}
-          </select>
-        </label>
+        <div className="fw-wizard-options">
+          <label>
+            {t('formBuilder.layout.wizardType.label')}
+            <select value={wizardType} disabled={disabled}
+              onChange={event => onChange({ wizardType: event.target.value as WizardType })}>
+              {wizardTypes.map(value => (
+                <option key={value} value={value}>{t(`formBuilder.layout.wizardType.${value}`)}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {t('formBuilder.layout.transition.label')}
+            <select value={stepTransition} disabled={disabled}
+              onChange={event => onChange({ stepTransition: event.target.value as StepTransition })}>
+              {stepTransitions.map(value => (
+                <option key={value} value={value}>{t(`formBuilder.layout.transition.${value}`)}</option>
+              ))}
+            </select>
+          </label>
+        </div>
       )}
     </div>
   );

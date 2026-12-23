@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 720 312">
+  <defs>
+    <radialGradient id="wall" cx=".5" cy=".47" r=".62"><stop stop-color="#ff5a3a"/><stop offset=".55" stop-color="#e0301f"/><stop offset="1" stop-color="#ab1020"/></radialGradient>
+    <linearGradient id="disc" x2="0" y2="1"><stop stop-color="#ffe28a"/><stop offset="1" stop-color="#f7a531"/></linearGradient>
+    <linearGradient id="cloth" x2="0" y2="1"><stop stop-color="#1b2563"/><stop offset="1" stop-color="#2d3f92"/></linearGradient>
+    <linearGradient id="lacquer" x2="0" y2="1"><stop stop-color="#6b1226"/><stop offset="1" stop-color="#3a0a1a"/></linearGradient>
+    <linearGradient id="china" x2="1"><stop stop-color="#fffdf5"/><stop offset=".6" stop-color="#f4ebe0"/><stop offset="1" stop-color="#d9c5c0"/></linearGradient>
+    <pattern id="waves" width="40" height="20" patternUnits="userSpaceOnUse">
+      <g fill="#b7172033" stroke="#ffbf52" stroke-width="1.3"><g id="w"><circle cx="20" cy="20" r="19"/><circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="7"/></g>
+      <use xlink:href="#w" x="-20" y="10"/><use xlink:href="#w" x="20" y="10"/><use xlink:href="#w" y="20"/></g>
+    </pattern>
+    <linearGradient id="fade" x2="0" y2="1"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <mask id="rise"><path fill="url(#fade)" d="M0 176h720v96H0z"/></mask>
+    <g id="crest" fill="#fff3d6"><circle r="3.5"/><circle cx="0" cy="-8.5" r="5"/><circle cx="8.1" cy="-2.6" r="5"/><circle cx="5" cy="6.9" r="5"/><circle cx="-5" cy="6.9" r="5"/><circle cx="-8.1" cy="-2.6" r="5"/><circle r="2" fill="#26357f"/></g>
+    <g id="plum"><path fill="#ffe9ee" transform="rotate(0)" d="M0 0C-7-4-8-13-3-16L0-13 3-16C8-13 7-4 0 0Z"/><path fill="#ffe9ee" transform="rotate(72)" d="M0 0C-7-4-8-13-3-16L0-13 3-16C8-13 7-4 0 0Z"/><path fill="#ffe9ee" transform="rotate(144)" d="M0 0C-7-4-8-13-3-16L0-13 3-16C8-13 7-4 0 0Z"/><path fill="#ffe9ee" transform="rotate(216)" d="M0 0C-7-4-8-13-3-16L0-13 3-16C8-13 7-4 0 0Z"/><path fill="#ffe9ee" transform="rotate(288)" d="M0 0C-7-4-8-13-3-16L0-13 3-16C8-13 7-4 0 0Z"/><circle r="4" fill="#ff8fa8"/><path d="M0 0V-7M0 0 6-3M0 0-6-3M0 0 4 6M0 0-4 6" stroke="#d81f3c" stroke-width="1.2" stroke-linecap="round"/></g>
+    <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  </defs>
+  <path fill="url(#wall)" d="M0 0h720v312H0z"/>
+  <path fill="#ff8a4a" opacity=".3" d="M360 146L827 93.4 827 198.6ZM360 146L803.6 301.2 758 396.1ZM360 146L692.3 478.3 610.1 544ZM360 146L515.2 589.6 412.6 613ZM360 146L307.4 613 204.8 589.6ZM360 146L109.9 544 27.7 478.3ZM360 146L-38 396.1 -83.6 301.2ZM360 146L-107 198.6 -107 93.4ZM360 146L-83.6 -9.2 -38 -104.1ZM360 146L27.7 -186.3 109.9 -252ZM360 146L204.8 -297.6 307.4 -321ZM360 146L412.6 -321 515.2 -297.6ZM360 146L610.1 -252 692.3 -186.3ZM360 146L758 -104.1 803.6 -9.2Z"/>
+  <path fill="url(#waves)" mask="url(#rise)" d="M0 176h720v96H0z"/>
+  <circle cx="360" cy="146" r="131" fill="none" stroke="#ffd36e" stroke-width="2"/>
+  <circle cx="360" cy="146" r="121" fill="url(#disc)"/>
+  <circle cx="360" cy="146" r="110" fill="none" stroke="#fff2bd" stroke-width="1.5" stroke-dasharray="1 8" stroke-linecap="round"/>
+  <!-- Shop curtain. -->
+  <g fill="url(#cloth)"><path d="M1.5 8H88.5V66Q45 72 1.5 66Z"/><path d="M91.5 8H178.5V58Q135 64 91.5 58Z"/><path d="M181.5 8H268.5V48Q225 54 181.5 48Z"/><path d="M271.5 8H358.5V34Q315 40 271.5 34Z"/><path d="M361.5 8H448.5V34Q405 40 361.5 34Z"/><path d="M451.5 8H538.5V48Q495 54 451.5 48Z"/><path d="M541.5 8H628.5V58Q585 64 541.5 58Z"/><path d="M631.5 8H718.5V66Q675 72 631.5 66Z"/></g><use xlink:href="#crest" transform="translate(45 36) scale(0.95)"/><use xlink:href="#crest" transform="translate(135 32) scale(0.85)"/><use xlink:href="#crest" transform="translate(225 28) scale(0.7)"/><use xlink:href="#crest" transform="translate(495 28) scale(0.7)"/><use xlink:href="#crest" transform="translate(585 32) scale(0.85)"/>
+  <path fill="#7a3b1c" d="M0 0h720v10H0z"/><path fill="#c97b36" d="M0 0h720v5H0z"/>
+  <!-- Plum branch in a ginger jar. -->
+  <g fill="none" stroke="#4a1220" stroke-linecap="round"><path stroke-width="6" d="M112 196C104 168 126 150 116 122"/><path stroke-width="4" d="M116 122C112 106 92 102 82 86M117 150C138 140 142 122 160 114M110 176C92 166 74 164 56 144"/><path stroke-width="2.5" d="M56 144 40 142M160 114 174 112M82 86 78 72M66 153 62 126M142 126 148 98"/></g>
+  <use xlink:href="#plum" transform="translate(82 90) scale(1.05)"/><use xlink:href="#plum" transform="translate(118 122) rotate(20) scale(.9)"/><use xlink:href="#plum" transform="translate(158 114) rotate(-14)"/><use xlink:href="#plum" transform="translate(56 146) rotate(30) scale(1.05)"/><use xlink:href="#plum" transform="translate(136 146) rotate(10) scale(.75)"/><use xlink:href="#plum" transform="translate(90 168) rotate(40) scale(.72)"/><use xlink:href="#plum" transform="translate(148 98) rotate(40) scale(.6)"/>
+  <g fill="#ffb3c1"><circle cx="40" cy="142" r="4.5"/><circle cx="62" cy="126" r="4"/><circle cx="174" cy="112" r="4"/><circle cx="78" cy="73" r="4"/></g>
+  <path fill="url(#china)" d="M97 190H127V199C156 208 158 246 134 270H90C66 246 68 208 97 199Z"/>
+  <path fill="#2d3f92" d="M97 199H127L131 202H93ZM71 222Q112 236 153 222L154 228Q112 242 70 228ZM80 257Q112 268 144 257L141 262Q112 272 83 262Z"/>
+  <g fill="none" stroke="#4a62c4" stroke-width="2" stroke-linecap="round"><path d="M84 248q8-10 16 0t16 0 16 0 10-2M92 213q6-5 12 0M118 213q6-5 12 0"/></g>
+  <!-- Stacked gifts and tea. -->
+  <path fill="#26357f" d="M566 226H664V270H566Z"/><path fill="#1b2563" d="M566 226H664V234H566Z"/><path fill="#ffc64f" d="M608 226H622V270H608Z"/>
+  <path fill="#fff3dc" d="M580 188H650V226H580Z"/><path fill="#ecd3b4" d="M580 188H650V195H580Z"/><path fill="#e0301f" d="M609 188H621V226H609Z"/>
+  <path fill="#ffc64f" d="M615 188C594 186 588 170 598 168 608 168 614 178 615 188 616 178 622 168 632 168 642 170 636 186 615 188Z"/><path fill="#d98422" d="M615 188Q602 182 600 174 610 176 615 188 620 176 630 174 628 182 615 188Z"/>
+  <path fill="#fff3dc" d="M500 246H540Q540 270 526 270H514Q500 270 500 246Z"/><path fill="#e0301f" d="M500 250H540L539 256H501Z"/><ellipse cx="520" cy="246" rx="20" ry="4" fill="#8bb04a"/>
+  <!-- Lacquer counter. -->
+  <path fill="url(#lacquer)" d="M0 268h720v44H0z"/><path fill="#ffc64f" d="M0 268h720v3H0zM0 306h720v2H0z"/><path fill="#fff" opacity=".1" d="M0 271h720v7H0z"/>
+  <g fill="none" stroke="#ffc64f" stroke-width="1.6" opacity=".75"><path d="M26 292h16l6-7h24l6 7h16M51 292h18"/><path d="M146 292h16l6-7h24l6 7h16M171 292h18"/><path d="M506 292h16l6-7h24l6 7h16M531 292h18"/><path d="M626 292h16l6-7h24l6 7h16M651 292h18"/></g>
+  <path filter="url(#grain)" opacity=".2" style="mix-blend-mode:soft-light" d="M0 0h720v312H0z"/>
+</svg>

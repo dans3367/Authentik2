@@ -1,0 +1,132 @@
+.tf-true-colors {
+  --tf-art: url("./true-colors.svg");
+  --tf-action-area: 18% 8% 14% 26%;
+  --tf-page: radial-gradient(ellipse at 50% 0%, #fff0c4, transparent 70%),
+    radial-gradient(ellipse at 100% 100%, #ff9d8a, transparent 60%), #ffd0a6;
+  --tf-paper: #fffaf1;
+  --tf-ink: #43104a;
+  --tf-muted: #75506f;
+  --tf-line: #dfbab5;
+  --tf-accent: #08734f;
+  --tf-control: #fff;
+  --tf-radius: 28px;
+  --tf-corner: 16px;
+  --tf-face: var(--tf-round);
+  --tf-size: clamp(32px, 6vw, 50px);
+  --tf-weight: 800;
+  --tf-tracking: -.035em;
+}
+.tf-true-colors.tf-animated .tf-motion .tf-motion-toggle { background: #43104aa8; }
+.tf-true-colors.tf-animated .tf-motion .tf-motion-toggle:hover { background: #43104a; }
+
+/* Waiting: slow breathing, a restless eye and a tail that keeps winding up. */
+.tf-true-colors .tc-mote { opacity: .7; animation: tc-mote 6.5s ease-in-out infinite; }
+.tf-true-colors .tc-bough { transform-origin: -10px 240px; animation: tc-bough 6s ease-in-out infinite alternate; }
+.tf-true-colors .tc-breath { transform-origin: 350px 196px; animation: tc-breath 2.8s ease-in-out infinite alternate; }
+.tf-true-colors .tc-nod { transform-origin: 432px 150px; animation: tc-nod 4.4s ease-in-out infinite alternate; }
+.tf-true-colors .tc-sway { animation: tc-sway 4.8s ease-in-out infinite alternate; }
+.tf-true-colors .tc-coil { animation: tc-coil 4.8s ease-in-out infinite alternate; }
+.tf-true-colors .tc-gaze { animation: tc-gaze 7s ease-in-out infinite; }
+.tf-true-colors .tc-lid { transform-origin: 476px 97px; transform: scaleY(.42); animation: tc-blink 5.3s ease-in-out infinite; }
+.tf-true-colors .tc-hover { animation: tc-hover 3.6s ease-in-out infinite; }
+.tf-true-colors .tc-wing { animation: tc-wing .14s ease-in-out infinite alternate; }
+
+/* Feeding: crouch, strike, swallow, then a wave of color from nose to tail.
+   The scene holds still so the tongue always meets the bug. */
+.tf-true-colors .tc-tongue, .tf-true-colors .tc-tip { opacity: 0; }
+.tf-true-colors .tc-head { transform-origin: 436px 160px; }
+.tf-true-colors .tc-prey { transform-origin: 620px 128px; }
+.tf-true-colors [data-active=true] :is(.tc-bough, .tc-nod, .tc-hover) { animation-play-state: paused; }
+.tf-true-colors [data-active=true] .tc-tongue { animation: tc-tongue 3.6s linear; }
+.tf-true-colors [data-active=true] .tc-tip { animation: tc-tip 3.6s linear; }
+.tf-true-colors [data-active=true] .tc-prey { animation: tc-prey 3.6s linear; }
+.tf-true-colors [data-active=true] .tc-head { animation: tc-head 3.6s ease-in-out; }
+.tf-true-colors [data-active=true] .tc-gaze { animation: tc-aim 3.6s ease-out; }
+.tf-true-colors [data-active=true] .tc-lid { animation: tc-savor 3.6s ease-in-out; }
+.tf-true-colors [data-active=true] .tc-tail { animation: tc-tail 3.6s ease-in-out; }
+.tf-true-colors [data-active=true] .tc-flush { animation: tc-flush 1.9s ease-in-out calc(1s + var(--turn) * .13s); }
+
+@keyframes tc-mote {
+  0%, 100% { opacity: .15; transform: translate(0, 12px); }
+  50% { opacity: .95; transform: translate(9px, -14px); }
+}
+@keyframes tc-bough { from { transform: rotate(-.3deg); } to { transform: rotate(.35deg); } }
+@keyframes tc-breath { to { transform: scale(1.008, 1.03); } }
+@keyframes tc-nod { from { transform: rotate(-1deg); } to { transform: rotate(1.6deg); } }
+@keyframes tc-sway { from { transform: rotate(-4deg); } to { transform: rotate(3deg); } }
+@keyframes tc-coil { to { d: var(--loose); } }
+@keyframes tc-gaze {
+  0%, 22% { transform: none; }
+  26%, 44% { transform: translate(-7px, 3px); }
+  48%, 62% { transform: translate(-3px, -5px); }
+  67%, 100% { transform: none; }
+}
+@keyframes tc-blink {
+  0%, 90%, 100% { transform: scaleY(.42); }
+  94%, 95% { transform: scaleY(1.5); }
+}
+@keyframes tc-hover {
+  0%, 100% { transform: translate(-3px, 2px); }
+  25% { transform: translate(2px, -4px); }
+  50% { transform: translate(4px, 3px); }
+  75% { transform: translate(-2px, -3px); }
+}
+@keyframes tc-wing { to { transform: scaleY(.62) skewX(-9deg); } }
+
+@keyframes tc-tongue {
+  0%, 11% { transform: scaleX(0); opacity: 1; animation-timing-function: cubic-bezier(.1, .8, .2, 1); }
+  15.5% { transform: scaleX(1); animation-timing-function: ease-in; }
+  17.5% { transform: scaleX(.97); animation-timing-function: cubic-bezier(.6, 0, .7, 1); }
+  24% { transform: scaleX(0); opacity: 1; }
+  25%, 100% { transform: scaleX(0); opacity: 0; }
+}
+@keyframes tc-tip {
+  0%, 11% { transform: translateX(-12px); opacity: 1; animation-timing-function: cubic-bezier(.1, .8, .2, 1); }
+  15.5% { transform: translateX(100px); animation-timing-function: ease-in; }
+  17.5% { transform: translateX(97px); animation-timing-function: cubic-bezier(.6, 0, .7, 1); }
+  24% { transform: translateX(-12px); opacity: 1; }
+  25%, 100% { transform: translateX(-12px); opacity: 0; }
+}
+@keyframes tc-prey {
+  0%, 15.5% { transform: none; animation-timing-function: ease-in; }
+  17.5% { transform: translate(-3px, 0); animation-timing-function: cubic-bezier(.6, 0, .7, 1); }
+  24% { transform: translate(-112px, 14px) scale(.6); opacity: 1; }
+  24.1% { transform: translate(-112px, 14px) scale(.6); opacity: 0; }
+  24.2%, 68% { transform: translate(110px, -62px); opacity: 0; }
+  68.1% { transform: translate(110px, -62px); opacity: 1; animation-timing-function: ease-out; }
+  86% { transform: translate(14px, 12px); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+@keyframes tc-head {
+  9% { transform: translate(-8px, 3px) rotate(2deg); }
+  14% { transform: translate(7px, -1px) rotate(-1deg); }
+  24% { transform: translate(-5px, 1px); }
+  29% { transform: scale(1.05, .94); }
+  34% { transform: scale(.98, 1.04) rotate(-3deg); }
+  40% { transform: scale(1.02, .98); }
+  46%, 100% { transform: none; }
+}
+@keyframes tc-aim {
+  0%, 24% { transform: translate(4px, 1px); }
+  62% { transform: none; }
+  72%, 90% { transform: translate(3px, -4px); }
+}
+@keyframes tc-savor {
+  0%, 24% { transform: scaleY(.1); }
+  28%, 56% { transform: scaleY(1.5); }
+  62%, 100% { transform: scaleY(.42); }
+}
+@keyframes tc-tail {
+  9% { transform: rotate(5deg); }
+  16% { transform: rotate(-9deg); }
+  27% { transform: rotate(5deg); }
+  36% { transform: rotate(-2deg); }
+  44%, 100% { transform: none; }
+}
+@keyframes tc-flush {
+  /* Brighten the oranges and yellows, which a hue rotation alone turns to mud. */
+  0% { filter: hue-rotate(0) saturate(1) brightness(1); }
+  48% { filter: hue-rotate(185deg) saturate(1.15) brightness(1.05); }
+  72% { filter: hue-rotate(262deg) saturate(1.5) brightness(1.5); }
+  100% { filter: hue-rotate(360deg) saturate(1) brightness(1); }
+}

@@ -1520,26 +1520,130 @@
 }
 .tf-sheet .tf-divider { background: var(--background); color: var(--tf-muted); }
 
+.tf-step-fields {
+  scroll-margin-block: 100px 24px;
+  outline: none;
+}
+.tf-step-fields > :not([hidden]) ~ :not([hidden]),
+.tf-step-fields fieldset > :not([hidden]) ~ :not([hidden]) { margin-block: var(--tf-gap, 1.5rem) 0; }
+
+/* Wizards show a few questions at a time, so give them more room than a full-length form. */
+.tf-sheet:has(.tf-step-fields) { --tf-gap: clamp(24px, 5vw, 30px); }
+/* Set the title and description apart from the steps. The line belongs to the form so it stays
+   still while the questions animate. */
+:where(.tf-header:has(.tf-title), h1) ~ form:has(> .tf-step-fields),
+:where(.tf-header:has(.tf-title)) ~ div > form:has(> .tf-step-fields) {
+  border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  padding-top: clamp(26px, 5vw, 34px);
+}
+/* These headers already end in a color block, a scene or a rule. */
+.tf-sheet:is(.tf-professional, .tf-modern-bold, .tf-promotional, .tf-voltage, .tf-art-scene) form:has(> .tf-step-fields) {
+  border-top: 0;
+  padding-top: 6px;
+}
+.tf-sheet form > .tf-step-actions ~ .tf-button[type=reset] { margin-top: 16px; }
+
+/* Keep wizard navigation together below the questions, separate from the title. */
+.tf-step-actions {
+  --step-line: color-mix(in srgb, currentColor 18%, transparent);
+  --step-accent: var(--tf-accent, #4f46e5);
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  border-top: 1px solid var(--step-line);
+  padding-top: var(--tf-gap, 1.5rem);
+}
 .tf-step-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
   font-size: 14px;
   font-weight: 600;
-  scroll-margin-block: 100px 24px;
+  text-align: center;
 }
-.tf-step-heading .tf-progress { margin-top: 8px; height: 6px; background-color: color-mix(in srgb, currentColor 12%, transparent); }
-.tf-step-heading .tf-progress > div { background-color: var(--tf-accent, #4f46e5); }
-.tf-step-fields > :not([hidden]) ~ :not([hidden]) { margin-block: var(--tf-gap, 1.5rem) 0; }
-.tf-step-actions { display: flex; align-items: center; gap: 16px; }
-.tf-step-actions > button[type=button] {
-  flex: none;
+.tf-step-heading .tf-progress { flex: 1; height: 6px; border-radius: 6px; overflow: hidden; background-color: var(--step-line); }
+.tf-step-heading .tf-progress > div { background-color: var(--step-accent); }
+.tf-step-controls { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.tf-step-controls .tf-step-heading { flex: 1; flex-direction: column; gap: 10px; }
+.tf-step-controls .tf-progress { flex: none; width: min(100%, 160px); }
+.tf-step-controls > button[type=submit]:not(.tf-step-arrow) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tf-step-back {
   padding: 12px 4px;
   font-size: 14px;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.tf-step-actions > button[type=submit] { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-@media (max-width: 400px) {
-  .tf-step-actions { flex-direction: column-reverse; gap: 4px; }
+.tf-step-arrow {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--step-line);
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+}
+.tf-step-arrow[type=submit], .tf-step-markers [aria-current] span {
+  background: var(--step-accent);
+  color: var(--tf-on-accent, white);
+  border-color: transparent;
+}
+.tf-step-arrow:disabled { opacity: .4; }
+.tf-step-markers { display: flex; justify-content: center; gap: clamp(0px, 2cqi, 10px); min-width: 0; }
+.tf-step-markers button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+.tf-step-markers span {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+  border: 1px solid var(--step-line);
+  border-radius: 50%;
+}
+.tf-step-markers :disabled:where(:not([aria-current])) span { opacity: .5; }
+.tf-step-markers :enabled:hover span, .tf-step-arrow[type=button]:enabled:hover { border-color: var(--step-accent); }
+.tf-step-arrow[type=submit]:enabled:hover { filter: brightness(.9); }
+.tf-step-actions :is(.tf-step-arrow, .tf-step-back, .tf-step-markers button):focus-visible {
+  outline: 2px solid var(--step-accent);
+  outline-offset: 2px;
+}
+[data-wizard-type=dots] .tf-step-markers button { width: 36px; min-width: 24px; }
+[data-wizard-type=dots] .tf-step-markers span {
+  min-width: 10px;
+  height: 10px;
+  border-radius: 10px;
+  background: currentColor;
+  opacity: .55;
+}
+[data-wizard-type=dots] .tf-step-markers :disabled:where(:not([aria-current])) span { opacity: .22; }
+[data-wizard-type=dots] .tf-step-markers [aria-current] span { min-width: 22px; background: var(--step-accent); opacity: 1; }
+[data-wizard-type=dots] .tf-step-markers :enabled:hover span { opacity: 1; }
+@container (max-width: 300px) {
+  .tf-step-controls:has(.tf-step-back) { flex-direction: column-reverse; gap: 8px; }
+  .tf-step-controls { gap: 12px; }
+  .tf-step-controls:has(.tf-step-markers) { gap: 6px; }
+  .tf-step-arrow { width: 44px; height: 44px; }
+  .tf-step-controls .tf-progress { width: min(80%, 160px); }
+}
+@container (max-width: 225px) {
+  .tf-step-controls:has(.tf-step-markers) { flex-wrap: wrap; }
+  .tf-step-controls .tf-step-markers { order: -1; flex: 0 0 100%; }
 }
 
 /* Keep the logo and card together when a photo theme offsets the form. */

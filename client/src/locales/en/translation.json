@@ -2210,6 +2210,13 @@
       "traditionalHint": "Show all questions on one page.",
       "wizard": "Wizard",
       "wizardHint": "Guide people through the form one step at a time.",
+      "wizardType": {
+        "label": "Wizard type",
+        "buttons": "Next button",
+        "arrows": "Left and right arrows",
+        "numbers": "Numbered steps",
+        "dots": "Progress dots"
+      },
       "transition": {
         "label": "Transition type",
         "none": "None",

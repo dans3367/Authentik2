@@ -32,9 +32,10 @@ async function openForms(t: TestContext) {
         import { Route } from 'wouter';
         import '@/i18n';
         import '@/components/newsletter/newsletter.css';
+        // Match a direct visit to Edit, where shared theme CSS loads after the wizard CSS.
+        import Edit from '@/pages/forms/edit';
         import Forms from '@/pages/forms';
         import Add from '@/pages/forms/add';
-        import Edit from '@/pages/forms/edit';
         import PublicForm from '@/pages/public-form';
         createRoot(document.querySelector('main')).render(<QueryClientProvider client={queryClient}>
           <Route path="/forms" component={Forms}/>
@@ -152,6 +153,20 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   const openCategory = (key: 'all' | StyleCategory) =>
     categories.getByRole('button', { name: translations.formBuilder.styles.categories[key] }).click();
   const categoryOf = (id: string) => formStyles[id as keyof typeof formStyles].category;
+  // The picked category keeps its colors under the pointer, and the menu stays put when picking from further down.
+  await openCategory('nature');
+  await page.evaluate(() => scrollTo(0, 600));
+  const menuTop = (await categories.boundingBox())!.y;
+  await openCategory('food');
+  assert.ok(Math.abs((await categories.boundingBox())!.y - menuTop) < 1);
+  const colors = () => categories.locator('[aria-pressed=true]').evaluate(async el => {
+    await Promise.all(el.getAnimations().map(animation => animation.finished));
+    return [getComputedStyle(el).backgroundColor, getComputedStyle(el).color];
+  });
+  const hovered = await colors();
+  await page.mouse.move(700, 5);
+  assert.deepEqual(await colors(), hovered);
+  await openCategory('all');
   // All styles shows a few of each category, and the rest one step away.
   assert.equal(await page.locator('.fw-catalog > section').count(), styleCategories.length);
   assert.ok((await page.locator('.fw-theme').count()) <= styleCategories.length * 4);
@@ -172,6 +187,13 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   const photos: string[] = photoStyleIds;
   for (const key of styleCategories) {
     await openCategory(key);
+    if (key === 'animated') {
+      const animated = categories.getByRole('button', { name: /Animated/ });
+      assert.equal(await animated.getAttribute('aria-pressed'), 'true');
+      assert.ok(await animated.getByText('New').isVisible());
+      for (const name of ['Fox Post', 'Moon Jelly']) assert.ok(await button(name).isVisible());
+      assert.equal(await page.locator('.fw-sample .tf-motion button').count(), 0);
+    }
     // Miniatures use a shorter banner than the full form. Its width must still match the sheet.
     for (const id of illustratedThemes.filter(id => categoryOf(id) === key)) {
       const header = page.locator(`.fw-sample .tf-sheet.tf-${id} .tf-header`);
@@ -632,7 +654,13 @@ test('manual wizard groups questions, previews, saves, reopens and submits all s
   await button('Second').click();
   await button('Next').click();
   assert.equal(await button('Traditional').getAttribute('aria-pressed'), 'true');
+  const wizardType = page.getByRole('combobox', { name: 'Wizard type' });
+  assert.equal(await wizardType.count(), 0);
   await button('Wizard').click();
+  assert.equal(await wizardType.inputValue(), 'buttons');
+  assert.deepEqual(await wizardType.locator('option').allTextContents(),
+    ['Next button', 'Left and right arrows', 'Numbered steps', 'Progress dots']);
+  await wizardType.selectOption('arrows');
   const transition = page.getByRole('combobox', { name: 'Transition type' });
   assert.equal(await transition.inputValue(), 'none');
   await transition.selectOption('slide-horizontal');
@@ -643,6 +671,7 @@ test('manual wizard groups questions, previews, saves, reopens and submits all s
   await button('Second').click();
   await button('Next').click();
   assert.equal(await button('Wizard').getAttribute('aria-pressed'), 'true');
+  assert.equal(await wizardType.inputValue(), 'arrows');
   assert.equal(await transition.inputValue(), 'slide-horizontal');
   await page.locator('#form-title').fill('Wizard survey');
   await button('Email Input').click();
@@ -657,7 +686,9 @@ test('manual wizard groups questions, previews, saves, reopens and submits all s
   await button('Traditional').click();
   assert.equal(await dividers.count(), 0);
   assert.equal(await transition.count(), 0);
+  assert.equal(await wizardType.count(), 0);
   await button('Wizard').click();
+  assert.equal(await wizardType.inputValue(), 'arrows');
   assert.equal(await transition.inputValue(), 'slide-horizontal');
   assert.equal(await dividers.count(), 2);
   const message = 'Thanks for visiting!\n\nWe’ll be in touch within two days.';
@@ -671,6 +702,8 @@ test('manual wizard groups questions, previews, saves, reopens and submits all s
   const step = page.locator('.tf-step-heading');
   const email = page.locator('form input[type=email]');
   const next = page.locator('.tf-step-actions button[type=submit]');
+  assert.equal(await next.locator('svg').count(), 1);
+  assert.ok(await page.locator('.tf-step-arrow[type=button]').isDisabled());
   const previewStarts = await watchStepTransitions(page);
   await next.click();
   assert.equal(await step.innerText(), 'Step 1 of 2');
@@ -697,6 +730,7 @@ test('manual wizard groups questions, previews, saves, reopens and submits all s
   assert.equal(saves[0].category, 'survey');
   const { elements, settings } = JSON.parse(saves[0].formData);
   assert.equal(settings.layout, 'wizard');
+  assert.equal(settings.wizardType, 'arrows');
   assert.equal(settings.stepTransition, 'slide-horizontal');
   assert.equal(settings.successMessage, message);
   assert.equal(elements[1].joinPrevious, true);
@@ -706,6 +740,7 @@ test('manual wizard groups questions, previews, saves, reopens and submits all s
   await page.route('**/api/forms/wizard', route => route.fulfill({ json: { ...saves[0], id: 'wizard', isActive: true } }));
   await page.evaluate(() => history.pushState({}, '', '/forms/wizard/edit'));
   assert.equal(await button('Wizard').getAttribute('aria-pressed'), 'true');
+  assert.equal(await wizardType.inputValue(), 'arrows');
   assert.equal(await transition.inputValue(), 'slide-horizontal');
   assert.equal(await dividers.count(), 2);
   await afterSubmit.click();
@@ -715,6 +750,7 @@ test('manual wizard groups questions, previews, saves, reopens and submits all s
   await page.evaluate(() => history.pushState({}, '', '/form/created'));
   const publicEmail = page.getByLabel('Email Address');
   const publicStarts = await watchStepTransitions(page);
+  await page.locator('.tf-step-fields ~ .tf-step-actions .tf-step-arrow[type=submit]').waitFor();
   await publicEmail.fill('test@example.org');
   await page.getByLabel('Text Field').fill('Mia');
   await publicEmail.press('Enter');
@@ -766,6 +802,8 @@ test('AI wizard supports grouping, instant layout changes, revisions, undo, savi
   const prompt = page.locator('#ai-prompt');
   assert.equal(await button('Wizard').getAttribute('aria-pressed'), 'true');
   const transition = page.getByRole('combobox', { name: 'Transition type' });
+  const wizardType = page.getByRole('combobox', { name: 'Wizard type' });
+  await wizardType.selectOption('numbers');
   await transition.selectOption('zoom');
   await button('Use this example').click();
   assert.match(await prompt.inputValue(), /next step/);
@@ -778,6 +816,10 @@ test('AI wizard supports grouping, instant layout changes, revisions, undo, savi
   const heading = page.locator('.tf-step-heading');
   assert.equal(await heading.innerText(), 'Step 1 of 2');
   assert.equal(await transition.inputValue(), 'zoom');
+  const markers = page.locator('.tf-step-markers button');
+  assert.deepEqual(await markers.allTextContents(), ['1', '2']);
+  await markers.last().click();
+  assert.equal(await heading.innerText(), 'Step 1 of 2');
   await page.locator('.tf-form-logo').getByText('Fennel').waitFor();
   await button('Logo').click();
   await button('Hidden').click();
@@ -789,6 +831,9 @@ test('AI wizard supports grouping, instant layout changes, revisions, undo, savi
   await page.locator('.tf-sheet input[type=email]').fill('visitor@example.org');
   await nextStep.click();
   assert.match((await starts())[0], /^scale\(/);
+  await wizardType.selectOption('dots');
+  assert.equal(await markers.last().getAttribute('aria-current'), 'step');
+  assert.deepEqual(await markers.allTextContents(), ['', '']);
   await transition.selectOption('none');
   await previousStep.click();
   assert.equal((await starts()).length, 1);
@@ -821,6 +866,7 @@ test('AI wizard supports grouping, instant layout changes, revisions, undo, savi
   await button('Create Another Form').click();
   const stored = JSON.parse(saves[0].formData);
   assert.equal(stored.settings.layout, 'wizard');
+  assert.equal(stored.settings.wizardType, 'dots');
   assert.equal(stored.settings.stepTransition, 'slide-vertical');
   assert.equal(stored.settings.logo.display, 'hidden');
   assert.equal(stored.elements[1].joinPrevious, true);
@@ -861,7 +907,11 @@ test('stickers can be added, moved, resized and removed, and visitors see them i
     await page.getByRole('region', { name: 'Travel', exact: true }).getByRole('button', { name, exact: true }).click();
     await page.getByRole('dialog').waitFor({ state: 'detached' });
   };
+  // Stickers are added on the preview, and the style step shows the ones already placed.
+  assert.equal(await button('Add sticker').count(), 0);
+  await button('Next').click();
   await add('Compass');
+  await button('Previous').click();
   await page.locator('.fw-theme[data-selected=true] .tf-sticker-compass').waitFor();
   await button('Next').click();
   await add('Plane');
@@ -976,6 +1026,13 @@ test('stickers can be added, moved, resized and removed, and visitors see them i
   await sticker('plane').waitFor();
   await animated.waitFor();
   assert.deepEqual(await place('plane'), placed.plane);
+  const savedPlane = await center(sticker('plane'));
+  await page.mouse.click(savedPlane.x, savedPlane.y);
+  await sticker('plane').getByRole('slider').waitFor();
+  await drag(savedPlane, 50, 20);
+  const repositioned = await center(sticker('plane'));
+  near(repositioned.x, savedPlane.x + 50, 'edit x');
+  near(repositioned.y, savedPlane.y + 20, 'edit y');
 
   await page.evaluate(() => history.pushState({}, '', '/form/created'));
   await page.locator('.tf-page .tf-sheet > .tf-sticker').first().waitFor();
@@ -987,6 +1044,7 @@ test('stickers can be added, moved, resized and removed, and visitors see them i
   assert.equal(await animated.innerHTML(), still);
   assert.deepEqual({ compass: await place('compass'), plane: await place('plane') }, placed);
   assert.equal(await page.locator('.fw-sticker').count(), 0);
+  assert.equal(await page.locator('.tf-sticker').first().evaluate(el => getComputedStyle(el).pointerEvents), 'none');
   await page.setViewportSize({ width: 390, height: 844 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   // Beside the form there is no room on a phone, so the plane peeks in without covering the questions.

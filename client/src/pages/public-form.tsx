@@ -1,6 +1,6 @@
 import { useFormLogo, type FormBranding, type FormLogoSettings } from '@shared/form-themes/form-logo';
 import { FormSuccessCard } from '@shared/form-themes/success';
-import { StepActions, StepFields, StepHeader, useFormSteps, type StepSettings } from '@shared/formSteps';
+import { StepActions, StepFields, useFormSteps, type StepSettings } from '@shared/formSteps';
 import { FormBackgroundPhoto, FormHeaderArt } from '@shared/form-themes/header-photo';
 import { FormStickers } from '@shared/form-themes/stickers/sticker';
 import { isFormStyle, publicFormTheme, publicFormThemes, savedFormBackground, savedFormHeader, savedFormStickers } from '@shared/form-themes';
@@ -801,7 +801,6 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
                 />
               </div>
 
-              <StepHeader flow={flow} />
               {!flow.wizard && settings?.showProgressBar && (
                 <div>
                   <div className="flex justify-between text-sm"><span>{formText.formProgress}</span>{progress}%</div>

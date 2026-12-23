@@ -2128,6 +2128,13 @@
       "traditionalHint": "Muestra todas las preguntas en una sola página.",
       "wizard": "Por pasos",
       "wizardHint": "Guía a las personas por el formulario paso a paso.",
+      "wizardType": {
+        "label": "Tipo de navegación",
+        "buttons": "Botón Siguiente",
+        "arrows": "Flechas izquierda y derecha",
+        "numbers": "Pasos numerados",
+        "dots": "Puntos de progreso"
+      },
       "transition": {
         "label": "Tipo de transición",
         "none": "Ninguna",

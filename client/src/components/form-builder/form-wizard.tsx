@@ -134,11 +134,11 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
 
   const { formData, selectedTheme, currentStep } = wizardState;
   const logo = usePreviewLogo(currentStep === 'preview', formData.settings?.logo);
-  const { layout = 'traditional', stepTransition } = formData.settings ?? {};
+  const { layout = 'traditional', wizardType, stepTransition } = formData.settings ?? {};
   const changeLayout = (changes: LayoutSettings) => {
     updateFormData(formData.title, formData.elements, { ...formData.settings, ...changes });
   };
-  const ai = useAiForm(newCategory, chosenShopId || selectedShopId || undefined, { layout, stepTransition }, data => {
+  const ai = useAiForm(newCategory, chosenShopId || selectedShopId || undefined, { layout, wizardType, stepTransition }, data => {
     updateFormData(data.title, data.elements, { ...data.settings, logo: formData.settings?.logo }, [], data.category);
     scrollPositions.current.preview = 0;
     goToStep('preview');
@@ -456,7 +456,6 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
             icons={wizardState.photoIcons}
             onIconChange={changeIcon}
             stickers={wizardState.stickers}
-            onStickersChange={changeStickers}
             backgrounds={backgroundChoices}
             onBackgroundChange={changeBackground}
             selectedTheme={wizardState.selectedTheme}

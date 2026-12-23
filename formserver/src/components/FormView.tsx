@@ -1,7 +1,7 @@
 import { useFormLogo, type FormBranding, type FormLogoSettings } from '../../../shared/form-themes/form-logo';
 import { FormSuccessCard } from '../../../shared/form-themes/success';
 import { formRows, type RowLayout } from '../../../shared/formLayout';
-import { StepActions, StepFields, StepHeader, useFormSteps, type StepSettings } from '../../../shared/formSteps';
+import { StepActions, StepFields, useFormSteps, type StepSettings } from '../../../shared/formSteps';
 import { FormBackgroundPhoto, FormHeaderArt } from '../../../shared/form-themes/header-photo';
 import { FormStickers } from '../../../shared/form-themes/stickers/sticker';
 import React, { useEffect, useState } from 'react';
@@ -502,7 +502,6 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
                 />
               </div>
 
-              <StepHeader flow={flow} />
               <StepFields flow={flow}>
                 {formRows(flow.fields, form.formData.settings?.compactMode).map(row =>
                   row.length === 1 ? renderFormElement(row[0]) : (

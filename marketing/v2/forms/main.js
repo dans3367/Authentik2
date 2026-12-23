@@ -47,6 +47,12 @@ const shops = [
     ]),
     button: 'Subscribe for free',
   }],
+  ['Paint studio', 'true-colors', {
+    ...draft('The Color Letter', 'One bold palette and the story behind it, mixed fresh in our studio every Friday.', [
+      ['email-input', { label: 'Email address', required: true }],
+    ]),
+    button: 'Send me color',
+  }],
   ['Pet groomer', 'paws', draft('Tell us about your pet', 'A few details before the first bath.', [
     ['text-input', { label: 'Pet’s name', placeholder: 'Biscuit', required: true }],
     ['radio', { label: 'How do they feel about baths?', options: ['Loves them', 'Puts up with them', 'Hides'] }],

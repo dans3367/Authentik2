@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { formSteps, type LayoutSettings, type StepField } from './formLayout';
 
 export interface StepSettings extends LayoutSettings {
@@ -20,10 +21,12 @@ export function useFormSteps<T extends StepField>(
   return {
     wizard, steps, index, last, spanish,
     fields: steps[index],
+    wizardType: settings?.wizardType ?? 'buttons',
+    stepLabel: spanish ? `Paso ${index + 1} de ${steps.length}` : `Step ${index + 1} of ${steps.length}`,
     transition: settings?.stepTransition ?? 'none',
     showBar: settings?.showProgressBar,
     reset: () => setPosition(0),
-    previous: () => setPosition(Math.max(0, index - 1)),
+    backTo: (step: number) => setPosition(Math.max(0, Math.min(step, index))),
     advance() {
       if (!last) setPosition(index + 1);
       return !last;
@@ -41,7 +44,11 @@ export function StepFields({ flow, children }: { flow: Navigation; children: Rea
   useLayoutEffect(() => {
     const from = previous.current;
     previous.current = index;
-    if (from === index || transition === 'none' || !fields.current?.animate
+    if (from === index || !fields.current) return;
+    // Keep keyboard focus at the new questions even when the controls are below the fold.
+    fields.current.focus({ preventScroll: true });
+    fields.current.scrollIntoView({ block: 'nearest' });
+    if (transition === 'none' || !fields.current.animate
       || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const direction = index > from ? 1 : -1;
@@ -61,29 +68,47 @@ export function StepFields({ flow, children }: { flow: Navigation; children: Rea
   }, [index, transition]);
 
   if (!wizard) return <>{children}</>;
-  return <div ref={fields} className="tf-step-fields">{children}</div>;
+  return (
+    <div ref={fields} className="tf-step-fields" role="group" aria-label={flow.stepLabel} tabIndex={-1}>
+      {children}
+    </div>
+  );
 }
 
-export function StepHeader({ flow }: { flow: Navigation }) {
-  const { index, steps, spanish, showBar } = flow;
-  const heading = useRef<HTMLDivElement>(null);
-  const previous = useRef(index);
-  useEffect(() => {
-    if (previous.current === index) return;
-    previous.current = index;
-    heading.current?.focus({ preventScroll: true });
-    heading.current?.scrollIntoView({ block: 'nearest' });
-  }, [index]);
-
-  if (!flow.wizard) return null;
+function StepStatus({ flow }: { flow: Navigation }) {
   return (
-    <div className="tf-step-heading" ref={heading} tabIndex={-1} role="status">
-      {spanish ? `Paso ${index + 1} de ${steps.length}` : `Step ${index + 1} of ${steps.length}`}
-      {showBar && (
+    <div className="tf-step-heading" role="status">
+      {flow.stepLabel}
+      {flow.showBar && (
         <div className="tf-progress" aria-hidden="true">
-          <div style={{ width: `${100 * (index + 1) / steps.length}%` }} />
+          <div style={{ width: `${100 * (flow.index + 1) / flow.steps.length}%` }} />
         </div>
       )}
+    </div>
+  );
+}
+
+function StepMarkers({ flow, busy }: { flow: Navigation; busy?: boolean }) {
+  const { steps, index, spanish, wizardType } = flow;
+  // Keep the current step in view even for long forms on small screens.
+  const start = Math.max(0, Math.min(index - 2, steps.length - 5));
+  return (
+    <div className="tf-step-markers">
+      {steps.slice(start, start + 5).map((_, offset) => {
+        const step = start + offset;
+        return (
+          <button key={step} type="button" aria-label={`${spanish ? 'Paso' : 'Step'} ${step + 1}`}
+            aria-current={step === index ? 'step' : undefined}
+            disabled={busy || step === index || step > index + 1}
+            onClick={event => {
+              // Moving ahead must run exactly the same validation as Next.
+              if (step > index) event.currentTarget.form?.requestSubmit();
+              else flow.backTo(step);
+            }}>
+            <span>{wizardType === 'numbers' && step + 1}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -96,16 +121,33 @@ export function StepActions({ flow, buttonClass, busy, children }: {
   children: ReactNode;
 }) {
   if (!flow.wizard) return <>{children}</>;
+  const { wizardType, index, last, spanish } = flow;
+  const arrows = wizardType === 'arrows' || wizardType === 'dots';
+  const previous = spanish ? 'Anterior' : 'Previous';
+  const next = spanish ? 'Siguiente' : 'Next';
+  const markers = (wizardType === 'numbers' || wizardType === 'dots') && flow.steps.length > 1
+    ? <StepMarkers flow={flow} busy={busy} /> : null;
+  const inlineStatus = wizardType === 'arrows' && !last;
+  const inlineDots = wizardType === 'dots' && !last;
   return (
-    <div className="tf-step-actions">
-      {flow.index > 0 && (
-        <button type="button" disabled={busy} onClick={flow.previous}>
-          {flow.spanish ? 'Anterior' : 'Previous'}
-        </button>
-      )}
-      {flow.last ? children : (
-        <button type="submit" className={buttonClass}>{flow.spanish ? 'Siguiente' : 'Next'}</button>
-      )}
+    <div className="tf-step-actions" data-wizard-type={wizardType}>
+      {!inlineStatus && <StepStatus flow={flow} />}
+      {!inlineDots && markers}
+      <div className="tf-step-controls">
+        {(index > 0 || (arrows && !last)) && (
+          <button type="button" disabled={busy || index === 0} onClick={() => flow.backTo(index - 1)}
+            aria-label={previous} className={arrows ? 'tf-step-arrow' : 'tf-step-back'}>
+            {arrows ? <ArrowLeft aria-hidden size={22} /> : previous}
+          </button>
+        )}
+        {inlineStatus && <StepStatus flow={flow} />}
+        {inlineDots && markers}
+        {last ? children : (
+          <button type="submit" disabled={busy} aria-label={next} className={arrows ? 'tf-step-arrow' : buttonClass}>
+            {arrows ? <ArrowRight aria-hidden size={22} /> : next}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

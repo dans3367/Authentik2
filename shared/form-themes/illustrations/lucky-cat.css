@@ -1,0 +1,95 @@
+.tf-lucky-cat {
+  --tf-art: url("./lucky-cat.svg");
+  --tf-action-area: 14% 29% 6% 34%;
+  --tf-page: radial-gradient(ellipse at 50% 0%, #ffe6a8, transparent 68%), #f6c98f;
+  --tf-paper: #fffaf0;
+  --tf-ink: #4a0f1c;
+  --tf-muted: #7d4f4c;
+  --tf-line: #e2bf9f;
+  --tf-accent: #bf1d24;
+  --tf-control: #fff;
+  --tf-radius: 20px;
+  --tf-corner: 10px;
+  --tf-face: var(--tf-slab);
+  --tf-size: clamp(32px, 6vw, 48px);
+  --tf-weight: 700;
+  --tf-tracking: -.035em;
+}
+.tf-lucky-cat.tf-animated .tf-motion .tf-motion-toggle { background: #4a0f1cb8; }
+.tf-lucky-cat.tf-animated .tf-motion .tf-motion-toggle:hover { background: #4a0f1c; }
+
+/* Open for business: a steady wave, a lazy tail and lanterns in the draft. */
+.tf-lucky-cat .lc-lantern { transform-origin: 0 -60px; animation: lc-lantern 5s ease-in-out infinite alternate; }
+.tf-lucky-cat .lc-glow { animation: lc-glow 3.2s ease-in-out infinite alternate; }
+.tf-lucky-cat .lc-paw { transform-origin: 410px 204px; animation: lc-paw 1.6s ease-in-out infinite alternate; }
+.tf-lucky-cat .lc-tail { transform-origin: 306px 262px; animation: lc-tail 2.7s ease-in-out infinite alternate; }
+.tf-lucky-cat .lc-head { transform-origin: 360px 168px; animation: lc-head 3.2s ease-in-out infinite alternate; }
+.tf-lucky-cat .lc-spark { animation: lc-spark 3.4s ease-in-out infinite; }
+.tf-lucky-cat .lc-petal { opacity: 0; animation: lc-petal 11s linear infinite; }
+
+/* Good fortune: the cat hops, its eyes light up and coins rain on the counter. */
+.tf-lucky-cat :is(.lc-halo, .lc-coin, .lc-wide) { opacity: 0; }
+.tf-lucky-cat .lc-halo { transform-origin: 360px 146px; }
+.tf-lucky-cat .lc-cat { transform-origin: 360px 276px; }
+.tf-lucky-cat .lc-bell { transform-origin: 360px 184px; }
+.tf-lucky-cat .lc-wide { transform-origin: 360px 118px; }
+.tf-lucky-cat [data-active=true] .lc-halo { animation: lc-halo 3.4s ease-out; }
+.tf-lucky-cat [data-active=true] .lc-cat { animation: lc-hop 3.4s ease-in-out; }
+.tf-lucky-cat [data-active=true] .lc-paw { animation: lc-wave .3s ease-in-out 10 alternate; }
+.tf-lucky-cat [data-active=true] .lc-bell { animation: lc-bell .26s ease-in-out 8 alternate; }
+.tf-lucky-cat [data-active=true] .lc-smile { animation: lc-hide 3.4s step-end; }
+.tf-lucky-cat [data-active=true] .lc-wide { animation: lc-wide 3.4s ease-out; }
+.tf-lucky-cat [data-active=true] .lc-coin { animation-name: lc-coin; animation-duration: 1.9s; }
+.tf-lucky-cat [data-active=true] .lc-spin { animation: lc-spin .7s ease-in-out infinite; }
+
+@keyframes lc-lantern { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes lc-glow { from { opacity: .55; } to { opacity: 1; } }
+@keyframes lc-paw { from { transform: rotate(1deg); } to { transform: rotate(14deg); } }
+@keyframes lc-tail { from { transform: rotate(-7deg); } to { transform: rotate(10deg); } }
+@keyframes lc-head { from { transform: rotate(-1.6deg); } to { transform: rotate(1.8deg) translateY(1px); } }
+@keyframes lc-spark {
+  0%, 100% { opacity: .15; transform: scale(.4); }
+  50% { opacity: 1; transform: scale(1); }
+}
+@keyframes lc-petal {
+  0% { opacity: 0; transform: translate(0, 40px); }
+  12%, 80% { opacity: .95; }
+  35% { transform: translate(-34px, 130px) rotate(150deg); }
+  65% { transform: translate(10px, 230px) rotate(260deg); }
+  100% { opacity: 0; transform: translate(-28px, 350px) rotate(430deg); }
+}
+
+@keyframes lc-halo {
+  0% { opacity: 0; transform: scale(.9); }
+  8% { opacity: .95; }
+  38%, 100% { opacity: 0; transform: scale(1.75); }
+}
+@keyframes lc-hop {
+  5% { transform: scale(1.05, .93); }
+  12% { transform: translateY(-15px) scale(.97, 1.04); }
+  19% { transform: scale(1.05, .94); }
+  26% { transform: translateY(-7px) scale(.99, 1.02); }
+  32% { transform: scale(1.02, .98); }
+  38%, 100% { transform: none; }
+}
+@keyframes lc-wave { from { transform: rotate(-1deg); } to { transform: rotate(18deg); } }
+@keyframes lc-bell { from { transform: rotate(-17deg); } to { transform: rotate(17deg); } }
+@keyframes lc-hide { 0%, 5% { opacity: 1; } 6% { opacity: 0; } 78%, 100% { opacity: 1; } }
+@keyframes lc-wide {
+  0%, 5% { opacity: 0; transform: scale(1, .2); }
+  6% { opacity: 1; }
+  11% { transform: scale(1.12); }
+  16%, 73% { opacity: 1; transform: none; }
+  77.9% { opacity: 1; transform: scale(1, .15); }
+  78%, 100% { opacity: 0; transform: scale(1, .15); }
+}
+@keyframes lc-coin {
+  0% { opacity: 1; transform: translateY(-330px); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  42% { opacity: 1; transform: none; animation-timing-function: ease-out; }
+  54% { transform: translateY(-44px); animation-timing-function: ease-in; }
+  66% { transform: none; animation-timing-function: ease-out; }
+  72% { transform: translateY(-11px); animation-timing-function: ease-in; }
+  78%, 88% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+@keyframes lc-spin { 0%, 100% { transform: none; } 50% { transform: scaleX(-.9); } 25%, 75% { transform: scaleX(.12); } }
