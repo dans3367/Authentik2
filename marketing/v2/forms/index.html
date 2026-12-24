@@ -24,21 +24,10 @@
     <symbol id="close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
     <symbol id="sparkles" viewBox="0 0 24 24"><path d="M9.94 15.5a2 2 0 0 0-1.44-1.44l-6.13-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.13a.5.5 0 0 1 .96 0l1.58 6.13a2 2 0 0 0 1.44 1.44l6.13 1.58a.5.5 0 0 1 0 .96l-6.13 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.13a.5.5 0 0 1-.96 0zM20 3v4m2-2h-4"/></symbol>
     <symbol id="undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
     <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-    <symbol id="up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5"/></symbol>
-    <symbol id="down" viewBox="0 0 24 24"><path d="m19 12-7 7-7-7m7-7v14"/></symbol>
-    <symbol id="grip" viewBox="0 0 24 24"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01" stroke-width="3"/></symbol>
-    <symbol id="text-input" viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></symbol>
-    <symbol id="full-name" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
-    <symbol id="textarea" viewBox="0 0 24 24"><path d="M4 6h16M4 11h16M4 16h9"/></symbol>
-    <symbol id="number-input" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M10 3 8 21m8-18-2 18"/></symbol>
-    <symbol id="select" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m8 10.5 4 4 4-4"/></symbol>
-    <symbol id="radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></symbol>
-    <symbol id="checkbox" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></symbol>
     <symbol id="rate-scale" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.8 1.2 6.9-6.2-3.2L5.8 21 7 14.1 2 9.3l6.9-1z"/></symbol>
-    <symbol id="boolean-switch" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="6"/><circle cx="8" cy="12" r="2"/></symbol>
-    <symbol id="label" viewBox="0 0 24 24"><path d="M6 4v16M18 4v16M6 12h12"/></symbol>
-    <symbol id="image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
   </svg>
   <header class="bar">
     <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"></span>Authentik</a>
@@ -67,7 +56,7 @@
           <p class="lead">Build one yourself or describe it to AI. Choose from more than 100 styles, then share it with a link or a QR code.</p>
           <div class="actions">
             <a class="pill" href="/auth#register">Start free trial <svg aria-hidden="true"><use href="#arrow"/></svg></a>
-            <a class="play" href="#build">Try the builder</a>
+            <a class="play" href="#build">See it in action</a>
           </div>
           <p class="terms">Free for 7 days. Included in Basic, Plus and Pro.</p>
           <div class="shops">
@@ -82,44 +71,52 @@
       </section>
     </div>
 
-    <section id="build" class="wrap" aria-labelledby="build-title">
-      <div class="intro">
-        <h2 id="build-title">Build it field by field</h2>
-        <p>Here’s a small version of the form editor. Click a field to add it, drag the handle to move it, or select it to change the wording.</p>
+    <div class="pinned">
+      <section id="build" class="wrap" aria-labelledby="build-title">
+        <div class="intro">
+          <h2 id="build-title">Build it field by field</h2>
+          <p>Drag in the questions you want to ask and drop them in the order you like. No code, and nothing to install.</p>
+        </div>
+        <div class="ad">
+          <video muted loop playsinline preload="none" width="1920" height="1080" poster="../assets/form-build.webp" aria-label="A cake order form comes together: four questions are dragged in, then one is moved to the top.">
+            <source src="../assets/form-build-tall.mp4" type="video/mp4" media="(max-width: 700px)">
+            <source src="../assets/form-build.mp4" type="video/mp4">
+          </video>
+          <button type="button" aria-label="Play video"><svg aria-hidden="true"><use href="#play"/></svg></button>
+        </div>
+      </section>
+    </div>
+
+    <section id="styles" aria-labelledby="styles-title">
+      <div class="wrap">
+        <div class="intro">
+          <h2 id="styles-title">Then choose how it looks</h2>
+          <p>Same questions, new look. One click changes the artwork, colors and type.</p>
+        </div>
+        <div class="ad">
+          <video muted loop playsinline preload="none" width="1920" height="1080" poster="../assets/form-styles.webp" aria-label="The finished cake order form changes style five times, from record covers to a jellyfish reef to lemons.">
+            <source src="../assets/form-styles-tall.mp4" type="video/mp4" media="(max-width: 700px)">
+            <source src="../assets/form-styles.mp4" type="video/mp4">
+          </video>
+          <button type="button" aria-label="Play video"><svg aria-hidden="true"><use href="#play"/></svg></button>
+        </div>
+        <p class="try">Now try it yourself. Choose a style, then fill in the form the way a customer would.</p>
+        <div class="wardrobe">
+          <div class="fitting">
+            <div id="fitting"></div>
+            <p id="style-name" role="status"></p>
+          </div>
+          <div>
+            <div id="filters" role="group" aria-label="Filter styles"></div>
+            <div id="rack"></div>
+            <button type="button" id="more"></button>
+          </div>
+        </div>
+        <dl class="extras">
+          <div><dt>Use your own colors</dt><dd>Adjust the colors of any style, or start from the custom one and choose the colors, font and corners yourself.</dd></div>
+          <div><dt>Use your own photo</dt><dd>Every photo style accepts a different background. Upload a picture of your shop or find one on Unsplash.</dd></div>
+        </dl>
       </div>
-      <div class="builder">
-        <div class="palette">
-          <h3>Add a field</h3>
-          <div id="palette"></div>
-        </div>
-        <div class="workspace">
-          <div id="canvas" class="tf-editor tf-sheet tf-minimal" role="region" aria-label="Your form"></div>
-        </div>
-        <div class="inspector">
-          <form id="form-settings">
-            <h3>Form</h3>
-            <label>Title <input name="title" maxlength="80" autocomplete="off"></label>
-            <label>Description <textarea name="description" rows="3" maxlength="200"></textarea></label>
-            <label class="check"><input type="checkbox" name="compact"> Two fields per row</label>
-            <button type="button" id="start-over">Start over</button>
-          </form>
-          <form id="field-settings" hidden>
-            <h3 id="field-name"></h3>
-            <label>Label <input name="label" maxlength="80" autocomplete="off"></label>
-            <label>Choices, one per line <textarea name="options" rows="4" maxlength="300"></textarea></label>
-            <label class="check"><input type="checkbox" name="required"> Required</label>
-            <div class="moves">
-              <button type="button" id="move-up"><svg aria-hidden="true"><use href="#up"/></svg>Move up</button>
-              <button type="button" id="move-down"><svg aria-hidden="true"><use href="#down"/></svg>Move down</button>
-            </div>
-            <div class="moves">
-              <button type="button" id="remove">Remove</button>
-              <button type="button" id="done">Done</button>
-            </div>
-          </form>
-        </div>
-      </div>
-      <p id="email-hint" role="status"></p>
     </section>
 
     <section id="describe" aria-labelledby="describe-title">
@@ -136,34 +133,12 @@
           <div id="changes"></div>
           <div class="revise-actions">
             <button type="button" id="undo-change"><svg aria-hidden="true"><use href="#undo"/></svg>Undo last change</button>
-            <button type="button" id="handoff">Open in the form editor</button>
+            <button type="button" id="handoff">Try it in other styles</button>
           </div>
         </div>
         <p class="aside">These are sample requests with prepared results. In Authentik you write your own.</p>
       </div>
       <div id="draft"></div>
-    </section>
-
-    <section id="styles" class="wrap" aria-labelledby="styles-title">
-      <div class="intro">
-        <h2 id="styles-title">Then choose how it looks</h2>
-        <p>The preview uses the form you built above. Choose a style to see it change, then fill it in the way a customer would.</p>
-      </div>
-      <div class="wardrobe">
-        <div class="fitting">
-          <div id="fitting"></div>
-          <p id="style-name" role="status"></p>
-        </div>
-        <div>
-          <div id="filters" role="group" aria-label="Filter styles"></div>
-          <div id="rack"></div>
-          <button type="button" id="more"></button>
-        </div>
-      </div>
-      <dl class="extras">
-        <div><dt>Use your own colors</dt><dd>Adjust the colors of any style, or start from the custom one and choose the colors, font and corners yourself.</dd></div>
-        <div><dt>Use your own photo</dt><dd>Every photo style accepts a different background. Upload a picture of your shop or find one on Unsplash.</dd></div>
-      </dl>
     </section>
 
     <section id="answers" aria-labelledby="answers-title">

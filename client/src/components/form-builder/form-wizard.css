@@ -669,7 +669,13 @@
   .fw-categories button { flex: none; padding-inline: 14px; border: 1px solid var(--nl-line); border-radius: 99px; }
   .fw-categories button[aria-pressed=true] { border-color: var(--nl-ink); }
 }
-.fw-styles .fw-theme-grid[data-category=animated] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Animated artwork is wide, so its own list takes larger tiles than the other styles. */
+@media (min-width: 801px) {
+  .fw-theme-grid[data-category=animated][data-preview=false] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 800px) {
+  .fw-theme-grid[data-category=animated] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .fw-styles .fw-sample.tf-animated { height: auto; display: block; }
 .fw-styles .fw-sample.tf-animated .tf-sheet {
   --tf-pad: 0px;

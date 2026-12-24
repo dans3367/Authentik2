@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <radialGradient id="sun" cx=".5" cy=".72" r=".76">
+      <stop stop-color="#fff5b0"/><stop offset=".6" stop-color="#ffce5e"/><stop offset="1" stop-color="#ff9547"/>
+    </radialGradient>
+    <linearGradient id="enamel" x2="0" y2="1">
+      <stop stop-color="#0e616c"/><stop offset=".5" stop-color="#38beb5"/><stop offset="1" stop-color="#0e858c"/>
+    </linearGradient>
+    <path id="ray" d="M0 0L-32-480H32Z"/>
+    <g id="rays">
+      <use href="#ray"/><use href="#ray" transform="rotate(15)"/><use href="#ray" transform="rotate(30)"/>
+      <use href="#ray" transform="rotate(45)"/><use href="#ray" transform="rotate(60)"/><use href="#ray" transform="rotate(75)"/>
+    </g>
+    <pattern id="tiles" width="48" height="48" patternUnits="userSpaceOnUse" y="264">
+      <rect width="48" height="48" fill="#fff7d4"/>
+      <path fill="#137783" d="M0 0H24V24H0ZM24 24H48V48H24Z"/>
+    </pattern>
+    <g id="shine">
+      <path d="M0-16Q2-2 12 0Q2 2 0 16Q-2 2-12 0Q-2-2 0-16Z"/>
+      <circle cx="14" cy="-14" r="3"/>
+    </g>
+  </defs>
+  <rect width="720" height="312" fill="url(#sun)"/>
+  <g transform="translate(360 244)" fill="#fff7bd" opacity=".36">
+    <use href="#rays"/><use href="#rays" transform="scale(-1 1)"/>
+    <use href="#ray" transform="rotate(90)"/><use href="#ray" transform="rotate(-90)"/>
+  </g>
+  <g fill="#fffbdc">
+    <use href="#shine" x="49" y="48"/><use href="#shine" x="468" y="42"/>
+    <use href="#shine" x="222" y="196"/><use href="#shine" x="687" y="209"/>
+    <circle cx="157" cy="22" r="5"/><circle cx="257" cy="87" r="4"/><circle cx="558" cy="29" r="5"/>
+  </g>
+  <g stroke-width="7" stroke-linecap="round">
+    <path d="M21 142l-7 9m511-93-11 5M636 26l13 5M208 98l-4-10" stroke="#fa5276"/>
+    <path d="M94 26l-10-6M238 36l-8 13M484 116l8 9M695 84l-7 11" stroke="#1ab6ab"/>
+    <path d="M9 84l11 3M286 30l5 8M189 228l7-5M453 206l9-7M573 14l9-4" stroke="#fff5cc"/>
+  </g>
+  <!-- Chrome edge and a checkerboard diner counter. -->
+  <path fill="url(#enamel)" d="M0 225H720V312H0Z"/>
+  <path fill="#99e9d4" d="M0 225H720V241H0Z"/>
+  <path stroke="#264050" stroke-width="4" d="M0 225H720M0 245H720"/>
+  <path stroke="#fff7cf" stroke-width="4" d="M0 241H720M0 258H720"/>
+  <path fill="url(#tiles)" d="M0 264H720V312H0Z"/>
+</svg>

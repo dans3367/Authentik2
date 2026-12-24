@@ -1,0 +1,40 @@
+/* The stage is 1280 by 720, or 720 by 960 with ?tall. */
+body { overflow: hidden; }
+#stage { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--lilac); }
+.tall #stage { width: 720px; height: 960px; }
+#stage > *, .look > * { position: absolute; }
+#stage * { cursor: none; }
+.tf-motion-toggle, .tf-motion-action { display: none !important; }
+
+.line { display: block; overflow: hidden; padding: .06em .06em .2em 0; margin-bottom: -.2em; white-space: nowrap; }
+.word { display: inline-block; will-change: transform; }
+.word + .word { margin-left: .24em; }
+.headline { left: 72px; top: 84px; font-size: 80px; font-weight: 800; line-height: 1.08; letter-spacing: -.04em; }
+.tall .headline { left: 48px; top: 30px; font-size: 60px; }
+
+.chip-field { left: 0; top: 0; display: flex; align-items: center; gap: 14px; height: 64px; padding: 0 28px 0 22px; border-radius: 20px; background: white; font-size: 23px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
+.chip-field svg { width: 28px; height: 28px; color: var(--plum); }
+
+#sheet { width: 480px; max-width: none; margin: 0; }
+#sheet .body { position: relative; }
+#sheet .body > * { position: absolute; left: 0; width: 100%; margin: 0; }
+#sheet .hole { border: 2.5px dashed #a77fd6; border-radius: 14px; background: #f5ecff; }
+#sheet .nothing { display: grid; place-items: center; border: 2.5px dashed #c9c3d3; border-radius: 14px; color: var(--muted); font-size: 16px; font-weight: 600; }
+#sheet .flash { position: absolute; inset: -9px -12px; border-radius: 14px; background: #f5ecff; box-shadow: 0 0 0 3px #7343bf; }
+
+.look { inset: 0; overflow: hidden; }
+.look > .tf-background { inset: 0; padding: 0; }
+.look .tf-sheet { width: 480px; max-width: none; margin: 0; }
+
+.card { left: 56px; top: 150px; width: 580px; padding: 36px 36px 38px; border-radius: 36px; background: var(--ink); color: white; transform-origin: 0 50%; }
+.card .words { font-size: 70px; font-weight: 800; line-height: 1.08; letter-spacing: -.04em; }
+.tall .card { left: 36px; top: 32px; width: 648px; padding: 24px 28px 28px; border-radius: 32px; transform-origin: 50% 0; }
+.tall .card .words { font-size: 58px; }
+.swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 26px; }
+.tall .swatches { margin-top: 16px; }
+.swatches .miniature { border-radius: 14px; }
+.swatches > div { border-radius: 14px; }
+
+.curtain { inset: 0; z-index: 7; background: var(--lilac); }
+
+#cursor { left: 0; top: 0; z-index: 9; width: 54px; height: 54px; fill: var(--ink); stroke: white; stroke-width: 1.6; filter: drop-shadow(0 4px 7px #14151c55); transform-origin: 6px 4px; }

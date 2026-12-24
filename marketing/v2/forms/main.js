@@ -1,7 +1,9 @@
 import QRCode from 'qrcode'
 import { formStyles, isFormStyle, styleMoods } from '../../../shared/form-themes/index.ts'
+import buildPoster from '../assets/form-build-tall.webp'
+import stylesPoster from '../assets/form-styles-tall.webp'
 import { element } from '../common.js'
-import { draft, drawField, drawForm, drawHeader, fieldTypes, icon, isQuestion, newField, pageClass, pairedIds, sheetClass } from './form.js'
+import { draft, drawForm, drawHeader, icon, newField, pageClass, sheetClass } from './form.js'
 
 const $ = selector => document.querySelector(selector)
 const smooth = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
@@ -76,18 +78,48 @@ const shops = [
     button: 'Join the walk',
   }],
   ['Cosmetics', 'velvet-rouge', {
-    ...draft('Find Your Shade', 'Try colors at our makeup counter with a beauty advisor. We’ll email you a few times to choose from.', [
+    ...draft('Find Your Shade', 'Choose a product and we’ll email you available times for a shade match at our makeup counter.', [
       ['select', { label: 'What would you like to try?', options: ['Lipstick', 'Blush', 'Foundation', 'Concealer'], required: true }],
       ['email-input', { label: 'Email address', required: true }],
     ]),
     button: 'Request a shade match',
   }],
   ['Doctor’s office', 'kind-care', {
-    ...draft('Request a Visit', 'Choose a day that works for you. Our office will email you to confirm an appointment time.', [
+    ...draft('Request a Visit', 'Tell us which day works best. We’ll check availability and email you to confirm a time.', [
       ['datetime-picker', { label: 'Preferred date', required: true }],
       ['email-input', { label: 'Email address', required: true }],
     ]),
-    button: 'Request an appointment',
+    button: 'Send visit request',
+  }],
+  ['Cake shop', 'cherry-on-top', {
+    ...draft('Plan your cake', 'Pick a flavor and a pickup date. We’ll email you a quote for your celebration.', [
+      ['select', { label: 'Cake flavor', options: ['Strawberry vanilla', 'Chocolate fudge', 'Lemon raspberry', 'Red velvet'], required: true }],
+      ['datetime-picker', { label: 'Pickup date', required: true }],
+      ['email-input', { label: 'Email address', required: true }],
+    ]),
+    button: 'Request a quote',
+  }],
+  ['Donut shop', 'donut-parade', {
+    ...draft('Pick your dozen', 'Choose a box and a pickup date. We’ll email you to confirm your order.', [
+      ['select', { label: 'Donut box', options: ['Assorted dozen', 'Chocolate crunch', 'Berry sprinkles', 'Mint chip'], required: true }],
+      ['datetime-picker', { label: 'Pickup date', required: true }],
+      ['email-input', { label: 'Email address', required: true }],
+    ]),
+    button: 'Reserve my dozen',
+  }],
+  ['Candy shop', 'candy-carnival', {
+    ...draft('Candy club', 'Get a heads-up when your favorite sweets hit the shelves, plus an invite to our monthly tasting.', [
+      ['select', { label: 'Favorite candy', options: ['Sour gummies', 'Fruit chews', 'Lollipops', 'Chocolate truffles'], required: true }],
+      ['email-input', { label: 'Email address', required: true }],
+    ]),
+    button: 'Join the club',
+  }],
+  ['Donut atelier', 'vanilla-drizzle', {
+    ...draft('Design your box', 'Choose a glaze for six handmade donuts. We’ll email you the next pickup times.', [
+      ['select', { label: 'Signature glaze', options: ['Dark chocolate and vanilla', 'Rose and raspberry', 'Pistachio cream'], required: true }],
+      ['email-input', { label: 'Email address', required: true }],
+    ]),
+    button: 'Send me pickup times',
   }],
   ['Paint studio', 'true-colors', {
     ...draft('The Color Letter', 'One bold palette and the story behind it, mixed fresh in our studio every Friday.', [
@@ -139,193 +171,34 @@ const shopButtons = shops.map(shop => {
 $('#shops').append(...shopButtons)
 shopButtons[0].click()
 
-/* Form editor */
+/* Each clip plays while it is on screen, unless the visitor pauses it or prefers less motion. */
 
-const starter = () => draft('Order a custom cake', 'Tell us what you’re celebrating and we’ll reply with a price.', [
-  ['full-name', { required: true }],
-  ['email-input', { required: true }],
-  ['datetime-picker', { label: 'When do you need it?', required: true }],
-  ['select', { label: 'Flavor', options: ['Lemon', 'Chocolate', 'Carrot', 'Pistachio'] }],
-])
-
-const canvas = $('#canvas')
-const formSettings = $('#form-settings')
-const fieldSettings = $('#field-settings')
-let form = starter()
-let selected
-
-const chosen = () => form.fields.find(field => field.id === selected)
-const items = () => [...canvas.querySelectorAll('.item')]
-
-function pairUp() {
-  const paired = pairedIds(form)
-  for (const item of items()) item.classList.toggle('half', paired.has(item.dataset.id))
-}
-
-function drawItem(field) {
-  const inner = drawField(field)
-  inner.inert = true
-  const name = field.label || fieldTypes[field.type].name
-  const edit = button('edit')
-  edit.setAttribute('aria-label', `Edit ${name}`)
-  edit.setAttribute('aria-pressed', field.id === selected)
-  edit.onclick = () => {
-    select(field.id === selected ? undefined : field.id)
-    // On a narrow screen the settings sit below the form.
-    if (selected) $('.inspector').scrollIntoView({ block: 'nearest', behavior: smooth })
+function setUpClip(clip, tallPoster) {
+  const [video, toggle] = clip.children
+  let wanted = smooth === 'smooth'
+  if (matchMedia('(max-width: 700px)').matches) video.poster = tallPoster
+  // Browsers can refuse to start a video, and then the button still offers to.
+  const play = () => video.play().catch(() => {})
+  video.onplay = video.onpause = () => {
+    toggle.setAttribute('aria-label', video.paused ? 'Play video' : 'Pause video')
+    toggle.replaceChildren(icon(video.paused ? 'play' : 'pause'))
   }
-  const grip = element('span', 'grip', icon('grip'))
-  const item = element('div', 'item', inner, edit, grip)
-  item.dataset.id = field.id
-  grip.onpointerdown = event => startDrag(event, item, grip)
-  return item
-}
-
-// The other fields move around the dragged one, which keeps the pointer.
-function startDrag(event, item, grip) {
-  event.preventDefault()
-  grip.setPointerCapture(event.pointerId)
-  item.classList.add('dragging')
-  grip.onpointermove = ({ clientX, clientY }) => {
-    const over = document.elementFromPoint(clientX, clientY)?.closest('.item')
-    if (!over || over === item || !canvas.contains(over)) return
-    const [box, own] = [over.getBoundingClientRect(), item.getBoundingClientRect()]
-    const past = Math.abs(box.top - own.top) < 4
-      ? clientX - (box.left + box.width / 2)
-      : clientY - (box.top + box.height / 2)
-    const after = item.compareDocumentPosition(over) & Node.DOCUMENT_POSITION_FOLLOWING
-    if (after ? past < 0 : past > 0) return
-    if (after) while (item.previousElementSibling !== over) item.before(item.nextElementSibling)
-    else while (item.nextElementSibling !== over) item.after(item.previousElementSibling)
-    const order = items().map(node => node.dataset.id)
-    form.fields.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
-    pairUp()
+  toggle.onclick = () => {
+    wanted = video.paused
+    if (wanted) play()
+    else video.pause()
   }
-  grip.onpointerup = grip.onpointercancel = () => {
-    grip.onpointermove = grip.onpointerup = grip.onpointercancel = null
-    item.classList.remove('dragging')
-    changed()
-  }
+  new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) video.pause()
+    else if (wanted) play()
+  }, { threshold: .35 }).observe(video)
 }
+setUpClip($('#build .ad'), buildPoster)
+setUpClip($('#styles .ad'), stylesPoster)
 
-function drawCanvas() {
-  const fields = element('div', 'fields', ...form.fields.map(drawItem))
-  if (!form.fields.length) fields.append(element('p', 'empty', 'Add a field to get started.'))
-  const submit = element('div', 'tf-button', form.button ?? 'Submit')
-  canvas.replaceChildren(drawHeader(form), element('div', 'canvas-body', fields, submit))
-  pairUp()
-}
-
-function drawSettings() {
-  const field = chosen()
-  formSettings.hidden = !!field
-  fieldSettings.hidden = !field
-  if (!field) {
-    formSettings.elements.title.value = form.title
-    formSettings.elements.description.value = form.description
-    formSettings.elements.compact.checked = form.compact
-    return
-  }
-  const { label, options, required } = fieldSettings.elements
-  $('#field-name').textContent = fieldTypes[field.type].name
-  label.value = field.label
-  label.parentElement.hidden = field.type === 'image'
-  options.value = field.options?.join('\n') ?? ''
-  options.parentElement.hidden = !field.options
-  required.checked = !!field.required
-  required.parentElement.hidden = !isQuestion(field)
-  const index = form.fields.indexOf(field)
-  $('#move-up').disabled = index === 0
-  $('#move-down').disabled = index === form.fields.length - 1
-}
-
-/** Redraws everything that shows the form being built. */
-function changed() {
-  drawCanvas()
-  drawSettings()
-  $('#email-hint').textContent = form.fields.some(field => field.type === 'email-input')
-    ? '' : 'Every form needs an email field. Add one to continue.'
-  drawFitting()
-}
-
-function select(id) {
-  selected = id
-  for (const item of items()) item.querySelector('.edit').setAttribute('aria-pressed', item.dataset.id === id)
-  drawSettings()
-}
-
-const itemFor = id => items().find(item => item.dataset.id === id)
-
-/** Scrolls the editor to a field without moving the page. */
-function reveal(id) {
-  const workspace = $('.workspace')
-  const item = itemFor(id)
-  const offset = item.getBoundingClientRect().top - workspace.getBoundingClientRect().top
-  workspace.scrollBy({ top: offset - workspace.clientHeight / 2 + item.clientHeight / 2, behavior: smooth })
-}
-
-$('#palette').append(...Object.entries(fieldTypes).map(([type, { name, icon: symbol = type }]) => {
-  const add = button('', icon(symbol), name)
-  add.onclick = () => {
-    const field = newField(type)
-    const index = form.fields.indexOf(chosen())
-    form.fields.splice(index < 0 ? form.fields.length : index + 1, 0, field)
-    selected = field.id
-    changed()
-    itemFor(field.id).classList.add('arriving')
-    reveal(field.id)
-  }
-  return add
-}))
-
-formSettings.oninput = () => {
-  const { title, description, compact } = formSettings.elements
-  Object.assign(form, { title: title.value, description: description.value, compact: compact.checked })
-  drawCanvas()
-  drawFitting()
-}
-fieldSettings.oninput = () => {
-  const field = chosen()
-  const { label, options, required } = fieldSettings.elements
-  field.label = label.value
-  if (isQuestion(field)) field.required = required.checked
-  if (field.options) field.options = [...new Set(options.value.split('\n').map(line => line.trim()).filter(Boolean))]
-  drawCanvas()
-  drawFitting()
-}
-formSettings.onsubmit = event => event.preventDefault()
-fieldSettings.onsubmit = event => {
-  event.preventDefault()
-  $('#done').click()
-}
-
-function move(step) {
-  const index = form.fields.indexOf(chosen())
-  form.fields.splice(index + step, 0, ...form.fields.splice(index, 1))
-  changed()
-  reveal(selected)
-}
-$('#move-up').onclick = () => move(-1)
-$('#move-down').onclick = () => move(1)
-$('#remove').onclick = () => {
-  form.fields = form.fields.filter(field => field.id !== selected)
-  selected = undefined
-  changed()
-  canvas.querySelector('.edit')?.focus({ preventScroll: true })
-}
-$('#done').onclick = () => {
-  const id = selected
-  select()
-  itemFor(id)?.querySelector('.edit').focus({ preventScroll: true })
-}
-
-function openForm(next) {
-  form = next
-  selected = undefined
-  changed()
-  $('.workspace').scrollTop = 0
-}
-$('#start-over').onclick = () => openForm(starter())
+// The stylesheet holds this section by its bottom edge, so it needs the height.
+const build = $('#build')
+new ResizeObserver(() => build.style.setProperty('--build-height', build.offsetHeight + 'px')).observe(build)
 
 /* AI: the requests are the app's own examples, with results prepared here */
 
@@ -485,9 +358,9 @@ $('#undo-change').onclick = () => {
   drawChanges()
 }
 $('#handoff').onclick = () => {
-  openForm(structuredClone(version.form))
-  $('#build').scrollIntoView()
-  canvas.querySelector('.edit').focus({ preventScroll: true })
+  form = structuredClone(version.form)
+  drawFitting()
+  $('.try').scrollIntoView()
 }
 
 /* Styles */
@@ -500,6 +373,12 @@ moods.all = Array.from({ length: longest }, (_, index) => Object.values(moods).m
 
 const firstTiles = 12
 let style = 'citrus'
+let form = draft('Order a custom cake', 'Tell us what you’re celebrating and we’ll reply with a price.', [
+  ['select', { label: 'Flavor', options: ['Lemon', 'Chocolate', 'Carrot', 'Pistachio'] }],
+  ['full-name', { required: true }],
+  ['email-input', { required: true }],
+  ['datetime-picker', { label: 'When do you need it?', required: true }],
+])
 let mood = 'all'
 let everything = false
 
@@ -605,5 +484,5 @@ drawResponses()
 
 QRCode.toCanvas($('#qr'), location.origin + location.pathname, { width: 440, margin: 2, color: { dark: '#14151c' } })
 
-changed()
+drawFitting()
 sampleButtons[0].click()

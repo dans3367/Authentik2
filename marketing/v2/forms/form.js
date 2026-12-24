@@ -6,7 +6,7 @@ import pastries from '../assets/pastries.webp'
 import { element } from '../common.js'
 
 // The field types in the app's editor, with the text a new one starts with.
-export const fieldTypes = {
+const fieldTypes = {
   'text-input': { name: 'Text input', label: 'Short answer' },
   'full-name': { name: 'Full name', label: 'Name' },
   'email-input': { name: 'Email', icon: 'mail', label: 'Email', placeholder: 'you@example.com' },
@@ -130,7 +130,7 @@ export function drawField(field) {
 }
 
 /** The ids of the fields that share a row, by the app's rules. */
-export const pairedIds = form =>
+const pairedIds = form =>
   new Set(formRows(form.fields, form.compact).filter(row => row.length === 2).flat().map(field => field.id))
 
 export function drawHeader({ title, description }, style, mode) {

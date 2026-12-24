@@ -9,8 +9,8 @@ const watchdog = setTimeout(() => {
 }, 60_000)
 const browser = await chromium.launch()
 
-async function open(width, height = 900) {
-  const page = await browser.newPage({ reducedMotion: 'reduce', viewport: { width, height } })
+async function open(width, height = 900, reducedMotion = 'reduce') {
+  const page = await browser.newPage({ reducedMotion, viewport: { width, height } })
   page.on('pageerror', e => errors.push(e.message))
   page.on('response', r => { if (r.status() >= 400) errors.push(r.url()) })
   page.setDefaultTimeout(6000)
@@ -48,52 +48,50 @@ async function checkShops() {
   assert(titles.has('Little Explorers'))
   assert(titles.has('Find Your Shade'))
   assert(titles.has('Request a Visit'))
+  assert(titles.has('Pick your dozen'))
+  assert(titles.has('Candy club'))
+  assert(titles.has('Design your box'))
+  assert(titles.has('Plan your cake'))
 }
 
-async function checkEditor(width) {
+async function checkClips(width) {
   const page = await open(width)
-  const labels = () => page.locator('#canvas .item .tf-label').allInnerTexts().then(all => all.map(text => text.replace(' *', '')))
-  const start = ['Name', 'Email', 'When do you need it?', 'Flavor']
-  assert.deepEqual(await labels(), start)
+  for (const section of ['build', 'styles']) {
+    const clip = page.locator(`#${section} .ad`)
+    await clip.scrollIntoViewIfNeeded()
+    // These checks prefer less motion, so the video waits for the visitor.
+    assert(await clip.locator('video').evaluate(video => video.paused))
+    assert(await clip.getByRole('button', { name: 'Play video' }).isVisible())
+    const files = await clip.locator('video').evaluate(video => [video.poster, ...[...video.children].map(source => source.src)])
+    assert.equal(files.length, 3)
+    assert(files.every(file => file.includes(`form-${section}`)))
+    assert.equal(files[0].includes('tall'), width <= 700)
+    for (const file of files) {
+      const response = await page.request.get(file)
+      assert.match(response.headers()['content-type'], /^(image\/webp|video\/mp4)/, file)
+    }
+  }
+}
 
-  // Every kind of field can be added.
-  const kinds = await page.locator('#palette button').all()
-  assert.equal(kinds.length, 13)
-  for (const kind of kinds) await kind.click()
-  assert.equal(await page.locator('#canvas .item').count(), 17)
-  await page.locator('#done').click()
-  await page.locator('#start-over').click()
-  assert.deepEqual(await labels(), start)
+// The build section stays in place while the styles section rises over it.
+async function checkScroll(width) {
+  const page = await open(width, 900, 'no-preference')
+  const at = share => page.evaluate(async share => {
+    const top = selector => document.querySelector(selector).getBoundingClientRect().top
+    scrollTo({ top: scrollY + top('#styles') - innerHeight * share, behavior: 'instant' })
+    await new Promise(resolve => setTimeout(resolve, 200))
+    const build = document.querySelector('#build')
+    return { offset: build.offsetTop - scrollY, styles: Math.round(top('#styles') / innerHeight * 100), overflow: document.documentElement.scrollWidth - innerWidth }
+  }, share)
+  const [early, late] = [await at(.8), await at(.2)]
+  assert.equal(early.offset, late.offset)
+  assert.deepEqual([early.styles, late.styles, late.overflow], [80, 20, 0])
 
-  // Drag the last field to the top.
-  const workspace = page.locator('.workspace')
-  await workspace.evaluate(node => { node.scrollIntoView({ block: 'center' }); node.scrollTop = 200 })
-  const from = await page.locator('.grip').nth(3).boundingBox()
-  const to = await page.locator('.item').nth(0).boundingBox()
-  await page.mouse.move(from.x + 15, from.y + 15)
-  await page.mouse.down()
-  await page.mouse.move(from.x + 10, to.y + 4, { steps: 12 })
-  await page.mouse.up()
-  assert.deepEqual(await labels(), ['Flavor', 'Name', 'Email', 'When do you need it?'])
-
-  await page.getByRole('button', { name: 'Edit Flavor' }).click()
-  await page.locator('#move-down').click()
-  assert.deepEqual((await labels()).slice(0, 2), ['Name', 'Flavor'])
-  await page.locator('[name=label]').fill('Cake <b>flavor</b>')
-  await page.locator('[name=options]').fill('Plum\nPear\nPlum\n')
-  await page.locator('[name=required]').check()
-  assert.equal((await labels())[1], 'Cake <b>flavor</b>')
-  assert.deepEqual(await page.locator('#fitting select option').allInnerTexts(), ['Choose one', 'Plum', 'Pear'])
-  await page.locator('#done').click()
-
-  await page.locator('[name=compact]').check()
-  assert.equal(await page.locator('#canvas .half').count(), 2)
-
-  await page.getByRole('button', { name: 'Edit Email' }).click()
-  await page.locator('#remove').click()
-  assert.match(await page.locator('#email-hint').innerText(), /needs an email field/)
-  await page.getByRole('button', { name: 'Email', exact: true }).click()
-  assert.equal(await page.locator('#email-hint').innerText(), '')
+  const still = await open(width)
+  assert(await still.evaluate(() => {
+    const bottom = document.querySelector('#build').getBoundingClientRect().bottom
+    return document.querySelector('#styles').getBoundingClientRect().top >= bottom
+  }), 'Sections stay apart for people who prefer less motion')
 }
 
 async function checkRequests() {
@@ -119,7 +117,6 @@ async function checkRequests() {
     }
   }
   await page.locator('#handoff').click()
-  assert.equal(await page.locator('#canvas .tf-title').innerText(), 'Friday, sorted')
   assert.equal(await page.locator('#fitting .tf-title').innerText(), 'Friday, sorted')
 }
 
@@ -147,7 +144,7 @@ async function checkStyles(width) {
   await page.getByRole('link', { name: 'Read the response' }).click()
   assert.equal(new URL(page.url()).hash, '#answers')
   assert.match(await page.locator('#responses button').first().innerText(), /Nora Test/)
-  assert.match(await page.locator('#response').innerText(), /nora@example\.com[^]*Lemon/)
+  assert.match(await page.locator('#response').innerText(), /Lemon[^]*nora@example\.com/)
 }
 
 async function checkMenu(width) {
@@ -166,8 +163,10 @@ try {
   await Promise.all([
     ...[1536, 1280, 1024, 961, 768, 390, 320].map(checkLayout),
     checkShops(),
-    checkEditor(1440),
-    checkEditor(390),
+    checkClips(1440),
+    checkClips(390),
+    checkScroll(1440),
+    checkScroll(390),
     checkRequests(),
     checkStyles(1440),
     checkStyles(390),

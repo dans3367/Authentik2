@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <radialGradient id="mint" cy=".78" r=".83">
+      <stop stop-color="#ffface"/><stop offset=".54" stop-color="#b2f2da"/><stop offset="1" stop-color="#57bdbb"/>
+    </radialGradient>
+    <linearGradient id="rose" x2="0" y2="1">
+      <stop stop-color="#ff8c9b"/><stop offset=".55" stop-color="#ff567a"/><stop offset="1" stop-color="#ec3764"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".94" y2=".36">
+      <stop stop-color="#eafffc" stop-opacity=".8"/><stop offset=".46" stop-color="white" stop-opacity=".13"/>
+      <stop offset="1" stop-color="#4cb3b9" stop-opacity=".46"/>
+    </linearGradient>
+    <linearGradient id="gold">
+      <stop stop-color="#c5753f"/><stop offset=".23" stop-color="#ffe4a0"/><stop offset=".72" stop-color="#ffbd5b"/><stop offset="1" stop-color="#cc7045"/>
+    </linearGradient>
+    <pattern id="awning" width="120" height="60" patternUnits="userSpaceOnUse" x="30">
+      <path fill="#287c7f" opacity=".25" d="M0 0H120V30a30 25 0 0 1-60 0 30 25 0 0 1-60 0Z"/>
+      <path fill="#fff4d6" d="M0 0H60V21a30 25 0 0 1-60 0Z"/>
+      <path fill="url(#rose)" d="M60 0H120V21a30 25 0 0 1-60 0Z"/>
+      <path fill="none" stroke="#ad4150" opacity=".2" stroke-width="2" d="M0 20H120"/>
+      <path fill="none" stroke="#fff" opacity=".55" stroke-width="2" d="M0 17H120M5 23a25 18 0 0 0 50 0M65 23a25 18 0 0 0 50 0"/>
+    </pattern>
+    <pattern id="wall" width="90" height="130" patternUnits="userSpaceOnUse">
+      <path d="M45 0 90 65 45 130 0 65Z" fill="none" stroke="#fff" stroke-width="2"/>
+      <path d="M45 55q0 9 8 10-8 1-8 10-1-9-8-10 7-1 8-10" fill="white"/>
+    </pattern>
+    <pattern id="check" width="60" height="30" patternUnits="userSpaceOnUse">
+      <path fill="#fff4dc" d="M0 0H60V30H0Z"/>
+      <g fill="#ff7691" opacity=".58"><path d="M0 0H30V30H0Z" opacity=".65"/><path d="M0 0H60V15H0Z" opacity=".65"/></g>
+    </pattern>
+    <g id="macaron" stroke-linejoin="round">
+      <rect x="-33" y="-6" width="66" height="14" rx="7" fill="#fff9df" stroke="#af4d46" stroke-width="2"/>
+      <path d="M-36-4C-36-26 36-26 36-4Z M-36 4C-36 26 36 26 36 4Z" fill="currentColor" stroke="#8d3e48" stroke-width="2.3"/>
+      <path d="M-33 5C-26 17 23 15 34 4C34 21-32 25-33 5Z" fill="#812950" opacity=".25"/>
+      <path d="M-32-6H32M-32 6H32" fill="none" stroke="#933e49" stroke-width="3" stroke-dasharray="4 3" opacity=".4"/>
+      <path d="M-23-12q8-4 18-3" stroke="#fff5cd" opacity=".8" stroke-width="3" fill="none"/>
+    </g>
+  </defs>
+  <rect width="720" height="312" fill="url(#mint)"/>
+  <rect width="720" height="225" fill="url(#wall)" opacity=".31"/>
+  <rect width="720" height="60" fill="url(#awning)"/>
+  <path fill="url(#check)" d="M0 223H720V312H0Z"/>
+  <path stroke="#3e9593" stroke-width="4" d="M0 221H720"/>
+  <path stroke="#fff7d9" stroke-width="4" d="M0 225H720"/>
+  <!-- A strawberry cupcake under a glass bell. -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="96" cy="256" rx="98" ry="11" fill="#a13e4e" opacity=".28"/>
+    <rect x="7" y="236" width="170" height="19" rx="9" fill="url(#gold)" stroke="#a85a40" stroke-width="3"/>
+    <ellipse cx="92" cy="236" rx="84" ry="10" fill="#fff1bc" stroke="#d68843" stroke-width="3"/>
+    <ellipse cx="92" cy="234" rx="55" ry="7" fill="#b54a40" opacity=".42"/>
+    <g stroke="#8a4043" stroke-width="2.6">
+      <path d="M48 194Q48 164 92 164T136 194" fill="#ac5542"/>
+      <path d="M47 192L58 232Q92 241 126 232L137 192Z" fill="#ffb446"/>
+      <path d="M54 196Q90 214 130 196L127 205Q92 216 56 204Z" fill="#ea7038" stroke="none"/>
+      <path d="M60 198l7 32m7-30 4 33m13-32v32m17-33-4 33m19-35-7 32" stroke="#dd5e36" stroke-width="4"/>
+      <path d="M63 174C56 158 77 154 85 144Q103 154 113 161Q126 164 122 175C148 179 140 202 111 196Q88 202 68 195C38 199 39 179 63 174Z" fill="#ff97ad"/>
+      <path d="M59 176Q103 183 119 168M78 158Q91 164 108 159" fill="none" stroke="#da456c"/>
+      <path d="M70 183Q95 189 119 178M73 166l9-2" fill="none" stroke="#ffe5cf" stroke-width="4"/>
+      <g transform="translate(92 145) rotate(-9)">
+        <path d="M0-12C-28-17-13 16 0 16S28-17 0-12Z" fill="#f32b48"/>
+        <path d="M-12-9Q-10-15-3-14L0-20L4-14Q10-15 12-9L4-11L0-7L-4-11Z" fill="#68ce59" stroke="#266547" stroke-width="2"/>
+        <path d="M-7 0v2M7 0v2M-2 4q2 3 4 0" stroke="#42132a" fill="none"/>
+        <path d="M-10-5v1M9-5v1M0 10v1" stroke="#fff19c" stroke-width="2"/>
+      </g>
+    </g>
+    <circle cx="92" cy="92" r="13" fill="url(#gold)" stroke="#a85a40" stroke-width="3"/>
+    <path d="M85 88l4-3" stroke="#fff9da" stroke-width="4"/>
+    <path d="M19 234V174a73 70 0 0 1 146 0V234Q92 246 19 234Z" fill="url(#glass)" stroke="#3b989b" stroke-width="3.5"/>
+    <path d="M31 201V173Q32 134 68 120M31 215v5" stroke="#fff" opacity=".88" stroke-width="7" fill="none"/>
+    <path d="M149 150q9 16 8 39" stroke="#fff" opacity=".6" stroke-width="4" fill="none"/>
+    <!-- Ribboned takeaway box and a stack of macarons. -->
+    <ellipse cx="637" cy="250" rx="105" ry="15" fill="#ad4148" opacity=".28"/>
+    <g stroke="#934148" stroke-width="3">
+      <rect x="574" y="161" width="156" height="87" rx="6" fill="#ffbc5f"/>
+      <path fill="#ffdb8a" stroke="none" d="M577 180H720V234H577Z"/>
+      <path stroke="#fff1b9" stroke-width="7" d="M589 187V229M606 187V229M623 187V229M640 187V229M674 187V229M691 187V229M708 187V229"/>
+      <rect x="564" y="148" width="170" height="30" rx="5" fill="#ffedb2"/>
+      <path d="M640 148H664V248H640Z" fill="url(#rose)"/>
+      <path d="M651 144C603 75 568 117 600 139Q615 149 651 144C733 155 712 77 675 113Z" fill="#ff5072"/>
+      <path d="M641 142Q600 140 605 125T641 142M661 143Q697 140 694 126T661 143" fill="#bf2958" stroke="none"/>
+      <rect x="639" y="128" width="25" height="24" rx="8" fill="#ff7481"/>
+    </g>
+    <ellipse cx="570" cy="272" rx="67" ry="9" fill="#a94755" opacity=".26"/>
+    <use href="#macaron" transform="translate(567 253) scale(1.15)" color="#53d3bd"/>
+    <use href="#macaron" transform="translate(562 215) rotate(-6) scale(1.15)" color="#ff7e9c"/>
+    <use href="#macaron" transform="translate(555 177) rotate(7) scale(1.15)" color="#ffbd42"/>
+  </g>
+</svg>

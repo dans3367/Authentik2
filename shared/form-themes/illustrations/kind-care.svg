@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <linearGradient id="wall" x2="1" y2=".34">
+      <stop stop-color="#ffefc7"/><stop offset=".45" stop-color="#fff9dc"/><stop offset=".78" stop-color="#bde9d9"/><stop offset="1" stop-color="#89cfc8"/>
+    </linearGradient>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#53c4d9"/><stop offset=".5" stop-color="#baf4ee"/><stop offset="1" stop-color="#fff2bf"/>
+    </linearGradient>
+    <radialGradient id="sun">
+      <stop stop-color="#fff8ba"/><stop offset=".48" stop-color="#fffbd4"/><stop offset=".5" stop-color="#fffac8" stop-opacity=".7"/><stop offset="1" stop-color="#fff4b8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wood" x2="1" y2=".12">
+      <stop stop-color="#ffe6ad"/><stop offset=".58" stop-color="#ffc383"/><stop offset="1" stop-color="#df9362"/>
+    </linearGradient>
+    <linearGradient id="pot" x2="1" y2=".18">
+      <stop stop-color="#fffad7"/><stop offset=".3" stop-color="#ffedd1"/><stop offset=".82" stop-color="#ffb38c"/><stop offset="1" stop-color="#db7754"/>
+    </linearGradient>
+    <linearGradient id="leaf" x2=".4" y2="1">
+      <stop stop-color="#97d968"/><stop offset=".52" stop-color="#2aab76"/><stop offset="1" stop-color="#0a6966"/>
+    </linearGradient>
+    <g id="tree">
+      <path d="M0 0C-14 0-4-50 0-50S14 0 0 0"/>
+      <path stroke="currentColor" stroke-width="1.5" d="M0-22V4"/>
+    </g>
+    <g id="house">
+      <path fill="#fff4c9" d="M0 0L11-12H36L46 0V16H0Z"/>
+      <path fill="#e19764" d="M21 0H46V16H21Z"/>
+      <path fill="#ee7555" d="M-3 1L10-14H38L50 1H21L10-10 0 1Z"/>
+      <path fill="#41838a" d="M5 5h5v11H5zM14 4h4v6h-4zM25 4h5v6h-5zM35 4h5v6h-5z"/>
+    </g>
+    <path id="arch" d="M-30 225V148A141 141 0 0 1 252 148V225Z"/>
+    <clipPath id="window"><use href="#arch"/></clipPath>
+    <g id="book">
+      <rect width="106" height="16" rx="6"/>
+      <path fill="#fff7d9" d="M12 3H105Q102 8 105 13H12Q7 8 12 3Z"/>
+      <path stroke="#ddb27e" d="M40 7H103M17 10H68"/>
+    </g>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".69" numOctaves="3"/><feColorMatrix type="saturate" values="0"/></filter>
+  </defs>
+  <path fill="url(#wall)" d="M0 0H720V312H0Z"/>
+  <path fill="#fffbe4" opacity=".43" d="M358 0H594L279 260H43ZM641 0H678L333 261H296Z"/>
+  <use href="#arch" fill="url(#sky)" stroke="#88b9ac" stroke-width="36"/>
+  <use href="#arch" fill="url(#sky)" stroke="#fffeeb" stroke-width="23"/>
+  <g clip-path="url(#window)">
+    <circle cx="102" cy="79" r="68" fill="url(#sun)"/>
+    <path fill="#ffffe8" d="M0 53Q12 42 27 55Q44 48 57 66L123 70H0ZM114 102L167 97Q177 83 188 88Q210 53 248 80L261 104Z"/>
+    <path fill="#77bcc3" d="M0 133L65 99 96 115 129 95 176 116 223 98 260 106V225H0Z"/>
+    <path fill="#a7d9bb" d="M0 122L68 109 124 133 155 128 208 112 260 126V226H0Z"/>
+    <path fill="#5da890" d="M0 123Q33 113 109 149Q180 128 252 132V225H0Z"/>
+    <path fill="#c6e382" d="M0 144Q61 127 148 151Q179 148 252 134V225H0Z"/>
+    <g fill="#36887d" color="#36887d">
+      <use href="#tree" transform="translate(45 148) scale(.82)"/><use href="#tree" transform="translate(54 144) scale(.55)"/>
+      <use href="#tree" transform="translate(146 155) scale(.97)"/><use href="#tree" transform="translate(158 159) scale(.67)"/>
+      <use href="#tree" transform="translate(226 149) scale(1.26)"/>
+    </g>
+    <use href="#house" transform="translate(90 143) scale(.88)"/>
+    <use href="#house" transform="translate(180 135) scale(.67)"/>
+    <path fill="#6bc089" d="M0 152Q104 174 173 151T260 146V225H0Z"/>
+    <path fill="#278b78" d="M0 182Q31 144 67 165Q87 138 112 173Q142 155 163 185Q208 146 260 163V227H0Z"/>
+    <path fill="#fff" opacity=".22" d="M208 0H245L0 199V162ZM244 44L0 229V219L244 28Z"/>
+  </g>
+  <path fill="#fffdeb" d="M22 56H31V225H22ZM201 32H211V225H201ZM0 216H271V231H0Z"/>
+  <path fill="#73b6ac" d="M0 231H269L254 245H0Z"/>
+  <!-- The monitor sits on the countertop between the plant and the books. -->
+  <path fill="#388c8e" d="M0 260H720V312H0Z"/>
+  <path fill="#56aca7" d="M0 277H720V312H0Z"/>
+  <path fill="url(#wood)" d="M0 232H720V289H0Z"/>
+  <path stroke="#fff2c5" stroke-width="4" d="M0 282H720"/>
+  <path stroke="#318486" stroke-width="2" d="M150 289V312M540 289V312M686 289V312"/>
+  <path stroke="#e7ffea" stroke-width="6" stroke-linecap="round" d="M50 305H96M589 305H634"/>
+  <ellipse cx="630" cy="256" rx="76" ry="7" fill="#ad6847" opacity=".44"/>
+  <g transform="translate(574 239) scale(.9 1)">
+    <use href="#book" fill="#134965"/>
+    <use href="#book" fill="#f86f56" x="10" y="-16"/>
+    <use href="#book" fill="#007f80" x="2" y="-32"/>
+    <path fill="#ffe39b" d="M27-27H52V-9L40-16 27-9Z"/>
+  </g>
+  <g transform="translate(683 246)">
+    <path fill="none" stroke="#24684e" stroke-width="3" d="M8-14Q2-64 37-90M8-25Q0-57-19-66"/>
+    <path fill="#147663" d="M9-46Q9-89 43-100Q48-72 9-46M1-46Q-34-52-31-78Q1-76 1-46M11-31Q26-64 51-55Q37-27 11-31"/>
+    <path fill="#78c675" d="M43-100Q27-70 9-46Q11-87 43-100M-31-78L1-46Q-3-76-31-78"/>
+    <path fill="url(#pot)" d="M-16-33H38L33 5Q10 14-12 5Z"/>
+  </g>
+  <ellipse cx="77" cy="260" rx="85" ry="8" fill="#bd7650" opacity=".46"/>
+  <path fill="#07605a" d="M71 218C57 165 99 149 132 158Q120 199 71 218M61 219Q-2 218-8 166Q33 163 61 219"/>
+  <path fill="url(#leaf)" d="M71 218Q84 192 132 158Q122 203 71 218M62 220Q47 183-8 166Q38 162 62 220M53 186Q-12 149 23 100Q67 123 53 186M80 212Q89 181 149 189Q134 228 80 212"/>
+  <path fill="#19674e" d="M53 186Q25 145 23 100Q64 119 53 186M80 212Q110 207 149 189Q130 222 80 212"/>
+  <path fill="none" stroke="#17684f" stroke-width="4" d="M68 217L47 170M74 218Q72 165 102 141"/>
+  <path fill="url(#leaf)" d="M84 168Q71 121 129 107Q128 150 84 168"/>
+  <path fill="#228259" d="M84 168Q96 141 129 107Q128 150 84 168"/>
+  <path fill="url(#pot)" d="M23 207H124L112 257Q78 268 35 257Z"/>
+  <path fill="#e57d52" d="M24 205H124L121 219 28 215Z"/>
+  <rect x="19" y="203" width="109" height="11" rx="5" fill="#ffad72"/>
+  <path stroke="#fff6cd" opacity=".8" stroke-width="3" fill="none" d="M35 232Q71 246 112 232M36 241Q71 255 110 241"/>
+  <path filter="url(#grain)" opacity=".27" style="mix-blend-mode:soft-light" d="M0 0H720V312H0Z"/>
+</svg>

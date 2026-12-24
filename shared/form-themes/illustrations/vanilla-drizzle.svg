@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <radialGradient id="stone" cx=".74" cy=".31" r=".8">
+      <stop stop-color="#e76986"/><stop offset=".6" stop-color="#b92653"/><stop offset="1" stop-color="#720d36"/>
+    </radialGradient>
+    <linearGradient id="copper" x2=".86" y2=".4">
+      <stop stop-color="#9d512e"/><stop offset=".45" stop-color="#ffdda1"/><stop offset=".72" stop-color="#ae5429"/><stop offset="1" stop-color="#fcc689"/>
+    </linearGradient>
+    <pattern id="wire" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M5 0V36M0 5H36" fill="none" stroke="#560f29" stroke-width="6"/>
+      <path d="M2 0V36M0 2H36" fill="none" stroke="#ac673f" stroke-width="4"/>
+      <path d="M1 0V36M0 1H36" fill="none" stroke="#ffce83" stroke-width="1.5"/>
+    </pattern>
+    <linearGradient id="bread" x2=".4" y2="1">
+      <stop stop-color="#ffe0a3"/><stop offset=".36" stop-color="#eda246"/><stop offset=".8" stop-color="#af4b19"/><stop offset="1" stop-color="#763116"/>
+    </linearGradient>
+    <radialGradient id="pink" cx=".65" cy=".7" r=".64">
+      <stop stop-color="#fff2db"/><stop offset=".46" stop-color="#ff92a9"/><stop offset=".8" stop-color="#e84e72"/><stop offset="1" stop-color="#ac305a"/>
+    </radialGradient>
+    <radialGradient id="caramel" cx=".5" cy=".37" r=".58">
+      <stop stop-color="#ffdf95"/><stop offset=".64" stop-color="#f8a742"/><stop offset="1" stop-color="#b4591a"/>
+    </radialGradient>
+    <g id="base">
+      <circle cy="9" r="79" fill="none" stroke="#3c0b1f" stroke-opacity=".7" stroke-width="82"/>
+      <circle r="78" fill="none" stroke="url(#bread)" stroke-width="80"/>
+      <path d="M-110 0A110 110 0 0 1 89-65" fill="none" stroke="#ffc372" stroke-width="9"/>
+    </g>
+    <path id="glaze" fill-rule="evenodd" d="M-105-28Q-95-106-11-109C52-121 123-57 105 17C112 59 50 113 6 105Q-92 114-107 25Q-114-3-105-28Z
+      M-41-17C-58 33 13 63 40 15C68-43-22-72-41-17Z"/>
+    <path id="nut" d="M-7-6L4-8L9 3L-3 8L-9 2Z" stroke="#8c5932" stroke-width="1.3"/>
+    <pattern id="sprinkles" patternUnits="userSpaceOnUse" width="52" height="56" patternTransform="rotate(19)">
+      <rect width="52" height="56" fill="#341b1e"/>
+      <g stroke-width="5.5" stroke-linecap="round">
+        <path d="M4 5l9 3M37 30l6 8M5 44l9-2" stroke="#ff7997"/>
+        <path d="M31 14l-9 6M29 42l-6 9M41 6l5-5" stroke="#fcd14d"/>
+        <path d="M23 2l-4 8M4 26l8 7M48 27l-2-8" stroke="#fff6d2"/>
+        <path d="M15 24l-9-7M7 53l8-3M34 51l9-4" stroke="#cb9bff"/>
+        <path d="M28 33l-8-5M37 16l-3 9" stroke="#e34251"/>
+        <path d="M17 38l9 2M29 5l7 3" stroke="#f5a364"/>
+      </g>
+    </pattern>
+  </defs>
+  <rect width="720" height="312" fill="url(#stone)"/>
+  <g stroke-linejoin="round" fill="none" stroke="#ffd3c6" opacity=".22">
+    <path d="M-4 170L62 142L116 135L221 92L269 93L336 49L353 46L422-4M645-5L612 36L565 59L543 107L509 120L475 178L396 223L343 315M722 155L687 197L644 212L596 268L525 314" stroke-width="3"/>
+    <path d="M550-1L566 19L565 59L530 63L477 108L432 109M612 36L697 19L720-3M475 178L476 210L439 232L416 282L378 312M644 212L617 201L568 206L512 259L498 303"/>
+  </g>
+  <g transform="rotate(-13 280 156)">
+    <rect x="-142" y="-137" width="635" height="570" fill="url(#wire)" stroke="url(#copper)" stroke-width="10" rx="30"/>
+    <path d="M484-100V410" stroke="#f6bf75" stroke-width="3"/>
+  </g>
+  <g stroke-linecap="round">
+    <g transform="translate(55 39) rotate(-25)">
+      <use href="#base"/><use href="#glaze" fill="url(#pink)"/>
+      <path d="M-91 42Q-69 91-16 96M-3 97l12-1M47 8Q50-14 37-31" fill="none" stroke="#ffddce" stroke-width="5"/>
+      <g fill="none" stroke-width="7">
+        <path stroke="#fff8db" d="M-72 13l10 10M17 85l14 3M56-8l15 3M-26 69l7-9M68 53l-9 7M-48 59l-7 3M56-58l8-2"/>
+        <path stroke="#e33548" d="M-23 86l8 1M23 58l-4-7M-70 44l12-3M47 40l4-10M43-45l9 9M88 21l7 11"/>
+        <path stroke="#7d2633" d="M-36 40l-10 2M-3 67l4 11M46 80l-7-6M74 12l-6 8M78-37l-7 12M89-10l4-7"/>
+      </g>
+    </g>
+    <g transform="translate(91 303) rotate(14)">
+      <use href="#base"/><use href="#glaze" fill="url(#caramel)"/>
+      <path d="M-98-14Q-88-66-51-81M-39-87l12-5" fill="none" stroke="#ffe5a4" stroke-width="6"/>
+      <path d="M-66-54Q-22-96 39-71M-57-33Q-14-73 62-52M-86-56Q-40-117 39-95M47-38l33 9" fill="none" stroke="#fff4cd" stroke-width="7"/>
+      <g fill="#924129">
+        <use href="#nut" x="-62" y="-37"/><use href="#nut" x="17" y="-74"/><use href="#nut" x="70" y="-11"/><use href="#nut" x="-49" y="-80"/>
+      </g>
+      <g fill="#ffd98e">
+        <use href="#nut" x="-81" y="-9"/><use href="#nut" x="49" y="-58"/><use href="#nut" x="-22" y="-65"/><use href="#nut" x="-52" y="-6"/>
+      </g>
+    </g>
+    <!-- Small brass dish at the edge of the worktop. -->
+    <circle cx="652" cy="291" r="86" fill="#491025" opacity=".7"/>
+    <circle cx="649" cy="282" r="82" fill="#7c472b" stroke="url(#copper)" stroke-width="12"/>
+    <circle cx="649" cy="282" r="70" fill="url(#sprinkles)" stroke="#e9ac65" stroke-width="3"/>
+    <g stroke-width="6">
+      <path stroke="#f88284" d="M536 218l6-9M178 169l10 3M550 252l-9 6M161 44l-3 11"/>
+      <path stroke="#ffe591" d="M511 249l-10-5M568 191l12-9M168 141l6-7M193 64l4 6"/>
+      <path stroke="#f8eee0" d="M517 279l9-4M548 238l7 6M185 99l-6 9M529 38l10 5"/>
+    </g>
+  </g>
+</svg>

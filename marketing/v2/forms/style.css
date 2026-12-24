@@ -21,11 +21,11 @@ button:disabled { cursor: default; opacity: .45; }
 
 /* Forms: undo the site's own label, input and button rules inside a sheet. */
 .page { padding: 32px 24px; }
-.page > .tf-editor, #canvas { width: 100%; max-width: 560px; }
+.page > .tf-editor { width: 100%; max-width: 560px; }
 .tf-sheet label { gap: 0; margin-top: 0; }
 .tf-sheet .tf-button { border: 0; text-align: center; cursor: pointer; }
 .tf-sheet select.tf-input { appearance: none; padding-right: 40px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%); background-position: right 20px center, right 15px center; background-size: 5.5px 5.5px; background-repeat: no-repeat; }
-.tf-sheet form, .canvas-body { container-type: inline-size; }
+.tf-sheet form { container-type: inline-size; }
 .tf-sheet .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 16px; margin-bottom: 24px; }
 .fields > * { grid-column: 1 / -1; }
 .fields > .half { grid-column: auto; }
@@ -70,41 +70,14 @@ img.tf-field { width: 100%; aspect-ratio: 2; object-fit: cover; border-radius: v
 }
 .painter { position: absolute; z-index: 1; left: -104px; bottom: -44px; width: clamp(130px, 14vw, 190px); pointer-events: none; }
 
-/* Form editor */
+/* The clips. forms/ad/ holds their source. */
 #build, #styles { margin-block: var(--gap); }
-.builder {
-  display: grid;
-  grid-template-columns: 208px minmax(0, 1fr) 280px;
-  height: 776px;
-  border: 1px solid #e3d3f3;
-  border-radius: 28px;
-  overflow: clip;
-}
-.builder h3 { font-size: 17px; letter-spacing: -.015em; }
-.palette { padding: 24px 12px; overflow-y: auto; }
-.palette h3 { padding-inline: 12px; }
-#palette { display: grid; gap: 2px; margin-top: 12px; }
-#palette button { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 15px; font-weight: 600; white-space: nowrap; }
-#palette button:hover { background: var(--lilac); }
-#palette svg { color: var(--plum); }
-.workspace { overflow-y: auto; padding: 32px 28px; background: var(--lilac); }
-#canvas .tf-button { pointer-events: none; }
-.item { position: relative; border-radius: 10px; }
-.edit { position: absolute; inset: -9px -10px; border-radius: 12px; }
-.edit:hover { box-shadow: 0 0 0 1.5px #b998de; }
-.edit[aria-pressed=true] { box-shadow: 0 0 0 2.5px #7343bf; }
-.grip { position: absolute; top: -9px; right: -10px; display: grid; place-items: center; width: 38px; height: 34px; color: #8c8698; cursor: grab; touch-action: none; }
-.grip:hover, .dragging .grip { color: var(--plum); }
-.grip svg { width: 20px; height: 20px; }
-.dragging { z-index: 1; background: #f5ecff; box-shadow: 0 0 0 9px #f5ecff, 0 16px 34px #3b1f5a40; }
-.dragging .grip { cursor: grabbing; }
-.empty { padding: 28px 0; text-align: center; color: var(--muted); }
-.inspector { padding: 24px 22px; overflow-y: auto; }
-.inspector label { margin-top: 18px; }
-.inspector textarea { resize: none; }
-.inspector .check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 10px; cursor: pointer; }
-.check input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); }
-#start-over, .moves button, #more, .revise-actions button {
+.ad { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 32px; background: var(--lilac); }
+.ad video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ad button { position: absolute; right: 16px; bottom: 16px; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--ink); color: white; transition: background .18s; }
+.ad button:hover { background: var(--plum); }
+
+#more, .revise-actions button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -116,11 +89,7 @@ img.tf-field { width: 100%; aspect-ratio: 2; object-fit: cover; border-radius: v
   font-size: 15px;
   white-space: nowrap;
 }
-:is(#start-over, .moves button, #more, .revise-actions button):enabled:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
-#start-over { margin-top: 12px; }
-.moves { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-.moves button { padding: 0 8px; gap: 6px; }
-#email-hint { min-height: 1.55em; margin-top: 14px; font-weight: 700; color: #9c2436; }
+:is(#more, .revise-actions button):enabled:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
 
 /* AI: the request on yellow, the draft on its own page */
 #describe { display: grid; grid-template-columns: 1fr 1fr; background: var(--yellow); }
@@ -144,6 +113,7 @@ img.tf-field { width: 100%; aspect-ratio: 2; object-fit: cover; border-radius: v
 .fresh { border-radius: 4px; outline: 3px solid var(--tf-accent); outline-offset: 10px; }
 
 /* Styles */
+.try { margin-block: clamp(40px, 5vw, 64px) clamp(20px, 2.4vw, 32px); font-size: clamp(20px, 1.8vw, 24px); font-weight: 800; letter-spacing: -.02em; line-height: 1.35; text-wrap: balance; }
 .wardrobe { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(24px, 3.4vw, 48px); align-items: start; }
 .fitting { position: sticky; top: 92px; }
 #fitting .page { height: min(760px, 100vh - 190px); min-height: 480px; overflow-y: auto; border-radius: 28px; box-shadow: 0 0 0 1px var(--line); }
@@ -195,12 +165,6 @@ img.tf-field { width: 100%; aspect-ratio: 2; object-fit: cover; border-radius: v
 #response .blank { font-weight: 500; color: var(--muted); }
 #faq a { text-decoration: underline; text-underline-offset: 3px; }
 
-@media (max-width: 1100px) {
-  .builder { grid-template-columns: 188px minmax(0, 1fr); height: auto; }
-  .palette { grid-row: span 2; }
-  .workspace { max-height: 640px; }
-  .inspector { border-top: 1px solid #e3d3f3; }
-}
 @media (max-width: 960px) {
   .opening { grid-template-columns: minmax(0, 1fr); }
   .opening h1 { max-width: 9em; }
@@ -236,12 +200,7 @@ img.tf-field { width: 100%; aspect-ratio: 2; object-fit: cover; border-radius: v
   .shops .chip, #samples .chip { font-size: 14px; padding-inline: 14px; }
   #shop-form .page { min-height: 560px; border-radius: 24px; }
   .painter { width: 104px; bottom: -56px; }
-  .builder { grid-template-columns: minmax(0, 1fr); margin-inline: -8px; border-radius: 22px; }
-  .palette { grid-row: auto; padding: 18px 0 14px; }
-  .palette h3 { padding-inline: 18px; }
-  #palette { grid-auto-flow: column; grid-auto-columns: max-content; gap: 6px; padding: 0 14px 4px; overflow-x: auto; }
-  #palette button { background: var(--lilac-pale); }
-  .workspace { max-height: 560px; padding: 22px 14px; }
+  .ad { aspect-ratio: 3 / 4; border-radius: 24px; }
   .prompt { padding: 20px; }
   .scan { grid-template-columns: minmax(0, 1fr); }
   .scan canvas { margin-bottom: 20px; }
@@ -252,4 +211,21 @@ img.tf-field { width: 100%; aspect-ratio: 2; object-fit: cover; border-radius: v
   .fields > .arriving { animation-fill-mode: backwards; }
   .fresh { animation: settle 2.4s .6s forwards; }
   @keyframes settle { to { outline-color: transparent; } }
+}
+
+/* Scrolling: the clips come forward, and the styles section rises over the one before it. */
+@media (prefers-reduced-motion: no-preference) {
+  /* The extra height keeps #build in place for a short pause, then for as long as #styles takes to cover it. */
+  .pinned::after { content: ''; display: block; height: calc(120svh + 48px); }
+  #build { position: sticky; top: min(104px, 100svh - var(--build-height, 100svh) - 48px); margin-bottom: 0; }
+  #styles { position: relative; z-index: 1; margin-top: -100svh; padding-top: clamp(56px, 6vw, 88px); border-radius: 48px 48px 0 0; background: white; box-shadow: 0 -20px 70px #3b1f5a38; }
+
+  @supports (animation-timeline: view()) {
+    main { timeline-scope: --styles; }
+    #styles { view-timeline: --styles; }
+    #build { animation: recede linear both; animation-timeline: --styles; animation-range: entry 0% entry 100%; }
+    .ad { animation: come-forward cubic-bezier(.35, .3, .6, 1) both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+  }
+  @keyframes recede { to { transform: scale(.86); opacity: .25; } }
+  @keyframes come-forward { from { transform: perspective(1400px) translateY(60px) rotateX(32deg) scale(.66); } }
 }

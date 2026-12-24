@@ -3,11 +3,14 @@ import { auroraExpress } from './aurora-express';
 import { balloonVoyage } from './balloon-voyage';
 import { brewBear } from './brew-bear';
 import { brightSpark } from './bright-spark';
+import { candyCarnival } from './candy-carnival';
 import { canyonCruise } from './canyon-cruise';
+import { cherryOnTop } from './cherry-on-top';
 import { clayBloom } from './clay-bloom';
 import { cleanSweep } from './clean-sweep';
 import { comfortZone } from './comfort-zone';
 import { dapperMane } from './dapper-mane';
+import { donutParade } from './donut-parade';
 import { dreamDragon } from './dream-dragon';
 import { fluffBuff } from './fluff-buff';
 import { foxPost } from './fox-post';
@@ -37,6 +40,7 @@ import { snowGlobe } from './snow-globe';
 import { starbound } from './starbound';
 import { sunnySide } from './sunny-side';
 import { trueColors } from './true-colors';
+import { vanillaDrizzle } from './vanilla-drizzle';
 import { velvetRouge } from './velvet-rouge';
 import { woollyJumper } from './woolly-jumper';
 
@@ -48,7 +52,11 @@ const animations = {
   'aurora-express': { art: auroraExpress, action: 'Send the train across the bridge' },
   'puddle-jump': { art: puddleJump, action: 'Splash in the puddle' },
   'velvet-rouge': { art: velvetRouge, action: 'Draw a lipstick heart' },
-  'kind-care': { art: kindCare, action: 'Wave hello to the doctor' },
+  'kind-care': { art: kindCare, action: 'Draw a heart on the monitor' },
+  'cherry-on-top': { art: cherryOnTop, action: 'Bounce the strawberry on the cake' },
+  'donut-parade': { art: donutParade, action: 'Roll the donuts across the counter' },
+  'candy-carnival': { art: candyCarnival, action: 'Pop the candies out of the bag' },
+  'vanilla-drizzle': { art: vanillaDrizzle, action: 'Pipe vanilla icing on the donut' },
   'true-colors': { art: trueColors, action: 'Feed the chameleon' },
   'lucky-cat': { art: luckyCat, action: 'Bring good fortune' },
   'snow-globe': { art: snowGlobe, action: 'Shake the snow globe' },

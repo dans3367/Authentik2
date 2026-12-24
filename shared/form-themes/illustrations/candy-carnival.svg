@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#7242cd"/><stop offset=".53" stop-color="#cc8cfc"/><stop offset="1" stop-color="#ffc5e3"/>
+    </linearGradient>
+    <linearGradient id="cloud" x2="0" y2="1">
+      <stop stop-color="#fff7ee"/><stop offset="1" stop-color="#ffadd9"/>
+    </linearGradient>
+    <linearGradient id="hill" x2="0" y2="1">
+      <stop stop-color="#89fded"/><stop offset="1" stop-color="#37add3"/>
+    </linearGradient>
+    <pattern id="spots" patternUnits="userSpaceOnUse" width="40" height="32">
+      <circle cx="10" cy="8" r="4" fill="#efffff"/><circle cx="30" cy="24" r="4" fill="#efffff"/>
+    </pattern>
+    <path id="star" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10"/>
+    <path id="hills" d="M-10 204Q90 189 183 251Q277 299 416 270T600 237Q680 197 730 199V322H-10Z"/>
+    <g id="pop">
+      <rect x="-8" width="16" height="180" rx="8" fill="#dfbef0" stroke="#6d399c" stroke-width="3"/>
+      <path d="M-3 50V140" stroke="white" stroke-width="6"/>
+      <circle cy="4" r="68" fill="#a63186" stroke="#562678" stroke-width="4"/>
+      <circle r="66" fill="#fff9e2"/>
+      <path fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round"
+            d="M1 0C13-5 13 15-2 16C-32 18-34-28-2-31C48-36 54 42 0 46C-69 51-83-54-6-60"/>
+      <circle r="63" fill="none" stroke="currentColor" stroke-width="6"/>
+      <path d="M-49-21Q-38-45-17-50M-53-7L-53-4" fill="none" stroke="white" stroke-width="9" stroke-linecap="round" opacity=".84"/>
+    </g>
+    <g id="drop">
+      <path fill="currentColor" stroke="#77378d" stroke-width="3" d="M-27 0Q-24-48-12-51Q0-57 12-51Q24-48 27 0C26 12-26 12-27 0Z"/>
+      <path d="M-14-30Q-12-42-7-42" fill="none" stroke="#fff" stroke-opacity=".78" stroke-width="6" stroke-linecap="round"/>
+      <g fill="#fff8cd">
+        <circle cx="-16" cy="-12" r="2"/><circle cx="2" cy="-23" r="2.5"/><circle cx="12" cy="-35" r="2"/>
+        <circle cx="16" cy="-12" r="2.2"/><circle cx="0" cy="-3" r="2"/>
+      </g>
+    </g>
+  </defs>
+  <rect width="720" height="312" fill="url(#sky)"/>
+  <g fill="#fff9ba">
+    <use href="#star" x="48" y="38"/><use href="#star" x="184" y="68"/><use href="#star" x="299" y="24"/>
+    <use href="#star" x="460" y="58"/><use href="#star" x="615" y="45"/><use href="#star" x="685" y="135"/>
+    <circle cx="144" cy="30" r="3.5"/><circle cx="257" cy="55" r="3"/><circle cx="411" cy="31" r="3.5"/>
+    <circle cx="514" cy="27" r="3"/><circle cx="571" cy="54" r="4"/><circle cx="20" cy="90" r="3"/>
+  </g>
+  <path fill="url(#cloud)" d="M0 146Q25 135 60 170Q94 110 154 143Q210 150 214 195Q256 164 304 195H433Q456 150 502 173Q509 125 591 133Q626 112 656 161Q701 136 720 159V312H0Z"/>
+  <use href="#pop" transform="translate(104 122) rotate(-18)" color="#ff497e"/>
+  <use href="#pop" transform="translate(615 140) rotate(19) scale(-1 1)" color="#ff9634"/>
+  <use href="#hills" fill="url(#hill)" stroke="#effff0" stroke-width="5"/>
+  <use href="#hills" fill="url(#spots)" opacity=".36"/>
+  <path fill="#fff2de" d="M0 303Q106 252 238 249Q552 224 720 304V312H0Z"/>
+  <use href="#drop" transform="translate(58 273) rotate(-9) scale(1.22)" color="#ffbd25"/>
+  <use href="#drop" transform="translate(110 283) rotate(6) scale(.96)" color="#fa5484"/>
+  <use href="#drop" transform="translate(155 269) rotate(8) scale(.7)" color="#b87aff"/>
+  <use href="#drop" transform="translate(576 273) rotate(-8) scale(.87)" color="#ff558e"/>
+  <use href="#drop" transform="translate(627 267) rotate(5) scale(1.18)" color="#9d71ff"/>
+  <use href="#drop" transform="translate(681 287) rotate(11) scale(1.05)" color="#ffca36"/>
+</svg>

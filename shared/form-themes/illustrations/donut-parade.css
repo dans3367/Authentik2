@@ -1,0 +1,44 @@
+.tf-donut-parade {
+  --tf-art: url("./donut-parade.svg");
+  --tf-action-area: 9% 2% 24%;
+  --tf-page: radial-gradient(#f1af4c66 1.6px, transparent 2px) 0 0 / 20px 20px,
+    linear-gradient(145deg, #fff2b2, #ffc672);
+  --tf-paper: #fffaf0;
+  --tf-ink: #462330;
+  --tf-muted: #795354;
+  --tf-line: #deb07d;
+  --tf-control: #fff;
+  --tf-accent: #00666d;
+  --tf-fill: linear-gradient(#007980, #00646e);
+  --tf-lift: 0 4px #084854;
+  --tf-radius: 28px;
+  --tf-corner: 12px;
+  --tf-button-radius: 99px;
+  --tf-face: var(--tf-slab);
+  --tf-slant: italic;
+  --tf-size: clamp(33px, 6vw, 49px);
+  --tf-tracking: -.05em;
+}
+.tf-donut-parade .tf-motion button.tf-motion-action { border-radius: 10% / 38%; }
+.tf-donut-parade .dp-rock { animation: dp-rock 2.8s ease-in-out infinite; }
+.tf-donut-parade .dp-blink { animation: dp-blink 4.2s ease-in-out infinite; }
+.tf-donut-parade [data-active=true] .dp-parade { animation: dp-parade 3.6s ease-in-out; }
+.tf-donut-parade [data-active=true] .dp-roll { animation: dp-roll 3.6s ease-in-out; }
+@keyframes dp-rock {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+@keyframes dp-blink {
+  0%, 43%, 48%, 100% { transform: scaleY(1); }
+  45% { transform: scaleY(.07); }
+}
+@keyframes dp-parade {
+  12% { transform: translateX(-14px); }
+  83% { transform: translateX(732px); }
+  100% { transform: translateX(720px); }
+}
+@keyframes dp-roll {
+  12% { transform: rotate(-8deg); }
+  83% { transform: rotate(367deg); }
+  100% { transform: rotate(360deg); }
+}

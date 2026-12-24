@@ -1,0 +1,56 @@
+.tf-velvet-rouge {
+  --tf-art: url("./velvet-rouge.svg");
+  --tf-action-area: 9% 34% 6%;
+  --tf-page: radial-gradient(ellipse at 15% 0%, #87324e, transparent 66%),
+    radial-gradient(ellipse at 95% 80%, #512041, transparent 58%), #240f27;
+  --tf-paper: #301329;
+  --tf-ink: #fff1d8;
+  --tf-muted: #ecd0d8;
+  --tf-control: #431f38;
+  --tf-line: #97627a;
+  --tf-accent: #ffbfaa;
+  --tf-on-accent: #42132b;
+  --tf-fill: linear-gradient(107deg, #ffb6b8, #ffdcaa 60%, #ffb799);
+  --tf-radius: 22px;
+  --tf-corner: 8px;
+  --tf-face: var(--tf-display);
+  --tf-size: clamp(34px, 6vw, 53px);
+  --tf-weight: 600;
+  --tf-tracking: -.047em;
+}
+.tf-velvet-rouge .vr-glow { animation: vr-glow 4.8s ease-in-out infinite; }
+.tf-velvet-rouge .vr-spark { animation: vr-spark 3.2s ease-in-out infinite; }
+.tf-velvet-rouge .vr-shine { animation: vr-shine 6s ease-in-out infinite; }
+.tf-velvet-rouge .vr-draw { offset-rotate: 0deg; offset-anchor: 0 0; }
+.tf-velvet-rouge .vr-tube { transform: translate(-18px, -42px); }
+.tf-velvet-rouge .vr-shadow { transform-origin: 355px 286px; }
+.tf-velvet-rouge .vr-ink { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+.tf-velvet-rouge .vr-flourish { opacity: 0; transform-origin: 0 24px; }
+.tf-velvet-rouge [data-active=true] .vr-tube { animation: vr-lift 4.2s ease-in-out; }
+.tf-velvet-rouge [data-active=true] .vr-shadow { animation: vr-shadow 4.2s ease-in-out; }
+.tf-velvet-rouge [data-active=true] .vr-draw { animation: vr-draw 4.2s ease-in-out; }
+.tf-velvet-rouge [data-active=true] .vr-ink { animation: vr-write 4.2s ease-in-out; }
+.tf-velvet-rouge [data-active=true] .vr-flourish { animation: vr-flourish 4.2s ease-out; }
+
+@keyframes vr-glow { 50% { opacity: .36; transform: scale(.74); } }
+@keyframes vr-spark { 0%, 100% { opacity: .18; transform: scale(.25); } 50% { opacity: 1; transform: scale(1.13); } }
+@keyframes vr-shine { 0%, 54% { transform: translateX(-168px); } 94%, 100% { transform: translateX(172px); } }
+@keyframes vr-lift {
+  8% { transform: translate(-39px, -56px) rotate(-12deg); }
+  20%, 66% { transform: rotate(-57deg) scale(.76); }
+  77% { transform: translate(83px, 30px) rotate(-45deg) scale(.82); }
+  94% { transform: translate(-18px, -50px); }
+}
+@keyframes vr-shadow { 14%, 83% { transform: scaleX(.47); opacity: 0; } }
+/* Keep the stroke and the tip on the same portion of the path. */
+@keyframes vr-draw { 0%, 20% { offset-distance: 0%; } 66%, 100% { offset-distance: 100%; } }
+@keyframes vr-write {
+  20% { stroke-dashoffset: 1; opacity: 1; }
+  66%, 83% { stroke-dashoffset: 0; opacity: 1; }
+  95%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes vr-flourish {
+  65% { transform: scale(.57); opacity: 0; }
+  73% { opacity: 1; }
+  92%, 100% { transform: scale(1.24); opacity: 0; }
+}

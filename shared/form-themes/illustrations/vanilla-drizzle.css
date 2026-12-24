@@ -1,0 +1,58 @@
+.tf-vanilla-drizzle {
+  --tf-art: url("./vanilla-drizzle.svg");
+  --tf-action-area: 6% 8% 7% 27%;
+  --tf-page: radial-gradient(ellipse at 20% 0, #bf4366, transparent 64%), #490c29;
+  --tf-paper: #650e35;
+  --tf-ink: #fff4d8;
+  --tf-muted: #ffd4d9;
+  --tf-line: #cd8197;
+  --tf-control: #781d42;
+  --tf-accent: #ffd492;
+  --tf-on-accent: #321b12;
+  --tf-fill: linear-gradient(115deg, #ffe2a5, #f6b87d);
+  --tf-radius: 22px;
+  --tf-corner: 10px;
+  --tf-face: var(--tf-display);
+  --tf-weight: 600;
+  --tf-size: clamp(33px, 6vw, 49px);
+  --tf-tracking: -.035em;
+}
+.tf-vanilla-drizzle.tf-animated .tf-motion .tf-motion-toggle { background: #510e2bd6; }
+.tf-vanilla-drizzle.tf-animated .tf-motion .tf-motion-toggle:hover { background: #510e2b; }
+.tf-vanilla-drizzle .vd-glint { animation: vd-glint 4s ease-in-out infinite; }
+.tf-vanilla-drizzle .vd-trace { offset-rotate: 0deg; offset-anchor: 0 0; }
+.tf-vanilla-drizzle .vd-piping { transform: translate(78px, 34px) rotate(49deg); }
+.tf-vanilla-drizzle .vd-cream { opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.tf-vanilla-drizzle .vd-sugar { opacity: 0; }
+.tf-vanilla-drizzle [data-active=true] .vd-piping { animation: vd-piping 4.8s ease-in-out; }
+.tf-vanilla-drizzle [data-active=true] .vd-trace { animation: vd-trace 4.8s linear; }
+.tf-vanilla-drizzle [data-active=true] .vd-cream { animation: vd-cream 4.8s linear; }
+.tf-vanilla-drizzle [data-active=true] .vd-sugar { animation: vd-sugar 4.8s linear; }
+
+@keyframes vd-glint {
+  0%, 42%, 100% { transform: scale(.15); opacity: 0; }
+  65% { transform: scale(.96) rotate(25deg); opacity: .94; }
+}
+@keyframes vd-piping {
+  0%, 80%, 100% { transform: translate(78px, 34px) rotate(49deg); }
+  15%, 65% { transform: rotate(55deg) scale(.9); }
+  71% { transform: translate(23px, -12px) rotate(48deg); }
+}
+/* Keep the nozzle and the leading edge of the cream together. */
+@keyframes vd-trace {
+  0%, 15% { offset-distance: 0%; }
+  65%, 100% { offset-distance: 100%; }
+}
+@keyframes vd-cream {
+  0%, 14% { opacity: 0; stroke-dashoffset: 1; }
+  15% { opacity: 1; stroke-dashoffset: 1; }
+  65%, 91% { opacity: 1; stroke-dashoffset: 0; }
+  100% { opacity: 0; stroke-dashoffset: 0; }
+}
+@keyframes vd-sugar {
+  0%, 62% { transform: none; opacity: 0; }
+  63% { opacity: 1; }
+  70% { transform: translate(calc(var(--dx) * .48), calc(var(--dy) * .48 - 66px)) rotate(160deg) scale(1.45); }
+  79%, 85% { transform: translate(var(--dx), var(--dy)) rotate(360deg); opacity: 1; }
+  93%, 100% { transform: translate(var(--dx), var(--dy)) rotate(360deg); opacity: 0; }
+}

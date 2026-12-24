@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <linearGradient id="walls" x2="0" y2="1">
+      <stop stop-color="#36122f"/><stop offset=".6" stop-color="#86304c"/><stop offset="1" stop-color="#e66e76"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="1" y2=".21">
+      <stop stop-color="#a14d20"/><stop offset=".18" stop-color="#ffc46e"/><stop offset=".32" stop-color="#fff4bb"/>
+      <stop offset=".56" stop-color="#e59552"/><stop offset=".84" stop-color="#fff2ac"/><stop offset="1" stop-color="#c47541"/>
+    </linearGradient>
+    <linearGradient id="marble" x2=".08" y2="1">
+      <stop stop-color="#d77a7d"/><stop offset=".34" stop-color="#ffd6bd"/><stop offset="1" stop-color="#f6a8a2"/>
+    </linearGradient>
+    <radialGradient id="glass" cx=".6" cy=".38" r=".68">
+      <stop stop-color="#fff8e5"/><stop offset=".52" stop-color="#ffe4cf"/><stop offset="1" stop-color="#f19499"/>
+    </radialGradient>
+    <linearGradient id="niche" x2="0" y2="1">
+      <stop stop-color="#47112e"/><stop offset=".66" stop-color="#ae4454"/><stop offset="1" stop-color="#f39270"/>
+    </linearGradient>
+    <g id="display">
+      <path fill="url(#niche)" stroke="url(#gold)" stroke-width="4" d="M0 221V103a88 88 0 0 1 176 0V221Z"/>
+      <path fill="none" stroke="#ffb56c" stroke-width="1.3" d="M-8 221V104a96 96 0 0 1 192 0V221"/>
+      <path fill="#ffda99" d="M87 26l3 12 9 3-9 3-3 12-3-12-9-3 9-3Z"/>
+      <path fill="#601536" d="M1 132H175V143H1ZM16 184h37v32H16zM107 83h21v50h-21Z"/>
+      <path fill="#ffa094" d="M32 96h22v36H32zM61 84h24v48H61zM71 174h23v42H71zM133 94h18v38h-18z"/>
+      <path fill="#b92e54" d="M89 98h14v34H89zM107 166h20v50h-20zM138 176h19v40h-19z"/>
+      <path fill="url(#gold)" d="M0 132H176V137H0ZM35 83h16v13H35zM61 76h24v9H61zM110 72h15v11h-15zM133 86h18v8h-18zM16 176h37v8H16zM76 158h13v16H76zM110 155h14v11h-14z"/>
+      <path fill="#ffdac3" d="M36 106h14v11H36zM65 98h16v14H65zM110 106h15v11h-15zM74 185h17v13H74zM110 181h14v15h-14z"/>
+    </g>
+    <clipPath id="mirror"><path d="M0 0H720V249H0Z"/></clipPath>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".58" numOctaves="3"/><feColorMatrix type="saturate" values="0"/></filter>
+  </defs>
+  <path fill="url(#walls)" d="M0 0H720V312H0Z"/>
+  <g opacity=".76">
+    <use href="#display" x="-19"/><use href="#display" transform="translate(739 0) scale(-1 1)"/>
+  </g>
+  <path fill="none" stroke="#e2a164" stroke-width="2" d="M183 0V217M192 0V217M201 0V217M518 0V217M527 0V217M536 0V217M217 0V65L282 0M502 0V65L437 0"/>
+  <path fill="url(#gold)" d="M0 213H720V224H0Z"/>
+  <path fill="url(#marble)" d="M0 222H720V312H0Z"/>
+  <path fill="none" stroke="#fff5dc" opacity=".55" stroke-width="1.4" d="M0 283l46-3 28-7 64-3 89-27 66-4M86 273l61-13 22-11 57-6M720 265l-115 8-115 33-48 6M662 269l-37 13-75 7M343 312l50-16 136-26"/>
+  <ellipse fill="#872149" opacity=".37" cx="360" cy="234" rx="181" ry="15"/>
+  <g clip-path="url(#mirror)">
+  <circle cx="360" cy="147" r="141" fill="#591535" stroke="url(#gold)" stroke-width="7"/>
+  <circle cx="360" cy="147" r="119" fill="url(#glass)" stroke="url(#gold)" stroke-width="5"/>
+  <path fill="#fffdf1" opacity=".42" d="M245 126L335 34Q354 29 375 32L245 162Q242 139 245 126M251 183L398 36 408 40 255 194ZM335 260L475 121Q481 156 468 190L402 256Q368 268 335 260"/>
+  </g>
+  <path fill="#5b1635" stroke="url(#gold)" stroke-width="4" d="M233 248H487L502 259V267H218V259Z"/>
+  <path filter="url(#grain)" opacity=".2" style="mix-blend-mode:soft-light" d="M0 0H720V312H0Z"/>
+</svg>

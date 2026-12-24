@@ -1,0 +1,61 @@
+.tf-kind-care {
+  --tf-art: url("./kind-care.svg");
+  --tf-action-area: 7% 21% 19%;
+  --tf-page: radial-gradient(ellipse at 12% 0, #fff7d8, transparent 58%),
+    linear-gradient(140deg, #e4f7ed, #b5e7df 65%, #a9dae3);
+  --tf-paper: #fffffb;
+  --tf-ink: #123d50;
+  --tf-muted: #446372;
+  --tf-control: #fbfefd;
+  --tf-line: #94baba;
+  --tf-accent: #006c68;
+  --tf-fill: linear-gradient(105deg, #00756c, #005e68);
+  --tf-radius: 26px;
+  --tf-corner: 12px;
+  --tf-button-radius: 99px;
+  --tf-face: var(--tf-book);
+  --tf-size: clamp(32px, 6vw, 49px);
+  --tf-weight: 700;
+  --tf-tracking: -.048em;
+}
+.tf-kind-care .tf-motion button.tf-motion-action { border-radius: 8% / 14%; }
+.tf-kind-care .kc-birds { animation: kc-birds 13s ease-in-out infinite alternate; }
+.tf-kind-care .kc-strip { animation: kc-scroll 1.6s linear infinite; }
+.tf-kind-care .kc-beat { animation: kc-beat 1.6s ease-in-out infinite; }
+.tf-kind-care .kc-lamp { animation: kc-lamp 1.6s ease-in-out infinite; }
+.tf-kind-care .kc-pulse { opacity: 0; }
+.tf-kind-care .kc-bloom { transform-origin: 360px 128px; }
+.tf-kind-care .kc-stars { transform-origin: 360px 123px; }
+.tf-kind-care [data-active=true] .kc-live { animation: kc-live 3.6s ease-in-out; }
+.tf-kind-care [data-active=true] .kc-pulse { animation: kc-pulse 3.6s ease-in-out; }
+.tf-kind-care [data-active=true] .kc-outline { animation: kc-draw 3.6s ease-in-out; }
+.tf-kind-care [data-active=true] .kc-bloom { animation: kc-bloom 3.6s ease-in-out; }
+.tf-kind-care [data-active=true] .kc-stars { animation: kc-stars 3.6s ease-out; }
+
+@keyframes kc-birds {
+  from { transform: translate(-24px, 12px); }
+  to { transform: translate(17px, -5px); }
+}
+@keyframes kc-scroll { to { transform: translateX(-172px); } }
+/* The next peak enters at the right edge 30% of the way through each cycle. */
+@keyframes kc-beat {
+  21%, 43%, 62% { transform: none; }
+  30% { transform: scale(1.24); }
+  50% { transform: scale(1.1); }
+}
+@keyframes kc-lamp { 0%, 20%, 56%, 100% { opacity: .55; } 30% { opacity: 1; } }
+@keyframes kc-live { 0%, 100% { opacity: 1; } 10%, 87% { opacity: 0; } }
+@keyframes kc-pulse { 0%, 100% { opacity: 0; } 10%, 87% { opacity: 1; } }
+@keyframes kc-draw {
+  0%, 5% { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  37%, 100% { stroke-dasharray: 1; stroke-dashoffset: 0; }
+}
+@keyframes kc-bloom {
+  37%, 54%, 65%, 81% { transform: none; }
+  45%, 73% { transform: scale(1.09); }
+}
+@keyframes kc-stars {
+  0%, 37%, 65% { transform: scale(.77); opacity: 0; }
+  45%, 73% { transform: scale(1); opacity: 1; }
+  59%, 87%, 100% { transform: scale(1.25); opacity: 0; }
+}

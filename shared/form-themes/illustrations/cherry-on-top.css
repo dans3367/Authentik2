@@ -1,0 +1,71 @@
+.tf-cherry-on-top {
+  --tf-art: url("./cherry-on-top.svg");
+  --tf-action-area: 5% 32% 26%;
+  --tf-page: repeating-linear-gradient(90deg, #ff91a328 0 28px, transparent 28px 56px),
+    repeating-linear-gradient(#ff91a328 0 28px, transparent 28px 56px), #ffebe4;
+  --tf-paper: #fffcf5;
+  --tf-ink: #552435;
+  --tf-title-ink: #91203e;
+  --tf-muted: #815462;
+  --tf-control: #fff;
+  --tf-line: #d4a1a5;
+  --tf-accent: #bb1644;
+  --tf-fill: linear-gradient(105deg, #d81d4b, #b51040);
+  --tf-lift: 0 4px 0 #881134;
+  --tf-radius: 30px;
+  --tf-corner: 14px;
+  --tf-button-radius: 99px;
+  --tf-face: var(--tf-book);
+  --tf-size: clamp(32px, 6vw, 50px);
+  --tf-weight: 700;
+  --tf-tracking: -.045em;
+}
+.tf-cherry-on-top .cot-star { animation: cot-star 3.2s ease-in-out infinite; }
+.tf-cherry-on-top .cot-berry { transform-origin: 0 34px; animation: cot-sway 3.2s ease-in-out infinite; }
+.tf-cherry-on-top .cot-blink { animation: cot-blink 4.7s ease-in-out infinite; }
+.tf-cherry-on-top :is(.cot-delighted, .cot-candy) { opacity: 0; }
+
+.tf-cherry-on-top [data-active=true] .cot-toss { animation: cot-toss 3s ease-in-out; }
+.tf-cherry-on-top [data-active=true] .cot-open { animation: cot-smile 3s step-end; }
+.tf-cherry-on-top [data-active=true] .cot-delighted { animation: cot-delighted 3s step-end; }
+.tf-cherry-on-top [data-active=true] .cot-candy { animation: cot-candy 3s linear; }
+
+@keyframes cot-star {
+  0%, 100% { transform: scale(.45) rotate(-15deg); opacity: .35; }
+  50% { transform: scale(1.1) rotate(15deg); opacity: 1; }
+}
+@keyframes cot-sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg) scaleY(.96); }
+}
+@keyframes cot-blink {
+  0%, 39%, 44%, 82%, 87%, 100% { transform: scaleY(1); }
+  41%, 84% { transform: scaleY(.09); }
+}
+
+/* The middle strawberry flips over the frosting and lands as the sprinkles fly. */
+@keyframes cot-toss {
+  0% { transform: none; }
+  12% { transform: translateY(5px) scale(1.1, .85); }
+  24% { transform: translate(-18px, -13px) rotate(90deg) scale(.8); animation-timing-function: ease-out; }
+  32% { transform: translateY(-27px) rotate(180deg) scale(.67); animation-timing-function: ease-in; }
+  40% { transform: translate(18px, -13px) rotate(270deg) scale(.8); }
+  48% { transform: translateY(5px) rotate(360deg) scale(1.1, .85); }
+  55% { transform: translateY(-4px) rotate(365deg); }
+  62%, 100% { transform: rotate(360deg); }
+}
+@keyframes cot-smile {
+  0%, 92%, 100% { opacity: 1; }
+  48% { opacity: 0; }
+}
+@keyframes cot-delighted {
+  0%, 92%, 100% { opacity: 0; }
+  48% { opacity: 1; }
+}
+@keyframes cot-candy {
+  0%, 48% { transform: none; opacity: 0; }
+  49% { opacity: 1; animation-timing-function: ease-out; }
+  65% { transform: translate(var(--dx), var(--dy)) rotate(200deg); animation-timing-function: ease-in; }
+  80% { opacity: 1; }
+  89%, 100% { transform: translate(calc(var(--dx) * 1.35), 160px) rotate(490deg); opacity: 0; }
+}
