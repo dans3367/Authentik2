@@ -1,0 +1,42 @@
+.tf-clay-bloom {
+  --tf-art: url("./clay-bloom.svg");
+  --tf-action-area: 12% 27% 5%;
+  --tf-page: radial-gradient(ellipse at top left, #ffefc9, transparent 68%), #f5b596;
+  --tf-paper: #fff9ec;
+  --tf-ink: #4a271e;
+  --tf-muted: #795340;
+  --tf-control: #fffefa;
+  --tf-line: #c3a18a;
+  --tf-accent: #ac401d;
+  --tf-radius: 26px;
+  --tf-corner: 12px;
+  --tf-button-radius: 99px;
+  --tf-face: var(--tf-display);
+  --tf-size: clamp(34px, 7vw, 54px);
+  --tf-weight: 600;
+  --tf-slant: italic;
+  --tf-tracking: -.04em;
+}
+.tf-clay-bloom .clb-cloud { animation: clb-cloud 12s ease-in-out infinite alternate; }
+.tf-clay-bloom .clb-spark { animation: clb-spark 3s ease-in-out infinite; }
+.tf-clay-bloom .clb-pour { transform: translateY(-145px); }
+.tf-clay-bloom .clb-rim { opacity: 0; }
+.tf-clay-bloom :is(.clb-leaves, .clb-stem, .clb-petals) { transform: scale(0); }
+.tf-clay-bloom [data-active=true] .clb-pour { animation: clb-pour 4s ease-in-out; }
+.tf-clay-bloom [data-active=true] .clb-rim { animation: clb-rim 4s ease-in-out; }
+.tf-clay-bloom [data-active=true] .clb-leaves { animation: clb-grow 3s .62s ease-in-out; }
+.tf-clay-bloom [data-active=true] .clb-stem { animation: clb-grow 2.8s ease-in-out; }
+.tf-clay-bloom [data-active=true] .clb-petals { animation: clb-bloom 2.8s ease-in-out; }
+@keyframes clb-cloud { to { transform: translateX(22px); } }
+@keyframes clb-spark { 0%, 100% { opacity: .36; transform: scale(.45); } 50% { transform: scale(1); } }
+@keyframes clb-pour { 31%, 81% { transform: translateY(117px); } }
+@keyframes clb-rim { 10%, 92% { opacity: 1; } }
+@keyframes clb-grow {
+  23% { transform: scale(1.04); }
+  32%, 82% { transform: scale(1); }
+}
+@keyframes clb-bloom {
+  11% { transform: rotate(-27deg) scale(0); }
+  30% { transform: rotate(9deg) scale(1.08); }
+  41%, 79% { transform: scale(1); }
+}

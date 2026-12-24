@@ -1,3 +1,4 @@
+import { useSuccessPromotion } from './success-promotion';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Copy, Mail } from 'lucide-react';
@@ -54,17 +55,20 @@ interface SubmissionPreviewProps {
   elements: FormElement[];
   submission: Submission | null;
   successMessage?: string;
+  successPromotionId?: string;
+  language?: string;
   themeId: string;
   headerPhoto?: HeaderPhoto;
   stickers?: PlacedSticker[];
 }
 
 export function SubmissionPreview({
-  open, onClose, formTitle, elements, submission, successMessage, themeId, headerPhoto, stickers,
+  open, onClose, formTitle, elements, submission, successMessage, successPromotionId, language, themeId, headerPhoto, stickers,
 }: SubmissionPreviewProps) {
   const { t, i18n } = useTranslation();
   const message = customSuccessMessage(successMessage);
-  const initialView = message ? 'success' : 'email';
+  const initialView = message || successPromotionId ? 'success' : 'email';
+  const { data: preview } = useSuccessPromotion(open ? successPromotionId : undefined);
   const [view, setView] = useState<'success' | 'email' | 'json'>(initialView);
   const [copied, setCopied] = useState(false);
 
@@ -125,7 +129,8 @@ export function SubmissionPreview({
 
         <div className="fw-mail-body" tabIndex={0} role="region" aria-label={t(`formBuilder.emailPreview.${view}`)}>
           {view === 'success' ? (
-            <FormSuccessCard theme={publicFormThemes[themeId]} headerPhoto={headerPhoto} stickers={stickers} message={message} />
+            <FormSuccessCard theme={publicFormThemes[themeId]} headerPhoto={headerPhoto} stickers={stickers} message={message}
+              promotion={preview?.status === 'active' ? preview.promotion : undefined} language={language} />
           ) : view === 'json' ? <pre>{json}</pre> : (
             <article>
               <header>

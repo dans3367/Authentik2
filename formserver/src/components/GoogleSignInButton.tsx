@@ -1,7 +1,8 @@
+import type { FormPromotion } from '../../../shared/formSuccess';
 import React, { useEffect, useRef, useState } from 'react';
 
 interface GoogleSignInButtonProps {
-  onEmailReceived: (email: string, firstName?: string, lastName?: string) => void;
+  onEmailReceived: (email: string, firstName?: string, lastName?: string, promotion?: FormPromotion) => void;
   onError: (error: string) => void;
   formId: string;
   disabled?: boolean;
@@ -94,7 +95,7 @@ const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
       const data = await verifyRes.json();
 
       if (data.email) {
-        onEmailReceived(data.email, data.firstName, data.lastName);
+        onEmailReceived(data.email, data.firstName, data.lastName, data.promotion);
       } else {
         throw new Error('Could not extract email from Google sign-in');
       }

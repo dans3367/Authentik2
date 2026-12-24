@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import { AlignCenter, AlignLeft, AlignRight, ChevronDown, Image } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, Blend, ChevronDown, Image, Palette } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { useFormLogo, type FormBranding, type FormLogoSettings } from '@shared/form-themes/form-logo';
+import { logoBackgroundColor, useFormLogo, type FormBranding, type FormLogoSettings } from '@shared/form-themes/form-logo';
 import { Button } from '@/components/ui/button';
 import { apiRequest } from '@/lib/queryClient';
 
@@ -28,7 +28,7 @@ export function FormLogoPicker({ preview, settings = {}, onChange, disabled }: {
   const trigger = useRef<HTMLButtonElement>(null);
   const label = (key: string) => t(`formBuilder.logo.${key}`);
   const brand = (key: string) => t(`management.emailDesign.brandInfo.${key}`);
-  const { display = 'logo', placement = 'above', alignment = 'center', size = 'large' } = settings ?? {};
+  const { display = 'logo', placement = 'above', alignment = 'center', size = 'large', background = 'theme' } = settings ?? {};
 
   function choices<K extends keyof FormLogoSettings>(
     key: K, title: string, selected: FormLogoSettings[K],
@@ -58,7 +58,7 @@ export function FormLogoPicker({ preview, settings = {}, onChange, disabled }: {
       </Button>
       {open && (
         <section id="form-logo-options" aria-label={label('title')}
-          className="fw-panel order-last grid w-full gap-4 p-4 font-normal"
+          className="fw-panel order-last grid w-full grid-cols-1 gap-4 p-4 font-normal"
           onKeyDown={event => {
             if (event.key === 'Escape') {
               setOpen(false);
@@ -89,8 +89,58 @@ export function FormLogoPicker({ preview, settings = {}, onChange, disabled }: {
             {choices('size', label('size'), size, (['small', 'medium', 'large', 'xlarge'] as const)
               .map(value => ({ value, text: brand(value) })))}
           </div>
+          <div className="grid items-end gap-4 border-t border-[var(--nl-line)] pt-3 sm:grid-cols-2 xl:grid-cols-4">
+            {choices('background', label('background'), background, [
+              { value: 'theme', text: label('theme') },
+              { value: 'custom', text: label('custom'), icon: Palette },
+              { value: 'transparent', text: label('transparent'), icon: Blend },
+            ])}
+            {background === 'custom' && (
+              <LogoColorPicker disabled={disabled || display === 'hidden'} color={logoBackgroundColor(settings?.backgroundColor)}
+                onChange={backgroundColor => onChange({ ...settings, backgroundColor })} />
+            )}
+            {background === 'transparent' && display === 'logo' && (
+              <p className="flex min-h-11 items-center text-xs text-[var(--nl-muted)] xl:col-span-3">{label('transparentHint')}</p>
+            )}
+          </div>
         </section>
       )}
     </>
+  );
+}
+
+function LogoColorPicker({ color, disabled, onChange }: {
+  color: string;
+  disabled: boolean;
+  onChange: (color: string) => void;
+}) {
+  const { t } = useTranslation(undefined, { keyPrefix: 'formBuilder.logo' });
+  // Partial hex input stays local so a draft never replaces the last valid color.
+  const [hexDraft, setHexDraft] = useState<string>();
+  return (
+    <fieldset disabled={disabled}
+      className="flex min-w-0 flex-wrap items-center gap-3 disabled:opacity-50 xl:col-span-3">
+      <legend className="sr-only">{t('color')}</legend>
+      <div className="flex h-11 items-center gap-2 rounded-xl border border-[var(--nl-line)] px-2">
+        <input type="color" aria-label={t('color')} value={color}
+          className="h-9 w-9 cursor-pointer bg-transparent" onChange={event => onChange(event.target.value)} />
+        <input type="text" aria-label={t('hex')} spellCheck={false}
+          className="w-[8ch] bg-transparent font-mono text-sm uppercase"
+          maxLength={7} value={hexDraft ?? color} onBlur={() => setHexDraft(undefined)}
+          onChange={event => {
+            const value = event.target.value.trim();
+            setHexDraft(value);
+            if (/^#?[0-9a-f]{6}$/i.test(value)) onChange('#' + value.replace('#', '').toLowerCase());
+          }} />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {['#ffffff', '#18181b', '#fef3c7', '#fce7f3', '#ede9fe', '#dbeafe', '#ccfbf1'].map(swatch => (
+          <button key={swatch} type="button" aria-label={swatch} title={swatch}
+            aria-pressed={color.toLowerCase() === swatch} style={{ backgroundColor: swatch }}
+            className="size-7 rounded-full border border-black/10 aria-pressed:outline aria-pressed:outline-2 aria-pressed:outline-offset-2 aria-pressed:outline-[var(--nl-ink)]"
+            onClick={() => onChange(swatch)} />
+        ))}
+      </div>
+    </fieldset>
   );
 }

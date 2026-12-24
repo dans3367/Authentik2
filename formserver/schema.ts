@@ -65,6 +65,7 @@ export const promotions = pgTable("promotions", {
   title: text("title").notNull(),
   description: text("description"),
   content: text("content").notNull(), // HTML content of the promotion
+  termsContent: text("terms_content"),
   type: text("type").notNull().default('newsletter'),
   targetAudience: text("target_audience").notNull().default('all'),
   isActive: boolean("is_active").default(true),

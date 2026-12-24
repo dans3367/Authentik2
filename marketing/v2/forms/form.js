@@ -133,10 +133,10 @@ export function drawField(field) {
 export const pairedIds = form =>
   new Set(formRows(form.fields, form.compact).filter(row => row.length === 2).flat().map(field => field.id))
 
-export function drawHeader({ title, description }, style, miniature = false) {
+export function drawHeader({ title, description }, style, mode) {
   const header = element('div', 'tf-header', element('div', 'tf-title', title || 'Untitled form'))
   const animation = formAnimation(style)
-  if (animation) header.prepend(createAnimation(animation, miniature))
+  if (animation) header.prepend(createAnimation(animation, mode))
   if (description) header.append(element('p', 'tf-description', description))
   return header
 }

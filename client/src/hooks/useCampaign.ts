@@ -15,7 +15,7 @@ export function useCampaign() {
   const isPromotion = section === "promotion-campaigns";
   const emailType = isPromotion ? "promotion" : "newsletter";
   const basePath = isPromotion ? "/promotion-campaigns" : "/newsletter";
-  const itemLabel = isPromotion ? "Promotion" : "Newsletter";
+  const itemLabel = isPromotion ? "Promotional email" : "Newsletter";
   const t = useCallback((key: string, options?: string | Record<string, unknown>, values?: Record<string, unknown>) => {
     const keys = isPromotion && key.startsWith("newsletter.")
       ? [key.replace(/^newsletter\./, "promotionCampaign."), key]

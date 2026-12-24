@@ -1996,10 +1996,10 @@ export class DatabaseStorage implements IStorage {
 
 // Check availability again in the same update that records an insertion.
 // Two editors can be looking at the last available copy at once.
-export function promotionAvailable(now = new Date()) {
+export function promotionAvailable(now = new Date(), includeScheduled = false) {
   return and(
     eq(promotions.isActive, true),
-    or(isNull(promotions.validFrom), lte(promotions.validFrom, now)),
+    includeScheduled ? undefined : or(isNull(promotions.validFrom), lte(promotions.validFrom, now)),
     or(isNull(promotions.validTo), gte(promotions.validTo, now)),
     or(isNull(promotions.maxUses), sql`coalesce(${promotions.usageCount}, 0) < ${promotions.maxUses}`),
   );

@@ -216,17 +216,17 @@ test("V3 shows five ideas inline per turn and only fills the composer on selecti
   assert.equal(await page.locator(".nv-starters button").count(), 3);
   await page.setViewportSize({ width: 375, height: 740 });
   await suggest.click();
-  await page.getByRole("menuitem", { name: "Promotion" }).click();
+  await page.getByRole("menuitem", { name: "Promotional email" }).click();
   await inline.getByText("Donut idea 4-0").waitFor();
   assert.equal(await inline.locator(".nv-idea-list .nv-idea-pick").count(), 5);
   assert.ok(await page.locator(".nv-ideas").evaluate(el => el.scrollWidth <= el.clientWidth));
   await inline.getByRole("button", { name: "Previous ideas" }).click();
   await inline.getByText("Newsletter ideas").waitFor();
   await inline.getByRole("button", { name: "Next ideas" }).click();
-  await inline.getByText("Promotion ideas").waitFor();
+  await inline.getByText("Promotional email ideas").waitFor();
   await page.route("**/editor-v3/ideas?kind=promotion", route => route.fulfill({ json: { batches: [], hasMore: false } }));
   await inline.getByRole("button", { name: "View past suggestions" }).click();
-  assert.equal(await dialog.getByRole("button", { name: "Promotions" }).getAttribute("aria-pressed"), "true");
+  assert.equal(await dialog.getByRole("button", { name: "Promotional emails" }).getAttribute("aria-pressed"), "true");
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });
   await inline.getByText("Donut idea 4-4").click();
@@ -261,7 +261,7 @@ test("V3 tailors suggestions to separate newsletter and promotion details and re
   await field.fill("  ");
   assert.ok(await submit.isDisabled());
   await field.fill(newsletter);
-  await dialog.getByRole("button", { name: "Promotion" }).click();
+  await dialog.getByRole("button", { name: "Promotional email" }).click();
   assert.equal(await field.inputValue(), "");
   await field.fill("  " + promotion + "  ");
   await page.keyboard.press("Escape");
@@ -269,7 +269,7 @@ test("V3 tailors suggestions to separate newsletter and promotion details and re
   assert.equal(calls.length, 0);
   await page.setViewportSize({ width: 375, height: 740 });
   await openDetails();
-  await dialog.getByRole("button", { name: "Promotion" }).click();
+  await dialog.getByRole("button", { name: "Promotional email" }).click();
   assert.equal((await field.inputValue()).trim(), promotion);
   assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
   await submit.click();
@@ -282,7 +282,7 @@ test("V3 tailors suggestions to separate newsletter and promotion details and re
   await page.getByText("Donut idea 3-0").waitFor();
   assert.equal(await prompt.inputValue(), "Keep my draft");
   await suggest.click();
-  await page.getByRole("menuitem", { name: "Promotion" }).click();
+  await page.getByRole("menuitem", { name: "Promotional email" }).click();
   await page.getByText("Donut idea 4-0").waitFor();
   assert.deepEqual(calls, [
     { kind: "promotion", brief: promotion }, { kind: "promotion", brief: promotion },
@@ -337,7 +337,7 @@ test("V3 browses local days and older sets during generation and reopens history
   await page.setViewportSize({ width: 375, height: 740 });
   await page.getByRole("button", { name: "View past suggestions" }).click();
   await dialog.locator("summary").filter({ hasText: "Donut idea 3-0" }).waitFor();
-  await dialog.getByRole("button", { name: "Promotions" }).click();
+  await dialog.getByRole("button", { name: "Promotional emails" }).click();
   await dialog.locator("summary").filter({ hasText: "Donut idea 8-0" }).click();
   assert.equal(await dialog.locator("summary").count(), 1);
   assert.equal(await dialog.locator("details[open] .nv-idea-pick").count(), 5);
@@ -386,7 +386,7 @@ test("V3 stars single ideas inline and in history, then reuses or removes them i
   assert.equal(await prompt.inputValue(), "Keep this text");
   await page.getByRole("button", { name: "View past suggestions" }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "Promotions" }).click();
+  await dialog.getByRole("button", { name: "Promotional emails" }).click();
   await dialog.locator("summary").click();
   await dialog.getByRole("button", { name: "Favorite Donut idea 7-4" }).click();
   await dialog.getByRole("button", { name: "Favorites", exact: true }).click();

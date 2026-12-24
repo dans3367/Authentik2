@@ -113,13 +113,13 @@ const PERMISSION_CATEGORIES = [
   },
   {
     key: 'promotions',
-    label: 'Promotions',
-    description: 'Promotional offers and discounts',
+    label: 'Offers',
+    description: 'Discounts and deals to add to emails and forms',
     icon: 'percent',
     permissions: [
-      { key: 'promotions.view', label: 'View Promotions', description: 'View promotion list' },
-      { key: 'promotions.create', label: 'Create Promotions', description: 'Create new promotions' },
-      { key: 'promotions.manage', label: 'Manage Promotions', description: 'Edit and delete promotions' },
+      { key: 'promotions.view', label: 'View Offers', description: 'View offer list' },
+      { key: 'promotions.create', label: 'Create Offers', description: 'Create new offers' },
+      { key: 'promotions.manage', label: 'Manage Offers', description: 'Edit and delete offers' },
     ],
   },
   {

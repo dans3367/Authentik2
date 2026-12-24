@@ -22,7 +22,7 @@ test("v1 and v3 display the same design at desktop and phone widths, including c
       import { HtmlLetter } from "./client/src/components/newsletter/editor-v3/HtmlLetter";
       const root = createRoot(document.querySelector("main"));
       window.compare = (source, copy) => root.render(<>
-        <HtmlLetter key={"original"+source} draft={{subject:"Test",html:source}}/>
+        <HtmlLetter key={"original"+source} draft={{subject:"Test",html:source}} onText={()=>{}}/>
         <Design key={"copy"+copy} html={copy} onSelect={()=>{}} onChange={html=>window.edited=html} history={()=>{}}/>
       </>);
     `, resolveDir: process.cwd(), loader: "tsx" },

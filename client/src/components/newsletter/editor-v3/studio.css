@@ -146,3 +146,12 @@
   .nv-zoom .nv-zoom-fit svg { display: none }
   .nv-zoom .nv-zoom-percent { width: 42px }
 }
+
+.nv-envelope .nv-subject {
+  flex: 1; min-width: 0; width: 100%; field-sizing: content; resize: none;
+  color: inherit; background: transparent; border: 0; padding: 0;
+  font: inherit; font-weight: 700; line-height: 1.35; letter-spacing: inherit;
+  border-radius: 3px; outline-offset: 3px;
+}
+.nv-subject:hover:enabled { outline: 1px dashed #9473f0 }
+.nv-subject:focus { outline: 2px solid #9473f0 }

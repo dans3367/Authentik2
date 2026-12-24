@@ -326,6 +326,37 @@
   font-weight: 700;
 }
 .fw-step-divider::after { content: ''; flex: 1; height: 1px; background: var(--nl-line); }
+.fw-step-divider[data-over=true] { color: var(--nl-ink); }
+.fw-step-divider[data-over=true]::after { background: #8861e5; height: 3px; }
+/* Keep field edges and the new-step target stationary throughout a drag. */
+.fw-drop[data-wizard=true] [data-insert] {
+  position: absolute;
+  inset-inline: 0;
+  height: 8px;
+  pointer-events: none;
+}
+.fw-drop[data-wizard=true] [data-insert=top] { top: 0; }
+.fw-drop[data-wizard=true] [data-insert=bottom] { bottom: 0; }
+.fw-new-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 64px;
+  margin-top: 20px;
+  border: 2px dashed var(--nl-line);
+  border-radius: 16px;
+  color: var(--nl-muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+.fw-new-step:is(:hover, :focus-visible, [data-over=true]) {
+  color: var(--nl-ink);
+  background: var(--lilac);
+  border-color: #8861e5;
+}
+.fw-new-step[data-over=true] { border-style: solid; }
 .fw-types button {
   display: flex;
   align-items: center;
@@ -472,6 +503,7 @@
 }
 .fw-item:hover { border-color: var(--nl-muted); background: var(--nl-surface); }
 .fw-item[data-dragging=true] { opacity: .4; }
+.fw-mobile .fw-item { cursor: pointer; }
 .fw-theme {
   position: relative;
   display: flex;

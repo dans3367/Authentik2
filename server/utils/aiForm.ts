@@ -39,7 +39,10 @@ export function formLayoutInstructions(category: FormGeneration['category'], lay
 - A label introduces the next question and never creates a step. Do not add step numbers, navigation buttons, or page breaks.
 - Keep a two-column pair on one step. Row layout controls columns within a step. Preserve existing step groups when revising unrelated content.`
     : 'Use a single page. Omit joinPrevious on every field.';
-  return `Respect the requested order, required fields, choices, and grouping. Use label with labelSize h2 for section headings.
+  return `Respect the requested order, required fields, choices, and grouping.
+For a section heading, put the visitor-facing title in "label" and the heading size only in "labelSize".
+Example: {"type":"label","label":"Contact details","labelSize":"h2","required":false}
+Omit the heading if there is no meaningful title. Never use a heading size as the visible text.
 ${steps}
 Layout rules for new forms and changes:
 - Set rowLayout to "full" for any field that needs its own row, even in compactMode.

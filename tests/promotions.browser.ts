@@ -125,14 +125,14 @@ test("create a reusable offer, validate options and insert another promotion", a
   await message.waitFor();
   await page.evaluate(() => document.fonts.ready);
   if (process.env.PROMO_SHOTS) await page.screenshot({ path: "/tmp/authentik-create.png", fullPage: true });
-  const save = page.getByRole("button", { name: "Save promotion" });
+  const save = page.getByRole("button", { name: "Save offer" });
   await save.click();
   assert.equal(requests.length, 0);
   assert.equal(await page.locator("#title").evaluate((el) => el === document.activeElement), true);
   await page.locator("#title").fill("Winter <sale>");
   await message.fill("Our holiday offer");
   assert.equal(await page.locator(".pc-preview h2").last().innerText(), "Winter <sale>");
-  await page.getByRole("button", { name: "Add promotion" }).click();
+  await page.getByRole("button", { name: "Add offer" }).click();
   await page.getByRole("button", { name: /Bonus gift/ }).click();
   await page.getByRole("dialog").waitFor({ state: "hidden" });
   assert.match(await message.innerText(), /Our holiday offer[\s\S]+Bonus gift[\s\S]+BONUS/);
@@ -177,7 +177,7 @@ test("create a reusable offer, validate options and insert another promotion", a
 
   const show = (path: string) => page.evaluate((url) => (window as any).show(url), path);
   const add = async () => {
-    await page.getByRole("button", { name: "Add promotion" }).click();
+    await page.getByRole("button", { name: "Add offer" }).click();
     await page.getByRole("button", { name: /Bonus gift/ }).click();
     await page.getByRole("dialog").waitFor({ state: "hidden" });
   };

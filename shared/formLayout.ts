@@ -55,14 +55,14 @@ export function isQuestion(field: StepField) {
   return !standalone.has(field.type);
 }
 
-/** Each question starts a step unless the author groups it with the previous
- * question. Headings and images introduce the next question. Keep trailing
- * content on the last step so it never creates an empty page. */
+/** Explicit placement applies to every field, including headings and images.
+ * In older forms and generated drafts, unmarked display content introduces
+ * the next question or stays on the last step if there is no next question. */
 export function formSteps<T extends StepField>(fields: T[]): T[][] {
   const steps: T[][] = [];
   let start = 0;
   for (const [index, field] of fields.entries()) {
-    if (!isQuestion(field)) continue;
+    if (!isQuestion(field) && field.joinPrevious === undefined) continue;
     if (!steps.length || !field.joinPrevious) steps.push([]);
     steps[steps.length - 1].push(...fields.slice(start, index + 1));
     start = index + 1;

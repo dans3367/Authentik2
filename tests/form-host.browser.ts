@@ -35,6 +35,15 @@ async function openHost(t: TestContext, form: object) {
   return { page, responses };
 }
 
+test('standalone photo form removes the logo backing even with a saved custom color', async t => {
+  const { page } = await openHost(t, {
+    title: 'Feedback', theme: 'alpine-lake', companyName: 'Fennel',
+    formData: { elements: [], settings: { logo: { background: 'transparent', backgroundColor: '#123456' } } },
+  });
+  const name = page.locator('.tf-photo .tf-form-logo span');
+  assert.equal(await name.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
+});
+
 test('standalone host validates wizard steps and submits a single response', async t => {
   const elements = [
     { id: 'info', type: 'label', label: 'About your visit' },
@@ -46,11 +55,16 @@ test('standalone host validates wizard steps and submits a single response', asy
   ];
   const { page, responses } = await openHost(t, {
     title: 'Feedback', theme: 'modern', companyName: 'Fennel', logoUrl: 'https://assets.example/missing.png',
-    formData: { elements, settings: { layout: 'wizard', logo: { placement: 'header' }, successMessage: 'Thanks, <strong>guest</strong>!' } },
+    formData: { elements, settings: {
+      layout: 'wizard', logo: { placement: 'header', background: 'custom', backgroundColor: '#123456' },
+      successMessage: 'Thanks, <strong>guest</strong>!',
+    } },
   });
   const next = page.getByRole('button', { name: 'Next' });
   await page.getByText('About your visit').waitFor();
-  await page.locator('.tf-header .tf-form-logo').getByText('Fennel').waitFor();
+  const fallback = page.locator('.tf-header .tf-form-logo').getByText('Fennel');
+  assert.deepEqual(await fallback.evaluate(el => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]),
+    ['rgb(18, 52, 86)', 'rgb(255, 255, 255)']);
   await next.click();
   await page.getByLabel('Guests').fill('3');
   await page.getByLabel('Visit date').fill('2026-10-25');
@@ -97,8 +111,16 @@ for (const [id, title, action] of [
   ['pipe-works', 'The Pipe Report', 'Turn the water valve'],
   ['bright-spark', 'The Current', 'Light up the city'],
   ['comfort-zone', 'The Comfort Club', 'Turn on the heat pump'],
+  ['say-cheese', 'The Photo Booth', 'Snap a heart photo'],
+  ['island-hopper', 'The Island Edit', 'Fly the seaplane'],
+  ['starbound', 'The Night Watch', 'Find the whale in the stars'],
+  ['clay-bloom', 'Studio Notes', 'Glaze the vase and grow flowers'],
+  ['octave', 'The Practice Room', 'Play the big finale'],
+  ['woolly-jumper', 'The Yarn Letter', 'Knit the sheep a jumper'],
+  ['penny-wise', 'The Ledger', 'Drop a coin into the piggy bank'],
+  ['rush-delivery', 'On the Move', 'Deliver the parcel'],
 ]) {
-  test(`${id} controls respect reduced motion and leave newsletter submission to the form`, async t => {
+  test(`${id} respects reduced motion and plays once on successful submission`, async t => {
     const { page, responses } = await openHost(t, {
       title, theme: JSON.stringify({ id }), category: 'email-signup',
       formData: { elements: [{ id: 'email', type: 'email-input', label: 'Email address', required: true }], settings: {} },
@@ -107,6 +129,7 @@ for (const [id, title, action] of [
     const scene = page.locator('.tf-motion');
     const launch = page.getByRole('button', { name: action });
     await page.getByRole('textbox', { name: 'Email address' }).fill('reader@example.org');
+    assert.equal(await scene.locator('[data-effect]').evaluate(el => el.getAnimations().length), 0);
     const sizes = await scene.evaluate(el => [el.clientHeight, parseFloat(getComputedStyle(el.parentElement!, '::before').height)]);
     assert.ok(sizes[0] > 100 && Math.abs(sizes[0] - sizes[1]) < 1);
     await launch.click();
@@ -115,17 +138,58 @@ for (const [id, title, action] of [
     assert.ok(await launch.isDisabled());
     const states = await scene.evaluate(el => el.getAnimations({ subtree: true }).map(a => a.playState));
     assert.ok(states.length && states.every(state => state === 'paused'));
+    // A full theme sequence can include repeated movements, such as a mower's vibration.
+    const duration = await scene.locator('[data-effect]').evaluate(el =>
+      el.getAnimations()[0].effect!.getComputedTiming().endTime);
+    assert.ok(typeof duration === 'number' && duration > 0 && Number.isFinite(duration));
+    await scene.evaluate(el => el.getAnimations({ subtree: true }).forEach(a => a.playbackRate = 8));
     await page.getByRole('button', { name: 'Play animation' }).click();
     await page.locator('.tf-motion[data-active=false]').waitFor();
     await page.emulateMedia({ reducedMotion: 'reduce' });
     assert.equal(await scene.locator('button:visible').count(), 0);
     assert.equal(await scene.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     assert.deepEqual(responses, []);
     await page.getByRole('button', { name: 'Submit Form' }).click();
     await page.getByText('Success!').waitFor();
+    const success = page.getByRole('status').locator('.tf-motion');
+    assert.deepEqual(await success.locator('[data-effect]').evaluate(el =>
+      el.getAnimations().map(a => [a.playState, a.effect!.getComputedTiming().endTime])
+    ), [['running', duration]]);
+    await success.evaluate(el => el.getAnimations({ subtree: true }).forEach(a => a.playbackRate = 8));
+    await success.locator('.tf-motion-toggle').waitFor({ state: 'hidden' });
+    assert.equal(await success.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
     assert.deepEqual(responses, [{ email: 'reader@example.org' }]);
   });
 }
+
+test('standalone form can start paused and still animate on success', async t => {
+  const { page } = await openHost(t, {
+    title: 'Feedback', theme: JSON.stringify({ id: 'fox-post' }),
+    formData: { elements: [], settings: { animationAutoplay: false } },
+  });
+  const launch = page.getByRole('button', { name: 'Send the fox flying' });
+  assert.ok(await launch.isDisabled());
+  const states = await page.locator('.tf-motion').evaluate(el => el.getAnimations({ subtree: true }).map(a => a.playState));
+  assert.ok(states.length && states.every(state => state === 'paused'));
+  await page.getByRole('button', { name: 'Play animation' }).click();
+  assert.ok(await launch.isEnabled());
+  await page.getByRole('button', { name: 'Pause animation' }).click();
+  await page.getByRole('button', { name: 'Submit Form' }).click();
+  assert.ok(await page.getByRole('status').locator('[data-effect]').evaluate(el =>
+    el.getAnimations().some(a => a.playState === 'running')));
+});
+
+test('a failed submission never starts the completion effect', async t => {
+  const { page } = await openHost(t, {
+    title: 'Feedback', theme: JSON.stringify({ id: 'fox-post' }),
+    formData: { elements: [{ id: 'visit', type: 'text-input', label: 'Visit' }], settings: {} },
+  });
+  await page.route('**/abc/submit', route => route.fulfill({ status: 500 }));
+  await page.getByRole('button', { name: 'Submit Form' }).click();
+  await page.getByText('Failed to submit form. Please try again.').waitFor();
+  assert.equal(await page.locator('[data-effect]').evaluate(el => el.getAnimations().length), 0);
+});
 
 test('mobile wizard dots allow revisiting answers but never skip required steps', async t => {
   const elements = Array.from({ length: 7 }, (_, index) => ({
@@ -168,4 +232,19 @@ test('mobile wizard dots allow revisiting answers but never skip required steps'
   await button('Enviar Formulario').click();
   await page.getByText('Success!').waitFor();
   assert.deepEqual(responses, [{ q0: 'A', q1: 'B', q2: '', q3: '', q4: '', q5: '', q6: '' }]);
+});
+
+test('standalone host renders an offer with the default confirmation and inline terms', async t => {
+  const { page } = await openHost(t, {
+    title: 'Your visit', theme: 'modern',
+    formData: { elements: [{ id: 'comments', type: 'text', label: 'Comments' }], settings: {} },
+  });
+  await page.route('**/api/forms/abc/submit', route => route.fulfill({ json: {
+    promotion: { title: 'Free admission', type: 'event', contentHtml: '<p>See you Friday</p>', termsHtml: 'While supplies last.' },
+  } }));
+  await page.getByRole('button', { name: 'Submit Form' }).click();
+  await page.getByText(/Your response has been recorded/).waitFor();
+  await page.locator('[data-promotion-type=event]').getByText('Free admission').waitFor();
+  await page.getByText('Terms and Conditions').click();
+  await page.getByText('While supplies last.').waitFor();
 });

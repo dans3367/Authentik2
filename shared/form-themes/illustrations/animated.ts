@@ -2,6 +2,7 @@ import { afterHours } from './after-hours';
 import { brewBear } from './brew-bear';
 import { brightSpark } from './bright-spark';
 import { canyonCruise } from './canyon-cruise';
+import { clayBloom } from './clay-bloom';
 import { cleanSweep } from './clean-sweep';
 import { comfortZone } from './comfort-zone';
 import { dapperMane } from './dapper-mane';
@@ -10,11 +11,14 @@ import { foxPost } from './fox-post';
 import { freshStripes } from './fresh-stripes';
 import { goldenCrust } from './golden-crust';
 import { hocusPocus } from './hocus-pocus';
+import { islandHopper } from './island-hopper';
 import { luckyCat } from './lucky-cat';
 import { mintyMolar } from './minty-molar';
 import { moonJelly } from './moon-jelly';
+import { octave } from './octave';
 import { palmKeys } from './palm-keys';
 import { paperBloom } from './paper-bloom';
+import { pennyWise } from './penny-wise';
 import { petalParcel } from './petal-parcel';
 import { pipeWorks } from './pipe-works';
 import { pitStop } from './pit-stop';
@@ -22,9 +26,13 @@ import { pixelLoot } from './pixel-loot';
 import { pizzaPresto } from './pizza-presto';
 import { powerPaws } from './power-paws';
 import { roseAtelier } from './rose-atelier';
+import { rushDelivery } from './rush-delivery';
+import { sayCheese } from './say-cheese';
 import { snowGlobe } from './snow-globe';
+import { starbound } from './starbound';
 import { sunnySide } from './sunny-side';
 import { trueColors } from './true-colors';
+import { woollyJumper } from './woolly-jumper';
 
 const animations = {
   'fox-post': { art: foxPost, action: 'Send the fox flying' },
@@ -54,20 +62,34 @@ const animations = {
   'pipe-works': { art: pipeWorks, action: 'Turn the water valve' },
   'bright-spark': { art: brightSpark, action: 'Light up the city' },
   'comfort-zone': { art: comfortZone, action: 'Turn on the heat pump' },
+  'say-cheese': { art: sayCheese, action: 'Snap a heart photo' },
+  'island-hopper': { art: islandHopper, action: 'Fly the seaplane' },
+  'starbound': { art: starbound, action: 'Find the whale in the stars' },
+  'clay-bloom': { art: clayBloom, action: 'Glaze the vase and grow flowers' },
+  'octave': { art: octave, action: 'Play the big finale' },
+  'woolly-jumper': { art: woollyJumper, action: 'Knit the sheep a jumper' },
+  'penny-wise': { art: pennyWise, action: 'Drop a coin into the piggy bank' },
+  'rush-delivery': { art: rushDelivery, action: 'Deliver the parcel' },
 };
 
 export function formAnimation(id?: string) {
   if (id && Object.prototype.hasOwnProperty.call(animations, id)) return animations[id as keyof typeof animations];
 }
 
-const controls = `
-<button type="button" class="tf-motion-action"></button>
+const pauseButton = `
 <button type="button" class="tf-motion-toggle" title="Pause animation" aria-label="Pause animation">
   <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
     <path fill="currentColor" d="M3 2H6V14H3ZM10 2H13V14H10Z"/>
     <path fill="currentColor" d="M4 2L14 8 4 14Z"/>
   </svg>
 </button>`;
+
+const controls = {
+  interactive: '<button type="button" class="tf-motion-action"></button>' + pauseButton,
+  once: pauseButton,
+  miniature: '',
+};
+export type AnimationMode = keyof typeof controls;
 
 // SVG paint servers must be unique even when the picker and preview are both open.
 let instance = 0;
@@ -76,29 +98,42 @@ let instance = 0;
  * Only fixed, local artwork and controls are parsed as markup. */
 export function createAnimation(
   animation: (typeof animations)[keyof typeof animations],
-  miniature = false,
+  mode: AnimationMode = 'interactive',
   scene = document.createElement('span'),
+  autoPlay = true,
 ) {
-  scene.className = 'tf-motion';
+  scene.className = mode === 'once' ? 'tf-motion tf-motion-once' : 'tf-motion';
+  // The completion effect always starts independently of the opening preference.
+  scene.dataset.paused = String(mode !== 'once' && autoPlay === false);
   const art = animation.art.replace(/__scene__/g, `tf-motion-${++instance}`);
-  scene.innerHTML = miniature ? art : art + controls;
-  if (miniature) return scene;
+  scene.innerHTML = art + controls[mode];
+  if (mode === 'miniature') return scene;
 
-  const launch = scene.querySelector<HTMLButtonElement>('.tf-motion-action')!;
+  const launch = scene.querySelector<HTMLButtonElement>('.tf-motion-action');
   const toggle = scene.querySelector<HTMLButtonElement>('.tf-motion-toggle')!;
   const effect = scene.querySelector('[data-effect]')!;
-  launch.title = animation.action;
-  launch.setAttribute('aria-label', animation.action);
-  launch.onclick = () => { scene.dataset.active = 'true'; };
-  effect.addEventListener('animationend', event => {
+  const finish = (event: Event) => {
     if (event.target === effect) scene.dataset.active = 'false';
-  });
-  toggle.onclick = () => {
-    const paused = !launch.disabled;
-    launch.disabled = paused;
-    scene.dataset.paused = String(paused);
+  };
+  effect.addEventListener('animationend', finish);
+  if (launch) {
+    launch.title = animation.action;
+    launch.setAttribute('aria-label', animation.action);
+    launch.onclick = () => { scene.dataset.active = 'true'; };
+  } else {
+    scene.dataset.active = String(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    effect.addEventListener('animationcancel', finish);
+  }
+  const syncControls = () => {
+    const paused = scene.dataset.paused === 'true';
+    if (launch) launch.disabled = paused;
     toggle.title = paused ? 'Play animation' : 'Pause animation';
     toggle.setAttribute('aria-label', toggle.title);
+  };
+  syncControls();
+  toggle.onclick = () => {
+    scene.dataset.paused = String(scene.dataset.paused !== 'true');
+    syncControls();
   };
   return scene;
 }

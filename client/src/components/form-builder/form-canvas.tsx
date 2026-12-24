@@ -15,7 +15,6 @@ interface FormCanvasProps {
   onUpdateElement: (id: string, updates: Partial<FormElement>) => void;
   onEditHeading: () => void;
   isDragging?: boolean;
-  onMoveElement?: (fromIndex: number, toIndex: number) => void;
   /** Shown between the last field and the submit button. */
   children?: ReactNode;
 }
@@ -32,7 +31,6 @@ export function FormCanvas({
   onUpdateElement,
   onEditHeading,
   isDragging = false,
-  onMoveElement,
   children,
 }: FormCanvasProps) {
   const { t } = useTranslation();
@@ -67,7 +65,6 @@ export function FormCanvas({
           onUpdateElement={onUpdateElement}
           draggedType={draggedType}
           isDragging={isDragging}
-          onMoveElement={onMoveElement}
         />
         {children}
         {elements.length > 0 && (

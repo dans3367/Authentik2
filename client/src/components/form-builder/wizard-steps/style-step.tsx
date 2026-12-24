@@ -1,10 +1,13 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Check, CirclePlay, Palette } from 'lucide-react';
+import { ArrowRight, Check, CirclePlay, Palette, Settings } from 'lucide-react';
 import { FormBackgroundPhoto, FormHeaderArt } from '@shared/form-themes/header-photo';
 import { FormStickers } from '@shared/form-themes/stickers/sticker';
 import { type HeaderPhoto, type PhotoIcon, type PlacedSticker, isFormStyle, isPhotoStyle, styleCategories, type StyleCategory, styleMoods } from '@shared/form-themes';
 import { ColorCustomizer } from '@/components/form-builder/color-customizer';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Switch } from '@/components/ui/switch';
 import type { CustomColors, FormTheme } from '@/types/form-builder';
 import { lightenColor } from '@/utils/theme-color-utils';
 import { PhotoStyleActions } from '../photo-style-actions';
@@ -51,7 +54,13 @@ function customStyles(colors?: CustomColors | null): Partial<Record<'page' | 'sh
 }
 
 /** A small copy of the form, drawn with the theme's own classes. */
-function ThemeSample({ theme, headerPhoto, background, stickers }: { theme: FormTheme; headerPhoto?: HeaderPhoto; background?: HeaderPhoto; stickers?: PlacedSticker[] }) {
+function ThemeSample({ theme, headerPhoto, background, stickers, animationAutoplay }: {
+  theme: FormTheme;
+  headerPhoto?: HeaderPhoto;
+  background?: HeaderPhoto;
+  stickers?: PlacedSticker[];
+  animationAutoplay?: boolean;
+}) {
   const { t } = useTranslation(undefined, { keyPrefix: 'formBuilder.styles.sample' });
   const { styles } = theme;
   const custom = customStyles(theme.customColors);
@@ -62,7 +71,7 @@ function ThemeSample({ theme, headerPhoto, background, stickers }: { theme: Form
       <div className={`fw-sample ${styles.background}`} aria-hidden>
         <div className={styles.container}>
           <div className="tf-header">
-            <FormHeaderArt themeId={theme.id} miniature />
+            <FormHeaderArt themeId={theme.id} mode="miniature" autoPlay={animationAutoplay} />
           </div>
         </div>
       </div>
@@ -98,8 +107,43 @@ function ThemeSample({ theme, headerPhoto, background, stickers }: { theme: Form
   );
 }
 
+interface AnimationPlaybackProps {
+  checked: boolean;
+  disabled: boolean;
+  onCheckedChange: (checked: boolean) => void;
+}
+
+export function AnimationSettings(props: AnimationPlaybackProps) {
+  const { t } = useTranslation();
+  const hintId = useId();
+  const label = t('formBuilder.styles.animationAutoplay');
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button type="button" size="sm" variant="outline" className="gap-1.5" disabled={props.disabled}>
+          <Settings aria-hidden />
+          {t('common.settings')}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent aria-label={t('common.settings')} collisionPadding={12} sideOffset={8}
+        className="w-80 max-w-[calc(100vw-24px)] rounded-2xl">
+        <label className="flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold">
+          <span>
+            {label}
+            <small id={hintId} className="mt-1 block text-xs font-normal text-muted-foreground">
+              {t('formBuilder.styles.animationCompletion')}
+            </small>
+          </span>
+          <Switch {...props} aria-label={label} aria-describedby={hintId} />
+        </label>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 interface StyleStepProps {
   themes: FormTheme[];
+  animationPlayback: AnimationPlaybackProps;
   headerPhoto?: HeaderPhoto;
   onHeaderChange: (choice: HeaderChoice) => void;
   icons?: Record<string, PhotoIcon | undefined>;
@@ -113,7 +157,7 @@ interface StyleStepProps {
   onResetColors?: () => void;
 }
 
-export function StyleStep({ themes, headerPhoto, onHeaderChange, icons, onIconChange, stickers, backgrounds, onBackgroundChange, selectedTheme, onSelectTheme, onCustomizeColors, onResetColors }: StyleStepProps) {
+export function StyleStep({ themes, animationPlayback, headerPhoto, onHeaderChange, icons, onIconChange, stickers, backgrounds, onBackgroundChange, selectedTheme, onSelectTheme, onCustomizeColors, onResetColors }: StyleStepProps) {
   const { t } = useTranslation(undefined, { keyPrefix: 'formBuilder.styles' });
   const [filter, setFilter] = useState<'all' | Mood>('all');
   // Reopen on the category of the style picked earlier.
@@ -150,6 +194,7 @@ export function StyleStep({ themes, headerPhoto, onHeaderChange, icons, onIconCh
   };
 
   const action = (theme: FormTheme) => {
+    if (theme.category === 'animated') return <AnimationSettings {...animationPlayback} />;
     if (isPhotoStyle(theme.id)) {
       return <PhotoStyleActions id={theme.id} photo={backgrounds[theme.id]} icon={icons?.[theme.id]}
         onBackgroundChange={onBackgroundChange} onIconChange={onIconChange} />;
@@ -177,6 +222,7 @@ export function StyleStep({ themes, headerPhoto, onHeaderChange, icons, onIconCh
           onClick={() => !selected && onSelectTheme(base)}
         />
         <ThemeSample theme={theme} background={backgrounds[theme.id] ?? undefined} headerPhoto={theme.id === 'modern' ? headerPhoto : undefined}
+          animationAutoplay={selected ? animationPlayback.checked : undefined}
           stickers={selected ? stickers : undefined} />
         {selected && <span className="fw-theme-check"><Check size={15} strokeWidth={3} /></span>}
         <div className="fw-theme-info">

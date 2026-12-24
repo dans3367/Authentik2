@@ -7,6 +7,14 @@ import { SortableFormElement } from './sortable-form-element';
 import { DropInsertionIndicator } from './drop-insertion-indicator';
 import { useTranslation } from 'react-i18next';
 
+function StepDivider({ elementId, label }: { elementId: string; label: string }) {
+  const { setNodeRef, isOver } = useDroppable({
+    id: `step-start-${elementId}`,
+    data: { elementId, position: 'top', isInsertionPoint: true },
+  });
+  return <div ref={setNodeRef} className="fw-step-divider" data-over={isOver}>{label}</div>;
+}
+
 // End drop zone component for adding elements at the end of the list
 function EndDropZone({ elementCount }: { elementCount: number }) {
   const { setNodeRef, isOver } = useDroppable({
@@ -53,7 +61,6 @@ interface DroppableCanvasProps {
   onUpdateElement: (id: string, updates: Partial<FormElement>) => void;
   draggedType: FormElementType | null;
   isDragging?: boolean;
-  onMoveElement?: (fromIndex: number, toIndex: number) => void;
   showMoveIndicators?: boolean;
   moveDirection?: 'up' | 'down' | null;
   moveFromIndex?: number;
@@ -69,7 +76,6 @@ export function DroppableCanvas({
   onUpdateElement,
   draggedType,
   isDragging = false,
-  onMoveElement,
   showMoveIndicators = false,
   moveDirection = null,
   moveFromIndex = -1,
@@ -84,7 +90,7 @@ export function DroppableCanvas({
   const isMobile = window.innerWidth < 1024; // lg breakpoint
 
   return (
-    <div ref={setNodeRef} className="fw-drop" data-dragging={isDragging} data-over={isOver}>
+    <div ref={setNodeRef} className="fw-drop" data-wizard={wizard} data-dragging={isDragging} data-over={isOver}>
       {elements.length === 0 ? (
         <div className="fw-empty">
           <h3>{t('formBuilder.canvas.heroTitle')}</h3>
@@ -95,7 +101,7 @@ export function DroppableCanvas({
         <SortableContext items={elements.map((el) => el.id)} strategy={paired.size ? rectSortingStrategy : verticalListSortingStrategy}>
           <div className={paired.size ? 'fw-field-grid' : undefined}>
             {/* First element drop zone */}
-            {isDragging && elements.length > 0 && (
+            {!wizard && isDragging && elements.length > 0 && (
               <DropInsertionIndicator
                 id="insert-first"
                 position="top"
@@ -114,9 +120,10 @@ export function DroppableCanvas({
               return (
                 <Fragment key={element.id}>
                   {wizard && starts.has(element) && (
-                    <div className="fw-step-divider">
-                      {t('formBuilder.wizard.stepOf', { current: starts.get(element), total: steps.length })}
-                    </div>
+                    <StepDivider
+                      elementId={element.id}
+                      label={t('formBuilder.wizard.stepOf', { current: starts.get(element), total: steps.length })}
+                    />
                   )}
                   <div className="relative group" data-paired={paired.has(element)}>
                     {/* Move indicator above */}
@@ -140,7 +147,7 @@ export function DroppableCanvas({
                         onRemove={onRemoveElement}
                         onUpdate={onUpdateElement}
                         isGlobalDragging={isDragging}
-                        showDropIndicators={!isMobile && isDragging}
+                        showDropIndicators={wizard || (!isMobile && isDragging)}
                         elementIndex={index}
                       />
                     </div>
@@ -156,8 +163,8 @@ export function DroppableCanvas({
               );
             })}
 
-            {/* End of list drop zone - always visible when dragging */}
-            {isDragging && elements.length > 0 && <EndDropZone elementCount={elements.length} />}
+            {/* Wizard fields already have stationary insertion points at both ends. */}
+            {!wizard && isDragging && elements.length > 0 && <EndDropZone elementCount={elements.length} />}
           </div>
         </SortableContext>
       )}

@@ -1,0 +1,64 @@
+.tf-island-hopper {
+  --tf-art: url("./island-hopper.svg");
+  --tf-action-area: 23% 26% 13% 14%;
+  --tf-page: radial-gradient(ellipse at top, #fff8cf, transparent 72%), #99e4e3;
+  --tf-paper: #fffdf4;
+  --tf-ink: #0a394c;
+  --tf-muted: #425f68;
+  --tf-control: white;
+  --tf-line: #8fbaba;
+  --tf-accent: #006d72;
+  --tf-radius: 18px;
+  --tf-corner: 9px;
+  --tf-button-radius: 99px;
+  --tf-face: var(--tf-book);
+  --tf-size: clamp(33px, 7vw, 51px);
+  --tf-weight: 700;
+  --tf-tracking: -.04em;
+}
+.tf-island-hopper .ih-cloud { animation: ih-cloud 14s ease-in-out infinite alternate; }
+.tf-island-hopper .ih-surf { animation: ih-surf 3.7s ease-in-out infinite; }
+.tf-island-hopper .ih-bob { animation: ih-bob 2.9s ease-in-out infinite; }
+.tf-island-hopper .ih-prop { animation: ih-prop .64s linear infinite; }
+.tf-island-hopper .ih-wake { opacity: 0; }
+.tf-island-hopper [data-active=true] .ih-flight { animation: ih-flight 4.2s linear; }
+.tf-island-hopper [data-active=true] .ih-shadow { animation: ih-shadow 4.2s linear; }
+.tf-island-hopper [data-active=true] .ih-wake { animation: ih-wake 4.2s ease-in-out; }
+.tf-island-hopper [data-active=true] .ih-prop { animation-duration: .2s; }
+@keyframes ih-cloud { from { transform: translateX(-50px); } to { transform: translateX(50px); } }
+@keyframes ih-surf {
+  0%, 100% { opacity: 0; }
+  38% { opacity: .75; }
+  to { transform: translateX(-56px); }
+}
+@keyframes ih-bob { 50% { transform: translateY(4px) rotate(1.3deg); } }
+@keyframes ih-prop {
+  0%, 100% { transform: scaleY(1); }
+  25%, 75% { transform: scaleY(0); }
+  50% { transform: scaleY(-1); }
+}
+@keyframes ih-flight {
+  0% { animation-timing-function: ease-in; }
+  12% { transform: translate(13px,0) rotate(-2deg); }
+  23% { transform: translate(51px,-17px) rotate(-9deg); }
+  38% { transform: translate(136px,-63px) rotate(-12deg); }
+  48% { transform: translate(250px,-80px) rotate(-7deg); }
+  /* Jump between the two offscreen positions without crossing the lagoon backwards. */
+  61% { transform: translate(625px,-103px) rotate(-4deg); animation-timing-function: step-end; }
+  61.01% { transform: translate(-535px,-82px) rotate(5deg); }
+  74% { transform: translate(-195px,-43px) rotate(6deg); animation-timing-function: ease-out; }
+  88% { transform: translate(-19px,0) rotate(-2deg); }
+  93% { transform: translate(-5px,3px) rotate(1deg); }
+  100% { transform: none; }
+}
+@keyframes ih-shadow {
+  12% { transform: translateX(13px); }
+  23% { transform: translateX(51px) scale(.92); opacity: .45; }
+  48% { transform: translateX(250px) scale(.5); opacity: 0; }
+  74% { transform: translateX(-195px) scale(.7); opacity: 0; animation-timing-function: ease-out; }
+  88% { transform: translateX(-19px); opacity: .67; }
+}
+@keyframes ih-wake {
+  4%, 28%, 83%, 100% { opacity: 0; }
+  12%, 19%, 89%, 93% { opacity: .92; }
+}

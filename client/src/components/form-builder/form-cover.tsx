@@ -35,7 +35,7 @@ export function FormCover({ theme, fields }: { theme: string; fields: FormElemen
       <FormBackgroundPhoto photo={background} />
       <span className={style ? `forms-sheet ${formStyleClass(style.id, icon)}` : "forms-sheet"} data-theme={style?.id}>
         <span className="forms-band">
-          {!photo && <FormHeaderArt themeId={id} miniature />}
+          {!photo && <FormHeaderArt themeId={id} mode="miniature" />}
           {photo && (
             <img
               src={photo.url}

@@ -121,7 +121,7 @@ function NewsletterEmailClientPreviewDialog({
 
   const { itemLabel } = useCampaign();
   const displayTitle = title.trim() || itemLabel;
-  const displaySubject = subject.trim() || displayTitle || itemLabel + " Preview";
+  const displaySubject = subject.trim() || displayTitle || itemLabel + " preview";
   const displaySender = senderName.trim() || "Your Business";
 
   return (
@@ -932,7 +932,7 @@ export default function NewsletterCreatePage() {
                 loadingBusinessType={loadingBusinessType}
                 suggestionScope={JSON.stringify([user?.id, user?.tenantId, editorShopId, businessType])}
                 onCopyToV1={setV1Copy}
-                draft={editorDoc.editor === "v3" ? { title, subject, html: editorDoc.html }
+                draft={editorDoc.editor === "v3" ? { title, subject, html: editorDoc.html, manualEdits: editorDoc.manualEdits }
                   : editorDoc.editor === "v2" ? { title, subject, letter: editorDoc } : undefined}
                 publisher={publisher}
                 defaultTheme={defaultTheme}
@@ -943,7 +943,7 @@ export default function NewsletterCreatePage() {
                 disabled={isSaving || rendering}
                 onChange={draft => {
                   const next = "html" in draft
-                    ? { editor: "v3" as const, html: draft.html }
+                    ? { editor: "v3" as const, html: draft.html, manualEdits: draft.manualEdits }
                     : { ...draft.letter, editor: "v2" as const };
                   documentRef.current = next;
                   setEditorDoc(next);
@@ -1003,7 +1003,7 @@ export default function NewsletterCreatePage() {
         open={previewOpen}
         onOpenChange={setPreviewOpen}
         getHtmlContent={getHtmlContent}
-        subject={subject || title || itemLabel + " Preview"}
+        subject={subject || title || itemLabel + " preview"}
         getPuckData={() => JSON.stringify({ ...documentRef.current, attachedPromotion })}
       />
       <SendNewsletterWizardModal
@@ -1011,7 +1011,7 @@ export default function NewsletterCreatePage() {
         onClose={() => setShowSendWizard(false)}
         onSuccess={() => { setHasUnsavedChanges(false); setLocation(basePath); }}
         newsletterId={newsletterId}
-        newsletterTitle={titleRef.current || `Untitled ${itemLabel}`}
+        newsletterTitle={titleRef.current || `Untitled ${itemLabel.toLowerCase()}`}
         newsletterReviewStatus={existingNewsletter?.newsletter?.reviewStatus}
         shopId={existingNewsletter?.newsletter?.shopId || null}
         onSegmentSelected={handleSegmentSelected}

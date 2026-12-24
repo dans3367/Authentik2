@@ -1,14 +1,15 @@
+import { formPromotions, publicFormData } from '../../shared/formPromotion.server.js';
 import { starterStatus } from '../workers/InitialSetupWorker';
 import { startDrafts } from './starterDrafts';
 import { Router, Request, Response, NextFunction } from 'express';
 import { db } from '../db';
-import { storage } from '../storage';
+import { promotionAvailable, storage } from '../storage';
 import { sql, eq, and } from 'drizzle-orm';
 import { forms, formResponses, masterEmailDesign, companies, emailContacts, promotions, unsubscribeTokens, templates, tenants } from '@shared/schema';
 import crypto from 'crypto';
 import { EmailService } from '../emailService';
 import { customerEmailSender } from '@shared/customerEmailSender';
-import { authenticateToken, requireRole, requireTenant, requirePermission } from '../middleware/auth-middleware';
+import { authenticateToken, requireRole, requireTenant, requirePermission, requestPermissions, type AuthRequest } from '../middleware/auth-middleware';
 import { sanitizeString } from '../utils/sanitization';
 import { customSuccessMessage } from '../../shared/formSuccess';
 import { wrapNewsletterContent } from '../utils/newsletterEmailWrapper';
@@ -52,125 +53,95 @@ async function getFormBranding(tenantId: string) {
   }
 }
 
-// ─── Helper: Send promotion email after successful email signup ──────────────
-async function sendPromotionEmailIfEnabled(
-  form: any,
+function submissionOffers(form: { formData: string; tenantId: string }) {
+  return formPromotions(form, (id, tenantId) => storage.incrementPromotionUsage(id, tenantId), async (id, tenantId) => {
+    await db.update(promotions)
+      .set({ usageCount: sql`greatest(${promotions.usageCount} - 1, 0)`, updatedAt: new Date() })
+      .where(and(eq(promotions.id, id), eq(promotions.tenantId, tenantId)));
+  });
+}
+
+async function sendPromotionEmail(
+  promotion: typeof promotions.$inferSelect,
+  form: { tenantId: string },
   recipientEmail: string,
   firstName?: string | null,
   lastName?: string | null,
 ) {
+  // Fetch company name for placeholder replacement
+  const companyName = (await getFormBranding(form.tenantId)).companyName || '';
+  const contactInfo = { firstName, lastName, email: recipientEmail };
+
+  // Replace placeholders in promotion content before wrapping
+  const resolvedContent = replaceEmailPlaceholders(promotion.content, contactInfo, companyName);
+  const resolvedTitle = replaceEmailPlaceholders(promotion.title, contactInfo, companyName);
+
+  // Append "Terms and Conditions" link pointing to the blog-style terms page if configured
+  const tenant = await db.query.tenants.findFirst({
+    where: eq(tenants.id, form.tenantId),
+    columns: { slug: true },
+  });
+  const contentWithTerms = tenant?.slug
+    ? appendPromotionTermsLink(resolvedContent, promotion, tenant.slug)
+    : resolvedContent;
+
+  // Wrap promotion content in the tenant's branded email design
+  let wrappedContent = await wrapNewsletterContent(form.tenantId, contentWithTerms);
+
+  // Generate unsubscribe token for the contact
+  let unsubscribeUrl: string | undefined;
   try {
-    // Parse form data to check for promotion settings
-    let formData: any;
-    try {
-      formData = typeof form.formData === 'string' ? JSON.parse(form.formData) : form.formData;
-    } catch {
-      return; // Can't parse form data, skip
-    }
-
-    const settings = formData?.settings;
-    if (!settings?.promotionEnabled || !settings?.promotionId) {
-      return; // Promotion not enabled or no promotion selected
-    }
-
-    // Fetch the promotion
-    const promotion = await db.query.promotions.findFirst({
-      where: sql`${promotions.id} = ${settings.promotionId} AND ${promotions.tenantId} = ${form.tenantId} AND ${promotions.isActive} = true`,
+    const contact = await db.query.emailContacts.findFirst({
+      where: and(eq(emailContacts.tenantId, form.tenantId), eq(emailContacts.email, recipientEmail)),
+      columns: { id: true },
     });
-
-    if (!promotion) {
-      console.warn(`[Promotion] Promotion ${settings.promotionId} not found or inactive for form ${form.id}`);
-      return;
-    }
-
-    // Fetch company name for placeholder replacement
-    const companyName = (await getFormBranding(form.tenantId)).companyName || '';
-    const contactInfo = { firstName, lastName, email: recipientEmail };
-
-    // Replace placeholders in promotion content before wrapping
-    const resolvedContent = replaceEmailPlaceholders(promotion.content, contactInfo, companyName);
-    const resolvedTitle = replaceEmailPlaceholders(promotion.title, contactInfo, companyName);
-
-    // Append "Terms and Conditions" link pointing to the blog-style terms page if configured
-    const tenant = await db.query.tenants.findFirst({
-      where: eq(tenants.id, form.tenantId),
-      columns: { slug: true },
-    });
-    const contentWithTerms = tenant?.slug
-      ? appendPromotionTermsLink(resolvedContent, promotion, tenant.slug)
-      : resolvedContent;
-
-    // Wrap promotion content in the tenant's branded email design
-    let wrappedContent = await wrapNewsletterContent(form.tenantId, contentWithTerms);
-
-    // Generate unsubscribe token for the contact
-    let unsubscribeUrl: string | undefined;
-    try {
-      const contact = await db.query.emailContacts.findFirst({
-        where: and(eq(emailContacts.tenantId, form.tenantId), eq(emailContacts.email, recipientEmail)),
-        columns: { id: true },
+    if (contact) {
+      let tokenRow = await db.query.unsubscribeTokens.findFirst({
+        where: and(
+          eq(unsubscribeTokens.tenantId, form.tenantId),
+          eq(unsubscribeTokens.contactId, contact.id),
+          sql`${unsubscribeTokens.usedAt} IS NULL`
+        ),
       });
-      if (contact) {
-        let tokenRow = await db.query.unsubscribeTokens.findFirst({
-          where: and(
-            eq(unsubscribeTokens.tenantId, form.tenantId),
-            eq(unsubscribeTokens.contactId, contact.id),
-            sql`${unsubscribeTokens.usedAt} IS NULL`
-          ),
-        });
-        if (!tokenRow) {
-          const token = crypto.randomBytes(24).toString('base64url');
-          const created = await db.insert(unsubscribeTokens).values({
-            tenantId: form.tenantId,
-            contactId: contact.id,
-            token,
-          }).returning();
-          tokenRow = created[0];
-        }
-        if (tokenRow?.token) {
-          const baseUrl = process.env.APP_URL || 'http://localhost:5002';
-          unsubscribeUrl = `${baseUrl}/api/email/unsubscribe?token=${encodeURIComponent(tokenRow.token)}&type=marketing`;
-          // Inject unsubscribe footer before closing </div></body>
-          const unsubscribeBlock = `<div style="padding: 16px 24px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center;">
-            <p style="margin: 0; font-size: 12px; color: #94a3b8;">
-              Don't want to receive these emails? <a href="${unsubscribeUrl}" style="color: #64748b; text-decoration: underline;">Unsubscribe</a>
-            </p>
-          </div>`;
-          wrappedContent = wrappedContent.replace(/(<\/div>\s*<\/body>)/i, `${unsubscribeBlock}$1`);
-        }
+      if (!tokenRow) {
+        const token = crypto.randomBytes(24).toString('base64url');
+        const created = await db.insert(unsubscribeTokens).values({
+          tenantId: form.tenantId,
+          contactId: contact.id,
+          token,
+        }).returning();
+        tokenRow = created[0];
       }
-    } catch (tokenErr) {
-      console.warn('[Promotion] Failed to generate unsubscribe token:', tokenErr);
+      if (tokenRow?.token) {
+        const baseUrl = process.env.APP_URL || 'http://localhost:5002';
+        unsubscribeUrl = `${baseUrl}/api/email/unsubscribe?token=${encodeURIComponent(tokenRow.token)}&type=marketing`;
+        // Inject unsubscribe footer before closing </div></body>
+        const unsubscribeBlock = `<div style="padding: 16px 24px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center;">
+          <p style="margin: 0; font-size: 12px; color: #94a3b8;">
+            Don't want to receive these emails? <a href="${unsubscribeUrl}" style="color: #64748b; text-decoration: underline;">Unsubscribe</a>
+          </p>
+        </div>`;
+        wrappedContent = wrappedContent.replace(/(<\/div>\s*<\/body>)/i, `${unsubscribeBlock}$1`);
+      }
     }
-
-    // Send the promotion email
-    await emailService.sendCustomEmail(
-      recipientEmail,
-      resolvedTitle,
-      wrappedContent,
-      {
-        from: customerEmailSender('offer', companyName).from,
-        text: promotion.description ? replaceEmailPlaceholders(promotion.description, contactInfo, companyName) : undefined,
-        headers: unsubscribeUrl ? {
-          'List-Unsubscribe': `<${unsubscribeUrl}>`,
-          'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
-        } : undefined,
-      }
-    );
-
-    // Increment promotion usage count
-    await db.update(promotions)
-      .set({
-        usageCount: sql`${promotions.usageCount} + 1`,
-        updatedAt: new Date(),
-      })
-      .where(and(eq(promotions.id, promotion.id), eq(promotions.tenantId, form.tenantId)));
-
-    console.log(`[Promotion] Sent promotion "${promotion.title}" to ${recipientEmail} for form ${form.id}`);
-  } catch (error) {
-    // Non-critical: log but don't fail the signup
-    console.error('[Promotion] Failed to send promotion email:', error);
+  } catch (tokenErr) {
+    console.warn('[Promotion] Failed to generate unsubscribe token:', tokenErr);
   }
+
+  // Send the promotion email
+  await emailService.sendCustomEmail(
+    recipientEmail,
+    resolvedTitle,
+    wrappedContent,
+    {
+      from: customerEmailSender('offer', companyName).from,
+      text: promotion.description ? replaceEmailPlaceholders(promotion.description, contactInfo, companyName) : undefined,
+      headers: unsubscribeUrl ? {
+        'List-Unsubscribe': `<${unsubscribeUrl}>`,
+        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+      } : undefined,
+    }
+  );
 }
 
 // ─── Helper: Send template-based email on any form submission ────────────────
@@ -348,6 +319,30 @@ function sanitizeFormData(formData: unknown): string | null {
   }
 }
 
+// A form keeps a live reference. Allow re-saving an unchanged link even
+// when its promotion has since expired or been deleted.
+async function validateSuccessPromotion(req: AuthRequest, data: string, formId?: string) {
+  const id = JSON.parse(data)?.settings?.successPromotionId;
+  if (id == null || id === '') return;
+  if (typeof id !== 'string' || !UUID_REGEX.test(id)) return { status: 400, message: 'Invalid offer ID.' };
+  const tenantId = req.user!.tenantId;
+  if (formId) {
+    const previous = await db.query.forms.findFirst({
+      columns: { formData: true }, where: and(eq(forms.id, formId), eq(forms.tenantId, tenantId)),
+    });
+    if (previous && JSON.parse(previous.formData)?.settings?.successPromotionId === id) return;
+  }
+  const permissions = await requestPermissions(req);
+  if (!permissions['promotions.view'] || !permissions['promotions.manage']) {
+    return { status: 403, message: 'You do not have permission to use offers.' };
+  }
+  const offer = await db.query.promotions.findFirst({
+    columns: { id: true },
+    where: and(eq(promotions.id, id), eq(promotions.tenantId, tenantId), promotionAvailable(new Date(), true)),
+  });
+  if (!offer) return { status: 400, message: 'Choose an available offer or remove it from the success message.' };
+}
+
 function sanitizeTheme(theme: unknown): string | null {
   if (!theme) return null;
   if (theme === 'modern' || (typeof theme === 'string' && isPhotoStyle(theme))) return JSON.stringify({ id: theme });
@@ -511,6 +506,9 @@ formsRoutes.post("/", authenticateToken, requireTenant, requirePermission('forms
       return res.status(400).json({ message: 'Invalid formData: must be valid JSON' });
     }
 
+    const invalid = await validateSuccessPromotion(req, sanitizedFormData);
+    if (invalid) return res.status(invalid.status).json({ message: invalid.message });
+
     // Resolve shopId from body, header or tenant default
     const formShopId = await resolveShopId(bodyShopId || req.shopId, req.user.tenantId);
 
@@ -576,6 +574,8 @@ formsRoutes.put("/:id", authenticateToken, requireTenant, requirePermission('for
       if (!sanitizedFormData) {
         return res.status(400).json({ message: 'Invalid formData: must be valid JSON' });
       }
+      const invalid = await validateSuccessPromotion(req, sanitizedFormData, id);
+      if (invalid) return res.status(invalid.status).json({ message: invalid.message });
       updateData.formData = sanitizedFormData;
     }
 
@@ -888,8 +888,9 @@ formsRoutes.post("/public/google-signin", googleSignInLimiter, async (req: any, 
       return contact;
     });
 
-    // Send promotion email if enabled for this form (non-blocking)
-    sendPromotionEmailIfEnabled(form, tokenInfo.email, tokenInfo.given_name, tokenInfo.family_name);
+    const offers = submissionOffers(form);
+    const email = tokenInfo.email;
+    void offers.email(offer => sendPromotionEmail(offer, form, email, tokenInfo.given_name, tokenInfo.family_name));
 
     res.status(201).json({
       success: true,
@@ -899,6 +900,7 @@ formsRoutes.post("/public/google-signin", googleSignInLimiter, async (req: any, 
       contactId: newContact.id,
       message: 'Successfully subscribed via Google Sign-In',
       alreadySubscribed: false,
+      promotion: await offers.screen(),
     });
 
   } catch (error) {
@@ -926,7 +928,7 @@ formsRoutes.get("/public/:id", validateUuidParam, async (req: any, res) => {
       title: form.title,
       description: form.description,
       category: form.category,
-      formData: form.formData ? JSON.parse(form.formData) : null,
+      formData: form.formData ? publicFormData(form.formData) : null,
       theme: form.theme || 'modern',
       ...await getFormBranding(form.tenantId),
       turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || null,
@@ -1060,6 +1062,7 @@ formsRoutes.post("/public/:id/submit", publicSubmitLimiter, validateUuidParam, a
       })
       .where(sql`${forms.id} = ${id} AND ${forms.tenantId} = ${form.tenantId}`);
 
+    const offers = submissionOffers(form);
     // Extract email from submission data for template/promotion emails
     const submittedData = typeof data === 'object' ? data : {};
     const submittedEmail = Object.values(submittedData).find(
@@ -1121,7 +1124,7 @@ formsRoutes.post("/public/:id/submit", publicSubmitLimiter, validateUuidParam, a
           });
 
           // Send promotion email for new subscribers only
-          sendPromotionEmailIfEnabled(form, submittedEmail, contactFirstName, contactLastName);
+          void offers.email(offer => sendPromotionEmail(offer, form, submittedEmail, contactFirstName, contactLastName));
         }
       }
     }
@@ -1129,6 +1132,7 @@ formsRoutes.post("/public/:id/submit", publicSubmitLimiter, validateUuidParam, a
     res.status(201).json({
       message: 'Form submitted successfully',
       responseId: newResponse[0].id,
+      promotion: await offers.screen(),
     });
   } catch (error) {
     console.error('Submit form error:', error);

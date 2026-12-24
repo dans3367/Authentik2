@@ -135,6 +135,24 @@ test("each revision receives the latest full HTML, including after a save and re
   assert.deepEqual(requests, [edit, next]);
 });
 
+test("hand-edited fields survive reopening and reach the model with the current copy", async t => {
+  const current = { ...meta, html: "<h1>New books</h1><p>Open Saturdays</p>" };
+  const document = { editor: "v3", html: current.html, manualEdits: ["subject", 1] };
+  assert.deepEqual(readEditorDocument(JSON.stringify(document)), document);
+  const manualText = [{ field: "subject", text: meta.subject }, { field: 1, text: "Open Saturdays" }];
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    const { messages } = JSON.parse(String(init.body));
+    assert.match(messages[0].content, /manualText/);
+    const request = JSON.parse(messages[1].content);
+    assert.deepEqual(request.current, current);
+    assert.deepEqual(request.manualText, manualText);
+    return modelReply(JSON.stringify({ ...current, subject: "Just in", requestedRewrites: ["subject"] }));
+  });
+  const result = await run({ prompt: "Rewrite the subject", current, manualText });
+  assert.deepEqual(result.requestedRewrites, ["subject"]);
+  assert.equal(result.subject, "Just in");
+});
+
 test("a button requested with a bare domain survives preview, save and transfer to v1", async t => {
   const prompt = "add button which links to google.com at the bottom";
   const current = { ...meta, html: "<p>Original</p>" };

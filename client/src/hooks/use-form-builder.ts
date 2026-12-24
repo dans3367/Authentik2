@@ -1,6 +1,34 @@
 import { useState, useCallback } from 'react';
 import { FormElement, FormElementType, FormBuilderState, WizardState, FormSettings } from '@/types/form-builder';
 import { nanoid } from 'nanoid';
+import { formSteps } from '@shared/formLayout';
+
+export type FieldTarget = 'end' | 'new-step' | { elementId: string; position: 'top' | 'bottom' };
+
+// Anchor the drop to a field, not a flat index. The bottom of one step and
+// the top of the next have the same index but belong to different steps.
+function placeField(fields: FormElement[], field: FormElement, target: FieldTarget | 'remove', wizard: boolean) {
+  if (typeof target === 'object' && target.elementId === field.id) return fields;
+
+  const steps = (wizard ? formSteps(fields) : [fields])
+    .map(step => step.filter(item => item.id !== field.id));
+  if (target === 'new-step') {
+    steps.push([field]);
+  } else if (target === 'end') {
+    steps[steps.length - 1].push(field);
+  } else if (target !== 'remove') {
+    const step = steps.find(group => group.some(item => item.id === target.elementId));
+    if (!step) return fields;
+    const index = step.findIndex(item => item.id === target.elementId);
+    step.splice(index + (target.position === 'bottom' ? 1 : 0), 0, field);
+  }
+
+  // Empty steps disappear and a new first field inherits the step boundary.
+  if (!wizard) return steps.flat();
+  return steps.flatMap(step => step.map((item, index) => (
+    item.joinPrevious === (index > 0) ? item : { ...item, joinPrevious: index > 0 }
+  )));
+}
 
 const defaultSettings: FormSettings = {
   actionUrl: '/api/submit-form',
@@ -31,7 +59,8 @@ export function useFormBuilder(
 
   const [formTags, setFormTags] = useState<string[]>(initialTags);
 
-  const addElement = useCallback((type: FormElementType, index?: number) => {
+  const wizard = formSettings.layout === 'wizard';
+  const addElement = useCallback((type: FormElementType, target?: FieldTarget) => {
     const newElement: FormElement = {
       id: nanoid(),
       type,
@@ -56,31 +85,16 @@ export function useFormBuilder(
     };
 
     setState(prev => {
-      let insertIndex: number;
-      
-      if (index !== undefined) {
-        // Use provided index
-        insertIndex = index;
-      } else if (prev.selectedElementId) {
-        // Insert after currently selected element
-        const selectedIndex = prev.elements.findIndex(el => el.id === prev.selectedElementId);
-        insertIndex = selectedIndex >= 0 ? selectedIndex + 1 : prev.elements.length;
-      } else {
-        // No selection, add to end
-        insertIndex = prev.elements.length;
-      }
-
+      const destination = target ?? (prev.selectedElementId
+        ? { elementId: prev.selectedElementId, position: 'bottom' } as const
+        : 'end');
       return {
         ...prev,
-        elements: [
-          ...prev.elements.slice(0, insertIndex),
-          newElement,
-          ...prev.elements.slice(insertIndex)
-        ],
+        elements: placeField(prev.elements, newElement, destination, wizard),
         selectedElementId: newElement.id,
       };
     });
-  }, []);
+  }, [wizard]);
 
   const updateElement = useCallback((id: string, updates: Partial<FormElement>) => {
     // For field names, don't normalize during typing - let users type freely
@@ -93,27 +107,24 @@ export function useFormBuilder(
   }, []);
 
   const removeElement = useCallback((id: string) => {
-    setState(prev => ({
-      ...prev,
-      elements: prev.elements.filter(el => el.id !== id),
-      selectedElementId: prev.selectedElementId === id ? null : prev.selectedElementId,
-    }));
-  }, []);
-
-  const moveElement = useCallback((fromIndex: number, toIndex: number) => {
     setState(prev => {
-      const elements = [...prev.elements];
-      const [movedElement] = elements.splice(fromIndex, 1);
-      elements.splice(toIndex, 0, movedElement);
-      
-      // Keep the moved element selected to maintain high z-index
-      return { 
-        ...prev, 
-        elements,
-        selectedElementId: movedElement.id
+      const field = prev.elements.find(el => el.id === id);
+      if (!field) return prev;
+      return {
+        ...prev,
+        elements: placeField(prev.elements, field, 'remove', wizard),
+        selectedElementId: prev.selectedElementId === id ? null : prev.selectedElementId,
       };
     });
-  }, []);
+  }, [wizard]);
+
+  const moveElement = useCallback((id: string, target: FieldTarget) => {
+    setState(prev => {
+      const field = prev.elements.find(el => el.id === id);
+      if (!field) return prev;
+      return { ...prev, elements: placeField(prev.elements, field, target, wizard), selectedElementId: id };
+    });
+  }, [wizard]);
 
   const selectElement = useCallback((id: string | null) => {
     setState(prev => ({ ...prev, selectedElementId: id }));

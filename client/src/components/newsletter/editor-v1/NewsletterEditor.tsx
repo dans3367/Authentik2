@@ -90,7 +90,7 @@ interface EditorProps extends DefaultThemeProps {
 }
 
 export default function NewsletterEditor({ socialProfile, promotion, shopId, document: doc, onChange, title, subject, publisher, titleError, onTitle, onSubject, defaultTheme, onDefaultTheme }: EditorProps) {
-  const nameLabel = promotion ? "Promotion name" : "Newsletter name";
+  const nameLabel = promotion ? "Promotional email name" : "Newsletter name";
   const [selected, select] = useState(doc.order.find(key => doc.elements[key].type === "Design") ?? doc.order[1] ?? doc.order[0]);
   const [designTarget, setDesignTarget] = useState<{ key: string; selection: DesignSelection }>();
   const [panel, setPanel] = useState<"blocks" | "styles" | null>(null);
@@ -313,7 +313,7 @@ export default function NewsletterEditor({ socialProfile, promotion, shopId, doc
       commit(next, changed);
       setPrompt("");
       setPanel(null);
-      toast({ title: promotion ? "Promotion updated" : "Newsletter updated", description: "Use Undo to restore the previous version." });
+      toast({ title: promotion ? "Promotional email updated" : "Newsletter updated", description: "Use Undo to restore the previous version." });
     } catch (error) {
       toast({ title: "Could not update the draft", description: (error as Error).message, variant: "destructive" });
     } finally { setBusy(false); }

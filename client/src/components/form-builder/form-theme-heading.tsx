@@ -25,7 +25,8 @@ const getDescriptionStyles = (themeId: string): string => {
   }
 };
 
-export function FormThemeHeading({ theme, title, description, headerPhoto, logo, showTitle = true }: {
+export function FormThemeHeading({ theme, title, description, headerPhoto, logo, showTitle = true, animationAutoplay }: {
+  animationAutoplay?: boolean;
   headerPhoto?: HeaderPhoto;
   logo?: React.ReactNode;
   showTitle?: boolean;
@@ -37,7 +38,7 @@ export function FormThemeHeading({ theme, title, description, headerPhoto, logo,
   if (isFormStyle(theme.id) && (!theme.customColors || theme.id === 'modern' || isPhotoStyle(theme.id))) {
     return (
       <div className="tf-header">
-        <FormHeaderArt themeId={theme.id} photo={headerPhoto} />
+        <FormHeaderArt themeId={theme.id} photo={headerPhoto} autoPlay={animationAutoplay} />
         {logo}
         {showTitle && <h1 className="tf-title">{title}</h1>}
         {showTitle && description && <p className="tf-description">{description}</p>}

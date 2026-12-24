@@ -1,3 +1,4 @@
+import type { FormPromotion } from '@shared/formSuccess';
 import { useFormLogo, type FormBranding, type FormLogoSettings } from '@shared/form-themes/form-logo';
 import { FormSuccessCard } from '@shared/form-themes/success';
 import { StepActions, StepFields, useFormSteps, type StepSettings } from '@shared/formSteps';
@@ -167,6 +168,7 @@ interface FormData extends FormBranding {
       language?: FormLanguage;
       successMessage?: string;
       logo?: FormLogoSettings;
+      animationAutoplay?: boolean;
       [key: string]: any;
     };
   };
@@ -188,6 +190,7 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [promotion, setPromotion] = useState<FormPromotion>();
   const [formValues, setFormValues] = useState<Record<string, any>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [theme, setTheme] = useState<ThemeStyles | null>(null);
@@ -230,6 +233,7 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
       }
       const data = await res.json();
       setGoogleSignInSuccess({ email: data.email });
+      setPromotion(data.promotion);
       setSubmitted(true);
     } catch (err: any) {
       setGoogleSignInError(err.message || 'Google sign-in failed');
@@ -294,6 +298,7 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
       try {
         setLoading(true);
         setSubmitted(false);
+        setPromotion(undefined);
         flow.reset();
         const response = await fetch(`/api/forms/public/${formId}`, { credentials: 'omit' });
 
@@ -416,6 +421,8 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
         throw new Error('Failed to submit form');
       }
 
+      const result = await response.json().catch(() => null);
+      setPromotion(result?.promotion);
       setSubmitted(true);
     } catch (err) {
       setError('Failed to submit form. Please try again.');
@@ -725,6 +732,7 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
   const backgroundPhoto = savedFormBackground(form?.theme);
   const headerPhoto = savedFormHeader(form?.theme);
   const stickers = savedFormStickers(form?.theme);
+  const animationAutoplay = form?.formData.settings?.animationAutoplay;
 
   if (error || !form) {
     return (
@@ -732,7 +740,7 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
         <FormBackgroundPhoto photo={backgroundPhoto} />
         <div className={`w-full max-w-md ${theme?.card || 'bg-white rounded-lg shadow-md border border-gray-300'}`}>
           <div className={theme?.header || 'p-6 border-b border-gray-200'}>
-            <FormHeaderArt themeId={theme?.id} photo={headerPhoto} />
+            <FormHeaderArt themeId={theme?.id} photo={headerPhoto} autoPlay={animationAutoplay} />
             <h3 className={`flex items-center space-x-2 ${theme?.title || 'text-xl font-semibold text-gray-900'}`}>
               <AlertCircle className="h-5 w-5 text-red-500" />
               <span>Error</span>
@@ -750,7 +758,8 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
     return (
       <div className={`tf-sticker-page min-h-screen flex items-center justify-center px-5 py-8 ${theme?.background || 'bg-gray-50'}`}>
         <FormBackgroundPhoto photo={backgroundPhoto} />
-        <FormSuccessCard theme={theme} headerPhoto={headerPhoto} stickers={stickers} message={form.formData.settings?.successMessage} />
+        <FormSuccessCard theme={theme} headerPhoto={headerPhoto} stickers={stickers} message={form.formData.settings?.successMessage}
+          promotion={promotion} language={form.formData.settings?.language} />
       </div>
     );
   }
@@ -778,7 +787,7 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
         {logo.above}
         <div className={theme?.card || 'bg-white rounded-lg shadow-md border border-gray-300'}>
           <div className={theme?.header || 'p-6 border-b border-gray-200'}>
-            <FormHeaderArt themeId={theme?.id} photo={headerPhoto} />
+            <FormHeaderArt themeId={theme?.id} photo={headerPhoto} autoPlay={animationAutoplay} />
             {logo.header}
             <h1 className={theme?.title || 'text-2xl font-bold text-gray-900'}>{form.title}</h1>
             {form.description && (

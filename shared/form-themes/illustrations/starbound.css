@@ -1,0 +1,51 @@
+.tf-starbound {
+  --tf-art: url("./starbound.svg");
+  --tf-action-area: 12% 10% 12% 9%;
+  --tf-page: radial-gradient(ellipse at top, #344183, transparent 70%), #070c24;
+  --tf-paper: #101738;
+  --tf-ink: #fff9e7;
+  --tf-muted: #c2cde9;
+  --tf-control: #0a1030;
+  --tf-line: #68739d;
+  --tf-accent: #81efdc;
+  --tf-on-accent: #101738;
+  --tf-radius: 22px;
+  --tf-corner: 10px;
+  --tf-face: var(--tf-book);
+  --tf-size: clamp(34px, 7vw, 52px);
+  --tf-weight: 700;
+  --tf-tracking: -.035em;
+}
+.tf-starbound .sbd-star { animation: sbd-star 3.6s ease-in-out infinite; }
+.tf-starbound .sbd-meteor { animation: sbd-meteor 6s linear infinite; }
+.tf-starbound .sbd-scope { transform: rotate(-25deg); }
+.tf-starbound .sbd-trace { stroke-dashoffset: 1; }
+.tf-starbound :is(.sbd-spark, .sbd-whale, .sbd-glow) { opacity: 0; }
+.tf-starbound [data-active=true] .sbd-scope { animation: sbd-focus 4.2s ease-in-out; }
+.tf-starbound [data-active=true] .sbd-glow { animation: sbd-glow 4.2s ease-in-out; }
+.tf-starbound [data-active=true] .sbd-trace { animation: sbd-trace 4.2s linear; }
+.tf-starbound [data-active=true] .sbd-spark { animation: sbd-spark 1.9s ease-out; }
+.tf-starbound [data-active=true] .sbd-whale { animation: sbd-swim 4.2s ease-in-out; }
+@keyframes sbd-star { 0%, 100% { opacity: .23; } 50% { opacity: 1; } }
+@keyframes sbd-meteor {
+  0%, 15%, 100% { opacity: 0; }
+  7% { opacity: .9; }
+  15%, 100% { transform: translateX(260px); }
+}
+@keyframes sbd-focus { 11%, 85% { transform: rotate(-16deg); } }
+@keyframes sbd-glow { 12% { opacity: 1; } 32%, 84% { opacity: .32; } }
+@keyframes sbd-trace {
+  10% { stroke-dashoffset: 1; }
+  36% { stroke-dashoffset: 0; opacity: 1; }
+  49%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes sbd-spark {
+  0%, 100% { opacity: 0; transform: scale(.6); }
+  12% { opacity: 1; transform: scale(1.35); }
+  72% { opacity: .95; transform: scale(.85); }
+}
+@keyframes sbd-swim {
+  34%, 96% { opacity: 0; }
+  50%, 81% { opacity: 1; }
+  64% { transform: translate(-8px,-11px); }
+}

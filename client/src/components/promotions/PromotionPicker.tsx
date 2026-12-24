@@ -26,8 +26,14 @@ export function insertPromotion(editor: Editor | null, { html }: AttachedPromoti
     .run();
 }
 
-interface Props {
+type Props = ({
   onSelect: (promotion: AttachedPromotion) => void;
+  onLink?: never;
+} | {
+  // Forms link the live template and count usage only on submission.
+  onLink: (id: string) => void;
+  onSelect?: never;
+}) & {
   current?: AttachedPromotion;
   addLabel?: string;
   onRemove?: () => void;
@@ -35,21 +41,22 @@ interface Props {
   className?: string;
 }
 
-export function PromotionPicker({ onSelect, current, onRemove, disabled, className, addLabel }: Props) {
-  const { t } = useTranslation();
+export function PromotionPicker({ onSelect, onLink, current, onRemove, disabled, className, addLabel }: Props) {
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const { data, isLoading, isError, refetch } = useQuery<{
-    promotions: { id: string; type: string; title: string; remaining: number | null }[];
+    promotions: { id: string; type: string; title: string; validFrom?: string; remaining: number | null }[];
     pagination: { pages: number };
   }>({
-    queryKey: ["/api/promotions", "available", search, page],
+    queryKey: ["/api/promotions", onLink ? "form" : "available", search, page],
     enabled: open,
     staleTime: 0,
     queryFn: async ({ signal }) => {
       const params = new URLSearchParams({ available: "true", search, page: String(page), limit: "10" });
+      if (onLink) params.set("includeScheduled", "true");
       return (await apiRequest("GET", "/api/promotions?" + params, undefined, { signal })).json();
     },
   });
@@ -64,7 +71,7 @@ export function PromotionPicker({ onSelect, current, onRemove, disabled, classNa
       return (await response.json()).promotion;
     },
     onSuccess: (offer) => {
-      onSelect(offer);
+      onSelect?.(offer);
       close();
       queryClient.invalidateQueries({ queryKey: ["/api/promotions"] });
       queryClient.invalidateQueries({ queryKey: ["/api/promotion-stats"] });
@@ -94,14 +101,14 @@ export function PromotionPicker({ onSelect, current, onRemove, disabled, classNa
           aria-label={label}
         >
           {current ? <Check size={16} /> : <Ticket size={16} />}
-          <span className="nc-label max-w-36 truncate">{label}</span>
+          <span className={onLink ? undefined : "nc-label max-w-36 truncate"}>{label}</span>
         </button>
       </DialogTrigger>
       <DialogContent className="tasky-dialog">
         <DialogHeader>
           <DialogTitle>{action}</DialogTitle>
           <DialogDescription>
-            {t(onRemove ? "promotionsPage.builder.append" : "promotionsPage.builder.insert")}
+            {t(onLink ? "formBuilder.properties.successPromotionHint" : onRemove ? "promotionsPage.builder.append" : "promotionsPage.builder.insert")}
           </DialogDescription>
         </DialogHeader>
         {current && (
@@ -136,22 +143,29 @@ export function PromotionPicker({ onSelect, current, onRemove, disabled, classNa
               {t("promotionsPage.toasts.loadError")}
             </button>
           )}
-          {data?.promotions.length === 0 && (
+          {data?.promotions?.length === 0 && (
             <p>{t(search ? "promotionsPage.list.noResults" : "promotionsPage.builder.none")}</p>
           )}
-          {data?.promotions.map(({ id, title, type, remaining }) => (
+          {data?.promotions?.map(({ id, title, type, remaining, validFrom }) => (
             <button
               type="button"
               key={id}
               className="flex w-full items-center text-left gap-3 px-2 py-3 hover:bg-muted"
               disabled={add.isPending}
-              onClick={() => add.mutate(id)}
+              onClick={() => {
+                if (!onLink) return add.mutate(id);
+                onLink(id);
+                close();
+              }}
             >
               <Ticket size={18} className="shrink-0" />
-              <span className="grow font-bold">
+              <span className="min-w-0 grow font-bold">
                 {title}
                 <small className="block text-muted-foreground font-medium">
                   {t("promotionsPage.types." + type)}
+                  {validFrom && new Date(validFrom) > new Date() && " · " + t("promotionsPage.list.from", {
+                    date: new Date(validFrom).toLocaleDateString(i18n.language),
+                  })}
                   {remaining != null && " · " + t("promotionsPage.builder.remaining", { count: remaining })}
                 </small>
               </span>
@@ -163,7 +177,7 @@ export function PromotionPicker({ onSelect, current, onRemove, disabled, classNa
             </button>
           ))}
         </div>
-        {data && data.pagination.pages > 1 && (
+        {data?.pagination && data.pagination.pages > 1 && (
           <div className="flex items-center justify-center gap-3">
             <button
               type="button"

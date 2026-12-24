@@ -66,7 +66,8 @@ async function openCreatePage(t: TestContext, editor: "v1" | "v3", options: { th
     }
     if (pathname.endsWith("/ai/editor-v3")) {
       api.generations.push(request.postDataJSON());
-      return route.fulfill({ json: { title: "Test", subject: "Test", html: "<p>Draft</p>" } });
+      const html = request.postDataJSON().current ? '<p style="background:blue">Draft</p>' : "<p>Draft</p>";
+      return route.fulfill({ json: { title: "Test", subject: "Test", html } });
     }
     if (pathname === "/api/newsletters" && request.method() === "POST") {
       api.created.push(request.postDataJSON());
@@ -76,8 +77,8 @@ async function openCreatePage(t: TestContext, editor: "v1" | "v3", options: { th
     if (pathname === "/api/master-email-design") return route.fulfill({ json: { companyName: "Studio & Co", showCompanyName: "true" } });
     return route.fulfill({ json: {} });
   });
-  const open = async () => {
-    await page.goto("http://localhost" + path + "?editor=" + editor);
+  const open = async (id?: string) => {
+    await page.goto("http://localhost" + path + (id ? "/" + id : "?editor=" + editor));
     for (const file of bundle.outputFiles) {
       if (file.path.endsWith(".css")) await page.addStyleTag({ content: file.text });
       else await page.addScriptTag({ content: file.text });
@@ -163,15 +164,47 @@ test("without a default, or when it can't be loaded, both editors open as before
   }));
 });
 
+test("inline edits survive Save Draft and a design revision that returns stale copy", async t => {
+  const { page, body, api, button, errors, open } = await openCreatePage(t, "v3");
+  await page.getByLabel("Newsletter idea").fill("Announce our new menu");
+  await button("Create newsletter").click();
+  await page.getByLabel("Email subject line").fill("A new menu");
+  await body.locator("p").fill("Join us for brunch");
+  await Promise.all([page.waitForResponse("**/api/newsletters"), page.getByTestId("button-save-draft").click()]);
+  assert.equal(api.created[0].subject, "A new menu");
+  assert.equal(JSON.parse(api.created[0].puckData).html, "<p>Join us for brunch</p>");
+  assert.deepEqual(JSON.parse(api.created[0].puckData).manualEdits, ["subject", 0]);
+  await body.locator("p").fill("Join us this weekend");
+  await page.getByLabel("Revision instructions").fill("Make the background blue");
+  await Promise.all([page.waitForResponse("**/ai/editor-v3"), button("Apply changes").click()]);
+  assert.deepEqual(api.generations[1].current, { title: "Test", subject: "A new menu", html: "<p>Join us this weekend</p>" });
+  assert.deepEqual(api.generations[1].manualText, [{ field: "subject", text: "A new menu" }, { field: 0, text: "Join us this weekend" }]);
+  await body.locator('p[style*="blue"]').waitFor();
+  assert.equal(await body.locator("p").innerText(), "Join us this weekend");
+  assert.equal(await page.getByLabel("Email subject line").inputValue(), "A new menu");
+
+  const id = "532c9a4e-2c6f-4be6-ac5c-8759b88aa369";
+  await page.route("**/api/newsletters/" + id, route =>
+    route.fulfill({ json: { newsletter: { ...api.created[0], id } } }));
+  await open(id);
+  await body.getByText("Join us for brunch").waitFor();
+  await page.getByLabel("Revision instructions").fill("Make the background blue");
+  await button("Apply changes").click();
+  await body.locator('p[style*="blue"]').waitFor();
+  assert.equal(await body.locator("p").innerText(), "Join us for brunch");
+  assert.equal(await page.getByLabel("Email subject line").inputValue(), "A new menu");
+  assert.deepEqual(errors, []);
+});
+
 test("promotional AI drafts start with an offer and save separately", async t => {
   const { page, api, button, errors } = await openCreatePage(t, "v3", { promotion: true });
-  await page.getByLabel("Promotion idea").waitFor();
+  await page.getByLabel("Promotional email idea").waitFor();
   await button("Past suggestions").click();
-  assert.equal(await button("Promotions").getAttribute("aria-pressed"), "true");
+  assert.equal(await button("Promotional emails").getAttribute("aria-pressed"), "true");
   await button("Close past suggestions").click();
   await page.getByRole("button", { name: /Weekend sale/ }).click();
-  assert.match(await page.getByLabel("Promotion idea").inputValue(), /BREW20/);
-  await button("Create promotion").click();
+  assert.match(await page.getByLabel("Promotional email idea").inputValue(), /BREW20/);
+  await button("Create promotional email").click();
   await page.locator(".nv-reader").waitFor();
   assert.equal(api.generations[0].promotion, true);
   await Promise.all([page.waitForResponse("**/api/newsletters"), page.getByTestId("button-save-draft").click()]);
@@ -181,7 +214,7 @@ test("promotional AI drafts start with an offer and save separately", async t =>
 
 test("the manual promotion editor starts with a product showcase", async t => {
   const { page, api, errors } = await openCreatePage(t, "v1", { promotion: true });
-  await page.getByLabel("Promotion name").fill("Spring offers");
+  await page.getByLabel("Promotional email name").fill("Spring offers");
   await Promise.all([page.waitForResponse("**/api/newsletters"), page.getByTestId("button-save-draft").click()]);
   assert.equal(api.created[0].emailType, "promotion");
   assert.match(api.created[0].puckData, /Shop the collection/);

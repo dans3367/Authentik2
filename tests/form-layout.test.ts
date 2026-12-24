@@ -16,6 +16,15 @@ test('wizard steps keep display content and questions in author order', () => {
   assert.deepEqual(formSteps([comment, email, rating]), [[comment, email], [rating]]);
 });
 
+test('placed headings and images can end a step or start the next one', () => {
+  const name = { type: 'text-input', joinPrevious: false };
+  const image = { type: 'image', joinPrevious: true };
+  const title = { type: 'label', joinPrevious: false };
+  const email = { type: 'email-input', joinPrevious: true };
+  assert.deepEqual(formSteps([name, image, title]), [[name, image], [title]]);
+  assert.deepEqual(formSteps([name, image, title, email]), [[name, image], [title, email]]);
+});
+
 test('paired and compact rows cannot span a wizard step boundary', () => {
   const pair = [{ type: 'text-input', rowLayout: 'left' }, { type: 'email-input', rowLayout: 'right' }] as const;
   assert.deepEqual(formSteps([...pair]).flatMap(step => formRows(step, true)), [[pair[0]], [pair[1]]]);

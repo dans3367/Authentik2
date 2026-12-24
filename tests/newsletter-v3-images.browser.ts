@@ -113,6 +113,114 @@ test("V3 zoom preserves the layout, pending instructions and image editing", asy
   assert.ok(await reader.evaluate(el => el.scrollHeight > el.clientHeight));
 });
 
+test("V3 edits individual text fields while zoomed out and undoes each field as one revision", async t => {
+  const draft = { title: "Store", subject: "Book picks", html: `<h1 style="color:teal">New books</h1>
+    <p>Our <strong>favorites</strong> are <a href="https://example.org/books">here</a>.</p>
+    <table><tr><td>Open daily</td></tr></table>
+    <img src="https://images.unsplash.com/photo-original" alt="Cover" width="200" role="presentation"/>` };
+  const page = await openDraft(t, draft);
+  const read = () => page.evaluate(() => (window as any).draft as typeof draft);
+  const frame = page.frameLocator("iframe");
+  const undo = page.getByRole("button", { name: "Undo revision" });
+  const subject = page.getByLabel("Email subject line");
+  await page.getByRole("button", { name: "Zoom out" }).click();
+  await subject.fill("Summer picks");
+  await subject.press("Enter");
+  const heading = frame.locator("h1");
+  await heading.fill("X".repeat(64001));
+  await page.getByRole("alert").filter({ hasText: /too long/ }).waitFor();
+  assert.equal(await heading.innerText(), "New books");
+  await heading.click();
+  await heading.press("End");
+  await page.keyboard.type(" & <more>");
+  assert.equal(await heading.innerText(), "New books & <more>");
+  await frame.locator("strong").fill("top picks");
+  await frame.locator("td").getByText("Open daily").fill("Open weekdays");
+  await frame.locator("a").click();
+  await frame.locator("a").fill("in store");
+  const edited = await read();
+  assert.equal(edited.subject, "Summer picks");
+  assert.match(edited.html, /<h1 style="color:teal">New books &amp; &lt;more&gt;<\/h1>/);
+  assert.match(edited.html, /Our <strong>top picks<\/strong> are <a href="https:\/\/example.org\/books">in store<\/a>\./);
+  assert.match(edited.html, /<td>Open weekdays<\/td>/);
+  assert.match(edited.html, /role="presentation"/);
+  assert.doesNotMatch(edited.html, /contenteditable|tabindex|aria-haspopup|Change image/);
+  assert.match(safeV3Document.parse({ editor: "v3", html: edited.html }).html, /in store/);
+  await frame.getByRole("button", { name: "Change image Cover" }).click();
+  await page.getByRole("dialog").waitFor();
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog").waitFor({ state: "detached" });
+  await undo.click();
+  await frame.getByText("here", { exact: true }).waitFor();
+  assert.match((await read()).html, /Open weekdays/);
+  for (let i = 0; i < 3; i++) await undo.click();
+  assert.deepEqual(await read(), { ...draft, subject: "Summer picks", manualEdits: ["subject"] });
+  await undo.click();
+  assert.deepEqual(await read(), draft);
+  assert.equal(await page.getByRole("button", { name: "Reset zoom to 100%" }).textContent(), "90%");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await subject.fill("");
+  await subject.press("Tab");
+  assert.equal((await read()).subject, draft.title);
+  await frame.getByText("Our", { exact: true }).fill("Your");
+  assert.match((await read()).html, /Your <strong>favorites<\/strong> are /);
+  assert.ok(await page.locator(".nv-reader").evaluate(el => el.scrollWidth <= el.clientWidth));
+});
+
+test("streamed revisions follow moved edits, allow targeted rewrites and reject missing fields", async t => {
+  const draft = { title: "Store", subject: "Book picks", html: "<h1>Books</h1><p>Open daily</p>" };
+  const page = await openDraft(t, draft);
+  const frame = page.frameLocator("iframe");
+  await frame.locator("h1").fill("Dan's <picks> & more");
+  await frame.locator("p").fill("Open Saturdays");
+  const requests: any[] = [];
+  const replies = [
+    { html: "<p>Open Saturdays</p><h1>Dan's &lt;picks&gt; &amp; more</h1><p>New stock</p>" },
+    { html: '<p>Closed Mondays</p><h1 style="color:red">Books</h1><p>New stock</p>', requestedRewrites: [0] },
+    { html: "<p>Only one paragraph</p>" },
+  ];
+  await page.route("**/ai/editor-v3", route => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({ contentType: "application/x-ndjson",
+      body: JSON.stringify({ draft: { ...draft, ...replies.shift() } }) + "\n" });
+  });
+  async function revise(prompt: string) {
+    await page.getByLabel("Revision instructions").fill(prompt);
+    await page.getByRole("button", { name: "Apply changes" }).click();
+  }
+  await revise("Move the hours to the top and add a new stock section");
+  await frame.getByText("New stock").waitFor();
+  await revise("Change the hours to Closed Mondays and make the heading red");
+  await frame.getByText("Closed Mondays").waitFor();
+  assert.deepEqual(requests[1].manualText, [
+    { field: 1, text: "Dan's <picks> & more" }, { field: 0, text: "Open Saturdays" },
+  ]);
+  assert.equal(await frame.locator('h1[style*="red"]').innerText(), "Dan's <picks> & more");
+  await revise("Make the background green");
+  await page.getByRole("alert").filter({ hasText: /unchanged/ }).waitFor();
+  assert.deepEqual(requests[2].manualText, [{ field: 1, text: "Dan's <picks> & more" }]);
+  assert.equal(await frame.locator("h1").innerText(), "Dan's <picks> & more");
+  assert.equal(await page.getByLabel("Revision instructions").inputValue(), "Make the background green");
+  await page.getByRole("button", { name: "Undo revision" }).click();
+  await frame.getByText("Open Saturdays").waitFor();
+});
+
+test("an identical link label elsewhere does not mask a lost edit", async t => {
+  const draft = { title: "Store", subject: "Deals", html:
+    '<a href="https://example.org/books">Books</a><a href="https://example.org/gifts">Shop now</a>' };
+  const page = await openDraft(t, draft);
+  const links = page.frameLocator("iframe").locator("a");
+  await links.first().fill("Shop now");
+  await page.route("**/ai/editor-v3", route => route.fulfill({ json: {
+    ...draft, html: draft.html.replace("Books", "View books").replace("<a ", '<a style="color:blue" '),
+  } }));
+  await page.getByLabel("Revision instructions").fill("Make the first link blue");
+  await page.getByRole("button", { name: "Apply changes" }).click();
+  await page.frameLocator("iframe").locator('a[style*="blue"]').waitFor();
+  assert.deepEqual(await links.allTextContents(), ["Shop now", "Shop now"]);
+  assert.equal(await links.first().getAttribute("href"), "https://example.org/books");
+});
+
 test("replace one linked image, undo, and upload a custom image in the V3 draft", async t => {
   const original = "https://images.unsplash.com/photo-original";
   const replacement = "https://images.unsplash.com/photo-new?w=800&fit=max";

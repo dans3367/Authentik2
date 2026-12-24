@@ -227,7 +227,7 @@ export default function EmailApprovalsPage() {
                 <div className="ap-meta">
                   <span>
                     <TypeIcon size={14} />
-                    {isPromotion ? "Promotion" : "Newsletter"}
+                    {isPromotion ? "Promotional email" : "Newsletter"}
                   </span>
                   <span>
                     <UserCheck size={14} />

@@ -74,12 +74,12 @@ export function validatePromotionalCodes(codes: string[]): {
   const errors: string[] = [];
   
   if (codes.length === 0) {
-    errors.push('At least one promotional code is required');
+    errors.push('At least one promo code is required');
     return { valid, invalid, errors };
   }
   
   if (codes.length > 10000) {
-    errors.push('Cannot have more than 10,000 promotional codes');
+    errors.push('Cannot have more than 10,000 promo codes');
     return { valid, invalid, errors };
   }
   

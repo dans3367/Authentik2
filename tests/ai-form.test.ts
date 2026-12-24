@@ -34,6 +34,19 @@ test('generation and revision accept only bounded, editable form content', () =>
   }), draft);
 });
 
+test('AI drafts discard standalone heading markers without changing questions or real headings', () => {
+  const heading = { type: 'label', label: 'Contact details', labelSize: 'h2', required: false } as const;
+  const name = { type: 'full-name', label: 'Full Name', required: true } as const;
+  const question = { type: 'text-input', label: 'H2', required: false } as const;
+  const input = { ...draft, fields: [
+    { ...heading, label: 'h2' }, name, { ...heading, label: ' H2 ' }, heading, question,
+  ] };
+  const clean = formDraftSchema.parse(input);
+  assert.deepEqual(clean.fields, [name, heading, question]);
+  assert.deepEqual(formGenerationSchema.parse({ prompt: 'Add a field', category: 'intake', current: input }).current, clean);
+  assert.equal(formDraftSchema.safeParse({ ...draft, fields: [{ ...heading, label: 'h2' }] }).success, false);
+});
+
 test('intake and survey drafts preserve ordered fields and always include email', () => {
   const intake = prepareFormDraft(draft, 'intake', 'es');
   assert.deepEqual(intake.fields, [...draft.fields, { type: 'email-input', label: 'Correo electrónico', required: false }]);
@@ -102,8 +115,9 @@ test('wizard generation and revisions preserve headings and complete two-column 
   const modelDraft = {
     ...draft,
     fields: [
+      { type: 'label', label: 'h2', required: false },
       { type: 'email-input', label: 'Email', required: true },
-      { type: 'label', label: 'Address', required: false, joinPrevious: true },
+      { type: 'label', label: 'Address', labelSize: 'h2', required: false, joinPrevious: true },
       { type: 'text-input', label: 'City', required: true, rowLayout: 'left' },
       { type: 'text-input', label: 'Zip', required: true, rowLayout: 'right' },
       { type: 'text-input', label: 'State', required: true, joinPrevious: true },
@@ -120,8 +134,10 @@ test('wizard generation and revisions preserve headings and complete two-column 
   const request = { prompt: 'Collect contact details', category: 'intake', layout: 'wizard' } as const;
   const result = await generateFormDraft(request, 'en');
   assert.match(calls[0].prompt[0].content, /step-by-step wizard/);
+  assert.match(calls[0].prompt[0].content, /"labelSize":\s*"h2"/);
   assert.match(JSON.stringify(calls[0].responseFormat.schema), /joinPrevious/);
   assert.equal(result.fields[1].joinPrevious, undefined);
+  assert.equal(result.fields[1].labelSize, 'h2');
   const steps = formSteps(formElements(result));
   assert.deepEqual(steps.map(step => formRows(step).map(row => row.map(f => f.label))),
     [[['Email']], [['Address'], ['City', 'Zip'], ['State']]]);

@@ -1,3 +1,4 @@
+import { previewFormPromotion, readCodes } from '../../shared/formPromotion.server';
 import { Router } from 'express';
 import { db } from '../db';
 import { eq, sql } from 'drizzle-orm';
@@ -22,15 +23,6 @@ async function getTenantSlug(tenantId: string): Promise<string | null> {
     columns: { slug: true },
   });
   return row?.slug ?? null;
-}
-
-function readCodes(raw: string | null): string[] {
-  try {
-    const parsed = JSON.parse(raw || '[]');
-    return Array.isArray(parsed) ? parsed.filter(code => typeof code === 'string') : [];
-  } catch {
-    return [];
-  }
 }
 
 // Get all promotions
@@ -58,7 +50,8 @@ promotionRoutes.get("/", authenticateToken, requireTenant, requirePermission('pr
     }
 
     const available = req.query.available === 'true';
-    if (available) whereClause = sql`${whereClause} AND ${promotionAvailable()}`;
+    const includeScheduled = req.query.includeScheduled === 'true';
+    if (available) whereClause = sql`${whereClause} AND ${promotionAvailable(new Date(), includeScheduled)}`;
 
     const tenantPromotions = await db.query.promotions.findMany({
       where: whereClause,
@@ -76,6 +69,7 @@ promotionRoutes.get("/", authenticateToken, requireTenant, requirePermission('pr
     res.json({
       promotions: tenantPromotions.map(promotion => available
         ? { id: promotion.id, title: promotion.title, type: promotion.type,
+            validFrom: includeScheduled ? promotion.validFrom : undefined,
             remaining: promotion.maxUses === null ? null : promotion.maxUses - (promotion.usageCount ?? 0) }
         : { ...promotion, promotionalCodes: readCodes(promotion.promotionalCodes) }),
       tenantSlug,
@@ -88,7 +82,7 @@ promotionRoutes.get("/", authenticateToken, requireTenant, requirePermission('pr
     });
   } catch (error) {
     console.error('Get promotions error:', error);
-    res.status(500).json({ message: 'Failed to get promotions' });
+    res.status(500).json({ message: 'Failed to get offers' });
   }
 });
 
@@ -99,7 +93,7 @@ promotionRoutes.get("/stats", authenticateToken, requireTenant, requirePermissio
     res.json(stats);
   } catch (error) {
     console.error('Get promotion stats error:', error);
-    res.status(500).json({ message: 'Failed to get promotion statistics' });
+    res.status(500).json({ message: 'Failed to get offer statistics' });
   }
 });
 
@@ -111,15 +105,16 @@ promotionRoutes.get("/:id", authenticateToken, requireTenant, requirePermission(
     const promotion = await storage.getPromotion(id, req.user.tenantId);
 
     if (!promotion) {
-      return res.status(404).json({ message: 'Promotion not found' });
+      return res.status(404).json({ message: 'Offer not found' });
     }
 
-    const tenantSlug = await getTenantSlug(req.user.tenantId);
+    if (req.query.formPreview === 'true') return res.json(previewFormPromotion(promotion));
 
+    const tenantSlug = await getTenantSlug(req.user.tenantId);
     res.json({ ...promotion, tenantSlug });
   } catch (error) {
     console.error('Get promotion error:', error);
-    res.status(500).json({ message: 'Failed to get promotion' });
+    res.status(500).json({ message: 'Failed to get offer' });
   }
 });
 
@@ -135,7 +130,7 @@ promotionRoutes.post("/", authenticateToken, requireTenant, requirePermission('p
     );
 
     res.status(201).json({
-      message: 'Promotion created successfully',
+      message: 'Offer created successfully',
       promotion,
     });
   } catch (error: any) {
@@ -148,7 +143,7 @@ promotionRoutes.post("/", authenticateToken, requireTenant, requirePermission('p
       });
     }
 
-    res.status(500).json({ message: 'Failed to create promotion' });
+    res.status(500).json({ message: 'Failed to create offer' });
   }
 });
 
@@ -160,7 +155,7 @@ promotionRoutes.patch("/:id", authenticateToken, requireTenant, requirePermissio
 
     const existingPromotion = await storage.getPromotion(id, req.user.tenantId);
     if (!existingPromotion) {
-      return res.status(404).json({ message: 'Promotion not found' });
+      return res.status(404).json({ message: 'Offer not found' });
     }
 
     const start = validatedData.validFrom === undefined ? existingPromotion.validFrom : validatedData.validFrom;
@@ -176,11 +171,11 @@ promotionRoutes.patch("/:id", authenticateToken, requireTenant, requirePermissio
     );
 
     if (!updatedPromotion) {
-      return res.status(404).json({ message: 'Promotion not found' });
+      return res.status(404).json({ message: 'Offer not found' });
     }
 
     res.json({
-      message: 'Promotion updated successfully',
+      message: 'Offer updated successfully',
       promotion: updatedPromotion,
     });
   } catch (error: any) {
@@ -193,7 +188,7 @@ promotionRoutes.patch("/:id", authenticateToken, requireTenant, requirePermissio
       });
     }
 
-    res.status(500).json({ message: 'Failed to update promotion' });
+    res.status(500).json({ message: 'Failed to update offer' });
   }
 });
 
@@ -204,15 +199,15 @@ promotionRoutes.delete("/:id", authenticateToken, requireTenant, requirePermissi
 
     const existingPromotion = await storage.getPromotion(id, req.user.tenantId);
     if (!existingPromotion) {
-      return res.status(404).json({ message: 'Promotion not found' });
+      return res.status(404).json({ message: 'Offer not found' });
     }
 
     await storage.deletePromotion(id, req.user.tenantId);
 
-    res.json({ message: 'Promotion deleted successfully' });
+    res.json({ message: 'Offer deleted successfully' });
   } catch (error) {
     console.error('Delete promotion error:', error);
-    res.status(500).json({ message: 'Failed to delete promotion' });
+    res.status(500).json({ message: 'Failed to delete offer' });
   }
 });
 
@@ -223,7 +218,7 @@ promotionRoutes.post("/:id/use", authenticateToken, requireTenant, requirePermis
 
     const tenantSlug = await getTenantSlug(req.user.tenantId);
     const offer = await storage.incrementPromotionUsage(id, req.user.tenantId);
-    if (!offer) return res.status(409).json({ message: 'Promotion is no longer available' });
+    if (!offer) return res.status(409).json({ message: 'Offer is no longer available' });
 
     // Only a single shared code belongs in a public message.
     const codes = readCodes(offer.promotionalCodes);
@@ -233,9 +228,9 @@ promotionRoutes.post("/:id/use", authenticateToken, requireTenant, requirePermis
       code: codes.length === 1 ? codes[0] : undefined,
       termsUrl: tenantSlug && hasPromotionTerms(offer) ? getPromotionTermsUrl(tenantSlug, id) : null,
     });
-    res.json({ message: 'Promotion usage recorded', promotion: { title: offer.title, html } });
+    res.json({ message: 'Offer usage recorded', promotion: { title: offer.title, html } });
   } catch (error) {
     console.error('Increment promotion usage error:', error);
-    res.status(500).json({ message: 'Failed to record promotion usage' });
+    res.status(500).json({ message: 'Failed to record offer usage' });
   }
 });

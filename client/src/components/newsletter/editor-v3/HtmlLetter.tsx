@@ -1,6 +1,7 @@
 import { useRef } from "react";
-import type { DraftV3 } from "@shared/newsletterV3";
+import { v3DocumentSchema, type DraftV3 } from "@shared/newsletterV3";
 import { NewsletterFrame } from "../NewsletterFrame";
+import { editText } from "./editText";
 
 export interface ImageTarget {
   html: string;
@@ -12,14 +13,39 @@ interface Props {
   draft: DraftV3;
   disabled?: boolean;
   onImage?: (target: ImageTarget) => void;
+  onText?: (patch: Partial<DraftV3>, group: symbol) => void;
+  onError?: (message: string) => void;
 }
 
 export function HtmlLetter(props: Props) {
-  const { draft, onImage } = props;
+  const { draft, onImage, onText, disabled } = props;
   const latest = useRef(props);
+  const typing = useRef(Symbol());
   latest.current = props;
 
-  function enableImages(body: HTMLElement) {
+  function changeSubject(subject: string) {
+    const manualEdits = draft.manualEdits ?? [];
+    onText?.({ subject, manualEdits: manualEdits.includes("subject") ? manualEdits : [...manualEdits, "subject"] }, typing.current);
+  }
+
+  function ready(body: HTMLElement, trackEdit: (html: string) => void) {
+    let displayed = draft.html;
+    const canEdit = () => !latest.current.disabled && latest.current.draft.html === displayed;
+    if (onText) {
+      body.addEventListener("focusin", () => { typing.current = Symbol(); });
+      editText(body, draft.manualEdits, canEdit, (html, fields) => {
+        if (!v3DocumentSchema.shape.html.safeParse(html).success) {
+          latest.current.onError?.("This edit would make the newsletter too long. Try a shorter version.");
+          return false;
+        }
+        displayed = html;
+        trackEdit(html);
+        const subjectEdited = latest.current.draft.manualEdits?.includes("subject");
+        latest.current.onText?.({ html, manualEdits: subjectEdited ? ["subject", ...fields] : fields }, typing.current);
+        return true;
+      });
+    }
+    if (!onImage) return;
     const images = body.querySelectorAll("img");
     if (!images.length) return;
     const doc = body.ownerDocument;
@@ -60,8 +86,8 @@ export function HtmlLetter(props: Props) {
       function open(event: Event) {
         event.preventDefault();
         hideHint();
-        if (latest.current.disabled || latest.current.draft.html !== draft.html) return;
-        latest.current.onImage?.({ html: draft.html, index, src: image.getAttribute("src") ?? "" });
+        if (!canEdit()) return;
+        latest.current.onImage?.({ html: displayed, index, src: image.getAttribute("src") ?? "" });
       }
       image.addEventListener("click", open);
       image.addEventListener("keydown", event => {
@@ -71,7 +97,22 @@ export function HtmlLetter(props: Props) {
   }
 
   return <article className="nv-paper" aria-label="Newsletter draft">
-    <div className="nv-envelope"><span>Subject</span><strong>{draft.subject}</strong></div>
-    <NewsletterFrame html={draft.html} onReady={onImage ? enableImages : undefined}/>
+    <div className="nv-envelope">
+      <span>Subject</span>
+      {onText ? <textarea className="nv-subject" aria-label="Email subject line" rows={1} maxLength={160}
+        disabled={disabled} value={draft.subject} placeholder={draft.title}
+        onFocus={() => { typing.current = Symbol(); }}
+        onBlur={() => {
+          if (!draft.subject.trim()) changeSubject(draft.title);
+        }}
+        onChange={event => changeSubject(event.target.value.replace(/[\r\n]+/g, " "))}
+        onKeyDown={event => {
+          if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            event.currentTarget.blur();
+          }
+        }}/> : <strong>{draft.subject}</strong>}
+    </div>
+    <NewsletterFrame html={draft.html} onReady={onImage || onText ? ready : undefined}/>
   </article>;
 }

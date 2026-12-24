@@ -1,0 +1,50 @@
+.tf-say-cheese {
+  --tf-art: url("./say-cheese.svg");
+  --tf-action-area: 13% 26% 10% 26%;
+  --tf-page: radial-gradient(ellipse at top left, #fff1cf, transparent 70%), #e2d5ff;
+  --tf-paper: #fffcf6;
+  --tf-ink: #282043;
+  --tf-muted: #615376;
+  --tf-control: white;
+  --tf-line: #bcafd2;
+  --tf-accent: #693abf;
+  --tf-radius: 24px;
+  --tf-corner: 12px;
+  --tf-face: var(--tf-round);
+  --tf-size: clamp(32px, 7vw, 50px);
+  --tf-weight: 800;
+  --tf-tracking: -.045em;
+}
+.tf-say-cheese .sc-twinkle { animation: sc-twinkle 3.7s infinite ease-in-out; }
+.tf-say-cheese .sc-light { animation: sc-light 2.4s infinite ease-in-out; }
+.tf-say-cheese .sc-print { transform: scale(.8); }
+.tf-say-cheese :is(.sc-flash, .sc-develop) { opacity: 0; }
+.tf-say-cheese [data-active=true] .sc-print { animation: sc-print 4s ease-in-out; }
+.tf-say-cheese [data-active=true] .sc-camera { animation: sc-camera 4s ease-in-out; }
+.tf-say-cheese [data-active=true] .sc-button { animation: sc-press .48s ease-in-out; }
+.tf-say-cheese [data-active=true] .sc-iris { animation: sc-iris .55s ease-in-out; }
+.tf-say-cheese [data-active=true] .sc-flash { animation: sc-flash .5s .16s ease-out; }
+.tf-say-cheese [data-active=true] .sc-develop { animation: sc-develop 4s ease-in-out; }
+@keyframes sc-twinkle {
+  0%, 100% { transform: scale(.48) rotate(-18deg); opacity: .55; }
+  50% { transform: scale(1.04) rotate(14deg); }
+}
+@keyframes sc-light { 50% { fill: #962944; } }
+@keyframes sc-press { 42% { transform: translateY(12px); } }
+@keyframes sc-iris { 42% { transform: scale(.22); } }
+@keyframes sc-flash {
+  0% { transform: scale(.4); }
+  28% { transform: scale(2.5); opacity: 1; }
+  100% { transform: scale(3.2); opacity: 0; }
+}
+@keyframes sc-print {
+  12% { transform: scale(.8); }
+  37% { transform: translate(182px,-24px) rotate(15deg); }
+  48%, 79% { transform: translate(175px,-13px) rotate(9deg); }
+}
+@keyframes sc-camera {
+  6% { transform: translateY(4px) scale(.98); }
+  11% { transform: none; }
+  35%, 81% { transform: translateX(-96px) rotate(-5deg); }
+}
+@keyframes sc-develop { 28% { opacity: 0; } 54%, 94% { opacity: 1; } }

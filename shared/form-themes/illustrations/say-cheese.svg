@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <linearGradient id="lilac" x2=".25" y2="1">
+      <stop stop-color="#ccbbff"/><stop offset="1" stop-color="#ffcfef"/>
+    </linearGradient>
+    <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="5" cy="5" r="2" fill="#fff" opacity=".42"/>
+    </pattern>
+    <g id="ribbon" fill="none" stroke-width="23">
+      <path d="M-6 115C99 115 85 239 211 233S363 92 464 103S598 220 737 181" stroke="#ff829e"/>
+      <path d="M-6 137C89 137 80 264 211 255S363 114 464 125S598 242 737 203" stroke="#ffae78"/>
+      <path d="M-6 159C77 159 74 288 211 277S363 136 464 147S598 264 737 225" stroke="#fff5aa"/>
+      <path d="M-6 181C64 181 68 312 211 299S363 158 464 169S598 286 737 247" stroke="#6ddacc"/>
+    </g>
+  </defs>
+  <path fill="url(#lilac)" d="M0 0H720V312H0Z"/>
+  <path fill="url(#dots)" d="M0 0H720V312H0Z"/>
+  <use href="#ribbon"/>
+  <g fill="#fff7f2">
+    <circle cx="134" cy="127" r="6"/><circle cx="62" cy="255" r="5"/>
+    <circle cx="574" cy="111" r="5"/><circle cx="630" cy="59" r="4"/>
+    <circle cx="473" cy="32" r="5"/><circle cx="275" cy="27" r="4"/>
+  </g>
+</svg>

@@ -19,7 +19,7 @@ const THEMES: Record<PromotionType, PromotionTypeTheme> = {
 };
 
 export function promotionType(value: string | null | undefined): PromotionType {
-  return value && Object.hasOwn(THEMES, value) ? value as PromotionType : 'newsletter';
+  return value && Object.prototype.hasOwnProperty.call(THEMES, value) ? value as PromotionType : 'newsletter';
 }
 
 export function promotionStyle(type: PromotionType) {
@@ -42,6 +42,7 @@ export function renderPromotionEmailWrapper(params: {
   description?: string | null;
   contentHtml: string;
   termsUrl?: string | null;
+  inlineTerms?: { html: string; label: string };
   code?: string;
   footerNote?: string;
 }): string {
@@ -53,7 +54,12 @@ export function renderPromotionEmailWrapper(params: {
   const codeBlock = params.code
     ? `<p style="margin:20px 0 0;"><strong style="display:inline-block;padding:8px 18px;border:1px dashed ${theme.accent};border-radius:8px;background:#fff;color:${theme.titleColor};font:700 16px monospace;letter-spacing:1px;">${escapeText(params.code)}</strong></p>`
     : '';
-  const termsBlock = termsUrl
+  const termsBlock = params.inlineTerms
+    ? `<details style="margin-top:20px;border-top:1px solid ${theme.border};padding-top:14px;font-size:14px;line-height:1.55;">
+        <summary style="cursor:pointer;font-weight:600;">${escapeText(params.inlineTerms.label)}</summary>
+        <div style="padding-top:10px;">${params.inlineTerms.html}</div>
+      </details>`
+    : termsUrl
     ? `<div style="margin-top:24px;padding-top:16px;border-top:1px solid ${theme.border};text-align:center;font-size:12px;line-height:1.5;color:${theme.bodyColor};">
         <a href="${termsUrl}" target="_blank" rel="noopener noreferrer" style="color:${theme.accent};text-decoration:underline;">Terms and Conditions</a>
       </div>`

@@ -1,0 +1,109 @@
+.tf-woolly-jumper {
+  --tf-art: url("./woolly-jumper.svg");
+  --tf-action-area: 17% 28% 4% 34%;
+  --tf-page: repeating-linear-gradient(45deg, #b51f3a0f 0 2px, transparent 2px 14px),
+    repeating-linear-gradient(-45deg, #b51f3a0f 0 2px, transparent 2px 14px), #d9e2cb;
+  --tf-paper: #fffaef;
+  --tf-ink: #2d3b30;
+  --tf-muted: #5c675a;
+  --tf-line: #cdbf9f;
+  --tf-accent: #b51f3a;
+  --tf-control: #fff;
+  --tf-radius: 20px;
+  --tf-corner: 10px;
+  --tf-button-radius: 999px;
+  --tf-face: var(--tf-slab);
+  --tf-size: clamp(32px, 6vw, 48px);
+  --tf-weight: 700;
+  --tf-tracking: -.03em;
+  --tf-title-ink: #1f5a4c;
+}
+.tf-woolly-jumper.tf-animated .tf-motion .tf-motion-toggle { background: #1f4a40b8; }
+.tf-woolly-jumper.tf-animated .tf-motion .tf-motion-toggle:hover { background: #1f4a40; }
+
+/* A quiet afternoon: needles click, ears flick and a robin keeps watch. */
+.tf-woolly-jumper .wj-cloud { animation: wj-cloud 16s ease-in-out infinite alternate; }
+.tf-woolly-jumper .wj-breathe { transform-origin: 360px 270px; animation: wj-breathe 2.4s ease-in-out infinite alternate; }
+.tf-woolly-jumper .wj-head { transform-origin: 360px 140px; animation: wj-head 4.8s ease-in-out infinite; }
+.tf-woolly-jumper .wj-ear { transform-origin: 334px 98px; animation: wj-ear 4.2s ease-in-out infinite; }
+.tf-woolly-jumper .wj-needle { transform-origin: 360px 194px; animation: wj-needle .9s ease-in-out infinite alternate; }
+.tf-woolly-jumper .wj-other { animation-direction: alternate-reverse; }
+.tf-woolly-jumper .wj-ball { animation: wj-ball 6s ease-in-out infinite alternate; }
+.tf-woolly-jumper .wj-robin { transform-origin: 0 12px; animation: wj-robin 5s ease-in-out infinite; }
+
+/* The knit: needles fly, the jumper climbs row by row, and then the sheep jumps in it. */
+.tf-woolly-jumper :is(.wj-row, .wj-collar, .wj-sleeve, .wj-joy, .wj-heart) { opacity: 0; }
+.tf-woolly-jumper .wj-lamb { transform: translateY(74px); }
+.tf-woolly-jumper .wj-sheep { transform-origin: 360px 285px; }
+.tf-woolly-jumper .wj-shadow { transform-origin: 360px 286px; }
+.tf-woolly-jumper .wj-arm { transform-origin: 300px 170px; }
+.tf-woolly-jumper .wj-knitting { transform-origin: 360px 196px; }
+.tf-woolly-jumper [data-active=true] .wj-sheep { animation: wj-sheep 4s ease-in-out; }
+.tf-woolly-jumper [data-active=true] .wj-shadow { animation: wj-shadow 4s ease-in-out; }
+.tf-woolly-jumper [data-active=true] .wj-arm { animation: wj-arm 4s ease-in-out; }
+.tf-woolly-jumper [data-active=true] .wj-needle { animation-duration: .1s; }
+.tf-woolly-jumper [data-active=true] .wj-knitting { animation: wj-knitting 4s ease-in; }
+.tf-woolly-jumper [data-active=true] .wj-strand { animation: wj-knitting-off 4s linear; }
+.tf-woolly-jumper [data-active=true] .wj-ball { animation: wj-unwind 4s ease-in-out; }
+.tf-woolly-jumper [data-active=true] .wj-row { animation: wj-row .3s calc(.3s + var(--i) * .13s) ease-out forwards; }
+.tf-woolly-jumper [data-active=true] .wj-collar { animation: wj-row .3s 1.34s ease-out forwards; }
+.tf-woolly-jumper [data-active=true] .wj-jumper { animation: wj-wear 4s linear; }
+.tf-woolly-jumper [data-active=true] .wj-sleeve { animation: wj-sleeve 4s linear; }
+.tf-woolly-jumper [data-active=true] .wj-focus { animation: wj-hide 4s step-end; }
+.tf-woolly-jumper [data-active=true] .wj-joy { animation: wj-show 4s step-end; }
+.tf-woolly-jumper [data-active=true] .wj-lamb { animation: wj-lamb 2.1s calc(1.8s + var(--late) * .12s) ease-in-out; }
+.tf-woolly-jumper [data-active=true] .wj-heart { animation: wj-heart 4s linear; }
+.tf-woolly-jumper [data-active=true] .wj-robin { animation: wj-startle 4s ease-in-out; }
+
+@keyframes wj-cloud { from { transform: translateX(-16px); } to { transform: translateX(22px); } }
+@keyframes wj-breathe { from { transform: none; } to { transform: scale(1.012, .985); } }
+@keyframes wj-head { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2.5deg) translateY(1px); } }
+@keyframes wj-ear { 0%, 70%, 82%, 100% { transform: none; } 76% { transform: rotate(-15deg); } 88% { transform: rotate(-9deg); } }
+@keyframes wj-needle { from { transform: rotate(-5deg); } to { transform: rotate(6deg); } }
+@keyframes wj-ball { from { transform: rotate(-9deg); } to { transform: rotate(12deg); } }
+@keyframes wj-robin { 0%, 40%, 52%, 100% { transform: none; } 46% { transform: translate(3px, -7px) rotate(-6deg); } 70%, 90% { transform: rotate(7deg); } }
+
+@keyframes wj-sheep {
+  3% { transform: scale(1.02, .97); }
+  6%, 12%, 18%, 24%, 30%, 36% { transform: translateX(-1.2px); }
+  9%, 15%, 21%, 27%, 33% { transform: translateX(1.2px); }
+  43% { transform: scale(1.1, .84); animation-timing-function: cubic-bezier(.15, .7, .4, 1); }
+  51% { transform: translateY(-40px) scale(.95, 1.06); animation-timing-function: cubic-bezier(.6, 0, .85, .5); }
+  58% { transform: scale(1.1, .87); animation-timing-function: cubic-bezier(.15, .7, .4, 1); }
+  65% { transform: translateY(-24px) rotate(4deg) scale(.97, 1.04); animation-timing-function: cubic-bezier(.6, 0, .85, .5); }
+  71% { transform: scale(1.07, .91); }
+  76% { transform: scale(.985, 1.02); }
+  81%, 100% { transform: none; }
+}
+@keyframes wj-shadow { 0%, 43%, 58%, 71%, 100% { transform: none; } 51% { transform: scale(.68); } 65% { transform: scale(.8); } }
+@keyframes wj-arm {
+  0%, 40% { transform: none; }
+  43% { transform: rotate(20deg); }
+  50%, 66% { transform: rotate(176deg); }
+  72% { transform: rotate(160deg); }
+  78%, 84% { transform: rotate(172deg); }
+  94%, 100% { transform: none; }
+}
+@keyframes wj-knitting { 0%, 36% { opacity: 1; transform: none; } 41%, 90% { opacity: 0; transform: translateY(8px) scale(.4); } 97%, 100% { opacity: 1; transform: none; } }
+@keyframes wj-knitting-off { 0%, 37% { opacity: 1; } 40%, 92% { opacity: 0; } 98%, 100% { opacity: 1; } }
+@keyframes wj-unwind { 38% { transform: rotate(-1440deg) scale(.62); } 88% { transform: rotate(-1440deg) scale(.62); } 100% { transform: rotate(-1440deg); } }
+@keyframes wj-row { 0% { opacity: 0; transform: translateY(8px); } 60% { opacity: 1; transform: translateY(-2px); } 100% { opacity: 1; transform: none; } }
+@keyframes wj-wear { 0%, 92% { opacity: 1; } 97%, 100% { opacity: 0; } }
+@keyframes wj-sleeve { 0%, 35% { opacity: 0; } 39%, 92% { opacity: 1; } 97%, 100% { opacity: 0; } }
+@keyframes wj-hide { 0%, 100% { opacity: 1; } 42% { opacity: 0; } 94% { opacity: 1; } }
+@keyframes wj-show { 0%, 100% { opacity: 0; } 42% { opacity: 1; } 94% { opacity: 0; } }
+@keyframes wj-lamb {
+  0%, 100% { transform: translateY(74px); }
+  14% { transform: translateY(-9px); }
+  21%, 34%, 47%, 60% { transform: none; }
+  28%, 54% { transform: translateY(-6px) rotate(-5deg); }
+  41%, 67% { transform: translateY(-6px) rotate(5deg); }
+  80% { transform: none; }
+}
+@keyframes wj-heart {
+  0%, 47% { opacity: 0; transform: translateY(30px) scale(.2); animation-timing-function: cubic-bezier(.1, .7, .3, 1); }
+  50% { opacity: 1; }
+  62% { opacity: 1; transform: translate(var(--x), var(--y)) scale(1.35); }
+  84%, 100% { opacity: 0; transform: translate(var(--x), calc(var(--y) - 22px)) scale(1.05); }
+}
+@keyframes wj-startle { 0%, 40% { transform: none; } 45%, 62% { transform: translateY(-9px) rotate(-10deg); } 50%, 57%, 68%, 100% { transform: none; } }

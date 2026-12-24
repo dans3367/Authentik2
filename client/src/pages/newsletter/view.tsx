@@ -142,7 +142,7 @@ export default function NewsletterViewPage() {
     onSuccess: (data: any) => {
       refreshNewsletters();
       toast({
-        title: `${itemLabel} Approved`,
+        title: `${itemLabel} approved`,
         description: data.message || "The newsletter has been approved and is ready to send.",
       });
     },
@@ -171,7 +171,7 @@ export default function NewsletterViewPage() {
         setShowSend(true);
       }
       toast({
-        title: data.sendTriggered ? `${itemLabel} Approved & Sending` : `${itemLabel} Approved`,
+        title: data.sendTriggered ? `${itemLabel} approved and sending` : `${itemLabel} approved`,
         description: data.sendMessage || data.message,
       });
     },
@@ -196,7 +196,7 @@ export default function NewsletterViewPage() {
       setShowRejectDialog(false);
       setRejectNotes("");
       toast({
-        title: `${itemLabel} Rejected`,
+        title: `${itemLabel} rejected`,
         description: data.message || "The newsletter has been returned to draft with your feedback.",
       });
     },

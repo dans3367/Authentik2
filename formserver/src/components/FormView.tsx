@@ -1,3 +1,4 @@
+import type { FormPromotion } from '../../../shared/formSuccess';
 import { useFormLogo, type FormBranding, type FormLogoSettings } from '../../../shared/form-themes/form-logo';
 import { FormSuccessCard } from '../../../shared/form-themes/success';
 import { formRows, type RowLayout } from '../../../shared/formLayout';
@@ -59,6 +60,7 @@ interface FormData extends FormBranding {
       language?: FormLanguage;
       successMessage?: string;
       logo?: FormLogoSettings;
+      animationAutoplay?: boolean;
       [key: string]: any;
     };
   };
@@ -77,6 +79,7 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [promotion, setPromotion] = useState<FormPromotion>();
   const [formValues, setFormValues] = useState<Record<string, any>>({});
   const [theme, setTheme] = useState<ThemeStyles | null>(null);
   const [formLoadTime] = useState<number>(Date.now());
@@ -93,6 +96,7 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
       try {
         setLoading(true);
         setSubmitted(false);
+        setPromotion(undefined);
         flow.reset();
         const response = await fetch(`/api/forms/${formId}`);
         
@@ -180,6 +184,8 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
         throw new Error('Failed to submit form');
       }
 
+      const result = await response.json().catch(() => null);
+      setPromotion(result?.promotion);
       setSubmitted(true);
     } catch (err) {
       setError('Failed to submit form. Please try again.');
@@ -442,6 +448,7 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
   const backgroundPhoto = savedFormBackground(form?.theme);
   const headerPhoto = savedFormHeader(form?.theme);
   const stickers = savedFormStickers(form?.theme);
+  const animationAutoplay = form?.formData.settings?.animationAutoplay;
 
   if (error || !form) {
     return (
@@ -449,7 +456,7 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
         <FormBackgroundPhoto photo={backgroundPhoto} />
         <div className={`w-full max-w-md ${theme?.card || 'bg-white rounded-lg shadow-md border border-gray-300'}`}>
           <div className={theme?.header || 'p-6 border-b border-gray-200'}>
-            <FormHeaderArt themeId={theme?.id} photo={headerPhoto} />
+            <FormHeaderArt themeId={theme?.id} photo={headerPhoto} autoPlay={animationAutoplay} />
             <h3 className={`flex items-center space-x-2 ${theme?.title || 'text-xl font-semibold text-gray-900'}`}>
               <AlertCircle className="h-5 w-5 text-red-500" />
               <span>Error</span>
@@ -467,7 +474,8 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
     return (
       <div className={`tf-sticker-page min-h-screen flex items-center justify-center px-5 py-8 ${theme?.background || 'bg-gray-50'}`}>
         <FormBackgroundPhoto photo={backgroundPhoto} />
-        <FormSuccessCard theme={theme} headerPhoto={headerPhoto} stickers={stickers} message={form.formData.settings?.successMessage} />
+        <FormSuccessCard theme={theme} headerPhoto={headerPhoto} stickers={stickers} message={form.formData.settings?.successMessage}
+          promotion={promotion} language={form.formData.settings?.language} />
       </div>
     );
   }
@@ -479,7 +487,7 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
         {logo.above}
         <div className={theme?.card || 'bg-white rounded-lg shadow-md border border-gray-300'}>
           <div className={theme?.header || 'p-6 border-b border-gray-200'}>
-            <FormHeaderArt themeId={theme?.id} photo={headerPhoto} />
+            <FormHeaderArt themeId={theme?.id} photo={headerPhoto} autoPlay={animationAutoplay} />
             {logo.header}
             <h1 className={theme?.title || 'text-2xl font-bold text-gray-900'}>{form.title}</h1>
             {form.description && (
@@ -566,7 +574,8 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
                       formId={form.id}
                       disabled={submitting}
                       language={form?.formData?.settings?.language || 'en'}
-                      onEmailReceived={(email, firstName, lastName) => {
+                      onEmailReceived={(email, firstName, lastName, offer) => {
+                        setPromotion(offer);
                         setGoogleSignInSuccess({ email, firstName, lastName });
                         setGoogleSignInError(null);
                         // Auto-submit success after Google sign-in

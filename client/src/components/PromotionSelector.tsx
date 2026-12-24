@@ -115,7 +115,7 @@ function PromotionPreviewModal({ promotion, isOpen, onClose }: {
             </Badge>
           </DialogTitle>
           <DialogDescription>
-            {t('birthdays.promotions.selector.previewDescription', 'This is how the promotion will appear in an email client.')}
+            {t('birthdays.promotions.selector.previewDescription', 'This is how the offer will appear in an email client.')}
           </DialogDescription>
         </DialogHeader>
 
@@ -124,7 +124,7 @@ function PromotionPreviewModal({ promotion, isOpen, onClose }: {
             <div className="bg-white text-slate-900 shadow-2xl mx-auto rounded overflow-hidden max-w-[600px] w-full">
               <div className="border-b bg-gray-50 p-4 text-xs sm:text-sm text-gray-500">
                 <div className="flex gap-2 mb-1">
-                  <span className="font-semibold text-right w-20">{t('birthdays.promotions.selector.promotionLabel', 'Promotion')}</span>
+                  <span className="font-semibold text-right w-20">{t('birthdays.promotions.selector.promotionLabel', 'Offer')}</span>
                   <span className="text-gray-900 font-semibold truncate">
                     {promotion.title}
                   </span>
@@ -147,7 +147,7 @@ function PromotionPreviewModal({ promotion, isOpen, onClose }: {
 
               <iframe
                 srcDoc={wrappedPreviewHtml}
-                title="Promotion email preview"
+                title="Offer email preview"
                 sandbox="allow-same-origin"
                 className="w-full border-0"
                 style={{ minHeight: '640px', background: '#fff' }}

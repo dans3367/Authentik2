@@ -91,7 +91,11 @@ test("library snippets are per active form and only render on approved sites", a
     }
     if (pathname === "/api/forms/public/" + id + "/submit") {
       submissions.push(req.postDataJSON());
-      return route.fulfill({ json: { success: true } });
+      const promotion = submissions.at(-1).data.topics ? {
+        title: "Descuento", type: "sale", code: "VISITA", contentHtml: "<p>Gracias por participar.</p>",
+        termsHtml: "<p>Solo en tiendas.</p>",
+      } : undefined;
+      return route.fulfill({ json: { success: true, promotion } });
     }
     if (pathname === "/stdin.js" || pathname === "/frame.js")
       return route.fulfill({ contentType: "application/javascript", body: file(pathname.slice(1)) });
@@ -160,6 +164,9 @@ test("library snippets are per active form and only render on approved sites", a
   await frame.getByRole("button", { name: "Enviar Formulario" }).click();
   await frame.getByText("Success!").waitFor();
   await frame.getByText("¡Gracias por tu visita!").waitFor();
+  await frame.getByText("VISITA", { exact: true }).waitFor();
+  await frame.getByText("Términos y condiciones").click();
+  await frame.getByText("Solo en tiendas.").waitFor();
   assert.deepEqual(submissions[1].data, { visit: "Bien", topics: ["Eventos"] });
 
   await t.test("the same snippet supports every animated theme and keeps controls separate from signup", async () => {
@@ -202,6 +209,9 @@ test("library snippets are per active form and only render on approved sites", a
     assert.equal(await email.inputValue(), "reader@example.org");
     await frame.getByRole("button", { name: "Submit Form" }).click();
     await frame.getByText("Success!").waitFor();
+    assert.equal(await scene.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    assert.equal(await scene.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
     assert.equal(submissions.length, before + 1);
     assert.deepEqual(submissions[before].data, { email: "reader@example.org" });
   });

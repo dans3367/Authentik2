@@ -679,14 +679,16 @@ test('manual wizard groups questions, previews, saves, reopens and submits all s
   await button('Email Input').click();
   await page.getByRole('checkbox', { name: 'Required field' }).click();
   await button('Text Input').click();
-  await page.getByLabel('Keep on the previous step').check();
-  await button('Textarea').click();
-  await page.getByRole('checkbox', { name: 'Required field' }).click();
+  assert.equal(await page.getByLabel('Keep on the previous step').count(), 0);
+  const newStep = button('Create new step');
+  await button('Textarea').dragTo(newStep, { steps: 10 });
+  await page.getByRole('checkbox', { name: 'Required field' }).click({ delay: 75 });
   const dividers = page.locator('.fw-step-divider');
   assert.deepEqual(await dividers.allTextContents(), ['Step 1 of 2', 'Step 2 of 2']);
   await page.getByRole('tab', { name: 'Form', exact: true }).click();
   await button('Traditional').click();
   assert.equal(await dividers.count(), 0);
+  assert.equal(await newStep.count(), 0);
   assert.equal(await transition.count(), 0);
   assert.equal(await wizardType.count(), 0);
   await button('Wizard').click();
@@ -776,6 +778,51 @@ test('manual wizard groups questions, previews, saves, reopens and submits all s
   assert.deepEqual(errors, []);
 });
 
+test('wizard drops on an existing form respect both sides of a step boundary', async t => {
+  const { page, button, errors } = await openForms(t);
+  const elements = [
+    { id: 'email', name: 'email', type: 'email-input', label: 'Email' },
+    { id: 'notes', name: 'notes', type: 'textarea', label: 'Notes' },
+  ];
+  await page.route('**/api/forms/steps', route => route.fulfill({ json: {
+    id: 'steps', title: 'Feedback', category: 'survey', theme: '{"id":"modern"}', isActive: true,
+    formData: JSON.stringify({ elements, settings: { layout: 'wizard' } }),
+  } }));
+  await page.evaluate(() => history.pushState({}, '', '/forms/steps/edit'));
+  const newStep = button('Create new step');
+  await newStep.waitFor();
+  const order = () => page.locator('.fw-step-divider, .fw-grip').evaluateAll(nodes =>
+    nodes.map(node => node.getAttribute('aria-label')?.replace(/^Move /, '') ?? '|'));
+  const field = (name: string) => page.locator('.fw-field').filter({ has: button('Move ' + name) });
+  const email = field('Email');
+  const height = (await email.boundingBox())!.height;
+  await button('Number Input').dragTo(email, { steps: 10, targetPosition: { x: 60, y: height - 10 } });
+  await button('Text Input').dragTo(field('Notes'), { steps: 10, targetPosition: { x: 60, y: 10 } });
+  assert.deepEqual(await order(), ['|', 'Email', 'Number', '|', 'Text Field', 'Notes']);
+
+  // A field can switch steps even if its flat index doesn't change.
+  await button('Move Text Field').dragTo(field('Number'), { steps: 10, targetPosition: { x: 60, y: height - 10 } });
+  assert.deepEqual(await order(), ['|', 'Email', 'Number', 'Text Field', '|', 'Notes']);
+  await button('Move Number').dragTo(newStep, { steps: 10 });
+  assert.deepEqual(await order(), ['|', 'Email', 'Text Field', '|', 'Notes', '|', 'Number']);
+  await button('Move Notes').dragTo(field('Number'), { steps: 10, targetPosition: { x: 60, y: 10 } });
+  assert.deepEqual(await order(), ['|', 'Email', 'Text Field', '|', 'Notes', 'Number']);
+  // dnd-kit suppresses clicks for 50ms after a drop.
+  await button('Delete Notes').click({ delay: 75 });
+  assert.deepEqual(await order(), ['|', 'Email', 'Text Field', '|', 'Number']);
+  await button('Image').dragTo(page.locator('.fw-step-divider').last(), { steps: 10 });
+  assert.deepEqual(await order(), ['|', 'Email', 'Text Field', '|', 'Image', 'Number']);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await newStep.click({ delay: 75 });
+  await page.getByRole('dialog').getByRole('button', { name: 'Label / Text' }).click();
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  await button('Add a field').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Textarea' }).click();
+  assert.deepEqual(await order(), ['|', 'Email', 'Text Field', '|', 'Image', 'Number', '|', 'Section Title', 'Text Area']);
+  assert.deepEqual(errors, []);
+});
+
 test('AI wizard supports grouping, instant layout changes, revisions, undo, saving and manual handoff', async t => {
   const { page, button, saves, manual, errors } = await openForms(t);
   await page.route('**/api/forms/branding', route => route.fulfill({ json: { companyName: 'Fennel' } }));
@@ -792,7 +839,9 @@ test('AI wizard supports grouping, instant layout changes, revisions, undo, savi
     const request = route.request().postDataJSON();
     requests.push(request);
     const fields = request.current ? draft.fields.map(({ joinPrevious, ...field }) => field) : draft.fields;
-    return route.fulfill({ json: { draft: { ...draft, fields }, language: 'en' } });
+    // Some models emit a heading size as a standalone label before each section.
+    const marker = { type: 'label', label: 'h2', required: false };
+    return route.fulfill({ json: { draft: { ...draft, fields: [marker, ...fields, marker] }, language: 'en' } });
   });
   await button('New Form').first().click();
   await page.getByTestId('editor-picker-ai').click();
@@ -817,6 +866,7 @@ test('AI wizard supports grouping, instant layout changes, revisions, undo, savi
   await button('Generate form').click();
   const heading = page.locator('.tf-step-heading');
   assert.equal(await heading.innerText(), 'Step 1 of 2');
+  assert.equal(await page.locator('.tf-sheet').getByText('h2', { exact: true }).count(), 0);
   assert.equal(await transition.inputValue(), 'zoom');
   const markers = page.locator('.tf-step-markers button');
   assert.deepEqual(await markers.allTextContents(), ['1', '2']);
@@ -868,6 +918,7 @@ test('AI wizard supports grouping, instant layout changes, revisions, undo, savi
   await button('Create Another Form').click();
   const stored = JSON.parse(saves[0].formData);
   assert.equal(stored.settings.layout, 'wizard');
+  assert.deepEqual(stored.elements.map((field: { label: string }) => field.label), ['Email', 'Name', 'Feedback']);
   assert.equal(stored.settings.wizardType, 'dots');
   assert.equal(stored.settings.stepTransition, 'slide-vertical');
   assert.equal(stored.settings.logo.display, 'hidden');
@@ -1083,8 +1134,11 @@ test('logo settings update the preview and follow a traditional form to the libr
   await choose('In header');
   await choose('Right');
   await choose('Small');
+  await choose('Custom color');
+  await picker.getByLabel('Logo background color').fill('#135724');
   const checkLogo = async () => {
     await page.locator('.tf-header .tf-form-logo img').waitFor();
+    assert.equal(await logo.evaluate(img => getComputedStyle(img).backgroundColor), 'rgb(19, 87, 36)');
     assert.ok(await logo.evaluate(img => {
       const rect = img.getBoundingClientRect();
       return img.clientHeight === 64 && Math.abs(rect.right - img.parentElement!.getBoundingClientRect().right) < 1;
@@ -1097,6 +1151,7 @@ test('logo settings update the preview and follow a traditional form to the libr
   await page.locator('.tf-header .tf-form-logo').getByText('Fennel').waitFor();
   await choose('Hidden');
   assert.equal(await page.locator('.tf-form-logo').count(), 0);
+  assert.ok(await picker.getByRole('button', { name: 'Transparent' }).isDisabled());
   await choose('Logo');
   await page.keyboard.press('Escape');
   await checkLogo();
@@ -1104,7 +1159,7 @@ test('logo settings update the preview and follow a traditional form to the libr
   await button('Save form').click();
   await button('Return to Forms').click();
   assert.deepEqual(JSON.parse(saves[0].formData).settings.logo,
-    { placement: 'header', alignment: 'right', size: 'small', display: 'logo' });
+    { placement: 'header', alignment: 'right', size: 'small', display: 'logo', background: 'custom', backgroundColor: '#135724' });
   assert.ok(!saves[0].formData.includes(branding.logoUrl));
   await button('Preview Visit feedback').click();
   await checkLogo();
@@ -1115,6 +1170,115 @@ test('logo settings update the preview and follow a traditional form to the libr
   await page.locator('.tf-page').waitFor();
   await checkLogo();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert.deepEqual(errors, []);
+});
+
+test('animation autoplay survives saving and editing while completion always plays', async t => {
+  const { page, button, saves, errors } = await openForms(t);
+  await page.evaluate(() => localStorage.removeItem('form-wizard-data'));
+  await button('New Form').first().click();
+  await page.getByTestId('editor-picker-manual').click();
+  await button('Second').click();
+  await button('Next').click();
+  await page.locator('#form-title').fill('Animated survey');
+  await button('Email Input').click();
+  await button('Next').click();
+  const autoplay = page.getByRole('dialog', { name: 'Settings' }).getByRole('switch', { name: 'Play animation on open' });
+  await button('Modern').click();
+  assert.equal(await button('Settings').count(), 0);
+  await button('Fox Post').click();
+  assert.equal(await page.getByRole('switch', { name: 'Play animation on open' }).count(), 0);
+  await button('Settings').click();
+  assert.ok(await autoplay.isChecked());
+  await autoplay.click();
+  await page.keyboard.press('Escape');
+  await autoplay.waitFor({ state: 'hidden' });
+  const paused = (el: Element) => {
+    const animations = el.getAnimations({ subtree: true });
+    return animations.length > 0 && animations.every(a => a.playState === 'paused');
+  };
+  assert.ok(await page.locator('.fw-theme[data-selected=true] .tf-motion').evaluate(paused));
+  await button('Next').click();
+  assert.ok(await page.locator('.tf-motion').evaluate(paused));
+  await button('Settings').click();
+  assert.equal(await autoplay.isChecked(), false);
+  await autoplay.click();
+  await button('Pause animation').waitFor();
+  await autoplay.click();
+  await page.keyboard.press('Escape');
+  await button('Play animation').click();
+  await button('Pause animation').waitFor();
+  await button('Settings').click();
+  assert.equal(await autoplay.isChecked(), false);
+  await page.keyboard.press('Escape');
+  await button('Save form').click();
+  await button('Return to Forms').click();
+  assert.equal(JSON.parse(saves[0].formData).settings.animationAutoplay, false);
+  await button('Preview Animated survey').click();
+  assert.ok(await page.getByRole('dialog').locator('.tf-motion').evaluate(paused));
+  await page.keyboard.press('Escape');
+
+  await page.evaluate(() => history.pushState({}, '', '/form/created'));
+  await page.getByLabel('Email Address').fill('guest@example.org');
+  assert.ok(await page.locator('.tf-motion').evaluate(paused));
+  await button('Submit Form').click();
+  assert.ok(await page.getByRole('status').locator('[data-effect]').evaluate(el =>
+    el.getAnimations().some(a => a.playState === 'running')));
+
+  await page.route('**/api/forms/saved', route => route.fulfill({ json: { ...saves[0], id: 'saved' } }));
+  await page.evaluate(() => history.pushState({}, '', '/forms/saved/edit'));
+  await button('Preview').click();
+  await button('Settings').click();
+  assert.equal(await autoplay.isChecked(), false);
+  assert.ok(await page.locator('.tf-motion').evaluate(paused));
+  assert.deepEqual(errors, []);
+});
+
+test('editing an animated form can remove the logo backing and restore theme or custom colors', async t => {
+  const { page, button, errors } = await openForms(t);
+  const branding = { companyName: 'Fennel', logoUrl: 'https://assets.example/leaf.svg' };
+  const form = {
+    id: 'leaf', title: 'Visit feedback', isActive: true, theme: JSON.stringify({ id: 'fox-post' }),
+    formData: JSON.stringify({ elements: [{ id: 'email', type: 'email-input', name: 'email', label: 'Email' }], settings: {} }),
+  };
+  await page.route('**/api/forms/branding', route => route.fulfill({ json: branding }));
+  await page.route(branding.logoUrl, route => route.fulfill({
+    contentType: 'image/svg+xml',
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><circle cx="48" cy="48" r="40" fill="green"/></svg>',
+  }));
+  await page.route('**/api/forms/leaf', route => {
+    if (route.request().method() === 'PUT') Object.assign(form, route.request().postDataJSON());
+    return route.fulfill({ json: form });
+  });
+  await page.evaluate(() => history.pushState({}, '', '/forms/leaf/edit'));
+  await button('Preview').click();
+  const logo = page.locator('.tf-animated .tf-form-logo img');
+  const background = () => logo.evaluate(img => getComputedStyle(img).backgroundColor);
+  const paper = await background();
+  assert.notEqual(paper, 'rgba(0, 0, 0, 0)');
+  await button('Logo').click();
+  const picker = page.getByRole('region', { name: 'Form logo' });
+  const choose = (name: string) => picker.getByRole('button', { name, exact: true }).click();
+  await choose('Transparent');
+  assert.equal(await background(), 'rgba(0, 0, 0, 0)');
+  assert.equal(await logo.evaluate(img => getComputedStyle(img).padding), '0px');
+  await choose('Custom color');
+  await choose('#18181b');
+  assert.equal(await background(), 'rgb(24, 24, 27)');
+  await picker.getByLabel('Hex color').fill('#123456');
+  assert.equal(await background(), 'rgb(18, 52, 86)');
+  await choose('Theme');
+  assert.equal(await background(), paper);
+  await choose('Custom color');
+  assert.equal(await background(), 'rgb(18, 52, 86)');
+  await choose('Transparent');
+  await button('Save form').click();
+  await button('Create Another Form').waitFor();
+  assert.equal(JSON.parse(form.formData).settings.logo.background, 'transparent');
+  await page.route('**/api/forms/public/leaf', route => route.fulfill({ json: { ...form, ...branding } }));
+  await page.evaluate(() => history.pushState({}, '', '/form/leaf'));
+  await page.locator('.tf-page').waitFor();
+  assert.equal(await background(), 'rgba(0, 0, 0, 0)');
   assert.deepEqual(errors, []);
 });
 
@@ -1201,5 +1365,72 @@ test('a category and search find a new form icon that carries through to the pub
   assert.equal(JSON.parse(saves[0].theme).icon, 'calendar-clock');
   await page.evaluate(() => history.pushState({}, '', '/form/created'));
   assert.equal(await page.locator('.tf-page .tf-header').evaluate(readMask), mask);
+  assert.deepEqual(errors, []);
+});
+
+test('on-screen promotion links by ID, previews without usage and renders the live offer only after submission', async t => {
+  const { page, button, errors, saves } = await openForms(t);
+  const id = '2b91f37e-6f07-4ccb-b183-b238711420f2';
+  const promotion = {
+    title: 'A little extra', description: 'For our guests', type: 'sale', contentHtml: '<p>Redeem at checkout</p>',
+    code: 'SAVE10', termsHtml: '<p>One per customer</p>', maxUses: 30, validTo: '2030-01-12T12:00:00Z',
+  };
+  const uses: string[] = [];
+  await page.route('**/api/promotions**', route => {
+    const url = new URL(route.request().url());
+    if (route.request().method() !== 'GET') uses.push(url.pathname);
+    if (url.pathname === '/api/promotions') return route.fulfill({ json: {
+      promotions: [{ id, title: promotion.title, type: promotion.type, remaining: 27 }], pagination: { pages: 1 },
+    } });
+    return route.fulfill({ json: { status: 'active', promotion, usageCount: 3 } });
+  });
+  await page.evaluate(() => localStorage.removeItem('form-wizard-data'));
+  await button('New Form').first().click();
+  await page.getByTestId('editor-picker-manual').click();
+  await button('Second').click();
+  await button('Next').click();
+  await page.locator('#form-title').fill('Guest offer');
+  await button('Email Input').click();
+  await page.getByRole('tab', { name: 'After submit' }).click();
+  await page.getByLabel('Success message', { exact: true }).fill('Thank you, guest!');
+  const choose = async () => {
+    await button('Add offer').click();
+    await page.getByRole('button', { name: /A little extra.*27 uses left/ }).click();
+    await page.getByText(/Active.*3\/30/).waitFor();
+  };
+  await choose();
+  await button('Remove on-screen offer').click();
+  await choose();
+  await button('Next').click();
+  await button('Modern').click();
+  await button('Next').click();
+  await page.locator('form input[type=email]').fill('jo@example.org');
+  await button('Submit').click();
+  const card = page.locator('[role=status]');
+  await card.getByText('Thank you, guest!').waitFor();
+  await card.getByText('SAVE10').waitFor();
+  await card.getByText('Terms and Conditions').click();
+  await card.getByText('One per customer').waitFor();
+  await page.locator('.fw-mail-done').click();
+  await button('Save form').click();
+  await button('Return to Forms').click();
+  assert.equal(JSON.parse(saves[0].formData).settings.successPromotionId, id);
+  assert.ok(!saves[0].formData.includes('SAVE10'));
+  assert.deepEqual(uses, []);
+  await page.route('**/api/forms/public/created/submit', route => route.fulfill({
+    json: { promotion: { ...promotion, code: 'FRESH15' } },
+  }));
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.evaluate(() => history.pushState({}, '', '/form/created'));
+  await page.getByLabel('Email Address').fill('guest@example.org');
+  assert.equal(await page.locator('.tf-promotion').count(), 0);
+  await button('Submit Form').click();
+  await card.getByText('Thank you, guest!').waitFor();
+  await card.locator('[data-promotion-type=sale]').getByText('FRESH15').waitFor();
+  await card.getByText('For our guests').waitFor();
+  await card.getByText(/2030.*30/).waitFor();
+  await card.getByText('Terms and Conditions').click();
+  await card.getByText('One per customer').waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.deepEqual(errors, []);
 });

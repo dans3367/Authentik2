@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <linearGradient id="wall" x2=".2" y2="1">
+      <stop stop-color="#ffe1b2"/><stop offset="1" stop-color="#f2af80"/>
+    </linearGradient>
+    <pattern id="tiles" width="76" height="40" patternUnits="userSpaceOnUse">
+      <rect width="76" height="40" fill="#ffebca"/>
+      <path fill="#efb38b" d="M0 0H38V20H0ZM38 20H76V40H38Z"/>
+    </pattern>
+    <clipPath id="window"><path d="M151 228V113C151-101 569-101 569 113V228Z"/></clipPath>
+    <g id="blade">
+      <path fill="#22604c" d="M0 0Q-49-57 2-105Q31-56 0 0Z"/>
+      <path fill="#538456" d="M0 0Q-49-57 2-105Q-11-56 0 0Z"/>
+    </g>
+  </defs>
+  <path fill="url(#wall)" d="M0 0H720V312H0Z"/>
+  <path fill="#cb764a" d="M124 231V117C124-130 596-130 596 117V231Z"/>
+  <path fill="#fff3d6" d="M137 231V115C137-116 583-116 583 115V231Z"/>
+  <g clip-path="url(#window)">
+    <path fill="#92d4cd" d="M0 0H720V239H0Z"/>
+    <circle cx="496" cy="69" r="40" fill="#fff2a6"/>
+    <path fill="#f8b16b" d="M133 119Q227 11 378 120T613 85V235H133Z"/>
+    <path fill="#d17a49" d="M123 162Q198 102 316 142Q417 182 521 104L576 84V235H123Z"/>
+    <path fill="#62845d" d="M102 150Q239 106 382 164T579 128V239H102Z"/>
+    <path fill="#2f6552" d="M133 184Q206 141 317 203Q398 156 483 165Q508 170 576 125V239H133Z"/>
+    <g fill="#1c5348">
+      <ellipse cx="184" cy="153" rx="13" ry="60"/><ellipse cx="214" cy="161" rx="10" ry="41"/>
+      <ellipse cx="505" cy="145" rx="9" ry="45"/><ellipse cx="532" cy="140" rx="12" ry="63"/>
+    </g>
+  </g>
+  <path fill="#b86141" d="M0 213H720V251H0Z"/>
+  <path fill="url(#tiles)" d="M0 220H720V312H0Z"/>
+  <path fill="#ab5435" opacity=".36" d="M0 221H540L461 250H0Z"/>
+  <ellipse cx="98" cy="248" rx="90" ry="11" fill="#a14334" opacity=".45"/>
+  <g transform="translate(78 171)">
+    <use href="#blade" transform="rotate(-56)"/>
+    <use href="#blade" transform="rotate(42) scale(1.16)"/>
+    <use href="#blade" transform="rotate(-16) scale(1.36)"/>
+    <use href="#blade" transform="rotate(78) scale(.67)"/>
+    <path fill="#bd4a2b" d="M-51-7H51L35 68Q0 84-35 68Z"/>
+    <path fill="#ec773b" d="M-22-7H51L35 68Q12 78-11 73Z"/>
+    <path fill="#ff965c" d="M-57-13H56V5Q0 15-57 5Z"/>
+    <path fill="none" stroke="#ffda93" stroke-width="6" d="M-44 25Q0 36 44 25M-41 40Q0 51 41 40"/>
+  </g>
+  <!-- Slip brushes and a stoneware cup -->
+  <g transform="translate(629 189)">
+    <ellipse cy="67" rx="70" ry="11" opacity=".38" fill="#9c3c32"/>
+    <g transform="rotate(-17)">
+      <rect x="-18" y="-98" width="10" height="118" rx="4" fill="#913e29"/>
+      <path fill="#594036" d="M-24-113Q-26-129-12-145Q5-119-5-97H-22Z"/>
+      <path fill="#f0b44f" d="M-24-104H-3L-8-81H-19Z"/>
+    </g>
+    <g transform="rotate(21)">
+      <path stroke="#a45224" stroke-width="10" d="M0-97V24"/>
+      <path fill="#504438" d="M-13-123H13V-96H-13Z"/>
+      <path fill="#fff8db" d="M-13-123H13V-114L-13-118Z"/>
+      <path fill="#e4954c" d="M-13-96H13L5-74H-5Z"/>
+    </g>
+    <path stroke="#44597d" stroke-width="9" d="M-1-108L-17 21"/>
+    <path fill="#284f68" d="M-38-17H38V59Q0 73-38 59Z"/>
+    <path fill="#3c8189" d="M-20-17H38V59Q20 68-20 63Z"/>
+    <path fill="#ffedbd" d="M-38-17H38V-7H-38ZM-38 34H38V43H-38Z"/>
+  </g>
+  <ellipse cx="355" cy="283" rx="172" ry="16" fill="#9d4a33" opacity=".5"/>
+</svg>

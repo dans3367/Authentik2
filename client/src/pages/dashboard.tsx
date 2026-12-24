@@ -367,12 +367,14 @@ export default function Dashboard() {
       label: t("dashboard.highlights.contacts"),
       icon: Users,
       metric: highlights?.totalContacts,
+      curved: true,
       caption: t("dashboard.home.total"),
     },
     {
       label: t("dashboard.highlights.emailsSent"),
       icon: Mail,
       metric: highlights?.emailsSentThisMonth,
+      curved: true,
       caption: t("dashboard.home.thisMonth"),
     },
     ...(isLight ? [] : [
@@ -380,6 +382,7 @@ export default function Dashboard() {
         label: t("dashboard.highlights.newsletters"),
         icon: Newspaper,
         metric: highlights?.newslettersSent,
+        curved: true,
         caption: t("dashboard.home.thisMonth"),
       },
     ]),
@@ -388,6 +391,7 @@ export default function Dashboard() {
         label: t("dashboard.highlights.appointments"),
         icon: CalendarCheck,
         metric: highlights?.upcomingAppointments,
+        curved: false,
         caption: t("dashboard.home.upcoming"),
       },
     ] : []),
@@ -438,7 +442,7 @@ export default function Dashboard() {
   const stats = (
     <div className="db-stats">
       <div className="nl-summary" style={{ ["--stats" as string]: statCards.length }}>
-        {statCards.map(({ label, icon: Icon, metric, caption }, index) => {
+        {statCards.map(({ label, icon: Icon, metric, caption, curved }, index) => {
           const change = metric?.change;
           return (
             <section key={label} data-testid={`stat-card-${index}`}>
@@ -454,7 +458,7 @@ export default function Dashboard() {
                 ) : (
                   <>
                     <strong>{metric?.value.toLocaleString(i18n.language) ?? "—"}</strong>
-                    <SummarySparkline values={metric?.sparkline ?? []} />
+                    <SummarySparkline values={metric?.sparkline ?? []} curved={curved} />
                   </>
                 )}
               </div>

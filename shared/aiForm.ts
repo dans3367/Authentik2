@@ -39,7 +39,11 @@ export const formDraftSchema = z.object({
   description: text(600),
   compactMode: z.boolean(),
   showProgressBar: z.boolean(),
-  fields: z.array(field).min(1).max(40),
+  // Some models put a heading size in the visible text instead of labelSize.
+  // Only drop bare markers on display labels, never a question or its answers.
+  fields: z.array(field).min(1).max(40)
+    .transform(fields => fields.filter(item => item.type !== 'label' || !/^h[1-6]$/i.test(item.label)))
+    .refine(fields => fields.length > 0, 'Provide at least one field with meaningful text.'),
 });
 
 export const formGenerationSchema = z.object({

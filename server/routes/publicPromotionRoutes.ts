@@ -82,7 +82,7 @@ publicPromotionRoutes.get('/:tenantSlug/:promotionId/terms', async (req, res) =>
     });
 
     if (!promotion) {
-      return res.status(404).json({ message: 'Promotion not found' });
+      return res.status(404).json({ message: 'Offer not found' });
     }
 
     const branding = await getBrandingForTenant(tenant.id, tenant.name);
@@ -101,6 +101,6 @@ publicPromotionRoutes.get('/:tenantSlug/:promotionId/terms', async (req, res) =>
     });
   } catch (error) {
     console.error('[Public Promotion] Error fetching terms:', error);
-    res.status(500).json({ message: 'Failed to load promotion terms' });
+    res.status(500).json({ message: 'Failed to load offer terms' });
   }
 });

@@ -1,13 +1,18 @@
 import { useCallback } from 'react';
 import type { HeaderPhoto } from './index';
-import { createAnimation, formAnimation } from './illustrations/animated';
+import { createAnimation, formAnimation, type AnimationMode } from './illustrations/animated';
 
-export function FormHeaderArt({ themeId, photo, miniature }: { themeId?: string; photo?: HeaderPhoto; miniature?: boolean }) {
+export function FormHeaderArt({ themeId, photo, mode, autoPlay = true }: {
+  themeId?: string;
+  photo?: HeaderPhoto;
+  mode?: AnimationMode;
+  autoPlay?: boolean;
+}) {
   const animation = formAnimation(themeId);
   const mount = useCallback((host: HTMLSpanElement | null) => {
-    if (host && animation) createAnimation(animation, miniature, host);
-  }, [animation, miniature]);
-  return animation ? <span key={themeId} ref={mount} /> : <FormHeaderPhoto photo={photo} />;
+    if (host && animation) createAnimation(animation, mode, host, autoPlay);
+  }, [animation, mode, autoPlay]);
+  return animation ? <span key={`${themeId}-${mode}-${autoPlay}`} ref={mount} /> : <FormHeaderPhoto photo={photo} />;
 }
 
 function FramedImage({ photo }: { photo: HeaderPhoto }) {

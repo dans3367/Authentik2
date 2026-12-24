@@ -1,0 +1,59 @@
+.tf-penny-wise {
+  --tf-art: url("./penny-wise.svg");
+  --tf-action-area: 3% 22% 7% 22%;
+  --tf-page: radial-gradient(ellipse at top, #fff8cf, transparent 70%), #b3ebd5;
+  --tf-paper: #fbfff8;
+  --tf-ink: #113f35;
+  --tf-muted: #42665d;
+  --tf-line: #95b6a7;
+  --tf-control: #fff;
+  --tf-accent: #076652;
+  --tf-radius: 24px;
+  --tf-corner: 10px;
+  --tf-button-radius: 99px;
+  --tf-face: var(--tf-book);
+  --tf-size: clamp(32px, 7vw, 50px);
+  --tf-weight: 700;
+  --tf-tracking: -.035em;
+}
+.tf-penny-wise .pny-float { animation: pny-float 2.4s ease-in-out infinite alternate; }
+.tf-penny-wise .pny-tail { animation: pny-tail 3s ease-in-out infinite; }
+.tf-penny-wise .pny-shine { animation: pny-shine 3.3s ease-in-out infinite; }
+.tf-penny-wise .pny-chart { stroke-dashoffset: 1; }
+.tf-penny-wise :is(.pny-arrow, .pny-wink, .pny-extra) { opacity: 0; }
+.tf-penny-wise [data-active=true] .pny-hop { animation: pny-hop 4s ease-in-out; }
+.tf-penny-wise [data-active=true] .pny-drop { animation: pny-drop 4s ease-in-out; }
+.tf-penny-wise [data-active=true] .pny-eye { animation: pny-eye 4s step-end; }
+.tf-penny-wise [data-active=true] .pny-wink { animation: pny-wink 4s step-end; }
+.tf-penny-wise [data-active=true] .pny-extra {
+  animation: pny-stack .28s var(--arrive) ease-out forwards, pny-clear .25s var(--leave) ease-in forwards;
+}
+.tf-penny-wise [data-active=true] .pny-chart { animation: pny-chart 4s linear; }
+.tf-penny-wise [data-active=true] .pny-arrow { animation: pny-arrow 4s ease-out; }
+@keyframes pny-float { from { transform: translateY(4px); } to { transform: translateY(-4px); } }
+@keyframes pny-tail { 40%, 60% { transform: rotate(0); } 50% { transform: rotate(19deg); } }
+@keyframes pny-shine { 0%, 100% { transform: scale(.32); opacity: .48; } 50% { transform: scale(1); } }
+@keyframes pny-drop {
+  0% { animation-timing-function: ease-in; }
+  21% { transform: translateY(95px) rotateY(1turn); opacity: 1; }
+  22%, 84% { transform: translateY(95px); opacity: 0; }
+  85% { opacity: 0; transform: translateY(-15px); }
+}
+@keyframes pny-hop {
+  20% { transform: none; }
+  24%, 41% { transform: scale(1.05,.9); }
+  32% { transform: translateY(-32px) rotate(-5deg); }
+  48% { transform: none; }
+}
+@keyframes pny-eye { 30% { opacity: 0; } 63% { opacity: 1; } }
+@keyframes pny-wink { 30% { opacity: 1; } 63% { opacity: 0; } }
+@keyframes pny-stack {
+  from { transform: translateY(-54px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes pny-clear { from { opacity: 1; } to { opacity: 0; } }
+@keyframes pny-chart {
+  23% { stroke-dashoffset: 1; }
+  53%, 76% { stroke-dashoffset: 0; }
+}
+@keyframes pny-arrow { 51%, 78% { opacity: 0; } 54%, 76% { opacity: 1; } }

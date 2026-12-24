@@ -22,6 +22,7 @@ export function DropInsertionIndicator({ id, position, elementId, isVisible }: D
   return (
     <div
       ref={setNodeRef}
+      data-insert={position}
       className={`relative transition-all duration-150 ${
         isOver ? 'z-50 h-6' : 'z-10 h-3'
       }`}

@@ -135,8 +135,8 @@ export default function EditPromotionPage() {
     queryFn: async () => {
       const res = await apiRequest('GET', `/api/promotions/${promotionId}`);
       if (!res.ok) {
-        const errorData = await res.json().catch(() => ({ message: 'Failed to fetch promotion' }));
-        throw new Error(errorData.message || 'Failed to fetch promotion');
+        const errorData = await res.json().catch(() => ({ message: 'Failed to fetch offer' }));
+        throw new Error(errorData.message || 'Failed to fetch offer');
       }
       return await res.json();
     },
@@ -490,7 +490,7 @@ export default function EditPromotionPage() {
                     <Megaphone className="h-5 w-5 text-primary" />
                     {t('promotionsPage.createPage.basicInformation')}
                   </CardTitle>
-                  <CardDescription>Update the basic details of your promotion</CardDescription>
+                  <CardDescription>Update the basic details of your offer</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-5">
                   <div className="space-y-2">
@@ -732,7 +732,7 @@ export default function EditPromotionPage() {
                   <FileText className="h-5 w-5 text-primary" />
                   {t('promotionsPage.createPage.promotionContent')}
                 </CardTitle>
-                <CardDescription>Edit the content for your promotional material</CardDescription>
+                <CardDescription>Edit the content of your offer</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
@@ -778,8 +778,8 @@ export default function EditPromotionPage() {
               <CardContent className="space-y-6">
                 <div className="flex items-center justify-between rounded-lg border bg-muted/30 p-4">
                   <div className="space-y-0.5">
-                    <Label htmlFor="codesEnabled" className="text-sm font-medium">Include promotional codes</Label>
-                    <p className="text-xs text-muted-foreground">When disabled, no code will be attached to this promotion or shown in the preview.</p>
+                    <Label htmlFor="codesEnabled" className="text-sm font-medium">Include promo codes</Label>
+                    <p className="text-xs text-muted-foreground">When disabled, no code will be attached to this offer or shown in the preview.</p>
                   </div>
                   <Switch
                     id="codesEnabled"
@@ -996,7 +996,7 @@ export default function EditPromotionPage() {
                   Terms &amp; Conditions
                 </CardTitle>
                 <CardDescription>
-                  Optional legal terms. When provided, a "Terms and Conditions" link is appended to the promotional email, linking to a branded page on your blog.
+                  Optional legal terms. When provided, a "Terms and Conditions" link is appended to the offer, linking to a branded page on your blog.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -1011,7 +1011,7 @@ export default function EditPromotionPage() {
                     className="min-h-[360px]"
                   />
                   <p className="text-xs text-muted-foreground">
-                    Leave blank to skip. Recipients will see a "Terms and Conditions" link at the bottom of the promotion email only when terms are set.
+                    Leave blank to skip. Recipients will see a "Terms and Conditions" link at the bottom of the offer only when terms are set.
                   </p>
                 </div>
               </CardContent>
@@ -1027,7 +1027,7 @@ export default function EditPromotionPage() {
                     <Eye className="h-5 w-5 text-primary" />
                     Review Your Changes
                   </CardTitle>
-                  <CardDescription>Review all details before updating your promotion</CardDescription>
+                  <CardDescription>Review all details before updating your offer</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   {/* Email-accurate content preview */}
@@ -1049,7 +1049,7 @@ export default function EditPromotionPage() {
                         DESIGN_TEMPLATES.find(t => t.id === formData.designTemplate)?.textColor || "text-foreground"
                       )}>
                         <h2 className="text-2xl font-bold mb-4">
-                          {formData.title || 'Untitled Promotion'}
+                          {formData.title || 'Untitled offer'}
                         </h2>
                         {formData.description && (
                           <p className="mb-5 text-base leading-relaxed opacity-80">
@@ -1143,7 +1143,7 @@ export default function EditPromotionPage() {
                           />
                         </div>
                         <p className="text-xs text-muted-foreground">
-                          A "Terms and Conditions" link will appear at the bottom of the promotional email.
+                          A "Terms and Conditions" link will appear at the bottom of the offer.
                         </p>
                       </div>
                     </>

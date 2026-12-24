@@ -117,6 +117,10 @@
 .tf-animated .tf-motion .tf-motion-toggle:hover { background: #073745; }
 .tf-animated [data-paused=true] .tf-motion-art * { animation-play-state: paused; }
 
+/* Settle the background loops when the submission effect finishes. */
+.tf-animated .tf-motion-once[data-active=false] .tf-motion-art * { animation: none; }
+.tf-animated .tf-motion-once[data-active=false] .tf-motion-toggle { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
   .tf-animated .tf-motion .tf-motion-art * { animation: none; }
   .tf-animated .tf-motion :is(.tf-motion-action, .tf-motion-toggle) { display: none; }

@@ -21,7 +21,7 @@ import './form-wizard.css';
 import { startingFields, useFormWizard } from '@/hooks/use-form-wizard';
 import { AiFormPrompt, useAiForm } from './ai-form-prompt';
 import { BuildStep } from './wizard-steps/build-step';
-import { StyleStep } from './wizard-steps/style-step';
+import { AnimationSettings, StyleStep } from './wizard-steps/style-step';
 import { PreviewStep } from './wizard-steps/preview-step';
 import { FormQRCode } from './form-qr-code';
 import {
@@ -139,12 +139,22 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
     updateFormData(formData.title, formData.elements, { ...formData.settings, ...changes });
   };
   const ai = useAiForm(newCategory, chosenShopId || selectedShopId || undefined, { layout, wizardType, stepTransition }, data => {
-    updateFormData(data.title, data.elements, { ...data.settings, logo: formData.settings?.logo }, [], data.category);
+    updateFormData(data.title, data.elements, {
+      ...data.settings,
+      logo: formData.settings?.logo,
+      animationAutoplay: formData.settings?.animationAutoplay,
+    }, [], data.category);
     scrollPositions.current.preview = 0;
     goToStep('preview');
     window.scrollTo(0, 0);
   });
   const busy = isSaving || ai.pending;
+  const animationPlayback = {
+    checked: formData.settings?.animationAutoplay !== false,
+    disabled: busy,
+    onCheckedChange: (animationAutoplay: boolean) =>
+      updateFormData(formData.title, formData.elements, { ...formData.settings, animationAutoplay }),
+  };
   const openEditor = () => {
     if (!ai.hasDraft) {
       updateFormData(wizardState.formData.title, startingFields(ai.category), undefined, [], ai.category);
@@ -416,6 +426,7 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
             style={isFormStyle(selectedTheme.id) ? { background: formStyles[selectedTheme.id].swatch } : undefined}
           />
           {selectedTheme.name}
+          {selectedTheme.category === 'animated' && <AnimationSettings {...animationPlayback} />}
           {isPhotoStyle(selectedTheme.id) && (
             <PhotoStyleActions id={selectedTheme.id} photo={background} icon={wizardState.photoIcons?.[selectedTheme.id]}
               onBackgroundChange={changeBackground} onIconChange={changeIcon} />
@@ -451,6 +462,7 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
         {wizardState.currentStep === 'style' && (
           <StyleStep
             themes={themes}
+            animationPlayback={animationPlayback}
             headerPhoto={headerPhoto}
             onHeaderChange={setHeaderChoice}
             icons={wizardState.photoIcons}

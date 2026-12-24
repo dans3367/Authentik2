@@ -1,10 +1,10 @@
-import { isQuestion } from '@shared/formLayout';
 import { useState, useEffect } from 'react';
 import {
   DndContext,
   DragEndEvent,
   MouseSensor,
   TouchSensor,
+  useDroppable,
   useSensor,
   useSensors,
   DragOverlay,
@@ -18,13 +18,23 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import * as Tabs from '@radix-ui/react-tabs';
 import { MousePointerClick, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useFormBuilder } from '@/hooks/use-form-builder';
+import { useFormBuilder, type FieldTarget } from '@/hooks/use-form-builder';
 import { ComponentPalette } from '@/components/form-builder/component-palette';
 import { FormCanvas } from '@/components/form-builder/form-canvas';
 import { PropertiesPanel } from '@/components/form-builder/properties-panel';
 import { FormProperties, FormFollowUp } from '@/components/form-builder/form-properties';
 
 import { FormElementType, FormCategory, WizardState, FormElement } from '@/types/form-builder';
+
+function NewStepZone({ onAdd }: { onAdd: () => void }) {
+  const { t } = useTranslation();
+  const { setNodeRef, isOver } = useDroppable({ id: 'new-step' });
+  return (
+    <button type="button" ref={setNodeRef} className="fw-new-step" data-over={isOver} onClick={onAdd}>
+      <Plus size={18} aria-hidden /> {t('formBuilder.layout.createStep')}
+    </button>
+  );
+}
 
 interface BuildStepProps {
   onDataChange: (
@@ -70,10 +80,12 @@ export function BuildStep({
 
   const { t } = useTranslation();
   const [inspectorTab, setInspectorTab] = useState('form');
-  const [showMobileAdd, setShowMobileAdd] = useState(false);
+  const [addDialog, setAddDialog] = useState<'field' | 'new-step' | null>(null);
+  const pickerTitle = addDialog === 'new-step' ? t('formBuilder.layout.createStep') : t('formBuilder.canvas.addField');
   const [showMobileProperties, setShowMobileProperties] = useState(false);
   const [formCategory, setFormCategory] = useState<FormCategory>(initialCategory);
   const isEmailSignup = formCategory === 'email-signup';
+  const wizard = formSettings.layout === 'wizard';
   const [draggedType, setDraggedType] = useState<FormElementType | null>(null);
   const [draggedElementId, setDraggedElementId] = useState<string | null>(null);
   const [isDraggingElement, setIsDraggingElement] = useState(false);
@@ -91,8 +103,15 @@ export function BuildStep({
   const customCollisionDetection: CollisionDetection = (args) => {
     const { droppableContainers, pointerCoordinates, active } = args;
 
-    if (!pointerCoordinates) {
-      return closestCenter(args);
+    if (!pointerCoordinates) return wizard ? [] : closestCenter(args);
+
+    // Only the pointer itself can activate the new-step button. The drag
+    // overlay may overlap it while a field is still inside the last step.
+    const pointerCollisions = pointerWithin(args);
+    if (wizard) {
+      const newStep = pointerCollisions.find(hit => hit.id === 'new-step');
+      if (newStep) return [newStep];
+      if (!pointerCollisions.some(hit => hit.id === 'form-canvas')) return [];
     }
 
     const isDraggingExistingElement = !active.data.current?.isNew;
@@ -120,7 +139,7 @@ export function BuildStep({
           if (!container.rect.current) continue;
 
           // Skip insertion points adjacent to the dragged element
-          if (isDraggingExistingElement) {
+          if (!wizard && isDraggingExistingElement) {
             const insertionElementId = container.data.current?.elementId;
             if (insertionElementId === active.id) continue;
           }
@@ -139,14 +158,13 @@ export function BuildStep({
         }
 
         // Tighter threshold - 120px is enough for comfortable targeting
-        if (closestInsertionPoint && closestDistance < 120) {
+        if (closestInsertionPoint && (wizard || closestDistance < 120)) {
           return [{ id: closestInsertionPoint.id, data: { droppableContainer: closestInsertionPoint } }];
         }
       }
     }
 
     // Fall back to pointer-within for the canvas itself
-    const pointerCollisions = pointerWithin(args);
     if (pointerCollisions.length > 0) {
       return pointerCollisions;
     }
@@ -199,90 +217,28 @@ export function BuildStep({
     setDraggedElementId(null);
     setIsDraggingElement(false);
 
-    if (!over) return;
+    if (!over || isEmailSignup) return;
 
-    // Block all drag-and-drop in email-signup mode
-    if (isEmailSignup) return;
-
-    // Handle dropping new component from palette
-    if (active.data.current?.isNew) {
-      const type = active.id.toString().replace('palette-', '') as FormElementType;
-
-      // Check if dropping on an insertion point
-      if (over.data.current?.isInsertionPoint) {
-        const { elementId, position, insertIndex } = over.data.current;
-
-        // Handle special drop zones (insert-first and insert-end)
-        if (over.id === 'insert-first') {
-          addElement(type, 0);
-          return;
-        }
-
-        if (over.id === 'insert-end') {
-          addElement(type, elements.length);
-          return;
-        }
-
-        // Handle insertion between elements
-        const targetIndex = elements.findIndex((el) => el.id === elementId);
-        if (targetIndex !== -1) {
-          const idx = position === 'top' ? targetIndex : targetIndex + 1;
-          addElement(type, idx);
-          return;
-        }
-      }
-
-      // Default: add to end of form
-      if (over.id === 'form-canvas') {
-        addElement(type);
-      }
+    let target: FieldTarget;
+    if (wizard && over.id === 'new-step') {
+      target = 'new-step';
+    } else if (over.id === 'form-canvas' || over.id === 'insert-end') {
+      target = 'end';
+    } else if (over.data.current?.isInsertionPoint) {
+      const { elementId, position } = over.data.current;
+      target = { elementId, position };
     } else {
-      // Handle reordering existing elements
-      const oldIndex = elements.findIndex((el) => el.id === active.id);
-      if (oldIndex === -1) return;
+      // Direct hits on a sortable field when insertion indicators are hidden.
+      const index = elements.findIndex(el => el.id === over.id);
+      if (index < 0) return;
+      const from = elements.findIndex(el => el.id === active.id);
+      target = { elementId: elements[index].id, position: from < index ? 'bottom' : 'top' };
+    }
 
-      // Check if dropping on an insertion point
-      if (over.data.current?.isInsertionPoint) {
-        const { elementId, position } = over.data.current;
-
-        // Handle special drop zones
-        if (over.id === 'insert-first') {
-          if (oldIndex !== 0) {
-            moveElement(oldIndex, 0);
-          }
-          return;
-        }
-
-        if (over.id === 'insert-end') {
-          const lastIndex = elements.length - 1;
-          if (oldIndex !== lastIndex) {
-            moveElement(oldIndex, lastIndex);
-          }
-          return;
-        }
-
-        // Handle insertion between elements
-        const targetIndex = elements.findIndex((el) => el.id === elementId);
-        if (targetIndex !== -1) {
-          let newIndex = position === 'top' ? targetIndex : targetIndex + 1;
-          // Adjust for the element being moved
-          if (oldIndex < newIndex) {
-            newIndex--;
-          }
-          if (oldIndex !== newIndex) {
-            moveElement(oldIndex, newIndex);
-          }
-        }
-        return;
-      }
-
-      // Direct drop on another element (fallback)
-      if (active.id !== over.id) {
-        const newIndex = elements.findIndex((el) => el.id === over.id);
-        if (newIndex !== -1) {
-          moveElement(oldIndex, newIndex);
-        }
-      }
+    if (active.data.current?.isNew) {
+      addElement(active.data.current.type, target);
+    } else {
+      moveElement(String(active.id), target);
     }
   };
 
@@ -325,8 +281,6 @@ export function BuildStep({
     <PropertiesPanel
       key={selectedElement.id}
       selectedElement={selectedElement}
-      canGroup={formSettings.layout === 'wizard' && isQuestion(selectedElement)
-        && elements.find(isQuestion) !== selectedElement}
       onUpdateElement={updateElement}
       onDeselectElement={handleDeselectElement}
     />
@@ -341,7 +295,7 @@ export function BuildStep({
       onDragCancel={handleDragCancel}
     >
       <div className="fw-build" data-signup={isEmailSignup}>
-        {!isEmailSignup && !showMobileAdd && (
+        {!isEmailSignup && (
           <div className="fw-side fw-panel hidden lg:block">
             <ComponentPalette onAddElement={handleAddElement} />
           </div>
@@ -357,10 +311,12 @@ export function BuildStep({
           onUpdateElement={updateElement}
           onEditHeading={handleEditHeading}
           isDragging={isDraggingElement}
-          onMoveElement={moveElement}
         >
+          {wizard && !isEmailSignup && (
+            <NewStepZone onAdd={() => setAddDialog('new-step')} />
+          )}
           {!isEmailSignup && (
-            <button className="fw-add lg:hidden" onClick={() => setShowMobileAdd(true)}>
+            <button type="button" className="fw-add lg:hidden" onClick={() => setAddDialog('field')}>
               <Plus size={18} /> {t('formBuilder.canvas.addField', 'Add a field')}
             </button>
           )}
@@ -402,21 +358,22 @@ export function BuildStep({
           </Tabs.Content>
         </Tabs.Root>
         <Dialog
-          open={showMobileAdd || (showMobileProperties && !!selectedElement)}
+          open={!!addDialog || (showMobileProperties && !!selectedElement)}
           onOpenChange={(open) => {
             if (!open) {
-              setShowMobileAdd(false);
+              setAddDialog(null);
               if (showMobileProperties) handleDeselectElement();
             }
           }}
         >
           <DialogContent className="fw-mobile" aria-describedby={undefined}>
-            <DialogTitle className="sr-only">{showMobileAdd ? 'Add Component' : 'Edit Component'}</DialogTitle>
-            {showMobileAdd ? (
+            <DialogTitle className="sr-only">{addDialog ? pickerTitle : 'Edit Component'}</DialogTitle>
+            {addDialog ? (
               <ComponentPalette
+                pickerTitle={pickerTitle}
                 onAddElement={(type) => {
-                  handleAddElement(type);
-                  setShowMobileAdd(false);
+                  addElement(type, addDialog === 'new-step' ? 'new-step' : undefined);
+                  setAddDialog(null);
                 }}
               />
             ) : (

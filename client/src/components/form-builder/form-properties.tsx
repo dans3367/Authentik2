@@ -1,3 +1,4 @@
+import { SuccessPromotion } from './success-promotion';
 import { FormLayoutSwitch } from './form-layout-switch';
 import { defaultSuccessMessage } from '@shared/formSuccess';
 import { useState, useEffect, type Dispatch, type SetStateAction } from 'react';
@@ -386,10 +387,13 @@ export function FormFollowUp({
   } = settings;
 
   useEffect(() => {
-    fetchAvailablePromotions();
     fetchAvailableTemplates();
     fetchMasterEmailDesign();
   }, []);
+
+  useEffect(() => {
+    if (category === 'email-signup') fetchAvailablePromotions();
+  }, [category]);
 
   const fetchMasterEmailDesign = async () => {
     try {
@@ -471,6 +475,11 @@ export function FormFollowUp({
           }}
         />
       </div>
+      <SuccessPromotion
+        id={settings.successPromotionId}
+        language={settings.language}
+        onChange={successPromotionId => onUpdateSettings(prev => ({ ...prev, successPromotionId }))}
+      />
       {/* Template Email Section - All form types */}
       <div className="fw-message">
         <div className="fw-heading">
@@ -826,7 +835,7 @@ export function FormFollowUp({
         <div className="fw-message fw-promotion">
           <div className="fw-heading">
             <span className="fw-icon"><Megaphone size={20} /></span>
-            <Label htmlFor="enable-promotion">{t('formBuilder.properties.promotionSection', 'Promotion')}</Label>
+            <Label htmlFor="enable-promotion">{t('formBuilder.properties.promotionSection', 'Email an offer')}</Label>
             <Switch
               id="enable-promotion"
               checked={promotionEnabled}
@@ -837,7 +846,7 @@ export function FormFollowUp({
               }))}
             />
           </div>
-          <p>{t('formBuilder.properties.promotionHint', 'Email a promotion to new subscribers when they sign up.')}</p>
+          <p>{t('formBuilder.properties.promotionHint', 'Email an offer to new subscribers when they sign up.')}</p>
           {promotionEnabled && (
             <div className="fw-message-body">
               {/* Selected promotion chip or choose button */}
@@ -875,8 +884,8 @@ export function FormFollowUp({
               >
                 <Eye className="w-4 h-4" />
                 {promotionId
-                  ? t('formBuilder.properties.changePromotion', 'Change Promotion')
-                  : t('formBuilder.properties.browsePromotions', 'Browse & Select Promotion')}
+                  ? t('formBuilder.properties.changePromotion', 'Change Offer')
+                  : t('formBuilder.properties.browsePromotions', 'Browse & Select Offer')}
               </Button>
 
               {/* Promotion Picker Modal */}
@@ -886,10 +895,10 @@ export function FormFollowUp({
                     <DialogHeader>
                       <DialogTitle className="flex items-center gap-2">
                         <Megaphone className="w-5 h-5 text-emerald-600" />
-                        {t('formBuilder.properties.promotionPickerTitle', 'Select Promotion')}
+                        {t('formBuilder.properties.promotionPickerTitle', 'Select Offer')}
                       </DialogTitle>
                       <DialogDescription>
-                        {t('formBuilder.properties.promotionPickerDesc', 'Choose a promotion to send to the user\'s email upon successful signup.')}
+                        {t('formBuilder.properties.promotionPickerDesc', 'Choose an offer to send to the user\'s email upon successful signup.')}
                       </DialogDescription>
                     </DialogHeader>
                   </div>
@@ -899,7 +908,7 @@ export function FormFollowUp({
                     <div className="relative">
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 w-4 h-4" />
                       <Input
-                        placeholder={t('formBuilder.properties.searchPromotions', 'Search promotions by name or type...')}
+                        placeholder={t('formBuilder.properties.searchPromotions', 'Search offers by name or type...')}
                         value={promotionPickerSearch}
                         onChange={(e) => setPromotionPickerSearch(e.target.value)}
                         className="pl-10"
@@ -912,7 +921,7 @@ export function FormFollowUp({
                       <div className="border rounded-lg overflow-hidden flex flex-col">
                         <div className="p-3 border-b bg-neutral-50 dark:bg-neutral-800 flex-shrink-0">
                           <Label className="text-sm font-medium">
-                            {t('formBuilder.properties.availablePromotions', 'Available Promotions')}
+                            {t('formBuilder.properties.availablePromotions', 'Available Offers')}
                             <span className="ml-1 text-neutral-400 font-normal">
                               ({availablePromotions.filter(p =>
                                 !promotionPickerSearch ||
@@ -930,7 +939,7 @@ export function FormFollowUp({
                           ) : availablePromotions.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-12 text-neutral-500">
                               <Megaphone className="w-10 h-10 mb-2 opacity-40" />
-                              <p className="text-sm">{t('formBuilder.properties.noPromotions', 'No active promotions available. Create one in Promotion Templates.')}</p>
+                              <p className="text-sm">{t('formBuilder.properties.noPromotions', 'No active offers available. Create one in Offers.')}</p>
                             </div>
                           ) : (
                             <div className="p-2 space-y-1.5">
@@ -1112,7 +1121,7 @@ export function FormFollowUp({
                                 {/* Promotion metadata below the email */}
                                 <div className="mt-3 px-1 space-y-1">
                                   <p className="text-[10px] text-neutral-400">
-                                    <span className="font-medium text-neutral-500">{t('formBuilder.properties.promotionSection', 'Promotion')}:</span>{' '}
+                                    <span className="font-medium text-neutral-500">{t('formBuilder.properties.promotionSection', 'Email an offer')}:</span>{' '}
                                     {previewPromotion.title}
                                   </p>
                                   <div className="flex flex-wrap gap-1">
@@ -1125,7 +1134,7 @@ export function FormFollowUp({
                           })() : (
                             <div className="flex flex-col items-center justify-center py-16 text-neutral-400">
                               <Eye className="w-10 h-10 mb-3 opacity-40" />
-                              <p className="text-sm">{t('formBuilder.properties.selectToPreviewPromotion', 'Select a promotion to preview')}</p>
+                              <p className="text-sm">{t('formBuilder.properties.selectToPreviewPromotion', 'Select an offer to preview')}</p>
                             </div>
                           )}
                         </ScrollArea>
@@ -1138,7 +1147,7 @@ export function FormFollowUp({
                     <div className="text-xs text-neutral-400">
                       {previewPromotion
                         ? `Selected: ${previewPromotion.title}`
-                        : t('formBuilder.properties.noPromotionSelected', 'No promotion selected')}
+                        : t('formBuilder.properties.noPromotionSelected', 'No offer selected')}
                     </div>
                     <div className="flex items-center gap-2">
                       <Button
@@ -1158,7 +1167,7 @@ export function FormFollowUp({
                           }
                         }}
                       >
-                        {t('formBuilder.properties.usePromotion', 'Use This Promotion')}
+                        {t('formBuilder.properties.usePromotion', 'Use This Offer')}
                       </Button>
                     </div>
                   </div>

@@ -1,5 +1,5 @@
 import { ComponentPaletteItem, FormElementType } from '@/types/form-builder';
-import { DraggableComponent } from './draggable-component';
+import { DraggableComponent, iconMap } from './draggable-component';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown } from 'lucide-react';
 
@@ -120,16 +120,17 @@ const categoryLabels: Record<ComponentPaletteItem['category'], string> = {
 
 interface ComponentPaletteProps {
   onAddElement: (type: FormElementType) => void;
+  pickerTitle?: string;
 }
 
-export function ComponentPalette({ onAddElement }: ComponentPaletteProps) {
+export function ComponentPalette({ onAddElement, pickerTitle }: ComponentPaletteProps) {
   const { t } = useTranslation();
   const categories = Object.keys(categoryLabels) as ComponentPaletteItem['category'][];
 
   return (
     <aside className="fw-palette">
-      <h2 className="fw-heading">{t('formBuilder.palette.header', 'Form Components')}</h2>
-      <p>{t('formBuilder.palette.subheader')}</p>
+      <h2 className="fw-heading">{pickerTitle ?? t('formBuilder.palette.header', 'Form Components')}</h2>
+      {!pickerTitle && <p>{t('formBuilder.palette.subheader')}</p>}
       {categories.map((category) => {
         const items = paletteItems.filter((item) => item.category === category);
 
@@ -146,7 +147,14 @@ export function ComponentPalette({ onAddElement }: ComponentPaletteProps) {
                   label: t(`formBuilder.palette.${item.type}.label`, item.label),
                   description: t(`formBuilder.palette.${item.type}.description`, item.description),
                 } as ComponentPaletteItem;
-                return <DraggableComponent key={item.type} item={localizedItem} onAddElement={onAddElement} />;
+                if (!pickerTitle) return <DraggableComponent key={item.type} item={localizedItem} onAddElement={onAddElement} />;
+                const Icon = iconMap[item.type];
+                return (
+                  <button type="button" className="fw-item" key={item.type} onClick={() => onAddElement(item.type)}>
+                    <Icon size={20} strokeWidth={1.75} />
+                    {localizedItem.label}
+                  </button>
+                );
               })}
             </div>
           </details>

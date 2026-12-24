@@ -1,7 +1,8 @@
+import { formPromotions, publicFormData } from '../../shared/formPromotion.server.js';
 import express, { Request, Response, NextFunction } from 'express';
 import { db } from '../database.js';
 import { forms, formResponses, emailContacts, promotions, masterEmailDesign, companies, unsubscribeTokens } from '../schema.js';
-import { eq, and, sql, isNull } from 'drizzle-orm';
+import { eq, and, sql, isNull, or, lte, gte } from 'drizzle-orm';
 import { z } from 'zod';
 import crypto from 'crypto';
 import rateLimit from 'express-rate-limit';
@@ -120,111 +121,93 @@ async function wrapInEmailDesign(tenantId: string, bodyContent: string, business
   }
 }
 
-// ─── Helper: Send promotion email after successful email signup ──────────────
-async function sendPromotionEmailIfEnabled(formRecord: { id: string; tenantId: string; formData: string }, recipientEmail: string, responseId: string) {
-  try {
-    let formData: any;
-    try {
-      formData = typeof formRecord.formData === 'string' ? JSON.parse(formRecord.formData) : formRecord.formData;
-    } catch {
-      return;
-    }
-
-    const settings = formData?.settings;
-    if (!settings?.promotionEnabled || !settings?.promotionId) {
-      return;
-    }
-
-    // Fetch the promotion
-    const promo = await db.select()
-      .from(promotions)
+function submissionOffers(form: { formData: string; tenantId: string }) {
+  return formPromotions(form, async (id, tenantId) => {
+    // Match the main server's atomic promotionAvailable check.
+    const now = new Date();
+    const [offer] = await db.update(promotions)
+      .set({ usageCount: sql`coalesce(${promotions.usageCount}, 0) + 1`, updatedAt: now })
       .where(and(
-        eq(promotions.id, settings.promotionId),
-        eq(promotions.tenantId, formRecord.tenantId),
-        eq(promotions.isActive, true)
-      ))
-      .limit(1);
-
-    if (promo.length === 0) {
-      console.warn(`[Promotion] Promotion ${settings.promotionId} not found or inactive for form ${formRecord.id}`);
-      return;
-    }
-
-    const promotion = promo[0];
-    // Wrap promotion content in the tenant's branded email design
-    const [company] = await db.select({ name: companies.name })
-      .from(companies)
-      .where(and(eq(companies.tenantId, formRecord.tenantId), eq(companies.isActive, true)))
-      .limit(1);
-    const sender = customerEmailSender('offer', company?.name || 'Zendwise');
-    let wrappedContent = await wrapInEmailDesign(formRecord.tenantId, promotion.content, sender.name);
-
-    // Generate unsubscribe token for the contact
-    let unsubscribeUrl: string | undefined;
-    try {
-      const contactRows = await db.select({ id: emailContacts.id })
-        .from(emailContacts)
-        .where(and(eq(emailContacts.tenantId, formRecord.tenantId), eq(emailContacts.email, recipientEmail)))
-        .limit(1);
-      if (contactRows.length > 0) {
-        const contactId = contactRows[0].id;
-        let tokenRows = await db.select({ token: unsubscribeTokens.token })
-          .from(unsubscribeTokens)
-          .where(and(
-            eq(unsubscribeTokens.tenantId, formRecord.tenantId),
-            eq(unsubscribeTokens.contactId, contactId),
-            isNull(unsubscribeTokens.usedAt)
-          ))
-          .limit(1);
-        if (tokenRows.length === 0) {
-          const token = crypto.randomBytes(24).toString('base64url');
-          tokenRows = await db.insert(unsubscribeTokens).values({
-            tenantId: formRecord.tenantId,
-            contactId,
-            token,
-          }).returning({ token: unsubscribeTokens.token });
-        }
-        if (tokenRows[0]?.token) {
-          const baseUrl = process.env.APP_URL || 'http://localhost:5002';
-          unsubscribeUrl = `${baseUrl}/api/email/unsubscribe?token=${encodeURIComponent(tokenRows[0].token)}&type=marketing`;
-          const unsubscribeBlock = `<div style="padding: 16px 24px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center;">
-            <p style="margin: 0; font-size: 12px; color: #94a3b8;">
-              Don't want to receive these emails? <a href="${unsubscribeUrl}" style="color: #64748b; text-decoration: underline;">Unsubscribe</a>
-            </p>
-          </div>`;
-          wrappedContent = wrappedContent.replace(/(<\/div>\s*<\/body>)/i, `${unsubscribeBlock}$1`);
-        }
-      }
-    } catch (tokenErr) {
-      console.warn('[Promotion] Failed to generate unsubscribe token:', tokenErr);
-    }
-
-    const emailHeaders: Record<string, string> = {};
-    if (unsubscribeUrl) {
-      emailHeaders['List-Unsubscribe'] = `<${unsubscribeUrl}>`;
-      emailHeaders['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click';
-    }
-    const { error } = await sendVerifiedEmail({
-      from: sender.from,
-      to: [recipientEmail],
-      subject: promotion.title,
-      html: wrappedContent,
-      headers: emailHeaders,
-    }, `form-promotion/${responseId}`);
-    if (error) throw new Error(error.message);
-
-    // Increment promotion usage count
+        eq(promotions.id, id), eq(promotions.tenantId, tenantId), eq(promotions.isActive, true),
+        or(isNull(promotions.validFrom), lte(promotions.validFrom, now)),
+        or(isNull(promotions.validTo), gte(promotions.validTo, now)),
+        or(isNull(promotions.maxUses), sql`coalesce(${promotions.usageCount}, 0) < ${promotions.maxUses}`),
+      )).returning();
+    return offer;
+  }, async (id, tenantId) => {
     await db.update(promotions)
-      .set({
-        usageCount: sql`${promotions.usageCount} + 1`,
-        updatedAt: new Date(),
-      })
-      .where(eq(promotions.id, promotion.id));
+      .set({ usageCount: sql`greatest(${promotions.usageCount} - 1, 0)`, updatedAt: new Date() })
+      .where(and(eq(promotions.id, id), eq(promotions.tenantId, tenantId)));
+  });
+}
 
-    console.log(`[Promotion] Sent promotion "${promotion.title}" to ${recipientEmail} for form ${formRecord.id}`);
-  } catch (error) {
-    console.error('[Promotion] Failed to send promotion email:', error);
+async function sendPromotionEmail(
+  promotion: typeof promotions.$inferSelect,
+  formRecord: { tenantId: string },
+  recipientEmail: string,
+  responseId: string,
+) {
+  // Wrap promotion content in the tenant's branded email design
+  const [company] = await db.select({ name: companies.name })
+    .from(companies)
+    .where(and(eq(companies.tenantId, formRecord.tenantId), eq(companies.isActive, true)))
+    .limit(1);
+  const sender = customerEmailSender('offer', company?.name || 'Zendwise');
+  let wrappedContent = await wrapInEmailDesign(formRecord.tenantId, promotion.content, sender.name);
+
+  // Generate unsubscribe token for the contact
+  let unsubscribeUrl: string | undefined;
+  try {
+    const contactRows = await db.select({ id: emailContacts.id })
+      .from(emailContacts)
+      .where(and(eq(emailContacts.tenantId, formRecord.tenantId), eq(emailContacts.email, recipientEmail)))
+      .limit(1);
+    if (contactRows.length > 0) {
+      const contactId = contactRows[0].id;
+      let tokenRows = await db.select({ token: unsubscribeTokens.token })
+        .from(unsubscribeTokens)
+        .where(and(
+          eq(unsubscribeTokens.tenantId, formRecord.tenantId),
+          eq(unsubscribeTokens.contactId, contactId),
+          isNull(unsubscribeTokens.usedAt)
+        ))
+        .limit(1);
+      if (tokenRows.length === 0) {
+        const token = crypto.randomBytes(24).toString('base64url');
+        tokenRows = await db.insert(unsubscribeTokens).values({
+          tenantId: formRecord.tenantId,
+          contactId,
+          token,
+        }).returning({ token: unsubscribeTokens.token });
+      }
+      if (tokenRows[0]?.token) {
+        const baseUrl = process.env.APP_URL || 'http://localhost:5002';
+        unsubscribeUrl = `${baseUrl}/api/email/unsubscribe?token=${encodeURIComponent(tokenRows[0].token)}&type=marketing`;
+        const unsubscribeBlock = `<div style="padding: 16px 24px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center;">
+          <p style="margin: 0; font-size: 12px; color: #94a3b8;">
+            Don't want to receive these emails? <a href="${unsubscribeUrl}" style="color: #64748b; text-decoration: underline;">Unsubscribe</a>
+          </p>
+        </div>`;
+        wrappedContent = wrappedContent.replace(/(<\/div>\s*<\/body>)/i, `${unsubscribeBlock}$1`);
+      }
+    }
+  } catch (tokenErr) {
+    console.warn('[Promotion] Failed to generate unsubscribe token:', tokenErr);
   }
+
+  const emailHeaders: Record<string, string> = {};
+  if (unsubscribeUrl) {
+    emailHeaders['List-Unsubscribe'] = `<${unsubscribeUrl}>`;
+    emailHeaders['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click';
+  }
+  const { error } = await sendVerifiedEmail({
+    from: sender.from,
+    to: [recipientEmail],
+    subject: promotion.title,
+    html: wrappedContent,
+    headers: emailHeaders,
+  }, `form-promotion/${responseId}`);
+  if (error) throw new Error(error.message);
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -292,7 +275,7 @@ router.get('/:id', validateUuidParam, async (req, res) => {
     // Parse the form data JSON
     let parsedFormData;
     try {
-      parsedFormData = JSON.parse(formRecord.formData);
+      parsedFormData = publicFormData(formRecord.formData);
     } catch (error) {
       return res.status(500).json({ error: 'Invalid form data format' });
     }
@@ -434,6 +417,7 @@ router.post('/:id/submit', submitLimiter, validateUuidParam, async (req, res) =>
       })
       .where(eq(forms.id, formId));
 
+    const offers = submissionOffers(formRecord);
     // Send promotion email if enabled for this email-signup form (non-blocking, new emails only)
     if (formRecord.category === 'email-signup') {
       const submittedEmail = Object.values(responseData).find(
@@ -449,7 +433,7 @@ router.post('/:id/submit', submitLimiter, validateUuidParam, async (req, res) =>
           ))
           .limit(1);
         if (existingEmail.length === 0) {
-          sendPromotionEmailIfEnabled(formRecord, submittedEmail, newResponse[0].id);
+          void offers.email(offer => sendPromotionEmail(offer, formRecord, submittedEmail, newResponse[0].id));
         }
       }
     }
@@ -457,6 +441,7 @@ router.post('/:id/submit', submitLimiter, validateUuidParam, async (req, res) =>
     res.status(201).json({
       success: true,
       responseId: newResponse[0].id,
+      promotion: await offers.screen(),
       message: 'Form response submitted successfully'
     });
 
@@ -633,8 +618,9 @@ router.post('/google-signin', googleSignInLimiter, async (req, res) => {
       })
       .where(eq(forms.id, formId));
 
-    // Send promotion email if enabled for this form (non-blocking)
-    sendPromotionEmailIfEnabled(formRecord, tokenInfo.email, response.id);
+    const offers = submissionOffers(formRecord);
+    const email = tokenInfo.email;
+    void offers.email(offer => sendPromotionEmail(offer, formRecord, email, response.id));
 
     res.status(201).json({
       success: true,
@@ -644,6 +630,7 @@ router.post('/google-signin', googleSignInLimiter, async (req, res) => {
       contactId: newContact[0].id,
       message: 'Successfully subscribed via Google Sign-In',
       alreadySubscribed: false,
+      promotion: await offers.screen(),
     });
 
   } catch (error) {

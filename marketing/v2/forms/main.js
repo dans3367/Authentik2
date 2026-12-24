@@ -21,7 +21,7 @@ function thank(page, form, style, again, ...actions) {
   const back = button('tf-button', 'Fill it in again')
   back.onclick = again
   const sheet = element('div', sheetClass(style) + ' thanks',
-    drawHeader({ title: 'Thank you!', description: `Your answers to “${form.title}” are in.` }, style), ...actions, back)
+    drawHeader({ title: 'Thank you!', description: `Your answers to “${form.title}” are in.` }, style, 'once'), ...actions, back)
   sheet.tabIndex = -1
   page.replaceChildren(sheet)
   sheet.focus({ preventScroll: true })
@@ -479,7 +479,7 @@ function drawStyleName() {
 
 /** A whole page drawn at 760 pixels wide, which the stylesheet scales down. */
 function drawTile(id) {
-  const sheet = element('div', sheetClass(id), drawHeader({ title: 'Get in touch' }, id, true),
+  const sheet = element('div', sheetClass(id), drawHeader({ title: 'Get in touch' }, id, 'miniature'),
     element('div', 'tf-label', 'Name'), element('div', 'tf-input', 'Your name'),
     element('div', 'tf-label', 'Email'), element('div', 'tf-input', 'you@example.com'),
     element('div', 'tf-button', 'Submit'))

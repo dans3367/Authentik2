@@ -24,6 +24,14 @@
 @import "./pipe-works.css";
 @import "./bright-spark.css";
 @import "./comfort-zone.css";
+@import "./say-cheese.css";
+@import "./island-hopper.css";
+@import "./starbound.css";
+@import "./clay-bloom.css";
+@import "./octave.css";
+@import "./woolly-jumper.css";
+@import "./penny-wise.css";
+@import "./rush-delivery.css";
 @import "./animated.css";
 
 /* Most vector scenes are drawn at 640 x 160. The layout comes from the style's catalog entry. */
@@ -58,14 +66,6 @@
 .tf-art-scene .tf-header::after { margin: 0 calc(-1 * var(--tf-pad)); }
 .tf-art-footer.tf-sheet::after { border-radius: 0 0 var(--tf-radius) var(--tf-radius); }
 .tf-art-footer.tf-editor::after { margin: 24px calc(-1 * var(--tf-pad)) calc(-1 * var(--tf-pad)); }
-/* The company name sits on the page itself. */
-.tf-art > .container > .tf-form-logo :is(img, span) {
-  display: inline-block;
-  padding: 8px 18px;
-  border-radius: 14px;
-  background: var(--tf-paper);
-  color: var(--tf-ink);
-}
 /* Keeps the small print readable on busy or dark pages. */
 .tf-page.tf-art .tf-privacy { background: var(--tf-paper); }
 

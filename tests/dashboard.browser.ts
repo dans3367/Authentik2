@@ -39,7 +39,11 @@ async function buildDashboard() {
             export const usePermissions = () => ({hasPermission: () => true});
             export const useSetBreadcrumbs = () => {};
             export const useDashboardLayout = () => ({showMascot: true});
-            export const useDashboardHighlights = () => ({});
+            const metric = { value: 8, sparkline: [2, 10, 4, 8] };
+            export const useDashboardHighlights = () => ({ data: {
+              totalContacts: metric, emailsSentThisMonth: metric,
+              newslettersSent: metric, upcomingAppointments: metric,
+            } });
             export const useAppSelector = () => null;
             export const apiRequest = async (method, url) => {
               const res = await fetch(url, {method});
@@ -56,6 +60,23 @@ async function buildDashboard() {
   });
   return outputFiles[0].text;
 }
+
+test("dashboard curves the contacts, emails sent and newsletters sparklines", async t => {
+  const dashboard = await buildDashboard();
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(5000);
+  await page.route("**/*", route => route.request().isNavigationRequest()
+    ? route.fulfill({ contentType: "text/html", body: "<main></main>" })
+    : route.fulfill({ json: {} }));
+  await page.goto("http://localhost/dashboard");
+  await page.addScriptTag({ content: dashboard });
+  const paths = page.locator(".db-stats .nl-figure svg path");
+  await paths.nth(3).waitFor({ state: "attached" });
+  assert.deepEqual(await paths.evaluateAll(lines => lines.map(line => /C/i.test(line.getAttribute("d")!))),
+    [true, true, true, false]);
+});
 
 test("dashboard cards stay usable when newsletter tracking is unavailable", { timeout: 15000 }, async (t) => {
   const dashboard = await buildDashboard();

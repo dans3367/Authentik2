@@ -153,9 +153,11 @@ export interface WizardState {
     tags?: string[];
     settings?: LayoutSettings & {
       logo?: FormLogoSettings;
+      animationAutoplay?: boolean;
       description?: string;
       submitButtonText?: string;
       successMessage?: string;
+      successPromotionId?: string;
       resetButtonText?: string;
       showProgressBar?: boolean;
       allowSaveProgress?: boolean;

@@ -104,7 +104,7 @@ export default function PublicPromotionTerms() {
             <span aria-hidden><FileQuestion className="h-5 w-5" /></span>
             <div>
               <p>Not published yet</p>
-              <span>Terms &amp; Conditions for this promotion haven't been published yet. Please check back soon.</span>
+              <span>Terms &amp; Conditions for this offer haven't been published yet. Please check back soon.</span>
             </div>
           </div>
         )}

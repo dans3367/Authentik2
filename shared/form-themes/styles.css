@@ -1674,3 +1674,22 @@
 .tf-form-logo:has(+ .tf-sheet) { color: var(--tf-ink, #374151); }
 .tf-header .tf-form-logo { margin-bottom: 16px; }
 .tf-header .tf-form-logo:last-child { margin-bottom: 0; }
+/* Only the mark gets a backing. Photos and illustrations use theme paper by default. */
+:is(.tf-photo, .tf-art) > .container > .tf-form-logo:not([data-background=transparent]) > :is(img, span),
+.tf-form-logo[data-background=custom] > :is(img, span) {
+  display: inline-block;
+  padding: 8px 18px;
+  border-radius: 14px;
+  background: var(--tf-paper);
+  color: var(--tf-ink);
+}
+
+.tf-promotion { overflow-wrap: anywhere; text-align: left; }
+.tf-promotion > [data-promotion-type] { margin-bottom: 0 !important; overflow: auto; }
+.tf-promotion :is(img, table, strong) { max-width: 100%; }
+.tf-promotion a { text-decoration: underline; }
+.tf-promotion :is(ul, ol) { padding-inline-start: 1.25em; list-style: revert; }
+.tf-promotion summary { display: list-item; }
+@media (max-width: 480px) {
+  .tf-promotion > [data-promotion-type] { padding: 20px 16px !important; }
+}

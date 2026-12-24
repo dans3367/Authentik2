@@ -377,6 +377,7 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
                 }}
               >
                 <FormThemeHeading logo={logo.header} theme={selectedTheme} title={form.title} description={form.description || parsedFormSettings.description}
+                  animationAutoplay={parsedFormSettings.animationAutoplay}
                   showTitle={parsedFormSettings.showFormTitle} headerPhoto={savedFormHeader(form.theme)} />
 
                 <ThemedProgressBar />
@@ -417,6 +418,8 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
           onClose={() => setSubmission(null)}
           formTitle={form.title}
           successMessage={parsedFormSettings.successMessage}
+          successPromotionId={parsedFormSettings.successPromotionId}
+          language={parsedFormSettings.language}
           themeId={selectedTheme.id}
           headerPhoto={savedFormHeader(form.theme)}
           stickers={savedFormStickers(form.theme)}

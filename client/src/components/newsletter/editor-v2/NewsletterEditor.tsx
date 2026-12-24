@@ -14,6 +14,7 @@ import { BuildingNewsletter } from "../editor-v3/BuildingNewsletter";
 import { SuggestIdeas } from "../editor-v3/SuggestIdeas";
 import { businessExamples } from "../editor-v3/businessExamples";
 import { readDraft } from "../editor-v3/readDraft";
+import { prepareRevision } from "../editor-v3/textRevision";
 import { apiRequest } from "@/lib/queryClient";
 import { DesignControls } from "./DesignControls";
 import { themeEdition, ThemePicker, ThemeShowcase, type DefaultThemeProps } from "./ThemePicker";
@@ -187,7 +188,7 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
   const [pickedTheme, setPickedTheme] = useState<NewsletterTheme>();
   const [customizing, setCustomizing] = useState(false);
   const [browsing, setBrowsing] = useState(false);
-  const colorGroup = useRef<string | undefined>(undefined);
+  const editGroup = useRef<string | symbol | undefined>(undefined);
   const structured = draft && "letter" in draft ? draft : undefined;
   const theme = structured ? structured.letter.theme ?? "basic" : pickedTheme ?? defaultTheme ?? (promotion ? "market" : "basic");
   const isV3 = version === "v3";
@@ -220,7 +221,7 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
     requestAnimationFrame(() => input.current?.focus());
   }
 
-  const createLabel = promotion ? "Create promotion" : "Create newsletter";
+  const createLabel = promotion ? "Create promotional email" : "Create newsletter";
   const { examples, placeholder } = promotion
     ? { examples: marketStarters, placeholder: "Describe the offer, who qualifies, when it ends and how to redeem it…" }
     : isV3
@@ -228,12 +229,12 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
     : themeIdeas(theme);
   const shortcut = navigator.platform.includes("Mac") ? "⌘ Enter" : "Ctrl Enter";
 
-  // Group the many intermediate values emitted while dragging a color picker.
-  function remember(group?: string) {
-    if (draft && (!group || colorGroup.current !== group)) {
+  // One undo step per field edit or color picker drag.
+  function remember(group?: string | symbol) {
+    if (draft && (!group || editGroup.current !== group)) {
       setHistory(previous => [...previous.slice(-9), { draft, issue, missingPhotos }]);
     }
-    colorGroup.current = group;
+    editGroup.current = group;
   }
 
   function editionFor(selected: NewsletterTheme) {
@@ -243,7 +244,7 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
   // V2 theme switches are independent of copy and design revisions.
   // V3 revisions and undo always restore the complete HTML snapshot.
   function applyDraft(next: StudioDraft, selected = theme) {
-    colorGroup.current = undefined;
+    editGroup.current = undefined;
     if ("html" in next) onChange(next);
     else onChange({ ...next, letter: { ...next.letter, theme: selected, edition: editionFor(selected) } });
     reader.current?.scrollTo(0, 0);
@@ -275,17 +276,19 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
     try {
       if (controller) {
         const { signal } = controller;
+        const revision = draft && "html" in draft ? prepareRevision(draft) : undefined;
         const response = await apiRequest("POST", "/api/newsletters/ai/editor-v3", {
-          prompt, promotion, current: draft, ...(!draft && { theme, edition: editionFor(theme) }),
+          prompt, promotion, ...(revision?.request ?? { theme, edition: editionFor(theme) }),
         }, { shopId, signal, headers: { Accept: v3StreamType } });
-        const { photosUnavailable, ...result } = await readDraft(response, next => {
+        const { photosUnavailable, requestedRewrites, ...result } = await readDraft(response, next => {
           if (!signal.aborted) setStage(next);
         });
         if (signal.aborted) return;
+        const next = revision ? revision.apply(result, requestedRewrites) : result;
         remember();
         setMissingPhotos(!!photosUnavailable);
         setReveal(draft ? "revised" : "created");
-        applyDraft(result);
+        applyDraft(next);
         setPrompt("");
         return;
       }
@@ -323,7 +326,7 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
   const composer = <form className="nv-composer" onSubmit={event => { event.preventDefault(); void write(); }}>
     <textarea
       ref={input}
-      aria-label={draft ? "Revision instructions" : promotion ? "Promotion idea" : "Newsletter idea"}
+      aria-label={draft ? "Revision instructions" : promotion ? "Promotional email idea" : "Newsletter idea"}
       placeholder={draft ? (isV3 ? "What would you like to change?"
         : "Ask for edits, like “Use bullet points and a navy background”") :
         placeholder ?? "Tell me what’s happening, who it’s for and what you’d like them to do…"}
@@ -386,7 +389,9 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
       <div key="draft" className="nv-reader" ref={reader}>
         <div className="nv-caption" ref={zoom.caption}>
           {!isV3 && <span className="nv-eyebrow">Editor {version}</span>}
-          <span className="nv-stage" aria-live="polite">{retrying ? "Finding photos…" : writing ? "Revising…" : "Draft"}</span>
+          <span className="nv-stage" aria-live="polite">
+            {retrying ? "Finding photos…" : writing ? "Revising…" : isV3 && !history.length ? "Click text to edit" : "Draft"}
+          </span>
           {history.length > 0 && <button className="nv-undo" disabled={busy} onClick={() => {
             const previous = history[history.length - 1];
             applyDraft(previous.draft);
@@ -402,7 +407,7 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
           {structured && <>
             <button type="button" className="nv-customize" disabled={busy} aria-expanded={customizing}
               aria-controls="nv-design" onClick={() => {
-                colorGroup.current = undefined;
+                editGroup.current = undefined;
                 setCustomizing(!customizing);
               }}>
               <SlidersHorizontal size={15}/>Customize
@@ -417,7 +422,11 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
         </div>
         {"html" in draft ? <>
           <div className="nv-canvas" ref={zoom.canvas} style={zoom.style}>
-            <HtmlLetter draft={draft} disabled={busy} onImage={setImage}/>
+            <HtmlLetter draft={draft} disabled={busy} onImage={setImage} onError={setError} onText={(patch, group) => {
+              remember(group);
+              setError("");
+              onChange({ ...draft, ...patch });
+            }}/>
           </div>
           {image && image.html === draft.html && <ChangeImage target={image} onClose={() => setImage(undefined)}
             onReplace={html => {

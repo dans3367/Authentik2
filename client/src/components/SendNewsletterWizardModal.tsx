@@ -267,7 +267,7 @@ export function SendNewsletterWizardModal({
         refreshNewsletters();
         queryClient.invalidateQueries({ queryKey: ['/api/newsletter-stats'] });
         toast({
-          title: `${itemLabel} Submitted for Review`,
+          title: `${itemLabel} submitted for review`,
           description: `Your ${itemLabel.toLowerCase()} is awaiting approval. The reviewer email has been queued.`,
         });
         onClose();
@@ -286,7 +286,7 @@ export function SendNewsletterWizardModal({
         refreshNewsletters();
         queryClient.invalidateQueries({ queryKey: ['/api/newsletter-stats'] });
         toast({
-          title: `${itemLabel} Sending`,
+          title: `${itemLabel} sending`,
           description: `Your ${itemLabel.toLowerCase()} is being sent to all selected recipients.`,
         });
         onClose();
@@ -341,7 +341,7 @@ export function SendNewsletterWizardModal({
       refreshNewsletters();
       queryClient.invalidateQueries({ queryKey: ['/api/newsletter-stats'] });
       toast({
-        title: `${itemLabel} Scheduled`,
+        title: `${itemLabel} scheduled`,
         description: `Your ${itemLabel.toLowerCase()} will be sent on ${new Date(scheduledAt).toLocaleString()}.`,
       });
       onClose();

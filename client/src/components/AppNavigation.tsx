@@ -35,8 +35,7 @@ import { useTenantPlan } from "@/hooks/useTenantPlan";
 import { lightPlanPageBlock } from "@shared/planFeatures";
 
 type NavEntry = { name: string; icon: LucideIcon; active: boolean };
-// fullName is for lists that show the link without its parent group.
-export type NavLink = NavEntry & { href: string; fullName?: string };
+export type NavLink = NavEntry & { href: string };
 type NavAction = NavEntry & { onSelect: () => void };
 type NavGroup = NavEntry & { children: NavItem[] };
 export type NavItem = NavLink | NavAction | NavGroup;
@@ -92,11 +91,9 @@ export function useAppNavigation(onAddContact: () => void) {
         matches("/newsletter") || matches("/newsletters"),
       ),
       link(t("navigation.promotions"), Megaphone, "/promotion-campaigns"),
+      link(t("navigation.offers"), Tags, "/promotions"),
       link(t("navigation.cards"), Gift, "/cards"),
-      group(t("navigation.templates"), FileText, [
-        { ...link(t("navigation.templatesPromotion"), Tags, "/promotions"), fullName: t("navigation.promotionTemplates") },
-        { ...link(t("navigation.templatesEmail"), Mail, "/templates"), fullName: t("navigation.emailTemplates") },
-      ]),
+      link(t("navigation.emailTemplates"), FileText, "/templates"),
     ]),
     link(t("navigation.forms"), ClipboardList, "/forms"),
     link(t("navigation.reminders"), CalendarDays, "/appointments"),
@@ -121,7 +118,7 @@ export function navigationLinks(items: NavItem[]): NavLink[] {
     "children" in item
       ? navigationLinks(item.children)
       : "href" in item
-        ? [{ ...item, name: item.fullName ?? item.name }]
+        ? [item]
         : [],
   );
 }

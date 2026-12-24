@@ -56,8 +56,8 @@
   },
   "navigation": {
     "dashboard": "Panel de Control",
-    "newsletter": "Boletín",
-    "promotions": "Promociones",
+    "newsletter": "Boletines",
+    "promotions": "Correos promocionales",
     "forms": "Formularios",
     "composeEmail": "Redactar correo",
     "emailCampaigns": "Campañas de Email",
@@ -67,9 +67,6 @@
     "birthdays": "Cumpleaños",
     "ecards": "Tarjetas de Días Festivos",
     "reminders": "Citas",
-    "templates": "Plantillas",
-    "templatesPromotion": "Promoción",
-    "templatesEmail": "Correo",
     "emailTemplates": "Plantillas de correo",
     "contacts": "Contactos",
     "analytics": "Análisis",
@@ -80,14 +77,14 @@
     "help": "Ayuda",
     "legalAgreements": "Acuerdos Legales",
     "shopTags": "Etiquetas",
-    "promotionTemplates": "Plantillas de promociones"
+    "offers": "Ofertas"
   },
   "emailCompose": {
     "title": "Redactar correo",
     "save": "Guardar borrador",
-    "scheduleCampaign": "Programar campaña",
-    "send": "Enviar campaña",
-    "summary": "Resumen de campaña",
+    "scheduleCampaign": "Programar correo",
+    "send": "Enviar correo",
+    "summary": "Resumen del correo",
     "recipients": "Destinatarios",
     "subjectLength": "Caracteres del asunto",
     "words": "Palabras del mensaje",
@@ -119,7 +116,7 @@
     "testHelp": "Comprueba cómo se verá el mensaje antes de enviarlo a tu lista.",
     "testPrompt": "Correo de prueba",
     "sendTest": "Enviar prueba",
-    "settings": "Configuración de campaña",
+    "settings": "Configuración del correo",
     "fromName": "Nombre del remitente",
     "fromNameHint": "El nombre registrado de tu empresa. Cámbialo en el perfil de la empresa.",
     "fromEmail": "Correo del remitente",
@@ -172,8 +169,8 @@
     "tagLimit": "Usa hasta 50 etiquetas de 100 caracteres cada una.",
     "confirm_one": "¿Enviar «{{subject}}» a un destinatario? Entrega prevista para {{schedule}}.",
     "consent_one": "Se añadirá un nuevo contacto. Al continuar, confirmas que aceptó recibir correos de marketing.",
-    "scheduled_one": "Campaña programada para un destinatario.",
-    "queued_one": "Campaña en cola para un destinatario.",
+    "scheduled_one": "Correo programado para un destinatario.",
+    "queued_one": "Correo en cola para un destinatario.",
     "consent": "Se añadirán {{count}} contactos nuevos. Al continuar, confirmas que aceptaron recibir correos de marketing.",
     "cancel": "Cancelar",
     "loading": "Cargando editor…",
@@ -182,8 +179,8 @@
     "saved": "Borrador guardado en este navegador para la selección de tiendas actual.",
     "saveError": "No se pudo guardar el borrador en este navegador.",
     "clearError": "No se pudo eliminar el borrador guardado. No lo vuelvas a enviar.",
-    "queued": "Campaña en cola para {{count}} destinatarios.",
-    "scheduled": "Campaña programada para {{count}} destinatarios.",
+    "queued": "Correo en cola para {{count}} destinatarios.",
+    "scheduled": "Correo programado para {{count}} destinatarios.",
     "testSent": "Correo de prueba enviado a {{email}}.",
     "sendError": "No se pudo enviar el mensaje.",
     "imageLimit": "Elige una imagen JPEG, PNG o WebP de hasta 5 MB.",
@@ -238,7 +235,7 @@
     "quickActionsTitle": "Acciones Rápidas",
     "quickActions": {
       "newNewsletter": "Nuevo Boletín",
-      "newPromotion": "Nueva Promoción",
+      "newPromotion": "Nuevo correo promocional",
       "newForm": "Nuevo Formulario",
       "sendEmail": "Enviar Correo",
       "addContact": "Agregar Contacto",
@@ -919,7 +916,7 @@
       "themesButton": "General",
       "settings": "Configuración",
       "customers": "Clientes",
-      "promotions": "Promociones",
+      "promotions": "Ofertas",
       "test": "Prueba"
     },
     "test": {
@@ -943,35 +940,35 @@
       "sendTestCard": "Enviar Tarjeta de Prueba"
     },
     "promotions": {
-      "title": "Promociones",
-      "description": "Selecciona promociones para incluir en los correos de cumpleaños",
-      "promotionLabel": "Promoción (Opcional)",
-      "promotionDescription": "Selecciona una promoción para incluir en los correos de cumpleaños. Esto agregará contenido promocional a tus tarjetas de cumpleaños.",
-      "splitEmailLabel": "Enviar promoción como correo separado (Mejor Entregabilidad)",
-      "splitEmailDescription": "Cuando está habilitado, la tarjeta de cumpleaños y la promoción se enviarán como dos correos separados para mejorar las tasas de entrega y evitar filtros de spam. La tarjeta de cumpleaños se enviará primero, seguida del correo promocional poco después.",
-      "selectedPromotionPreview": "Vista Previa de Promoción Seleccionada",
-      "howItWorks": "Cómo Funcionan las Promociones",
+      "title": "Ofertas",
+      "description": "Selecciona ofertas para incluir en los correos de cumpleaños",
+      "promotionLabel": "Oferta (Opcional)",
+      "promotionDescription": "Selecciona una oferta para incluir en los correos de cumpleaños. Esto agregará contenido promocional a tus tarjetas de cumpleaños.",
+      "splitEmailLabel": "Enviar oferta como correo separado (Mejor Entregabilidad)",
+      "splitEmailDescription": "Cuando está habilitado, la tarjeta de cumpleaños y la oferta se enviarán como dos correos separados para mejorar las tasas de entrega y evitar filtros de spam. La tarjeta de cumpleaños se enviará primero, seguida del correo promocional poco después.",
+      "selectedPromotionPreview": "Vista Previa de Oferta Seleccionada",
+      "howItWorks": "Cómo Funcionan las Ofertas",
       "howItWorksList": {
-        "included": "Las promociones se incluyen automáticamente en las plantillas de correo de cumpleaños",
-        "oneActive": "Solo una promoción puede estar activa a la vez",
-        "appears": "Las promociones aparecerán junto con tu mensaje de cumpleaños",
-        "change": "Puedes cambiar o eliminar promociones en cualquier momento"
+        "included": "Las ofertas se incluyen automáticamente en las plantillas de correo de cumpleaños",
+        "oneActive": "Solo una oferta puede estar activa a la vez",
+        "appears": "Las ofertas aparecerán junto con tu mensaje de cumpleaños",
+        "change": "Puedes cambiar o eliminar ofertas en cualquier momento"
       },
       "selector": {
-        "selectedPromotion": "Promoción Seleccionada",
-        "selectedPromotions": "Promociones Seleccionadas",
-        "managePromotion": "Gestionar Promoción",
-        "managePromotions": "Gestionar Promociones",
-        "addPromotion": "Agregar Promoción",
-        "addPromotions": "Agregar Promociones",
-        "selectPromotion": "Seleccionar Promoción",
-        "selectPromotions": "Seleccionar Promociones",
+        "selectedPromotion": "Oferta Seleccionada",
+        "selectedPromotions": "Ofertas Seleccionadas",
+        "managePromotion": "Gestionar Oferta",
+        "managePromotions": "Gestionar Ofertas",
+        "addPromotion": "Agregar Oferta",
+        "addPromotions": "Agregar Ofertas",
+        "selectPromotion": "Seleccionar Oferta",
+        "selectPromotions": "Seleccionar Ofertas",
         "filterByType": "Filtrar por tipo",
         "allTypes": "Todos los Tipos",
-        "searchPlaceholder": "Buscar promociones...",
-        "loading": "Cargando promociones...",
-        "failedToLoad": "Error al cargar promociones",
-        "noPromotions": "No se encontraron promociones",
+        "searchPlaceholder": "Buscar ofertas...",
+        "loading": "Cargando ofertas...",
+        "failedToLoad": "Error al cargar ofertas",
+        "noPromotions": "No se encontraron ofertas",
         "selected": "Seleccionado",
         "target": "Objetivo",
         "used": "Usado",
@@ -1149,7 +1146,7 @@
       "title": "Diseña tu tarjeta",
       "description": "Personaliza la imagen, el encabezado y el mensaje.",
       "design": "Diseño",
-      "promotions": "Promociones",
+      "promotions": "Ofertas",
       "greeting": "Saludo",
       "message": "Mensaje",
       "writeMessage": "Escribe un mensaje…",
@@ -1170,7 +1167,7 @@
       "resetPosition": "Restablecer posición",
       "customColor": "Color personalizado",
       "background": "Fondo",
-      "promotionHelp": "Elige una o más promociones para incluir con esta tarjeta.",
+      "promotionHelp": "Elige una o más ofertas para incluir con esta tarjeta.",
       "active": "Activa",
       "occasionExample": "Navidad",
       "cardName": "Nombre de la tarjeta",
@@ -1225,12 +1222,12 @@
       "fromName": "De {{name}}",
       "fromYourName": "De [Tu Nombre]",
       "enableHolidayCard": "Habilitar esta tarjeta festiva",
-      "promotionsTabTitle": "Seleccionar promociones para enviar",
-      "promotionsInstruction1": "<strong>Haz clic en una promoción</strong> para seleccionarla/deseleccionarla",
-      "promotionsInstruction2": "Las <strong>promociones seleccionadas</strong> se enviarán con este correo de tarjeta",
-      "promotionsInstruction3": "Puedes seleccionar múltiples promociones por tarjeta",
-      "promotionsInstruction4": "Haz clic en el <strong>icono del ojo</strong> para previsualizar el contenido de la promoción",
-      "promotionNotAvailable": "La gestión de promociones no está disponible para esta tarjeta.",
+      "promotionsTabTitle": "Seleccionar ofertas para enviar",
+      "promotionsInstruction1": "<strong>Haz clic en una oferta</strong> para seleccionarla/deseleccionarla",
+      "promotionsInstruction2": "Las <strong>ofertas seleccionadas</strong> se enviarán con este correo de tarjeta",
+      "promotionsInstruction3": "Puedes seleccionar múltiples ofertas por tarjeta",
+      "promotionsInstruction4": "Haz clic en el <strong>icono del ojo</strong> para previsualizar el contenido de la oferta",
+      "promotionNotAvailable": "La gestión de ofertas no está disponible para esta tarjeta.",
       "currentlyActive": "Actualmente activa",
       "makeActive": "Activar"
     },
@@ -2143,8 +2140,8 @@
         "slide-vertical": "Deslizamiento vertical",
         "zoom": "Zoom"
       },
-      "groupHint": "Cada pregunta inicia un paso. Selecciona un campo para agruparlo con la pregunta anterior.",
-      "join": "Incluir en el paso anterior"
+      "groupHint": "Arrastra los campos a un paso para agruparlos. Suelta un campo en «Crear nuevo paso» para iniciar otro.",
+      "createStep": "Crear nuevo paso"
     },
     "emailPreview": {
       "title": "Vista previa del correo de respuesta",
@@ -2176,6 +2173,8 @@
       },
       "newBadge": "Nuevo",
       "categoryList": "Categorías de estilos",
+      "animationAutoplay": "Reproducir animación al abrir",
+      "animationCompletion": "Siempre se reproduce tras enviar el formulario.",
       "seeAll": "Ver los {{total}}",
       "seeAllIn": "Ver los {{total}} estilos de {{name}}",
       "categories": {
@@ -2289,6 +2288,13 @@
       "above": "Sobre el formulario",
       "header": "En el encabezado",
       "alignment": "Alineación",
+      "background": "Fondo del logotipo",
+      "theme": "Tema",
+      "custom": "Color personalizado",
+      "transparent": "Transparente",
+      "color": "Color de fondo del logotipo",
+      "hex": "Color hexadecimal",
+      "transparentHint": "Para que el logotipo se integre con el formulario, usa una imagen con fondo transparente.",
       "size": "Tamaño"
     },
     "stickerPicker": {
@@ -3550,36 +3556,49 @@
       "formLanguageHint": "Elige el idioma de los botones y los indicadores de paso.",
       "successMessage": "Mensaje de éxito",
       "successMessageHint": "Aparece en pantalla después de enviar el formulario. Deja este campo en blanco para usar el mensaje predeterminado.",
+      "successPromotion": "Mostrar una oferta",
+      "successPromotionHint": "Muestra una oferta debajo del mensaje de agradecimiento. Cada respuesta que recibe la oferta cuenta como un uso. Las vistas previas no cuentan.",
+      "removeOffer": "Quitar oferta en pantalla",
+      "offerMissing": "Oferta no disponible",
+      "privateCodes": "Las listas de códigos privados no se muestran.",
+      "offerStatus": {
+        "active": "Activa",
+        "inactive": "Inactiva",
+        "scheduled": "Programada",
+        "expired": "Vencida",
+        "exhausted": "Límite alcanzado"
+      },
       "templateEmailSection": "Plantilla de Correo de Confirmación",
       "templateEmailHint": "Enviar automáticamente un correo basado en plantilla al remitente cuando se complete este formulario.",
       "enableTemplateEmail": "Enviar Correo de Plantilla al Enviar",
-      "promotionSection": "Promoción",
-      "enablePromotion": "Habilitar Promoción",
-      "changePromotion": "Cambiar Promoción",
-      "browsePromotions": "Explorar y Seleccionar Promoción",
-      "promotionPickerTitle": "Seleccionar Promoción",
-      "promotionPickerDesc": "Elige una promoción para enviar al correo del usuario después de un registro exitoso.",
-      "searchPromotions": "Buscar promociones por nombre o tipo...",
-      "availablePromotions": "Promociones Disponibles",
+      "promotionSection": "Enviar una oferta por correo",
+      "enablePromotion": "Habilitar Oferta",
+      "changePromotion": "Cambiar Oferta",
+      "browsePromotions": "Explorar y Seleccionar Oferta",
+      "promotionPickerTitle": "Seleccionar Oferta",
+      "promotionPickerDesc": "Elige una oferta para enviar al correo del usuario después de un registro exitoso.",
+      "searchPromotions": "Buscar ofertas por nombre o tipo...",
+      "availablePromotions": "Ofertas Disponibles",
       "promotionPreview": "Vista Previa",
-      "noPromotionSelected": "Ninguna promoción seleccionada",
-      "usePromotion": "Usar Esta Promoción",
-      "selectToPreviewPromotion": "Selecciona una promoción para ver",
+      "noPromotionSelected": "Ninguna oferta seleccionada",
+      "usePromotion": "Usar Esta Oferta",
+      "selectToPreviewPromotion": "Selecciona una oferta para ver",
       "availableTemplates": "Plantillas Disponibles",
       "templatePreview": "Vista Previa",
       "selectToPreview": "Selecciona una plantilla para ver",
       "noTemplateSelected": "Ninguna plantilla seleccionada",
       "useTemplate": "Usar Esta Plantilla",
-      "promotionHint": "La promoción seleccionada se enviará al correo del usuario al registrarse exitosamente.",
+      "promotionHint": "La oferta seleccionada se enviará al correo del usuario al registrarse exitosamente.",
       "browseTemplates": "Explorar y Seleccionar Plantilla",
       "templatePickerTitle": "Seleccionar Plantilla de Correo",
       "templatePickerDesc": "Elige la plantilla para enviar como correo de confirmación cuando alguien envíe este formulario.",
-      "searchTemplates": "Buscar plantillas por nombre o asunto..."
+      "searchTemplates": "Buscar plantillas por nombre o asunto...",
+      "noPromotions": "No hay ofertas activas. Crea una en Ofertas."
     }
   },
   "templatesPage": {
     "title": "Plantillas",
-    "subtitle": "Crea contenido reutilizable para correos individuales, campañas promocionales, boletines y notificaciones del sistema.",
+    "subtitle": "Crea contenido reutilizable para correos individuales, correos promocionales, boletines y notificaciones del sistema.",
     "createTemplate": "Crear plantilla",
     "stats": {
       "totalTemplates": "Total de plantillas",
@@ -3686,7 +3705,7 @@
     "subject": "Asunto",
     "createTemplatePage": {
       "title": "Crear Plantilla",
-      "subtitle": "Construye una plantilla reutilizable para contacto individual, campañas promocionales, boletines y notificaciones del sistema.",
+      "subtitle": "Construye una plantilla reutilizable para contacto individual, correos promocionales, boletines y notificaciones del sistema.",
       "templateDetails": "Detalles de la Plantilla",
       "templateName": "Nombre de la plantilla *",
       "templateNamePlaceholder": "ej. Bienvenida a nuevo cliente",
@@ -3782,9 +3801,9 @@
   },
   "promotionsPage": {
     "builder": {
-      "title": "Crear plantilla de promoción",
-      "intro": "Guarda una oferta para añadirla a correos, boletines y otras promociones.",
-      "save": "Guardar plantilla de promoción",
+      "title": "Crear oferta",
+      "intro": "Guarda una oferta para añadirla a tus correos, boletines y formularios.",
+      "save": "Guardar oferta",
       "offer": "Tu oferta",
       "headline": "Título",
       "message": "Mensaje",
@@ -3811,47 +3830,47 @@
       "preview": "Vista previa del correo",
       "example": "Ejemplo",
       "live": "En vivo",
-      "style": "Tipo de promoción",
-      "add": "Añadir promoción",
+      "style": "Tipo de oferta",
+      "add": "Añadir oferta",
       "insert": "Añade una copia editable de una oferta activa al final del mensaje.",
       "append": "Elige una oferta para mostrar al final del boletín. Puedes revisarla en Vista previa.",
       "remove": "Quitar «{{title}}»",
-      "none": "No hay promociones disponibles en este momento.",
-      "saved": "Usa Añadir promoción al escribir un correo, un boletín u otra oferta.",
-      "inactive": "Actívala en Plantillas de promociones cuando quieras usarla.",
-      "addError": "No se pudo añadir la promoción. Revisa la lista e inténtalo de nuevo.",
-      "limitHelp": "Cada vez que se añade esta promoción a un borrador cuenta como un uso, aunque se quite después.",
+      "none": "No hay ofertas disponibles en este momento.",
+      "saved": "Usa Añadir oferta al escribir un correo o un boletín.",
+      "inactive": "Actívala en Ofertas cuando quieras usarla.",
+      "addError": "No se pudo añadir la oferta. Revisa la lista e inténtalo de nuevo.",
+      "limitHelp": "Cada inserción en un borrador cuenta como un uso, aunque se quite después. Los formularios cuentan un uso por respuesta que recibe esta oferta.",
       "remaining_one": "Queda 1 uso",
       "remaining_other": "Quedan {{count}} usos",
       "moreTools": "Más opciones de formato"
     },
-    "title": "Plantillas de promociones",
-    "subtitle": "Crea y gestiona contenido promocional para tus campañas de correo electrónico",
-    "createPromotion": "Crear plantilla de promoción",
+    "title": "Ofertas",
+    "subtitle": "Crea descuentos y ofertas para añadir a tus correos, boletines y formularios.",
+    "createPromotion": "Crear oferta",
     "stats": {
-      "totalPromotions": "Total de plantillas",
-      "activePromotions": "Plantillas activas",
+      "totalPromotions": "Total de ofertas",
+      "activePromotions": "Ofertas activas",
       "monthlyUsage": "Usado Este Mes",
       "totalReach": "Alcance Total",
-      "allPromotionalTemplates": "Todas las plantillas promocionales",
+      "allPromotionalTemplates": "Todas las ofertas",
       "currentlyInUse": "Actualmente en uso",
-      "campaignsSent": "Campañas enviadas",
+      "campaignsSent": "Correos enviados",
       "peopleReached": "Personas alcanzadas"
     },
     "list": {
-      "title": "Tus plantillas",
-      "noPromotions": "Aún no hay plantillas de promociones",
-      "noPromotionsDescription": "Guarda una oferta aquí para reutilizarla en promociones, boletines y otros correos.",
+      "title": "Tus ofertas",
+      "noPromotions": "Aún no hay ofertas",
+      "noPromotionsDescription": "Crea una oferta una vez y añádela a cualquier correo, boletín o formulario.",
       "used": "Usado {{count}}{{max}} veces",
       "created": "Creado {{date}}",
       "target": "Objetivo: {{target}}",
       "max": "Max: {{max}} usos",
       "from": "Desde: {{date}}",
       "until": "Hasta: {{date}}",
-      "search": "Buscar plantillas de promociones…",
-      "filter": "Filtrar por tipo de promoción",
+      "search": "Buscar ofertas…",
+      "filter": "Filtrar por tipo de oferta",
       "allTypes": "Todos los tipos",
-      "noResults": "No se encontraron plantillas",
+      "noResults": "No se encontraron ofertas",
       "resetFilters": "Restablecer filtros",
       "refresh": "Actualizar",
       "refreshed": "Actualizado {{time}}",
@@ -3882,27 +3901,27 @@
     },
     "preview": {
       "title": "Vista Previa de Correo",
-      "description": "Así se verá la promoción en un cliente de correo electrónico.",
-      "promotion": "Promoción",
+      "description": "Así se verá la oferta en un cliente de correo electrónico.",
+      "promotion": "Oferta",
       "type": "Tipo",
       "descriptionLabel": "Descripción"
     },
     "confirmDelete": {
       "title": "¿Estás seguro?",
-      "description": "Esta acción no se puede deshacer. Esto eliminará permanentemente la promoción \"{{title}}\" y la removerá de todas las campañas.",
+      "description": "Esta acción no se puede deshacer. Esto eliminará permanentemente la oferta \"{{title}}\" y la quitará de todos los correos.",
       "cancel": "Cancelar",
       "delete": "Eliminar"
     },
     "createPage": {
-      "title": "Crear plantilla de promoción",
-      "subtitle": "Crea plantilla de contenido promocional para tus campañas de correo electrónico",
-      "backToPromotions": "Volver a Plantillas de promociones",
+      "title": "Crear oferta",
+      "subtitle": "Crea una oferta para añadir a tus correos",
+      "backToPromotions": "Volver a Ofertas",
       "basicInformation": "Información Básica",
       "promotionTitle": "Título *",
-      "titlePlaceholder": "Ingresa el título de la promoción",
+      "titlePlaceholder": "Ingresa el título de la oferta",
       "type": "Tipo",
       "description": "Descripción",
-      "descriptionPlaceholder": "Breve descripción de la promoción",
+      "descriptionPlaceholder": "Breve descripción de la oferta",
       "targetAudience": "Público Objetivo",
       "targetOptions": {
         "all": "Todos los Contactos",
@@ -3912,10 +3931,10 @@
         "vip": "Clientes VIP"
       },
       "active": "Activo (disponible para uso)",
-      "promotionContent": "Contenido de Promoción",
+      "promotionContent": "Contenido de Oferta",
       "content": "Contenido *",
-      "contentPlaceholder": "Ingresa el contenido promocional...",
-      "contentHelp": "Usa el editor de texto enriquecido para formatear tu contenido promocional. Puedes usar la barra de herramientas para formato, insertar marcadores de posición y usar funciones de IA.",
+      "contentPlaceholder": "Describe tu oferta...",
+      "contentHelp": "Usa el editor de texto enriquecido para dar formato a tu oferta. Puedes usar la barra de herramientas para formato, insertar marcadores de posición y usar funciones de IA.",
       "promotionalCodes": "Códigos Promocionales",
       "codeGenerationOptions": "Opciones de Generación de Códigos",
       "chooseMethod": "Elige cómo agregar códigos promocionales:",
@@ -3945,16 +3964,16 @@
       "advancedOptions": "Opciones Avanzadas",
       "maxUses": "Usos Máximos",
       "maxUsesPlaceholder": "Dejar vacío para usos ilimitados",
-      "maxUsesHelp": "Limita cuántas veces se puede usar esta promoción en todas las campañas",
+      "maxUsesHelp": "Limita cuántas veces se puede usar esta oferta en todos los correos",
       "validFrom": "Válido Desde",
       "validTo": "Válido Hasta",
-      "validFromHelp": "La promoción se activa desde esta fecha",
-      "validToHelp": "La promoción expira después de esta fecha",
+      "validFromHelp": "La oferta se activa desde esta fecha",
+      "validToHelp": "La oferta expira después de esta fecha",
       "advancedHelp": {
         "title": "Ayuda de Configuración Avanzada:",
-        "maxUsesGlobal": "El límite de usos máximos se aplica globalmente en todas las campañas",
-        "dateRangeControls": "El rango de fechas controla cuándo la promoción está disponible para selección",
-        "expiredHidden": "Las promociones expiradas se ocultan automáticamente de la selección"
+        "maxUsesGlobal": "El límite de usos máximos se aplica globalmente en todos los correos",
+        "dateRangeControls": "El rango de fechas controla cuándo la oferta está disponible para selección",
+        "expiredHidden": "Las ofertas expiradas se ocultan automáticamente de la selección"
       },
       "preview": "Vista previa",
       "previewTitle": "Título",
@@ -3965,28 +3984,28 @@
       "previewStatus": "Estado",
       "previewCodes": "Códigos Promocionales",
       "codesAdded": "{{count}} código{{plural}} agregado{{plural}}",
-      "createPromotion": "Crear Promoción",
+      "createPromotion": "Crear Oferta",
       "creating": "Creando...",
       "cancel": "Cancelar"
     },
     "editPage": {
-      "title": "Editar plantilla de promoción",
-      "subtitle": "Actualiza plantilla de contenido promocional para tus campañas de correo electrónico",
-      "backToPromotions": "Volver a Plantillas de promociones",
+      "title": "Editar oferta",
+      "subtitle": "Actualiza la oferta que añades a tus correos",
+      "backToPromotions": "Volver a Ofertas",
       "basicInformation": "Información Básica",
-      "promotionContent": "Contenido de Promoción",
+      "promotionContent": "Contenido de Oferta",
       "promotionalCodes": "Códigos Promocionales",
       "advancedSettings": "Configuración Avanzada",
       "actions": "Acciones",
-      "updatePromotion": "Actualizar plantilla",
+      "updatePromotion": "Actualizar oferta",
       "updating": "Actualizando...",
-      "promotionInfo": "Información de Promoción",
+      "promotionInfo": "Información de Oferta",
       "created": "Creado",
       "lastUpdated": "Última Actualización",
       "timesUsed": "Veces Usado",
       "maxUses": "Usos Máximos",
-      "loading": "Cargando promoción...",
-      "loadError": "No se pudo cargar la promoción"
+      "loading": "Cargando oferta...",
+      "loadError": "No se pudo cargar la oferta"
     },
     "validation": {
       "error": "Error de Validación",
@@ -3996,20 +4015,20 @@
     },
     "toasts": {
       "success": "Éxito",
-      "promotionCreated": "Plantilla de promoción creada",
-      "promotionUpdated": "Plantilla de promoción actualizada",
-      "promotionDeleted": "Plantilla de promoción eliminada",
-      "statusUpdated": "Estado de promoción actualizado",
+      "promotionCreated": "Oferta creada",
+      "promotionUpdated": "Oferta actualizada",
+      "promotionDeleted": "Oferta eliminada",
+      "statusUpdated": "Estado de oferta actualizado",
       "codesGenerated": "Generados {{count}} códigos promocionales",
       "codesCopied": "Códigos promocionales copiados al portapapeles",
       "error": "Error",
-      "createError": "Error al crear promoción",
-      "updateError": "Error al actualizar promoción",
-      "deleteError": "Error al eliminar promoción",
-      "statusError": "Error al actualizar promoción",
+      "createError": "Error al crear oferta",
+      "updateError": "Error al actualizar oferta",
+      "deleteError": "Error al eliminar oferta",
+      "statusError": "Error al actualizar oferta",
       "codesError": "Error al generar códigos",
       "copyError": "Error al copiar códigos al portapapeles",
-      "loadError": "Error al cargar promociones. Por favor intenta de nuevo."
+      "loadError": "Error al cargar ofertas. Por favor intenta de nuevo."
     }
   },
   "segmentation": {
@@ -4376,8 +4395,8 @@
           "description": "Constructor de formularios y envíos"
         },
         "promotions": {
-          "label": "Promociones",
-          "description": "Ofertas promocionales y descuentos"
+          "label": "Ofertas",
+          "description": "Descuentos y ofertas para añadir a correos y formularios"
         },
         "cards": {
           "label": "Tarjetas Personalizadas",
@@ -4574,16 +4593,16 @@
           "description": "Eliminar formularios"
         },
         "promotions.view": {
-          "label": "Ver Promociones",
-          "description": "Ver lista de promociones"
+          "label": "Ver Ofertas",
+          "description": "Ver lista de ofertas"
         },
         "promotions.create": {
-          "label": "Crear Promociones",
-          "description": "Crear nuevas promociones"
+          "label": "Crear Ofertas",
+          "description": "Crear nuevas ofertas"
         },
         "promotions.manage": {
-          "label": "Gestionar Promociones",
-          "description": "Editar y eliminar promociones"
+          "label": "Gestionar Ofertas",
+          "description": "Editar y eliminar ofertas"
         },
         "cards.view": {
           "label": "Ver Tarjetas",
@@ -5072,7 +5091,7 @@
         "title": "Información del Diseño",
         "lastUpdated": "Última Actualización:",
         "never": "Nunca",
-        "description": "Este diseño maestro se aplicará automáticamente a todas tus comunicaciones por correo, asegurando una marca consistente en boletines, promociones y correos transaccionales."
+        "description": "Este diseño maestro se aplicará automáticamente a todas tus comunicaciones por correo, asegurando una marca consistente en boletines, correos promocionales y correos transaccionales."
       },
       "toasts": {
         "updated": "Diseño maestro de correo actualizado exitosamente",
@@ -5285,114 +5304,114 @@
     }
   },
   "promotionCampaign": {
-    "title": "Promociones",
-    "createNew": "Crear promoción",
-    "createFirst": "Crear tu primera promoción",
-    "searchPlaceholder": "Buscar promociones…",
-    "noNewslettersYet": "Aún no hay promociones",
-    "noNewslettersDesc": "Anuncia una rebaja, presenta un producto o envía una oferta exclusiva. Puedes agregar una plantilla de promoción en el editor.",
-    "noNewslettersFound": "No se encontraron promociones",
+    "title": "Correos promocionales",
+    "createNew": "Crear correo promocional",
+    "createFirst": "Crear tu primer correo promocional",
+    "searchPlaceholder": "Buscar correos promocionales…",
+    "noNewslettersYet": "Aún no hay correos promocionales",
+    "noNewslettersDesc": "Anuncia una rebaja, presenta un producto o comparte una oferta exclusiva. Puedes añadir una oferta guardada en el editor.",
+    "noNewslettersFound": "No se encontraron correos promocionales",
     "ui": {
-      "library": "Biblioteca de promociones",
-      "name": "Promoción",
-      "sort": "Ordenar promociones",
-      "noSchedule": "No hay promociones programadas",
-      "sends_one": "1 promoción",
-      "sends_other": "{{count}} promociones",
-      "limited": "Los informes incluyen las últimas {{count}} promociones activas.",
-      "deviceScope": "Aperturas de promociones en los últimos 250 eventos de correo"
+      "library": "Biblioteca de correos promocionales",
+      "name": "Correo promocional",
+      "sort": "Ordenar correos promocionales",
+      "noSchedule": "No hay correos promocionales programados",
+      "sends_one": "1 correo promocional",
+      "sends_other": "{{count}} correos promocionales",
+      "limited": "Los informes incluyen los últimos {{count}} correos promocionales activos.",
+      "deviceScope": "Aperturas de correos promocionales en los últimos 250 eventos de correo"
     },
     "kanban": {
-      "empty": "No hay promociones aquí"
+      "empty": "No hay correos promocionales aquí"
     },
     "archived": {
-      "title": "Promociones archivadas",
-      "subtitle": "Promociones enviadas que archivaste",
-      "empty": "No hay promociones archivadas",
-      "emptyDesc": "Archiva las promociones enviadas para guardarlas aquí.",
-      "noMatches": "No se encontraron promociones."
+      "title": "Correos promocionales archivados",
+      "subtitle": "Correos promocionales enviados que archivaste",
+      "empty": "No hay correos promocionales archivados",
+      "emptyDesc": "Archiva los correos promocionales enviados para guardarlos aquí.",
+      "noMatches": "No se encontraron correos promocionales."
     },
     "actions": {
-      "reviewNewsletter": "Revisar promoción"
+      "reviewNewsletter": "Revisar correo promocional"
     },
     "card": {
-      "deleting": "Eliminando promoción…"
+      "deleting": "Eliminando correo promocional…"
     },
     "deleteDialog": {
-      "title": "Eliminar promoción",
-      "description": "¿Eliminar esta promoción de forma permanente? Esta acción no se puede deshacer."
+      "title": "Eliminar correo promocional",
+      "description": "¿Eliminar este correo promocional de forma permanente? Esta acción no se puede deshacer."
     },
     "previewDialog": {
-      "title": "Vista previa de la promoción",
-      "description": "Así se verá tu promoción en la bandeja de entrada."
+      "title": "Vista previa del correo promocional",
+      "description": "Así se verá tu correo promocional en la bandeja de entrada."
     },
     "error": {
-      "loadFailed": "No se pudieron cargar las promociones."
+      "loadFailed": "No se pudieron cargar los correos promocionales."
     },
     "create": {
-      "newsletterSection": "Promociones",
-      "editNewsletter": "Editar promoción",
-      "newNewsletter": "Nueva promoción",
-      "titleRequired": "Escribe el nombre de la promoción.",
-      "draftSavedDesc": "Borrador de promoción guardado.",
-      "saveFailedDesc": "No se pudo guardar la promoción.",
-      "recipientsSaved": "Destinatarios de la promoción guardados."
+      "newsletterSection": "Correos promocionales",
+      "editNewsletter": "Editar correo promocional",
+      "newNewsletter": "Nuevo correo promocional",
+      "titleRequired": "Escribe el nombre del correo promocional.",
+      "draftSavedDesc": "Borrador del correo promocional guardado.",
+      "saveFailedDesc": "No se pudo guardar el correo promocional.",
+      "recipientsSaved": "Destinatarios del correo promocional guardados."
     },
     "sendWizard": {
-      "title": "Enviar promoción",
-      "publishToBlogDesc": "Muestra esta promoción en tu blog público después de enviarla.",
-      "marketingNotice": "Solo los contactos activos que aceptan correos de marketing pueden recibir esta promoción."
+      "title": "Enviar correo promocional",
+      "publishToBlogDesc": "Muestra este correo promocional en tu blog público después de enviarlo.",
+      "marketingNotice": "Solo los contactos activos que aceptan correos de marketing pueden recibir este correo promocional."
     },
     "detail": {
-      "created": "Promoción creada",
-      "sent": "Promoción enviada",
-      "copy": "Copiar enlace de la promoción"
+      "created": "Correo promocional creado",
+      "sent": "Correo promocional enviado",
+      "copy": "Copiar enlace del correo promocional"
     },
     "view": {
-      "backToNewsletters": "Volver a promociones",
-      "previewNote": "Tu promoción podría verse diferente en otras aplicaciones de correo.",
-      "newsletterDetails": "Detalles de la promoción",
-      "rejectNewsletter": "Rechazar promoción",
-      "rejectNewsletterDesc": "Explica qué debe cambiar para aprobar esta promoción.",
+      "backToNewsletters": "Volver a correos promocionales",
+      "previewNote": "Tu correo promocional podría verse diferente en otras aplicaciones de correo.",
+      "newsletterDetails": "Detalles del correo promocional",
+      "rejectNewsletter": "Rechazar correo promocional",
+      "rejectNewsletterDesc": "Explica qué debe cambiar para aprobar este correo promocional.",
       "rejectionPlaceholder": "¿Qué debe cambiar el autor?",
-      "newsletterNotFound": "Promoción no encontrada",
-      "newsletterNotFoundDesc": "Esta promoción no está disponible.",
-      "newsletterNotFoundHint": "Comprueba el enlace o vuelve a Promociones.",
-      "notSentYet": "Promoción pendiente de envío",
+      "newsletterNotFound": "Correo promocional no encontrado",
+      "newsletterNotFoundDesc": "Este correo promocional no está disponible.",
+      "newsletterNotFoundHint": "Comprueba el enlace o vuelve a Correos promocionales.",
+      "notSentYet": "Correo promocional pendiente de envío",
       "notSentYetDesc": "Las estadísticas de entrega, aperturas y clics aparecerán después del envío.",
-      "awaitingApprovalDescReviewer": "Ingresa el código de aprobación para aprobar y enviar esta promoción.",
-      "awaitingApprovalDescOther": "Esta promoción espera la decisión del revisor designado.",
-      "checkEmailForCode": "Busca en tu correo el código de aprobación de esta promoción.",
-      "reactionsNotEnabledDesc": "Las reacciones estaban desactivadas para esta promoción.",
-      "enableForFuture": "Activar para futuras promociones",
-      "enableForFutureDesc": "Puedes activar las reacciones antes de enviar tu próxima promoción."
+      "awaitingApprovalDescReviewer": "Ingresa el código de aprobación para aprobar y enviar este correo promocional.",
+      "awaitingApprovalDescOther": "Este correo promocional espera la decisión del revisor designado.",
+      "checkEmailForCode": "Busca en tu correo el código de aprobación de este correo promocional.",
+      "reactionsNotEnabledDesc": "Las reacciones estaban desactivadas para este correo promocional.",
+      "enableForFuture": "Activar para futuros correos promocionales",
+      "enableForFutureDesc": "Puedes activar las reacciones antes de enviar tu próximo correo promocional."
     },
     "toast": {
-      "cloned": "Promoción clonada como borrador",
-      "cloneError": "No se pudo clonar la promoción.",
-      "deletedDesc": "Promoción eliminada.",
-      "deleteError": "No se pudo eliminar la promoción.",
-      "archivedDesc": "Promoción archivada.",
-      "archiveError": "No se pudo archivar la promoción.",
-      "unarchivedDesc": "Promoción restaurada.",
-      "unarchiveError": "No se pudo restaurar la promoción.",
-      "recipientsUpdatedDesc": "Destinatarios de la promoción actualizados.",
-      "deployed": "Enviando promoción",
-      "deployedDesc": "Tu promoción se está enviando.",
-      "deployFailedDesc": "No se pudo enviar la promoción.",
-      "scheduleCancelledDesc": "La promoción volvió a borradores.",
-      "submittedForReviewDesc": "Promoción enviada para su aprobación.",
-      "submissionFailedDesc": "No se pudo enviar la promoción para revisión."
+      "cloned": "Correo promocional clonado como borrador",
+      "cloneError": "No se pudo clonar el correo promocional.",
+      "deletedDesc": "Correo promocional eliminado.",
+      "deleteError": "No se pudo eliminar el correo promocional.",
+      "archivedDesc": "Correo promocional archivado.",
+      "archiveError": "No se pudo archivar el correo promocional.",
+      "unarchivedDesc": "Correo promocional restaurado.",
+      "unarchiveError": "No se pudo restaurar el correo promocional.",
+      "recipientsUpdatedDesc": "Destinatarios del correo promocional actualizados.",
+      "deployed": "Enviando correo promocional",
+      "deployedDesc": "Tu correo promocional se está enviando.",
+      "deployFailedDesc": "No se pudo enviar el correo promocional.",
+      "scheduleCancelledDesc": "El correo promocional volvió a borradores.",
+      "submittedForReviewDesc": "Correo promocional enviado para su aprobación.",
+      "submissionFailedDesc": "No se pudo enviar el correo promocional para revisión."
     },
     "report": {
-      "title": "Rendimiento de la promoción"
+      "title": "Rendimiento del correo promocional"
     },
     "sendConfirm": {
-      "desc2fa": "Ingresa el código de tu autenticador para enviar esta promoción.",
-      "descPassword": "Ingresa la contraseña de tu cuenta para enviar esta promoción."
+      "desc2fa": "Ingresa el código de tu autenticador para enviar este correo promocional.",
+      "descPassword": "Ingresa la contraseña de tu cuenta para enviar este correo promocional."
     },
     "start": "¿Qué te gustaría promocionar?",
-    "addTemplate": "Añadir plantilla"
+    "addTemplate": "Añadir oferta"
   },
   "newsletter": {
     "starters": {

@@ -116,13 +116,6 @@
 .tf-background.tf-page.tf-photo::before { position: fixed; }
 .tf-photo.tf-page > div { max-width: 612px; }
 .tf-photo.tf-background > .tf-editor { max-width: 580px; }
-.tf-photo > .container > .tf-form-logo :is(img, span) {
-  display: inline-block;
-  background: var(--tf-paper);
-  padding: 8px 18px;
-  border-radius: 14px;
-  color: var(--tf-ink);
-}
 .tf-page.tf-photo .tf-privacy {
   background: var(--tf-paper);
 }

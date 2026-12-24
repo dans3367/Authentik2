@@ -290,6 +290,7 @@ export function PreviewStep({
           } : {}}
         >
           <FormThemeHeading logo={logo.header} theme={selectedTheme} title={formTitle} description={formSettings.description}
+            animationAutoplay={formSettings.animationAutoplay}
             showTitle={formSettings.showFormTitle} headerPhoto={headerPhoto} />
 
           <ThemedProgressBar />
@@ -363,6 +364,8 @@ export function PreviewStep({
         onClose={() => setShowEmailPreview(false)}
         formTitle={formTitle}
         successMessage={formSettings.successMessage}
+        successPromotionId={formSettings.successPromotionId}
+        language={formSettings.language}
         themeId={selectedTheme.id}
         headerPhoto={headerPhoto}
         stickers={stickers}

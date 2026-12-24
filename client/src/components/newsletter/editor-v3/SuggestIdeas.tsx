@@ -55,7 +55,7 @@ function IdeaList({ batch, disabled, picked, onPick, favorites, favoritesOnly }:
       const Icon = promotion ? Tag : Newspaper;
       return <div key={index} className="nv-idea-card" data-kind={idea.kind}>
         <button className="nv-idea-pick" type="button" disabled={disabled} aria-pressed={picked === undefined ? undefined : picked === idea.prompt} onClick={() => onPick(idea.prompt)}>
-          <span aria-hidden={favoritesOnly ? undefined : true}>{favoritesOnly ? <Icon size={16} aria-label={promotion ? "Promotion" : "Newsletter"}/> : index + 1}</span>
+          <span aria-hidden={favoritesOnly ? undefined : true}>{favoritesOnly ? <Icon size={16} aria-label={promotion ? "Promotional email" : "Newsletter"}/> : index + 1}</span>
           <strong>{idea.title}</strong>
           <small>{idea.hook}</small>
         </button>
@@ -130,7 +130,7 @@ function PastIdeas({ kind, latest, ...picker }: Picker & { kind: IdeaHistoryView
     </div> : hasMore ? <button type="button" className="nv-older" onClick={() => setBefore(batches.at(-1)?.id)}>
       {favoritesOnly ? "Load older favorites" : "Load older ideas"}
     </button> : !rows.length && <p role="status">{favoritesOnly
-      ? "Star a newsletter or promotion idea to find it here."
+      ? "Star a newsletter or promotional email idea to find it here."
       : `No past ${kind} ideas yet.`}</p>}
   </>;
 }
@@ -169,7 +169,7 @@ function BriefDialog({ kind, setKind, value, onChange, onSubmit, disabled, onClo
       </div>
       <div className="nv-idea-switch" role="group" aria-label="Idea type">
         <button type="button" aria-pressed={!promotion} onClick={() => setKind("newsletter")}><Newspaper size={16}/>Newsletter</button>
-        <button type="button" aria-pressed={promotion} onClick={() => setKind("promotion")}><Tag size={16}/>Promotion</button>
+        <button type="button" aria-pressed={promotion} onClick={() => setKind("promotion")}><Tag size={16}/>Promotional email</button>
       </div>
       <div className="nv-brief-body">
         <label htmlFor="nv-brief">{promotion ? "What’s the offer and who can use it?" : "What do you want to share with readers?"}</label>
@@ -209,7 +209,7 @@ function HistoryDialog({ initialKind, latest, disabled, onPick, onClose, favorit
       </div>
       <div className="nv-idea-switch" role="group" aria-label="Idea type">
         <button type="button" aria-pressed={kind === "newsletter"} onClick={() => setKind("newsletter")}><Newspaper size={16}/>Newsletters</button>
-        <button type="button" aria-pressed={kind === "promotion"} onClick={() => setKind("promotion")}><Tag size={16}/>Promotions</button>
+        <button type="button" aria-pressed={kind === "promotion"} onClick={() => setKind("promotion")}><Tag size={16}/>Promotional emails</button>
         <button type="button" aria-pressed={kind === "favorites"} onClick={() => setKind("favorites")}><Star size={16}/>Favorites</button>
       </div>
       <div className="nv-idea-scroll" key={kind}>
@@ -273,9 +273,9 @@ export function SuggestIdeas({ initialKind = "newsletter", starterTitles, disabl
     }
   }
 
-  return <section ref={panel} className="nv-ideas" aria-label={initialKind === "promotion" ? "Offer suggestions" : "Newsletter and promotion ideas"}>
+  return <section ref={panel} className="nv-ideas" aria-label={initialKind === "promotion" ? "Offer suggestions" : "Newsletter and promotional email ideas"}>
     <div className="nv-ideas-heading">
-      <h2>{initialKind === "promotion" ? "Promotion ideas for your business" : "Ideas for your business"}</h2>
+      <h2>{initialKind === "promotion" ? "Promotional email ideas for your business" : "Ideas for your business"}</h2>
       <div className="nv-idea-actions">
         <button type="button" className="nv-suggest nv-past" disabled={disabled} aria-haspopup="dialog"
           onClick={() => setHistory(loading ? requested.kind : kind)}>
@@ -297,7 +297,7 @@ export function SuggestIdeas({ initialKind = "newsletter", starterTitles, disabl
             </DropdownMenuItem>
             <DropdownMenuItem disabled={disabled} onSelect={() => generate({ kind: "promotion" })}
               className="cursor-pointer gap-3 rounded-lg px-3 py-2.5 focus:bg-emerald-50 dark:focus:bg-emerald-950">
-              <Tag aria-hidden="true" className="text-emerald-700 dark:text-emerald-300"/>Promotion
+              <Tag aria-hidden="true" className="text-emerald-700 dark:text-emerald-300"/>Promotional email
             </DropdownMenuItem>
             <DropdownMenuSeparator/>
             <DropdownMenuItem disabled={disabled} aria-haspopup="dialog" onSelect={() => setBriefKind(error ? requested.kind : kind)}
@@ -309,12 +309,12 @@ export function SuggestIdeas({ initialKind = "newsletter", starterTitles, disabl
       </div>
     </div>
     <div role="status" className="sr-only">
-      {loading ? `Finding five new ${requested.kind} ideas` : batch && `Showing five ${kind} ideas, set ${batches.length - page} of ${batches.length}`}
+      {loading ? `Finding five new ${requested.kind === "promotion" ? "promotional email" : "newsletter"} ideas` : batch && `Showing five ${kind === "promotion" ? "promotional email" : "newsletter"} ideas, set ${batches.length - page} of ${batches.length}`}
     </div>
     {error && <p role="alert" className="nv-error">{error} <button type="button" disabled={disabled} onClick={() => generate(requested)}>Try again</button></p>}
     {batch && <div className="nv-idea-results" data-kind={kind}>
       <div className="nv-idea-caption">
-        <h3><Icon size={16}/>{kind === "promotion" ? "Promotion ideas" : "Newsletter ideas"}</h3>
+        <h3><Icon size={16}/>{kind === "promotion" ? "Promotional email ideas" : "Newsletter ideas"}</h3>
         {batches.length > 1 && <div className="nv-idea-pages">
           <button type="button" aria-label="Previous ideas" disabled={page + 1 === batches.length} onClick={() => setPage(page + 1)}><ChevronLeft size={16}/></button>
           {batches.length - page} / {batches.length}

@@ -154,7 +154,7 @@ const TYPE_TABS = [
   { value: "all", label: "All" },
   { value: "newsletter", label: "Newsletters" },
   { value: "form", label: "Forms" },
-  { value: "promotion", label: "Promos" },
+  { value: "promotion", label: "Offers" },
 ] as const;
 
 function formatDate(date: Date): string {
@@ -333,7 +333,7 @@ export default function AnalyticsPage() {
       return item.status || "Draft";
     }
     if (item.itemType === "form") return item.category === "survey" ? "Survey" : "Intake Form";
-    if (item.itemType === "promotion") return item.type || "Promotion";
+    if (item.itemType === "promotion") return item.type || "Offer";
     return "";
   };
 
@@ -396,7 +396,7 @@ export default function AnalyticsPage() {
         <aside className="an-picker" aria-label="Select items">
           <div>
             <h2>Select items</h2>
-            <p className="nl-caption">Choose newsletters, forms, or promotions to analyze</p>
+            <p className="nl-caption">Choose newsletters, forms, or offers to analyze</p>
           </div>
 
           <div className="an-range" role="group" aria-label="Date range">
@@ -508,7 +508,7 @@ export default function AnalyticsPage() {
               </span>
               <h2>No items selected</h2>
               <p>
-                Select one or more newsletters, forms, or promotions from the left panel to view aggregated
+                Select one or more newsletters, forms, or offers from the left panel to view aggregated
                 analytics.
               </p>
             </div>
@@ -774,12 +774,12 @@ export default function AnalyticsPage() {
 
               {/* Promotions */}
               {hasPromotions && promotions.length > 0 && (
-                <Panel icon={Megaphone} title="Promotion breakdown">
+                <Panel icon={Megaphone} title="Offer breakdown">
                   <div className="an-table-wrap">
                     <table className="an-table">
                       <thead>
                         <tr>
-                          <th>Promotion</th>
+                          <th>Offer</th>
                           <th>Used</th>
                           <th>Sent</th>
                           <th>Delivered</th>

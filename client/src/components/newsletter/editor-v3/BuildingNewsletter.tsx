@@ -50,7 +50,7 @@ export function BuildingNewsletter({ promotion, revising, leaving, stage, onCanc
   }}>
     <div className="nv-welcome">
       <ZippyArtist promotion={promotion}/>
-      <h1>{revising ? "Revising" : "Building"} your <em>{promotion ? "promotion" : "newsletter"}</em></h1>
+      <h1>{revising ? "Revising" : "Building"} your <em>{promotion ? "promotional email" : "newsletter"}</em></h1>
       <p role="status" id="nv-progress">{stage ? status[stage] : "Preparing your draft"}…</p>
       <button type="button" className="nc-btn" autoFocus aria-describedby="nv-progress" onClick={onCancel}>
         <X size={16} aria-hidden="true"/>Cancel
