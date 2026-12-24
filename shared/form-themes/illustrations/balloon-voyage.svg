@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#237d9a"/><stop offset=".33" stop-color="#8ed6cf"/><stop offset=".57" stop-color="#ffe296"/><stop offset=".81" stop-color="#ff8b56"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#fffab6"/><stop offset=".5" stop-color="#ffe097" stop-opacity=".78"/><stop offset="1" stop-color="#ffdd98" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rock" x2=".25" y2="1">
+      <stop stop-color="#c65945"/><stop offset="1" stop-color="#562d51"/>
+    </linearGradient>
+    <g id="spire">
+      <path fill="url(#rock)" d="M-34 94l16-34 9-41-5-3 6-6L0-6l12 19 4 4-6 4 7 40 20 33Z"/>
+      <path fill="#ffac56" d="M-10 14L0-6l11 17 5 6-6 4 7 40 20 33H11L5 40 3 64-3 76l5-55-10 2z"/>
+      <path fill="#ffe09b" d="M0-6l12 19 4 4-10-1-3-10-10 9zm8 27 8 42-8-16-3-26z"/>
+      <path fill="#803848" d="M-14 16l15-2 15 3-6 4-9 2-10-4z"/>
+      <path fill="#512a42" d="M-6 36q2-6 4 0v5h-4zm8-7q2-6 4 0v5H2zm-13 28q3-8 6 0v7h-6z"/>
+    </g>
+    <g id="village">
+      <path fill="#ffce80" d="M0 38V24h11V13h10v9h10V8h20v12h13v18z"/>
+      <path fill="#b3533f" d="M3 25h10v13H3zm14-10h5v24h-5zm18-6h7v29h-7zm14 12h10v17H49z"/>
+      <path fill="#893b42" d="M9 14l7-6 8 6zm20-5L41 1l12 8zm12 13 10-6 10 6z"/>
+      <path fill="#51334b" d="M6 28h3v4H6zm16-3h3v4h-3zm6 0h2v4h-2zm16-13h3v4h-3zm6 13h3v4h-3z"/>
+      <path fill="#ffe4a1" d="M38 22h4v4h-4z"/>
+      <path fill="#943f3e" d="M32 8q1-7 9-9 7 2 9 9z"/>
+    </g>
+    <g id="trees">
+      <path d="M0 0q-9-3-2-34 3-10 5 4Q8 0 0 0m9 2q-6-2-1-24 3-9 4 4Q15 3 9 2m15 4q-8 0-3-21 3-9 5 0 5 21-2 21"/>
+    </g>
+    <filter id="paper">
+      <feTurbulence baseFrequency=".63" numOctaves="3" type="fractalNoise"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h720v312H0z"/>
+  <circle fill="url(#glow)" cx="508" cy="161" r="185"/>
+  <circle fill="#fffbd3" cx="508" cy="161" r="64"/>
+  <circle fill="none" stroke="#fffbd3" cx="508" cy="161" r="70" opacity=".6"/>
+  <path fill="#ffe9b6" d="M0 97q19-6 31 9 17-3 28 17l141 6H0zm720-12q-27-3-41 16-17-2-23 10l-136 9h200zM77 153l114-6q11-15 27-11 21-31 50-6 19-5 28 13l53 4z"/>
+  <path fill="#fff4c5" d="M507 134l150-6-43 6zm-90 13 102 3-95 1zM17 139l112-4-65 5z"/>
+  <path fill="#e38873" d="M0 173l69 9 37-13 46-3 17 9 56-15 33 4 28 13 80-9 68 11 41-11 29 2 22-12 49 10 81-24 64 16v152H0z"/>
+  <path fill="#ffbd72" d="M138 188l87-28 33 4-34 1-16 12-30 3zm247 2 90-22 29 2 22-12 49 10-45-4-16 11-42-1z"/>
+  <path fill="#ac5661" d="M0 150l56 8 26 22 33 4 60 17 44-9 19-13 55 17 52 1 39 8 44-17 34 1 84-11 68-32 106-5v171H0z"/>
+  <!-- The sun catches the edges of the terraces and the winding trail. -->
+  <path fill="#ffad62" d="M103 219l91-20 31 1 14-21 11 13 78 14 27 9 44-10 111-3-65 10-9 10-85 21z"/>
+  <path fill="#e87a50" d="M178 208l71-9 22 7-49-1 20 8 106 9 95-12-38 13-76 7-116-5z"/>
+  <path fill="#803e56" d="M0 180l138 17 66 18 59 7 53 24 102-19 40-24 61-6 71-19 130 4v130H0z"/>
+  <path fill="#db6a48" d="M209 235q110 19 195 3l70-12-62 46-61 40h-99l63-29z"/>
+  <path fill="#ffc66f" d="M414 235c-13 12-109 17-98 23s94 8 58 25l-51 29h-40l77-32c27-11-67-14-54-23s78-12 108-22"/>
+  <use href="#spire" transform="translate(165 146) scale(.75)"/>
+  <use href="#spire" transform="translate(195 169) scale(.58)"/>
+  <use href="#spire" transform="translate(536 160) scale(-.63 .69)"/>
+  <use href="#spire" transform="translate(562 137) scale(-.9 .98)"/>
+  <use href="#spire" transform="translate(602 155) scale(-1 1)"/>
+  <use href="#spire" transform="translate(120 124) scale(1.2 1.3)"/>
+  <use href="#spire" transform="translate(66 148) scale(1.3 1.3)"/>
+  <use href="#spire" transform="translate(6 105) scale(1.65 1.8)"/>
+  <use href="#spire" transform="translate(662 119) scale(-1.4 1.54)"/>
+  <use href="#spire" transform="translate(704 141) scale(-1.6 1.7)"/>
+  <use href="#village" transform="translate(194 205) scale(.81)"/>
+  <use href="#village" transform="translate(456 194) scale(.86)"/>
+  <use href="#village" transform="translate(525 201) scale(1.1)"/>
+  <path fill="#58334f" d="M0 206l103 18 67-3 48 9 63 13 41 27-205-10zm720-3-84 13-40 16-81-5-75 10-47 26 128 8 199-4z"/>
+  <use href="#village" transform="translate(102 217) scale(1.4)"/>
+  <use href="#village" transform="translate(178 226) scale(1.1)"/>
+  <use href="#village" transform="translate(440 225) scale(1.2)"/>
+  <use href="#village" transform="translate(572 216) scale(1.48)"/>
+  <g fill="#173f51">
+    <path d="M0 222q102 48 186 36l78 8 68 46H0zm720 17-112 22-96-7-56 9-106 49h370z"/>
+    <use href="#trees" transform="translate(80 252) scale(1.3)"/>
+    <use href="#trees" transform="translate(163 261) scale(.8)"/>
+    <use href="#trees" transform="translate(253 270) scale(.72)"/>
+    <use href="#trees" transform="translate(547 258) scale(1.2)"/>
+    <use href="#trees" transform="translate(458 265) scale(-.65 .68)"/>
+  </g>
+  <g fill="#0b2d40">
+    <path d="M0 245l105 30 84 3 103 34H0zm720-14-85 35-131 20-85 26h301z"/>
+    <use href="#trees" transform="translate(32 263) scale(2.3)"/>
+    <use href="#trees" transform="translate(683 257) scale(-2.7 2.6)"/>
+    <use href="#trees" transform="translate(125 289) scale(1.15)"/>
+    <use href="#trees" transform="translate(583 296) scale(-1.26 1.25)"/>
+  </g>
+  <path filter="url(#paper)" opacity=".32" style="mix-blend-mode:soft-light" d="M0 0h720v312H0z"/>
+</svg>

@@ -6,6 +6,7 @@ export default {
   // Backups were moved to .trash-backups/ outside src/ so dead files
   // don't keep utility classes alive in the final CSS.
   content: [
+    "./shared/form-themes/public-theme.ts",
     "./client/index.html",
     "./client/src/**/*.{js,jsx,ts,tsx}",
   ],

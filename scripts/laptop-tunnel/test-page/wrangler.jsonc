@@ -1,0 +1,12 @@
+{
+  "name": "tabrik-test-form-b14657ff",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "https://tabrik.app/test-form.html", "zone_name": "tabrik.app" },
+    { "pattern": "https://tabrik.app/test-form-2.html", "zone_name": "tabrik.app" }
+  ],
+  "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }]
+}

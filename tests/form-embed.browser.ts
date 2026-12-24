@@ -132,17 +132,60 @@ test("library snippets are per active form and only render on approved sites", a
   const frame = page.frameLocator("iframe");
   await frame.getByLabel("Your visit").fill("Great");
   await page.waitForFunction(() => document.querySelector("iframe")?.height !== "600");
-  const height = Number(await page.locator("iframe").getAttribute("height"));
+  const sheet = frame.locator(".tf-sheet");
+  const mobileForm = await sheet.boundingBox();
   await frame.getByRole("button", { name: "Submit Form" }).click();
   await frame.getByText("Success!").waitFor();
   await frame.getByText("Thank you for your submission. Your response has been recorded.").waitFor();
-  await page.waitForFunction(h => Number(document.querySelector("iframe")?.height) < h, height);
+  assert.equal((await sheet.boundingBox())?.width, mobileForm?.width);
+  assert.equal(await frame.locator(".tf-sticker").count(), 0);
+  await frame.getByRole("heading", { name: "Visit feedback" }).waitFor();
   assert.deepEqual(submissions[0].data, { visit: "Great" });
   assert.equal(submissions[0]._hp_email, "");
   assert.ok(submissions[0]._ft);
   await page.goto("https://unapproved.example");
   await page.locator("iframe").waitFor();
   assert.equal(reads, 1);
+  await t.test("the confirmation fits its message and keeps the form width, branding and sticker positions", async () => {
+    const stickers = [
+      { id: "camera", x: -110.5, y: -0.5, size: 31 },
+      { id: "plane", x: -87.7, y: 60.9, size: 32.6 },
+      { id: "globe", x: 95, y: 33, size: 12 },
+    ];
+    form.theme = JSON.stringify({ id: "fox-post", stickers });
+    Object.assign(form, { companyName: "Test shop" });
+    form.formData = JSON.stringify({
+      settings: { layout: "wizard", logo: { placement: "header" } },
+      elements: [{ id: "first", type: "text", label: "First" }, { id: "last", type: "text", label: "Last" }],
+    });
+    await page.setViewportSize({ width: 1470, height: 840 });
+    await page.goto(site);
+    await frame.getByRole("button", { name: "Next" }).click();
+    await frame.getByLabel("Last").fill("Done");
+    const layout = () => sheet.evaluate(el => {
+      const card = el.getBoundingClientRect();
+      const stickers = [...el.querySelectorAll(".tf-sticker")].map(node => {
+        const box = node.getBoundingClientRect();
+        return [box.right, box.width, Math.round(100 * (box.y + box.height / 2 - card.y) / card.height)];
+      });
+      const header = el.querySelector(".tf-form-logo")!.getBoundingClientRect().toJSON();
+      return { width: card.width, height: card.height, header, stickers };
+    });
+    await sheet.locator(".tf-header .tf-form-logo").waitFor();
+    const before = await layout();
+    assert.equal(before.stickers.length, 3);
+    assert.ok(before.stickers[0][0] < 0 && before.stickers[1][0] < 0 && before.stickers[2][0] > 0);
+    await frame.getByRole("button", { name: "Submit Form" }).click();
+    await frame.getByText("Success!").waitFor();
+    const after = await layout();
+    assert.ok(after.height < before.height);
+    assert.deepEqual(after, { ...before, height: after.height });
+    await page.waitForFunction(height => Number(document.querySelector("iframe")?.height) === Math.ceil(height + 48), after.height);
+    assert.equal(await frame.locator("form").count(), 0);
+    form.theme = "modern";
+    await page.setViewportSize({ width: 390, height: 844 });
+  });
+  const previousSubmissions = submissions.length;
   form.formData = JSON.stringify({
     settings: { layout: "wizard", language: "es", showProgressBar: true, successMessage: "¡Gracias por tu visita!" },
     elements: [
@@ -159,7 +202,7 @@ test("library snippets are per active form and only render on approved sites", a
   await frame.getByRole("button", { name: "Enviar Formulario" }).click();
   await frame.getByText("Este campo es obligatorio").waitFor();
   assert.equal(await frame.getByText("¡Gracias por tu visita!").count(), 0);
-  assert.equal(submissions.length, 1);
+  assert.equal(submissions.length, previousSubmissions);
   await frame.getByLabel("Eventos").check();
   await frame.getByRole("button", { name: "Enviar Formulario" }).click();
   await frame.getByText("Success!").waitFor();
@@ -167,7 +210,7 @@ test("library snippets are per active form and only render on approved sites", a
   await frame.getByText("VISITA", { exact: true }).waitFor();
   await frame.getByText("Términos y condiciones").click();
   await frame.getByText("Solo en tiendas.").waitFor();
-  assert.deepEqual(submissions[1].data, { visit: "Bien", topics: ["Eventos"] });
+  assert.deepEqual(submissions.at(-1).data, { visit: "Bien", topics: ["Eventos"] });
 
   await t.test("the same snippet supports every animated theme and keeps controls separate from signup", async () => {
     const before = submissions.length;

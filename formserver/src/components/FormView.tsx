@@ -1,7 +1,8 @@
+import { formAppearance } from '../../../shared/form-themes/appearance';
 import type { FormPromotion } from '../../../shared/formSuccess';
 import { useFormLogo, type FormBranding, type FormLogoSettings } from '../../../shared/form-themes/form-logo';
 import { FormSuccessCard } from '../../../shared/form-themes/success';
-import { formRows, type RowLayout } from '../../../shared/formLayout';
+import { formProgress, formRows, type RowLayout } from '../../../shared/formLayout';
 import { StepActions, StepFields, useFormSteps, type StepSettings } from '../../../shared/formSteps';
 import { FormBackgroundPhoto, FormHeaderArt } from '../../../shared/form-themes/header-photo';
 import { FormStickers } from '../../../shared/form-themes/stickers/sticker';
@@ -445,6 +446,7 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
     );
   }
 
+  const appearance = formAppearance(theme?.id ?? 'modern', theme?.customColors);
   const backgroundPhoto = savedFormBackground(form?.theme);
   const headerPhoto = savedFormHeader(form?.theme);
   const stickers = savedFormStickers(form?.theme);
@@ -456,7 +458,7 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
         <FormBackgroundPhoto photo={backgroundPhoto} />
         <div className={`w-full max-w-md ${theme?.card || 'bg-white rounded-lg shadow-md border border-gray-300'}`}>
           <div className={theme?.header || 'p-6 border-b border-gray-200'}>
-            <FormHeaderArt themeId={theme?.id} photo={headerPhoto} autoPlay={animationAutoplay} />
+            <FormHeaderArt themeId={theme?.id} photo={headerPhoto} autoPlay={animationAutoplay} speed={theme?.customColors?.animationSpeed} />
             <h3 className={`flex items-center space-x-2 ${theme?.title || 'text-xl font-semibold text-gray-900'}`}>
               <AlertCircle className="h-5 w-5 text-red-500" />
               <span>Error</span>
@@ -470,134 +472,139 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
     );
   }
 
-  if (submitted) {
-    return (
-      <div className={`tf-sticker-page min-h-screen flex items-center justify-center px-5 py-8 ${theme?.background || 'bg-gray-50'}`}>
-        <FormBackgroundPhoto photo={backgroundPhoto} />
-        <FormSuccessCard theme={theme} headerPhoto={headerPhoto} stickers={stickers} message={form.formData.settings?.successMessage}
-          promotion={promotion} language={form.formData.settings?.language} />
-      </div>
-    );
-  }
-
+  const progress = formProgress(form.formData.elements ?? [], formValues);
   return (
-    <div className={`tf-sticker-page ${theme?.container || 'min-h-screen py-8'} ${theme?.background || 'bg-gray-50'}`}>
+    <div style={appearance.page} className={`tf-sticker-page ${theme?.container || 'min-h-screen py-8'} ${theme?.background || 'bg-gray-50'}`}>
       <FormBackgroundPhoto photo={backgroundPhoto} />
       <div className="container mx-auto px-4 max-w-2xl">
         {logo.above}
-        <div className={theme?.card || 'bg-white rounded-lg shadow-md border border-gray-300'}>
-          <div className={theme?.header || 'p-6 border-b border-gray-200'}>
-            <FormHeaderArt themeId={theme?.id} photo={headerPhoto} autoPlay={animationAutoplay} />
-            {logo.header}
-            <h1 className={theme?.title || 'text-2xl font-bold text-gray-900'}>{form.title}</h1>
-            {form.description && (
-              <p className={theme?.description || 'text-gray-600 mt-2'}>{form.description}</p>
-            )}
-          </div>
-          <div className="p-6">
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Honeypot field - hidden from real users, bots will fill it */}
-              <div aria-hidden="true" tabIndex={-1} style={{ position: 'absolute', left: '-9999px', top: '-9999px', opacity: 0, height: 0, overflow: 'hidden' }}>
-                <label htmlFor="_hp_email">Email</label>
-                <input
-                  type="email"
-                  id="_hp_email"
-                  name="_hp_email"
-                  tabIndex={-1}
-                  autoComplete="off"
-                  value={honeypot}
-                  onChange={(e) => setHoneypot(e.target.value)}
-                />
-              </div>
-
-              <StepFields flow={flow}>
-                {formRows(flow.fields, form.formData.settings?.compactMode).map(row =>
-                  row.length === 1 ? renderFormElement(row[0]) : (
-                    <div key={row[0].id} className="grid md:grid-cols-2 gap-4 items-start">
-                      {row.map(renderFormElement)}
-                    </div>
-                  )
-                )}
-              </StepFields>
-
-              {form.category === 'email-signup' && (
-                <div className="tf-consent p-4 bg-gray-50 border border-gray-200 rounded-lg">
-                  <p className="text-xs text-gray-500 leading-relaxed">
-                    {(() => {
-                      const lang = (form?.formData?.settings?.language || 'en') as FormLanguage;
-                      const t = formButtonTranslations[lang] || formButtonTranslations.en;
-                      return t.disclaimer;
-                    })()}
-                  </p>
+        {submitted ? (
+          <FormSuccessCard title={form.title} theme={theme} customColors={theme?.customColors}
+            headerPhoto={headerPhoto} headerLogo={logo.header} stickers={stickers}
+            message={form.formData.settings?.successMessage} promotion={promotion} language={form.formData.settings?.language} />
+        ) : (
+          <div {...appearance.sheet} className={theme?.card || 'bg-white rounded-lg shadow-md border border-gray-300'}>
+            <div className={theme?.header || 'p-6 border-b border-gray-200'}>
+              <FormHeaderArt themeId={theme?.id} photo={headerPhoto} autoPlay={animationAutoplay} speed={theme?.customColors?.animationSpeed} />
+              {logo.header}
+              <h1 className={theme?.title || 'text-2xl font-bold text-gray-900'}>{form.title}</h1>
+              {form.description && (
+                <p className={theme?.description || 'text-gray-600 mt-2'}>{form.description}</p>
+              )}
+            </div>
+            <div className="p-6">
+              <form onSubmit={handleSubmit} className="space-y-6">
+                {/* Honeypot field - hidden from real users, bots will fill it */}
+                <div aria-hidden="true" tabIndex={-1} style={{ position: 'absolute', left: '-9999px', top: '-9999px', opacity: 0, height: 0, overflow: 'hidden' }}>
+                  <label htmlFor="_hp_email">Email</label>
+                  <input
+                    type="email"
+                    id="_hp_email"
+                    name="_hp_email"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                  />
                 </div>
-              )}
 
-              {flow.last && showTurnstile && turnstileSiteKey && (
-                <TurnstileWidget
-                  siteKey={turnstileSiteKey}
-                  onVerify={(token) => setTurnstileToken(token)}
-                />
-              )}
+                {!flow.wizard && flow.showBar && (
+                  <div>
+                    <div className="flex justify-between text-sm"><span>{flow.spanish ? 'Progreso del formulario' : 'Form Progress'}</span>{progress}%</div>
+                    <div className="tf-progress mt-2 h-1.5 rounded-full bg-gray-200">
+                      <div className="h-full rounded-full bg-indigo-500" style={{ width: progress + '%' }} />
+                    </div>
+                  </div>
+                )}
+                <StepFields flow={flow}>
+                  {formRows(flow.fields, form.formData.settings?.compactMode).map(row =>
+                    row.length === 1 ? renderFormElement(row[0]) : (
+                      <div key={row[0].id} className="grid md:grid-cols-2 gap-4 items-start">
+                        {row.map(renderFormElement)}
+                      </div>
+                    )
+                  )}
+                </StepFields>
 
-              <StepActions flow={flow} buttonClass={theme?.button} busy={submitting}>
-                <button
-                  type="submit"
-                  disabled={submitting || (showTurnstile && !turnstileToken)}
-                  className={theme?.button || 'w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-4 rounded-md transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed'}
-                >
-                  {(() => {
-                    const lang = (form?.formData?.settings?.language || 'en') as FormLanguage;
-                    const t = formButtonTranslations[lang] || formButtonTranslations.en;
-                    return submitting ? t.submitting : t.submit;
-                  })()}
-                </button>
-              </StepActions>
-            </form>
-
-            {form.category === 'email-signup' && (
-              <div className="mt-2">
-                {googleSignInSuccess ? (
-                  <div className="flex items-center space-x-2 p-3 bg-green-50 border border-green-200 rounded-lg">
-                    <CheckCircle2 className="h-5 w-5 text-green-600 flex-shrink-0" />
-                    <p className="text-sm text-green-700">
+                {form.category === 'email-signup' && (
+                  <div className="tf-consent p-4 bg-gray-50 border border-gray-200 rounded-lg">
+                    <p className="text-xs text-gray-500 leading-relaxed">
                       {(() => {
                         const lang = (form?.formData?.settings?.language || 'en') as FormLanguage;
-                        return lang === 'es'
-                          ? `¡Registrado con éxito con ${googleSignInSuccess.email}!`
-                          : `Successfully signed up with ${googleSignInSuccess.email}!`;
+                        const t = formButtonTranslations[lang] || formButtonTranslations.en;
+                        return t.disclaimer;
                       })()}
                     </p>
                   </div>
-                ) : (
-                  <>
-                    <GoogleSignInButton
-                      formId={form.id}
-                      disabled={submitting}
-                      language={form?.formData?.settings?.language || 'en'}
-                      onEmailReceived={(email, firstName, lastName, offer) => {
-                        setPromotion(offer);
-                        setGoogleSignInSuccess({ email, firstName, lastName });
-                        setGoogleSignInError(null);
-                        // Auto-submit success after Google sign-in
-                        setSubmitted(true);
-                      }}
-                      onError={(errorMsg) => {
-                        setGoogleSignInError(errorMsg);
-                      }}
-                    />
-                    {googleSignInError && (
-                      <div className="mt-2 flex items-center space-x-2 p-3 bg-red-50 border border-red-200 rounded-lg">
-                        <AlertCircle className="h-4 w-4 text-red-500 flex-shrink-0" />
-                        <p className="text-sm text-red-600">{googleSignInError}</p>
-                      </div>
-                    )}
-                  </>
                 )}
-              </div>
-            )}
+
+                {flow.last && showTurnstile && turnstileSiteKey && (
+                  <TurnstileWidget
+                    siteKey={turnstileSiteKey}
+                    onVerify={(token) => setTurnstileToken(token)}
+                  />
+                )}
+
+                <StepActions flow={flow} buttonClass={theme?.button} busy={submitting}>
+                  <button
+                    type="submit"
+                    disabled={submitting || (showTurnstile && !turnstileToken)}
+                    className={theme?.button || 'w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-4 rounded-md transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed'}
+                  >
+                    {(() => {
+                      const lang = (form?.formData?.settings?.language || 'en') as FormLanguage;
+                      const t = formButtonTranslations[lang] || formButtonTranslations.en;
+                      return submitting ? t.submitting : t.submit;
+                    })()}
+                  </button>
+                </StepActions>
+              </form>
+
+              {form.category === 'email-signup' && (
+                <div className="mt-2">
+                  {googleSignInSuccess ? (
+                    <div className="flex items-center space-x-2 p-3 bg-green-50 border border-green-200 rounded-lg">
+                      <CheckCircle2 className="h-5 w-5 text-green-600 flex-shrink-0" />
+                      <p className="text-sm text-green-700">
+                        {(() => {
+                          const lang = (form?.formData?.settings?.language || 'en') as FormLanguage;
+                          return lang === 'es'
+                            ? `¡Registrado con éxito con ${googleSignInSuccess.email}!`
+                            : `Successfully signed up with ${googleSignInSuccess.email}!`;
+                        })()}
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      <GoogleSignInButton
+                        formId={form.id}
+                        disabled={submitting}
+                        language={form?.formData?.settings?.language || 'en'}
+                        onEmailReceived={(email, firstName, lastName, offer) => {
+                          setPromotion(offer);
+                          setGoogleSignInSuccess({ email, firstName, lastName });
+                          setGoogleSignInError(null);
+                          // Auto-submit success after Google sign-in
+                          setSubmitted(true);
+                        }}
+                        onError={(errorMsg) => {
+                          setGoogleSignInError(errorMsg);
+                        }}
+                      />
+                      {googleSignInError && (
+                        <div className="mt-2 flex items-center space-x-2 p-3 bg-red-50 border border-red-200 rounded-lg">
+                          <AlertCircle className="h-4 w-4 text-red-500 flex-shrink-0" />
+                          <p className="text-sm text-red-600">{googleSignInError}</p>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+            <FormStickers stickers={stickers} />
           </div>
-          <FormStickers stickers={stickers} />
-        </div>
+        )}
 
         <PrivacyStatement className="tf-privacy" />
       </div>

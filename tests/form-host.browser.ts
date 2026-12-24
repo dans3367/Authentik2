@@ -77,8 +77,11 @@ test('standalone host validates wizard steps and submits a single response', asy
   await next.click();
   assert.deepEqual(responses, []);
   await page.getByRole('textbox', { name: 'Email' }).fill('visitor@example.org');
+  const finalStep = await page.locator('.tf-sheet').boundingBox();
   await page.getByRole('button', { name: 'Submit Form' }).click();
   await page.getByText('Success!').waitFor();
+  assert.equal((await page.locator('.tf-sheet').boundingBox())?.width, finalStep?.width);
+  assert.ok(await fallback.isVisible());
   await page.getByText('Thanks, <strong>guest</strong>!', { exact: true }).waitFor();
   assert.deepEqual(responses, [{ count: '3', date: '2026-10-25', rating: 8, stars: 3, email: 'visitor@example.org' }]);
 });
@@ -86,6 +89,12 @@ test('standalone host validates wizard steps and submits a single response', asy
 for (const [id, title, action] of [
   ['fox-post', 'The Sunday Post', 'Send the fox flying'],
   ['moon-jelly', 'The Night Dive', 'Light up the reef'],
+  ['balloon-voyage', 'Sunrise Flights', 'Lift off with the bear'],
+  ['dream-dragon', 'Pajama Storytime', 'Blow star bubbles'],
+  ['aurora-express', 'The Northern Line', 'Send the train across the bridge'],
+  ['puddle-jump', 'Little Explorers', 'Splash in the puddle'],
+  ['velvet-rouge', 'Find Your Shade', 'Draw a lipstick heart'],
+  ['kind-care', 'Request a Visit', 'Wave hello to the doctor'],
   ['true-colors', 'The Color Letter', 'Feed the chameleon'],
   ['lucky-cat', 'The Regulars Club', 'Bring good fortune'],
   ['snow-globe', 'The Winter Market', 'Shake the snow globe'],
@@ -247,4 +256,36 @@ test('standalone host renders an offer with the default confirmation and inline 
   await page.locator('[data-promotion-type=event]').getByText('Free admission').waitFor();
   await page.getByText('Terms and Conditions').click();
   await page.getByText('While supplies last.').waitFor();
+});
+
+test('standalone forms apply appearance to fields and success without replacing animated art', async t => {
+  const { page } = await openHost(t, {
+    title: 'Feedback',
+    theme: JSON.stringify({ id: 'fox-post', customColors: {
+      backgroundDesign: 'confetti',
+      header: '#123456', inputBorder: '#ff0000', button: '#ffffff', borderRadius: 'small', progressBar: '#008800', animationSpeed: 'fast',
+    } }),
+    formData: { elements: [{ id: 'email', label: 'Email', type: 'email-input' }], settings: { showProgressBar: true } },
+  });
+  await page.locator('.tf-motion').waitFor();
+  const pageFill = () => page.locator('.tf-background').evaluate(el => getComputedStyle(el).backgroundImage);
+  const confetti = await pageFill();
+  assert.match(confetti, /radial-gradient/);
+  assert.match(await page.locator('.tf-background').evaluate(el => getComputedStyle(el).backgroundSize), /54px 54px/);
+  await page.waitForFunction(() => document.querySelector('.tf-motion')
+    ?.getAnimations({ subtree: true }).some(animation => animation.playbackRate === 1.5));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  assert.equal(await page.locator('.tf-motion').evaluate(el => el.getAnimations({ subtree: true }).length), 0);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const heading = page.locator('.tf-title');
+  assert.equal(await heading.evaluate(el => getComputedStyle(el).color), 'rgb(18, 52, 86)');
+  assert.equal(await page.locator('.tf-input').evaluate(el => getComputedStyle(el).borderTopColor), 'rgb(255, 0, 0)');
+  assert.equal(await page.locator('.tf-progress > div').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(0, 136, 0)');
+  const submit = page.getByRole('button', { name: 'Submit Form' });
+  assert.deepEqual(await submit.evaluate(el => [getComputedStyle(el).borderRadius, getComputedStyle(el).color]), ['4px', 'rgb(0, 0, 0)']);
+  await page.getByRole('textbox', { name: 'Email' }).fill('visitor@example.org');
+  await submit.click();
+  await page.getByRole('status').locator('.tf-motion').waitFor();
+  assert.equal(await pageFill(), confetti);
+  assert.equal(await heading.evaluate(el => getComputedStyle(el).color), 'rgb(18, 52, 86)');
 });

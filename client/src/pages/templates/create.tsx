@@ -1,23 +1,33 @@
-import { useState, useRef, useMemo } from "react";
+import { useState, useRef, useMemo, type KeyboardEvent } from "react";
+import type { Editor } from "@tiptap/react";
 import { SINGLE_PURPOSE_PRESETS, type SinglePurposePreset } from "@/config/templatePresets";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { TaskyPage, DeviceSwitch } from "@/components/TaskyPage";
+import { TaskyPage, DeviceSwitch, type PreviewDevice } from "@/components/TaskyPage";
 import { TemplatesIllustration } from "@/components/tasky-illustrations";
-import "../templates.css";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { ArrowLeft, Eye, X, Tag, User, Mail, Phone, MapPin, Clock, CreditCard, Sparkles, CheckCircle } from "lucide-react";
+  Cake,
+  CalendarClock,
+  Check,
+  Clock,
+  CreditCard,
+  FileText,
+  Hand,
+  Heart,
+  Loader2,
+  Mail,
+  MapPin,
+  Maximize2,
+  MessageCircle,
+  Phone,
+  Star,
+  Undo2,
+  User,
+  Users,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import RichTextEditor from "@/components/LazyRichTextEditor";
 import {
@@ -27,9 +37,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
-
-
+import { sanitizeHtmlForPreview } from "@/utils/sanitize-html";
+// The compose-and-preview layout (pc-*) shared with /promotions/create.
+import "../promotions/create.css";
+import "../templates.css";
 
 const categoryOptions = [
   { value: "welcome", label: "Welcome & Onboarding" },
@@ -59,7 +70,17 @@ const PRESET_LABEL_KEYS: Record<string, { label: string; description: string }> 
   "referral-request": { label: "templatesPage.createTemplatePage.presets.referralRequest", description: "templatesPage.createTemplatePage.presets.referralRequestDesc" },
 };
 
-
+// Icon and pastel of each starting point
+const PRESET_LOOKS: Record<string, { icon: LucideIcon; tone: string }> = {
+  "appointment-thank-you": { icon: Heart, tone: "pink" },
+  "appointment-reminder": { icon: CalendarClock, tone: "blue" },
+  "follow-up": { icon: MessageCircle, tone: "green" },
+  "birthday-greeting": { icon: Cake, tone: "yellow" },
+  "review-request": { icon: Star, tone: "peach" },
+  "welcome-new-customer": { icon: Hand, tone: "lilac" },
+  "missed-you": { icon: Undo2, tone: "blue" },
+  "referral-request": { icon: Users, tone: "green" },
+};
 
 type TemplateCategory = (typeof categoryOptions)[number]["value"];
 
@@ -181,10 +202,15 @@ export default function CreateTemplatePage() {
   const [content, setContent] = useState("");
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
+  const [submitted, setSubmitted] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
-  const [previewDevice, setPreviewDevice] = useState<"desktop" | "mobile">("desktop");
+  const [previewDevice, setPreviewDevice] = useState<PreviewDevice>("desktop");
   const [selectedPreset, setSelectedPreset] = useState<string | null>(null);
-  const editorRef = useRef<any>(null);
+  const editorRef = useRef<Editor | null>(null);
+
+  const missingName = submitted && !name.trim();
+  const missingSubject = submitted && !subjectLine.trim();
+  const missingContent = submitted && !hasContent(content);
 
   const handleSelectPreset = (preset: SinglePurposePreset) => {
     setSelectedPreset(preset.id);
@@ -197,7 +223,37 @@ export default function CreateTemplatePage() {
     setTagInput("");
   };
 
+  const commitTag = () => {
+    const tag = tagInput.trim();
+    if (tag && !tags.includes(tag)) setTags([...tags, tag]);
+    setTagInput("");
+  };
 
+  const handleTagKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === "Enter" || event.key === ",") {
+      event.preventDefault();
+      commitTag();
+    } else if (event.key === "Backspace" && !tagInput) {
+      setTags(tags.slice(0, -1));
+    }
+  };
+
+  const insertVariable = (key: string) => {
+    if (editorRef.current) {
+      editorRef.current.chain().focus().insertContent({ type: "handlebarVariable", attrs: { variable: key } }).run();
+    } else {
+      setContent((prev) => appendIntoLastBlock(prev, `{{${key}}}`));
+    }
+  };
+
+  const insertContactCard = () => {
+    if (editorRef.current) {
+      editorRef.current.chain().focus().insertContent(CONTACT_CARD_TEMPLATE).run();
+    } else {
+      setContent((prev) => prev + CONTACT_CARD_TEMPLATE);
+    }
+  };
 
   const { data: masterDesign } = useQuery({
     queryKey: ["/api/master-email-design"],
@@ -251,17 +307,12 @@ export default function CreateTemplatePage() {
     };
   }, [companyData, shopsData, masterDesign]);
 
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    if (!name.trim() || !subjectLine.trim() || !hasContent(content)) {
-      toast({
-        title: t('templatesPage.createTemplatePage.validation.error'),
-        description: t('templatesPage.createTemplatePage.validation.fillRequired'),
-        variant: "destructive",
-      });
-      return;
-    }
+  const handleSubmit = async () => {
+    if (isSubmitting) return;
+    setSubmitted(true);
+    if (!name.trim()) return document.getElementById("template-name")?.focus();
+    if (!subjectLine.trim()) return document.getElementById("template-subject")?.focus();
+    if (!hasContent(content)) return editorRef.current?.commands.focus();
 
     setIsSubmitting(true);
 
@@ -292,394 +343,256 @@ export default function CreateTemplatePage() {
     }
   };
 
+  const preview = (
+    <EmailPreview
+      design={masterDesign}
+      subject={replaceVariables(subjectLine)}
+      html={hasContent(content) ? sanitizeHtmlForPreview(replaceVariables(content)) : ""}
+    />
+  );
+
   return (
     <TaskyPage
       title={t('templatesPage.createTemplatePage.title')}
       illustration={<TemplatesIllustration />}
-      intro={t('templatesPage.createTemplatePage.subtitle')}
-      className="tasky-form templates-page tp-create"
+      intro={t('templatesPage.createTemplatePage.builder.intro')}
+      className="pc-page tp-create"
       actions={
-        <button className="nl-btn" onClick={() => setLocation('/templates')}>
-          <ArrowLeft size={16} />
-          {t('templatesPage.title')}
-        </button>
+        <>
+          <button type="button" className="nl-btn" disabled={isSubmitting} onClick={() => setLocation('/templates')}>
+            {t('templatesPage.createTemplatePage.cancel')}
+          </button>
+          <button type="button" className="nl-btn nl-primary" disabled={isSubmitting} onClick={handleSubmit}>
+            {isSubmitting ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}
+            {t(isSubmitting ? 'templatesPage.createTemplatePage.creating' : 'templatesPage.createTemplatePage.createTemplate')}
+          </button>
+        </>
       }
     >
+      <section className="tp-starters" aria-labelledby="template-starters">
+        <h2 id="template-starters">{t('templatesPage.createTemplatePage.builder.startFrom')}</h2>
+        <div>
+          {SINGLE_PURPOSE_PRESETS.map((preset) => {
+            const keys = PRESET_LABEL_KEYS[preset.id];
+            const { icon: Icon, tone } = PRESET_LOOKS[preset.id] ?? { icon: FileText, tone: "lilac" };
+            const selected = selectedPreset === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                aria-pressed={selected}
+                style={{ "--tone": `var(--${tone})` } as React.CSSProperties}
+                onClick={() => handleSelectPreset(preset)}
+              >
+                <span className="tp-starter-icon">
+                  {selected ? <Check size={18} /> : <Icon size={18} />}
+                </span>
+                <span>
+                  <strong>{keys ? t(keys.label) : preset.label}</strong>
+                  <small>{keys ? t(keys.description) : preset.description}</small>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('templatesPage.createTemplatePage.templateDetails')}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="template-name">{t('templatesPage.createTemplatePage.templateName')}</Label>
-                <Input
-                  id="template-name"
-                  placeholder={t('templatesPage.createTemplatePage.templateNamePlaceholder')}
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  required
-                />
-              </div>
+      <div className="pc-layout">
+        <section className="pc-compose">
+          <div className="pc-main">
+            <div className="pc-line">
+              <h2>
+                <FileText size={20} />
+                {t('templatesPage.createTemplatePage.templateDetails')}
+              </h2>
+            </div>
 
-              <div className="grid gap-2">
-                <Label>{t('templatesPage.createTemplatePage.selectPurpose')}</Label>
-                <p className="text-xs text-muted-foreground mb-1">
-                  {t('templatesPage.createTemplatePage.selectPurposeHelp')}
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {SINGLE_PURPOSE_PRESETS.map((preset) => {
-                    const keys = PRESET_LABEL_KEYS[preset.id];
-                    const label = keys ? t(keys.label) : preset.label;
-                    const description = keys ? t(keys.description) : preset.description;
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => handleSelectPreset(preset)}
-                        className={`relative flex flex-col items-start gap-1 rounded-lg border p-3 text-left transition-all hover:shadow-sm ${selectedPreset === preset.id
-                          ? "border-blue-500 bg-blue-50 dark:bg-blue-950/30 dark:border-blue-400 ring-1 ring-blue-500 dark:ring-blue-400"
-                          : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600"
-                          }`}
-                      >
-                        {selectedPreset === preset.id && (
-                          <CheckCircle className="absolute top-2 right-2 h-4 w-4 text-blue-500 dark:text-blue-400" />
-                        )}
-                        <div className="flex items-center gap-2">
-                          <Sparkles className={`h-4 w-4 ${selectedPreset === preset.id ? "text-blue-500 dark:text-blue-400" : "text-gray-400 dark:text-gray-500"}`} />
-                          <span className="font-medium text-sm text-gray-900 dark:text-gray-100">{label}</span>
-                        </div>
-                        <span className="text-xs text-muted-foreground leading-snug">{description}</span>
-                        <div className="flex flex-wrap gap-1 mt-1">
-                          {preset.tags.map((tag) => (
-                            <Badge key={tag} variant="outline" className="text-[10px] px-1.5 py-0">
-                              {tag}
-                            </Badge>
-                          ))}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+            <div>
+              <label htmlFor="template-name">{t('templatesPage.createTemplatePage.templateName')}</label>
+              <input
+                id="template-name"
+                required
+                placeholder={t('templatesPage.createTemplatePage.templateNamePlaceholder')}
+                value={name}
+                aria-invalid={missingName}
+                aria-describedby={missingName ? "template-name-error" : undefined}
+                onChange={(event) => setName(event.target.value)}
+              />
+              {missingName && (
+                <p id="template-name-error" role="alert">{t('templatesPage.createTemplatePage.builder.needName')}</p>
+              )}
+            </div>
 
-              <div className="grid gap-2">
-                <Label htmlFor="template-category">{t('templatesPage.createTemplatePage.category')}</Label>
-                <Select value={category} onValueChange={(value: TemplateCategory) => setCategory(value)}>
-                  <SelectTrigger id="template-category">
-                    <SelectValue placeholder={t('templatesPage.createTemplatePage.selectCategory')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {localizedCategoryOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+            <div>
+              <label htmlFor="template-subject">{t('templatesPage.createTemplatePage.subjectLine')}</label>
+              <input
+                id="template-subject"
+                required
+                placeholder={t('templatesPage.createTemplatePage.subjectLinePlaceholder')}
+                value={subjectLine}
+                aria-invalid={missingSubject}
+                aria-describedby={missingSubject ? "template-subject-error" : undefined}
+                onChange={(event) => setSubjectLine(event.target.value)}
+              />
+              {missingSubject && (
+                <p id="template-subject-error" role="alert">{t('templatesPage.createTemplatePage.builder.needSubject')}</p>
+              )}
+            </div>
 
-              <div className="grid gap-2">
-                <Label htmlFor="template-subject">{t('templatesPage.createTemplatePage.subjectLine')}</Label>
-                <Input
-                  id="template-subject"
-                  placeholder={t('templatesPage.createTemplatePage.subjectLinePlaceholder')}
-                  value={subjectLine}
-                  onChange={(event) => setSubjectLine(event.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="grid gap-2">
-                <Label htmlFor="template-content">{t('templatesPage.createTemplatePage.content')}</Label>
-
-                {/* Variable quick-insert bar */}
-                <div className="flex flex-wrap items-center gap-2 p-3 bg-slate-50 dark:bg-slate-900/50 border border-dashed border-slate-300 dark:border-slate-600 rounded-lg">
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 mr-1">
-                    <Tag className="w-3.5 h-3.5" />
-                    <span>{t('ecards.editor.insertPlaceholders')}:</span>
-                  </div>
-                  {TEMPLATE_VARIABLES.map((v) => {
-                    const Icon = v.icon;
-                    return (
-                      <button
-                        key={v.key}
-                        type="button"
-                        onClick={() => {
-                          if (editorRef.current) {
-                            editorRef.current.chain().focus().insertContent({ type: 'handlebarVariable', attrs: { variable: v.key } }).run();
-                          } else {
-                            setContent((prev) => appendIntoLastBlock(prev, `{{${v.key}}}`));
-                          }
-                        }}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 hover:border-blue-300 dark:hover:border-blue-700 transition-colors cursor-pointer"
-                        title={`Insert {{${v.key}}}`}
-                      >
-                        <Icon className="w-3 h-3" />
-                        {t(v.labelKey, v.key)}
-                        <span className="text-blue-400 dark:text-blue-500 font-mono text-[10px]">{`{{${v.key}}}`}</span>
-                      </button>
-                    );
-                  })}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (editorRef.current) {
-                        editorRef.current.chain().focus().insertContent(CONTACT_CARD_TEMPLATE).run();
-                      } else {
-                        setContent((prev) => prev + CONTACT_CARD_TEMPLATE);
-                      }
-                    }}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 hover:border-emerald-300 dark:hover:border-emerald-700 transition-colors cursor-pointer"
-                    title="Insert formatted contact card block"
-                  >
-                    <CreditCard className="w-3 h-3" />
-                    {t('ecards.editor.contactCard', 'Contact Card')}
-                  </button>
-                </div>
-
+            <div>
+              <label onClick={() => editorRef.current?.commands.focus()}>
+                {t('templatesPage.createTemplatePage.content')}
+              </label>
+              <div className="pc-editor" data-invalid={missingContent}>
                 <RichTextEditor
                   value={content}
                   onChange={setContent}
+                  ariaLabel={t('templatesPage.createTemplatePage.content')}
                   placeholder={t('templatesPage.createTemplatePage.contentPlaceholder')}
-                  className="min-h-[300px]"
                   onEditorReady={(editor) => { editorRef.current = editor; }}
                 />
-                <p className="text-xs text-muted-foreground">
-                  {t('templatesPage.createTemplatePage.contentHelp')}
+              </div>
+              {missingContent && <p role="alert">{t('templatesPage.createTemplatePage.builder.needContent')}</p>}
+
+              <div className="tp-variables" role="group" aria-labelledby="template-variables">
+                <p id="template-variables" className="pc-hint">
+                  {t('templatesPage.createTemplatePage.builder.variablesHelp')}
                 </p>
+                {TEMPLATE_VARIABLES.map(({ key, icon: Icon, labelKey }) => (
+                  <button key={key} type="button" title={`{{${key}}}`} onClick={() => insertVariable(key)}>
+                    <Icon size={13} />
+                    {t(labelKey, key)}
+                  </button>
+                ))}
+                <button type="button" data-block onClick={insertContactCard}>
+                  <CreditCard size={13} />
+                  {t('ecards.editor.contactCard', 'Contact Card')}
+                </button>
               </div>
+            </div>
+          </div>
 
-              <div className="grid gap-2">
-                <Label htmlFor="template-tags">{t('templatesPage.createTemplatePage.tags')}</Label>
-                <div className="space-y-2">
-                  <div className="flex flex-wrap gap-2 min-h-[40px] p-2 border rounded-md bg-background">
-                    {tags.length === 0 && (
-                      <span className="text-sm text-muted-foreground">{t('templatesPage.createTemplatePage.noTagsAdded')}</span>
-                    )}
-                    {tags.map((tag, index) => (
-                      <Badge
-                        key={index}
-                        variant="secondary"
-                        className="gap-1 pr-1"
-                      >
-                        {tag}
-                        <button
-                          type="button"
-                          onClick={() => setTags(tags.filter((_, i) => i !== index))}
-                          className="ml-1 rounded-full hover:bg-muted p-0.5"
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      </Badge>
-                    ))}
-                  </div>
-                  <div className="flex gap-2">
-                    <Input
-                      id="template-tags"
-                      placeholder={t('templatesPage.createTemplatePage.addTagPlaceholder')}
-                      value={tagInput}
-                      onChange={(event) => setTagInput(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter') {
-                          event.preventDefault();
-                          const newTag = tagInput.trim();
-                          if (newTag && !tags.includes(newTag)) {
-                            setTags([...tags, newTag]);
-                            setTagInput("");
-                          }
-                        }
-                      }}
-                    />
-                    <Button
+          <div className="tp-organize">
+            <div>
+              <label htmlFor="template-category">{t('templatesPage.createTemplatePage.category')}</label>
+              <select
+                id="template-category"
+                value={category}
+                onChange={(event) => setCategory(event.target.value)}
+              >
+                {localizedCategoryOptions.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="template-tags">{t('templatesPage.createTemplatePage.tags')}</label>
+              <div className="tp-tagbox">
+                {tags.map((tag) => (
+                  <span key={tag}>
+                    {tag}
+                    <button
                       type="button"
-                      variant="outline"
-                      onClick={() => {
-                        const newTag = tagInput.trim();
-                        if (newTag && !tags.includes(newTag)) {
-                          setTags([...tags, newTag]);
-                          setTagInput("");
-                        }
-                      }}
-                      disabled={!tagInput.trim()}
+                      aria-label={t('templatesPage.createTemplatePage.builder.removeTag', { tag })}
+                      onClick={() => setTags(tags.filter((other) => other !== tag))}
                     >
-                      {t('common.add')}
-                    </Button>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {t('templatesPage.createTemplatePage.addTagHelp')}
-                  </p>
-                </div>
+                      <X size={13} />
+                    </button>
+                  </span>
+                ))}
+                <input
+                  id="template-tags"
+                  aria-describedby="template-tags-help"
+                  placeholder={tags.length ? "" : t('templatesPage.createTemplatePage.addTagPlaceholder')}
+                  value={tagInput}
+                  onChange={(event) => setTagInput(event.target.value)}
+                  onKeyDown={handleTagKey}
+                  onBlur={commitTag}
+                />
               </div>
+              <p id="template-tags-help" className="pc-hint">
+                {t('templatesPage.createTemplatePage.builder.tagsHelp')}
+              </p>
             </div>
+          </div>
+        </section>
 
-            <div className="tasky-actionbar tp-actions">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setLocation('/templates')}
-                disabled={isSubmitting}
-              >
-                {t('templatesPage.createTemplatePage.cancel')}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setShowPreview(true)}
-                disabled={!hasContent(content)}
-              >
-                <Eye className="w-4 h-4 mr-2" />
-                {t('templatesPage.createTemplatePage.preview')}
-              </Button>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? t('templatesPage.createTemplatePage.creating') : t('templatesPage.createTemplatePage.createTemplate')}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+        <aside className="pc-preview">
+          <div className="pc-line">
+            <h2>
+              <Mail size={20} />
+              {t('templatesPage.createTemplatePage.preview')}
+            </h2>
+            <button type="button" className="pc-action" onClick={() => setShowPreview(true)}>
+              <Maximize2 size={14} />
+              {t('templatesPage.createTemplatePage.builder.fullSize')}
+            </button>
+          </div>
+          <div className="pc-stage">{preview}</div>
+          <p className="pc-hint">{t('templatesPage.createTemplatePage.builder.previewHelp')}</p>
+        </aside>
+      </div>
 
-      {/* Preview Dialog */}
       <Dialog open={showPreview} onOpenChange={setShowPreview}>
         <DialogContent className="tasky-dialog tp-preview">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Eye className="w-5 h-5" />
-              {t('templatesPage.createTemplatePage.preview')} — {name || t('templatesPage.createTemplatePage.templateNamePlaceholder')}
-            </DialogTitle>
-            <DialogDescription>
-              {t('templatesPage.createTemplatePage.emailThemeDescription')}
-            </DialogDescription>
+            <DialogTitle>{name.trim() || t('templatesPage.createTemplatePage.preview')}</DialogTitle>
+            <DialogDescription>{t('templatesPage.createTemplatePage.builder.previewHelp')}</DialogDescription>
           </DialogHeader>
-
           <DeviceSwitch value={previewDevice} onChange={setPreviewDevice} />
-
-          {/* Email preview canvas */}
-          <div className="flex-1 overflow-y-auto">
-            <div className={`transition-all duration-300 mx-auto p-4 sm:p-6 bg-slate-200/50 dark:bg-slate-900/50 rounded-xl ${previewDevice === "mobile" ? "max-w-[400px]" : "w-full"
-              }`}>
-              <div className={`shadow-2xl mx-auto w-full relative ${
-                previewDevice === "mobile"
-                  ? "bg-black rounded-[2.75rem] p-3 max-w-[340px] ring-2 ring-neutral-800"
-                  : "bg-white rounded-lg overflow-hidden max-w-[600px]"
-              }`} style={{ fontFamily: masterDesign?.fontFamily || "Arial, sans-serif" }}>
-
-                {/* Side buttons — mobile only */}
-                {previewDevice === "mobile" && (
-                  <>
-                    {/* Volume buttons (left) */}
-                    <div className="absolute -left-[3px] top-24 w-[3px] h-8 bg-neutral-800 rounded-l-sm"></div>
-                    <div className="absolute -left-[3px] top-36 w-[3px] h-12 bg-neutral-800 rounded-l-sm"></div>
-                    {/* Power button (right) */}
-                    <div className="absolute -right-[3px] top-28 w-[3px] h-14 bg-neutral-800 rounded-r-sm"></div>
-                  </>
-                )}
-
-                {/* Browser chrome — desktop only */}
-                {previewDevice === "desktop" && (
-                  <div className="bg-neutral-800 px-3 py-2 flex items-center gap-2 rounded-t-lg">
-                    <div className="flex gap-1.5">
-                      <div className="w-3 h-3 rounded-full bg-red-400" />
-                      <div className="w-3 h-3 rounded-full bg-yellow-400" />
-                      <div className="w-3 h-3 rounded-full bg-green-400" />
-                    </div>
-                    <div className="flex-1 bg-neutral-700 rounded px-2 py-0.5">&nbsp;</div>
-                  </div>
-                )}
-
-                <div className={`text-slate-900 relative ${previewDevice === "mobile" ? "bg-white rounded-[2rem] overflow-hidden" : ""}`}>
-                {/* Phone notch & home indicator — mobile only, overlay the screen */}
-                {previewDevice === "mobile" && (
-                  <>
-                    <div className="absolute top-1.5 left-1/2 -translate-x-1/2 w-28 h-7 bg-black rounded-full z-30"></div>
-                    <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 w-28 h-1 bg-black rounded-full z-30"></div>
-                    <div className="h-10"></div>
-                  </>
-                )}
-
-                {/* Simulated email header */}
-                <div className="border-b bg-gray-50 p-4 text-xs sm:text-sm text-gray-500">
-                  <div className="flex gap-2 mb-1">
-                    <span className="font-semibold text-right w-14">To:</span>
-                    <span className="text-gray-900">customer@example.com</span>
-                  </div>
-                  <div className="flex gap-2">
-                    <span className="font-semibold text-right w-14">Subject:</span>
-                    <span className="text-gray-900 font-bold">{replaceVariables(subjectLine) || "(no subject)"}</span>
-                  </div>
-                </div>
-
-                {/* Hero header from email design */}
-                <div
-                  className="p-8 text-center"
-                  style={{ backgroundColor: masterDesign?.primaryColor || "#3B82F6", color: "#ffffff" }}
-                >
-                  {masterDesign?.logoUrl ? (
-                    <img
-                      src={masterDesign.logoUrl}
-                      alt="Logo"
-                      className="h-12 mx-auto mb-4 object-contain"
-                      onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
-                    />
-                  ) : (
-                    <div className="h-12 w-12 bg-white/20 rounded-full mx-auto mb-4 flex items-center justify-center">
-                      <span className="text-xl font-bold opacity-80">{masterDesign?.companyName?.charAt(0) || "C"}</span>
-                    </div>
-                  )}
-                  <h1 className="text-2xl font-bold mb-2 tracking-tight">
-                    {masterDesign?.companyName || "Your Company"}
-                  </h1>
-                  {masterDesign?.headerText && (
-                    <p className="text-base opacity-95 max-w-sm mx-auto leading-normal">
-                      {masterDesign.headerText}
-                    </p>
-                  )}
-                </div>
-
-                {/* Template body content */}
-                <div className="p-8 flex-1">
-                  <div
-                    className="prose prose-sm max-w-none"
-                    dangerouslySetInnerHTML={{ __html: replaceVariables(content) || "<p style='color:#94a3b8;'>Your template content will appear here...</p>" }}
-                  />
-                </div>
-
-                {/* Footer from email design */}
-                <div className="bg-slate-100 p-8 text-center border-t border-slate-200">
-                  {(masterDesign?.socialLinks?.facebook || masterDesign?.socialLinks?.twitter || masterDesign?.socialLinks?.instagram || masterDesign?.socialLinks?.linkedin) && (
-                    <div className="flex justify-center gap-6 mb-6">
-                      {masterDesign?.socialLinks?.facebook && (
-                        <span className="text-slate-400 text-sm">Facebook</span>
-                      )}
-                      {masterDesign?.socialLinks?.twitter && (
-                        <span className="text-slate-400 text-sm">Twitter</span>
-                      )}
-                      {masterDesign?.socialLinks?.instagram && (
-                        <span className="text-slate-400 text-sm">Instagram</span>
-                      )}
-                      {masterDesign?.socialLinks?.linkedin && (
-                        <span className="text-slate-400 text-sm">LinkedIn</span>
-                      )}
-                    </div>
-                  )}
-                  <div className="text-xs text-slate-500 space-y-2 max-w-xs mx-auto">
-                    <p>{masterDesign?.footerText || "© 2025 All rights reserved."}</p>
-                    <p className="text-slate-400">
-                      You are receiving this email because you signed up on our website.
-                      <br />
-                      <span className="underline cursor-pointer hover:text-slate-600">Unsubscribe</span>
-                    </p>
-                  </div>
-                </div>
-
-                </div>{/* end inner screen wrapper */}
-              </div>
-            </div>
+          <div className="pr-stage">
+            <div className="tp-device" data-device={previewDevice}>{preview}</div>
           </div>
         </DialogContent>
       </Dialog>
     </TaskyPage>
+  );
+}
+
+const SOCIAL_NETWORKS = [
+  ["facebook", "Facebook"],
+  ["twitter", "Twitter"],
+  ["instagram", "Instagram"],
+  ["linkedin", "LinkedIn"],
+] as const;
+
+/** The message as the customer gets it: subject, then the body inside the company's email design. */
+function EmailPreview({ design, subject, html }: { design: any; subject: string; html: string }) {
+  const { t } = useTranslation();
+  const [brokenLogo, setBrokenLogo] = useState<string | null>(null);
+  const company = design?.companyName || t('templatesPage.createTemplatePage.builder.yourCompany');
+  const socials = SOCIAL_NETWORKS.filter(([key]) => design?.socialLinks?.[key]);
+  return (
+    <div className="tp-mail">
+      <div className="tp-mail-subject" data-empty={!subject.trim()}>
+        {subject.trim() || t('templatesPage.createTemplatePage.builder.subjectHint')}
+      </div>
+      <div style={{ fontFamily: design?.fontFamily || "Arial, sans-serif" }}>
+        <header style={{ backgroundColor: design?.primaryColor || "#3B82F6" }}>
+          {design?.logoUrl && design.logoUrl !== brokenLogo && (
+            <img src={design.logoUrl} alt="" onError={() => setBrokenLogo(design.logoUrl)} />
+          )}
+          <strong>{company}</strong>
+          {design?.headerText && <p>{design.headerText}</p>}
+        </header>
+        {html ? (
+          <div
+            className="tp-mail-body prose prose-sm max-w-none"
+            onClick={(event) => event.preventDefault()}
+            dangerouslySetInnerHTML={{ __html: html }}
+          />
+        ) : (
+          <p className="tp-mail-body tp-mail-hint">{t('templatesPage.createTemplatePage.builder.contentHint')}</p>
+        )}
+        <footer>
+          {socials.length > 0 && <p>{socials.map(([, label]) => label).join(" · ")}</p>}
+          <p>{design?.footerText || `© ${new Date().getFullYear()} ${company}`}</p>
+          <p>
+            {t('templatesPage.createTemplatePage.builder.footerReason')}{" "}
+            <u>{t('templatesPage.createTemplatePage.builder.unsubscribe')}</u>
+          </p>
+        </footer>
+      </div>
+    </div>
   );
 }

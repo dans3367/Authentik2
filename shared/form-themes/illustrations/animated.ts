@@ -1,4 +1,6 @@
 import { afterHours } from './after-hours';
+import { auroraExpress } from './aurora-express';
+import { balloonVoyage } from './balloon-voyage';
 import { brewBear } from './brew-bear';
 import { brightSpark } from './bright-spark';
 import { canyonCruise } from './canyon-cruise';
@@ -6,12 +8,14 @@ import { clayBloom } from './clay-bloom';
 import { cleanSweep } from './clean-sweep';
 import { comfortZone } from './comfort-zone';
 import { dapperMane } from './dapper-mane';
+import { dreamDragon } from './dream-dragon';
 import { fluffBuff } from './fluff-buff';
 import { foxPost } from './fox-post';
 import { freshStripes } from './fresh-stripes';
 import { goldenCrust } from './golden-crust';
 import { hocusPocus } from './hocus-pocus';
 import { islandHopper } from './island-hopper';
+import { kindCare } from './kind-care';
 import { luckyCat } from './lucky-cat';
 import { mintyMolar } from './minty-molar';
 import { moonJelly } from './moon-jelly';
@@ -25,6 +29,7 @@ import { pitStop } from './pit-stop';
 import { pixelLoot } from './pixel-loot';
 import { pizzaPresto } from './pizza-presto';
 import { powerPaws } from './power-paws';
+import { puddleJump } from './puddle-jump';
 import { roseAtelier } from './rose-atelier';
 import { rushDelivery } from './rush-delivery';
 import { sayCheese } from './say-cheese';
@@ -32,11 +37,18 @@ import { snowGlobe } from './snow-globe';
 import { starbound } from './starbound';
 import { sunnySide } from './sunny-side';
 import { trueColors } from './true-colors';
+import { velvetRouge } from './velvet-rouge';
 import { woollyJumper } from './woolly-jumper';
 
 const animations = {
   'fox-post': { art: foxPost, action: 'Send the fox flying' },
   'moon-jelly': { art: moonJelly, action: 'Light up the reef' },
+  'balloon-voyage': { art: balloonVoyage, action: 'Lift off with the bear' },
+  'dream-dragon': { art: dreamDragon, action: 'Blow star bubbles' },
+  'aurora-express': { art: auroraExpress, action: 'Send the train across the bridge' },
+  'puddle-jump': { art: puddleJump, action: 'Splash in the puddle' },
+  'velvet-rouge': { art: velvetRouge, action: 'Draw a lipstick heart' },
+  'kind-care': { art: kindCare, action: 'Wave hello to the doctor' },
   'true-colors': { art: trueColors, action: 'Feed the chameleon' },
   'lucky-cat': { art: luckyCat, action: 'Bring good fortune' },
   'snow-globe': { art: snowGlobe, action: 'Shake the snow globe' },

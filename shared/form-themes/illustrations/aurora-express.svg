@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#0e1141"/><stop offset=".27" stop-color="#154880"/><stop offset=".52" stop-color="#4fa9bf"/><stop offset=".78" stop-color="#ffadbe"/>
+    </linearGradient>
+    <linearGradient id="snow" x2=".3" y2="1">
+      <stop stop-color="#b7fff6"/><stop offset=".54" stop-color="#71c1ed"/><stop offset="1" stop-color="#7577cf"/>
+    </linearGradient>
+    <linearGradient id="river" x2="0" y2="1">
+      <stop stop-color="#f7bcdb"/><stop offset=".43" stop-color="#72d8ec"/><stop offset="1" stop-color="#2866af"/>
+    </linearGradient>
+    <radialGradient id="moon">
+      <stop stop-color="#fffcd7"/><stop offset=".45" stop-color="#fff6ca"/><stop offset=".5" stop-color="#bcffff" stop-opacity=".38"/><stop offset="1" stop-color="#8afffc" stop-opacity="0"/>
+    </radialGradient>
+    <path id="fir" d="M0 0L-6 18-3 17-10 31-5 29-13 44-7 41-16 58-2 54V62H2V54L16 58 7 41 13 44 5 29 10 31 3 17 6 18Z"/>
+    <g id="grove">
+      <use href="#fir" transform="translate(0 15) scale(.75)"/><use href="#fir" x="16"/>
+      <use href="#fir" transform="translate(30 27) scale(.57)"/><use href="#fir" x="46" y="8"/>
+      <use href="#fir" transform="translate(63 20) scale(.7)"/><use href="#fir" x="80" y="-4"/>
+      <use href="#fir" transform="translate(95 10) scale(.86)"/>
+    </g>
+    <g id="cabin">
+      <path fill="#2d2459" d="M0 0l13-14L26 0v17H0z"/>
+      <path fill="#4f3065" d="M26 0h21v17H26z"/>
+      <path fill="#df4550" d="M13-15H36L50 1H26Z"/>
+      <path stroke="#d3fbff" stroke-width="4" fill="none" d="M-3 2L13-16H37L51 1M13-16L28 2"/>
+      <path fill="#ffcb69" d="M4 4h6v7H4zm11 0h6v7h-6zm-5-8h5v4h-5zm20 8h5v7h-5zm9 0h5v7h-5z"/>
+    </g>
+    <g id="arch">
+      <path fill="#182452" d="M0 0H120V77H108V60C108-4 12-4 12 60V77H0Z"/>
+      <path fill="#3a5081" d="M0 0H120V77H114V60C114-9 6-9 6 60V77H0Z"/>
+      <path fill="#28386a" d="M0 0H120V7H0ZM18 18l5-4 5 6-5 4zm38-9h8v7h-8zM1 53h6v5H1zm6-22 7-7 4 5-6 6zM90 15l8 4-4 5-6-4zm16 14 6 7-5 3-5-7z"/>
+      <path fill="#6883ab" d="M6 60Q7 12 60 8Q19 13 11 54L10 76H6Z"/>
+    </g>
+    <filter id="paper"><feTurbulence baseFrequency=".66" numOctaves="3" type="fractalNoise"/><feColorMatrix type="saturate" values="0"/></filter>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H720V312H0z"/>
+  <circle fill="url(#moon)" cx="552" cy="95" r="83"/>
+  <circle fill="none" stroke="#d1fff6" opacity=".48" cx="552" cy="95" r="44"/>
+  <path fill="#f3d9fa" opacity=".55" d="M0 113l144-6 21 4zm489 6 106-6 27 6zm-96 21 166-5-35 7zM99 152l162-11 100 9z"/>
+  <!-- The moon lights the eastern faces of the peaks. -->
+  <path fill="#736cbb" d="M0 159L82 111 173 153 260 108 280 120 304 109 342 142 407 95 433 114 447 109 527 152 644 94 720 123V241H0Z"/>
+  <path fill="#b9eaff" d="M183 147L260 108 280 120 302 110 335 138 301 121 273 135 281 125 258 116 229 136 236 123ZM349 141L407 95 433 114 447 109 502 141 451 120 460 132 431 121 410 109 391 128 395 116Z"/>
+  <path fill="#2d458d" d="M0 96L39 114 100 63 137 94 147 89 195 141 210 134 301 201 0 241ZM720 121L662 86 638 95 617 74 565 127 544 117 457 190 720 221Z"/>
+  <path fill="url(#snow)" d="M0 96L39 114 53 139 24 119 21 126ZM43 111L100 63 137 94 147 89 195 141 157 120 175 144 125 111 136 139 100 84 72 114 81 94ZM617 74L638 95 662 86 720 121 661 99 670 114 647 106 625 119 628 106 607 135 616 91 569 133ZM544 117L565 127 528 129 504 160 505 148Z"/>
+  <path fill="#d6fcff" d="M82 79L100 63 137 94 112 82 119 97 99 72 90 86ZM617 74L638 95 618 86 594 112Z"/>
+  <path fill="#416fb3" d="M0 126L72 157 111 152 188 172 214 163 287 193 341 194 412 162 481 169 579 147 720 127V254H0Z"/>
+  <g fill="#1e4784">
+    <use href="#grove" transform="translate(0 114) scale(.84)"/>
+    <use href="#grove" transform="translate(74 137) rotate(9) scale(.84)"/>
+    <use href="#grove" transform="translate(151 158) scale(.54)"/>
+    <use href="#grove" transform="translate(205 161) rotate(13) scale(.62)"/>
+    <use href="#grove" transform="translate(483 168) rotate(-12) scale(.66)"/>
+    <use href="#grove" transform="translate(545 155) rotate(-14) scale(.8)"/>
+    <use href="#grove" transform="translate(621 125) rotate(-9) scale(1.02)"/>
+    <path d="M0 154Q176 165 354 231Q544 175 720 137V312H0Z"/>
+  </g>
+  <path fill="url(#snow)" d="M0 173Q215 202 365 254Q520 202 720 162V312H0Z"/>
+  <g fill="#203565">
+    <use href="#grove" transform="translate(290 193) scale(.48)"/>
+    <use href="#grove" transform="translate(332 194) scale(.55)"/>
+    <use href="#grove" transform="translate(392 185) scale(.45)"/>
+  </g>
+  <use href="#cabin" transform="translate(298 207) scale(.53)"/>
+  <use href="#cabin" transform="translate(331 215) scale(.63)"/>
+  <use href="#cabin" transform="translate(372 205) scale(.78)"/>
+  <use href="#cabin" transform="translate(74 174) scale(.79)"/><use href="#cabin" transform="translate(111 190) scale(.64)"/>
+  <use href="#cabin" transform="translate(610 175) scale(.71)"/><use href="#cabin" transform="translate(646 162) scale(.9)"/>
+  <path fill="url(#river)" d="M0 250H720V312H0Z"/>
+  <path fill="#d7faff" d="M241 265l190 1-123 3zm127 14 173-2-81 4zm-168 12 193 1-64 3zm143 14 167-2-23 4Z"/>
+  <g fill="#102554">
+    <path d="M0 188L118 218 208 249 310 272 0 306ZM720 179L511 233 431 260 720 290Z"/>
+    <use href="#grove" transform="translate(-9 114) rotate(15) scale(1.4)"/>
+    <use href="#grove" transform="translate(111 186) rotate(15) scale(.8)"/>
+    <use href="#grove" transform="translate(557 181) rotate(-11) scale(.94)"/>
+    <use href="#grove" transform="translate(654 116) scale(1.4)"/>
+  </g>
+  <g transform="translate(0 241)">
+    <use href="#arch"/><use href="#arch" x="120"/><use href="#arch" x="240"/>
+    <use href="#arch" x="360"/><use href="#arch" x="480"/><use href="#arch" x="600"/>
+  </g>
+  <path fill="#172046" d="M0 235H720V245H0Z"/>
+  <path fill="#bcf8ff" d="M0 237H720V241H0Z"/>
+  <path fill="#4667ac" d="M0 249L211 302 271 312H0ZM720 259L453 312H720Z"/>
+  <g fill="#091633">
+    <path d="M0 258L244 312H0ZM720 269L514 312H720Z"/>
+  </g>
+  <path filter="url(#paper)" opacity=".29" style="mix-blend-mode:soft-light" d="M0 0H720V312H0Z"/>
+</svg>

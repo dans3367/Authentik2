@@ -1,16 +1,18 @@
+import { parseAppearance } from '@shared/form-themes/appearance';
 import { formPromotions, publicFormData } from '../../shared/formPromotion.server.js';
 import { starterStatus } from '../workers/InitialSetupWorker';
 import { startDrafts } from './starterDrafts';
 import { Router, Request, Response, NextFunction } from 'express';
 import { db } from '../db';
 import { promotionAvailable, storage } from '../storage';
-import { sql, eq, and } from 'drizzle-orm';
+import { sql, eq, and, gte, max } from 'drizzle-orm';
 import { forms, formResponses, masterEmailDesign, companies, emailContacts, promotions, unsubscribeTokens, templates, tenants } from '@shared/schema';
 import crypto from 'crypto';
 import { EmailService } from '../emailService';
 import { customerEmailSender } from '@shared/customerEmailSender';
 import { authenticateToken, requireRole, requireTenant, requirePermission, requestPermissions, type AuthRequest } from '../middleware/auth-middleware';
 import { sanitizeString } from '../utils/sanitization';
+import { summarizeAnswers, type ResponseField, type ResponseSummary } from '@shared/formResponses';
 import { customSuccessMessage } from '../../shared/formSuccess';
 import { wrapNewsletterContent } from '../utils/newsletterEmailWrapper';
 import { replaceEmailPlaceholders } from '../utils/emailPlaceholders';
@@ -353,7 +355,7 @@ function sanitizeTheme(theme: unknown): string | null {
     const safe: Record<string, unknown> = {};
     if (typeof parsed.id === 'string') safe.id = sanitizeString(parsed.id) ?? '';
     if (typeof parsed.name === 'string') safe.name = sanitizeString(parsed.name) ?? '';
-    if (parsed.customColors !== undefined) safe.customColors = parsed.customColors;
+    if (parsed.customColors !== undefined) safe.customColors = parseAppearance(parsed.customColors) ?? null;
     const stickers = parseStickers(parsed);
     if (stickers.length) safe.stickers = stickers;
     if (safe.id === 'modern') safe.headerFrame = parseHeaderFrame(parsed.headerFrame);
@@ -657,15 +659,44 @@ formsRoutes.delete("/:id", authenticateToken, requireTenant, requirePermission('
   }
 });
 
+/** Responses to one form, narrowed by the optional search text and start time. */
+function responseFilter(req: any) {
+  const { search, from } = req.query;
+  const term = typeof search === 'string' ? search.trim().slice(0, 200) : '';
+  const since = typeof from === 'string' && from ? new Date(from) : undefined;
+  if (since && Number.isNaN(since.getTime())) return null;
+
+  const pattern = `%${term.replace(/[\\%_]/g, '\\$&')}%`;
+  const data = formResponses.responseData;
+  // Search the answers, not the field IDs stored beside them. Postgres cannot decode
+  // NUL or lone surrogate escapes, which anyone can submit, so match those rows as raw text.
+  const matches = sql`case when ${data} like '{%' and ${data} !~* '\\\\u(0000|d[89a-f])'
+    then (select string_agg(value, ' ') from json_each_text(${data}::json)) ilike ${pattern}
+    else ${data} ilike ${pattern} end`;
+  return and(
+    eq(formResponses.formId, req.params.id),
+    eq(formResponses.tenantId, req.user.tenantId),
+    since && gte(formResponses.submittedAt, since),
+    term ? matches : undefined,
+  );
+}
+
+const newestResponses = sql`${formResponses.submittedAt} desc, ${formResponses.id}`;
+// The question breakdown reads at most this many of the newest matching responses.
+const MAX_SUMMARY_RESPONSES = 5000;
+
 // Get form responses
 formsRoutes.get("/:id/responses", authenticateToken, requireTenant, requirePermission('forms.view'), validateUuidParam, async (req: any, res) => {
   try {
     const { id } = req.params;
     const { page: rawPage, limit: rawLimit } = req.query;
     const { page, limit, offset } = parsePagination(rawPage, rawLimit);
+    const where = responseFilter(req);
+    if (!where) return res.status(400).json({ message: 'Invalid start date' });
 
     // Check if form exists and belongs to user's company
     const form = await db.query.forms.findFirst({
+      columns: { id: true },
       where: sql`${forms.id} = ${id} AND ${forms.tenantId} = ${req.user.tenantId}`,
     });
 
@@ -673,29 +704,110 @@ formsRoutes.get("/:id/responses", authenticateToken, requireTenant, requirePermi
       return res.status(404).json({ message: 'Form not found' });
     }
 
-    const responses = await db.query.formResponses.findMany({
-      where: sql`${formResponses.formId} = ${id} AND ${formResponses.tenantId} = ${req.user.tenantId}`,
-      orderBy: sql`${formResponses.submittedAt} DESC`,
-      limit,
-      offset,
-    });
-
-    const totalCount = await db.select({
-      count: sql<number>`count(*)`,
-    }).from(formResponses).where(sql`${formResponses.formId} = ${id} AND ${formResponses.tenantId} = ${req.user.tenantId}`);
+    const [responses, [{ total }]] = await Promise.all([
+      db.select().from(formResponses).where(where)
+        .orderBy(req.query.sort === 'oldest' ? sql`${formResponses.submittedAt}, ${formResponses.id}` : newestResponses)
+        .limit(limit).offset(offset),
+      db.select({ total: sql<number>`count(*)::int` }).from(formResponses).where(where),
+    ]);
 
     res.json({
       responses,
-      pagination: {
-        page,
-        limit,
-        total: totalCount[0].count,
-        pages: Math.ceil(totalCount[0].count / limit),
-      },
+      pagination: { page, limit, total, pages: Math.ceil(total / limit) },
     });
   } catch (error) {
     console.error('Get form responses error:', error);
     res.status(500).json({ message: 'Failed to get form responses' });
+  }
+});
+
+// Totals, daily counts and a breakdown of the answers to each question
+formsRoutes.get("/:id/responses/summary", authenticateToken, requireTenant, requirePermission('forms.view'), validateUuidParam, async (req: any, res) => {
+  try {
+    const { id } = req.params;
+    const where = responseFilter(req);
+    if (!where) return res.status(400).json({ message: 'Invalid start date' });
+    const timeZone = typeof req.query.timeZone === 'string' ? req.query.timeZone : 'UTC';
+    try {
+      new Intl.DateTimeFormat('en', { timeZone });
+    } catch {
+      return res.status(400).json({ message: 'Invalid time zone' });
+    }
+
+    const form = await db.query.forms.findFirst({
+      columns: { formData: true },
+      where: and(eq(forms.id, id), eq(forms.tenantId, req.user.tenantId)),
+    });
+    if (!form) return res.status(404).json({ message: 'Form not found' });
+
+    let fields: ResponseField[] = [];
+    try {
+      const { elements } = JSON.parse(form.formData);
+      if (Array.isArray(elements)) fields = elements;
+    } catch {
+      // A malformed form still has totals worth showing.
+    }
+
+    const day = sql`(${formResponses.submittedAt} at time zone 'UTC' at time zone ${timeZone}::text)::date`;
+    const today = sql`(now() at time zone ${timeZone}::text)::date`;
+    const [[overview], days] = await Promise.all([
+      db.select({
+        total: sql<number>`count(*)::int`,
+        today: sql<number>`(count(*) filter (where ${day} = ${today}))::int`,
+        week: sql<number>`(count(*) filter (where ${day} > ${today} - 7))::int`,
+        latest: max(formResponses.submittedAt),
+      }).from(formResponses)
+        .where(and(eq(formResponses.formId, id), eq(formResponses.tenantId, req.user.tenantId))),
+      db.select({ date: sql<string>`${day}::text`, count: sql<number>`count(*)::int` })
+        .from(formResponses).where(where).groupBy(sql`1`).orderBy(sql`1`),
+    ]);
+
+    const summary = summarizeAnswers(fields);
+    const batch = 250;
+    for (let offset = 0; offset < MAX_SUMMARY_RESPONSES; offset += batch) {
+      const rows = await db.select({ data: formResponses.responseData }).from(formResponses)
+        .where(where).orderBy(newestResponses).limit(batch).offset(offset);
+      rows.forEach(row => summary.add(row.data));
+      if (rows.length < batch) break;
+    }
+
+    const result: ResponseSummary = {
+      overview: { ...overview, latest: overview.latest?.toISOString() ?? null },
+      matching: days.reduce((sum, { count }) => sum + count, 0),
+      days,
+      ...summary.result(),
+    };
+    res.json(result);
+  } catch (error) {
+    console.error('Get form response summary error:', error);
+    res.status(500).json({ message: 'Failed to summarize form responses' });
+  }
+});
+
+// Delete one response
+formsRoutes.delete("/:id/responses/:responseId", authenticateToken, requireTenant, requirePermission('forms.delete'), validateUuidParam, async (req: any, res) => {
+  try {
+    const { id, responseId } = req.params;
+    if (!UUID_REGEX.test(responseId)) return res.status(400).json({ message: 'Invalid response ID format' });
+
+    const deleted = await db.transaction(async tx => {
+      const [response] = await tx.delete(formResponses).where(and(
+        eq(formResponses.id, responseId),
+        eq(formResponses.formId, id),
+        eq(formResponses.tenantId, req.user.tenantId),
+      )).returning({ id: formResponses.id });
+      if (response) {
+        await tx.update(forms).set({ responseCount: sql`greatest(${forms.responseCount} - 1, 0)` })
+          .where(and(eq(forms.id, id), eq(forms.tenantId, req.user.tenantId)));
+      }
+      return response;
+    });
+
+    if (!deleted) return res.status(404).json({ message: 'Response not found' });
+    res.json({ message: 'Response deleted successfully' });
+  } catch (error) {
+    console.error('Delete form response error:', error);
+    res.status(500).json({ message: 'Failed to delete response' });
   }
 });
 

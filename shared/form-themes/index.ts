@@ -287,10 +287,10 @@ export const formStyles = {
 /** Looks that cut across the categories: filters in the form editor and on the marketing page. */
 export const styleMoods = {
   clean: ['minimal', 'professional', 'silk', 'botanical', 'paper-cranes', 'tea-time', 'azulejo', 'terrazzo',
-    'patisserie', 'check-up', 'comfort-zone', 'clean-sweep', 'palm-keys', 'minty-molar', 'rose-atelier', 'bright-smile', 'metro-map', 'wedding-day', 'growth-chart', 'newsroom', 'paper-layers',
+    'patisserie', 'check-up', 'kind-care', 'comfort-zone', 'clean-sweep', 'palm-keys', 'minty-molar', 'rose-atelier', 'bright-smile', 'metro-map', 'wedding-day', 'growth-chart', 'newsroom', 'paper-layers',
     'contour', 'polka-dot', 'kitchen-shelf', 'passport-stamps', 'chat-bubbles'],
   colorful: ['modern', 'playful', 'nature', 'aurora', 'pastel-dream', 'ocean-breeze', 'sunset-warmth', 'citrus',
-    'fiesta', 'tropical', 'mosaic', 'penny-wise', 'octave', 'woolly-jumper', 'clay-bloom', 'say-cheese', 'island-hopper', 'fox-post', 'true-colors', 'lucky-cat', 'snow-globe', 'fresh-stripes', 'petal-parcel', 'fluff-buff', 'golden-crust', 'brew-bear', 'pizza-presto', 'paper-bloom', 'canyon-cruise', 'sunny-side', 'corner-cafe', 'koi-pond', 'toadstool', 'winter-village', 'plant-shop',
+    'fiesta', 'tropical', 'mosaic', 'penny-wise', 'octave', 'woolly-jumper', 'clay-bloom', 'say-cheese', 'island-hopper', 'balloon-voyage', 'puddle-jump', 'fox-post', 'true-colors', 'lucky-cat', 'snow-globe', 'fresh-stripes', 'petal-parcel', 'fluff-buff', 'golden-crust', 'brew-bear', 'pizza-presto', 'paper-bloom', 'canyon-cruise', 'sunny-side', 'corner-cafe', 'koi-pond', 'toadstool', 'winter-village', 'plant-shop',
     'under-the-sea', 'sweet-shop', 'paws', 'rainy-day', 'folk-garden', 'pumpkin-patch', 'airmail', 'robot-lab',
     'bookshelf', 'barnyard', 'sunday-ride', 'picnic', 'dino-park', 'honeybee', 'steam-train', 'desert-bloom',
     'ramen-shop', 'butterfly-garden', 'sewing-box', 'laundry-day', 'science-lab', 'nursery', 'flamingos', 'treasure-map',
@@ -311,7 +311,7 @@ export const styleMoods = {
     'campfire', 'blueprint', 'chalkboard', 'stained-glass', 'night-market', 'arcade', 'jazz-club', 'jungle',
     'moon-phases', 'film-set', 'circuit-board', 'festival-lamps', 'haunted-house', 'crescent-night', 'owl-woods',
     'roller-disco', 'ufo-night', 'drive-in', 'submarine', 'peacock', 'stargazers',
-    'lava-lamps', 'planet-parade', 'jelly-glow', 'moon-jelly', 'rush-delivery', 'starbound', 'bright-spark', 'pipe-works', 'dapper-mane', 'pit-stop', 'power-paws', 'pixel-loot', 'after-hours', 'hocus-pocus', 'northern-glow', 'city-lights', 'fun-fair', 'magic-show'],
+    'lava-lamps', 'planet-parade', 'jelly-glow', 'moon-jelly', 'dream-dragon', 'aurora-express', 'velvet-rouge', 'rush-delivery', 'starbound', 'bright-spark', 'pipe-works', 'dapper-mane', 'pit-stop', 'power-paws', 'pixel-loot', 'after-hours', 'hocus-pocus', 'northern-glow', 'city-lights', 'fun-fair', 'magic-show'],
   photos: photoStyleIds,
 };
 

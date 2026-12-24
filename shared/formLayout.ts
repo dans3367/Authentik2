@@ -71,3 +71,13 @@ export function formSteps<T extends StepField>(fields: T[]): T[][] {
   steps[steps.length - 1].push(...fields.slice(start));
   return steps;
 }
+
+export function formProgress(fields: (StepField & { id: string })[], values: Record<string, unknown>) {
+  const inputs = fields.flatMap(field => {
+    if (!isQuestion(field)) return [];
+    if (field.type === 'full-name') return [values[`${field.id}_first`], values[`${field.id}_last`]];
+    return [values[field.id]];
+  });
+  const filled = inputs.filter(value => Array.isArray(value) ? value.length : value !== '' && value != null).length;
+  return inputs.length ? Math.round(100 * filled / inputs.length) : 0;
+}

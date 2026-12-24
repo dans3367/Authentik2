@@ -1,0 +1,83 @@
+.tf-puddle-jump {
+  --tf-art: url("./puddle-jump.svg");
+  --tf-action-area: 3% 32% 11% 25%;
+  --tf-page: radial-gradient(ellipse at 30% 0, #fff7ca, transparent 66%), #b0ede2;
+  --tf-paper: #fffef3;
+  --tf-ink: #113e50;
+  --tf-muted: #43616a;
+  --tf-control: #fff;
+  --tf-line: #91bab6;
+  --tf-accent: #08736b;
+  --tf-radius: 30px;
+  --tf-corner: 16px;
+  --tf-button-radius: 99px;
+  --tf-face: var(--tf-round);
+  --tf-size: clamp(31px, 6vw, 47px);
+  --tf-weight: 800;
+  --tf-tracking: -.04em;
+}
+.tf-puddle-jump .pj-rain { opacity: 0; animation: pj-rain 1.65s linear infinite; }
+.tf-puddle-jump .pj-ring { opacity: 0; animation: pj-ring 2.4s ease-out infinite; }
+.tf-puddle-jump .pj-frog { animation: pj-frog 3s ease-in-out infinite; }
+.tf-puddle-jump .pj-bob { transform-origin: 352px 229px; animation: pj-bob 2.8s ease-in-out infinite; }
+.tf-puddle-jump .pj-parasol { transform-origin: 302px 194px; animation: pj-parasol 2.8s ease-in-out infinite; }
+.tf-puddle-jump .pj-blink { transform-origin: 378px 130px; animation: pj-blink 3.8s ease-in-out infinite; }
+.tf-puddle-jump .pj-hop, .tf-puddle-jump .pj-wave, .tf-puddle-jump .pj-shadow { transform-origin: 355px 264px; }
+.tf-puddle-jump .pj-rainbow { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.tf-puddle-jump :is(.pj-wave, .pj-drop, .pj-spray) { opacity: 0; }
+.tf-puddle-jump [data-active=true] .pj-hop { animation: pj-hop 3.6s ease-in-out; }
+.tf-puddle-jump [data-active=true] .pj-shadow { animation: pj-shadow 3.6s ease-in-out; }
+.tf-puddle-jump [data-active=true] .pj-right { transform-origin: 382px 224px; animation: pj-kick 3.6s ease-in-out; }
+.tf-puddle-jump [data-active=true] .pj-left { transform-origin: 321px 224px; animation: pj-kick 3.6s ease-in-out; --angle: 26deg; }
+.tf-puddle-jump [data-active=true] .pj-rainbow { animation: pj-rainbow 3.6s ease-in-out; }
+.tf-puddle-jump [data-active=true] .pj-spray { animation: pj-spray 3.6s ease-out; }
+.tf-puddle-jump [data-active=true] .pj-drop { animation: pj-drop 3.6s ease-out; }
+.tf-puddle-jump [data-active=true] .pj-wave { animation: pj-wave 3.6s ease-out; }
+.tf-puddle-jump [data-active=true] .pj-frog { animation: pj-leap 3.6s ease-in-out; }
+
+@keyframes pj-rain {
+  0%, 82%, 100% { opacity: 0; }
+  10%, 65% { opacity: .72; }
+  to { transform: translate(-85px, 285px); }
+}
+@keyframes pj-ring { from { transform: scale(.12); opacity: 1; } to { transform: scale(1.45); opacity: 0; } }
+@keyframes pj-frog { 50% { transform: scale(1.05, .91); } }
+@keyframes pj-bob { 50% { transform: translateY(4px) rotate(-2deg); } }
+@keyframes pj-parasol { 50% { transform: rotate(6deg); } }
+@keyframes pj-blink { 0%, 37%, 43%, 100% { transform: none; } 40% { transform: scaleY(.08); } }
+/* The two impacts drive the ripple, spray and droplets together. */
+@keyframes pj-hop {
+  7%, 38% { transform: scale(1.05, .89); animation-timing-function: ease-out; }
+  18% { transform: translateY(-27px) rotate(-5deg) scale(.93); animation-timing-function: ease-in; }
+  30%, 64% { transform: scale(1.08, .85); }
+  51% { transform: translateY(-39px) rotate(4deg) scale(.88); animation-timing-function: ease-in; }
+  71% { transform: scale(.97, 1.035); }
+  78%, 100% { transform: none; }
+}
+@keyframes pj-shadow { 18%, 51% { transform: scale(.7); opacity: .2; } 7%, 30%, 38%, 64% { transform: none; opacity: .5; } }
+@keyframes pj-kick { 18%, 51% { transform: rotate(var(--angle, -25deg)); } 7%, 30%, 38%, 64% { transform: none; } }
+@keyframes pj-wave {
+  28%, 62% { transform: scale(.55); opacity: 0; }
+  33%, 67% { opacity: 1; }
+  55%, 91% { transform: scale(1.85); opacity: 0; }
+}
+@keyframes pj-spray {
+  28%, 62% { transform: scale(.3, .05); opacity: 0; }
+  33%, 67% { transform: scale(1); opacity: 1; }
+  45%, 79% { transform: scale(1.5, .08); opacity: 0; }
+}
+@keyframes pj-drop {
+  29%, 63% { transform: scale(.3); opacity: 0; }
+  37%, 71% { transform: translate(var(--dx), var(--dy)); opacity: 1; animation-timing-function: ease-in; }
+  49%, 83% { transform: translate(calc(var(--dx) * 1.38), 3px) scale(.6); opacity: 0; }
+}
+@keyframes pj-rainbow {
+  26% { stroke-dashoffset: 1; }
+  61%, 82% { stroke-dashoffset: 0; opacity: .9; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes pj-leap {
+  32%, 66% { transform: scale(1.12, .82); animation-timing-function: ease-out; }
+  43%, 77% { transform: translateY(-33px) rotate(-8deg); animation-timing-function: ease-in; }
+  54%, 88% { transform: none; }
+}

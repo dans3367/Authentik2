@@ -1,0 +1,48 @@
+/* Override only the selected properties, even for themes with their own gradients,
+   lettering and button shapes. Leave logos, motion controls and stickers alone. */
+[data-appearance~="font"] :is(.tf-title, .tf-description, .tf-label, .tf-input, .tf-button, .phone-input > button) {
+  font-family: var(--tf-custom-font) !important;
+}
+[data-appearance~="header"] .tf-title {
+  background: none !important;
+  color: var(--tf-custom-title) !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+[data-appearance~="text"] .tf-description { color: var(--tf-custom-text) !important; }
+[data-appearance~="label"] :is(.tf-label, .forms-question) { color: var(--tf-custom-label) !important; }
+[data-appearance~="headerGradient"] .tf-title { --tf-gradient: var(--tf-custom-title); }
+[data-appearance~="textGradient"] .tf-description { --tf-gradient: var(--tf-custom-text); }
+[data-appearance~="labelGradient"] .tf-label { --tf-gradient: var(--tf-custom-label); }
+[data-appearance~="headerGradient"] .tf-title,
+[data-appearance~="textGradient"] .tf-description,
+[data-appearance~="labelGradient"] .tf-label {
+  background: var(--tf-gradient) !important;
+  background-clip: text !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+[data-appearance~="inputBackground"] :is(.tf-input, .phone-input > button, .forms-question i) {
+  background: var(--tf-control) !important;
+}
+[data-appearance~="inputBorder"] :is(.tf-input, .phone-input > button, .forms-question i):not(:focus-visible) {
+  border-color: var(--tf-line) !important;
+}
+[data-appearance~="inputText"] :is(.tf-input, .tf-input span, .phone-input > button, .phone-input > button span) {
+  color: var(--tf-custom-input) !important;
+}
+[data-appearance~="inputText"] .tf-input::placeholder { color: var(--tf-custom-input); opacity: .65; }
+[data-appearance~="borderRadius"] :is(.tf-input, .tf-button) { border-radius: var(--tf-corner) !important; }
+[data-appearance~="borderRadius"] .phone-input > .tf-input { border-radius: 0 var(--tf-corner) var(--tf-corner) 0 !important; }
+:is([data-appearance~="button"], [data-appearance~="buttonGradient"]) :is(.tf-button, .tf-step-arrow[type=submit]):not([type=reset]) {
+  background: var(--tf-custom-button) !important;
+  color: var(--tf-custom-button-text) !important;
+}
+[data-appearance~="buttonText"] :is(.tf-button, .tf-step-arrow[type=submit]):not([type=reset]) {
+  color: var(--tf-custom-button-text) !important;
+}
+:is([data-appearance~="progressBar"], [data-appearance~="progressBarGradient"]) .tf-progress > div {
+  background: var(--tf-custom-progress) !important;
+}
+.tf-photo:is(.tf-background, .forms-cover-art)::before, .tf-photo:is(.tf-background, .forms-cover-art) > .tf-scene {
+  filter: var(--tf-photo-filter, none);
+}

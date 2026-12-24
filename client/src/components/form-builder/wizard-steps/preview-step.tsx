@@ -3,9 +3,9 @@ import type { useFormLogo } from '@shared/form-themes/form-logo';
 import { FormStickers } from '@shared/form-themes/stickers/sticker';
 import type { HeaderPhoto, PlacedSticker } from '@shared/form-themes';
 import { FormElement, FormTheme, WizardState } from '@/types/form-builder';
-import { CustomThemedForm } from '@/components/form-builder/custom-themed-form';
-import { useState, useMemo, useCallback, useEffect } from 'react';
-import { lightenColor } from '@/utils/theme-color-utils';
+import { ThemedFormRenderer } from '@/components/form-builder/themed-form-renderer';
+import { useState, useMemo, useCallback } from 'react';
+import { formAppearance } from '@shared/form-themes/appearance';
 import { FormLanguage, getFormTranslations } from '@/utils/form-translations';
 
 import { formRows, isQuestion } from '@shared/formLayout';
@@ -183,112 +183,14 @@ export function PreviewStep({
     );
   };
 
-  // Get background styles for page and form
-  const getBackgroundStyles = () => {
-    if (!selectedTheme.customColors) {
-      return {
-        pageStyle: {},
-        formStyle: {}
-      };
-    }
-
-    const customColors = selectedTheme.customColors;
-    
-    // Page gets the selected background color
-    const pageStyle = customColors.backgroundGradient 
-      ? { background: customColors.backgroundGradient }
-      : { backgroundColor: customColors.background };
-    
-    // Form gets a lighter shade (or semi-transparent overlay for gradients)
-    let formStyle = {};
-    if (customColors.backgroundGradient) {
-      // For gradients, use a semi-transparent white overlay
-      formStyle = { 
-        backgroundColor: 'rgba(255, 255, 255, 0.85)',
-        backdropFilter: 'blur(10px)'
-      };
-    } else {
-      // For solid colors, lighten the color
-      formStyle = { 
-        backgroundColor: lightenColor(customColors.background, 85) 
-      };
-    }
-    
-    return { pageStyle, formStyle };
-  };
-
-  const { pageStyle, formStyle } = getBackgroundStyles();
-
-  // Inject custom color CSS when theme has custom colors
-  useEffect(() => {
-    if (selectedTheme?.customColors) {
-      const customColors = selectedTheme.customColors;
-      const styleId = 'custom-theme-colors-preview';
-      let existingStyle = document.getElementById(styleId);
-      
-      if (!existingStyle) {
-        existingStyle = document.createElement('style');
-        existingStyle.id = styleId;
-        document.head.appendChild(existingStyle);
-      }
-      
-      // Define font families
-      const fontFamilies = {
-        sans: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-        serif: 'Georgia, "Times New Roman", Times, serif',
-        mono: 'ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace'
-      };
-      
-      existingStyle.textContent = `
-        .custom-theme-wrapper {
-          font-family: ${fontFamilies[customColors.font]} !important;
-        }
-        .custom-theme-wrapper * {
-          font-family: inherit !important;
-        }
-        .custom-theme-wrapper h1:first-child {
-          ${customColors.headerGradient 
-            ? `background: ${customColors.headerGradient} !important; 
-               -webkit-background-clip: text !important; 
-               -webkit-text-fill-color: transparent !important; 
-               background-clip: text !important;
-               color: transparent !important;` 
-            : `color: ${customColors.header} !important;
-               background: none !important;
-               -webkit-text-fill-color: ${customColors.header} !important;`}
-        }
-      `;
-      
-      return () => {
-        // Cleanup on unmount
-        if (existingStyle && existingStyle.parentNode) {
-          existingStyle.parentNode.removeChild(existingStyle);
-        }
-      };
-    }
-  }, [selectedTheme?.customColors]);
-
+  const appearance = formAppearance(selectedTheme.id, selectedTheme.customColors);
   return (
     <div className="flex flex-col">
-      {/* Preview */}
       <FormPreviewPage photo={backgroundPhoto} logo={logo.above}
-        className={`rounded-[26px] p-3 sm:p-6 ${backgroundPhoto || !selectedTheme.customColors ? themeStyles.background : ''}`}
-        style={!backgroundPhoto && selectedTheme.customColors ? pageStyle : undefined}
+        className={`rounded-[26px] p-3 sm:p-6 ${themeStyles.background}`}
+        style={appearance.page}
       >
-        <div 
-          className={`${themeStyles.container} ${selectedTheme.customColors ? 'custom-theme-wrapper' : ''}`}
-          style={selectedTheme.customColors ? {
-            ...formStyle,
-            borderRadius: selectedTheme.customColors.borderRadius === 'none' ? '0px' :
-                         selectedTheme.customColors.borderRadius === 'small' ? '0.375rem' :
-                         selectedTheme.customColors.borderRadius === 'large' ? '1rem' :
-                         selectedTheme.customColors.borderRadius === 'full' ? '1.5rem' : '0.75rem',
-            boxShadow: selectedTheme.customColors.containerShadow === 'none' ? 'none' :
-                      selectedTheme.customColors.containerShadow === 'small' ? '0 1px 2px 0 rgb(0 0 0 / 0.05)' :
-                      selectedTheme.customColors.containerShadow === 'large' ? '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)' :
-                      '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)'
-          } : {}}
-        >
+        <div className={themeStyles.container} {...appearance.sheet}>
           <FormThemeHeading logo={logo.header} theme={selectedTheme} title={formTitle} description={formSettings.description}
             animationAutoplay={formSettings.animationAutoplay}
             showTitle={formSettings.showFormTitle} headerPhoto={headerPhoto} />
@@ -308,7 +210,7 @@ export function PreviewStep({
                         <div key={row[0].id} className={row.length === 2 ? 'grid md:grid-cols-2 gap-4 items-start' : undefined}>
                           {row.map(element => (
                             <div key={element.id}>
-                              <CustomThemedForm theme={selectedTheme} element={element} onChange={handleFormChange} />
+                              <ThemedFormRenderer themeStyles={themeStyles} element={element} onChange={handleFormChange} />
                               {missingField === element.id && <p role="alert" className="text-sm text-red-500">{formT.required}</p>}
                             </div>
                           ))}
@@ -325,10 +227,10 @@ export function PreviewStep({
             ) : formRows(previewElements(elements, selectedTheme.id, formT), formSettings.compactMode).map(row => (
               <div key={row[0].id} className={row.length === 2 ? 'grid md:grid-cols-2 gap-4 items-start' : undefined}>
                 {row.map(element => (
-                  <CustomThemedForm
+                  <ThemedFormRenderer
                     key={element.id}
-                    theme={selectedTheme}
-                    element={element as FormElement}
+                    themeStyles={themeStyles}
+                    element={element}
                     onChange={handleFormChange}
                     onReset={handleFormReset}
                   />
@@ -366,7 +268,7 @@ export function PreviewStep({
         successMessage={formSettings.successMessage}
         successPromotionId={formSettings.successPromotionId}
         language={formSettings.language}
-        themeId={selectedTheme.id}
+        themeId={selectedTheme.id} customColors={selectedTheme.customColors}
         headerPhoto={headerPhoto}
         stickers={stickers}
         elements={elements}

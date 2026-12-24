@@ -1,6 +1,9 @@
+import type { CustomColors } from '@shared/form-themes/appearance';
 import type { FormLogoSettings } from '@shared/form-themes/form-logo';
 import type { PhotoIcon, PlacedSticker, StyleCategory } from '@shared/form-themes';
 import type { LayoutSettings, RowLayout } from '@shared/formLayout';
+
+export type { CustomColors };
 
 export interface FormElement {
   id: string;
@@ -94,28 +97,6 @@ export type WizardStep = 'build' | 'style' | 'describe' | 'preview';
 
 export type FormCategory = 'intake' | 'survey' | 'email-signup';
 
-export interface CustomColors {
-  text: string;
-  textGradient?: string;
-  font: 'sans' | 'serif' | 'mono';
-  background: string;
-  backgroundGradient?: string;
-  button: string;
-  buttonGradient?: string;
-  header: string;
-  headerGradient?: string;
-  // New appearance options
-  label?: string;
-  labelGradient?: string;
-  inputBackground?: string;
-  inputBorder?: string;
-  inputText?: string;
-  borderRadius?: 'none' | 'small' | 'medium' | 'large' | 'full';
-  containerShadow?: 'none' | 'small' | 'medium' | 'large';
-  progressBar?: string;
-  progressBarGradient?: string;
-}
-
 export interface FormTheme {
   id: string;
   name: string;
@@ -126,6 +107,7 @@ export interface FormTheme {
   styles: {
     container: string;
     header: string;
+    description?: string;
     field: string;
     label: string;
     input: string;
@@ -172,6 +154,7 @@ export interface WizardState {
   };
   selectedTheme: FormTheme | null;
   photoIcons?: Record<string, PhotoIcon | undefined>;
+  themeDrafts?: Record<string, CustomColors | undefined>;
   stickers?: PlacedSticker[];
   isComplete: boolean;
 }

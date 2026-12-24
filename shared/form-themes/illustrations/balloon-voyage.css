@@ -1,0 +1,63 @@
+.tf-balloon-voyage {
+  --tf-art: url("./balloon-voyage.svg");
+  --tf-action-area: 4% 32% 5%;
+  --tf-page: radial-gradient(ellipse at top, #fff2c9, transparent 70%), #b7ded9;
+  --tf-paper: #fffbef;
+  --tf-ink: #103d4c;
+  --tf-muted: #47606a;
+  --tf-line: #a1baba;
+  --tf-control: #fffefa;
+  --tf-accent: #bb391c;
+  --tf-radius: 24px;
+  --tf-corner: 12px;
+  --tf-face: var(--tf-book);
+  --tf-size: clamp(32px, 6vw, 50px);
+  --tf-weight: 700;
+  --tf-tracking: -.05em;
+}
+.tf-balloon-voyage .bv-float { animation: bv-float 8s ease-in-out infinite alternate; }
+.tf-balloon-voyage .bv-clouds { animation: bv-clouds 28s ease-in-out infinite alternate; }
+.tf-balloon-voyage .bv-flock { animation: bv-flock 22s linear -4s infinite; }
+.tf-balloon-voyage .bv-drift { animation: bv-drift 7s ease-in-out infinite; }
+.tf-balloon-voyage .bv-rig {
+  transform-origin: 0 135px;
+  animation: bv-sway 3.5s ease-in-out infinite alternate;
+}
+.tf-balloon-voyage .bv-scarf {
+  transform-origin: -13px 220px;
+  animation: bv-scarf 1.12s ease-in-out infinite alternate;
+}
+.tf-balloon-voyage .bv-fire { animation: bv-fire 7s ease-in-out infinite; }
+.tf-balloon-voyage [data-active=true] .bv-lift { animation: bv-lift 4.2s ease-in-out; }
+.tf-balloon-voyage [data-active=true] .bv-fire { animation: bv-burn 4.2s ease-out; }
+.tf-balloon-voyage [data-active=true] .bv-paw {
+  transform-origin: 25px 222px;
+  animation: bv-wave .7s ease-in-out 6;
+}
+
+@keyframes bv-float { from { transform: translate(-9px, -11px); } to { transform: translate(25px, 23px); } }
+@keyframes bv-clouds { from { transform: translateX(30px); } to { transform: translateX(-82px); } }
+@keyframes bv-flock {
+  from { transform: translate(-210px, 18px); }
+  55% { transform: translate(243px, -53px); }
+  to { transform: translate(640px, 15px); }
+}
+@keyframes bv-drift {
+  0%, 100% { transform: translate(-6px, 9px) rotate(1.5deg); }
+  50% { transform: translate(7px, -10px) rotate(-1.5deg); }
+}
+@keyframes bv-sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes bv-scarf {
+  to { transform: rotate(-8deg); d: path("M-8 216C-46 227-51 195-84 212L-76 218-89 228C-55 207-42 240-12 227Z"); }
+}
+@keyframes bv-fire { 0%, 25%, 100% { opacity: 0; } 10% { opacity: .7; } }
+@keyframes bv-burn { 0%, 38%, 100% { opacity: 0; } 9%, 22% { opacity: 1; } 14% { opacity: .6; } }
+@keyframes bv-wave { 30% { transform: rotate(-28deg); } 72% { transform: rotate(14deg); } }
+/* Recede into the valley, then swing back towards the viewer. */
+@keyframes bv-lift {
+  10% { transform: translate(-14px, 8px) rotate(3deg); }
+  44% { transform: translate(101px, -6px) rotate(-7deg) scale(.56); }
+  66% { transform: translate(34px, 15px) rotate(4deg) scale(.65); }
+  87% { transform: translate(-17px, 4px) rotate(1deg) scale(1.02); }
+  to { transform: none; }
+}

@@ -1,7 +1,8 @@
 import type { FormLayout } from '@shared/formLayout';
 import { useCallback, useMemo, useState, useEffect } from 'react';
 import { WizardStep, WizardState, FormTheme, FormElement, CustomColors, FormCategory } from '@/types/form-builder';
-import { applyCustomColors } from '@/utils/theme-color-utils';
+import { legacyThemes, readTheme } from '@shared/form-themes/public-theme';
+import { parseAppearance } from '@shared/form-themes/appearance';
 
 import { formStyles, illustrationStyleIds, isFormStyle, photoStyleIds, publicFormTheme, parsePhotoIcon, parseStickers, type PhotoIcon, type PlacedSticker, type FormStyle } from '@shared/form-themes';
 
@@ -32,6 +33,25 @@ export function editorTheme(id: FormStyle, icon?: PhotoIcon): FormTheme {
   };
 }
 
+function classicTheme(id: keyof typeof legacyThemes, description: string, preview: string): FormTheme {
+  const theme = legacyThemes[id];
+  return {
+    id, name: theme.name, description, preview,
+    category: id === 'brutalist-pop' ? 'bold' : 'essentials',
+    styles: {
+      container: `max-w-2xl mx-auto p-8 ${theme.card}`,
+      background: theme.background,
+      header: `${theme.title} mb-6`,
+      description: `${theme.description} mb-6`,
+      field: 'mb-6',
+      label: `block mb-2 ${theme.label}`,
+      input: theme.input,
+      button: theme.button,
+      progressBar: { container: 'tf-progress bg-gray-200 rounded-lg h-2 mb-6', fill: 'bg-blue-500 rounded-lg transition-all' },
+    },
+  };
+}
+
 export const defaultThemes: FormTheme[] = [
   editorTheme('minimal'),
   editorTheme('modern'),
@@ -49,32 +69,7 @@ export const defaultThemes: FormTheme[] = [
   editorTheme('brutalist'),
   editorTheme('pastel-dream'),
   editorTheme('promotional'),
-  {
-    id: 'brutalist-pop',
-    name: 'Brutalist Pop',
-    category: 'bold',
-    description: 'Bold brutalist design with vivid color accents and raw offset shadows',
-    preview: 'bg-yellow-300 border-4 border-black shadow-[6px_6px_0_0_#000]',
-    styles: {
-      container: 'max-w-2xl mx-auto p-8 bg-yellow-300 border-8 border-black shadow-[12px_12px_0_0_#ef4444]',
-      header: 'text-5xl font-black text-black mb-8 uppercase tracking-tight leading-none',
-      field: 'mb-6',
-      label: 'block text-sm font-black text-black mb-2 uppercase tracking-widest',
-      input: 'w-full px-4 py-3 h-12 border-4 border-black bg-white focus:outline-none focus:bg-red-50 focus:shadow-[4px_4px_0_0_#ef4444] transition-all duration-100 text-black font-bold placeholder-gray-500',
-      button: 'w-full bg-red-500 text-white py-4 px-6 border-4 border-black hover:bg-red-600 transition-all duration-100 font-black uppercase tracking-wider shadow-[6px_6px_0_0_#000000] hover:shadow-[3px_3px_0_0_#000000] hover:translate-x-[3px] hover:translate-y-[3px]',
-      background: 'bg-yellow-200',
-      booleanSwitch: {
-        track: 'border-4 data-[state=unchecked]:bg-white data-[state=unchecked]:border-black data-[state=checked]:bg-red-500 data-[state=checked]:border-black',
-        thumb: 'data-[state=unchecked]:bg-black data-[state=checked]:bg-yellow-300 shadow-[2px_2px_0_0_#000000]',
-        activeLabel: 'text-black font-black uppercase',
-        inactiveLabel: 'text-gray-600 font-black uppercase'
-      },
-      progressBar: {
-        container: 'w-full bg-white border-4 border-black h-6 mb-6',
-        fill: 'bg-red-500 h-6 transition-all duration-200 ease-linear'
-      }
-    }
-  },
+  classicTheme('brutalist-pop', 'Vivid accents and raw offset shadows', 'bg-yellow-300 border-4 border-black'),
   editorTheme('brutalist-noir'),
   editorTheme('ocean-breeze'),
   editorTheme('sunset-warmth'),
@@ -92,32 +87,10 @@ export const defaultThemes: FormTheme[] = [
   editorTheme('vapor'),
   ...illustrationStyleIds.map(id => editorTheme(id)),
   ...photoStyleIds.map(id => editorTheme(id)),
-  {
-    id: 'custom',
-    name: 'Custom',
-    category: 'essentials',
-    description: 'Design your own theme — pick every color, font, and detail from scratch',
-    preview: 'bg-gradient-to-br from-slate-100 via-white to-slate-100 border-2 border-dashed border-slate-300',
-    styles: {
-      container: 'max-w-2xl mx-auto p-8 bg-white border border-gray-200 rounded-xl shadow-lg',
-      header: 'text-3xl font-semibold text-gray-900 mb-8',
-      field: 'mb-6',
-      label: 'block text-sm font-medium text-gray-700 mb-2',
-      input: 'w-full px-4 py-3 h-12 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 bg-white',
-      button: 'w-full bg-blue-600 text-white py-3 px-6 rounded-lg hover:bg-blue-700 transition-all duration-200 font-medium shadow-md hover:shadow-lg',
-      background: 'bg-gray-50',
-      booleanSwitch: {
-        track: 'border-2 data-[state=unchecked]:bg-gray-200 data-[state=unchecked]:border-gray-400 data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500',
-        thumb: 'data-[state=unchecked]:bg-gray-500 data-[state=checked]:bg-white shadow-md',
-        activeLabel: 'text-gray-900 font-medium',
-        inactiveLabel: 'text-gray-500'
-      },
-      progressBar: {
-        container: 'w-full bg-gray-200 rounded-lg h-2 mb-6',
-        fill: 'bg-blue-500 h-2 rounded-lg transition-all duration-500 ease-out'
-      }
-    }
-  }
+  classicTheme('custom', 'Pick every color, font and detail from scratch', 'bg-white border-2 border-dashed border-slate-300'),
+  classicTheme('earthy', 'Warm amber tones with rounded fields', 'bg-amber-100'),
+  classicTheme('terminal', 'Green monospace text on black', 'bg-black border border-green-500'),
+  classicTheme('newspaper', 'Serif headlines and fine print on newsprint', 'bg-stone-100 border-y-4 border-stone-800'),
 ];
 
 // Storage utility functions
@@ -201,10 +174,7 @@ export function useFormWizard(existingForm?: ExistingFormData, newCategory: Form
     if (existingForm) {
       try {
         const parsedFormData = JSON.parse(existingForm.formData);
-        const parsedTheme = existingForm.theme?.trim().startsWith('{')
-          ? JSON.parse(existingForm.theme)
-          : { id: existingForm.theme || 'modern' };
-        
+        const parsedTheme = readTheme(existingForm.theme || 'modern');
         // Find the theme by ID
         const selectedTheme = defaultThemes.find(t => t.id === parsedTheme.id);
         
@@ -228,7 +198,7 @@ export function useFormWizard(existingForm?: ExistingFormData, newCategory: Form
           stickers: parseStickers(parsedTheme),
           selectedTheme: selectedTheme ? {
             ...selectedTheme,
-            customColors: parsedTheme.customColors || null
+            customColors: parseAppearance(parsedTheme.customColors)
           } : null,
           isComplete: false
         };
@@ -244,9 +214,8 @@ export function useFormWizard(existingForm?: ExistingFormData, newCategory: Form
       saved.stickers = parseStickers(saved);
       // Older drafts include the theme's CSS classes from the day they were saved.
       const theme = saved.selectedTheme;
-      if (theme && isFormStyle(theme.id)) {
-        saved.selectedTheme = { ...editorTheme(theme.id), customColors: theme.customColors };
-      }
+      const base = defaultThemes.find(candidate => candidate.id === theme?.id);
+      if (theme && base) saved.selectedTheme = { ...base, customColors: parseAppearance(theme.customColors) };
       if (initialLayout) {
         // A resumed draft keeps the layout chosen in the editor.
         saved.formData.settings = { layout: initialLayout, ...saved.formData.settings };
@@ -313,7 +282,15 @@ export function useFormWizard(existingForm?: ExistingFormData, newCategory: Form
   const selectTheme = (theme: FormTheme) => {
     // Store the base theme so restoring the original icon also restores its classes.
     const base = defaultThemes.find(candidate => candidate.id === theme.id) ?? theme;
-    setWizardState(prev => ({ ...prev, selectedTheme: base }));
+    setWizardState(prev => {
+      const current = prev.selectedTheme;
+      if (current?.id === base.id) return prev;
+      const themeDrafts = { ...prev.themeDrafts };
+      if (current) themeDrafts[current.id] = current.customColors;
+      const customColors = parseAppearance(themeDrafts[base.id]);
+      delete themeDrafts[base.id];
+      return { ...prev, themeDrafts, selectedTheme: { ...base, customColors } };
+    });
   };
 
   const changeIcon = (id: string, icon?: PhotoIcon) => {
@@ -328,12 +305,8 @@ export function useFormWizard(existingForm?: ExistingFormData, newCategory: Form
 
   const customizeThemeColors = (colors: CustomColors) => {
     setWizardState(prev => prev.selectedTheme
-      ? { ...prev, selectedTheme: applyCustomColors(prev.selectedTheme, colors) }
+      ? { ...prev, selectedTheme: { ...prev.selectedTheme, customColors: parseAppearance(colors) } }
       : prev);
-  };
-
-  const resetThemeColors = () => {
-    if (wizardState.selectedTheme) selectTheme(wizardState.selectedTheme);
   };
 
   const completeWizard = () => {
@@ -361,7 +334,6 @@ export function useFormWizard(existingForm?: ExistingFormData, newCategory: Form
     updateFormData,
     selectTheme,
     customizeThemeColors,
-    resetThemeColors,
     completeWizard,
   };
 }

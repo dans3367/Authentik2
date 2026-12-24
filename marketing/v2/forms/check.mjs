@@ -41,7 +41,13 @@ async function checkShops() {
     assert.equal(await shop.getAttribute('aria-pressed'), 'true')
     titles.add(await page.locator('#shop-form .tf-title').innerText())
   }
-  assert.equal(titles.size, 6)
+  assert.equal(titles.size, await page.locator('#shops button').count())
+  assert(titles.has('Sunrise Flights'))
+  assert(titles.has('Pajama Storytime'))
+  assert(titles.has('The Northern Line'))
+  assert(titles.has('Little Explorers'))
+  assert(titles.has('Find Your Shade'))
+  assert(titles.has('Request a Visit'))
 }
 
 async function checkEditor(width) {

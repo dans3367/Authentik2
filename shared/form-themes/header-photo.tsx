@@ -1,18 +1,29 @@
 import { useCallback } from 'react';
+import { animationRates, type CustomColors } from './appearance';
 import type { HeaderPhoto } from './index';
 import { createAnimation, formAnimation, type AnimationMode } from './illustrations/animated';
 
-export function FormHeaderArt({ themeId, photo, mode, autoPlay = true }: {
+export function FormHeaderArt({ themeId, photo, mode, speed, autoPlay = true }: {
   themeId?: string;
   photo?: HeaderPhoto;
   mode?: AnimationMode;
   autoPlay?: boolean;
+  speed?: CustomColors['animationSpeed'];
 }) {
   const animation = formAnimation(themeId);
   const mount = useCallback((host: HTMLSpanElement | null) => {
     if (host && animation) createAnimation(animation, mode, host, autoPlay);
   }, [animation, mode, autoPlay]);
-  return animation ? <span key={`${themeId}-${mode}-${autoPlay}`} ref={mount} /> : <FormHeaderPhoto photo={photo} />;
+  if (!animation) return <FormHeaderPhoto photo={photo} />;
+  // Set each SVG animation's rate as it starts, including effects triggered by a click.
+  // This preserves the artwork's relative timing and CSS pause/reduced-motion rules.
+  return (
+    <span key={`${themeId}-${mode}-${autoPlay}-${speed}`} ref={mount}
+      onAnimationStart={speed ? event => {
+        const target = event.target as Element;
+        for (const effect of target.getAnimations()) effect.playbackRate = animationRates[speed];
+      } : undefined} />
+  );
 }
 
 function FramedImage({ photo }: { photo: HeaderPhoto }) {

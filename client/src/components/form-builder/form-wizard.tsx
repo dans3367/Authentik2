@@ -1,10 +1,10 @@
 import { FormLogoPicker, usePreviewLogo } from './form-logo-picker';
 import type { FormLayout, LayoutSettings } from '@shared/formLayout';
-import type { HeaderChoice } from './form-header-picker';
+import { FormHeaderPicker, type HeaderChoice } from './form-header-picker';
 import { StickerPicker } from './sticker-picker';
 import { PhotoStyleActions } from './photo-style-actions';
 import { formStyles, isFormStyle, isPhotoStyle, savedFormBackground, savedFormHeader } from '@shared/form-themes';
-import { ColorCustomizer } from './color-customizer';
+import { AnimationSettings, ColorCustomizer } from './color-customizer';
 import {
   AlertDialog,
   AlertDialogTrigger,
@@ -21,7 +21,7 @@ import './form-wizard.css';
 import { startingFields, useFormWizard } from '@/hooks/use-form-wizard';
 import { AiFormPrompt, useAiForm } from './ai-form-prompt';
 import { BuildStep } from './wizard-steps/build-step';
-import { AnimationSettings, StyleStep } from './wizard-steps/style-step';
+import { StyleStep } from './wizard-steps/style-step';
 import { PreviewStep } from './wizard-steps/preview-step';
 import { FormQRCode } from './form-qr-code';
 import {
@@ -128,7 +128,6 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
     changeIcon,
     changeStickers,
     customizeThemeColors,
-    resetThemeColors,
     completeWizard,
   } = useFormWizard(editMode ? existingFormData : undefined, newCategory, startWithAI, initialLayout);
 
@@ -426,21 +425,22 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
             style={isFormStyle(selectedTheme.id) ? { background: formStyles[selectedTheme.id].swatch } : undefined}
           />
           {selectedTheme.name}
-          {selectedTheme.category === 'animated' && <AnimationSettings {...animationPlayback} />}
-          {isPhotoStyle(selectedTheme.id) && (
-            <PhotoStyleActions id={selectedTheme.id} photo={background} icon={wizardState.photoIcons?.[selectedTheme.id]}
-              onBackgroundChange={changeBackground} onIconChange={changeIcon} />
-          )}
           {currentStep === 'preview' && (
-            <FormLogoPicker preview={logo} settings={formData.settings?.logo} disabled={busy}
-              onChange={value => updateFormData(formData.title, formData.elements, { ...formData.settings, logo: value })} />
+            <>
+              {selectedTheme.category === 'animated' && <AnimationSettings {...animationPlayback} />}
+              {selectedTheme.id === 'modern' && <FormHeaderPicker photo={headerPhoto} onChange={setHeaderChoice} />}
+              {isPhotoStyle(selectedTheme.id) && (
+                <PhotoStyleActions id={selectedTheme.id} photo={background} icon={wizardState.photoIcons?.[selectedTheme.id]}
+                  onBackgroundChange={changeBackground} onIconChange={changeIcon} />
+              )}
+              <FormLogoPicker preview={logo} settings={formData.settings?.logo} disabled={busy}
+                onChange={value => updateFormData(formData.title, formData.elements, { ...formData.settings, logo: value })} />
+              <StickerPicker stickers={wizardState.stickers} onChange={changeStickers} />
+              <ColorCustomizer theme={selectedTheme} title={formData.title} description={formData.settings?.description}
+                background={background ?? undefined} headerPhoto={selectedTheme.id === 'modern' ? headerPhoto : undefined}
+                playback={animationPlayback} showProgress={formData.settings?.showProgressBar} onColorsChange={customizeThemeColors} />
+            </>
           )}
-          <StickerPicker stickers={wizardState.stickers} onChange={changeStickers} />
-          <ColorCustomizer
-            theme={selectedTheme}
-            onColorsChange={customizeThemeColors}
-            onResetColors={resetThemeColors}
-          />
         </div>
       )}
       {currentStep === 'preview' && !!wizardState.stickers?.length && (
@@ -462,18 +462,12 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
         {wizardState.currentStep === 'style' && (
           <StyleStep
             themes={themes}
-            animationPlayback={animationPlayback}
+            animationAutoplay={animationPlayback.checked}
             headerPhoto={headerPhoto}
-            onHeaderChange={setHeaderChoice}
-            icons={wizardState.photoIcons}
-            onIconChange={changeIcon}
             stickers={wizardState.stickers}
             backgrounds={backgroundChoices}
-            onBackgroundChange={changeBackground}
             selectedTheme={wizardState.selectedTheme}
             onSelectTheme={selectTheme}
-            onCustomizeColors={customizeThemeColors}
-            onResetColors={resetThemeColors}
           />
         )}
 

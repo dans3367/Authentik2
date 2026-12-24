@@ -47,6 +47,48 @@ const shops = [
     ]),
     button: 'Subscribe for free',
   }],
+  ['Travel', 'balloon-voyage', {
+    ...draft('Sunrise Flights', 'Float above the valleys of Cappadocia. Pick a morning and we’ll email you the available flights.', [
+      ['datetime-picker', { label: 'Preferred flight date', required: true }],
+      ['email-input', { label: 'Email address', required: true }],
+    ]),
+    button: 'Check availability',
+  }],
+  ['Kids', 'dream-dragon', {
+    ...draft('Pajama Storytime', 'Bring a stuffed friend to the library this Friday at 6 pm. We’ll read a dragon story under the stars.', [
+      ['select', { label: 'How many kids are coming?', options: ['1', '2', '3', '4'], required: true }],
+      ['email-input', { label: 'Parent or guardian email', required: true }],
+    ]),
+    button: 'Save our spot',
+  }],
+  ['Rail trips', 'aurora-express', {
+    ...draft('The Northern Line', 'Ride through snowy peaks in a glass-roofed carriage. Choose a date and we’ll send you the night train schedule.', [
+      ['datetime-picker', { label: 'Travel date', required: true }],
+      ['email-input', { label: 'Email address', required: true }],
+    ]),
+    button: 'Send me the schedule',
+  }],
+  ['Nature club', 'puddle-jump', {
+    ...draft('Little Explorers', 'Pull on your rain boots for a Saturday pond walk. We’ll look for ducklings and count frogs along the way.', [
+      ['select', { label: 'How many little explorers?', options: ['1', '2', '3', '4'], required: true }],
+      ['email-input', { label: 'Parent or guardian email', required: true }],
+    ]),
+    button: 'Join the walk',
+  }],
+  ['Cosmetics', 'velvet-rouge', {
+    ...draft('Find Your Shade', 'Try colors at our makeup counter with a beauty advisor. We’ll email you a few times to choose from.', [
+      ['select', { label: 'What would you like to try?', options: ['Lipstick', 'Blush', 'Foundation', 'Concealer'], required: true }],
+      ['email-input', { label: 'Email address', required: true }],
+    ]),
+    button: 'Request a shade match',
+  }],
+  ['Doctor’s office', 'kind-care', {
+    ...draft('Request a Visit', 'Choose a day that works for you. Our office will email you to confirm an appointment time.', [
+      ['datetime-picker', { label: 'Preferred date', required: true }],
+      ['email-input', { label: 'Email address', required: true }],
+    ]),
+    button: 'Request an appointment',
+  }],
   ['Paint studio', 'true-colors', {
     ...draft('The Color Letter', 'One bold palette and the story behind it, mixed fresh in our studio every Friday.', [
       ['email-input', { label: 'Email address', required: true }],

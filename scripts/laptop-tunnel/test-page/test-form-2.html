@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Thread Galore · Brow studio demo</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #fffaf2; color: #43282a; font: 1rem/1.6 system-ui, sans-serif; }
+    a { color: inherit; text-underline-offset: .25em; }
+    a:hover { color: #a83c2a; }
+    a:focus-visible { outline: 3px solid #aa4829; outline-offset: 5px; }
+    h1, h2, h3, .brand { font: normal 1em/1.04 Georgia, serif; letter-spacing: -.045em; margin: 0; }
+    h1 { font-size: clamp(3.4rem, 6.3vw, 5.8rem); }
+    h2 { font-size: clamp(2.8rem, 5vw, 4.3rem); }
+    h3 { font-size: 1.65rem; letter-spacing: -.025em; }
+    em { color: #a93d2d; }
+    p { color: #674e49; margin: 1rem 0 0; max-width: 39ch; }
+    .wrap { width: min(89%, 1152px); margin-inline: auto; }
+    header, footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    header { padding: 1.35rem 0; border-bottom: 1px solid #dfd1c2; }
+    .brand { display: flex; align-items: center; gap: .5rem; font-size: 1.85rem; text-decoration: none; }
+    .flower { width: 1.23em; color: #ce5e3b; }
+    nav { display: flex; gap: 2rem; font-weight: 550; font-size: .94rem; }
+    nav a { text-decoration: none; }
+    .hero, .feedback { display: grid; gap: 5%; align-items: center; grid-template-columns: 45fr 55fr; padding-block: clamp(2.5rem, 5vw, 4.5rem); }
+    .hero p { font-size: 1.1rem; }
+    .label { color: #93402f; text-transform: uppercase; font-size: .72rem; font-weight: 700; letter-spacing: .17em; margin-bottom: 1.2rem; }
+    .button { display: inline-flex; align-items: center; gap: 1.8rem; padding: .8rem 1.4rem; border-radius: 2rem; background: #49272b; color: white; font-weight: 600; text-decoration: none; margin-top: 1.65rem; }
+    .button:hover { background: #8d372c; color: white; }
+    .studio { width: 100%; display: block; border-radius: 1.5rem; }
+    .band { background: #f7e8d8; }
+    .services { display: grid; grid-template-columns: repeat(3, 1fr); padding-block: 2.6rem; }
+    article { padding-inline: clamp(1.5rem, 3.5vw, 3.5rem); }
+    article:first-child { padding-left: 0; }
+    article:last-child { padding-right: 0; }
+    article + article { border-left: 1px solid #d6bdab; }
+    article svg { width: 2.7rem; height: 2.7rem; stroke: #a93d2d; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; fill: none; display: block; margin-bottom: 1rem; }
+    article p { margin-top: .6rem; font-size: .95rem; }
+    .feedback { grid-template-columns: minmax(0, 36fr) minmax(0, 64fr); align-items: start; }
+    .intro { padding-top: 2.5rem; }
+    .notice { display: inline-block; font-size: .86rem; font-weight: 550; border-top: 1px solid #dfd1c2; padding-top: 1rem; margin-top: 1.5rem; }
+    .embed { overflow: hidden; border-radius: 1.5rem; background: #f7e8d8; }
+    footer { border-top: 1px solid #dfd1c2; padding-block: 1.75rem; font-size: .9rem; }
+    @media (max-width: 850px) {
+      .hero, .feedback { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+      .hero p, .intro p { max-width: 50ch; }
+      .intro { padding: 0; }
+      h1 { font-size: clamp(3rem, 10vw, 5rem); }
+      .services { grid-template-columns: 1fr; padding-block: .5rem; }
+      article { padding: 1.5rem 0; display: grid; grid-template-columns: 3.6rem 1fr; }
+      article p { max-width: none; }
+      article svg { grid-row: span 2; margin: 0; }
+      article + article { border: 0; border-top: 1px solid #d6bdab; }
+      .embed { margin-inline: -5.5vw; border-radius: 0; }
+      .feedback { padding-bottom: 0; }
+      footer { flex-wrap: wrap; }
+    }
+    @media (max-width: 530px) {
+      .brand { font-size: 1.3rem; gap: .25rem; }
+      nav { gap: .85rem; font-size: .8rem; }
+      header { flex-wrap: wrap; padding-block: 1rem; }
+    }
+  </style>
+</head>
+<body id="top">
+  <header class="wrap">
+    <a class="brand" href="#top">
+      <svg class="flower" viewBox="0 0 40 40" aria-hidden="true" fill="currentColor">
+        <ellipse id="petal" cx="20" cy="20" rx="5.8" ry="19"/>
+        <use href="#petal" transform="rotate(45 20 20)"/><use href="#petal" transform="rotate(90 20 20)"/>
+        <use href="#petal" transform="rotate(135 20 20)"/><circle cx="20" cy="20" r="4.5" fill="#fffaf2"/>
+      </svg>
+      Thread Galore
+    </a>
+    <nav aria-label="Studio"><a href="#services">Services</a><a href="#feedback">Feedback</a></nav>
+  </header>
+  <main>
+    <section class="hero wrap">
+      <div>
+        <div class="label">Brow &amp; threading studio</div>
+        <h1>The art of<br><em>a good brow.</em></h1>
+        <p>From a quick tidy to a whole new shape, we work with your natural arch, one thread at a time.</p>
+        <a class="button" href="#feedback">Share your experience <span aria-hidden="true">↓</span></a>
+      </div>
+      <svg class="studio" viewBox="0 0 600 420" role="img" aria-label="Illustration of the Thread Galore studio with a striped awning and potted plants">
+        <defs>
+          <pattern id="stripes" width="60" height="82" patternUnits="userSpaceOnUse">
+            <rect width="60" height="82" fill="#fff0cd"/><rect width="30" height="82" fill="#db6040"/>
+          </pattern>
+          <pattern id="scallops" width="60" height="36" patternUnits="userSpaceOnUse">
+            <path d="M0 0h30v9a15 15 0 0 1-30 0" fill="#b54732"/><path d="M30 0h30v9a15 15 0 0 1-30 0" fill="#ffe1ab"/>
+          </pattern>
+          <g id="star"><path d="M0-17Q1 0 12 0Q1 0 0 17Q-1 0-12 0Q-1 0 0-17" fill="#ffedac"/></g>
+          <g id="plant">
+            <path d="M0 0Q-60-42-53-85Q-18-80 0 0M0 0Q-28-93 8-119Q25-85 0 0" fill="#1f5e4d"/>
+            <path d="M0 0Q5-69 45-79Q49-44 0 0M0 0Q-7-69-31-112Q-49-85 0 0" fill="#639267"/>
+            <path d="M0 0Q-39-48-63-38Q-47-9 0 0M0 0Q39-52 55-38Q45-4 0 0" fill="#31735b"/>
+            <path d="M-33-5H33L23 50H-23Z" fill="#bc4d32"/><path d="M-30-1H7L2 50H-23Z" fill="#dd7047"/>
+            <rect x="-37" y="-10" width="74" height="14" rx="3" fill="#ef9365"/>
+          </g>
+        </defs>
+        <rect width="600" height="420" fill="#ffc9ad"/>
+        <path fill="#ee997c" d="M0 0H45V363H0zM555 0h45v363h-45zM0 0H600V16H0z"/>
+        <path d="M71 0V368M529 0V368" stroke="#ffe1be" stroke-width="8"/>
+        <rect y="367" width="600" height="53" fill="#f4b183"/>
+        <path d="M0 367H600L574 395H0" fill="#df876a"/>
+        <path d="M90 367V100H510V367Z" fill="#24534c"/>
+        <path d="M103 334V153H230V334ZM370 334V153H497V334Z" fill="#83b6a2"/>
+        <path d="M103 153H230V192L103 308ZM370 153H497V192L370 308Z" fill="#a0cbb4"/>
+        <path fill="#487c6e" d="M103 334q24-78 64-73t63-24v97zm267 0v-58q39-44 64-12t63-24v94z"/>
+        <path d="M167 150V334M434 150V334M103 202H230M370 202H497" stroke="#24534c" stroke-width="6"/>
+        <path d="M245 367V152H355V367Z" fill="#163f39"/>
+        <path d="M257 295V220a43 43 0 0 1 86 0v75Z" fill="#e7a771"/>
+        <path d="M265 295V220a35 35 0 0 1 70 0v75Z" fill="#82b29e"/>
+        <path d="M265 281V220a35 35 0 0 1 68-11Z" fill="#bcd7b9"/>
+        <rect x="258" y="311" width="84" height="42" rx="2" stroke="#d89c6b" fill="none" stroke-width="2"/>
+        <circle cx="339" cy="279" r="6" fill="#ffdf83"/>
+        <path d="M78 106H522L490 190H95Z" fill="#462925" opacity=".21"/>
+        <rect x="90" y="28" width="420" height="62" rx="6" fill="#73312c"/>
+        <rect x="96" y="34" width="408" height="50" rx="3" fill="none" stroke="#eba778"/>
+        <text x="300" y="70" fill="#fff1d4" font-size="33" font-family="Georgia,serif" text-anchor="middle">Thread Galore</text>
+        <use href="#star" x="143" y="59"/><use href="#star" x="457" y="59"/>
+        <path d="M90 96H510L540 144H60Z" fill="url(#stripes)"/>
+        <rect x="60" y="144" width="480" height="25" fill="url(#scallops)"/>
+        <use href="#star" x="136" y="234"/><use href="#star" x="462" y="225"/>
+        <path d="M225 368H375L392 392H208Z" fill="#fdd4aa"/>
+        <path d="M208 392H392V398H208Z" fill="#b55541"/>
+        <use href="#plant" transform="translate(84 338)"/><use href="#plant" transform="translate(522 337) scale(-1 1)"/>
+        <use href="#plant" transform="translate(455 361) scale(.6)"/>
+      </svg>
+    </section>
+
+    <section id="services" class="band" aria-label="Services">
+      <div class="wrap services">
+        <article>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 21Q24 1 44 19Q25 9 4 21ZM7 29Q23 43 41 27M14 33l-3 5m12-3v6m10-8 4 5"/></svg>
+          <h3>Brow threading</h3>
+          <p>Remove fine, stray hairs with cotton thread for a clean finish.</p>
+        </article>
+        <article>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 32Q19 9 43 21Q22 17 5 32ZM11 38l21-10m-2 8 2-8-8-2M13 6v12M7 12h12"/></svg>
+          <h3>Shaping</h3>
+          <p>Map your arch and refine the shape to suit your features.</p>
+        </article>
+        <article>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M20 5C19 13 7 23 7 30a13 13 0 0 0 26 0C33 23 21 13 20 5ZM13 30q0 6 6 7M37 6q0 8 7 8-7 0-7 8 0-8-7-8 7 0 7-8Z"/></svg>
+          <h3>Tint &amp; thread</h3>
+          <p>Pair a precise tidy with a soft tint for fuller-looking brows.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="feedback" class="wrap feedback" aria-labelledby="feedback-heading">
+      <div class="intro">
+        <div class="label">After your appointment</div>
+        <h2 id="feedback-heading">How was<br><em>your visit?</em></h2>
+        <p>Did we get the shape just right? Tell us what you loved and what we could do differently next time.</p>
+        <p class="notice">This is a live test form. Please use sample data.</p>
+      </div>
+      <div class="embed">
+        <script async src="https://apiz.tabrik.app/api/forms/js/embed-v1.js"
+          data-form-id="b14657ff-00cb-4707-a314-fbbb9088bd77"
+          integrity="sha384-XNoJM1STH4tnYAlox72a08Q5CYbxWRL7Msp82Kd83UEJIDoP4oZjNywO7Nddg6Ji"
+          crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+        <noscript><p>Enable JavaScript to load this form.</p></noscript>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <span>Thread Galore · Demo website</span>
+    <a href="/test-form.html">Back to the standalone form ↑</a>
+  </footer>
+</body>
+</html>

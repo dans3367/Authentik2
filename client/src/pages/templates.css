@@ -162,47 +162,347 @@
 }
 
 /* Purpose presets: a pastel tile when picked. */
-:is(.tp-create, .tp-edit) button.rounded-lg.border:not([role]) {
+.tp-edit button.rounded-lg.border:not([role]) {
   border-color: var(--nl-line);
   border-radius: 18px;
   padding: 14px;
   background: var(--nl-panel);
   box-shadow: none;
 }
-:is(.tp-create, .tp-edit) button.rounded-lg.border:not([role]):hover {
+.tp-edit button.rounded-lg.border:not([role]):hover {
   background: var(--nl-surface);
 }
-:is(.tp-create, .tp-edit) button.rounded-lg.border.ring-1:not([role]) {
+.tp-edit button.rounded-lg.border.ring-1:not([role]) {
   border-color: var(--nl-ink);
   background: var(--lilac);
   box-shadow: inset 0 0 0 1px var(--nl-ink);
   --tw-ring-shadow: 0 0 #0000;
 }
-:is(.tp-create, .tp-edit) button.rounded-lg.border.ring-1 :is(svg[class*="text-blue"]) {
+.tp-edit button.rounded-lg.border.ring-1 :is(svg[class*="text-blue"]) {
   color: var(--nl-ink);
 }
 /* Placeholder chips above the editor. */
-:is(.tp-create, .tp-edit) button.rounded-full[class*="bg-blue-50"] {
+.tp-edit button.rounded-full[class*="bg-blue-50"] {
   border-color: transparent;
   background: var(--blue);
   color: var(--nl-ink);
   font-weight: 700;
 }
-:is(.tp-create, .tp-edit) button.rounded-full[class*="bg-emerald-50"] {
+.tp-edit button.rounded-full[class*="bg-emerald-50"] {
   border-color: transparent;
   background: var(--green);
   color: var(--nl-ink);
   font-weight: 700;
 }
-:is(.tp-create, .tp-edit) button.rounded-full span[class*="text-blue"] {
+.tp-edit button.rounded-full span[class*="text-blue"] {
   color: var(--nl-muted);
 }
-:is(.tp-create, .tp-edit) [class*="border-dashed"][class*="bg-slate-50"] {
+.tp-edit [class*="border-dashed"][class*="bg-slate-50"] {
   border: 1px dashed var(--nl-line);
 }
-.tp-actions {
-  display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
+
+/* /templates/create: starting points above the pc-* compose and preview columns. */
+.tp-starters {
+  margin-bottom: clamp(22px, 3vw, 32px);
+}
+.tp-starters h2 {
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.tp-starters > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
+}
+.tp-starters button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--nl-line);
+  border-radius: 18px;
+  background: var(--nl-panel);
+  color: var(--nl-ink);
+  text-align: left;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.tp-starters button:hover {
+  background: var(--nl-surface);
+}
+.tp-starters button[aria-pressed="true"] {
+  border-color: var(--nl-ink);
+  box-shadow: inset 0 0 0 1px var(--nl-ink);
+}
+.tp-create :is(button, select):focus-visible {
+  outline: 2px solid #8861e5;
+  outline-offset: 2px;
+}
+.tp-starter-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.tp-starters button[aria-pressed="true"] .tp-starter-icon {
+  background: var(--nl-ink);
+  color: var(--nl-panel);
+}
+.tp-starters button > span:last-child {
+  min-width: 0;
+}
+.tp-starters strong,
+.tp-starters small {
+  display: block;
+}
+.tp-starters strong {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.tp-starters small {
+  margin-top: 2px;
+  color: var(--nl-muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+/* The chips below the editor already insert the variables. */
+.tp-create .pc-editor :is([data-action="variables"], [data-divider="variables"]) {
+  display: none;
+}
+.tp-create .pc-editor .tiptap {
+  /* Outranks the inline min-height set by RichTextEditor. */
+  min-height: 260px !important;
+}
+/* Narrower tools, so the whole toolbar fits on one row beside the preview. */
+@media (min-width: 931px) {
+  .tp-create .pc-editor [data-editor-toolbar] {
+    gap: 1px;
+  }
+  .tp-create .pc-editor [data-editor-toolbar] :is(button.w-8, div.w-8) {
+    width: 26px;
+  }
+  .tp-create .pc-editor [data-divider="generate"] {
+    display: none;
+  }
+}
+.tp-create .pc-layout select {
+  appearance: none;
+  padding-right: 40px;
+  background: var(--nl-panel)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23808291' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E")
+    no-repeat right 14px center;
+}
+.tp-variables {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.tp-variables p {
+  flex-basis: 100%;
+}
+.tp-variables button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 20px;
+  background: var(--blue);
+  color: var(--nl-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.tp-variables button[data-block] {
+  background: var(--green);
+}
+.tp-variables button:hover {
+  background: var(--lilac);
+}
+.tp-organize {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: var(--pad);
+  border-top: 1px solid var(--nl-line);
+}
+.tp-tagbox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--nl-line);
+  border-radius: 14px;
+  background: var(--nl-panel);
+}
+.tp-tagbox:focus-within {
+  border-color: #9973e7;
+  box-shadow: 0 0 0 3px #9973e720;
+}
+.tp-tagbox span {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding-left: 11px;
+  border-radius: 20px;
+  background: var(--nl-surface);
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.tp-tagbox button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--nl-muted);
+}
+.tp-tagbox button:hover {
+  color: var(--nl-ink);
+}
+/* The chained :not()s outrank the global ".dark input" rule in index.css. */
+.tp-create .pc-layout input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="submit"]) {
+  background: var(--nl-panel);
+}
+.pc-layout .tp-tagbox input:not([type="color"]) {
+  flex: 1;
+  width: auto;
+  min-width: 56px;
+  min-height: 32px;
+  margin: 0;
+  padding: 0 6px;
+  border: 0;
+  box-shadow: none;
+}
+.tp-tagbox + .pc-hint {
+  margin-top: 7px;
+}
+.tp-create .pc-stage {
+  margin: 18px 0 14px;
+  padding: clamp(12px, 1.4vw, 20px);
+  max-height: max(320px, calc(100vh - 210px));
+}
+
+/* The email itself stays on white in both themes. */
+.tp-mail {
+  overflow: hidden;
+  border-radius: 16px;
+  background: #fff;
+  color: #14151c;
+  letter-spacing: normal;
+  box-shadow:
+    0 4px 18px #22253f0b,
+    0 1px 2px #22253f0d;
+}
+.tp-mail-subject {
+  padding: 15px 20px;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.tp-mail :is([data-empty="true"], .tp-mail-hint) {
+  color: #6b7085;
+  font-weight: 500;
+}
+.tp-mail header {
+  padding: 26px 20px;
+  color: #fff;
+  text-align: center;
+}
+.tp-mail header img {
+  height: 44px;
+  max-width: 100%;
+  margin: 0 auto 12px;
+  object-fit: contain;
+}
+.tp-mail header strong {
+  font-size: 21px;
+  overflow-wrap: anywhere;
+}
+.tp-mail header p {
+  margin-top: 6px;
+  font-size: 14px;
+}
+.tp-mail-body {
+  min-height: 150px;
+  padding: 24px 20px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.tp-mail-body > :first-child {
+  margin-top: 0;
+}
+.tp-mail footer {
+  display: grid;
+  gap: 8px;
+  padding: 20px;
+  border-top: 1px solid #e1e3ea;
+  background: #f6f7fa;
+  color: #5b6075;
+  font-size: 12px;
+  text-align: center;
+}
+.tp-device {
+  max-width: 600px;
+  margin-inline: auto;
+  transition: max-width 0.3s;
+}
+.tp-device[data-device="mobile"] {
+  max-width: 375px;
+}
+@media (max-width: 1100px) {
+  .tp-starters > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .tp-starters > div {
+    gap: 8px;
+  }
+  .tp-starters button {
+    gap: 9px;
+    padding: 9px;
+    border-radius: 16px;
+  }
+  .tp-starters small {
+    display: none;
+  }
+  .tp-starters strong {
+    font-size: 13px;
+  }
+  .tp-starter-icon {
+    width: 34px;
+    height: 34px;
+  }
+  .tp-variables button {
+    min-height: 36px;
+  }
+  .tp-organize {
+    --pad: 16px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tp-create .pc-stage {
+    max-height: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tp-starters button,
+  .tp-device {
+    transition: none;
+  }
 }

@@ -5,7 +5,9 @@ import { Check, Copy, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { FormElement } from '@/types/form-builder';
-import { publicFormThemes, type HeaderPhoto, type PlacedSticker } from '@shared/form-themes';
+import { getTheme } from '@shared/form-themes/public-theme';
+import type { CustomColors } from '@shared/form-themes/appearance';
+import type { HeaderPhoto, PlacedSticker } from '@shared/form-themes';
 import { FormSuccessCard } from '@shared/form-themes/success';
 import { customSuccessMessage, defaultSuccessMessage } from '@shared/formSuccess';
 // The dialog's colors and base styles, which not every page that opens it loads.
@@ -58,12 +60,13 @@ interface SubmissionPreviewProps {
   successPromotionId?: string;
   language?: string;
   themeId: string;
+  customColors?: CustomColors;
   headerPhoto?: HeaderPhoto;
   stickers?: PlacedSticker[];
 }
 
 export function SubmissionPreview({
-  open, onClose, formTitle, elements, submission, successMessage, successPromotionId, language, themeId, headerPhoto, stickers,
+  open, onClose, formTitle, elements, submission, successMessage, successPromotionId, language, themeId, customColors, headerPhoto, stickers,
 }: SubmissionPreviewProps) {
   const { t, i18n } = useTranslation();
   const message = customSuccessMessage(successMessage);
@@ -129,7 +132,7 @@ export function SubmissionPreview({
 
         <div className="fw-mail-body" tabIndex={0} role="region" aria-label={t(`formBuilder.emailPreview.${view}`)}>
           {view === 'success' ? (
-            <FormSuccessCard theme={publicFormThemes[themeId]} headerPhoto={headerPhoto} stickers={stickers} message={message}
+            <FormSuccessCard title={formTitle} theme={getTheme(themeId)} customColors={customColors} headerPhoto={headerPhoto} stickers={stickers} message={message}
               promotion={preview?.status === 'active' ? preview.promotion : undefined} language={language} />
           ) : view === 'json' ? <pre>{json}</pre> : (
             <article>

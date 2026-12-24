@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 312">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#44b4d9"/><stop offset=".42" stop-color="#a0e7ea"/><stop offset=".68" stop-color="#fff8c4"/>
+    </linearGradient>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#b5fbea"/><stop offset=".45" stop-color="#56d5db"/><stop offset="1" stop-color="#2998c7"/>
+    </linearGradient>
+    <linearGradient id="leaf" x2=".4" y2="1">
+      <stop stop-color="#87cf46"/><stop offset="1" stop-color="#178064"/>
+    </linearGradient>
+    <g id="daisy">
+      <path fill="#fffef0" d="M-5-6C-17-29 16-29 6-6C27-24 34 9 9 5C33 20 3 33 2 9C-3 34-29 13-9 4C-31 7-22-23-5-6"/>
+      <circle fill="#ffae16" r="8"/><ellipse fill="#ffe94e" cy="-2" rx="6" ry="4"/>
+    </g>
+    <g id="frond">
+      <path fill="url(#leaf)" d="M0 0Q-33-1-28-28Q-7-30 0 0Q-13-30 2-52Q23-30 0 0Q9-35 29-32Q34-9 0 0"/>
+      <path stroke="#167359" stroke-width="2" d="M0 0L-20-20M0 0L2-39M0 0L21-22"/>
+    </g>
+    <g id="reed">
+      <path fill="#287e48" d="M0 0Q-4-41-1-85H2Q0-46 4-2Q5-40 21-56Q13-4 0 0Q-10-10-21-47Q-5-36 0 0"/>
+      <rect x="-6" y="-88" width="13" height="35" rx="6" fill="#a54b2d"/>
+      <path stroke="#ed9251" stroke-linecap="round" stroke-width="3.2" d="M-2-82V-65"/>
+    </g>
+    <g id="bank">
+      <path fill="#218967" d="M0 21V-24Q27-56 56-31Q81-64 109-20Q137-39 162-4Q203-8 212 21Z"/>
+      <path fill="#60ba50" d="M0 23V-21Q35-34 68-5Q105-33 142 2Q180-8 206 23Z"/>
+      <use href="#frond" transform="translate(75 13) scale(.85)"/>
+      <use href="#daisy" transform="translate(124 -5) rotate(-27) scale(.48)"/>
+      <use href="#daisy" transform="translate(156 5) scale(.34)"/>
+    </g>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".59" numOctaves="3"/><feColorMatrix type="saturate" values="0"/></filter>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H720V312H0Z"/>
+  <path fill="#fffdeb" d="M0 55Q28 31 56 64Q80 56 93 81Q121 76 137 98H0ZM720 87Q685 69 666 88Q633 69 617 106Q583 96 557 125H720ZM137 133Q165 104 187 116Q223 78 265 133Z"/>
+  <path fill="#daf5e7" d="M0 81Q31 57 61 79Q88 73 107 94H0ZM720 99Q683 93 660 112Q631 106 607 121H720Z"/>
+  <path fill="#83c58c" d="M0 137Q114 106 245 173Q327 152 419 166Q575 99 720 143V234H0Z"/>
+  <path fill="#bee76e" d="M0 143Q93 124 203 171Q324 146 468 189Q600 111 720 158V236H0Z"/>
+  <path fill="#7bca51" d="M0 187Q173 127 380 209Q605 131 720 177V225H0Z"/>
+  <path fill="#dcf483" d="M0 184Q100 157 183 168L54 174ZM435 197Q539 157 668 165L587 170Z"/>
+  <use href="#bank" transform="translate(0 192)"/>
+  <use href="#bank" transform="translate(720 191) scale(-1 1)"/>
+  <path fill="#ecf7a7" d="M0 202Q187 217 332 204T720 202V312H0Z"/>
+  <path fill="url(#water)" d="M0 206Q157 221 339 209T720 206V312H0Z"/>
+  <path fill="#edfff1" d="M84 220Q167 215 262 221L167 224ZM439 215Q547 207 632 215L522 218ZM67 248l151-4-49 5ZM441 240l147-5-63 6ZM177 278l75-4 32 4ZM359 293l135-3-57 5ZM519 258l100-2-47 5Z"/>
+  <!-- Reeds, lily pads and flowers frame the water. -->
+  <use href="#reed" transform="translate(47 222) rotate(-14) scale(1.4)"/>
+  <use href="#reed" transform="translate(60 225) rotate(13) scale(1.13)"/>
+  <use href="#reed" transform="translate(659 236) rotate(-8) scale(1.32)"/>
+  <use href="#reed" transform="translate(666 239) rotate(19) scale(1.18)"/>
+  <g fill="#197f71">
+    <ellipse cx="139" cy="257" rx="60" ry="12"/><ellipse cx="566" cy="249" rx="56" ry="11"/>
+    <ellipse cx="489" cy="298" rx="41" ry="9"/>
+  </g>
+  <path fill="#a9e550" d="M139 251l59-1a60 11 0 1 0-8 7ZM566 244l-45 7a55 10 0 1 0-9-9ZM490 294l32 5a40 8 0 1 1 7-7Z"/>
+  <path fill="#ff85ac" d="M559 245Q536 243 531 225Q550 224 556 234Q551 218 564 207Q580 221 575 233Q586 220 598 224Q594 245 559 245Z"/>
+  <path fill="#ffd5db" d="M561 244Q542 239 542 227L558 236Q556 221 564 216Q571 226 568 236L587 229Q582 244 561 244Z"/>
+  <path fill="#0b6862" d="M0 209Q76 185 90 261Q154 244 179 297Q215 273 267 312H0ZM720 185Q677 205 662 258Q626 236 607 275Q579 264 540 312H720Z"/>
+  <use href="#frond" transform="translate(41 289) scale(1.35)"/>
+  <use href="#frond" transform="translate(100 311) rotate(20) scale(1.1)"/>
+  <use href="#frond" transform="translate(680 291) scale(1.65)"/>
+  <use href="#frond" transform="translate(614 319) rotate(-29) scale(1.1)"/>
+  <use href="#daisy" transform="translate(55 263) rotate(-18) scale(1.12)"/>
+  <use href="#daisy" transform="translate(92 285) rotate(29) scale(.73)"/>
+  <use href="#daisy" transform="translate(155 302) scale(.62)"/>
+  <use href="#daisy" transform="translate(654 275) rotate(21) scale(1.09)"/>
+  <use href="#daisy" transform="translate(704 298) rotate(-33) scale(.78)"/>
+  <use href="#daisy" transform="translate(590 294) scale(.67)"/>
+  <path filter="url(#grain)" opacity=".27" style="mix-blend-mode:soft-light" d="M0 0H720V312H0Z"/>
+</svg>

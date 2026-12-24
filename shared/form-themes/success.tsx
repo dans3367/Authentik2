@@ -1,4 +1,6 @@
-import { CheckCircle2 } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { formAppearance, type CustomColors } from './appearance';
+import { Check } from 'lucide-react';
 import { publicFormThemes, type HeaderPhoto, type PlacedSticker } from './index';
 import { FormHeaderArt } from './header-photo';
 import { FormStickers } from './stickers/sticker';
@@ -6,7 +8,10 @@ import { FormPromotionCard } from './promotion';
 import { customSuccessMessage, defaultSuccessMessage, type FormPromotion } from '../formSuccess';
 
 interface FormSuccessCardProps {
+  title: string;
+  headerLogo?: ReactNode;
   theme?: Pick<(typeof publicFormThemes)[string], 'card' | 'header' | 'title' | 'description'> & { id?: string } | null;
+  customColors?: CustomColors;
   headerPhoto?: HeaderPhoto;
   stickers?: PlacedSticker[];
   message?: string;
@@ -14,26 +19,29 @@ interface FormSuccessCardProps {
   language?: string;
 }
 
-export function FormSuccessCard({ theme, headerPhoto, stickers, message, promotion, language }: FormSuccessCardProps) {
-  // This card is much shorter than the form. Leave out the stickers that would cover its text.
-  const clear = stickers?.filter(({ x, y, size }) => y <= 5 || y >= 95 || x + size / 2 < 0 || x - size / 2 > 100);
+export function FormSuccessCard({ title, theme, customColors, headerPhoto, headerLogo, stickers, message, promotion, language }: FormSuccessCardProps) {
   const styles = theme ?? publicFormThemes.modern;
+  const sheet = formAppearance(styles.id ?? 'modern', customColors).sheet;
   return (
-    <div role="status" className={`w-full min-w-0 ${promotion ? 'max-w-2xl' : 'max-w-md'} ${styles.card}`}>
+    <div {...sheet} role="status" className={styles.card}>
       <div className={styles.header}>
-        <FormHeaderArt themeId={theme?.id} photo={headerPhoto} mode="once" />
-        <h3 className={`flex items-center space-x-2 ${styles.title}`}>
-          <CheckCircle2 className="h-5 w-5 text-green-600" aria-hidden="true" />
-          <span>Success!</span>
-        </h3>
+        <FormHeaderArt themeId={theme?.id} photo={headerPhoto} mode="once" speed={customColors?.animationSpeed} />
+        {headerLogo}
+        <h1 className={styles.title}>{title}</h1>
       </div>
-      <div style={{ padding: '16px var(--tf-pad, 24px) 28px' }}>
-        <p className={styles.description} style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-          {customSuccessMessage(message) || defaultSuccessMessage}
-        </p>
+      <div className="p-6">
+        <div className="tf-confirmation">
+          <div className="tf-confirmation-mark" aria-hidden="true">
+            <Check size={24} strokeWidth={3} />
+          </div>
+          <h2>Success!</h2>
+          <p className={styles.description} style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+            {customSuccessMessage(message) || defaultSuccessMessage}
+          </p>
+        </div>
         {promotion && <FormPromotionCard promotion={promotion} language={language} />}
       </div>
-      <FormStickers stickers={clear} />
+      <FormStickers stickers={stickers} />
     </div>
   );
 }

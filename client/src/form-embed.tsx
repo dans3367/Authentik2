@@ -4,6 +4,9 @@ import { PublicForm } from './pages/public-form';
 
 // Keep the authenticated app, its session and its router out of the frame.
 const root = document.getElementById('form-embed')!;
+// The standalone forms build also serves public links without the dashboard.
+const standalone = /^\/form\/([0-9a-f-]{36})\/?$/i.exec(location.pathname)?.[1];
+if (standalone) createRoot(root).render(<PublicForm formId={standalone} />);
 const id = /^\/embed\/forms\/([0-9a-f-]{36})\/?$/i.exec(location.pathname)?.[1];
 if (id) {
   createRoot(root).render(<PublicForm formId={id} embedded />);

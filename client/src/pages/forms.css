@@ -663,10 +663,6 @@
     flex-grow: 1;
   }
 }
-.forms-dialog.forms-responses[role="dialog"] {
-  width: min(94vw, 860px);
-  overflow: hidden;
-}
 @media (max-width: 560px) {
   .forms-dialog[role="dialog"] {
     padding: 18px;

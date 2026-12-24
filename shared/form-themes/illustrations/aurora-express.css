@@ -1,0 +1,65 @@
+.tf-aurora-express {
+  --tf-art: url("./aurora-express.svg");
+  --tf-action-area: 29% 21% 22% 17%;
+  --tf-page: radial-gradient(ellipse at 15% 0, #195664, transparent 65%),
+    radial-gradient(ellipse at 98% 65%, #30295f, transparent 60%), #080f2b;
+  --tf-paper: #101d3c;
+  --tf-ink: #fff9e8;
+  --tf-muted: #c4d6ea;
+  --tf-control: #192b4c;
+  --tf-line: #58749a;
+  --tf-accent: #8bffdb;
+  --tf-on-accent: #101e40;
+  --tf-fill: linear-gradient(105deg, #a1ffe4, #65edcd 45%, #7cdcff);
+  --tf-radius: 24px;
+  --tf-corner: 12px;
+  --tf-face: var(--tf-book);
+  --tf-size: clamp(32px, 6vw, 50px);
+  --tf-weight: 700;
+  --tf-tracking: -.045em;
+}
+.tf-aurora-express .ae-curtain { animation: ae-sweep 10s ease-in-out infinite alternate; }
+.tf-aurora-express .ae-ribbon { animation: ae-glow 6s ease-in-out infinite alternate; }
+.tf-aurora-express .ae-star { animation: ae-star 3.5s ease-in-out infinite; }
+.tf-aurora-express .ae-lamp { animation: ae-glow 2s ease-in-out infinite alternate; }
+.tf-aurora-express .ae-steam { opacity: 0; animation: ae-steam 3.6s linear infinite; }
+.tf-aurora-express .ae-panda { animation: ae-look 4s ease-in-out infinite; }
+.tf-aurora-express .ae-snow { animation: ae-snow 7s linear infinite; }
+.tf-aurora-express .ae-rod { transform: translateY(10px); --offset: 10px; --counter: -1800deg; }
+.tf-aurora-express .ae-small { --turn: 2880deg; }
+.tf-aurora-express [data-active=true] .ae-train { animation: ae-depart 4.2s ease-in; }
+.tf-aurora-express [data-active=true] :is(.ae-rod, .ae-large, .ae-small) { animation: ae-turn 4.2s ease-in; }
+.tf-aurora-express [data-active=true] .ae-coach { animation: ae-chug .3s ease-in-out 14; }
+.tf-aurora-express [data-active=true] .ae-curtain { animation: ae-sweep 10s ease-in-out infinite alternate, ae-shine 4.2s ease-in-out; }
+
+@keyframes ae-sweep {
+  from { transform: translate(-70px, -12px) skewX(-9deg); }
+  to { transform: translate(70px, 6px) skewX(8deg); }
+}
+@keyframes ae-glow { from { opacity: .5; } to { opacity: 1; } }
+@keyframes ae-star { 50% { transform: scale(.45); opacity: .4; } }
+@keyframes ae-shine { 48% { filter: brightness(1.65) hue-rotate(28deg); } }
+@keyframes ae-steam {
+  from { transform: scale(.4); opacity: 0; }
+  12% { transform: translate(-6px, -19px) scale(.89); opacity: .88; }
+  45% { transform: translate(-77px, -44px) scale(1.5); opacity: .55; }
+  to { transform: translate(-240px, -60px) scale(2.3); opacity: 0; }
+}
+@keyframes ae-look { 18%, 38% { transform: rotate(8deg); } 70% { transform: rotate(-5deg); } }
+@keyframes ae-snow {
+  from { transform: translate(30px, -160px); opacity: 0; }
+  24%, 72% { opacity: .85; }
+  to { transform: translate(-45px, 155px); opacity: 0; }
+}
+@keyframes ae-chug { 50% { transform: translateY(-2px); } }
+/* Five full turns of the 20px drive wheels put the whole train offscreen.
+   Switch sides there, keeping wheel speed and the crank's orbit in sync. */
+@keyframes ae-depart {
+  50% { transform: translateX(628.32px); animation-timing-function: step-end; }
+  50.01% { transform: translateX(-628.32px); animation-timing-function: ease-out; }
+}
+@keyframes ae-turn {
+  0%, 100% { transform: rotate(0deg) translateY(var(--offset, 0px)) rotate(0deg); }
+  50% { transform: rotate(var(--turn, 1800deg)) translateY(var(--offset, 0px)) rotate(var(--counter, 0deg)); animation-timing-function: step-end; }
+  50.01% { transform: rotate(calc(-1 * var(--turn, 1800deg))) translateY(var(--offset, 0px)) rotate(calc(-1 * var(--counter, 0deg))); animation-timing-function: ease-out; }
+}

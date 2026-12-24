@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from '@
 import { Button } from '@/components/ui/button';
 import { FormElement, FormTheme } from '@/types/form-builder';
 import { ThemedFormRenderer } from '@/components/form-builder/themed-form-renderer';
-import { lightenColor } from '@/utils/theme-color-utils';
+import { formAppearance } from '@shared/form-themes/appearance';
 import { Eye, RotateCcw } from 'lucide-react';
 
 import { defaultThemes, editorTheme } from '@/hooks/use-form-wizard';
@@ -202,132 +202,11 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
     );
   };
 
-  // Get background styles for page and form
-  const getBackgroundStyles = () => {
-    if (!selectedTheme?.customColors) {
-      return {
-        pageStyle: {},
-        formStyle: {}
-      };
-    }
-
-    const customColors = selectedTheme.customColors;
-    
-    // Page gets the selected background color
-    const pageStyle = customColors.backgroundGradient 
-      ? { background: customColors.backgroundGradient }
-      : { backgroundColor: customColors.background };
-    
-    // Form gets a lighter shade (or semi-transparent overlay for gradients)
-    let formStyle = {};
-    if (customColors.backgroundGradient) {
-      // For gradients, use a semi-transparent white overlay
-      formStyle = { 
-        backgroundColor: 'rgba(255, 255, 255, 0.85)',
-        backdropFilter: 'blur(10px)'
-      };
-    } else {
-      // For solid colors, lighten the color
-      formStyle = { 
-        backgroundColor: lightenColor(customColors.background, 85) 
-      };
-    }
-    
-    return { pageStyle, formStyle };
-  };
-
-  // Inject custom color CSS when theme has custom colors
-  useEffect(() => {
-    if (selectedTheme?.customColors) {
-      const customColors = selectedTheme.customColors;
-      const styleId = 'custom-theme-colors-preview-modal';
-      let existingStyle = document.getElementById(styleId);
-      
-      if (!existingStyle) {
-        existingStyle = document.createElement('style');
-        existingStyle.id = styleId;
-        document.head.appendChild(existingStyle);
-      }
-      
-      // Define font families
-      const fontFamilies = {
-        sans: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-        serif: 'Georgia, "Times New Roman", Times, serif',
-        mono: 'ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace'
-      };
-      
-      existingStyle.textContent = `
-        .custom-theme-wrapper-modal {
-          font-family: ${fontFamilies[customColors.font]} !important;
-          --tf-accent: ${customColors.button};
-          --tf-on-accent: white;
-          --tf-ink: ${customColors.text};
-          ${customColors.inputBackground ? `--tf-control: ${customColors.inputBackground};` : ''}
-          ${customColors.inputBorder ? `--tf-line: ${customColors.inputBorder};` : ''}
-        }
-        .custom-theme-wrapper-modal * {
-          font-family: inherit !important;
-        }
-        .custom-theme-wrapper-modal h1:first-child {
-          ${customColors.headerGradient 
-            ? `background: ${customColors.headerGradient} !important; 
-               -webkit-background-clip: text !important; 
-               -webkit-text-fill-color: transparent !important; 
-               background-clip: text !important;
-               color: transparent !important;` 
-            : `color: ${customColors.header} !important;
-               background: none !important;
-               -webkit-text-fill-color: ${customColors.header} !important;`}
-        }
-        .custom-theme-wrapper-modal button[type="submit"],
-        .custom-theme-wrapper-modal button[type="reset"] {
-          ${customColors.buttonGradient 
-            ? `background: ${customColors.buttonGradient} !important;` 
-            : `background: ${customColors.button} !important;`}
-          border-color: ${customColors.button} !important;
-          color: white !important;
-        }
-        .custom-theme-wrapper-modal button[type="submit"]:hover,
-        .custom-theme-wrapper-modal button[type="reset"]:hover {
-          opacity: 0.9 !important;
-          transform: translateY(-1px);
-        }
-        .custom-theme-wrapper-modal input:focus,
-        .custom-theme-wrapper-modal select:focus,
-        .custom-theme-wrapper-modal textarea:focus,
-        .custom-theme-wrapper-modal .headlessui-listbox-button:focus {
-          border-color: ${customColors.button} !important;
-          box-shadow: 0 0 0 2px ${customColors.button}30 !important;
-        }
-        .custom-theme-wrapper-modal label,
-        .custom-theme-wrapper-modal p,
-        .custom-theme-wrapper-modal span:not(.form-title) {
-          ${customColors.textGradient 
-            ? `background: ${customColors.textGradient}; -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;` 
-            : `color: ${customColors.text} !important;`}
-        }
-        .custom-theme-wrapper-modal .tf-input,
-        .custom-theme-wrapper-modal button.tf-input span,
-        .custom-theme-wrapper-modal .phone-input > button span {
-          color: ${customColors.inputText || customColors.text} !important;
-        }
-      `;
-      
-      return () => {
-        // Cleanup on unmount
-        if (existingStyle && existingStyle.parentNode) {
-          existingStyle.parentNode.removeChild(existingStyle);
-        }
-      };
-    }
-  }, [selectedTheme?.customColors]);
-
   if (!selectedTheme) return null;
 
-  const { pageStyle, formStyle } = getBackgroundStyles();
+  const appearance = formAppearance(selectedTheme.id, selectedTheme.customColors);
   const themeStyles = selectedTheme.styles;
-  const pageBackground = theme.photoClass ? `tf-background ${theme.photoClass}`
-    : selectedTheme.customColors ? '' : themeStyles.background;
+  const pageBackground = theme.photoClass ? `tf-background ${theme.photoClass}` : themeStyles.background;
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -365,12 +244,12 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
           ) : (
             <FormPreviewPage photo={theme.background} logo={logo.above}
               className={`p-6 ${pageBackground}`}
-              style={!theme.photoClass && selectedTheme.customColors ? pageStyle : undefined}
+              style={appearance.page}
             >
               <form
                 id="form-preview-form"
-                className={`${themeStyles.container} ${selectedTheme.customColors ? 'custom-theme-wrapper-modal' : ''}`}
-                style={selectedTheme.customColors ? formStyle : {}}
+                className={themeStyles.container}
+                {...appearance.sheet}
                 onSubmit={(e) => {
                   e.preventDefault();
                   setSubmission(readSubmission(e.currentTarget, elements));
@@ -420,7 +299,7 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
           successMessage={parsedFormSettings.successMessage}
           successPromotionId={parsedFormSettings.successPromotionId}
           language={parsedFormSettings.language}
-          themeId={selectedTheme.id}
+          themeId={selectedTheme.id} customColors={selectedTheme.customColors}
           headerPhoto={savedFormHeader(form.theme)}
           stickers={savedFormStickers(form.theme)}
           elements={elements}

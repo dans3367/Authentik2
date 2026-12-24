@@ -577,10 +577,9 @@ export default function FormsPage() {
       )}
       {action?.kind === "responses" && (
         <FormResponses
-          isOpen
+          form={allForms.find(form => form.id === action.form.id) ?? action.form}
+          canDelete={canDelete}
           onClose={() => setAction(null)}
-          formId={action.form.id}
-          formTitle={action.form.title}
         />
       )}
       {embedForm && (
