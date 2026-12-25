@@ -2,6 +2,7 @@ import { birthdayCardSender } from '@shared/customerEmailSender';
 import { getCustomerEmailBusiness } from '../../utils/emailBranding';
 import { birthdayRecipient, prepareBirthdayTheme } from '../../utils/birthdayCardEmail';
 import { birthdayCardSubject } from '../../utils/emailPlaceholders';
+import { designedPromotionEmail } from '../../utils/promotionTerms';
 import { cardEmailText } from '@shared/cardEmail';
 import { Router } from 'express';
 import { db } from '../../db';
@@ -1090,6 +1091,11 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
     const companyName = company.name;
     const cardSender = birthdayCardSender(companyName, settings.splitPromotionalEmail ? null : settings.promotion?.content);
 
+    const tenantSlug = settings.promotion && (await db.query.tenants.findFirst({
+      where: eq(tenants.id, tenantId),
+      columns: { slug: true },
+    }))?.slug;
+
     // Fetch the selected contacts
     const contacts = await db.query.emailContacts.findMany({
       where: and(
@@ -1281,7 +1287,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
           const safePromoContent = sanitizeEmailHtml(settings.promotion?.content || '');
 
           const promoSubject = sanitizeEmailHtml(settings.promotion?.title || 'Special Birthday Offer!');
-          const htmlPromo = `
+          const htmlPromo = designedPromotionEmail(settings.promotion, tenantSlug, recipient, companyName) ?? `
             <html>
               <body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
                 <div style="max-width: 600px; margin: 20px auto; padding: 32px 24px; background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%); border-radius: 8px;">

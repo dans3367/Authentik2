@@ -3932,6 +3932,18 @@
     "library": "Tus plantillas"
   },
   "promotionsPage": {
+    "styles": {
+      "label": "Diseño",
+      "classic": "Clásico",
+      "boutique": "Boutique",
+      "coupon": "Cupón",
+      "spotlight": "Destacado",
+      "accent": "Color de acento",
+      "gold": "Dorado",
+      "matchType": "Según el tipo de oferta",
+      "custom": "Personalizado",
+      "sample": "Un detalle para agradecerte."
+    },
     "builder": {
       "title": "Crear oferta",
       "intro": "Guarda una oferta para añadirla a tus correos, boletines y formularios.",
@@ -3964,7 +3976,7 @@
       "live": "En vivo",
       "style": "Tipo de oferta",
       "add": "Añadir oferta",
-      "insert": "Añade una copia editable de una oferta activa al final del mensaje.",
+      "insert": "Añade una copia de una oferta activa al final del mensaje.",
       "append": "Elige una oferta para mostrar al final del boletín. Puedes revisarla en Vista previa.",
       "remove": "Quitar «{{title}}»",
       "none": "No hay ofertas disponibles en este momento.",
@@ -3974,12 +3986,33 @@
       "limitHelp": "Cada inserción en un borrador cuenta como un uso, aunque se quite después. Los formularios cuentan un uso por respuesta que recibe esta oferta.",
       "remaining_one": "Queda 1 uso",
       "remaining_other": "Quedan {{count}} usos",
-      "moreTools": "Más opciones de formato"
+      "moreTools": "Más opciones de formato",
+      "steps": "Pasos de la oferta",
+      "offerStep": "Oferta",
+      "rulesStep": "Fechas y términos",
+      "review": "Revisar",
+      "reviewHelp": "Revisa los detalles y actualiza la oferta.",
+      "offerHelp": "Esto es lo primero que leen tus clientes.",
+      "designHelp": "Elige un diseño y un color. La vista previa se actualiza al momento.",
+      "optionalField": "opcional",
+      "anytime": "Siempre disponible",
+      "fromDate": "Desde el {{date}}",
+      "untilDate": "Hasta el {{date}}",
+      "unlimited": "Usos ilimitados",
+      "activeHelp": "Solo las ofertas activas se pueden añadir a correos, boletines y formularios.",
+      "change": "Cambiar {{section}}",
+      "stepError": "Requiere atención"
     },
     "title": "Ofertas",
     "subtitle": "Crea descuentos y ofertas para añadir a tus correos, boletines y formularios.",
     "createPromotion": "Crear oferta",
     "stats": {
+      "activeHint": "Ofertas que se pueden usar ahora",
+      "endingSoon": "Terminan pronto",
+      "endingSoonHint": "Ofertas activas que terminan en 7 días",
+      "scheduledHint": "Ofertas que empiezan más adelante",
+      "timesUsed": "Veces usadas",
+      "timesUsedHint": "Añadidas a borradores o recibidas en formularios",
       "totalPromotions": "Total de ofertas",
       "activePromotions": "Ofertas activas",
       "monthlyUsage": "Usado Este Mes",
@@ -3990,6 +4023,13 @@
       "peopleReached": "Personas alcanzadas"
     },
     "list": {
+      "all": "Todas",
+      "ended": "Finalizadas",
+      "status": "Filtrar por estado",
+      "copyCode": "Copiar código",
+      "codeCopied": "{{code}} copiado",
+      "previewOffer": "Vista previa de {{title}}",
+      "moreFor": "Más acciones para {{title}}",
       "title": "Tus ofertas",
       "noPromotions": "Aún no hay ofertas",
       "noPromotionsDescription": "Crea una oferta una vez y añádela a cualquier correo, boletín o formulario.",
@@ -4021,6 +4061,9 @@
       "event": "Evento"
     },
     "status": {
+      "scheduled": "Programada",
+      "expired": "Caducada",
+      "exhausted": "Agotada",
       "active": "Activo",
       "inactive": "Inactivo"
     },

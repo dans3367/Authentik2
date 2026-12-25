@@ -1726,5 +1726,5 @@
 .tf-promotion :is(ul, ol) { padding-inline-start: 1.25em; list-style: revert; }
 .tf-promotion summary { display: list-item; }
 @media (max-width: 480px) {
-  .tf-promotion > [data-promotion-type] { padding: 20px 16px !important; }
+  .tf-promotion > [data-promotion-type]:not([data-promotion-template]) { padding: 20px 16px !important; }
 }

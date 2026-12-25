@@ -1,5 +1,7 @@
 import { cleanNewsletterHtml } from './cleanNewsletterHtml';
 import type { FormPromotion, FormPromotionPreview } from './formSuccess';
+import { promotionStatus } from './promotionStatus';
+import { readPromotionDesign } from './promotionTemplates';
 
 interface Template {
   id: string;
@@ -14,6 +16,7 @@ interface Template {
   maxUses: number | null;
   validFrom: Date | null;
   validTo: Date | null;
+  metadata?: string | null;
 }
 
 export function readCodes(raw: unknown): string[] {
@@ -28,6 +31,7 @@ export function readCodes(raw: unknown): string[] {
 
 function publicOffer(template: Template, codes: string[]): FormPromotion {
   const terms = template.termsContent && cleanNewsletterHtml(template.termsContent);
+  const { template: layout, accent } = readPromotionDesign(template.metadata);
   return {
     title: template.title,
     type: template.type,
@@ -38,16 +42,14 @@ function publicOffer(template: Template, codes: string[]): FormPromotion {
     validFrom: template.validFrom?.toISOString(),
     validTo: template.validTo?.toISOString(),
     maxUses: template.maxUses,
+    ...(layout !== 'classic' && { design: { template: layout, accent } }),
   };
 }
 
 export function previewFormPromotion(template: Template, now = new Date()): FormPromotionPreview {
   const codes = readCodes(template.promotionalCodes);
   const usageCount = template.usageCount ?? 0;
-  const status = !template.isActive ? 'inactive'
-    : template.validTo && template.validTo < now ? 'expired'
-    : template.maxUses !== null && usageCount >= template.maxUses ? 'exhausted'
-    : template.validFrom && template.validFrom > now ? 'scheduled' : 'active';
+  const status = promotionStatus(template, now);
   return { promotion: publicOffer(template, codes), status, usageCount, privateCodes: codes.length > 1 };
 }
 

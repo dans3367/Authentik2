@@ -1,14 +1,14 @@
 .pc-page {
-  max-width: 1220px;
+  max-width: 1360px;
 }
 .pc-page .tasky-intro {
   max-width: none;
 }
 .pc-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
   align-items: start;
-  gap: clamp(22px, 3vw, 44px);
+  gap: clamp(20px, 2.2vw, 32px);
 }
 .pc-compose,
 .pc-preview {
@@ -31,7 +31,6 @@
 .pc-line > h2,
 .pc-layout summary,
 .pc-action,
-.pc-style [role="group"],
 .pc-status,
 .pc-sender {
   display: flex;
@@ -61,8 +60,7 @@
 .pc-action:hover {
   background: var(--lilac);
 }
-.pc-layout label,
-.pc-style {
+.pc-layout label {
   display: block;
   font-size: 14px;
   font-weight: 700;
@@ -144,15 +142,6 @@
   height: 0;
   pointer-events: none;
 }
-.pc-options {
-  padding: 0 var(--pad) 8px;
-}
-.pc-options h3 {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--nl-muted);
-  margin-bottom: 8px;
-}
 .pc-layout details {
   border-top: 1px solid var(--nl-line);
 }
@@ -194,10 +183,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
-.pc-fields #codeInput {
-  margin: 0;
-  font-family: monospace;
-}
 .pc-hint {
   color: var(--nl-muted);
   font-size: 13px;
@@ -226,8 +211,8 @@
   background: var(--nl-surface);
   border-radius: 18px;
   margin: 22px 0;
-  padding: clamp(18px, 2.35vw, 36px);
-  max-height: 60vh;
+  padding: clamp(12px, 1.5vw, 22px);
+  max-height: 68vh;
   overflow: auto;
 }
 .pc-email {
@@ -293,30 +278,6 @@
 .pc-body a {
   text-decoration: underline;
 }
-.pc-style {
-  display: flex;
-}
-.pc-style span {
-  color: var(--nl-muted);
-  font-weight: 500;
-  margin-left: 4px;
-}
-.pc-style button {
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: 29px;
-  height: 29px;
-  border-radius: 50%;
-  color: #14151c;
-}
-.pc-style button[aria-pressed="true"] {
-  outline: 2px solid var(--nl-ink);
-  outline-offset: 2px;
-}
-.pc-style button:hover {
-  transform: translateY(-2px);
-}
 @media (max-width: 930px) {
   .pc-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -369,8 +330,7 @@
     gap: 6px;
   }
   .pc-main,
-  .pc-preview,
-  .pc-options {
+  .pc-preview {
     --pad: 16px;
   }
   .pc-main {
@@ -394,8 +354,5 @@
   }
   .pc-pair {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .pc-style [role="group"] {
-    gap: 12px;
   }
 }

@@ -1,4 +1,5 @@
 import { PromotionBlock } from "@/extensions/PromotionBlock";
+import { PromotionDesignBlock } from "@/extensions/PromotionDesign";
 import { useEditorLink } from "@/hooks/useEditorLink";
 import { useRef } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
@@ -45,6 +46,7 @@ export function ComposeEditor({ initialContent, onReady, onChange, onUploading }
   const editor = useEditor({
     extensions: [
       PromotionBlock,
+      PromotionDesignBlock,
       StarterKit.configure({ link: { openOnClick: false, defaultProtocol: "https" } }),
       TextAlign.configure({ types: ["heading", "paragraph"] }),
       TiptapImage.configure({ HTMLAttributes: { style: "max-width: 100%; height: auto;" } }),

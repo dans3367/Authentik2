@@ -1,0 +1,11 @@
+/* The offer is a single block here, so its links must not open while editing. */
+.ProseMirror [data-promotion-template] {
+  cursor: grab;
+}
+.ProseMirror [data-promotion-template] a {
+  pointer-events: none;
+}
+.ProseMirror [data-promotion-template].ProseMirror-selectednode {
+  outline: 2px solid #9469df;
+  outline-offset: 3px;
+}

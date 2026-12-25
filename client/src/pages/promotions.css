@@ -19,66 +19,256 @@
 .promotions-page [data-kind="event"] {
   --tone: var(--yellow);
 }
-.pr-heading,
-.pr-status,
-.pr-meta,
-.pr-meta span {
+.promotions-page .pr-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 22px;
+}
+.promotions-page .pr-tabs button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 8px 0 16px;
+  border: 1px solid var(--nl-line);
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.promotions-page .pr-tabs button:not([aria-pressed="true"]):hover {
+  background: var(--nl-surface);
+  color: var(--nl-ink);
+}
+.promotions-page .pr-tabs button span {
+  min-width: 25px;
+  padding: 3px 7px;
+  background: var(--nl-surface);
+  color: var(--nl-muted);
+}
+.promotions-page .pr-tabs button[aria-pressed="true"] span {
+  background: color-mix(in srgb, var(--nl-panel) 20%, transparent);
+  color: inherit;
+}
+.promotions-page .pr-card {
+  padding: 0;
+  overflow: hidden;
+}
+/* The offer as it looks in an email, at a little over half size. */
+.pr-art {
+  position: relative;
+  height: 210px;
+  overflow: hidden;
+  background: var(--tone);
+}
+.pr-art-email {
+  position: absolute;
+  top: 46px;
+  left: 50%;
+  width: 520px;
+  padding: 1px 24px;
+  border-radius: 20px 20px 0 0;
+  min-height: 330px;
+  background: #fff;
+  color: #14151c;
+  font-weight: 400;
+  letter-spacing: normal;
+  transform: translateX(-50%) scale(0.56);
+  transform-origin: top center;
+  transition: transform 0.2s;
+}
+/* Undo the card's own text styles, which would recolor and clamp the email. */
+.pr-card .pr-art-email :is(p, h3, small) {
+  display: block;
+  overflow: visible;
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+}
+.pr-art-email :is(ul, ol) {
+  list-style: revert;
+  padding-left: 22px;
+}
+.pr-art-email img {
+  max-width: 100%;
+}
+.pr-card:not([data-status="active"], [data-status="scheduled"]) .pr-art-email {
+  filter: grayscale(1);
+  opacity: 0.72;
+}
+.pr-art > button {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.pr-art > button > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border-radius: 99px;
+  background: #14151c;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.pr-art > button:is(:hover, :focus-visible) > span {
+  opacity: 1;
+}
+.pr-art > button:focus-visible {
+  outline: 3px solid #8861e5;
+  outline-offset: -3px;
+}
+.pr-art:hover .pr-art-email {
+  transform: translateX(-50%) scale(0.575);
+}
+.pr-status {
+  position: absolute;
+  top: 12px;
+  left: 12px;
   display: flex;
   align-items: center;
   gap: 6px;
-}
-.pr-heading {
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 20px 0 9px;
-}
-.promotions-page .pr-heading h3 {
-  margin: 0;
-}
-.pr-status {
-  flex: none;
-  /* The height of the title's first line, so it stays level with a wrapped title. */
-  min-height: 26px;
+  padding: 5px 11px;
+  border-radius: 99px;
+  background: var(--nl-panel);
   font-size: 12px;
   font-weight: 700;
+  pointer-events: none;
 }
 .pr-status::before {
   content: "";
-  border-radius: 50%;
   width: 7px;
   height: 7px;
+  border-radius: 50%;
   background: #a3a7b7;
 }
-.pr-status[data-active="true"]::before {
+[data-status="active"] .pr-status::before {
   background: #31b46c;
 }
+[data-status="scheduled"] .pr-status::before {
+  background: #4b86e8;
+}
+:is([data-status="expired"], [data-status="exhausted"]) .pr-status::before {
+  background: #e08a2e;
+}
+.pr-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 18px 20px;
+}
+.promotions-page .pr-info h3 {
+  margin: 0 0 10px;
+  font-size: 18px;
+}
+.pr-meta,
+.pr-meta > * {
+  display: flex;
+  align-items: center;
+}
 .pr-meta {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 18px;
   color: var(--nl-muted);
   font-size: 13px;
   font-weight: 600;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  margin-bottom: 22px;
 }
-.pr-meta span {
+.pr-meta > * {
+  gap: 6px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .pr-meta svg {
   flex: none;
 }
+.pr-type,
+.pr-code {
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 99px;
+  color: var(--nl-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+.pr-type {
+  background: var(--tone);
+}
+.pr-code {
+  border: 1px dashed color-mix(in srgb, var(--nl-muted) 60%, transparent);
+}
+.pr-code:hover,
+.pr-edit:hover,
+.pr-more:is(:hover, [data-state="open"]) {
+  background: var(--nl-surface);
+}
+.pr-usage {
+  flex: 1;
+  min-width: 90px;
+}
+.pr-usage .ct-entry-count strong {
+  font-size: 20px;
+}
+.pr-bar {
+  display: block;
+  max-width: 130px;
+  height: 5px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--nl-line);
+}
+.pr-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--nl-ink);
+}
+.pr-tools,
+.pr-edit,
+.pr-preview-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pr-edit,
+.pr-more {
+  height: 38px;
+  border: 1px solid var(--nl-line, var(--border));
+  border-radius: 99px;
+}
+.pr-edit {
+  padding: 0 15px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.pr-more {
+  display: grid;
+  place-items: center;
+  width: 38px;
+}
+.ct-pop .pr-delete[role="menuitem"] {
+  color: #c02650;
+}
+.dark .ct-pop .pr-delete[role="menuitem"] {
+  color: #ff97b0;
+}
+.pr-preview-bar {
+  justify-content: space-between;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pr-art-email {
+    transition: none;
+  }
+}
 .promotions-page button:disabled {
   opacity: 0.5;
   cursor: default;
 }
 @media (max-width: 680px) {
-  .pr-heading {
-    margin-top: 16px;
-  }
-  .promotions-page .ct-entry-tools {
-    gap: 6px;
-  }
   .promotions-page .ct-hero h1 {
     font-size: clamp(28px, 8vw, 34px);
   }
@@ -108,47 +298,5 @@
   /* A phone is already narrower than the mobile preview. */
   .tasky-dialog.pr-preview .tasky-devices {
     display: none;
-  }
-}
-/* Wizard step indicator. */
-.pr-steps {
-  margin-bottom: 30px;
-  padding: 6px;
-  border-radius: 99px;
-  background: var(--nl-surface);
-}
-.pr-steps > div {
-  gap: 0;
-}
-.pr-steps button {
-  border-radius: 99px;
-  padding: 6px 16px 6px 6px;
-  font-weight: 700;
-}
-.pr-steps button.bg-primary {
-  box-shadow: none;
-}
-.pr-steps button:not(.bg-primary):not(:disabled):hover {
-  background: var(--nl-panel);
-}
-.pr-steps button > div {
-  width: 30px;
-  height: 30px;
-}
-.pr-steps button:not(.bg-primary) > div.bg-muted {
-  background: var(--nl-panel);
-}
-.pr-steps .h-0\.5 {
-  height: 2px;
-  margin-inline: 4px;
-  background: var(--nl-line);
-}
-.pr-steps .h-0\.5.bg-primary {
-  background: var(--nl-ink);
-}
-
-@media (max-width: 640px) {
-  .pr-steps button {
-    padding: 4px;
   }
 }

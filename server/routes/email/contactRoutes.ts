@@ -17,7 +17,7 @@ import { emailAttachmentUpload, validateAttachmentSize, validateAttachmentConten
 import { fromZonedTime } from 'date-fns-tz';
 import { wrapNewsletterContent } from '../../utils/newsletterEmailWrapper';
 import { birthdayCardSubject, replaceEmailPlaceholders } from '../../utils/emailPlaceholders';
-import { appendPromotionTermsLink } from '../../utils/promotionTerms';
+import { appendPromotionTermsLink, designedPromotionEmail } from '../../utils/promotionTerms';
 import { sanitizeEmailHtml, sanitizeFontFamily, escapeHtml, isValidHttpUrl, maskEmail, renderBirthdayTemplate, enqueuePromotionalEmailJob } from './emailUtils';
 import { resolveShopId } from '../../utils/defaultShop';
 import {
@@ -1390,7 +1390,7 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
       const rawPromoContent = sanitizeEmailHtml(settings.promotion?.content || '');
       const safePromoContent = appendPromotionTermsLink(rawPromoContent, settings.promotion || null, tenantSlug);
 
-      const htmlPromo = `
+      const htmlPromo = designedPromotionEmail(settings.promotion, tenantSlug, recipient, companyName) ?? `
         <html><body style="margin:0;padding:0;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;">
           <div style="max-width:600px;margin:20px auto;padding:32px 24px;background:linear-gradient(135deg,#f7fafc 0%,#edf2f7 100%);border-radius:8px;">
             <h2 style="font-size:1.5rem;font-weight:bold;margin:0 0 16px;color:#2d3748;">${safePromoTitle}</h2>

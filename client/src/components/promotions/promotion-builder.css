@@ -1,0 +1,385 @@
+/* The offer builder on /promotions/create and /promotions/:id/edit. Fields,
+   editor and email stage come from pages/promotions/create.css (pc-*). */
+.pb-page {
+  max-width: 1360px;
+}
+.pb-page [hidden] {
+  display: none;
+}
+.pb-layout {
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+}
+.pb-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  min-width: 0;
+}
+.pb-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  min-width: 0;
+  padding: clamp(18px, 2vw, 28px);
+  border: 1px solid var(--nl-line);
+  border-radius: 26px;
+}
+.pb-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.04em;
+}
+.pb-card header .pc-hint {
+  margin-top: 4px;
+  font-size: 14px;
+}
+.pb-card label small {
+  color: var(--nl-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.pb-card :is(input, .pc-editor) ~ .pc-hint {
+  margin-top: 7px;
+}
+.pc-layout .pb-card #codeInput {
+  margin: 0;
+  font-family: monospace;
+}
+.pb-card legend {
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Optional parts of a new offer */
+.pb-optional {
+  gap: 0;
+  padding-bottom: 8px;
+}
+.pb-optional > h2 {
+  margin-bottom: 14px;
+}
+.pc-layout .pb-optional summary:focus-visible {
+  outline: 2px solid #8861e5;
+  border-radius: 10px;
+}
+
+/* Offer type */
+.pb-types {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.pc-layout .pb-types label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--nl-line);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.pb-types label:hover {
+  background: var(--nl-surface);
+}
+.pc-layout .pb-types label:has(:checked) {
+  border-color: var(--nl-ink);
+  background: var(--tone);
+  box-shadow: inset 0 0 0 1px var(--nl-ink);
+}
+.pb-types label:has(:focus-visible) {
+  outline: 3px solid #9973e7;
+  outline-offset: 2px;
+}
+
+/* Status */
+.pb-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--nl-surface);
+}
+.pb-toggle > button {
+  flex: none;
+}
+
+/* Preview */
+.pb-preview .pc-line {
+  gap: 10px 14px;
+}
+.pb-preview .pc-line h2 {
+  margin-right: auto;
+}
+.pb-preview .tasky-devices {
+  align-self: center;
+}
+.pb-preview .tasky-devices button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: auto;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.pb-preview .pc-stage {
+  margin: 18px 0 0;
+  /* Leaves room for the card's own header and the action bar. */
+  max-height: max(320px, calc(100dvh - 215px));
+}
+.pb-preview .pc-email {
+  max-width: 640px;
+  margin-inline: auto;
+  transition: max-width 0.25s;
+}
+.pb-preview .pc-email[data-device="mobile"] {
+  max-width: 375px;
+}
+
+/* Steps */
+.pb-steps {
+  margin-bottom: 24px;
+  padding: 6px;
+  border-radius: 99px;
+  background: var(--nl-surface);
+  scroll-margin-top: 16px;
+}
+.pb-steps ol {
+  display: flex;
+  align-items: center;
+}
+.pb-steps li {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+.pb-steps li + li {
+  flex: 1;
+}
+.pb-steps li + li::before {
+  content: "";
+  flex: 1;
+  height: 2px;
+  min-width: 6px;
+  margin-inline: 8px;
+  border-radius: 2px;
+  background: var(--nl-line);
+}
+.pb-steps li:is([data-done="true"], :has([aria-current]))::before {
+  background: var(--nl-ink);
+}
+.pb-steps button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 6px 16px 6px 6px;
+  border-radius: 99px;
+  color: var(--nl-muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.pb-steps button:hover {
+  background: var(--nl-panel);
+  color: var(--nl-ink);
+}
+.pb-steps b {
+  font-weight: 700;
+}
+.pb-steps i {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--nl-panel);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 800;
+}
+.pb-steps [data-done="true"] button {
+  color: var(--nl-ink);
+}
+.pb-steps [data-done="true"] i {
+  background: var(--green);
+}
+.pb-steps button[aria-current] {
+  background: var(--nl-ink);
+  color: var(--nl-panel);
+}
+.pb-steps button[aria-current] i {
+  background: color-mix(in srgb, var(--nl-panel) 20%, transparent);
+}
+.pb-steps button[data-invalid="true"] i {
+  background: #cb334c;
+  color: #fff;
+}
+.pb-steps button:focus-visible {
+  outline: 3px solid #9973e7;
+  outline-offset: 2px;
+}
+
+/* Review */
+.pb-review > div {
+  display: grid;
+  grid-template-columns: minmax(110px, 0.7fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 54px;
+  padding: 8px 0;
+  border-top: 1px solid var(--nl-line);
+}
+.pb-card dt {
+  color: var(--nl-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pb-card dd {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 700;
+}
+.pb-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--nl-surface);
+}
+
+/* Actions */
+.pb-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+.pb-bar > :first-child {
+  margin-right: auto;
+}
+.pb-bar .nl-btn {
+  white-space: nowrap;
+}
+
+@media (max-width: 930px) {
+  .pb-page {
+    max-width: 700px;
+  }
+  .pb-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pb-preview .pc-stage {
+    max-height: none;
+  }
+  /* Room for the current step's name; the others keep their number. */
+  .pb-steps button:not([aria-current]) {
+    padding: 6px;
+  }
+  .pb-steps button:not([aria-current]) b {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 680px) {
+  .pb-form,
+  .pb-card {
+    gap: 16px;
+  }
+  .pb-card {
+    padding: 16px;
+    border-radius: 22px;
+  }
+  .pb-optional {
+    gap: 0;
+    padding-bottom: 4px;
+  }
+  .pb-card h2 {
+    font-size: 18px;
+  }
+  .pb-page .tasky-intro {
+    margin-bottom: 18px;
+  }
+  .pb-steps li + li::before {
+    min-width: 0;
+    margin-inline: 2px;
+  }
+  .pb-steps li:has([aria-current]) {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .pb-steps button {
+    gap: 7px;
+    min-width: 0;
+    padding-right: 12px;
+    font-size: 13px;
+  }
+  .pb-steps button:not([aria-current]) {
+    padding: 4px;
+  }
+  .pb-steps i {
+    flex: none;
+    width: 28px;
+    height: 28px;
+  }
+  .pb-steps button[aria-current] b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pb-types {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pb-review > div {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+  }
+  .pb-review dd {
+    grid-row: 2;
+  }
+  .pb-review .pc-action {
+    grid-row: 1 / 3;
+    grid-column: 2;
+  }
+  /* A phone is already narrower than the mobile preview. */
+  .pb-preview .tasky-devices {
+    display: none;
+  }
+  .pb-page .pc-layout :is(input, textarea, .tiptap) {
+    scroll-margin-bottom: 90px;
+  }
+  .pb-bar {
+    gap: 7px;
+  }
+  .pb-bar .nl-btn {
+    min-width: 46px;
+    padding-inline: 14px;
+  }
+  /* Three actions share the bar here, so Back is only its arrow. */
+  .pb-bar .nl-btn > b {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .pb-bar .nl-btn:not(:first-child) > svg:not(.animate-spin) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pb-preview .pc-email {
+    transition: none;
+  }
+}

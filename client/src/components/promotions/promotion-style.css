@@ -1,0 +1,124 @@
+.ps-picker {
+  display: grid;
+  gap: 16px;
+  container-type: inline-size;
+}
+.ps-templates {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+@container (max-width: 400px) {
+  .ps-templates {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.ps-picker .ps-template {
+  display: block;
+  position: relative;
+  margin: 0;
+  cursor: pointer;
+}
+.ps-picker .ps-template input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ps-thumb {
+  display: block;
+  position: relative;
+  height: 104px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--nl-line, #e2e4ec);
+  border-radius: 14px;
+}
+/* A real render at a quarter of its size, so a thumbnail never drifts from the email. */
+.ps-thumb > span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  width: 360px;
+  color: #14151c;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-align: left;
+  transform: translate(-50%, -50%) scale(0.26);
+  pointer-events: none;
+}
+.ps-template:hover .ps-thumb {
+  border-color: #9973e7;
+}
+.ps-template input:checked + .ps-thumb {
+  border-color: transparent;
+  box-shadow: 0 0 0 2px var(--nl-ink, #14151c);
+}
+.ps-template input:focus-visible + .ps-thumb {
+  outline: 3px solid #9973e7;
+  outline-offset: 3px;
+}
+.ps-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.ps-accent,
+.ps-accent > div,
+.ps-picker .ps-custom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ps-accent {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 14px;
+  font-weight: 700;
+}
+.ps-swatch {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+}
+.ps-swatch[aria-pressed="true"] {
+  outline: 2px solid var(--nl-ink, #14151c);
+  outline-offset: 2px;
+}
+.ps-picker .ps-custom {
+  position: relative;
+  gap: 6px;
+  min-height: 32px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--nl-line, #e2e4ec);
+  border-radius: 30px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ps-custom[data-active="true"],
+.ps-custom:focus-within {
+  border-color: var(--nl-ink, #14151c);
+}
+.ps-custom input[type="color"] {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}

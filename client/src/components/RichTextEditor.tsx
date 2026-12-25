@@ -1,6 +1,7 @@
 "use client"
 
 import { PromotionBlock } from "@/extensions/PromotionBlock";
+import { PromotionDesignBlock } from "@/extensions/PromotionDesign";
 import { useEditorLink } from "@/hooks/useEditorLink";
 import { useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
@@ -318,6 +319,7 @@ export default function RichTextEditor({ value, onChange, compact, allowPromotio
   const editor = useEditor({
     extensions: [
       PromotionBlock,
+      PromotionDesignBlock,
       StarterKit,
       TextStyle,
       Color.configure({

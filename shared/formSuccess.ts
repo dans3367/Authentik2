@@ -1,3 +1,6 @@
+import type { PromotionStatus } from './promotionStatus';
+import type { PromotionDesign } from './promotionTemplates';
+
 export const defaultSuccessMessage = 'Thank you for your submission. Your response has been recorded.';
 
 export function customSuccessMessage(value: unknown): string {
@@ -17,11 +20,13 @@ export interface FormPromotion {
   validFrom?: string;
   validTo?: string;
   maxUses: number | null;
+  /** Omitted for the classic design. */
+  design?: Pick<PromotionDesign, 'template' | 'accent'>;
 }
 
 export interface FormPromotionPreview {
   promotion: FormPromotion;
-  status: 'active' | 'inactive' | 'scheduled' | 'expired' | 'exhausted';
+  status: PromotionStatus;
   usageCount: number;
   privateCodes: boolean;
 }

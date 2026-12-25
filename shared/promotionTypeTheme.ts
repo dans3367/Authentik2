@@ -1,3 +1,5 @@
+import { promotionEndDate, renderPromotionTemplate, type PromotionDesign } from './promotionTemplates';
+
 export type PromotionType = 'newsletter' | 'survey' | 'birthday' | 'announcement' | 'sale' | 'event';
 
 export interface PromotionTypeTheme {
@@ -45,12 +47,28 @@ export function renderPromotionEmailWrapper(params: {
   inlineTerms?: { html: string; label: string };
   code?: string;
   footerNote?: string;
+  design?: PromotionDesign;
+  /** Only the newer designs show an end date. */
+  validTo?: Date | string | null;
 }): string {
   const theme = getPromotionTypeTheme(params.type);
   const { contentHtml, termsUrl, footerNote } = params;
   const escapeText = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const title = escapeText(params.title);
   const description = params.description && escapeText(params.description);
+  const { design } = params;
+  if (design && design.template !== 'classic') {
+    return renderPromotionTemplate(design.template, promotionType(params.type), design.accent ?? theme.accent, {
+      title,
+      description: description || '',
+      contentHtml,
+      code: params.code ? escapeText(params.code) : '',
+      note: escapeText(footerNote || promotionEndDate(params.validTo, design)),
+      termsUrl,
+      inlineTerms: params.inlineTerms && { html: params.inlineTerms.html, label: escapeText(params.inlineTerms.label) },
+      language: design.language,
+    });
+  }
   const codeBlock = params.code
     ? `<p style="margin:20px 0 0;"><strong style="display:inline-block;padding:8px 18px;border:1px dashed ${theme.accent};border-radius:8px;background:#fff;color:${theme.titleColor};font:700 16px monospace;letter-spacing:1px;">${escapeText(params.code)}</strong></p>`
     : '';

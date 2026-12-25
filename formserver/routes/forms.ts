@@ -1,4 +1,5 @@
 import { formPromotions, publicFormData } from '../../shared/formPromotion.server.js';
+import { renderDesignedPromotion } from '../../shared/promotionEmail.server.js';
 import express, { Request, Response, NextFunction } from 'express';
 import { db } from '../database.js';
 import { forms, formResponses, emailContacts, promotions, masterEmailDesign, blogDesign, companies, unsubscribeTokens } from '../schema.js';
@@ -153,7 +154,7 @@ async function sendPromotionEmail(
     .where(and(eq(companies.tenantId, formRecord.tenantId), eq(companies.isActive, true)))
     .limit(1);
   const sender = customerEmailSender('offer', company?.name || 'Zendwise');
-  let wrappedContent = await wrapInEmailDesign(formRecord.tenantId, promotion.content, sender.name);
+  let wrappedContent = await wrapInEmailDesign(formRecord.tenantId, renderDesignedPromotion(promotion) ?? promotion.content, sender.name);
 
   // Generate unsubscribe token for the contact
   let unsubscribeUrl: string | undefined;

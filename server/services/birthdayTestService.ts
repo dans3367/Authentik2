@@ -18,7 +18,7 @@ import crypto from 'crypto';
 import { tasks } from '@trigger.dev/sdk/v3';
 import { renderBirthdayTemplate, sanitizeEmailHtml } from '../routes/email';
 import { wrapNewsletterContent } from '../utils/newsletterEmailWrapper';
-import { appendPromotionTermsLink } from '../utils/promotionTerms';
+import { appendPromotionTermsLink, designedPromotionEmail } from '../utils/promotionTerms';
 
 async function resolveTenantSlug(tenantId: string): Promise<string> {
   const row = await db.query.tenants.findFirst({
@@ -206,7 +206,7 @@ interface EmailSendParams {
     unsubscribeToken?: string;
     unsubscribeUrl?: string;
     contactId?: string;
-    promotion?: Pick<Promotion, 'id' | 'title' | 'description' | 'content' | 'termsContent'> | null;
+    promotion?: Promotion | null;
 }
 
 /**
@@ -267,7 +267,8 @@ async function sendSplitBirthdayEmails(
     const safePromoContent = appendPromotionTermsLink(rawPromoContent, promotion || null, tenantSlug);
 
     const promoSubject = sanitizeEmailHtml(promotion?.title || 'Special Birthday Offer! (Test)');
-    const htmlPromo = buildPromotionalEmailHtml(safePromoTitle, safePromoDescription, safePromoContent, unsubscribeUrl);
+    const designed = designedPromotionEmail(promotion, tenantSlug, recipient, companyName);
+    const htmlPromo = designed ? designed + preferencesLink(unsubscribeUrl) : buildPromotionalEmailHtml(safePromoTitle, safePromoDescription, safePromoContent, unsubscribeUrl);
 
     const wrappedPromoHtml = await wrapNewsletterContent(tenantId, htmlPromo);
 
@@ -396,6 +397,12 @@ async function sendCombinedBirthdayEmail(
     };
 }
 
+function preferencesLink(unsubscribeUrl?: string): string {
+    return unsubscribeUrl ? `<p style="margin: 8px 0 0 0; font-size: 0.8rem; color: #a0aec0; text-align: center;">
+            <a href="${unsubscribeUrl}" style="color: #667eea; text-decoration: none;">Manage preferences</a>
+          </p>` : '';
+}
+
 /**
  * Build HTML for promotional email (used in split flow)
  */
@@ -416,9 +423,7 @@ function buildPromotionalEmailHtml(
           <p style="margin: 0; font-size: 0.85rem; color: #a0aec0; text-align: center;">
             This is a special birthday promotion for valued subscribers.
           </p>
-          ${unsubscribeUrl ? `<p style="margin: 8px 0 0 0; font-size: 0.8rem; color: #a0aec0; text-align: center;">
-            <a href="${unsubscribeUrl}" style="color: #667eea; text-decoration: none;">Manage preferences</a>
-          </p>` : ''}
+          ${preferencesLink(unsubscribeUrl)}
         </div>
       </body>
     </html>

@@ -1,4 +1,6 @@
 import type { Promotion } from '@shared/schema';
+import { renderDesignedPromotion, type EmailOffer } from '@shared/promotionEmail.server';
+import { replaceEmailPlaceholders, type EmailContactInfo } from './emailPlaceholders';
 
 export function getPromotionTermsUrl(tenantSlug: string, promotionId: string): string {
   const baseUrl = process.env.APP_URL || 'http://localhost:5002';
@@ -10,6 +12,21 @@ export function hasPromotionTerms(promotion: Pick<Promotion, 'termsContent'> | n
   if (!raw) return false;
   const stripped = raw.replace(/<[^>]*>/g, '').trim();
   return stripped.length > 0;
+}
+
+export function promotionTermsUrl(promotion: Pick<Promotion, 'id' | 'termsContent'>, tenantSlug?: string | null): string | null {
+  return tenantSlug && hasPromotionTerms(promotion) ? getPromotionTermsUrl(tenantSlug, promotion.id) : null;
+}
+
+/** A personalized offer in its chosen design, or undefined when it is classic. */
+export function designedPromotionEmail(
+  promotion: (EmailOffer & Pick<Promotion, 'id' | 'termsContent'>) | null | undefined,
+  tenantSlug: string | null | undefined,
+  contact: EmailContactInfo,
+  companyName: string,
+): string | undefined {
+  const html = promotion && renderDesignedPromotion(promotion, promotionTermsUrl(promotion, tenantSlug));
+  return html ? replaceEmailPlaceholders(html, contact, companyName) : undefined;
 }
 
 /**

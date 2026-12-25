@@ -17,7 +17,7 @@ import { summarizeAnswers, type ResponseField, type ResponseSummary } from '@sha
 import { customSuccessMessage } from '../../shared/formSuccess';
 import { wrapNewsletterContent } from '../utils/newsletterEmailWrapper';
 import { replaceEmailPlaceholders } from '../utils/emailPlaceholders';
-import { appendPromotionTermsLink } from '../utils/promotionTerms';
+import { appendPromotionTermsLink, designedPromotionEmail } from '../utils/promotionTerms';
 import { z } from 'zod';
 import rateLimit from 'express-rate-limit';
 import { verifyTurnstileToken } from '../utils/turnstile';
@@ -76,9 +76,8 @@ async function sendPromotionEmail(
     where: eq(tenants.id, form.tenantId),
     columns: { slug: true },
   });
-  const contentWithTerms = tenant?.slug
-    ? appendPromotionTermsLink(resolvedContent, promotion, tenant.slug)
-    : resolvedContent;
+  const contentWithTerms = designedPromotionEmail(promotion, tenant?.slug, contactInfo, companyName)
+    ?? (tenant?.slug ? appendPromotionTermsLink(resolvedContent, promotion, tenant.slug) : resolvedContent);
 
   // Wrap promotion content in the tenant's branded email design
   let wrappedContent = await wrapNewsletterContent(form.tenantId, contentWithTerms);

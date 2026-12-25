@@ -8,8 +8,10 @@ import postcss from "postcss";
 import tailwindcss from "tailwindcss";
 import { readNewsletterPromotion } from "../server/utils/newsletterPromotion";
 import { readEditorDocument } from "../server/utils/newsletterV1";
-import { createPromotionSchema } from "../shared/schema";
+import { createPromotionSchema, updatePromotionSchema } from "../shared/schema";
 import { renderPromotionEmailWrapper } from "../shared/promotionTypeTheme";
+import { readPromotionDesign, type PromotionDesign } from "../shared/promotionTemplates";
+import { cleanNewsletterHtml } from "../shared/cleanNewsletterHtml";
 
 test("create a reusable offer, validate options and insert another promotion", async (t) => {
   const bundle = await build({
@@ -22,6 +24,7 @@ test("create a reusable offer, validate options and insert another promotion", a
       import "@/i18n";
       import "@/components/newsletter/newsletter.css";
       import Create from "@/pages/promotions/create";
+      import Edit from "@/pages/promotions/edit";
       import Email from "@/pages/email-compose";
       import Newsletter from "@/pages/newsletter/create";
       import { Route } from "wouter";
@@ -31,6 +34,7 @@ test("create a reusable offer, validate options and insert another promotion", a
         root.render(
         <Provider store={store}><QueryClientProvider client={new QueryClient()}>
           {path === "/promotions/create" ? <Create /> : path === "/email-compose" ? <Email /> :
+            path === "/promotions/7/edit" ? <Edit /> :
             <Route path="/newsletter/create/:id?"><Newsletter /></Route>}
         </QueryClientProvider></Provider>
       ); };
@@ -62,6 +66,13 @@ test("create a reusable offer, validate options and insert another promotion", a
   page.setDefaultTimeout(5000);
   const requests: unknown[] = [];
   let draft: { title: string; puckData: string } | undefined;
+  let design: PromotionDesign | undefined;
+  const existing = {
+    id: "7", title: "20% off all items in shop", type: "birthday", content: "<p>{{first_name}}, enjoy!</p>",
+    description: "For our preferred customers", promotionalCodes: ["SAVE100"], isActive: true, usageCount: 0,
+    validTo: "2027-02-01T05:59:59.999Z", metadata: '{"designTemplate":"template-5","borderStyle":"dotted"}',
+  };
+  let update: { metadata: string } | undefined;
   const errors: Error[] = [];
   page.on("pageerror", (e) => errors.push(e));
   await page.route("**/*", (route) => {
@@ -99,10 +110,15 @@ test("create a reusable offer, validate options and insert another promotion", a
         contentHtml: "<p>Free bag</p>",
         code: "BONUS",
         termsUrl: "https://example.com/terms",
+        design,
       };
       return route.fulfill({
         json: { promotion: { title: offer.title, html: renderPromotionEmailWrapper(offer) } },
       });
+    }
+    if (path === "/api/promotions/7") {
+      if (route.request().method() === "PATCH") update = route.request().postDataJSON();
+      return route.fulfill({ json: existing });
     }
     if (path === "/api/promotions") {
       if (route.request().method() === "POST") {
@@ -124,19 +140,28 @@ test("create a reusable offer, validate options and insert another promotion", a
   const message = page.locator('[contenteditable=true][aria-label="Message"]');
   await message.waitFor();
   await page.evaluate(() => document.fonts.ready);
-  if (process.env.PROMO_SHOTS) await page.screenshot({ path: "/tmp/authentik-create.png", fullPage: true });
+  if (process.env.PROMO_SHOTS) await page.screenshot({ path: `${process.env.PROMO_SHOTS}/create.png`, fullPage: true });
   const save = page.getByRole("button", { name: "Save offer" });
   await save.click();
   assert.equal(requests.length, 0);
   assert.equal(await page.locator("#title").evaluate((el) => el === document.activeElement), true);
   await page.locator("#title").fill("Winter <sale>");
   await message.fill("Our holiday offer");
-  assert.equal(await page.locator(".pc-preview h2").last().innerText(), "Winter <sale>");
+  assert.equal(await page.locator(".pc-body h2").innerText(), "Winter <sale>");
   await page.getByRole("button", { name: "Add offer" }).click();
   await page.getByRole("button", { name: /Bonus gift/ }).click();
   await page.getByRole("dialog").waitFor({ state: "hidden" });
   assert.match(await message.innerText(), /Our holiday offer[\s\S]+Bonus gift[\s\S]+BONUS/);
   assert.equal(await message.locator("a").getAttribute("href"), "https://example.com/terms");
+  const pick = (name: string) => page.getByRole("radio", { name, exact: true });
+  assert.equal(await pick("Boutique").isChecked(), true);
+  await pick("Classic").check();
+  assert.equal(await page.locator(".pc-body [data-promotion-template]").count(), 0);
+  for (const name of ["Coupon", "Spotlight"]) {
+    await pick(name).check();
+    await page.locator(`.pc-body [data-promotion-template=${name.toLowerCase()}]`).waitFor();
+  }
+  await page.locator(".ps-custom input").fill("#aa3366");
   await page.setViewportSize({ width: 375, height: 812 });
   await page.locator("#codes summary").click();
   await page.locator("#codes button").first().click();
@@ -161,7 +186,7 @@ test("create a reusable offer, validate options and insert another promotion", a
   await page.locator("#validTo").fill("2027-01-02");
   await page.locator("#terms summary").click();
   await page.locator("#terms [contenteditable=true]").fill("One per customer");
-  if (process.env.PROMO_SHOTS) await page.screenshot({ path: "/tmp/authentik-mobile.png", fullPage: true });
+  if (process.env.PROMO_SHOTS) await page.screenshot({ path: `${process.env.PROMO_SHOTS}/mobile.png`, fullPage: true });
   assert.ok(
     await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
   );
@@ -174,6 +199,9 @@ test("create a reusable offer, validate options and insert another promotion", a
   assert.match(saved.content, /BONUS/);
   assert.match(saved.content, /data-promotion-type="sale"/);
   assert.ok(saved.validFrom! < saved.validTo!);
+  const { template, accent, timeZone } = readPromotionDesign(saved.metadata);
+  assert.deepEqual({ template, accent }, { template: "spotlight", accent: "#aa3366" });
+  assert.ok(timeZone);
 
   const show = (path: string) => page.evaluate((url) => (window as any).show(url), path);
   const add = async () => {
@@ -211,5 +239,81 @@ test("create a reusable offer, validate options and insert another promotion", a
   await page.getByRole("button", { name: /Remove.*Bonus gift/ }).click();
   await Promise.all([page.waitForResponse("**/api/newsletters/1"), page.getByTestId("button-save-draft").click()]);
   assert.equal(readNewsletterPromotion(draft.puckData), undefined);
+
+  // A designed offer keeps its layout through the email editor, a saved draft and sanitizing.
+  for (const template of ["boutique", "coupon", "spotlight"] as const) {
+    design = { template, accent: "#c98f1b" };
+    await show("/promotions/create");
+    await show("/email-compose");
+    const body = page.locator("#content[contenteditable]");
+    await body.fill("Hello " + template);
+    await add();
+    const block = body.locator(`[data-promotion-template=${template}]`);
+    await block.waitFor();
+    const structure = (html: string) => html.replace(/ (?:rel|target|data-[a-z-]+)="[^"]*"/g, "");
+    const expected = renderPromotionEmailWrapper({
+      title: "Bonus gift", type: "sale", contentHtml: "<p>Free bag</p>", code: "BONUS", termsUrl: "https://example.com/terms", design,
+    });
+    await page.getByRole("tab", { name: "Preview" }).click();
+    const sent = page.locator(`.ec-preview [data-promotion-template=${template}]`);
+    const sample = structure(cleanNewsletterHtml(await sent.evaluate((el) => el.outerHTML)));
+    assert.equal(sample, structure(cleanNewsletterHtml(expected)));
+    if (process.env.PROMO_SHOTS) await sent.scrollIntoViewIfNeeded();
+    if (process.env.PROMO_SHOTS) await page.screenshot({ path: `${process.env.PROMO_SHOTS}/compose-${template}.png` });
+    await page.locator(".ec-hero .nl-actions button").first().click();
+    await page.locator(".ec-hero button:disabled").first().waitFor({ state: "detached" });
+    await show("/promotions/create");
+    await show("/email-compose");
+    await block.getByText("BONUS", { exact: true }).waitFor();
+  }
+
+  await show("/promotions/7/edit");
+  const step = (name: string) => page.getByRole("navigation", { name: "Offer steps" }).getByRole("button", { name });
+  const shot = async (name: string) => {
+    if (process.env.PROMO_SHOTS) await page.screenshot({ path: `${process.env.PROMO_SHOTS}/${name}.png` });
+  };
+  const saveChanges = page.getByRole("button", { name: "Update offer" });
+  await page.locator(".pc-body").getByText("Maria, enjoy!").waitFor();
+  await shot("edit-offer");
+  // Saving from any step brings the reader back to what is missing.
+  await page.locator("#title").fill("");
+  await step("Review").click();
+  await saveChanges.click();
+  assert.equal(update, undefined);
+  assert.equal(await page.locator("#title").evaluate((el) => el === document.activeElement), true);
+  await page.locator("#title").fill("20% off all items in shop");
+  await page.getByRole("button", { name: "Next" }).click();
+  assert.equal(await pick("Classic").isChecked(), true);
+  await pick("Boutique").check();
+  await page.getByRole("button", { name: "Gold" }).click();
+  await shot("edit-design");
+  await page.getByRole("button", { name: "Next" }).click();
+  assert.equal(await page.locator("#codeInput").inputValue(), "SAVE100");
+  await shot("edit-codes");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.locator("#maxUses").fill("50");
+  await shot("edit-rules");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.locator(".pc-body [data-promotion-template=boutique]").getByText("SAVE100").waitFor();
+  assert.match(await page.locator(".pb-review").innerText(), /Boutique[\s\S]+SAVE100[\s\S]+50 uses/);
+  await shot("edit-review");
+  for (const width of [768, 375]) {
+    await page.setViewportSize({ width, height: 812 });
+    for (const name of ["Offer", "Design", "Promo codes", "Dates and terms", "Review"]) {
+      await step(name).click();
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), name);
+      await shot(`edit-${width}-${name.split(" ")[0]}`);
+    }
+  }
+  await Promise.all([
+    page.waitForResponse((r) => r.request().method() === "PATCH"),
+    saveChanges.click(),
+  ]);
+  const changes = updatePromotionSchema.parse(update);
+  assert.equal(readPromotionDesign(changes.metadata).template, "boutique");
+  assert.equal(JSON.parse(changes.metadata!).codesEnabled, true);
+  assert.equal(changes.maxUses, 50);
+  assert.equal(changes.promotionalCodes, undefined);
+  assert.equal(changes.termsContent, null);
   assert.deepEqual(errors, []);
 });

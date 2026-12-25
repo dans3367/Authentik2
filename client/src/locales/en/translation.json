@@ -4056,6 +4056,18 @@
     "library": "Your Templates"
   },
   "promotionsPage": {
+    "styles": {
+      "label": "Design",
+      "classic": "Classic",
+      "boutique": "Boutique",
+      "coupon": "Coupon",
+      "spotlight": "Spotlight",
+      "accent": "Accent color",
+      "gold": "Gold",
+      "matchType": "Match offer type",
+      "custom": "Custom",
+      "sample": "A little thank-you for you."
+    },
     "builder": {
       "title": "Create offer",
       "intro": "Save an offer to add to your emails, newsletters and forms.",
@@ -4088,7 +4100,7 @@
       "live": "Live preview",
       "style": "Offer type",
       "add": "Add offer",
-      "insert": "Add an editable copy of an active offer to the end of your message.",
+      "insert": "Add a copy of an active offer to the end of your message.",
       "append": "Choose an offer to show at the end of this newsletter. You can review it in Preview.",
       "remove": "Remove “{{title}}”",
       "none": "No offers are available right now.",
@@ -4098,12 +4110,33 @@
       "limitHelp": "Each draft insertion counts as one use, even if removed later. Forms count one use per response that receives this offer.",
       "remaining_one": "1 use left",
       "remaining_other": "{{count}} uses left",
-      "moreTools": "More formatting tools"
+      "moreTools": "More formatting tools",
+      "steps": "Offer steps",
+      "offerStep": "Offer",
+      "rulesStep": "Dates and terms",
+      "review": "Review",
+      "reviewHelp": "Check the details, then update your offer.",
+      "offerHelp": "This is what customers read first.",
+      "designHelp": "Pick a layout and color. The preview updates as you go.",
+      "optionalField": "optional",
+      "anytime": "Always available",
+      "fromDate": "From {{date}}",
+      "untilDate": "Until {{date}}",
+      "unlimited": "Unlimited uses",
+      "activeHelp": "Only active offers can be added to emails, newsletters and forms.",
+      "change": "Change {{section}}",
+      "stepError": "Needs attention"
     },
     "title": "Offers",
     "subtitle": "Create discounts and deals to add to your emails, newsletters and forms.",
     "createPromotion": "Create offer",
     "stats": {
+      "activeHint": "Offers that can be used right now",
+      "endingSoon": "Ending soon",
+      "endingSoonHint": "Active offers that end within 7 days",
+      "scheduledHint": "Offers that start later",
+      "timesUsed": "Times used",
+      "timesUsedHint": "Added to drafts or received through forms",
       "totalPromotions": "Total offers",
       "activePromotions": "Active offers",
       "monthlyUsage": "Used this month",
@@ -4114,6 +4147,13 @@
       "peopleReached": "People reached"
     },
     "list": {
+      "all": "All",
+      "ended": "Ended",
+      "status": "Filter by status",
+      "copyCode": "Copy code",
+      "codeCopied": "Copied {{code}}",
+      "previewOffer": "Preview {{title}}",
+      "moreFor": "More actions for {{title}}",
       "title": "Your offers",
       "noPromotions": "No offers yet",
       "noPromotionsDescription": "Create one once, then add it to any email, newsletter or form.",
@@ -4145,6 +4185,9 @@
       "event": "Event"
     },
     "status": {
+      "scheduled": "Scheduled",
+      "expired": "Expired",
+      "exhausted": "Used up",
       "active": "Active",
       "inactive": "Inactive"
     },

@@ -19,6 +19,7 @@ export function FormPromotionCard({ promotion, language }: { promotion: FormProm
     description: promotion.description,
     contentHtml: promotion.contentHtml,
     code: promotion.code,
+    design: promotion.design && { ...promotion.design, language },
     footerNote: [dates, limit].filter(Boolean).join(' · '),
     inlineTerms: termsHtml ? { html: termsHtml, label: es ? 'Términos y condiciones' : 'Terms and Conditions' } : undefined,
   });

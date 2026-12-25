@@ -3,25 +3,16 @@ import { useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
-  Calendar,
+  CalendarClock,
   CircleCheck,
-  CirclePause,
-  CirclePlay,
-  Eye,
-  FileText,
-  Gift,
-  Mail,
+  Hourglass,
+  Loader2,
   Megaphone,
   Pencil,
   Plus,
   RefreshCw,
   Search,
-  Target,
-  Ticket,
-  Trash2,
-  TrendingUp,
-  Users,
-  Loader2,
+  Send,
 } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
@@ -29,48 +20,29 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SelectItem } from "@/components/ui/select";
 import { AudienceSummary, AudienceToolbar } from "@/components/Audience";
+import { PromotionCard, type Promotion } from "@/components/promotions/PromotionCard";
 import { PromotionsShell } from "@/components/promotions/PromotionsShell";
 import { DeviceSwitch } from "@/components/TaskyPage";
 import { useToast } from '@/hooks/use-toast';
 import { useRefreshCooldown } from '@/hooks/useRefreshCooldown';
 import { wrapInEmailPreview } from '@/utils/email-preview-wrapper';
 import { renderPromotionEmailWrapper } from '@shared/promotionTypeTheme';
+import { readPromotionDesign } from '@shared/promotionTemplates';
+import { promotionStatus, type PromotionStatus } from '@shared/promotionStatus';
+import { withSampleCustomer } from '@/components/promotions/PromotionStylePicker';
 
-type PromotionType = 'newsletter' | 'survey' | 'birthday' | 'announcement' | 'sale' | 'event';
+const promotionTypes = ['newsletter', 'survey', 'birthday', 'announcement', 'sale', 'event'];
 
-interface Promotion {
-  id: string;
-  title: string;
-  description: string;
-  content: string;
-  type: PromotionType;
-  targetAudience: string;
-  isActive: boolean;
-  usageCount: number;
-  maxUses?: number;
-  validFrom?: string;
-  validTo?: string;
-  promotionalCodes?: string[];
-  termsContent?: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
+const statusTabs = {
+  all: [],
+  active: ['active'],
+  scheduled: ['scheduled'],
+  ended: ['expired', 'exhausted'],
+  inactive: ['inactive'],
+} satisfies Record<string, PromotionStatus[]>;
+type StatusTab = keyof typeof statusTabs;
 
-interface PromotionStats {
-  totalPromotions?: number;
-  activePromotions?: number;
-  monthlyUsage?: number;
-  totalReach?: number;
-}
-
-const promotionTypes: Record<PromotionType, typeof Mail> = {
-  newsletter: Mail,
-  survey: FileText,
-  birthday: Gift,
-  announcement: Megaphone,
-  sale: TrendingUp,
-  event: Calendar,
-};
+const WEEK = 7 * 24 * 60 * 60 * 1000;
 
 /** Shows the email at its full height, so only the stage around it scrolls. */
 function EmailFrame({ html, title }: { html: string; title: string }) {
@@ -113,15 +85,15 @@ export default function PromotionsPage() {
   const [deleting, setDeleting] = useState<Promotion | null>(null);
   const [search, setSearch] = useState('');
   const [type, setType] = useState('all');
+  const [tab, setTab] = useState<StatusTab>('all');
 
   const { data: promotionsData, isLoading, isFetching, error, refetch } = useQuery<{
     promotions?: Promotion[];
     tenantSlug?: string | null;
   }>({
-    queryKey: ['/api/promotions'],
-  });
-  const { data: stats } = useQuery<PromotionStats>({
-    queryKey: ['/api/promotion-stats'],
+    // The tabs, search and totals cover the whole library, not only its first page.
+    queryKey: ['/api/promotions', 'library'],
+    queryFn: async ({ signal }) => (await apiRequest('GET', '/api/promotions?limit=1000', undefined, { signal })).json(),
   });
 
   // Fetch global email design for preview
@@ -170,8 +142,10 @@ export default function PromotionsPage() {
       contentHtml: previewPromotion.content || '',
       termsUrl,
       code: previewPromotion.promotionalCodes?.length === 1 ? previewPromotion.promotionalCodes[0] : undefined,
+      design: readPromotionDesign(previewPromotion.metadata),
+      validTo: previewPromotion.validTo,
     });
-    return wrapInEmailPreview(themedBody, {
+    return wrapInEmailPreview(withSampleCustomer(themedBody), {
       companyName: emailDesign?.companyName || '',
       headerMode: emailDesign?.headerMode,
       primaryColor: emailDesign?.primaryColor,
@@ -233,22 +207,23 @@ export default function PromotionsPage() {
   const audienceLabel = (audience: string) =>
     audience && t(`promotionsPage.createPage.targetOptions.${audience}`, { defaultValue: audience });
   const term = search.trim().toLocaleLowerCase(i18n.language);
-  const filtered = promotions.filter((promotion) => {
+  const now = new Date();
+  const offers = promotions.map((promotion) => ({ promotion, status: promotionStatus(promotion, now) }));
+  const matching = offers.filter(({ promotion }) => {
     if (type !== 'all' && promotion.type !== type) return false;
     return (
       !term ||
-      [promotion.title, promotion.description, audienceLabel(promotion.targetAudience)].some((value) =>
-        value?.toLocaleLowerCase(i18n.language).includes(term),
-      )
+      [promotion.title, promotion.description, audienceLabel(promotion.targetAudience), ...(promotion.promotionalCodes ?? [])]
+        .some((value) => value?.toLocaleLowerCase(i18n.language).includes(term))
     );
   });
-  const dateFormat = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' });
-  const formatDate = (value: string) => dateFormat.format(new Date(value));
-  const total = stats?.totalPromotions ?? promotions.length;
-  const active = stats?.activePromotions ?? promotions.filter((promotion) => promotion.isActive).length;
+  const inTab = (key: StatusTab) =>
+    key === 'all' ? matching : matching.filter(({ status }) => (statusTabs[key] as PromotionStatus[]).includes(status));
+  const filtered = inTab(tab);
+  const active = offers.filter(({ status }) => status === 'active');
+  const endingSoon = active.filter(({ promotion }) => promotion.validTo && +new Date(promotion.validTo) - +now <= WEEK);
 
   const { refresh, coolingDown, cooldownTitle } = useRefreshCooldown("promotions", async () => {
-    queryClient.invalidateQueries({ queryKey: ['/api/promotion-stats'] });
     const result = await refetch();
     if (result.isSuccess) {
       toast({
@@ -269,6 +244,7 @@ export default function PromotionsPage() {
   return (
     <PromotionsShell
       title={t('promotionsPage.title')}
+      intro={t('promotionsPage.subtitle')}
       actions={
         <>
           <button
@@ -284,39 +260,41 @@ export default function PromotionsPage() {
         </>
       }
     >
-      <AudienceSummary
-        items={[
-          {
-            icon: Target,
-            label: t('promotionsPage.stats.totalPromotions'),
-            value: stats || promotionsData ? total : undefined,
-            hint: t('promotionsPage.stats.allPromotionalTemplates'),
-            testId: 'promotions-stat-total',
-          },
-          {
-            icon: CircleCheck,
-            label: t('promotionsPage.stats.activePromotions'),
-            value: stats || promotionsData ? active : undefined,
-            share: total ? Math.round((active / total) * 100) : undefined,
-            hint: t('promotionsPage.stats.currentlyInUse'),
-            testId: 'promotions-stat-active',
-          },
-          {
-            icon: Mail,
-            label: t('promotionsPage.stats.monthlyUsage'),
-            value: stats ? stats.monthlyUsage ?? 0 : undefined,
-            hint: t('promotionsPage.stats.campaignsSent'),
-            testId: 'promotions-stat-usage',
-          },
-          {
-            icon: Users,
-            label: t('promotionsPage.stats.totalReach'),
-            value: stats ? stats.totalReach ?? 0 : undefined,
-            hint: t('promotionsPage.stats.peopleReached'),
-            testId: 'promotions-stat-reach',
-          },
-        ]}
-      />
+      {(isLoading || promotions.length > 0) && (
+        <AudienceSummary
+          items={[
+            {
+              icon: CircleCheck,
+              label: t('promotionsPage.stats.activePromotions'),
+              value: promotionsData && active.length,
+              share: promotions.length ? Math.round((active.length / promotions.length) * 100) : undefined,
+              hint: t('promotionsPage.stats.activeHint'),
+              testId: 'promotions-stat-active',
+            },
+            {
+              icon: Hourglass,
+              label: t('promotionsPage.stats.endingSoon'),
+              value: promotionsData && endingSoon.length,
+              hint: t('promotionsPage.stats.endingSoonHint'),
+              testId: 'promotions-stat-ending',
+            },
+            {
+              icon: CalendarClock,
+              label: t('promotionsPage.status.scheduled'),
+              value: promotionsData && offers.filter(({ status }) => status === 'scheduled').length,
+              hint: t('promotionsPage.stats.scheduledHint'),
+              testId: 'promotions-stat-scheduled',
+            },
+            {
+              icon: Send,
+              label: t('promotionsPage.stats.timesUsed'),
+              value: promotionsData && promotions.reduce((sum, promotion) => sum + (promotion.usageCount ?? 0), 0),
+              hint: t('promotionsPage.stats.timesUsedHint'),
+              testId: 'promotions-stat-usage',
+            },
+          ]}
+        />
+      )}
       <AudienceToolbar
         title={t('promotionsPage.list.title')}
         count={promotionsData && filtered.length}
@@ -328,12 +306,22 @@ export default function PromotionsPage() {
         onFilter={setType}
       >
         <SelectItem value="all">{t('promotionsPage.list.allTypes')}</SelectItem>
-        {Object.keys(promotionTypes).map((value) => (
+        {promotionTypes.map((value) => (
           <SelectItem key={value} value={value}>
             {t(`promotionsPage.types.${value}`)}
           </SelectItem>
         ))}
       </AudienceToolbar>
+      {promotions.length > 0 && (
+        <div className="nl-filters pr-tabs" role="group" aria-label={t('promotionsPage.list.status')}>
+          {(Object.keys(statusTabs) as StatusTab[]).map((key) => (
+            <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}>
+              {t(`promotionsPage.${key === 'all' || key === 'ended' ? 'list' : 'status'}.${key}`)}
+              <span>{inTab(key).length.toLocaleString(i18n.language)}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {isLoading ? (
         <div className="ct-empty" role="status">
@@ -365,6 +353,7 @@ export default function PromotionsPage() {
             onClick={() => {
               setSearch('');
               setType('all');
+              setTab('all');
             }}
           >
             {t('promotionsPage.list.resetFilters')}
@@ -372,103 +361,18 @@ export default function PromotionsPage() {
         </div>
       ) : (
         <div className="ct-grid">
-          {filtered.map((promotion) => {
-            const Icon = promotionTypes[promotion.type] ?? Megaphone;
-            const codes = promotion.promotionalCodes?.length ?? 0;
-            const used = promotion.usageCount ?? 0;
-            return (
-              <article
-                key={promotion.id}
-                className="ct-entry"
-                data-kind={promotion.type}
-                aria-label={promotion.title}
-                data-testid={`promotion-card-${promotion.id}`}
-              >
-                <div className="ct-entry-top">
-                  <span className="ct-entry-badge">
-                    <Icon size={15} />
-                    {t(`promotionsPage.types.${promotion.type}`)}
-                  </span>
-                  <time dateTime={promotion.createdAt}>
-                    {t('promotionsPage.list.created', { date: formatDate(promotion.createdAt) })}
-                  </time>
-                </div>
-                <div className="pr-heading">
-                  <h3 title={promotion.title}>{promotion.title}</h3>
-                  <span className="pr-status" data-active={promotion.isActive}>
-                    {promotion.isActive ? t('promotionsPage.status.active') : t('promotionsPage.status.inactive')}
-                  </span>
-                </div>
-                {promotion.description && <p>{promotion.description}</p>}
-                <div className="pr-meta">
-                  {promotion.targetAudience && (
-                    <span>
-                      <Users size={14} />
-                      {audienceLabel(promotion.targetAudience)}
-                    </span>
-                  )}
-                  {codes > 0 && (
-                    <span>
-                      <Ticket size={14} />
-                      {t('promotionsPage.list.codes', { count: codes })}
-                    </span>
-                  )}
-                  {(promotion.validFrom || promotion.validTo) && (
-                    <span>
-                      <Calendar size={14} />
-                      {promotion.validFrom && promotion.validTo
-                        ? `${formatDate(promotion.validFrom)} – ${formatDate(promotion.validTo)}`
-                        : promotion.validFrom
-                          ? t('promotionsPage.list.from', { date: formatDate(promotion.validFrom) })
-                          : t('promotionsPage.list.until', { date: formatDate(promotion.validTo!) })}
-                    </span>
-                  )}
-                </div>
-                <div className="ct-entry-footer">
-                  <span className="ct-entry-count">
-                    <strong>{used.toLocaleString(i18n.language)}</strong>
-                    {promotion.maxUses
-                      ? t('promotionsPage.list.usesOf', { max: promotion.maxUses.toLocaleString(i18n.language) })
-                      : t('promotionsPage.list.uses', { count: used })}
-                  </span>
-                  <div className="ct-entry-tools">
-                    <button
-                      title={t('promotionsPage.actions.preview')}
-                      aria-label={t('promotionsPage.actions.preview')}
-                      onClick={() => setPreviewPromotion(promotion)}
-                    >
-                      <Eye size={16} />
-                    </button>
-                    <button
-                      title={promotion.isActive ? t('promotionsPage.actions.deactivate') : t('promotionsPage.actions.activate')}
-                      aria-label={promotion.isActive ? t('promotionsPage.actions.deactivate') : t('promotionsPage.actions.activate')}
-                      disabled={togglePromotionMutation.isPending}
-                      onClick={() => togglePromotionMutation.mutate({ id: promotion.id, isActive: !promotion.isActive })}
-                    >
-                      {promotion.isActive ? <CirclePause size={16} /> : <CirclePlay size={16} />}
-                    </button>
-                    <button
-                      className="ct-remove"
-                      disabled={deletePromotionMutation.isPending}
-                      title={t('promotionsPage.actions.delete')}
-                      aria-label={t('promotionsPage.actions.delete')}
-                      onClick={() => setDeleting(promotion)}
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                    <button
-                      className="nl-round"
-                      title={t('promotionsPage.actions.edit')}
-                      aria-label={t('promotionsPage.actions.edit')}
-                      onClick={() => setLocation(`/promotions/${promotion.id}/edit`)}
-                    >
-                      <Pencil size={16} />
-                    </button>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+          {filtered.map(({ promotion, status }) => (
+            <PromotionCard
+              key={promotion.id}
+              promotion={promotion}
+              status={status}
+              busy={togglePromotionMutation.isPending || deletePromotionMutation.isPending}
+              onPreview={() => setPreviewPromotion(promotion)}
+              onEdit={() => setLocation(`/promotions/${promotion.id}/edit`)}
+              onToggle={() => togglePromotionMutation.mutate({ id: promotion.id, isActive: !promotion.isActive })}
+              onDelete={() => setDeleting(promotion)}
+            />
+          ))}
         </div>
       )}
 
@@ -502,7 +406,17 @@ export default function PromotionsPage() {
             <DialogDescription>{t('promotionsPage.preview.description')}</DialogDescription>
           </DialogHeader>
 
-          <DeviceSwitch value={previewDevice} onChange={setPreviewDevice} />
+          <div className="pr-preview-bar">
+            <DeviceSwitch value={previewDevice} onChange={setPreviewDevice} />
+            <button
+              type="button"
+              className="pr-edit"
+              onClick={() => previewPromotion && setLocation(`/promotions/${previewPromotion.id}/edit`)}
+            >
+              <Pencil size={14} />
+              {t('promotionsPage.actions.edit')}
+            </button>
+          </div>
 
           <div className="pr-stage">
             <div className="pr-mail" data-device={previewDevice}>

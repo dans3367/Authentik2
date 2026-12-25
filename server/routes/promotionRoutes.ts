@@ -10,9 +10,8 @@ import {
   updatePromotionSchema
 } from '@shared/schema';
 import { sanitizeString } from '../utils/sanitization';
-import { renderPromotionEmailWrapper } from '@shared/promotionTypeTheme';
-import { getPromotionTermsUrl, hasPromotionTerms } from '../utils/promotionTerms';
-import { cleanNewsletterHtml } from '../utils/newsletterHtml';
+import { renderPromotion } from '@shared/promotionEmail.server';
+import { promotionTermsUrl } from '../utils/promotionTerms';
 import { promotionAvailable, storage } from '../storage';
 
 export const promotionRoutes = Router();
@@ -220,15 +219,7 @@ promotionRoutes.post("/:id/use", authenticateToken, requireTenant, requirePermis
     const offer = await storage.incrementPromotionUsage(id, req.user.tenantId);
     if (!offer) return res.status(409).json({ message: 'Offer is no longer available' });
 
-    // Only a single shared code belongs in a public message.
-    const codes = readCodes(offer.promotionalCodes);
-    const html = renderPromotionEmailWrapper({
-      title: offer.title, type: offer.type, description: offer.description,
-      contentHtml: cleanNewsletterHtml(offer.content),
-      code: codes.length === 1 ? codes[0] : undefined,
-      termsUrl: tenantSlug && hasPromotionTerms(offer) ? getPromotionTermsUrl(tenantSlug, id) : null,
-    });
-    res.json({ message: 'Offer usage recorded', promotion: { title: offer.title, html } });
+    res.json({ message: 'Offer usage recorded', promotion: { title: offer.title, html: renderPromotion(offer, promotionTermsUrl(offer, tenantSlug)) } });
   } catch (error) {
     console.error('Increment promotion usage error:', error);
     res.status(500).json({ message: 'Failed to record offer usage' });
