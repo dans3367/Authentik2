@@ -23,7 +23,7 @@ interface DraggableComponentProps {
 }
 
 export const iconMap = {
-  'text-input': Type,
+  'text-input': TextCursorInput,
   'email-input': Mail,
   textarea: FileText,
   'number-input': Hash,
@@ -36,7 +36,7 @@ export const iconMap = {
   'full-name': User,
   'boolean-switch': ToggleLeft,
   'datetime-picker': Calendar,
-  label: TextCursorInput,
+  label: Type,
 };
 
 export function DraggableComponent({ item, onAddElement }: DraggableComponentProps) {

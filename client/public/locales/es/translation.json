@@ -662,6 +662,7 @@
         "notes": "Notas"
       },
       "customerInfo": "Información del Cliente",
+      "customerDetails": "Detalles del cliente",
       "name": "Nombre",
       "email": "Correo Electrónico",
       "appointmentDetails": "Detalles de la Cita",

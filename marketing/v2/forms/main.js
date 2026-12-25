@@ -1,5 +1,4 @@
 import QRCode from 'qrcode'
-import { formStyles, isFormStyle, styleMoods } from '../../../shared/form-themes/index.ts'
 import buildPoster from '../assets/form-build-tall.webp'
 import stylesPoster from '../assets/form-styles-tall.webp'
 import { element } from '../common.js'
@@ -19,11 +18,11 @@ const press = (buttons, pressed) => {
 }
 
 /** Swaps a submitted form for a thank-you in the same style. */
-function thank(page, form, style, again, ...actions) {
+function thank(page, form, style, again) {
   const back = button('tf-button', 'Fill it in again')
   back.onclick = again
   const sheet = element('div', sheetClass(style) + ' thanks',
-    drawHeader({ title: 'Thank you!', description: `Your answers to “${form.title}” are in.` }, style, 'once'), ...actions, back)
+    drawHeader({ title: 'Thank you!', description: `Your answers to “${form.title}” are in.` }, style, 'once'), back)
   sheet.tabIndex = -1
   page.replaceChildren(sheet)
   sheet.focus({ preventScroll: true })
@@ -313,7 +312,7 @@ function drawChanges() {
     return ask
   }))
   $('#undo-change').disabled = !!pending || !previous
-  $('#handoff').disabled = $('#generate').disabled = !!pending
+  $('#generate').disabled = !!pending
 }
 
 /** Pauses the way a request would, then shows the prepared result. */
@@ -357,93 +356,6 @@ $('#undo-change').onclick = () => {
   drawDraft()
   drawChanges()
 }
-$('#handoff').onclick = () => {
-  form = structuredClone(version.form)
-  drawFitting()
-  $('.try').scrollIntoView()
-}
-
-/* Styles */
-
-const moodNames = { all: 'All', clean: 'Clean', colorful: 'Colorful', bold: 'Bold', dark: 'Dark', photos: 'Photos' }
-const moods = Object.fromEntries(Object.entries(styleMoods).map(([mood, ids]) => [mood, ids.filter(isFormStyle)]))
-// Deal one from each mood in turn, so the first row already shows the range.
-const longest = Math.max(...Object.values(moods).map(ids => ids.length))
-moods.all = Array.from({ length: longest }, (_, index) => Object.values(moods).map(ids => ids[index])).flat().filter(Boolean)
-
-const firstTiles = 12
-let style = 'citrus'
-let form = draft('Order a custom cake', 'Tell us what you’re celebrating and we’ll reply with a price.', [
-  ['select', { label: 'Flavor', options: ['Lemon', 'Chocolate', 'Carrot', 'Pistachio'] }],
-  ['full-name', { required: true }],
-  ['email-input', { required: true }],
-  ['datetime-picker', { label: 'When do you need it?', required: true }],
-])
-let mood = 'all'
-let everything = false
-
-function drawFitting() {
-  const page = element('div', pageClass(style) + ' page')
-  const show = () => page.replaceChildren(drawForm(form, style, answers => {
-    addResponse(form, answers)
-    const see = element('a', 'tf-button', 'Read the response')
-    see.href = '#answers'
-    thank(page, form, style, show, see)
-  }))
-  show()
-  $('#fitting').replaceChildren(page)
-}
-
-function drawStyleName() {
-  $('#style-name').replaceChildren(element('strong', '', formStyles[style].name), ` ${formStyles[style].description}.`)
-}
-
-/** A whole page drawn at 760 pixels wide, which the stylesheet scales down. */
-function drawTile(id) {
-  const sheet = element('div', sheetClass(id), drawHeader({ title: 'Get in touch' }, id, 'miniature'),
-    element('div', 'tf-label', 'Name'), element('div', 'tf-input', 'Your name'),
-    element('div', 'tf-label', 'Email'), element('div', 'tf-input', 'you@example.com'),
-    element('div', 'tf-button', 'Submit'))
-  const page = element('div', pageClass(id) + ' page', sheet)
-  const miniature = element('div', 'miniature', page)
-  miniature.setAttribute('aria-hidden', 'true')
-  const pick = button('', formStyles[id].name)
-  pick.setAttribute('aria-pressed', id === style)
-  pick.onclick = () => {
-    style = id
-    press(document.querySelectorAll('#rack button'), pick)
-    drawFitting()
-    drawStyleName()
-  }
-  return element('div', 'tile', miniature, pick)
-}
-
-function drawRack() {
-  const ids = moods[mood]
-  $('#rack').replaceChildren(...(everything ? ids : ids.slice(0, firstTiles)).map(drawTile))
-  $('#more').hidden = everything || ids.length <= firstTiles
-  $('#more').textContent = `Show all ${ids.length}`
-}
-
-const filters = Object.entries(moodNames).map(([key, name]) => {
-  const option = button('chip', name, element('small', '', String(moods[key].length)))
-  option.onclick = () => {
-    mood = key
-    everything = false
-    press(filters, option)
-    drawRack()
-  }
-  return option
-})
-$('#filters').append(...filters)
-$('#more').onclick = () => {
-  everything = true
-  drawRack()
-  document.querySelectorAll('#rack button')[firstTiles].focus({ preventScroll: true })
-}
-press(filters, filters[0])
-drawRack()
-drawStyleName()
 
 /* Responses */
 
@@ -459,30 +371,19 @@ function showResponse(response, row) {
   const [, title, time, answers] = response
   press(document.querySelectorAll('#responses button'), row)
   $('#response').replaceChildren(element('article', 'arriving',
-    element('p', 'to', time), element('h4', '', title || 'Untitled form'),
+    element('p', 'to', time), element('h4', '', title),
     element('dl', '', ...answers.map(([question, answer]) =>
-      element('div', '', element('dt', '', question), element('dd', answer ? '' : 'blank', answer || 'Not answered'))))))
+      element('div', '', element('dt', '', question), element('dd', '', answer))))))
 }
 
-function drawResponses() {
-  const rows = responses.map(response => {
-    const row = button('example', element('span', '', response[0], element('small', '', response[1] || 'Untitled form')))
-    row.onclick = () => showResponse(response, row)
-    return row
-  })
-  $('#responses').replaceChildren(...rows)
-  showResponse(responses[0], rows[0])
-}
-
-function addResponse({ title }, answers) {
-  const answer = type => answers.find(([field, value]) => field.type === type && value)?.[1]
-  responses.unshift([answer('full-name') ?? answer('email-input') ?? 'You', title, 'Just now', answers.map(([field, value]) => [field.label, value])])
-  responses.length = Math.min(responses.length, 4)
-  drawResponses()
-}
-drawResponses()
+const rows = responses.map(response => {
+  const row = button('example', element('span', '', response[0], element('small', '', response[1])))
+  row.onclick = () => showResponse(response, row)
+  return row
+})
+$('#responses').replaceChildren(...rows)
+showResponse(responses[0], rows[0])
 
 QRCode.toCanvas($('#qr'), location.origin + location.pathname, { width: 440, margin: 2, color: { dark: '#14151c' } })
 
-drawFitting()
 sampleButtons[0].click()

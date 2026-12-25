@@ -1,17 +1,18 @@
 # Embed a published form
 
-1. Open **Forms → Form Library** and choose **Embed on a website** from the active form’s menu or its **</>** button.
-2. Enter the HTTPS origins that may display the form, one per line. For example, list both `https://example.com` and `https://www.example.com` if both serve the page. Include a nonstandard port when applicable. Paths and wildcards are rejected.
-3. Select **Save and get code**, then **Copy code**. Paste the complete script into an HTML block where the form belongs. Each form has its own snippet.
+1. In the Form Library, choose **Embed on a website** from any published form’s menu or its **</>** button.
+2. Select **Manage websites** to edit the shared list for all published forms in the account, across every shop. Future forms use the same list when published. Editors can enter up to ten HTTPS origins, one per line. List both `https://example.com` and `https://www.example.com` if both serve the page. Include a nonstandard port when applicable. Paths and wildcards are rejected.
+3. Select **Save and get code**, then **Copy code**. Paste the script into an HTML block where the form belongs. Each form has its own snippet. Editors and viewers can copy it before a website is approved. The form will only load on approved websites.
 4. Check the published page. A site builder’s preview may run on a different origin or strip script tags. On sites with a Content Security Policy, allow the app origin in `script-src` and `frame-src`.
 
-Editors can approve up to ten origins or choose **Manage websites → Disable embedding**. Viewers can copy a configured snippet. Changes to the form and its approved websites take effect on the next page load without replacing the snippet. Public links and QR codes work independently. Unpublish the form to stop public access.
+**Manage websites** inside any embed dialog opens the same account settings. Removing a website or confirming **Disable embedding** affects every form on the next page load. Existing snippets keep working on approved websites. Public links and QR codes work independently. Unpublish a form to stop public access to it.
 
 Animated themes work with the same snippet. Visitors can interact with the artwork or pause and resume it without submitting the form. Visitors who prefer reduced motion see a still illustration with the animation controls hidden.
 
 ## Deployment and security
 
-- Apply [migration 059](../migrations/059_form_embed_origins.sql) before deploying the server and client. The initial list is empty for every form.
+- After [migration 059](../migrations/059_form_embed_origins.sql), run [migration 060](../migrations/060_shared_form_embed_websites.sql) during the server cutover. Stop old servers first because the migration removes the two form-level columns. It combines the approved origins of all embed-enabled forms in each account, including unpublished forms. Each of those websites can then embed any published form in that account. Accounts without approvals start with embedding off.
+- If merging yields more than ten distinct websites, all existing approvals remain in effect. An editor must narrow the list to ten or fewer to save changes.
 - Serve the main app over HTTPS. Route `/api/forms/js/embed-v1.js`, `/embed/forms/:id` and the app assets to that deployment. Only the static loader allows anonymous cross-origin reads. Preserve its bytes and the snippet’s integrity attribute. Future loader versions need distinct URLs so existing sites retain the version they approved.
 - Let Express serve the frame document and set its own [frame-ancestors policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors). A proxy must preserve the response headers, avoid caching the frame, and avoid adding a second framing restriction. Every enclosing origin must be approved.
 - The sandboxed frame uses the public form renderer and submission API, including the existing rate limits and bot checks. It sends the parent only the rendered height. Email signup uses the form fields inside the frame. Google sign-in remains on the standalone public page.

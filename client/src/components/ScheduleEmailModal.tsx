@@ -2,6 +2,8 @@ import { useState, useCallback, useMemo, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import { apiRequest } from "@/lib/queryClient";
+import { usePermissions } from "@/hooks/usePermissions";
+import { useTenantPlan } from "@/hooks/useTenantPlan";
 import { useToast } from "@/hooks/use-toast";
 import {
   Dialog,
@@ -14,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import RichTextEditor from "@/components/LazyRichTextEditor";
+import { TemplateSelector } from "@/components/TemplateSelector";
 import {
   Select,
   SelectContent,
@@ -25,7 +28,7 @@ import { TIMEZONE_OPTIONS } from "@/utils/appointment-utils";
 import { wrapInEmailPreview } from "@/utils/email-preview-wrapper";
 import { sanitizeHtmlForPreview } from "@/utils/sanitize-html";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Clock, Eye, Loader2 } from "lucide-react";
+import { Clock, Eye, FileText, Loader2 } from "lucide-react";
 import {
   AttachmentsField,
   EmailPreviewDialog,
@@ -68,6 +71,8 @@ export default function ScheduleEmailModal({
   );
   const [attachments, setAttachments] = useState<File[]>([]);
   const { toast } = useToast();
+  const { hasPermission } = usePermissions();
+  const { isLight } = useTenantPlan();
 
   // Browsers report zones that are not in the list; keep the current one selectable.
   const timezoneOptions = TIMEZONE_OPTIONS.some((tz) => tz.value === timezone)
@@ -306,7 +311,23 @@ export default function ScheduleEmailModal({
 
           <div className="se-body">
             <div className="se-field">
-              <Label htmlFor="schedule-subject">Subject</Label>
+              <div className="se-label">
+                <Label htmlFor="schedule-subject">Subject</Label>
+                {!isLight && hasPermission("templates.view") && (
+                  <TemplateSelector
+                    trigger={
+                      <button type="button" className="inline-flex items-center gap-1.5" disabled={scheduleMutation.isPending}>
+                        <FileText size={15} />
+                        Use Template
+                      </button>
+                    }
+                    onSelect={(template) => {
+                      setSubject(template.subject);
+                      setContent(template.content);
+                    }}
+                  />
+                )}
+              </div>
               <Input
                 id="schedule-subject"
                 placeholder="What is this email about?"

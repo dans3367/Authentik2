@@ -427,7 +427,7 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
           {selectedTheme.name}
           {currentStep === 'preview' && (
             <>
-              {selectedTheme.category === 'animated' && <AnimationSettings {...animationPlayback} />}
+              {aiMode && selectedTheme.category === 'animated' && <AnimationSettings {...animationPlayback} />}
               {selectedTheme.id === 'modern' && <FormHeaderPicker photo={headerPhoto} onChange={setHeaderChoice} />}
               {isPhotoStyle(selectedTheme.id) && (
                 <PhotoStyleActions id={selectedTheme.id} photo={background} icon={wizardState.photoIcons?.[selectedTheme.id]}

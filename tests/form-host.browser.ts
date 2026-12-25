@@ -20,6 +20,7 @@ async function openHost(t: TestContext, form: object) {
     const request = route.request();
     const path = new URL(request.url()).pathname;
     if (path === '/form/abc') return route.fulfill({ contentType: 'text/html', body: '<div id="root"></div>' });
+    if (path === '/standard.png' || path === '/white.png') return route.fulfill({ path: 'attached_assets/logo.png' });
     if (path === '/api/forms/abc') return route.fulfill({ json: {
       id: 'abc', ...form,
     } });
@@ -34,6 +35,19 @@ async function openHost(t: TestContext, form: object) {
   await page.addScriptTag({ content: outputFiles.find(file => file.path.endsWith('.js'))!.text });
   return { page, responses };
 }
+
+test('standalone forms use white artwork and fall back when a logo fails', async t => {
+  for (const white of ['white.png', 'missing.png']) {
+    const { page } = await openHost(t, {
+      title: 'Feedback', theme: 'modern', companyName: 'Fennel',
+      logoUrl: 'http://localhost/standard.png', darkLogoUrl: 'http://localhost/' + white,
+      formData: { elements: [], settings: { logo: { variant: 'white' } } },
+    });
+    const expected = white === 'missing.png' ? 'standard.png' : 'white.png';
+    await page.locator('.tf-form-logo img[src$="' + expected + '"]').waitFor();
+    await page.close();
+  }
+});
 
 test('standalone photo form removes the logo backing even with a saved custom color', async t => {
   const { page } = await openHost(t, {
@@ -292,4 +306,16 @@ test('standalone forms apply appearance to fields and success without replacing 
   await page.getByRole('status').locator('.tf-motion').waitFor();
   assert.equal(await pageFill(), confetti);
   assert.equal(await heading.evaluate(el => getComputedStyle(el).color), 'rgb(18, 52, 86)');
+});
+
+test('standalone forms keep half-width fields side by side and leave a lone one at half width', async t => {
+  const field = (id: string, rowLayout?: string) => ({ id, type: 'text-input', label: id, rowLayout });
+  const { page } = await openHost(t, {
+    title: 'Feedback', theme: 'modern',
+    formData: { elements: [field('City', 'half'), field('Zip', 'half'), field('Notes'), field('Code', 'half')], settings: {} },
+  });
+  await page.locator('form input').nth(3).waitFor();
+  const rows = await page.locator('form').evaluate(form =>
+    [...form.querySelectorAll('.md\\:grid-cols-2')].map(row => row.querySelectorAll('input').length));
+  assert.deepEqual(rows, [2, 1]);
 });

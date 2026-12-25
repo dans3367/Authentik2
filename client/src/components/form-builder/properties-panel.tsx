@@ -10,18 +10,23 @@ import { Fragment, useState } from 'react';
 import { Listbox, Transition } from '@headlessui/react';
 // Swapped from @heroicons/react to lucide-react so the build only ships
 // one icon set. Mapping: ChevronUpDownIcon → ChevronsUpDown, CheckIcon → Check.
-import { X, Plus, Star, ChevronDown, ChevronsUpDown as ChevronUpDownIcon, Check as CheckIcon } from 'lucide-react';
+import { X, Plus, Star, Columns2, RectangleHorizontal, ChevronDown, ChevronsUpDown as ChevronUpDownIcon, Check as CheckIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { validateFieldName, normalizeFieldName } from '@/hooks/use-form-builder';
 
 interface PropertiesPanelProps {
   selectedElement: FormElement;
+  /** Omit for content that always takes the whole row. */
+  width?: 'full' | 'half';
+  compactMode?: boolean;
   onUpdateElement: (id: string, updates: Partial<FormElement>) => void;
   onDeselectElement: () => void;
 }
 
 export function PropertiesPanel({
   selectedElement,
+  width,
+  compactMode,
   onUpdateElement,
   onDeselectElement,
 }: PropertiesPanelProps) {
@@ -109,6 +114,25 @@ export function PropertiesPanel({
               className="focus:ring-2 focus:ring-blue-500"
             />
           </div>
+
+          {width && (
+            <div className="fw-width">
+              <span id="field-width">{t('formBuilder.fieldWidth.label')}</span>
+              <div className="fw-types fw-layout" role="group" aria-labelledby="field-width">
+                {([['full', RectangleHorizontal], ['half', Columns2]] as const).map(([value, Icon]) => (
+                  <button key={value} type="button" aria-pressed={width === value}
+                    onClick={() => {
+                      if (value === width) return;
+                      // Full is the default, so only compact mode needs an explicit exception.
+                      handleUpdate('rowLayout', value === 'full' && !compactMode ? undefined : value);
+                    }}>
+                    <Icon size={18} aria-hidden />{t(`formBuilder.fieldWidth.${value}`)}
+                  </button>
+                ))}
+              </div>
+              <p>{t(compactMode ? 'formBuilder.fieldWidth.compactHint' : 'formBuilder.fieldWidth.hint')}</p>
+            </div>
+          )}
 
           {/* Label/Text-specific properties */}
           {selectedElement.type === 'label' && (

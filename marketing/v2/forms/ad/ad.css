@@ -1,3 +1,5 @@
+@import './miniature.css';
+
 /* The stage is 1280 by 720, or 720 by 960 with ?tall. */
 body { overflow: hidden; }
 #stage { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--lilac); }

@@ -343,7 +343,7 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   await page.locator('#form-title').waitFor();
   assert.equal(await page.locator('#form-title').inputValue(), draft.title);
   await page.setViewportSize({ width: 1440, height: 960 });
-  assert.equal(await page.locator('.fw-field-grid [data-paired=true]').count(), 2);
+  assert.equal(await page.locator('.fw-field-grid [data-half=true]').count(), 2);
   const editorStars = page.locator('.fw-field .rate-star > svg');
   assert.equal(await editorStars.count(), 5);
   assert.equal(await editorStars.first().evaluate(star => getComputedStyle(star).fill), 'none');
@@ -524,7 +524,7 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   await button('Change background').click();
   await page.locator('[role=dialog] input[type=file]').setInputFiles(file);
   await page.getByRole('slider', { name: 'Zoom' }).press('ArrowRight');
-  await button('Apply').click();
+  await button('Apply changes').click();
   await button('Style').click();
   const sample = page.locator('.fw-sample.tf-sea-glass .tf-scene img');
   assert.ok((await sample.getAttribute('src'))?.startsWith('data:image/webp;'));
@@ -541,7 +541,7 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   await search.fill('forest');
   await search.press('Enter');
   await button('Forest path').click();
-  await button('Apply').click();
+  await button('Apply changes').click();
   assert.equal(await preview.getAttribute('src'), photoUrl);
   await button('Save form').click();
   await button('Create Another Form').waitFor();
@@ -1124,9 +1124,9 @@ test('stickers can be added, moved, resized and removed, and visitors see them i
 
 test('logo settings update the preview and follow a traditional form to the library and public page', async t => {
   const { page, button, errors, saves } = await openForms(t);
-  const branding = { companyName: 'Fennel', logoUrl: 'https://assets.example/logo.svg' };
+  const branding = { companyName: 'Fennel', logoUrl: 'https://assets.example/logo.svg', darkLogoUrl: 'https://assets.example/white.svg' };
   await page.route('**/api/forms/branding', route => route.fulfill({ json: branding }));
-  await page.route(branding.logoUrl, route => route.fulfill({
+  await page.route('https://assets.example/*.svg', route => route.fulfill({
     contentType: 'image/svg+xml',
     body: '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="180"><rect width="100%" height="100%" rx="32" fill="#234b45"/><text x="180" y="114" fill="white" text-anchor="middle" font-size="78">Fennel</text></svg>',
   }));
@@ -1146,6 +1146,12 @@ test('logo settings update the preview and follow a traditional form to the libr
   await button('Logo').click();
   const picker = page.getByRole('region', { name: 'Form logo' });
   const choose = (name: string) => picker.getByRole('button', { name, exact: true }).click();
+  assert.equal(await logo.getAttribute('src'), branding.logoUrl);
+  await choose('White logo');
+  assert.equal(await logo.getAttribute('src'), branding.darkLogoUrl);
+  await choose('Dark logo');
+  assert.equal(await logo.getAttribute('src'), branding.logoUrl);
+  await choose('White logo');
   await choose('In header');
   await choose('Right');
   await choose('Small');
@@ -1153,6 +1159,7 @@ test('logo settings update the preview and follow a traditional form to the libr
   await picker.getByLabel('Logo background color').fill('#135724');
   const checkLogo = async () => {
     await page.locator('.tf-header .tf-form-logo img').waitFor();
+    assert.equal(await logo.getAttribute('src'), branding.darkLogoUrl);
     assert.equal(await logo.evaluate(img => getComputedStyle(img).backgroundColor), 'rgb(19, 87, 36)');
     assert.ok(await logo.evaluate(img => {
       const rect = img.getBoundingClientRect();
@@ -1163,6 +1170,7 @@ test('logo settings update the preview and follow a traditional form to the libr
   await page.setViewportSize({ width: 375, height: 812 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await choose('Company name');
+  assert.ok(await picker.getByRole('button', { name: 'White logo' }).isDisabled());
   await page.locator('.tf-header .tf-form-logo').getByText('Fennel').waitFor();
   await choose('Hidden');
   assert.equal(await page.locator('.tf-form-logo').count(), 0);
@@ -1174,8 +1182,9 @@ test('logo settings update the preview and follow a traditional form to the libr
   await button('Save form').click();
   await button('Return to Forms').click();
   assert.deepEqual(JSON.parse(saves[0].formData).settings.logo,
-    { placement: 'header', alignment: 'right', size: 'small', display: 'logo', background: 'custom', backgroundColor: '#135724' });
+    { variant: 'white', placement: 'header', alignment: 'right', size: 'small', display: 'logo', background: 'custom', backgroundColor: '#135724' });
   assert.ok(!saves[0].formData.includes(branding.logoUrl));
+  assert.ok(!saves[0].formData.includes(branding.darkLogoUrl));
   await button('Preview Visit feedback').click();
   await checkLogo();
   await page.keyboard.press('Escape');
@@ -1198,7 +1207,17 @@ test('animation autoplay survives saving and editing while completion always pla
   await page.locator('#form-title').fill('Animated survey');
   await button('Email Input').click();
   await button('Next').click();
-  const autoplay = page.getByRole('dialog', { name: 'Settings' }).getByRole('switch', { name: 'Play animation on open' });
+  const appearance = page.getByRole('dialog', { name: 'Customize Appearance' });
+  const autoplay = appearance.getByRole('switch', { name: 'Play animation on open' });
+  const openAppearance = () => button('Customize Appearance').click();
+  const applyAppearance = async () => {
+    await button('Apply changes').click();
+    await appearance.waitFor({ state: 'hidden' });
+  };
+  const closeAppearance = async () => {
+    await page.keyboard.press('Escape');
+    await appearance.waitFor({ state: 'hidden' });
+  };
   await button('Modern').click();
   assert.equal(await button('Settings').count(), 0);
   await button('Fox Post').click();
@@ -1206,11 +1225,11 @@ test('animation autoplay survives saving and editing while completion always pla
   assert.equal(await button('Settings').count(), 0);
   assert.equal(await button('Customize Appearance').count(), 0);
   await button('Next').click();
-  await button('Settings').click();
+  assert.equal(await button('Settings').count(), 0);
+  await openAppearance();
   assert.ok(await autoplay.isChecked());
   await autoplay.click();
-  await page.keyboard.press('Escape');
-  await autoplay.waitFor({ state: 'hidden' });
+  await applyAppearance();
   const paused = (el: Element) => {
     const animations = el.getAnimations({ subtree: true });
     return animations.length > 0 && animations.every(a => a.playState === 'paused');
@@ -1220,17 +1239,19 @@ test('animation autoplay survives saving and editing while completion always pla
   assert.ok(await page.locator('.fw-theme[data-selected=true] .tf-motion').evaluate(paused));
   await button('Next').click();
   assert.ok(await page.locator('.tf-motion').evaluate(paused));
-  await button('Settings').click();
+  await openAppearance();
   assert.equal(await autoplay.isChecked(), false);
   await autoplay.click();
+  await applyAppearance();
   await button('Pause animation').waitFor();
+  await openAppearance();
   await autoplay.click();
-  await page.keyboard.press('Escape');
+  await applyAppearance();
   await button('Play animation').click();
   await button('Pause animation').waitFor();
-  await button('Settings').click();
+  await openAppearance();
   assert.equal(await autoplay.isChecked(), false);
-  await page.keyboard.press('Escape');
+  await closeAppearance();
   await button('Save form').click();
   await button('Return to Forms').click();
   assert.equal(JSON.parse(saves[0].formData).settings.animationAutoplay, false);
@@ -1248,8 +1269,10 @@ test('animation autoplay survives saving and editing while completion always pla
   await page.route('**/api/forms/saved', route => route.fulfill({ json: { ...saves[0], id: 'saved' } }));
   await page.evaluate(() => history.pushState({}, '', '/forms/saved/edit'));
   await button('Preview').click();
-  await button('Settings').click();
+  assert.equal(await button('Settings').count(), 0);
+  await openAppearance();
   assert.equal(await autoplay.isChecked(), false);
+  await closeAppearance();
   assert.ok(await page.locator('.tf-motion').evaluate(paused));
   assert.deepEqual(errors, []);
 });
@@ -1279,6 +1302,19 @@ test('editing an animated form can remove the logo backing and restore theme or 
   await button('Logo').click();
   const picker = page.getByRole('region', { name: 'Form logo' });
   const choose = (name: string) => picker.getByRole('button', { name, exact: true }).click();
+  assert.equal(await picker.locator('p > svg').count(), 0);
+  await choose('White logo');
+  const warning = picker.getByText(/hasn’t been uploaded/);
+  await warning.waitFor();
+  assert.ok(await warning.evaluate(el => {
+    const icon = el.querySelector('svg')!.getBoundingClientRect();
+    const text = document.createRange();
+    text.selectNodeContents(el.querySelector('svg')!.nextSibling!);
+    const firstLine = text.getClientRects()[0];
+    return icon.width === parseFloat(getComputedStyle(el).fontSize) && icon.height === icon.width &&
+      icon.right < firstLine.left && icon.top < firstLine.bottom && icon.bottom > firstLine.top;
+  }));
+  assert.equal(await logo.getAttribute('src'), branding.logoUrl);
   await choose('Transparent');
   assert.equal(await background(), 'rgba(0, 0, 0, 0)');
   assert.equal(await logo.evaluate(img => getComputedStyle(img).padding), '0px');
@@ -1617,5 +1653,74 @@ test('classic styles can be edited without losing their identity when trying pho
   await page.evaluate(() => history.pushState({}, '', '/form/older'));
   assert.equal(await page.locator('.tf-progress > div').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 0, 0)');
   assert.match(await page.locator('.tf-button').evaluate(el => getComputedStyle(el).backgroundImage), /linear-gradient/);
+  assert.deepEqual(errors, []);
+});
+
+test('the field panel sets one field to a half row, and compact mode covers the rest', async t => {
+  const { page, button, errors } = await openForms(t);
+  const elements = ['First', 'Second', 'Third', 'Fourth'].map((label, index) => (
+    { id: label, name: label.toLowerCase(), type: index ? 'text-input' : 'email-input', label, helpText: '' }));
+  const form = (fields: object[], settings = {}) => ({
+    id: 'widths', title: 'Feedback', category: 'survey', theme: '{"id":"modern"}', isActive: true,
+    formData: JSON.stringify({ elements: fields, settings }),
+  });
+  await page.route('**/api/forms/widths', route => route.fulfill({ json: form(elements) }));
+  await page.evaluate(() => history.pushState({}, '', '/forms/widths/edit'));
+  const field = (name: string) => page.locator('.fw-field').filter({ has: button('Move ' + name) });
+  await field('First').waitFor();
+  /** Each field's column and row, such as "0:1" for the left half of the second row. */
+  const places = () => page.locator('.fw-field').evaluateAll(nodes => {
+    const boxes = nodes.map(node => node.getBoundingClientRect());
+    const tops = [...new Set(boxes.map(box => Math.round(box.top)))];
+    const left = Math.min(...boxes.map(box => box.left));
+    const width = nodes[0].closest('.fw-drop')!.clientWidth;
+    return boxes.map(box => (box.width > width * 0.75 ? 'full' : box.left > left + 9 ? 'right' : 'left')
+      + ':' + tops.indexOf(Math.round(box.top)));
+  });
+  const settle = () => page.waitForTimeout(700);
+  const setWidth = async (name: string, width: 'Full row' | 'Half row') => {
+    await field(name).click({ position: { x: 20, y: 12 } });
+    await button(width).click();
+    assert.equal(await button(width).getAttribute('aria-pressed'), 'true');
+    await settle();
+  };
+
+  await setWidth('Second', 'Half row');
+  assert.deepEqual(await places(), ['full:0', 'left:1', 'full:2', 'full:3']);
+  await setWidth('Third', 'Half row');
+  assert.deepEqual(await places(), ['full:0', 'left:1', 'right:1', 'full:2']);
+  await setWidth('Second', 'Full row');
+  assert.deepEqual(await places(), ['full:0', 'full:1', 'left:2', 'full:3']);
+  await setWidth('Third', 'Full row');
+
+  await page.getByRole('tab', { name: 'Form', exact: true }).click();
+  await page.getByLabel('Compact Mode').check();
+  await settle();
+  assert.deepEqual(await places(), ['left:0', 'right:0', 'left:1', 'right:1']);
+  await field('Second').click({ position: { x: 20, y: 12 } });
+  assert.equal(await button('Half row').getAttribute('aria-pressed'), 'true');
+  await setWidth('Second', 'Full row');
+  assert.deepEqual(await places(), ['full:0', 'full:1', 'left:2', 'right:2']);
+
+  await button('Preview').click();
+  const inputs = page.locator('form input:is([type=text], [type=email]):not([name=_hp_email])');
+  await inputs.nth(3).waitFor();
+  const tops = await inputs.evaluateAll(nodes => nodes.map(node => Math.round(node.getBoundingClientRect().top)));
+  assert.equal(new Set(tops).size, 3);
+  assert.equal(tops[2], tops[3]);
+
+  // The public form shows the same rows, and stacks them on a phone.
+  const half = elements.map((item, index) => index && index < 3 ? { ...item, rowLayout: 'half' } : item);
+  half.push({ ...elements[0], id: 'Alone', name: 'alone', label: 'Alone', rowLayout: 'half' } as typeof half[number]);
+  await page.route('**/api/forms/public/widths', route => route.fulfill({ json: form(half) }));
+  await page.evaluate(() => history.pushState({}, '', '/form/widths'));
+  await inputs.nth(4).waitFor();
+  const widths = () => inputs.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().width));
+  const [full, second, third, fourth, alone] = await widths();
+  assert.equal(full, fourth);
+  assert.ok(second < full / 2 && second > full / 3, `${second} of ${full}`);
+  assert.deepEqual([third, alone], [second, second]);
+  await page.setViewportSize({ width: 375, height: 812 });
+  assert.equal(new Set(await widths()).size, 1);
   assert.deepEqual(errors, []);
 });

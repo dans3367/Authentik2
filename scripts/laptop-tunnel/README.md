@@ -15,10 +15,17 @@ Keep this Mac awake and online, logged in, and run the main Authentik server on 
 
 ## Refresh after editing
 
-Changes to form records use the live local backend. The frontend uses compiled bundles to keep the Vite development server private. After editing client code, run this from the repository root.
+Changes to form records use the live local backend. The dashboard and the public embed each compile their own copy of the theme catalog. Rebuild both together after editing the client or `shared/form-themes`. Updating only the dashboard can leave the embed showing the default theme for newer designs.
 
 ```sh
 node scripts/laptop-tunnel/build.mjs
+```
+
+To check the installed embed against every animated theme in the checkout, run the browser test with the compiled frame. It simulates form data and submissions locally. Without `FORM_EMBED_BUILD`, the test builds a fresh frame from source and cannot detect a stale release.
+
+```sh
+FORM_EMBED_BUILD="$HOME/Library/Application Support/Authentik/LaptopTunnel/current/forms" \
+  node --import tsx --test tests/form-embed.browser.ts
 ```
 
 Reload the dashboard and the test page. Each build writes to a new release directory and switches the current symlink after both builds succeed. The installed gateway and its token live under `~/Library/Application Support/Authentik/LaptopTunnel`. Keep the token private. If the gateway code changes, run the build and restart the gateway.

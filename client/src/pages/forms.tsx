@@ -77,8 +77,6 @@ interface Form {
   tags?: string[];
   shopId?: string | null;
   isActive: boolean;
-  isEmbeddable: boolean;
-  embedOrigins: string[];
   responseCount: number;
   createdAt: string;
   updatedAt: string;
@@ -189,8 +187,7 @@ export default function FormsPage() {
   });
 
   const allForms = data?.forms ?? [];
-  const canEmbed = (form: Form) => form.isActive && (canEdit || (form.isEmbeddable && form.embedOrigins?.length > 0));
-  const embedForm = action?.kind === "embed" ? allForms.find(form => form.id === action.form.id && canEmbed(form)) : undefined;
+  const embedForm = action?.kind === "embed" ? allForms.find(form => form.id === action.form.id && form.isActive) : undefined;
   const { button, status, working } = useStarterDrafts({
     kind: "form", libraryKey, canCreate: canCreate && !shopsLoading,
     starters: error ? null : data?.starters, hasDrafts: !error && !!allForms.length,
@@ -456,7 +453,7 @@ export default function FormsPage() {
                         <MessageSquare />
                         {t("formsPage.responsesAction")}
                       </DropdownMenuItem>
-                      {canEmbed(form) && (
+                      {form.isActive && (
                         <DropdownMenuItem onSelect={() => setAction({ kind: "embed", form })}>
                           <CodeXml />
                           {t("formsPage.embed.title")}
@@ -530,15 +527,13 @@ export default function FormsPage() {
                           >
                             <Link2 size={16} />
                           </button>
-                          {canEmbed(form) && (
-                            <button
-                              title={t("formsPage.embed.title")}
-                              aria-label={t("formsPage.embed.named", { title: form.title })}
-                              onClick={() => setAction({ kind: "embed", form })}
-                            >
-                              <CodeXml size={17} />
-                            </button>
-                          )}
+                          <button
+                            title={t("formsPage.embed.title")}
+                            aria-label={t("formsPage.embed.named", { title: form.title })}
+                            onClick={() => setAction({ kind: "embed", form })}
+                          >
+                            <CodeXml size={17} />
+                          </button>
                           <button
                             title={t("formsPage.qr")}
                             aria-label={t("formsPage.qr")}
@@ -587,9 +582,10 @@ export default function FormsPage() {
       )}
       {action?.kind === "qr" && (
         <Dialog open onOpenChange={(open) => !open && setAction(null)}>
-          <DialogContent className="forms-dialog forms-qr sm:max-w-md" aria-describedby={undefined}>
-            <DialogHeader>
-              <DialogTitle>{t("formsPage.qrTitle", { title: action.form.title })}</DialogTitle>
+          <DialogContent className="forms-dialog sm:max-w-md">
+            <DialogHeader className="text-left">
+              <DialogTitle className="leading-tight">{t("formsPage.qrTitle", { title: action.form.title })}</DialogTitle>
+              <DialogDescription>{t("formsPage.qrCode.description")}</DialogDescription>
             </DialogHeader>
             <FormQRCode formId={action.form.id} formTitle={action.form.title} />
           </DialogContent>

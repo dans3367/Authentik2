@@ -1,5 +1,7 @@
+/** Generated drafts always describe complete pairs. */
 export const rowLayouts = ['full', 'left', 'right'] as const;
-export type RowLayout = typeof rowLayouts[number];
+/** Authors set one field at a time, so "half" doesn't depend on a partner. */
+export type RowLayout = typeof rowLayouts[number] | 'half';
 
 interface LayoutField {
   type: string;
@@ -10,17 +12,18 @@ const standalone = new Set(['submit-button', 'reset-button', 'label', 'spacer', 
 const wide = new Set(['full-name', 'rate-scale']);
 
 // Explicit pairs take priority over compact mode. Never let a missing partner
-// shift the next pair or move a field past another one.
+// shift the next pair or move a field past another one. Compact mode treats
+// every field without its own setting as a half, except the wide ones.
 export function formRows<T extends LayoutField>(fields: T[], compact = false): T[][] {
   const rows: T[][] = [];
+  const half = (field: T) => field.rowLayout === 'half'
+    || (compact && !field.rowLayout && !wide.has(field.type));
   for (let i = 0; i < fields.length; i++) {
     const first = fields[i];
     const second = fields[i + 1];
     if (second && !standalone.has(first.type) && !standalone.has(second.type)) {
       const pair = first.rowLayout === 'left' && second.rowLayout === 'right';
-      const auto = compact && !first.rowLayout && !second.rowLayout
-        && !wide.has(first.type) && !wide.has(second.type);
-      if (pair || auto) {
+      if (pair || (half(first) && half(second))) {
         rows.push([first, second]);
         i++;
         continue;
@@ -29,6 +32,11 @@ export function formRows<T extends LayoutField>(fields: T[], compact = false): T
     rows.push([first]);
   }
   return rows;
+}
+
+/** A half-width field keeps its width when it has no neighbor to share the row. */
+export function isSplitRow(row: LayoutField[]) {
+  return row.length === 2 || row[0].rowLayout === 'half';
 }
 
 export const formLayouts = ['traditional', 'wizard'] as const;

@@ -1,17 +1,20 @@
 import { useRef, useState } from 'react';
-import { AlignCenter, AlignLeft, AlignRight, Blend, ChevronDown, Image, Palette } from 'lucide-react';
+import { AlertTriangle, AlignCenter, AlignLeft, AlignRight, Blend, ChevronDown, Image, Palette } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { logoBackgroundColor, useFormLogo, type FormBranding, type FormLogoSettings } from '@shared/form-themes/form-logo';
 import { Button } from '@/components/ui/button';
+import { useReduxAuth } from '@/hooks/useReduxAuth';
 import { apiRequest } from '@/lib/queryClient';
 
 export function usePreviewLogo(enabled: boolean, settings?: FormLogoSettings) {
+  const { user } = useReduxAuth();
   const { data, isError } = useQuery<FormBranding>({
-    queryKey: ['/api/forms/branding'],
+    queryKey: ['/api/forms/branding', user?.tenantId],
     queryFn: async () => (await apiRequest('GET', '/api/forms/branding')).json(),
     enabled,
     staleTime: 0,
+    refetchOnWindowFocus: true,
   });
   const logo = useFormLogo(data, settings);
   return { ...logo, branding: data, isError };
@@ -30,12 +33,19 @@ export function FormLogoPicker({ preview, settings = {}, onChange, disabled }: {
   const brand = (key: string) => t(`management.emailDesign.brandInfo.${key}`);
   const { display = 'logo', placement = 'above', alignment = 'center', size = 'large', background = 'theme' } = settings ?? {};
 
+  const { logoUrl, darkLogoUrl } = preview.branding ?? {};
+  const variant = settings?.variant ?? 'dark';
+  const missing = preview.branding && !(variant === 'white' ? darkLogoUrl : logoUrl);
+
+  const hint = preview.isError ? 'error' : missing && display === 'logo'
+    ? (logoUrl || darkLogoUrl ? 'fallback' : 'missing') : 'hint';
+
   function choices<K extends keyof FormLogoSettings>(
     key: K, title: string, selected: FormLogoSettings[K],
     options: { value: FormLogoSettings[K]; text: string; icon?: typeof AlignLeft }[],
   ) {
     return (
-      <fieldset className="min-w-0 disabled:opacity-50" disabled={disabled || (display === 'hidden' && key !== 'display')}>
+      <fieldset className="min-w-0 disabled:opacity-50" disabled={disabled || (display === 'hidden' && key !== 'display') || (key === 'variant' && display !== 'logo')}>
         <legend className="mb-1.5 text-[13px] font-bold">{title}</legend>
         <div className="flex gap-1 rounded-xl bg-[var(--nl-surface)] p-1">
           {options.map(({ value, text, icon: Icon }) => (
@@ -68,7 +78,13 @@ export function FormLogoPicker({ preview, settings = {}, onChange, disabled }: {
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <h3 className="text-sm font-bold">{label('title')}</h3>
             <p className="text-xs text-[var(--nl-muted)]">
-              {label(preview.isError ? 'error' : preview.branding && !preview.branding.logoUrl ? 'missing' : 'hint')}
+              {hint === 'fallback' && (
+                <AlertTriangle aria-hidden="true" size="1em" className="mr-1 inline-block align-[-0.1em] text-amber-600 dark:text-amber-400" />
+              )}
+              {label(hint)}{' '}
+              <a href="/company#company-logos" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
+                {label('manage')}
+              </a>
             </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -90,6 +106,10 @@ export function FormLogoPicker({ preview, settings = {}, onChange, disabled }: {
               .map(value => ({ value, text: brand(value) })))}
           </div>
           <div className="grid items-end gap-4 border-t border-[var(--nl-line)] pt-3 sm:grid-cols-2 xl:grid-cols-4">
+            {choices('variant', label('variant'), variant, [
+              { value: 'dark', text: label('dark') },
+              { value: 'white', text: label('white') },
+            ])}
             {choices('background', label('background'), background, [
               { value: 'theme', text: label('theme') },
               { value: 'custom', text: label('custom'), icon: Palette },
@@ -100,7 +120,7 @@ export function FormLogoPicker({ preview, settings = {}, onChange, disabled }: {
                 onChange={backgroundColor => onChange({ ...settings, backgroundColor })} />
             )}
             {background === 'transparent' && display === 'logo' && (
-              <p className="flex min-h-11 items-center text-xs text-[var(--nl-muted)] xl:col-span-3">{label('transparentHint')}</p>
+              <p className="flex min-h-11 items-center text-xs text-[var(--nl-muted)] xl:col-span-2">{label('transparentHint')}</p>
             )}
           </div>
         </section>
@@ -119,7 +139,7 @@ function LogoColorPicker({ color, disabled, onChange }: {
   const [hexDraft, setHexDraft] = useState<string>();
   return (
     <fieldset disabled={disabled}
-      className="flex min-w-0 flex-wrap items-center gap-3 disabled:opacity-50 xl:col-span-3">
+      className="flex min-w-0 flex-wrap items-center gap-3 disabled:opacity-50 xl:col-span-2">
       <legend className="sr-only">{t('color')}</legend>
       <div className="flex h-11 items-center gap-2 rounded-xl border border-[var(--nl-line)] px-2">
         <input type="color" aria-label={t('color')} value={color}

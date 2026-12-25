@@ -14,7 +14,7 @@ import { useBotDetection } from '@/hooks/useBotDetection';
 import TurnstileWidget from '@/components/TurnstileWidget';
 import { Switch } from '@/components/ui/switch';
 import { RateScale } from '@/components/ui/rate-scale';
-import { formProgress, formRows, isQuestion } from '@shared/formLayout';
+import { formProgress, formRows, isQuestion, isSplitRow } from '@shared/formLayout';
 import { getFormTranslations } from '@/utils/form-translations';
 import type { FormElement as EditorField } from '@/types/form-builder';
 import { PhoneInput } from '@/components/ui/phone-input';
@@ -167,6 +167,7 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
   const [turnstileSiteKey, setTurnstileSiteKey] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [showTurnstile, setShowTurnstile] = useState(false);
+  const [turnstileAttempt, setTurnstileAttempt] = useState(0);
   const botDetection = useBotDetection();
   const [googleClientId, setGoogleClientId] = useState<string | null>(null);
   const [googleSignInLoading, setGoogleSignInLoading] = useState(false);
@@ -378,8 +379,11 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
         })
       });
 
-      // Server requested CAPTCHA challenge
+      // Server requested a CAPTCHA challenge, or rejected the token we sent.
+      // Tokens are single use, so remount the widget to get a fresh one.
       if (response.status === 449 && turnstileSiteKey) {
+        setTurnstileToken(null);
+        setTurnstileAttempt(attempt => attempt + 1);
         setShowTurnstile(true);
         setSubmitting(false);
         return;
@@ -777,7 +781,7 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
                   </div>
                 )}
                 <StepFields flow={flow}>
-                  {formRows(flow.fields, settings?.compactMode).map(row => row.length === 1 ? renderField(row[0]) : (
+                  {formRows(flow.fields, settings?.compactMode).map(row => !isSplitRow(row) ? renderField(row[0]) : (
                     <div key={row[0].id} className="grid md:grid-cols-2 gap-4 items-start">
                       {row.map(renderField)}
                     </div>
@@ -798,8 +802,10 @@ export function PublicForm({ formId, embedded = false }: { formId?: string; embe
 
                 {flow.last && showTurnstile && turnstileSiteKey && (
                   <TurnstileWidget
+                    key={turnstileAttempt}
                     siteKey={turnstileSiteKey}
                     onVerify={(token) => setTurnstileToken(token)}
+                    onError={() => setTurnstileToken(null)}
                   />
                 )}
 

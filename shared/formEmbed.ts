@@ -1,7 +1,7 @@
 // Only exact HTTPS origins are safe to interpolate into frame-ancestors.
 // Reject paths, wildcard hosts, userinfo and CSP punctuation before URL parsing.
-export function parseEmbedOrigins(values: unknown): string[] | null {
-  if (!Array.isArray(values) || values.length > 10) return null;
+export function parseStoredEmbedOrigins(values: unknown): string[] | null {
+  if (!Array.isArray(values)) return null;
   const origins = new Set<string>();
   for (const value of values) {
     if (typeof value !== 'string' || value.length > 270 ||
@@ -16,4 +16,10 @@ export function parseEmbedOrigins(values: unknown): string[] | null {
     }
   }
   return [...origins];
+}
+
+// Merging previously approved lists can produce more than ten sites.
+// Keep those embeds working, but enforce the existing limit on every save.
+export function parseEmbedOrigins(values: unknown): string[] | null {
+  return Array.isArray(values) && values.length <= 10 ? parseStoredEmbedOrigins(values) : null;
 }

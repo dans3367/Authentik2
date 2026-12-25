@@ -116,35 +116,37 @@ async function checkRequests() {
       }
     }
   }
-  await page.locator('#handoff').click()
-  assert.equal(await page.locator('#fitting .tf-title').innerText(), 'Friday, sorted')
 }
 
-async function checkStyles(width) {
+async function checkWebsite(width) {
   const page = await open(width)
-  const tiles = page.locator('.tile')
-  assert.equal(await tiles.count(), 12)
-  const total = Number(await page.locator('#filters small').first().innerText())
-  const counts = (await page.locator('#filters small').allInnerTexts()).slice(1).map(Number)
-  assert.equal(counts.reduce((sum, count) => sum + count), total, 'Every style belongs to one filter')
-  await page.locator('#more').click()
-  assert.equal(await tiles.count(), total)
-  await page.locator('#filters button', { hasText: 'Dark' }).click()
-  await page.locator('#rack').getByRole('button', { name: 'Neon' }).click()
-  assert(await page.locator('#fitting .tf-sheet.tf-neon').isVisible())
-  assert.match(await page.locator('#style-name').innerText(), /^Neon/)
+  const picture = page.getByRole('img', { name: /bakery’s website/ })
+  await picture.scrollIntoViewIfNeeded()
+  const stats = await picture.evaluate(site => {
+    const box = node => node.getBoundingClientRect()
+    const code = box(document.querySelector('.snippet'))
+    const button = box(site.querySelector('.tf-button'))
+    return {
+      controls: site.querySelectorAll('a, button, input, select, textarea').length,
+      covered: code.right > button.left && code.top < button.bottom,
+      styled: getComputedStyle(site.querySelector('.tf-button')).backgroundColor !== 'rgba(0, 0, 0, 0)',
+    }
+  })
+  assert.deepEqual(stats, { controls: 0, covered: false, styled: true }, `Website example at ${width}`)
+  await page.waitForFunction(() => document.querySelector('.site img').naturalWidth)
+}
 
-  const form = page.locator('#fitting form')
+async function checkResponses() {
+  const page = await open(1440)
+  await page.locator('#responses button', { hasText: 'Leo Chen' }).click()
+  assert.match(await page.locator('#response').innerText(), /5 \/ 5[^]*leo@example\.com/)
+  const form = page.locator('#shop-form form')
   await form.getByLabel('First name').fill('Nora')
   await form.getByLabel('Last name').fill('Test')
   await form.getByLabel('Email').fill('nora@example.com')
-  await form.getByLabel('When do you need it?').fill('2027-03-04')
-  await form.getByLabel('Flavor').selectOption('Lemon')
   await form.getByRole('button', { name: 'Submit' }).click()
-  await page.getByRole('link', { name: 'Read the response' }).click()
-  assert.equal(new URL(page.url()).hash, '#answers')
-  assert.match(await page.locator('#responses button').first().innerText(), /Nora Test/)
-  assert.match(await page.locator('#response').innerText(), /Lemon[^]*nora@example\.com/)
+  await page.getByRole('button', { name: 'Fill it in again' }).click()
+  assert(await form.isVisible())
 }
 
 async function checkMenu(width) {
@@ -168,8 +170,8 @@ try {
     checkScroll(1440),
     checkScroll(390),
     checkRequests(),
-    checkStyles(1440),
-    checkStyles(390),
+    ...[1440, 961, 768, 390, 320].map(checkWebsite),
+    checkResponses(),
     checkMenu(1440),
     checkMenu(390),
   ])

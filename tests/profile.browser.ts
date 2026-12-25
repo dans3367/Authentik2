@@ -49,11 +49,14 @@ test("team members have personal settings and separate permission-gated company 
     const errors: Error[] = [];
     page.on("pageerror", error => errors.push(error));
     const logoUrl = "http://localhost/logo.png";
+    const logos: { logoUrl: string | null; darkLogoUrl: string | null } = { logoUrl, darkLogoUrl: null };
+    const changes: unknown[] = [];
+    let uploads = 0;
     const user = {
       id: role, role, tenantId: "team", email: role + "@example.org",
       firstName: owner ? "Ava" : "Sam", lastName: "Rios", avatarUrl: owner ? logoUrl + "?v=2" : null,
     };
-    const company = { name: "Blue Bakery", companyEmail: "team@example.org", isActive: true };
+    const company = { tenantId: "team", name: "Blue Bakery", companyEmail: "team@example.org", isActive: true };
     const requests: string[] = [];
     const profileEdits: unknown[] = [];
     const layout = { cardVisibility: { birthdays: false }, showMascot: undefined as boolean | undefined };
@@ -81,7 +84,20 @@ test("team members have personal settings and separate permission-gated company 
         if (request.method() === "PATCH") Object.assign(company, request.postDataJSON());
         return route.fulfill({ json: company });
       }
-      if (pathname === "/api/master-email-design") return route.fulfill({ json: { logoUrl } });
+      if (pathname === "/api/master-email-design") return route.fulfill({ json: { logoUrl: logos.logoUrl } });
+      if (pathname === "/api/company/logos") {
+        assert.ok(owner);
+        if (request.method() === "PATCH") {
+          const patch = request.postDataJSON();
+          changes.push(patch);
+          Object.assign(logos, patch);
+        }
+        return route.fulfill({ json: logos });
+      }
+      if (pathname === "/api/newsletter-images/upload-logo") {
+        assert.match(request.headers()["content-type"], /multipart\/form-data/);
+        return route.fulfill({ json: { success: true, url: "https://images.example/mark-" + (++uploads) + ".png" } });
+      }
       if (pathname === "/api/me/permissions") return route.fulfill({ json: { permissions: {
         "billing.view": owner, "billing.delete_account": owner, "emails.manage_design": owner, "settings.edit": owner,
       } } });
@@ -178,7 +194,33 @@ test("team members have personal settings and separate permission-gated company 
     assert.equal(await page.locator(".company-page").getByText(user.email).count(), 0);
     assert.equal(await page.getByRole("button", { name: "Edit Information" }).count(), owner ? 1 : 0);
     if (process.env.SHOTS) await page.screenshot({ animations: "disabled", path: process.env.SHOTS + "/" + role + "-company.png" });
+    const logoPanel = page.getByRole("region", { name: "Company logos" });
+    assert.equal(await logoPanel.count(), owner ? 1 : 0);
     if (owner) {
+      const button = (name: string) => logoPanel.getByRole("button", { name, exact: true });
+      await button("Upload white logo").waitFor();
+      await logoPanel.locator('input[aria-label="Upload white logo"]').setInputFiles("attached_assets/logo.png");
+      await button("Replace white logo").waitFor();
+      await logoPanel.locator('input[aria-label="Replace dark logo"]').setInputFiles("attached_assets/logo.png");
+      await logoPanel.locator('img[src$="mark-2.png"]').waitFor();
+      assert.equal(changes.length, 0);
+      await button("Save logos").click();
+      await button("Save logos").waitFor({ state: "hidden" });
+      assert.deepEqual(changes, [{ logoUrl: "https://images.example/mark-2.png", darkLogoUrl: "https://images.example/mark-1.png" }]);
+      await page.locator('.cp-profile img[src$="mark-2.png"]').waitFor();
+      await loadPage("/company");
+      await logoPanel.locator('img[src$="mark-1.png"]').waitFor();
+      await page.setViewportSize({ width: 375, height: 812 });
+      assert.ok(await logoPanel.evaluate(el => el.scrollWidth <= el.clientWidth));
+      if (process.env.SHOTS) await logoPanel.screenshot({ path: process.env.SHOTS + "/logos-mobile.png" });
+      await button("Remove dark logo").click();
+      await button("Cancel").click();
+      await button("Replace dark logo").waitFor();
+      await button("Remove white logo").click();
+      await button("Save logos").click();
+      await button("Save logos").waitFor({ state: "hidden" });
+      assert.deepEqual(changes[1], { darkLogoUrl: null });
+      await page.setViewportSize({ width: 1360, height: 880 });
       await page.getByRole("button", { name: "Edit Information" }).click();
       await page.getByLabel("Company Name").fill("New Bakery");
       await page.getByLabel("Instagram", { exact: true }).fill("https://instagram.com/bakery");

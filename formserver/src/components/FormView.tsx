@@ -2,7 +2,7 @@ import { formAppearance } from '../../../shared/form-themes/appearance';
 import type { FormPromotion } from '../../../shared/formSuccess';
 import { useFormLogo, type FormBranding, type FormLogoSettings } from '../../../shared/form-themes/form-logo';
 import { FormSuccessCard } from '../../../shared/form-themes/success';
-import { formProgress, formRows, type RowLayout } from '../../../shared/formLayout';
+import { formProgress, formRows, isSplitRow, type RowLayout } from '../../../shared/formLayout';
 import { StepActions, StepFields, useFormSteps, type StepSettings } from '../../../shared/formSteps';
 import { FormBackgroundPhoto, FormHeaderArt } from '../../../shared/form-themes/header-photo';
 import { FormStickers } from '../../../shared/form-themes/stickers/sticker';
@@ -88,6 +88,7 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
   const [turnstileSiteKey, setTurnstileSiteKey] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [showTurnstile, setShowTurnstile] = useState(false);
+  const [turnstileAttempt, setTurnstileAttempt] = useState(0);
   const botDetection = useBotDetection();
   const [googleSignInSuccess, setGoogleSignInSuccess] = useState<{ email: string; firstName?: string; lastName?: string } | null>(null);
   const [googleSignInError, setGoogleSignInError] = useState<string | null>(null);
@@ -174,8 +175,11 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
         })
       });
 
-      // Server requested CAPTCHA challenge
+      // Server requested a CAPTCHA challenge, or rejected the token we sent.
+      // Tokens are single use, so remount the widget to get a fresh one.
       if (response.status === 449 && turnstileSiteKey) {
+        setTurnstileToken(null);
+        setTurnstileAttempt(attempt => attempt + 1);
         setShowTurnstile(true);
         setSubmitting(false);
         return;
@@ -518,7 +522,7 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
                 )}
                 <StepFields flow={flow}>
                   {formRows(flow.fields, form.formData.settings?.compactMode).map(row =>
-                    row.length === 1 ? renderFormElement(row[0]) : (
+                    !isSplitRow(row) ? renderFormElement(row[0]) : (
                       <div key={row[0].id} className="grid md:grid-cols-2 gap-4 items-start">
                         {row.map(renderFormElement)}
                       </div>
@@ -540,8 +544,10 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
 
                 {flow.last && showTurnstile && turnstileSiteKey && (
                   <TurnstileWidget
+                    key={turnstileAttempt}
                     siteKey={turnstileSiteKey}
                     onVerify={(token) => setTurnstileToken(token)}
+                    onError={() => setTurnstileToken(null)}
                   />
                 )}
 

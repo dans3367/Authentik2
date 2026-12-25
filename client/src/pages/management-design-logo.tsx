@@ -39,22 +39,26 @@ export function LogoUpload({
   disabled,
   onRemove,
   darkMode = false,
+  labels,
+  placeholder,
 }: {
   upload: ReturnType<typeof useLogoUpload>;
   logoUrl?: string | null;
   disabled: boolean;
   onRemove: () => void;
   darkMode?: boolean;
+  labels?: { upload: string; remove: string; alt: string };
+  placeholder?: React.ReactNode;
 }) {
   const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
-  const uploadLabel = darkMode
+  const uploadLabel = labels?.upload ?? (darkMode
     ? t(logoUrl ? "management.blogDesign.replaceDarkLogo" : "management.blogDesign.uploadDarkLogo")
     : t(
         logoUrl
           ? "management.emailDesign.brandInfo.replaceLogo"
           : "management.emailDesign.brandInfo.uploadLogo",
-      );
+      ));
   return (
     <div className="me-upload" data-dark-logo={darkMode || undefined}>
       <input
@@ -70,16 +74,16 @@ export function LogoUpload({
           if (file) upload.mutate(file);
         }}
       />
-      {logoUrl && (
+      {logoUrl ? (
         <img
           key={logoUrl}
           src={logoUrl}
-          alt=""
+          alt={labels?.alt ?? ""}
           onError={(e) => {
             e.currentTarget.hidden = true;
           }}
         />
-      )}
+      ) : placeholder}
       <button type="button" className="nl-btn" disabled={disabled} onClick={() => input.current?.click()}>
         {upload.isPending ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
         {uploadLabel}
@@ -89,7 +93,7 @@ export function LogoUpload({
           type="button"
           className="mp-icon-btn"
           data-tone="danger"
-          aria-label={t(
+          aria-label={labels?.remove ?? t(
             darkMode ? "management.blogDesign.removeDarkLogo" : "management.emailDesign.brandInfo.removeLogo",
           )}
           disabled={disabled}

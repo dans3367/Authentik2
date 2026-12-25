@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { build } from "esbuild";
 import { chromium } from "playwright";
 import { embedScript } from "../server/lib/formEmbed";
@@ -9,9 +10,15 @@ import { formStyles } from "../shared/form-themes";
 import postcss from "postcss";
 import tailwindcss from "tailwindcss";
 
-test("library snippets are per active form and only render on approved sites", async t => {
+test("active forms have distinct snippets and share one list of approved websites", async t => {
+  // Exercise a deployed frame against the current catalog without changing any live forms.
+  const frameBuild = process.env.FORM_EMBED_BUILD;
+  const frameHtml = frameBuild
+    ? await readFile(join(frameBuild, "form-embed.html"), "utf8")
+    : (await readFile("client/form-embed.html", "utf8")).replace("/src/form-embed.tsx", "/frame.js")
+        .replace("</head>", '<link rel="stylesheet" href="/frame.css"></head>');
   const { outputFiles } = await build({
-    entryPoints: { frame: "client/src/form-embed.tsx" },
+    entryPoints: frameBuild ? undefined : { frame: "client/src/form-embed.tsx" },
     stdin: { loader: "tsx", resolveDir: process.cwd(), contents: `
       import { createRoot } from "react-dom/client";
       import { QueryClientProvider } from "@tanstack/react-query";
@@ -23,8 +30,8 @@ test("library snippets are per active form and only render on approved sites", a
         <QueryClientProvider client={queryClient}><Forms /></QueryClientProvider>);
     ` },
     jsx: "automatic", bundle: true, write: false, outdir: "out",
-    // Keep unrelated photo themes out of the CSS transferred on every frame load.
-    loader: { ".svg": "dataurl", ".webp": "file" }, external: ["/fonts/*", "/images/*"],
+    // Match the separate illustration and photo assets in the Vite build.
+    loader: { ".svg": "file", ".webp": "file" }, external: ["/fonts/*", "/images/*"],
     define: { "process.env.NODE_ENV": '"production"', "import.meta.env": "{}" },
     plugins: [{ name: "library", setup(b) {
       b.onResolve({ filter: /^@\/(hooks\/(useReduxAuth|usePermissions)|store|lib\/queryClient|components\/ShopSelector)$/ },
@@ -52,9 +59,12 @@ test("library snippets are per active form and only render on approved sites", a
   const app = "https://app.example";
   const site = "https://shop.example";
   const id = "56f29ced-0828-476a-815f-8f26b26b8604";
+  const secondId = "0737f0ef-52ca-4ae3-952c-90d860554b52";
   const form = { id, title: "Visit feedback", isActive: true, theme: "modern", category: "survey",
     formData: JSON.stringify({ settings: { successMessage: "   " }, elements: [{ type: "text", id: "visit", label: "Your visit", required: true }] }) };
   let origins: string[] = [];
+  let releaseWebsites!: () => void;
+  const websitesReady = new Promise<void>(resolve => { releaseWebsites = resolve; });
   let snippet = "";
   let reads = 0;
   const submissions: any[] = [];
@@ -71,19 +81,22 @@ test("library snippets are per active form and only render on approved sites", a
     }
     if (pathname === "/forms") return html('<!doctype html><main class="newsletter-shell"></main><script src="/stdin.js"></script>');
     if (pathname === "/api/forms") return route.fulfill({ json: { forms: [
-      { ...form, isEmbeddable: !!origins.length, embedOrigins: origins },
+      form,
+      { ...form, id: secondId, title: "Consultation", category: "intake" },
       { ...form, id: "draft", title: "Draft", isActive: false },
     ] } });
-    if (pathname === "/api/forms/" + id + "/embed" && req.method() === "PUT") {
-      origins = req.postDataJSON().origins;
+    if (pathname === "/api/forms/embed/websites") {
+      await websitesReady;
+      if (req.method() === "PUT") origins = req.postDataJSON().origins;
       return route.fulfill({ json: { origins } });
     }
+    if (pathname === "/white.png" || pathname === "/dark.png") return route.fulfill({ path: "attached_assets/logo.png" });
     if (pathname === "/api/forms/js/embed-v1.js") return route.fulfill({
       contentType: "application/javascript", body: embedScript, headers: { "Access-Control-Allow-Origin": "*" },
     });
-    if (pathname === "/embed/forms/" + id) return html(
-      (await readFile("client/form-embed.html", "utf8")).replace("/src/form-embed.tsx", "/frame.js")
-        .replace("</head>", '<link rel="stylesheet" href="/frame.css"></head>'),
+    if (frameBuild && /^\/assets\/[\w.-]+$/.test(pathname))
+      return route.fulfill({ path: join(frameBuild, pathname) });
+    if (pathname === "/embed/forms/" + id) return html(frameHtml,
       { "Content-Security-Policy": "frame-ancestors " + (origins.join(" ") || "'none'") });
     if (pathname === "/api/forms/public/" + id) {
       reads++;
@@ -100,9 +113,12 @@ test("library snippets are per active form and only render on approved sites", a
     if (pathname === "/stdin.js" || pathname === "/frame.js")
       return route.fulfill({ contentType: "application/javascript", body: file(pathname.slice(1)) });
     if (pathname === "/frame.css") return route.fulfill({ contentType: "text/css", body: base.css + file("frame.css") });
-    if (pathname.endsWith(".webp")) {
+    if (/\.(webp|svg)$/.test(pathname)) {
       const asset = outputFiles.find(f => f.path.endsWith(pathname));
-      if (asset) return route.fulfill({ contentType: "image/webp", body: Buffer.from(asset.contents) });
+      if (asset) return route.fulfill({
+        contentType: pathname.endsWith(".svg") ? "image/svg+xml" : "image/webp",
+        body: Buffer.from(asset.contents),
+      });
     }
     return route.abort();
   });
@@ -111,17 +127,46 @@ test("library snippets are per active form and only render on approved sites", a
   await page.goto(app + "/forms");
   await page.addStyleTag({ content: base.css + file("stdin.css") });
   await open.waitFor();
+  assert.equal(await button("Manage websites").count(), 0);
   assert.equal(await button("Embed Draft on a website").count(), 0);
+  const other = button("Embed Consultation on a website");
+  const dialog = page.getByRole("dialog");
   await open.click();
+  await button("Copy code").click();
+  assert.ok((await page.evaluate(() => sessionStorage.getItem("copied")!)).includes(id));
+  assert.ok(await button("Manage websites").isDisabled());
+  releaseWebsites();
+  await dialog.getByText(/You can copy the code now/).waitFor();
+  await button("Manage websites").click();
+  assert.equal(await page.getByLabel("Allowed websites").inputValue(), "");
+  await button("Cancel").click();
+  await dialog.locator("textarea[readonly]").waitFor();
+  await button("Manage websites").click();
+  await dialog.getByText(/all published forms across every shop/).waitFor();
   const sites = page.getByLabel("Allowed websites");
   await sites.fill("https://*.example");
   assert.ok(await button("Save and get code").isDisabled());
   await sites.fill(site + "/");
   await button("Save and get code").click();
+  await button("Copy code").waitFor();
+  await page.keyboard.press("Escape");
+  assert.equal(await button("Manage websites").count(), 0);
+  await other.click();
+  await dialog.getByText(site, { exact: true }).waitFor();
+  await button("Copy code").click();
+  assert.ok((await page.evaluate(() => sessionStorage.getItem("copied")!)).includes(secondId));
+  await button("Manage websites").click();
+  assert.equal(await sites.inputValue(), site);
+  await sites.fill(site + "\nhttps://second.example");
+  await button("Save and get code").click();
+  await dialog.getByText("https://second.example").waitFor();
+  await page.keyboard.press("Escape");
+  await open.click();
+  await dialog.getByText("https://second.example").waitFor();
   await button("Copy code").click();
   snippet = await page.evaluate(() => sessionStorage.getItem("copied")!);
   assert.ok(snippet.includes(id));
-  assert.deepEqual(origins, [site]);
+  assert.deepEqual(origins, [site, "https://second.example"]);
   await page.goto(app + "/forms?viewer");
   await open.click();
   await button("Copy code").waitFor();
@@ -153,9 +198,9 @@ test("library snippets are per active form and only render on approved sites", a
       { id: "globe", x: 95, y: 33, size: 12 },
     ];
     form.theme = JSON.stringify({ id: "fox-post", stickers });
-    Object.assign(form, { companyName: "Test shop" });
+    Object.assign(form, { companyName: "Test shop", logoUrl: app + "/dark.png", darkLogoUrl: app + "/white.png" });
     form.formData = JSON.stringify({
-      settings: { layout: "wizard", logo: { placement: "header" } },
+      settings: { layout: "wizard", logo: { placement: "header", variant: "white" } },
       elements: [{ id: "first", type: "text", label: "First" }, { id: "last", type: "text", label: "Last" }],
     });
     await page.setViewportSize({ width: 1470, height: 840 });
@@ -171,7 +216,7 @@ test("library snippets are per active form and only render on approved sites", a
       const header = el.querySelector(".tf-form-logo")!.getBoundingClientRect().toJSON();
       return { width: card.width, height: card.height, header, stickers };
     });
-    await sheet.locator(".tf-header .tf-form-logo").waitFor();
+    await sheet.locator('.tf-header .tf-form-logo img[src$="white.png"]').waitFor();
     const before = await layout();
     assert.equal(before.stickers.length, 3);
     assert.ok(before.stickers[0][0] < 0 && before.stickers[1][0] < 0 && before.stickers[2][0] > 0);
@@ -226,7 +271,18 @@ test("library snippets are per active form and only render on approved sites", a
       form.theme = JSON.stringify({ id: style.id });
       await page.goto(site);
       await email.fill("reader@example.org");
-      const scene = frame.locator(`.tf-sheet.tf-${style.id} .tf-motion`);
+      assert.ok(await sheet.evaluate((el, id) => el.classList.contains("tf-" + id), style.id),
+        `Missing animated theme in the embed: ${style.id}`);
+      // The moving layer can still run if the separate SVG backdrop is missing.
+      assert.ok(await sheet.locator(".tf-header").evaluate(async el => {
+        const background = getComputedStyle(el, "::before").backgroundImage;
+        const url = /^url\("(.*)"\)$/.exec(background)?.[1];
+        if (!url) return false;
+        const image = new Image();
+        image.src = url;
+        return image.decode().then(() => true, () => false);
+      }), `Missing animated backdrop: ${style.id}`);
+      const scene = sheet.locator(".tf-motion");
       await scene.locator(".tf-motion-art").waitFor();
       assert.ok(await scene.evaluate(el => el.getAnimations({ subtree: true }).some(a => a.playState === "running")), style.id);
       await scene.locator(".tf-motion-action").click();
@@ -263,7 +319,24 @@ test("library snippets are per active form and only render on approved sites", a
   await open.click();
   await button("Manage websites").click();
   await button("Disable embedding").click();
-  await page.getByText(/Embedding is off/).waitFor();
+  await button("Cancel").click();
+  assert.deepEqual(origins, [site, "https://second.example"]);
+  await button("Disable embedding").click();
+  await button("Disable for all forms").click();
+  await page.getByText(/Embedding is off for all forms/).waitFor();
   assert.deepEqual(origins, []);
+  await page.keyboard.press("Escape");
+  await button("More actions for Consultation").click();
+  await page.getByRole("menuitem", { name: "Embed on a website" }).click();
+  await button("Copy code").click();
+  assert.ok((await page.evaluate(() => sessionStorage.getItem("copied")!)).includes(secondId));
+  await button("Manage websites").click();
+  assert.equal(await sites.inputValue(), "");
+  await sites.fill(site);
+  await button("Save and get code").click();
+  await button("Copy code").waitFor();
+  await page.keyboard.press("Escape");
+  await open.click();
+  await dialog.getByText(site, { exact: true }).waitFor();
   assert.deepEqual(errors, []);
 });

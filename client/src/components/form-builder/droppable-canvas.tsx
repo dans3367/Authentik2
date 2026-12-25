@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import { useDroppable } from '@dnd-kit/core';
-import { formRows, formSteps } from '@shared/formLayout';
+import { formRows, formSteps, isSplitRow } from '@shared/formLayout';
 import { SortableContext, rectSortingStrategy, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { FormElement, FormElementType } from '@/types/form-builder';
 import { SortableFormElement } from './sortable-form-element';
@@ -86,7 +86,9 @@ export function DroppableCanvas({
   const { t } = useTranslation();
   const steps = wizard ? formSteps(elements) : [elements];
   const starts = new Map(steps.map((step, index) => [step[0], index + 1]));
-  const paired = new Set(steps.flatMap(step => formRows(step, compactMode)).filter(row => row.length === 2).flat());
+  const splitRows = steps.flatMap(step => formRows(step, compactMode)).filter(isSplitRow);
+  const halves = new Set(splitRows.flat());
+  const rowStarts = new Set(splitRows.map(row => row[0]));
   const isMobile = window.innerWidth < 1024; // lg breakpoint
 
   return (
@@ -98,8 +100,8 @@ export function DroppableCanvas({
           <p className="lg:hidden">{t('formBuilder.canvas.heroSubtitleMobile')}</p>
         </div>
       ) : (
-        <SortableContext items={elements.map((el) => el.id)} strategy={paired.size ? rectSortingStrategy : verticalListSortingStrategy}>
-          <div className={paired.size ? 'fw-field-grid' : undefined}>
+        <SortableContext items={elements.map((el) => el.id)} strategy={halves.size ? rectSortingStrategy : verticalListSortingStrategy}>
+          <div className={halves.size ? 'fw-field-grid' : undefined}>
             {/* First element drop zone */}
             {!wizard && isDragging && elements.length > 0 && (
               <DropInsertionIndicator
@@ -125,7 +127,7 @@ export function DroppableCanvas({
                       label={t('formBuilder.wizard.stepOf', { current: starts.get(element), total: steps.length })}
                     />
                   )}
-                  <div className="relative group" data-paired={paired.has(element)}>
+                  <div className="relative group" data-half={halves.has(element)} data-row-start={rowStarts.has(element)}>
                     {/* Move indicator above */}
                     {showMoveIndicatorAbove && (
                       <div className="h-6 flex items-center justify-center mb-2">

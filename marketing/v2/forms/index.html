@@ -100,23 +100,60 @@
           </video>
           <button type="button" aria-label="Play video"><svg aria-hidden="true"><use href="#play"/></svg></button>
         </div>
-        <p class="try">Now try it yourself. Choose a style, then fill in the form the way a customer would.</p>
-        <div class="wardrobe">
-          <div class="fitting">
-            <div id="fitting"></div>
-            <p id="style-name" role="status"></p>
-          </div>
-          <div>
-            <div id="filters" role="group" aria-label="Filter styles"></div>
-            <div id="rack"></div>
-            <button type="button" id="more"></button>
-          </div>
-        </div>
         <dl class="extras">
           <div><dt>Use your own colors</dt><dd>Adjust the colors of any style, or start from the custom one and choose the colors, font and corners yourself.</dd></div>
           <div><dt>Use your own photo</dt><dd>Every photo style accepts a different background. Upload a picture of your shop or find one on Unsplash.</dd></div>
         </dl>
       </div>
+    </section>
+
+    <section id="website" class="wrap" aria-labelledby="website-title">
+      <div class="intro">
+        <h2 id="website-title">Put it on your own website</h2>
+        <p>Already have a site? Paste in one piece of code and the form appears right on your page, in the style you chose.</p>
+      </div>
+      <div class="embed">
+        <!-- A picture of a customer's site, so nothing in it can be focused or filled in. -->
+        <div class="site" role="img" aria-label="A bakery’s website with the lemon cake order form built into its Cakes page.">
+          <div class="site-bar"><i></i><i></i><i></i><span>www.your-website.com/cakes</span></div>
+          <div class="site-nav"><strong>Marigold</strong><span>Bread</span><span class="here">Cakes</span><span>Classes</span><span>Visit us</span></div>
+          <div class="site-page">
+            <div class="site-story">
+              <div class="site-title">Cakes for your big days</div>
+              <p>Baked to order in our kitchen, with fruit from the Saturday market. Tell us the day and we’ll plan the rest.</p>
+              <img src="../assets/bakery-small.webp" alt="" loading="lazy">
+            </div>
+            <div class="tf-background tf-citrus page">
+              <div class="tf-editor tf-sheet tf-citrus">
+                <div class="tf-header">
+                  <div class="tf-title">Order a custom cake</div>
+                  <p class="tf-description">Tell us what you’re celebrating and we’ll reply with a price.</p>
+                </div>
+                <div class="fields">
+                  <div class="tf-field"><div class="tf-label">Flavor</div><div class="tf-input">Lemon</div></div>
+                  <div class="tf-field half"><div class="tf-label">Name</div><div class="tf-input">Nora Ellis</div></div>
+                  <div class="tf-field half"><div class="tf-label">Email</div><div class="tf-input">nora@example.com</div></div>
+                  <div class="tf-field"><div class="tf-label">When do you need it?</div><div class="tf-input">March 4</div></div>
+                </div>
+                <div class="tf-button">Submit</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <figure class="snippet">
+          <figcaption>The code behind this page</figcaption>
+          <pre><code>&lt;h1&gt;Cakes for your big days&lt;/h1&gt;
+&lt;p&gt;Baked to order…&lt;/p&gt;
+
+<mark>&lt;script async src="…/embed-v1.js"
+  data-form-id="your-form"&gt;&lt;/script&gt;</mark></code></pre>
+        </figure>
+      </div>
+      <dl class="extras">
+        <div><dt>Choose where it appears</dt><dd>Enter your website’s address in Authentik. The form loads only on the sites you’ve approved.</dd></div>
+        <div><dt>Copy, then paste</dt><dd>Authentik writes the code for you. Paste it into your page’s HTML, or into an HTML block in your site builder.</dd></div>
+        <div><dt>Edit it any time</dt><dd>Change a question or switch the style, and your website shows the new version. The code stays the same.</dd></div>
+      </dl>
     </section>
 
     <section id="describe" aria-labelledby="describe-title">
@@ -133,7 +170,6 @@
           <div id="changes"></div>
           <div class="revise-actions">
             <button type="button" id="undo-change"><svg aria-hidden="true"><use href="#undo"/></svg>Undo last change</button>
-            <button type="button" id="handoff">Try it in other styles</button>
           </div>
         </div>
         <p class="aside">These are sample requests with prepared results. In Authentik you write your own.</p>
@@ -145,7 +181,7 @@
       <div class="wrap">
         <div class="intro">
           <h2 id="answers-title">Share it, then read the answers</h2>
-          <p>Every form gets its own page, so you don’t need a website. Responses collect under the form as people send them.</p>
+          <p>Every form also gets its own page, so you don’t need a website. Responses collect under the form as people send them.</p>
         </div>
         <div class="after">
           <div class="scan">

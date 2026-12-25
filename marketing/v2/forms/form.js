@@ -22,8 +22,6 @@ const fieldTypes = {
   image: { name: 'Image', label: 'Image' },
 }
 
-export const isQuestion = field => field.type !== 'label' && field.type !== 'image'
-
 let count = 0
 export const newField = (type, details) => ({ ...fieldTypes[type], ...details, type, id: `field-${++count}` })
 
@@ -51,13 +49,11 @@ export function icon(id) {
 }
 
 function rating(field) {
-  const value = control('input', '', { type: 'hidden', name: field.id })
   const buttons = Array.from({ length: field.max }, (_, index) => {
     const star = field.rating === 'stars'
     const button = control('button', star ? 'rate-star' : 'rate-number', { type: 'button', 'aria-label': `${index + 1} out of ${field.max}`, 'aria-pressed': 'false' })
     button.append(star ? icon('rate-scale') : index + 1)
     button.onclick = () => {
-      value.value = index + 1
       buttons.forEach((other, position) => {
         other.dataset.active = position <= index
         other.setAttribute('aria-pressed', position === index)
@@ -65,19 +61,14 @@ function rating(field) {
     }
     return button
   })
-  return element('div', 'rates', value, ...buttons)
+  return element('div', 'rates', ...buttons)
 }
 
 function toggle(field) {
-  const value = control('input', '', { type: 'hidden', name: field.id, value: 'No' })
   const button = control('button', '', { type: 'button', role: 'switch', 'aria-checked': 'false', 'aria-label': field.label })
   button.append(element('span'))
-  button.onclick = () => {
-    const on = button.getAttribute('aria-checked') !== 'true'
-    button.setAttribute('aria-checked', on)
-    value.value = on ? 'Yes' : 'No'
-  }
-  return element('div', 'switch', value, button)
+  button.onclick = () => button.setAttribute('aria-checked', button.getAttribute('aria-checked') !== 'true')
+  return element('div', 'switch', button)
 }
 
 const choices = (field, type) => element('div', 'choice-list', ...field.options.map(option =>
@@ -144,7 +135,7 @@ export function drawHeader({ title, description }, style, mode) {
 export const sheetClass = style => `tf-editor tf-sheet ${formStyleClass(style)}`
 export const pageClass = style => `tf-background ${formStyleClass(style)}`
 
-/** A form a visitor can fill in. onSubmit gets [label, answer] pairs. */
+/** A form a visitor can fill in. The answers go nowhere. */
 export function drawForm(form, style, onSubmit) {
   const paired = pairedIds(form)
   const fields = element('div', 'fields', ...form.fields.map(field => {
@@ -158,13 +149,7 @@ export function drawForm(form, style, onSubmit) {
   node.setAttribute('aria-label', form.title)
   node.onsubmit = event => {
     event.preventDefault()
-    const data = new FormData(node)
-    onSubmit(form.fields.filter(isQuestion).map(field => {
-      const answer = field.type === 'full-name'
-        ? [data.get(`${field.id}-first`), data.get(`${field.id}-last`)].filter(Boolean).join(' ')
-        : data.getAll(field.id).filter(Boolean).join(', ')
-      return [field, field.type === 'rate-scale' && answer ? `${answer} / ${field.max}` : answer]
-    }))
+    onSubmit()
   }
   return element('div', sheetClass(style), drawHeader(form, style), node)
 }

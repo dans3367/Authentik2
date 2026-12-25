@@ -2,10 +2,13 @@ import { useState } from 'react';
 
 export interface FormBranding {
   logoUrl?: string | null;
+  /** The white artwork saved as the blog's dark-mode logo. */
+  darkLogoUrl?: string | null;
   companyName?: string | null;
 }
 
 export interface FormLogoSettings {
+  variant?: 'dark' | 'white';
   display?: 'logo' | 'name' | 'hidden';
   placement?: 'above' | 'header';
   alignment?: 'left' | 'center' | 'right';
@@ -29,15 +32,19 @@ function nameColor(background: string) {
 
 /** Keep the company's current artwork separate from per-form display choices. */
 export function useFormLogo(branding?: FormBranding | null, settings?: FormLogoSettings) {
-  const [failedUrl, setFailedUrl] = useState<string>();
+  const [failed, setFailed] = useState<string[]>([]);
   const name = branding?.companyName?.trim();
-  const url = branding?.logoUrl?.trim();
-  const image = settings?.display !== 'name' && url && url !== failedUrl && /^https?:\/\//i.test(url);
+  const versions = settings?.variant === 'white'
+    ? [branding?.darkLogoUrl, branding?.logoUrl]
+    : [branding?.logoUrl, branding?.darkLogoUrl];
+  const url = versions.find((value): value is string =>
+    typeof value === 'string' && /^https?:\/\//i.test(value) && !failed.includes(value));
+  const image = settings?.display !== 'name' && url;
   const backgroundColor = settings?.background === 'custom' ? logoBackgroundColor(settings.backgroundColor) : undefined;
   const logo = settings?.display !== 'hidden' && (image || name) ? (
     <div className="tf-form-logo" data-align={settings?.alignment} data-size={settings?.size} data-background={settings?.background}>
       {image
-        ? <img style={{ backgroundColor }} src={url} alt={name || 'Logo'} onError={() => setFailedUrl(url)} />
+        ? <img style={{ backgroundColor }} key={image} src={image} alt={name || 'Logo'} onError={() => setFailed(previous => [...previous, image])} />
         : <span style={{ backgroundColor, color: backgroundColor && nameColor(backgroundColor) }}>{name}</span>}
     </div>
   ) : null;

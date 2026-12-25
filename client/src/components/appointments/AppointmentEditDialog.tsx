@@ -3,23 +3,17 @@ import { useState, useEffect } from "react";
 import { isPast } from "date-fns";
 import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { ContactSection } from "@/components/ContactSection";
+import { CustomerSection, Field, ProviderField, ReminderSection, ScheduleFields, type RecurrenceFrequency } from "./AppointmentFormParts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AlertTriangle } from "lucide-react";
-import { TIMEZONE_OPTIONS } from "@/utils/appointment-utils";
+import { AlertTriangle, Calendar, Check, Edit, Loader2, StickyNote } from "lucide-react";
+import { getCustomerName, TIMEZONE_OPTIONS } from "@/utils/appointment-utils";
 import type { AppointmentWithCustomer, Customer, Appointment, AppointmentReminder, AppointmentProvider } from "@/utils/appointment-utils";
-
-const PROVIDER_UNASSIGNED = "__unassigned__";
-type RecurrenceFrequency = 'none' | 'daily' | 'weekly' | 'monthly';
-import {
-  toLocalDateString,
-  toLocalTimeString,
-  mergeDateAndTime,
-} from "@/utils/appointment-utils";
 
 export interface EditReminderData {
   reminderType: 'email' | 'sms' | 'push';
@@ -137,276 +131,159 @@ export function AppointmentEditDialog({
 
   if (!editingAppointment) return null;
 
+  const schedule = {
+    appointmentDate: new Date(editingAppointment.appointmentDate),
+    duration: editingAppointment.duration,
+    recurrenceFrequency: (editingAppointment.recurrenceFrequency ?? 'none') as RecurrenceFrequency,
+    recurrenceInterval: editingAppointment.recurrenceInterval ?? 1,
+    recurrenceCount: editingAppointment.recurrenceCount ?? null,
+    recurrenceEndDate: editingAppointment.recurrenceEndDate ? new Date(editingAppointment.recurrenceEndDate) : null,
+  };
+  // Saving doesn't warn about past dates, so only an appointment that is already past can move to another past day.
+  const wasPast = !!initialAppointment && isPast(new Date(initialAppointment.appointmentDate));
+
   return (
     <>
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="ap-dialog max-w-2xl max-h-[90vh] flex flex-col">
-        <DialogHeader>
-          <DialogTitle>{t('reminders.appointments.editAppointment')}</DialogTitle>
-          <DialogDescription>
-            {t('reminders.appointments.editDescription')}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-4 overflow-y-auto flex-1">
-          <div>
-            <Label>{t('reminders.appointments.provider', { defaultValue: 'Provider' })}</Label>
-            <Select
-              value={editingAppointment.providerId ?? PROVIDER_UNASSIGNED}
-              onValueChange={(value) =>
-                setEditingAppointment(prev => prev ? {
-                  ...prev,
-                  providerId: value === PROVIDER_UNASSIGNED ? null : value,
-                  provider: value === PROVIDER_UNASSIGNED
-                    ? null
-                    : providers.find(p => p.id === value) ?? prev.provider ?? null,
-                } : null)
-              }
-            >
-              <SelectTrigger className="focus-visible:ring-0 focus:ring-0">
-                <SelectValue placeholder={t('reminders.appointments.selectProvider', { defaultValue: 'Select a provider (optional)' })} />
-              </SelectTrigger>
-              <SelectContent className="ct-pop">
-                <SelectItem value={PROVIDER_UNASSIGNED}>
-                  {t('reminders.appointments.unassigned', { defaultValue: 'Unassigned' })}
-                </SelectItem>
-                {providers.map((p) => {
-                  const label = p.name || p.email || p.id;
-                  const suffix = [p.role, p.isActive === false ? 'inactive' : null]
-                    .filter(Boolean)
-                    .join(' · ');
-                  return (
-                    <SelectItem key={p.id} value={p.id}>
-                      <span>{label}</span>
-                      {suffix && (
-                        <span className="ml-2 text-xs text-muted-foreground">({suffix})</span>
-                      )}
-                    </SelectItem>
-                  );
-                })}
-              </SelectContent>
-            </Select>
-          </div>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="ap-sheet ap-orange flex flex-col overflow-hidden p-0">
+        <div className="ap-sheet-body flex-1 overflow-y-auto">
+          <SheetHeader className="ap-sheet-heading">
+            <SheetTitle className="flex items-center gap-2">
+              <Edit className="h-5 w-5" />
+              {t('reminders.appointments.editAppointment')}
+            </SheetTitle>
+            <SheetDescription>
+              {t('reminders.appointments.editDescription')}
+            </SheetDescription>
+          </SheetHeader>
 
-          <div>
-            <Label>{t('reminders.appointments.title')}</Label>
-            <Input
-              value={editingAppointment.title}
-              onChange={(e) => setEditingAppointment(prev => prev ? { ...prev, title: e.target.value } : null)}
-              placeholder={t('reminders.appointments.titlePlaceholder')}
-              className="focus-visible:ring-0"
-            />
-          </div>
-
-          <div>
-            <Label>{t('reminders.appointments.dateTime')}</Label>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <Input
-                type="date"
-                min={toLocalDateString(new Date())}
-                value={toLocalDateString(new Date(editingAppointment.appointmentDate))}
-                onChange={(e) => setEditingAppointment(prev => prev ? {
-                  ...prev,
-                  appointmentDate: mergeDateAndTime(new Date(prev.appointmentDate), e.target.value, undefined)
-                } : null)}
-                className="focus-visible:ring-0"
-              />
-              <Input
-                type="time"
-                value={toLocalTimeString(new Date(editingAppointment.appointmentDate))}
-                onChange={(e) => setEditingAppointment(prev => prev ? {
-                  ...prev,
-                  appointmentDate: mergeDateAndTime(new Date(prev.appointmentDate), undefined, e.target.value)
-                } : null)}
-                className="focus-visible:ring-0"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <Label>{t('reminders.appointments.repeat', { defaultValue: 'Repeat' })}</Label>
-              <Select
-                value={(editingAppointment.recurrenceFrequency ?? 'none') as RecurrenceFrequency}
-                onValueChange={(value: RecurrenceFrequency) =>
-                  setEditingAppointment(prev => prev ? {
-                    ...prev,
-                    recurrenceFrequency: value,
-                    recurrenceInterval: value === 'none' ? 1 : prev.recurrenceInterval || 1,
-                    recurrenceCount: value === 'none' ? null : prev.recurrenceCount || 2,
-                    recurrenceEndDate: value === 'none' ? null : prev.recurrenceEndDate ?? null,
-                    recurrenceSeriesId: value === 'none' ? null : prev.recurrenceSeriesId ?? null,
-                    recurrenceParentId: value === 'none' ? null : prev.recurrenceParentId ?? null,
-                  } : null)
-                }
-              >
-                <SelectTrigger className="focus-visible:ring-0 focus:ring-0">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="ct-pop">
-                  <SelectItem value="none">{t('reminders.appointments.repeatNone', { defaultValue: 'Does not repeat' })}</SelectItem>
-                  <SelectItem value="daily">{t('reminders.appointments.repeatDaily', { defaultValue: 'Daily' })}</SelectItem>
-                  <SelectItem value="weekly">{t('reminders.appointments.repeatWeekly', { defaultValue: 'Weekly' })}</SelectItem>
-                  <SelectItem value="monthly">{t('reminders.appointments.repeatMonthly', { defaultValue: 'Monthly' })}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {(editingAppointment.recurrenceFrequency ?? 'none') !== 'none' && (
+          <div className="ap-sheet-form mt-6 space-y-6">
+            <CustomerSection customerId={editingAppointment.customerId || editingAppointment.customer?.id}>
               <div>
-                <Label>{t('reminders.appointments.repeatEvery', { defaultValue: 'Every' })}</Label>
-                <Input
-                  type="number"
-                  min="1"
-                  max="12"
-                  value={editingAppointment.recurrenceInterval ?? 1}
-                  onChange={(e) => setEditingAppointment(prev => prev ? {
-                    ...prev,
-                    recurrenceInterval: Math.max(1, parseInt(e.target.value) || 1),
-                  } : null)}
-                  className="focus-visible:ring-0"
-                />
+                <p className="font-medium text-foreground">{getCustomerName(editingAppointment.customer)}</p>
+                <p className="text-sm text-muted-foreground">{editingAppointment.customer?.email || 'N/A'}</p>
               </div>
-            )}
+            </CustomerSection>
 
-            {(editingAppointment.recurrenceFrequency ?? 'none') !== 'none' && (
-              <>
-                <div>
-                  <Label>{t('reminders.appointments.occurrences', { defaultValue: 'Occurrences' })}</Label>
+            <ContactSection icon={Calendar} title={t('reminders.details.appointmentDetails')}>
+              <div className="space-y-4">
+                <Field id="edit-appointment-title" label={t('reminders.appointments.title')}>
                   <Input
-                    type="number"
-                    min="1"
-                    max="365"
-                    value={editingAppointment.recurrenceCount ?? ''}
-                    onChange={(e) => setEditingAppointment(prev => prev ? {
-                      ...prev,
-                      recurrenceCount: e.target.value ? Math.max(1, parseInt(e.target.value) || 1) : null,
-                    } : null)}
+                    id="edit-appointment-title"
+                    value={editingAppointment.title}
+                    onChange={(e) => setEditingAppointment(prev => prev ? { ...prev, title: e.target.value } : null)}
+                    placeholder={t('reminders.appointments.titlePlaceholder')}
                     className="focus-visible:ring-0"
                   />
-                </div>
-                <div>
-                  <Label>{t('reminders.appointments.endsOn', { defaultValue: 'Ends on' })}</Label>
+                </Field>
+
+                <ScheduleFields
+                  idPrefix="edit-appointment"
+                  value={schedule}
+                  minDate={wasPast ? undefined : new Date()}
+                  onChange={(changes) => setEditingAppointment(prev => prev ? {
+                    ...prev,
+                    ...changes,
+                    // An appointment that stops repeating leaves its series.
+                    ...(changes.recurrenceFrequency === 'none' && { recurrenceSeriesId: null, recurrenceParentId: null }),
+                  } : null)}
+                />
+
+                <Field id="edit-appointment-location" label={t('reminders.appointments.location')}>
                   <Input
-                    type="date"
-                    min={toLocalDateString(new Date(editingAppointment.appointmentDate))}
-                    value={editingAppointment.recurrenceEndDate ? toLocalDateString(new Date(editingAppointment.recurrenceEndDate)) : ''}
-                    onChange={(e) => setEditingAppointment(prev => prev ? {
-                      ...prev,
-                      recurrenceEndDate: e.target.value ? new Date(`${e.target.value}T23:59:59`) : null,
-                    } : null)}
+                    id="edit-appointment-location"
+                    value={editingAppointment.location || ''}
+                    onChange={(e) => setEditingAppointment(prev => prev ? { ...prev, location: e.target.value } : null)}
+                    placeholder={t('reminders.appointments.locationPlaceholder')}
                     className="focus-visible:ring-0"
                   />
+                </Field>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <ProviderField
+                    id="edit-appointment-provider"
+                    value={editingAppointment.providerId ?? null}
+                    providers={providers}
+                    onChange={(providerId) => setEditingAppointment(prev => prev ? {
+                      ...prev,
+                      providerId,
+                      provider: providerId ? providers.find(p => p.id === providerId) ?? prev.provider ?? null : null,
+                    } : null)}
+                  />
+                  <Field id="edit-appointment-status" label={t('reminders.appointments.status')}>
+                    <Select
+                      value={editingAppointment.status}
+                      onValueChange={(value) => setEditingAppointment(prev => prev ? { ...prev, status: value as Appointment['status'] } : null)}
+                    >
+                      <SelectTrigger id="edit-appointment-status" className="focus-visible:ring-0 focus:ring-0">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="ct-pop">
+                        {!isPast(schedule.appointmentDate) && (
+                          <>
+                            <SelectItem value="scheduled">{t('reminders.appointments.scheduled')}</SelectItem>
+                            <SelectItem value="confirmed">{t('reminders.appointments.confirmed')}</SelectItem>
+                          </>
+                        )}
+                        <SelectItem value="cancelled">{t('reminders.appointments.cancelled')}</SelectItem>
+                        <SelectItem value="completed">{t('reminders.appointments.completed')}</SelectItem>
+                        <SelectItem value="no_show">{t('reminders.appointments.noShow')}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </Field>
                 </div>
-              </>
-            )}
-          </div>
+              </div>
+            </ContactSection>
 
-          <div>
-            <Label>{t('reminders.appointments.duration')}</Label>
-            <Input
-              type="number"
-              value={editingAppointment.duration}
-              onChange={(e) => setEditingAppointment(prev => prev ? { ...prev, duration: parseInt(e.target.value) } : null)}
-              min="15"
-              step="15"
-              className="focus-visible:ring-0"
-            />
-          </div>
-
-          <div>
-            <Label>{t('reminders.appointments.location')}</Label>
-            <Input
-              value={editingAppointment.location || ''}
-              onChange={(e) => setEditingAppointment(prev => prev ? { ...prev, location: e.target.value } : null)}
-              placeholder={t('reminders.appointments.locationPlaceholder')}
-              className="focus-visible:ring-0"
-            />
-          </div>
-
-          <div>
-            <Label>{t('reminders.appointments.status')}</Label>
-            <Select
-              value={editingAppointment.status}
-              onValueChange={(value) => setEditingAppointment(prev => prev ? { ...prev, status: value as Appointment['status'] } : null)}
+            <ContactSection
+              icon={StickyNote}
+              title={<label htmlFor="edit-appointment-notes">{t('reminders.appointments.notes')}</label>}
             >
-              <SelectTrigger className="focus-visible:ring-0 focus:ring-0">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="ct-pop">
-                {!isPast(new Date(editingAppointment.appointmentDate)) && (
-                  <>
-                    <SelectItem value="scheduled">{t('reminders.appointments.scheduled')}</SelectItem>
-                    <SelectItem value="confirmed">{t('reminders.appointments.confirmed')}</SelectItem>
-                  </>
-                )}
-                <SelectItem value="cancelled">{t('reminders.appointments.cancelled')}</SelectItem>
-                <SelectItem value="completed">{t('reminders.appointments.completed')}</SelectItem>
-                <SelectItem value="no_show">{t('reminders.appointments.noShow')}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+              <Textarea
+                id="edit-appointment-notes"
+                value={editingAppointment.notes || ''}
+                onChange={(e) => setEditingAppointment(prev => prev ? { ...prev, notes: e.target.value } : null)}
+                placeholder={t('reminders.appointments.notesPlaceholder')}
+                rows={3}
+                className="focus-visible:ring-0"
+              />
+            </ContactSection>
 
-          <div>
-            <Label>{t('reminders.appointments.notes')}</Label>
-            <Textarea
-              value={editingAppointment.notes || ''}
-              onChange={(e) => setEditingAppointment(prev => prev ? { ...prev, notes: e.target.value } : null)}
-              placeholder={t('reminders.appointments.notesPlaceholder')}
-              rows={3}
-              className="focus-visible:ring-0"
+            <ReminderSection
+              id="edit-reminder-enabled"
+              enabled={reminderEnabled}
+              reminder={reminderData}
+              invalid={errors.customMinutesBefore}
+              onToggle={(enabled) => {
+                setReminderEnabled(enabled);
+                setReminderModalOpen(enabled);
+                if (!enabled) setErrors(prev => ({ ...prev, customMinutesBefore: false }));
+              }}
+              onModify={() => setReminderModalOpen(true)}
             />
           </div>
         </div>
 
-        <div className="ap-form-footer">
-          <div className="flex items-center gap-3">
-            <Label htmlFor="edit-reminder-enabled" className="cursor-pointer">
-              {t('reminders.scheduleReminder.title')}
-            </Label>
-            <Switch
-              id="edit-reminder-enabled"
-              checked={reminderEnabled}
-              onCheckedChange={(checked) => {
-                setReminderEnabled(checked);
-                if (checked) {
-                  setReminderModalOpen(true);
-                } else {
-                  setReminderModalOpen(false);
-                  setErrors(prev => ({ ...prev, customMinutesBefore: false }));
-                }
-              }}
-              className="focus-visible:ring-0"
-            />
-            {reminderEnabled && (
-              <button
-                type="button"
-                onClick={() => setReminderModalOpen(true)}
-                className="text-sm underline text-muted-foreground hover:text-foreground"
-              >
-                {t('common.modify')}
-              </button>
-            )}
-          </div>
-
-          <div className="flex justify-end gap-2">
+        <div className="ap-sheet-actions">
+          <div className="ap-form-actions">
+            <Button onClick={handleSubmit} disabled={isSubmitting}>
+              {isSubmitting
+                ? <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                : <Check className="h-4 w-4 mr-2" />}
+              {isSubmitting ? t('reminders.appointments.saving') : t('reminders.appointments.saveChanges')}
+            </Button>
             <Button variant="outline" onClick={() => {
               onOpenChange(false);
               setReminderModalOpen(false);
             }}>
               {t('reminders.appointments.cancel')}
             </Button>
-            <Button
-              onClick={handleSubmit}
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? t('reminders.appointments.saving') : t('reminders.appointments.saveChanges')}
-            </Button>
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
 
-    {/* Reminder Configuration Modal - separate from outer dialog to avoid nested dialog pointer-events issues */}
+    {/* Reminder Configuration Modal - separate from the sheet to avoid nested dialog pointer-events issues */}
     <Dialog open={reminderModalOpen} onOpenChange={(modalOpen) => {
       setReminderModalOpen(modalOpen);
       if (!modalOpen) {
@@ -422,7 +299,7 @@ export function AppointmentEditDialog({
         }
       }
     }}>
-      <DialogContent className="ap-dialog max-w-lg">
+      <DialogContent className="ap-dialog ap-orange max-w-lg">
         <DialogHeader>
           <DialogTitle>{t('reminders.scheduleReminder.title')}</DialogTitle>
           <DialogDescription>

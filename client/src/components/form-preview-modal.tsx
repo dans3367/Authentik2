@@ -15,7 +15,7 @@ import { FormThemeHeading } from './form-builder/form-theme-heading';
 import { isFormStyle, savedFormHeader, savedFormStickers } from '@shared/form-themes';
 import { libraryTheme } from './form-builder/library-theme';
 
-import { formRows } from '@shared/formLayout';
+import { formRows, isSplitRow } from '@shared/formLayout';
 import { previewElements } from './form-builder/preview-elements';
 import { SubmissionPreview, readSubmission, type Submission } from './form-builder/submission-preview';
 
@@ -263,7 +263,7 @@ export function FormPreviewModal({ isOpen, onClose, form, formSettings = {} }: F
 
                 {formRows(elementsWithButtons, parsedFormSettings.compactMode).map(row => (
                   <div key={row[0].id} className={row[0].type === 'spacer' ? 'h-6' : themeStyles.field}>
-                    <div className={row.length === 2 ? 'grid md:grid-cols-2 gap-4 items-start' : undefined}>
+                    <div className={isSplitRow(row) ? 'grid md:grid-cols-2 gap-4 items-start' : undefined}>
                       {row.map(element => (
                         <ThemedFormRenderer
                           key={element.id}

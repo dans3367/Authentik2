@@ -1,0 +1,90 @@
+/* QR code and link for a published form: the /forms dialog and the wizard's success screen. */
+.fq {
+  --fq-tone: #eedcff;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  width: 100%;
+  max-width: 440px;
+  margin-inline: auto;
+  font: 500 14px/1.5 Jakarta, sans-serif;
+}
+.dark .fq { --fq-tone: #30264a; }
+.fq-stage {
+  display: grid;
+  place-items: center;
+  padding: 26px;
+  border-radius: 20px;
+  background: var(--fq-tone);
+}
+/* Always white, so the code still scans in dark mode. */
+.fq-code {
+  display: grid;
+  place-items: center;
+  width: min(100%, 236px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #fff;
+  color: #14151c;
+  box-shadow: 0 14px 30px -16px #3b2a4a59;
+}
+.fq-code img { width: 100%; height: 100%; }
+.fq-code p { padding: 20px; text-align: center; }
+.fq-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.fq-actions .fq-button { flex: 1 1 auto; }
+.fq-actions .fq-primary { flex-grow: 2; }
+.fq-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--background);
+  color: var(--foreground);
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background 0.15s, opacity 0.15s;
+}
+.fq-button:hover { background: var(--muted); }
+.fq-primary {
+  border-color: transparent;
+  background: var(--foreground);
+  color: var(--background);
+}
+.fq-primary:hover { background: var(--foreground); opacity: 0.88; }
+.fq-primary[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+.fq-button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.fq-share { display: grid; gap: 7px; }
+.fq-share label { font-size: 13px; font-weight: 700; }
+.fq-share p { color: var(--muted-foreground); font-size: 13px; }
+.fq-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--muted);
+}
+.fq-link:has(input:focus-visible) { outline: 2px solid var(--ring); outline-offset: 1px; }
+.fq-link input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 0 0 14px;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+/* Wide enough that "Copied" does not shift the link. */
+.fq-link .fq-button { min-width: 100px; min-height: 40px; padding: 0 14px; font-size: 13px; }
+@media (max-width: 560px) {
+  .fq-stage { padding: 20px; }
+}

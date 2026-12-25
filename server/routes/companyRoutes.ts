@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { ZodError } from 'zod';
+import { z, ZodError } from 'zod';
 import { db } from '../db';
 import { sql } from 'drizzle-orm';
 import { betterAuthUser, tenants, shops, stores, companies, forms, formResponses } from '@shared/schema';
@@ -10,6 +10,7 @@ import { deleteManagedUser } from './userRoutes';
 import { changeManagedRole } from './roleRoutes';
 import { storage } from '../storage';
 import { completeOnboarding } from '../services/completeOnboarding';
+import { companyBranding, saveCompanyLogos } from '../services/companyLogos';
 import { isSetupLogo } from '../services/initialSetup';
 
 export const companyRoutes = Router();
@@ -40,6 +41,36 @@ companyRoutes.get("/", authenticateToken, requireTenant, async (req: any, res) =
   } catch (error) {
     console.error('❌ [GET /api/company] Error:', error);
     res.status(500).json({ message: 'Failed to get company information' });
+  }
+});
+
+// Edit only the two logo slots, without posting the entire email or blog design.
+const manageLogos = [authenticateToken, requireTenant, requirePermission('emails.manage_design')];
+companyRoutes.get('/logos', ...manageLogos, async (req: any, res) => {
+  try {
+    const branding = await companyBranding(req.user.tenantId);
+    if (!branding) return res.status(404).json({ message: 'Company not found' });
+    res.json(branding);
+  } catch (error) {
+    console.error('Load company logos error:', error);
+    res.status(500).json({ message: 'Could not load company logos' });
+  }
+});
+
+companyRoutes.patch('/logos', ...manageLogos, async (req: any, res) => {
+  const tenantId = req.user.tenantId;
+  const uploaded = z.string().max(2048).refine(url => isSetupLogo(url, tenantId)).nullable().optional();
+  const input = z.object({ logoUrl: uploaded, darkLogoUrl: uploaded }).strict().safeParse(req.body);
+  if (!input.success || !Object.keys(input.data).length) {
+    return res.status(400).json({ message: 'Choose a logo uploaded by this company.' });
+  }
+  try {
+    const branding = await saveCompanyLogos(tenantId, input.data);
+    if (!branding) return res.status(404).json({ message: 'Company not found' });
+    res.json(branding);
+  } catch (error) {
+    console.error('Save company logos error:', error);
+    res.status(500).json({ message: 'Could not save company logos' });
   }
 });
 

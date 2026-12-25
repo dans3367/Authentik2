@@ -786,7 +786,18 @@
       "saving": "Saving...",
       "shop": "Shop",
       "provider": "Provider",
-      "unassigned": "Unassigned"
+      "unassigned": "Unassigned",
+      "calendar": {
+        "date": "Date",
+        "time": "Time",
+        "today": "Today",
+        "tomorrow": "Tomorrow",
+        "inAWeek": "In a week",
+        "clear": "Clear date",
+        "noEndDate": "No end date",
+        "previousMonth": "Previous month",
+        "nextMonth": "Next month"
+      }
     },
     "overview": {
       "title": "Overview",
@@ -898,6 +909,7 @@
         "notes": "Notes"
       },
       "customerInfo": "Customer Information",
+      "customerDetails": "Customer Details",
       "name": "Name",
       "email": "Email",
       "appointmentDetails": "Appointment Details",
@@ -2136,6 +2148,17 @@
     "preview": "Preview form",
     "qr": "QR code",
     "qrTitle": "QR code for “{{title}}”",
+    "qrCode": {
+      "description": "Print it or share it. Scanning the code opens your form.",
+      "alt": "QR code for {{title}}",
+      "download": "Download QR code",
+      "open": "Open form",
+      "link": "Form link",
+      "copy": "Copy",
+      "copied": "Copied",
+      "manual": "Automatic copying is unavailable. Copy the selected link manually.",
+      "error": "Could not create the QR code. You can still share the link below."
+    },
     "edit": "Edit form",
     "delete": "Delete form",
     "confirmDelete": "Delete “{{title}}”?",
@@ -2177,15 +2200,22 @@
     "embed": {
       "title": "Embed on a website",
       "named": "Embed {{title}} on a website",
-      "description": "Choose which websites can display “{{title}}”. Anyone with the public link can still open the form.",
+      "description": "Use this code for “{{title}}”. The same websites can display all published forms in this account.",
+      "scope": "Changes apply to all published forms across every shop in this account, including forms you publish later. Public links still work.",
       "sites": "Allowed websites",
+      "empty": "You can copy the code now. The form will only load on approved websites.",
+      "retry": "Retry",
       "help": "Enter up to 10 HTTPS addresses, one per line. List www and non-www addresses separately.",
       "invalid": "Use up to 10 addresses like https://www.example.com, one per line, without paths or wildcards.",
       "save": "Save and get code",
       "manage": "Manage websites",
       "disable": "Disable embedding",
-      "disabled": "Embedding is off. Existing embeds will stop loading.",
-      "error": "Could not save websites. Check that the form is active and try again.",
+      "confirmDisable": "Remove all allowed websites? Every embedded form will stop loading on the next page visit.",
+      "disableAll": "Disable for all forms",
+      "cancel": "Cancel",
+      "disabled": "Embedding is off for all forms.",
+      "loadError": "Could not load allowed websites.",
+      "error": "Could not save websites. Please try again.",
       "instructions": "Paste this snippet into your website’s HTML where you want the form to appear.",
       "copy": "Copy code",
       "copied": "Code copied",
@@ -2258,6 +2288,13 @@
     "error": "Could not load forms."
   },
   "formBuilder": {
+    "fieldWidth": {
+      "label": "Field width",
+      "full": "Full row",
+      "half": "Half row",
+      "hint": "Two half-row fields next to each other share a row. On phones, every field uses the full width.",
+      "compactHint": "Compact mode pairs fields automatically. Choose Full row to give this field its own row."
+    },
     "layout": {
       "label": "Form layout",
       "choose": "Choose a form layout",
@@ -2474,8 +2511,13 @@
     },
     "logo": {
       "title": "Form logo",
-      "hint": "Uses the logo from Email Design. Changes here apply only to this form.",
-      "missing": "Add a logo in Email Design. Until then, the form uses your company name.",
+      "hint": "Choose the logo that stands out against this form’s background.",
+      "variant": "Logo version",
+      "dark": "Dark logo",
+      "white": "White logo",
+      "manage": "Company profile",
+      "missing": "Upload a logo in your company profile. Until then, this form shows your company name.",
+      "fallback": "This version hasn’t been uploaded. The form will use your other logo for now.",
       "error": "Unable to load the company logo for this preview.",
       "display": "Display",
       "name": "Company name",
@@ -6622,9 +6664,6 @@
         "complained": "Marked as spam"
       }
     },
-    "quickActions": {
-      "title": "Quick Actions"
-    },
     "status": {
       "active": "Active",
       "unsubscribed": "Unsubscribed",
@@ -6640,6 +6679,30 @@
       "error": "Error",
       "deleteConfirm": "Are you sure you want to delete this contact? This action cannot be undone."
     }
+  },
+  "companyLogos": {
+    "title": "Company logos",
+    "description": "Choose either logo in the form preview. Upload a PNG, JPEG or WebP up to 5 MB. Use a transparent PNG for a clean fit.",
+    "dark": {
+      "title": "Dark logo",
+      "hint": "For light backgrounds and email headers.",
+      "upload": "Upload dark logo",
+      "replace": "Replace dark logo",
+      "remove": "Remove dark logo"
+    },
+    "white": {
+      "title": "White logo",
+      "hint": "For dark backgrounds and the blog’s dark mode.",
+      "upload": "Upload white logo",
+      "replace": "Replace white logo",
+      "remove": "Remove white logo"
+    },
+    "save": "Save logos",
+    "saved": "Company logos saved",
+    "cancel": "Cancel",
+    "retry": "Retry",
+    "loadError": "Could not load company logos.",
+    "error": "Could not save your logos. Try again."
   },
   "userMenu": {
     "manageLogo": "Manage logo in email design",

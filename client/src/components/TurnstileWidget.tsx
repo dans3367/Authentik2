@@ -26,6 +26,10 @@ interface TurnstileWidgetProps {
 export default function TurnstileWidget({ siteKey, onVerify, onError }: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
+  // Callers pass inline callbacks. Read the latest ones here so that a new function
+  // identity doesn't remove the widget and start another challenge.
+  const callbacksRef = useRef({ onVerify, onError });
+  callbacksRef.current = { onVerify, onError };
   const [scriptLoaded, setScriptLoaded] = useState(!!window.turnstile);
 
   // Load the Turnstile script dynamically
@@ -53,9 +57,9 @@ export default function TurnstileWidget({ siteKey, onVerify, onError }: Turnstil
         if (window.turnstile) { setScriptLoaded(true); clearInterval(check); }
       }, 100);
     };
-    script.onerror = () => { onError?.(); };
+    script.onerror = () => { callbacksRef.current.onError?.(); };
     document.head.appendChild(script);
-  }, [onError]);
+  }, []);
 
   // Render the widget once the script is loaded
   useEffect(() => {
@@ -64,9 +68,9 @@ export default function TurnstileWidget({ siteKey, onVerify, onError }: Turnstil
 
     widgetIdRef.current = window.turnstile.render(containerRef.current, {
       sitekey: siteKey,
-      callback: onVerify,
-      'error-callback': onError,
-      'expired-callback': onError,
+      callback: (token) => callbacksRef.current.onVerify(token),
+      'error-callback': () => callbacksRef.current.onError?.(),
+      'expired-callback': () => callbacksRef.current.onError?.(),
       theme: 'auto',
       size: 'normal',
     });
@@ -77,7 +81,7 @@ export default function TurnstileWidget({ siteKey, onVerify, onError }: Turnstil
         widgetIdRef.current = null;
       }
     };
-  }, [scriptLoaded, siteKey, onVerify, onError]);
+  }, [scriptLoaded, siteKey]);
 
   return (
     <div className="flex justify-center my-4">

@@ -7,6 +7,7 @@ import { useSidebar } from "@/components/ui/sidebar";
 import { prefetchOn } from "@/lib/routePrefetch";
 import { useTranslation } from "react-i18next";
 import { AccountMenu } from "@/components/AppSidebar";
+import { ZippLogo } from "@/components/ZippLogo";
 import {
   NavigationDropdown,
   navigationLinks,
@@ -148,15 +149,10 @@ function HeaderBrand() {
   const [location] = useLocation();
   const path = location.replace(/\/$/, "");
   if (path === "" || path === "/dashboard") {
-    return (
-      <img
-        src="/images/zippy-retro-gold.webp"
-        alt="Zippy"
-        width={480}
-        height={205}
-        className="h-auto w-[clamp(106px,10vw,136px)] dark:[filter:invert(1)_hue-rotate(180deg)_brightness(2)]"
-      />
-    );
+    return <ZippLogo symbol="line" className="h-auto w-[clamp(106px,10vw,136px)]" />;
+  }
+  if (path === "/forms") {
+    return <ZippLogo symbol="message" className="h-auto w-[clamp(106px,10vw,136px)]" />;
   }
 
   return (

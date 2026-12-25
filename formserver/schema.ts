@@ -89,6 +89,13 @@ export const unsubscribeTokens = pgTable("unsubscribe_tokens", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Blog artwork for the light and dark backgrounds of public forms.
+export const blogDesign = pgTable("blog_design", {
+  tenantId: varchar("tenant_id").notNull().unique(),
+  logoUrl: text("logo_url"),
+  darkLogoUrl: text("dark_logo_url"),
+});
+
 // Master email design settings (read-only, for wrapping promotion emails)
 export const masterEmailDesign = pgTable("master_email_design", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),

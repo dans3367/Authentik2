@@ -8,7 +8,7 @@ import { useState, useMemo, useCallback } from 'react';
 import { formAppearance } from '@shared/form-themes/appearance';
 import { FormLanguage, getFormTranslations } from '@/utils/form-translations';
 
-import { formRows, isQuestion } from '@shared/formLayout';
+import { formRows, isQuestion, isSplitRow } from '@shared/formLayout';
 import { StepActions, StepFields, useFormSteps } from '@shared/formSteps';
 import { previewElements } from '../preview-elements';
 import { FormThemeHeading } from '../form-theme-heading';
@@ -207,7 +207,7 @@ export function PreviewStep({
                     <fieldset key={index} hidden={index !== flow.index} disabled={index > flow.index}
                       className="min-w-0 space-y-4">
                       {formRows(step, formSettings.compactMode).map(row => (
-                        <div key={row[0].id} className={row.length === 2 ? 'grid md:grid-cols-2 gap-4 items-start' : undefined}>
+                        <div key={row[0].id} className={isSplitRow(row) ? 'grid md:grid-cols-2 gap-4 items-start' : undefined}>
                           {row.map(element => (
                             <div key={element.id}>
                               <ThemedFormRenderer themeStyles={themeStyles} element={element} onChange={handleFormChange} />
@@ -225,7 +225,7 @@ export function PreviewStep({
                 <button type="reset" className={themeStyles.button} onClick={handleFormReset}>{formT.reset}</button>
               </>
             ) : formRows(previewElements(elements, selectedTheme.id, formT), formSettings.compactMode).map(row => (
-              <div key={row[0].id} className={row.length === 2 ? 'grid md:grid-cols-2 gap-4 items-start' : undefined}>
+              <div key={row[0].id} className={isSplitRow(row) ? 'grid md:grid-cols-2 gap-4 items-start' : undefined}>
                 {row.map(element => (
                   <ThemedFormRenderer
                     key={element.id}

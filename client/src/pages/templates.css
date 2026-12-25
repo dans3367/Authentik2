@@ -420,22 +420,37 @@
   font-weight: 500;
 }
 .tp-mail header {
-  padding: 26px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 20px;
   color: #fff;
   text-align: center;
+  overflow-wrap: anywhere;
 }
-.tp-mail header img {
-  height: 44px;
+.tp-mail header[data-align="left"] {
+  align-items: flex-start;
+  text-align: left;
+}
+.tp-mail header[data-align="right"] {
+  align-items: flex-end;
+  text-align: right;
+}
+.tp-mail-logo {
   max-width: 100%;
-  margin: 0 auto 12px;
+  width: auto;
+  height: auto;
   object-fit: contain;
+}
+.tp-mail-banner {
+  width: 100%;
+  height: auto;
 }
 .tp-mail header strong {
   font-size: 21px;
-  overflow-wrap: anywhere;
 }
 .tp-mail header p {
-  margin-top: 6px;
   font-size: 14px;
 }
 .tp-mail-body {
@@ -443,6 +458,13 @@
   padding: 24px 20px;
   font-size: 14px;
   overflow-wrap: anywhere;
+}
+/* Keep the header and body padding from stacking below a standalone logo. */
+.tp-mail header:has(> .tp-mail-logo:only-child) {
+  padding-bottom: 6px;
+}
+.tp-mail header:has(> .tp-mail-logo:only-child) + .tp-mail-body {
+  padding-top: 6px;
 }
 .tp-mail-body > :first-child {
   margin-top: 0;
@@ -458,12 +480,24 @@
   text-align: center;
 }
 .tp-device {
+  container-type: inline-size;
   max-width: 600px;
   margin-inline: auto;
   transition: max-width 0.3s;
 }
+.tp-device .tp-mail {
+  /* Scale each logo pixel with the preview's width relative to the 600px desktop email. */
+  --tp-logo-unit: calc(100cqw / 600);
+}
+.tp-device .tp-mail header {
+  padding: 2% 3.3333%;
+}
 .tp-device[data-device="mobile"] {
   max-width: 375px;
+}
+.tp-device[data-device="mobile"] .tp-mail {
+  /* Give the logo 20% more room on mobile without exceeding the saved size. */
+  --tp-logo-unit: min(1px, 120cqw / 600);
 }
 @media (max-width: 1100px) {
   .tp-starters > div {

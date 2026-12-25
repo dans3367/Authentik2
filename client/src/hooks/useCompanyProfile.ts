@@ -20,7 +20,7 @@ export function useCompanyProfile(enabled = true) {
   });
 }
 
-// Company branding is managed in Management → Design → Email.
+// The company profile and Email Design share the standard logo.
 export function useCompanyLogo(enabled = true) {
   return useQuery<{ logoUrl?: string | null }>({
     queryKey: ["/api/master-email-design"],

@@ -1,7 +1,7 @@
 import { formPromotions, publicFormData } from '../../shared/formPromotion.server.js';
 import express, { Request, Response, NextFunction } from 'express';
 import { db } from '../database.js';
-import { forms, formResponses, emailContacts, promotions, masterEmailDesign, companies, unsubscribeTokens } from '../schema.js';
+import { forms, formResponses, emailContacts, promotions, masterEmailDesign, blogDesign, companies, unsubscribeTokens } from '../schema.js';
 import { eq, and, sql, isNull, or, lte, gte } from 'drizzle-orm';
 import { z } from 'zod';
 import crypto from 'crypto';
@@ -257,11 +257,13 @@ router.get('/:id', validateUuidParam, async (req, res) => {
       category: forms.category,
       formData: forms.formData,
       theme: forms.theme,
-      logoUrl: masterEmailDesign.logoUrl,
+      logoUrl: sql<string | null>`case when ${masterEmailDesign.id} is null then ${blogDesign.logoUrl} else ${masterEmailDesign.logoUrl} end`,
+      darkLogoUrl: blogDesign.darkLogoUrl,
       companyName: sql<string | null>`coalesce(nullif(${masterEmailDesign.companyName}, ''), ${companies.name})`,
     })
       .from(forms)
       .leftJoin(masterEmailDesign, eq(masterEmailDesign.tenantId, forms.tenantId))
+      .leftJoin(blogDesign, eq(blogDesign.tenantId, forms.tenantId))
       .leftJoin(companies, eq(companies.tenantId, forms.tenantId))
       .where(and(eq(forms.id, formId), eq(forms.isActive, true)))
       .limit(1);
@@ -287,6 +289,7 @@ router.get('/:id', validateUuidParam, async (req, res) => {
       category: formRecord.category || 'intake',
       formData: parsedFormData,
       logoUrl: formRecord.logoUrl,
+      darkLogoUrl: formRecord.darkLogoUrl,
       companyName: formRecord.companyName,
       theme: formRecord.theme || 'modern',
       turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || null
@@ -370,10 +373,10 @@ router.post('/:id/submit', submitLimiter, validateUuidParam, async (req, res) =>
         const verification = await verifyTurnstileToken(_turnstile_token, req.ip);
         if (!verification.success) {
           console.warn(`[Bot Protection] Turnstile verification failed for form ${formId} from IP ${req.ip}`);
-          return res.status(201).json({
-            success: true,
-            responseId: 'blocked',
-            message: 'Form response submitted successfully',
+          // Tokens expire and are single use, so let a real visitor try again.
+          return res.status(449).json({
+            requireCaptcha: true,
+            message: 'Verification failed, please try again',
           });
         }
       }

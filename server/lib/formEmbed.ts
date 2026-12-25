@@ -1,5 +1,5 @@
 import type { RequestHandler, Response } from 'express';
-import { parseEmbedOrigins } from '@shared/formEmbed';
+import { parseStoredEmbedOrigins } from '@shared/formEmbed';
 
 // Published snippets pin these exact bytes. Ship future changes at a new versioned URL.
 export const embedScript = `(function () {
@@ -47,7 +47,7 @@ export const serveEmbedScript: RequestHandler = (_req, res) => {
 };
 
 export function allowFormFrame(res: Response, values: unknown) {
-  const origins = parseEmbedOrigins(values);
+  const origins = parseStoredEmbedOrigins(values);
   if (!origins?.length) return false;
   const directives = String(res.getHeader('Content-Security-Policy') || '').split(';')
     .filter(d => d.trim() && !/^\s*frame-ancestors\b/i.test(d));

@@ -524,6 +524,11 @@ export const initialSetupJobs = pgTable("initial_setup_jobs", {
   due: index("initial_setup_jobs_due_idx").on(table.runAfter),
 }));
 
+export const formEmbedSettings = pgTable("form_embed_settings", {
+  tenantId: varchar("tenant_id").primaryKey().references(() => tenants.id, { onDelete: 'cascade' }),
+  origins: text("origins").array().notNull().default(sql`'{}'::text[]`),
+});
+
 // Forms table for DragFormMaster integration with multi-tenancy
 export const forms = pgTable("forms", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -536,8 +541,6 @@ export const forms = pgTable("forms", {
   formData: text("form_data").notNull(), // JSON string of form structure
   theme: text("theme").default('modern'),
   isActive: boolean("is_active").default(true),
-  isEmbeddable: boolean("is_embeddable").default(false),
-  embedOrigins: text("embed_origins").array().notNull().default(sql`'{}'::text[]`),
   responseCount: integer("response_count").default(0),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -1336,7 +1339,6 @@ export const createFormSchema = z.object({
   category: z.enum(['intake', 'survey']).default('intake'),
   formData: z.string().min(1, "Form structure is required"),
   theme: z.string().default('modern'),
-  isEmbeddable: z.boolean().default(false),
 });
 
 export const updateFormSchema = z.object({
@@ -1346,7 +1348,6 @@ export const updateFormSchema = z.object({
   formData: z.string().min(1, "Form structure is required"),
   theme: z.string(),
   isActive: z.boolean(),
-  isEmbeddable: z.boolean(),
 });
 
 export const submitFormResponseSchema = z.object({

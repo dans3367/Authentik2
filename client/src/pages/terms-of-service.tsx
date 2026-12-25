@@ -4,7 +4,7 @@ export default function TermsOfServicePage() {
   return (
     <LegalDocument
       title="Terms of Service"
-      updated={<>Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</>}
+      updated="Last updated: December 24, 2026"
       footer={<p>Zendwise LLC &mdash; B2B Marketing &amp; Communication Platform</p>}
     >
 
@@ -33,6 +33,7 @@ export default function TermsOfServicePage() {
           <li>Template design and management.</li>
           <li>Promotional and e-card features.</li>
           <li>Appointment scheduling and reminders.</li>
+          <li>AI-assisted writing, design, form building, and translation.</li>
         </ul>
       </section>
 
@@ -95,7 +96,62 @@ export default function TermsOfServicePage() {
       </section>
 
       <section>
-        <h2>7. Intellectual Property</h2>
+        <h2>7. AI Features &amp; AI Output</h2>
+        <p>
+          The Platform includes features that use artificial intelligence, including third-party AI models, to
+          generate, edit, design, suggest, or translate content ("AI Features"). "AI Output" means anything
+          produced by an AI Feature, including text, subject lines, newsletters, forms, designs, suggestions, and
+          translations.
+        </p>
+        <p>
+          <strong>AI makes mistakes.</strong> AI Output may be inaccurate, incomplete, out of date, misleading,
+          offensive, or unsuitable for your purpose, even when it appears correct. It may include invented facts,
+          prices, offers, dates, or links, and it may resemble content belonging to others or produced for other users.
+        </p>
+        <p>
+          <strong>You must check AI Output before you use it.</strong> Before you submit, send, publish, or otherwise
+          rely on any AI Output, you agree to:
+        </p>
+        <ul>
+          <li>Have a person review it in full and correct or discard anything that is wrong or unsuitable.</li>
+          <li>Verify all facts, names, prices, offers, dates, links, and claims.</li>
+          <li>Confirm that it complies with applicable laws, including advertising, consumer protection, privacy, and anti-spam laws, and does not infringe the rights of others.</li>
+          <li>Check that forms ask only for information you are entitled to collect and include any consent wording you need.</li>
+        </ul>
+        <p>
+          <strong>Automatic translation.</strong> When you send a newsletter, the Platform may use AI to translate it
+          automatically into a recipient's preferred language. You may not see these translations before they are
+          sent. By sending a newsletter to recipients whose preferred language differs from yours, you accept that
+          the translation may contain errors and that it forms part of your communication.
+        </p>
+        <p>
+          <strong>You are responsible for what you use.</strong> The decision to use AI Output is yours alone. Any AI
+          Output you submit, send, publish, or rely on, whether or not you reviewed or edited it, is treated as your
+          own content under these Terms.
+        </p>
+        <p>
+          <strong>Not professional advice.</strong> AI Output is not legal, medical, financial, tax, or other
+          professional advice and does not represent the views of Zendwise LLC. You must not use it as a substitute
+          for advice from a qualified professional.
+        </p>
+        <p>
+          <strong>
+            No warranty and no liability for AI Output. AI Features and AI Output are provided "as is" and "as
+            available", without warranties of any kind, including any warranty of accuracy, reliability, legality,
+            originality, or non-infringement. To the maximum extent permitted by applicable law, Zendwise LLC and its
+            directors, officers, employees, and agents shall not be liable for any loss, damage, claim, fine, or
+            penalty of any kind, whether direct or indirect, arising out of or in connection with AI Output or your
+            use of, or reliance on, it, including any errors or omissions it contains.
+          </strong>
+        </p>
+        <p>
+          Nothing in this section limits our obligations for personal data under any applicable Data Processing
+          Agreement, or excludes liability that cannot be excluded by law.
+        </p>
+      </section>
+
+      <section>
+        <h2>8. Intellectual Property</h2>
         <p>
           The Platform, including its design, features, code, documentation, and branding, is the intellectual
           property of Zendwise LLC and is protected by copyright, trademark, and other intellectual property laws.
@@ -106,7 +162,7 @@ export default function TermsOfServicePage() {
       </section>
 
       <section>
-        <h2>8. Data Processing &amp; Privacy</h2>
+        <h2>9. Data Processing &amp; Privacy</h2>
         <p>
           Zendwise LLC acts as a data processor on your behalf when processing personal data of your contacts
           and form respondents. Our processing of personal data is governed by our Privacy &amp; Security Statement
@@ -117,7 +173,7 @@ export default function TermsOfServicePage() {
       </section>
 
       <section>
-        <h2>9. Payment &amp; Billing</h2>
+        <h2>10. Payment &amp; Billing</h2>
         <p>
           Access to certain features of the Platform may require a paid subscription. You agree to pay all fees
           associated with your selected plan. Fees are billed in advance on a recurring basis (monthly or annually)
@@ -127,7 +183,7 @@ export default function TermsOfServicePage() {
       </section>
 
       <section>
-        <h2>10. Service Availability &amp; Warranties</h2>
+        <h2>11. Service Availability &amp; Warranties</h2>
         <p>
           Zendwise LLC strives to maintain high availability of the Platform but does not guarantee uninterrupted
           or error-free service. The Platform is provided "as is" and "as available" without warranties of any kind,
@@ -138,41 +194,43 @@ export default function TermsOfServicePage() {
       </section>
 
       <section>
-        <h2>11. Limitation of Liability</h2>
+        <h2>12. Limitation of Liability</h2>
         <p>
           To the maximum extent permitted by applicable law, Zendwise LLC and its directors, officers, employees,
           and agents shall not be liable for any indirect, incidental, special, consequential, or punitive damages,
           including but not limited to loss of profits, data, business opportunities, or goodwill, arising out of
           or in connection with your use of the Platform. Zendwise LLC's total aggregate liability for any claims
           arising under these Terms shall not exceed the amount paid by you to Zendwise LLC in the twelve (12) months
-          preceding the event giving rise to the claim.
+          preceding the event giving rise to the claim. Our liability for AI Output is further excluded as set out in
+          Section 7.
         </p>
       </section>
 
       <section>
-        <h2>12. Indemnification</h2>
+        <h2>13. Indemnification</h2>
         <p>
           You agree to indemnify, defend, and hold harmless Zendwise LLC and its affiliates, officers, directors,
           employees, and agents from and against any and all claims, liabilities, damages, losses, costs, and
           expenses (including reasonable legal fees) arising out of or relating to: (a) your use of the Platform;
           (b) your violation of these Terms; (c) your violation of applicable laws or regulations; (d) any content
-          you transmit through the Platform; or (e) your infringement of any third-party rights.
+          you transmit through the Platform, including AI Output; or (e) your infringement of any third-party rights.
         </p>
       </section>
 
       <section>
-        <h2>13. Termination</h2>
+        <h2>14. Termination</h2>
         <p>
           Either party may terminate these Terms at any time with written notice. Zendwise LLC may suspend or
           terminate your access to the Platform immediately if you breach these Terms or engage in conduct that
           we determine, in our sole discretion, is harmful to the Platform, other users, or Zendwise LLC. Upon
-          termination, your right to use the Platform ceases immediately. Sections relating to intellectual
-          property, limitation of liability, indemnification, and governing law shall survive termination.
+          termination, your right to use the Platform ceases immediately. Sections relating to AI
+          Features and AI Output, intellectual property, warranties, limitation of liability, indemnification,
+          and governing law shall survive termination.
         </p>
       </section>
 
       <section>
-        <h2>14. Governing Law &amp; Dispute Resolution</h2>
+        <h2>15. Governing Law &amp; Dispute Resolution</h2>
         <p>
           These Terms shall be governed by and construed in accordance with the laws of the State of Delaware,
           United States of America, without regard to conflict of law principles. Any disputes arising under or
@@ -183,7 +241,7 @@ export default function TermsOfServicePage() {
       </section>
 
       <section>
-        <h2>15. Modifications to Terms</h2>
+        <h2>16. Modifications to Terms</h2>
         <p>
           Zendwise LLC reserves the right to modify these Terms at any time. Material changes will be communicated
           via the Platform or by email to the address associated with your account. Your continued use of the
@@ -193,7 +251,7 @@ export default function TermsOfServicePage() {
       </section>
 
       <section>
-        <h2>16. Miscellaneous</h2>
+        <h2>17. Miscellaneous</h2>
         <p>
           These Terms constitute the entire agreement between you and Zendwise LLC regarding the Platform. If any
           provision of these Terms is found to be unenforceable, the remaining provisions shall continue in full

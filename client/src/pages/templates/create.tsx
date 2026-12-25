@@ -38,6 +38,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { sanitizeHtmlForPreview } from "@/utils/sanitize-html";
+import type { PreviewEmailDesign } from "@/utils/email-preview-wrapper";
+import { LOGO_HEIGHT } from "@/lib/designLogo";
 // The compose-and-preview layout (pc-*) shared with /promotions/create.
 import "../promotions/create.css";
 import "../templates.css";
@@ -557,10 +559,25 @@ const SOCIAL_NETWORKS = [
 ] as const;
 
 /** The message as the customer gets it: subject, then the body inside the company's email design. */
-function EmailPreview({ design, subject, html }: { design: any; subject: string; html: string }) {
+function EmailPreview({ design, subject, html }: { design?: PreviewEmailDesign; subject: string; html: string }) {
   const { t } = useTranslation();
-  const [brokenLogo, setBrokenLogo] = useState<string | null>(null);
+  const [brokenImage, setBrokenImage] = useState<string | null>(null);
   const company = design?.companyName || t('templatesPage.createTemplatePage.builder.yourCompany');
+  const showName = (design?.showCompanyName ?? "true") === "true";
+  const banner = design?.headerMode === "banner" && design.bannerUrl;
+  const image = banner || design?.logoUrl;
+  const alignment = banner ? "center" : design?.logoAlignment || "center";
+  const logoHeight = LOGO_HEIGHT[design?.logoSize || "medium"] ?? LOGO_HEIGHT.medium;
+  const headerImage = image && image !== brokenImage && (
+    <img
+      className={banner ? "tp-mail-banner" : "tp-mail-logo"}
+      src={image}
+      alt={showName ? "" : company}
+      style={banner ? undefined : { maxHeight: `calc(${logoHeight} * var(--tp-logo-unit, 1px))` }}
+      onError={() => setBrokenImage(image)}
+    />
+  );
+  const logo = !banner && headerImage;
   const socials = SOCIAL_NETWORKS.filter(([key]) => design?.socialLinks?.[key]);
   return (
     <div className="tp-mail">
@@ -568,13 +585,17 @@ function EmailPreview({ design, subject, html }: { design: any; subject: string;
         {subject.trim() || t('templatesPage.createTemplatePage.builder.subjectHint')}
       </div>
       <div style={{ fontFamily: design?.fontFamily || "Arial, sans-serif" }}>
-        <header style={{ backgroundColor: design?.primaryColor || "#3B82F6" }}>
-          {design?.logoUrl && design.logoUrl !== brokenLogo && (
-            <img src={design.logoUrl} alt="" onError={() => setBrokenLogo(design.logoUrl)} />
-          )}
-          <strong>{company}</strong>
-          {design?.headerText && <p>{design.headerText}</p>}
-        </header>
+        {banner && headerImage}
+        {(logo || showName || design?.headerText) && (
+          <header
+            data-align={alignment}
+            style={{ backgroundColor: design?.primaryColor || "#3B82F6" }}
+          >
+            {logo}
+            {showName && <strong>{company}</strong>}
+            {design?.headerText && <p>{design.headerText}</p>}
+          </header>
+        )}
         {html ? (
           <div
             className="tp-mail-body prose prose-sm max-w-none"

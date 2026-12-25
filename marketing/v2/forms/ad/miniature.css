@@ -1,0 +1,9 @@
+/* A whole form page drawn at 760 pixels wide, then scaled down to a swatch. */
+.miniature { container-type: inline-size; aspect-ratio: 5 / 4; overflow: hidden; border-radius: 16px; }
+/* 100cqw / 760px, without the unit. */
+.miniature .page { width: 760px; height: 608px; padding: 32px 90px; overflow: hidden; transform-origin: 0 0; transform: scale(tan(atan2(100cqw, 760px))); }
+.miniature .page > .tf-editor { max-width: 580px; }
+.miniature .tf-label { margin: 16px 0 7px; }
+.miniature .tf-button { margin-top: 22px; }
+.miniature .tf-sheet { backdrop-filter: none !important; }
+.miniature .tf-photo { --tf-scene: var(--tf-thumbnail) !important; }

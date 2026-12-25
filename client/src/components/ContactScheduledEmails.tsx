@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, Loader2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "wouter";
+import { ContactSection } from "@/components/ContactSection";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -94,64 +94,59 @@ export default function ContactScheduledEmails({
   const isError = scheduled.isError || yearly.isError;
 
   return (
-    <Card>
-      <CardHeader className="flex-row items-center justify-between space-y-0">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <CalendarClock className="w-4 h-4" />
-          {t("contactDrawer.scheduled.title")}
-        </CardTitle>
-        {emails.length > 0 && (
-          <Button asChild variant="outline" size="sm" className="-my-2 rounded-full">
-            <Link href={`/contacts/view/${contactId}/scheduled`}>{t("contactDrawer.scheduled.viewAll")}</Link>
-          </Button>
-        )}
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {emails.length > 0 && (
-          <ul className="divide-y">
-            {emails.map((email) => {
-              const subject = email.subject || t("contactDrawer.scheduled.noSubject");
-              const isCancelling = cancelMutation.isPending && cancelMutation.variables?.id === email.id;
-              return (
-                <li key={email.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-gray-900 dark:text-white">{subject}</p>
-                    <time className="text-xs text-gray-500 dark:text-gray-400" dateTime={email.sendAt}>
-                      {email.kind === "yearly" && `${t("contactDrawer.scheduled.everyYear")} · `}
-                      {formatSendAt(email)}
-                    </time>
-                  </div>
-                  {canCancel && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 shrink-0"
-                      aria-label={t("contactDrawer.scheduled.cancel", { subject })}
-                      title={t("contactDrawer.scheduled.cancel", { subject })}
-                      disabled={cancelMutation.isPending}
-                      onClick={() => {
-                        if (window.confirm(t(`contactDrawer.scheduled.confirm.${email.kind}`, { subject }))) {
-                          cancelMutation.mutate(email);
-                        }
-                      }}
-                    >
-                      {isCancelling ? <Loader2 size={16} className="animate-spin" /> : <X size={16} />}
-                    </Button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {isLoading ? (
-          <p className="text-sm text-gray-500 dark:text-gray-400" role="status">{t("contactDrawer.scheduled.loading")}</p>
-        ) : isError ? (
-          <p className="text-sm text-gray-500 dark:text-gray-400" role="alert">{t("contactDrawer.scheduled.loadError")}</p>
-        ) : emails.length === 0 && (
-          <p className="text-sm text-gray-500 dark:text-gray-400">{t("contactDrawer.scheduled.empty")}</p>
-        )}
-      </CardContent>
-    </Card>
+    <ContactSection
+      icon={CalendarClock}
+      title={t("contactDrawer.scheduled.title")}
+      action={emails.length > 0 && (
+        <Button asChild variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground hover:text-primary transition-colors">
+          <Link href={`/contacts/view/${contactId}/scheduled`}>{t("contactDrawer.scheduled.viewAll")}</Link>
+        </Button>
+      )}
+    >
+      {emails.length > 0 && (
+        <ul className="divide-y">
+          {emails.map((email) => {
+            const subject = email.subject || t("contactDrawer.scheduled.noSubject");
+            const isCancelling = cancelMutation.isPending && cancelMutation.variables?.id === email.id;
+            return (
+              <li key={email.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-foreground">{subject}</p>
+                  <time className="text-xs text-muted-foreground" dateTime={email.sendAt}>
+                    {email.kind === "yearly" && `${t("contactDrawer.scheduled.everyYear")} · `}
+                    {formatSendAt(email)}
+                  </time>
+                </div>
+                {canCancel && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 shrink-0"
+                    aria-label={t("contactDrawer.scheduled.cancel", { subject })}
+                    title={t("contactDrawer.scheduled.cancel", { subject })}
+                    disabled={cancelMutation.isPending}
+                    onClick={() => {
+                      if (window.confirm(t(`contactDrawer.scheduled.confirm.${email.kind}`, { subject }))) {
+                        cancelMutation.mutate(email);
+                      }
+                    }}
+                  >
+                    {isCancelling ? <Loader2 size={16} className="animate-spin" /> : <X size={16} />}
+                  </Button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {isLoading ? (
+        <p className="text-sm text-muted-foreground" role="status">{t("contactDrawer.scheduled.loading")}</p>
+      ) : isError ? (
+        <p className="text-sm text-muted-foreground" role="alert">{t("contactDrawer.scheduled.loadError")}</p>
+      ) : emails.length === 0 && (
+        <p className="text-sm text-muted-foreground">{t("contactDrawer.scheduled.empty")}</p>
+      )}
+    </ContactSection>
   );
 }

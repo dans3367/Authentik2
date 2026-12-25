@@ -24,6 +24,7 @@ import { FormCanvas } from '@/components/form-builder/form-canvas';
 import { PropertiesPanel } from '@/components/form-builder/properties-panel';
 import { FormProperties, FormFollowUp } from '@/components/form-builder/form-properties';
 
+import { formRows, formSteps, isQuestion, isSplitRow } from '@shared/formLayout';
 import { FormElementType, FormCategory, WizardState, FormElement } from '@/types/form-builder';
 
 function NewStepZone({ onAdd }: { onAdd: () => void }) {
@@ -277,10 +278,18 @@ export function BuildStep({
     setShowMobileProperties(!!id && window.innerWidth < 1024);
   };
 
+  // Show the width the field really has, including when compact mode pairs it.
+  const selectedRow = selectedElement && (wizard ? formSteps(elements) : [elements])
+    .flatMap(step => formRows(step, formSettings.compactMode))
+    .find(row => row.includes(selectedElement));
+
   const fieldProperties = selectedElement && (
     <PropertiesPanel
       key={selectedElement.id}
       selectedElement={selectedElement}
+      width={selectedRow && !isEmailSignup && isQuestion(selectedElement)
+        ? (isSplitRow(selectedRow) ? 'half' : 'full') : undefined}
+      compactMode={formSettings.compactMode}
       onUpdateElement={updateElement}
       onDeselectElement={handleDeselectElement}
     />

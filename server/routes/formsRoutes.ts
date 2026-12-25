@@ -1,12 +1,13 @@
 import { parseAppearance } from '@shared/form-themes/appearance';
 import { formPromotions, publicFormData } from '../../shared/formPromotion.server.js';
+import { companyBranding } from '../services/companyLogos';
 import { starterStatus } from '../workers/InitialSetupWorker';
 import { startDrafts } from './starterDrafts';
 import { Router, Request, Response, NextFunction } from 'express';
 import { db } from '../db';
 import { promotionAvailable, storage } from '../storage';
 import { sql, eq, and, gte, max } from 'drizzle-orm';
-import { forms, formResponses, masterEmailDesign, companies, emailContacts, promotions, unsubscribeTokens, templates, tenants } from '@shared/schema';
+import { forms, formEmbedSettings, formResponses, emailContacts, promotions, unsubscribeTokens, templates, tenants } from '@shared/schema';
 import crypto from 'crypto';
 import { EmailService } from '../emailService';
 import { customerEmailSender } from '@shared/customerEmailSender';
@@ -37,21 +38,13 @@ export const formsRoutes = Router();
 
 const emailService = new EmailService();
 
-// Only expose the two fields used on forms, even for the editor preview.
+// Expose only the logo choices and company name to the public form and preview.
 async function getFormBranding(tenantId: string) {
   try {
-    const design = await db.query.masterEmailDesign.findFirst({
-      columns: { logoUrl: true, companyName: true },
-      where: eq(masterEmailDesign.tenantId, tenantId),
-    });
-    const companyName = design?.companyName || (await db.query.companies.findFirst({
-      columns: { name: true },
-      where: eq(companies.tenantId, tenantId),
-    }))?.name;
-    return { logoUrl: design?.logoUrl || null, companyName: companyName || null };
+    return await companyBranding(tenantId);
   } catch {
     // Branding is optional. A lookup failure must not block a response.
-    return { logoUrl: null, companyName: null };
+    return { logoUrl: null, darkLogoUrl: null, companyName: null };
   }
 }
 
@@ -1123,9 +1116,10 @@ formsRoutes.post("/public/:id/submit", publicSubmitLimiter, validateUuidParam, a
         const verification = await verifyTurnstileToken(_turnstile_token, req.ip);
         if (!verification.success) {
           console.warn(`[Bot Protection] Turnstile verification failed for form ${id} from IP ${req.ip}`);
-          return res.status(201).json({
-            message: 'Form submitted successfully',
-            responseId: 'blocked',
+          // Tokens expire and are single use, so let a real visitor try again.
+          return res.status(449).json({
+            requireCaptcha: true,
+            message: 'Verification failed, please try again',
           });
         }
       }
@@ -1254,23 +1248,30 @@ formsRoutes.post("/public/:id/submit", publicSubmitLimiter, validateUuidParam, a
 
 formsRoutes.get(['/js/embed-v1.js', '/js/authentik-forms.js'], serveEmbedScript);
 
-formsRoutes.put('/:id/embed', authenticateToken, requireTenant, requirePermission('forms.edit'),
-  validateUuidParam, async (req: ShopFilteredRequest, res) => {
+formsRoutes.get('/embed/websites', authenticateToken, requireTenant, requirePermission('forms.view'),
+  async (req: AuthRequest, res) => {
+    try {
+      const settings = await db.query.formEmbedSettings.findFirst({
+        columns: { origins: true },
+        where: eq(formEmbedSettings.tenantId, req.user!.tenantId),
+      });
+      res.json({ origins: settings?.origins ?? [] });
+    } catch (error) {
+      console.error('Read form embed error:', error);
+      res.status(500).json({ message: 'Failed to load form embedding' });
+    }
+  });
+
+formsRoutes.put('/embed/websites', authenticateToken, requireTenant, requirePermission('forms.edit'),
+  async (req: AuthRequest, res) => {
     const origins = parseEmbedOrigins(req.body?.origins);
     if (!origins) return res.status(400).json({ message: 'Invalid website list' });
 
     try {
-      const [saved] = await db.update(forms)
-        .set({ embedOrigins: origins, isEmbeddable: origins.length > 0, updatedAt: new Date() })
-        .where(and(
-          eq(forms.id, req.params.id),
-          eq(forms.tenantId, req.user!.tenantId),
-          req.shopId ? eq(forms.shopId, req.shopId) : undefined,
-          eq(forms.isActive, true),
-        ))
-        .returning({ origins: forms.embedOrigins });
-      if (!saved) return res.status(404).json({ message: 'Active form not found' });
-      res.json(saved);
+      await db.insert(formEmbedSettings)
+        .values({ tenantId: req.user!.tenantId, origins })
+        .onConflictDoUpdate({ target: formEmbedSettings.tenantId, set: { origins } });
+      res.json({ origins });
     } catch (error) {
       console.error('Update form embed error:', error);
       res.status(500).json({ message: 'Failed to update form embedding' });
@@ -1280,11 +1281,11 @@ formsRoutes.put('/:id/embed', authenticateToken, requireTenant, requirePermissio
 // Only the dedicated public frame document may override Helmet's framing policy.
 export const formFrame = [validateUuidParam, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const form = await db.query.forms.findFirst({
-      columns: { tenantId: true, embedOrigins: true },
-      where: and(eq(forms.id, req.params.id), eq(forms.isActive, true), eq(forms.isEmbeddable, true)),
-    });
-    if (!form || await storage.isLightTenant(form.tenantId) || !allowFormFrame(res, form.embedOrigins)) {
+    const [form] = await db.select({ tenantId: forms.tenantId, origins: formEmbedSettings.origins })
+      .from(forms)
+      .innerJoin(formEmbedSettings, eq(formEmbedSettings.tenantId, forms.tenantId))
+      .where(and(eq(forms.id, req.params.id), eq(forms.isActive, true)));
+    if (!form || await storage.isLightTenant(form.tenantId) || !allowFormFrame(res, form.origins)) {
       return res.status(404).send('Form unavailable');
     }
     res.locals.formEmbed = true;

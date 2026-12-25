@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { sanitizeHtmlForPreview } from "@/utils/sanitize-html";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -8,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { FileText, Search, Star } from "lucide-react";
-
+import "./tasky-forms.css";
 
 interface Template {
   id: string;
@@ -39,7 +40,7 @@ export function TemplateSelector({ onSelect, trigger, channel }: TemplateSelecto
 
   // Fetch templates (all channels, filter client-side or via API)
   const activeChannel = channelFilter === "all" ? undefined : channelFilter;
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["/api/templates", { search: searchTerm, channel: activeChannel, limit: 100 }],
     queryFn: async () => {
       const params = new URLSearchParams();
@@ -56,8 +57,12 @@ export function TemplateSelector({ onSelect, trigger, channel }: TemplateSelecto
 
   const templates = data?.templates || [];
 
-  const handleSelectTemplate = (template: Template) => {
-    setSelectedTemplate(template);
+  const handleOpenChange = (nextOpen: boolean) => {
+    setOpen(nextOpen);
+    if (!nextOpen) {
+      setSelectedTemplate(null);
+      setSearchTerm("");
+    }
   };
 
   const handleUseTemplate = () => {
@@ -66,8 +71,7 @@ export function TemplateSelector({ onSelect, trigger, channel }: TemplateSelecto
         subject: selectedTemplate.subjectLine,
         content: selectedTemplate.body,
       });
-      setOpen(false);
-      setSelectedTemplate(null);
+      handleOpenChange(false);
     }
   };
 
@@ -87,7 +91,7 @@ export function TemplateSelector({ onSelect, trigger, channel }: TemplateSelecto
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         {trigger || (
           <Button variant="outline" type="button">
@@ -96,41 +100,50 @@ export function TemplateSelector({ onSelect, trigger, channel }: TemplateSelecto
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-w-4xl h-[80vh] p-0 flex flex-col">
-        <div className="px-6 pt-6 pb-4">
+      <DialogContent className="tasky-dialog !w-[94vw] max-w-4xl h-[min(90dvh,760px)] !p-0 flex flex-col overflow-hidden">
+        <div className="px-5 pt-5 sm:px-6">
           <DialogHeader>
             <DialogTitle>Select Email Template</DialogTitle>
             <DialogDescription>
-              Choose a template to populate the subject and content fields
+              Applying a template replaces the subject and message.
             </DialogDescription>
           </DialogHeader>
         </div>
 
-        <div className="px-6 flex-1 overflow-hidden flex flex-col gap-4">
+        <div className="px-4 sm:px-6 flex-1 overflow-hidden flex flex-col gap-4">
           {/* Search */}
           <div className="flex gap-2">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
               <Input
+                aria-label="Search templates"
                 placeholder="Search templates..."
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setSelectedTemplate(null);
+                }}
+                className="pl-10 rounded-xl"
               />
             </div>
           </div>
 
           {/* Templates List */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 min-h-0 flex-1">
+          <div className="grid grid-cols-1 grid-rows-2 md:grid-cols-2 md:grid-rows-1 gap-4 min-h-0 flex-1">
             {/* Template List */}
-            <div className="border rounded-lg">
-              <div className="p-3 border-b bg-gray-50 dark:bg-gray-800">
+            <div className="flex flex-col min-h-0 border rounded-xl overflow-hidden">
+              <div className="px-3 py-2 border-b bg-muted">
                 <Label className="text-sm font-medium">Available Templates</Label>
               </div>
-              <ScrollArea className="h-full max-h-full">
+              <ScrollArea className="flex-1">
                 {isLoading ? (
                   <div className="flex items-center justify-center h-full">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                  </div>
+                ) : isError ? (
+                  <div className="p-4 text-center text-sm" role="alert">
+                    <p>Couldn’t load templates.</p>
+                    <Button type="button" variant="link" onClick={() => refetch()}>Try again</Button>
                   </div>
                 ) : templates.length === 0 ? (
                   <div className="flex flex-col items-center justify-center h-full text-gray-500 p-4">
@@ -143,7 +156,8 @@ export function TemplateSelector({ onSelect, trigger, channel }: TemplateSelecto
                       <button
                         key={template.id}
                         type="button"
-                        onClick={() => handleSelectTemplate(template)}
+                        aria-pressed={selectedTemplate?.id === template.id}
+                        onClick={() => setSelectedTemplate(template)}
                         className={`w-full text-left p-3 rounded-lg border transition-colors ${selectedTemplate?.id === template.id
                             ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20"
                             : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800"
@@ -181,51 +195,27 @@ export function TemplateSelector({ onSelect, trigger, channel }: TemplateSelecto
             </div>
 
             {/* Preview */}
-            <div className="border rounded-lg">
-              <div className="p-3 border-b bg-gray-50 dark:bg-gray-800">
+            <div className="flex flex-col min-h-0 border rounded-xl overflow-hidden">
+              <div className="px-3 py-2 border-b bg-muted">
                 <Label className="text-sm font-medium">Preview</Label>
               </div>
-              <ScrollArea className="h-full max-h-full">
+              <ScrollArea key={selectedTemplate?.id} className="flex-1">
                 {selectedTemplate ? (
-                  <div className="p-4 space-y-4">
-                    <div>
-                      <Label className="text-xs text-gray-500 dark:text-gray-400">Template Name</Label>
-                      <p className="font-medium mt-1">{selectedTemplate.name}</p>
+                  <div className="p-4 space-y-3">
+                    <div className="border-b pb-3">
+                      <p className="text-xs text-muted-foreground">{selectedTemplate.name}</p>
+                      <p className="font-bold mt-1">{selectedTemplate.subjectLine}</p>
                     </div>
-                    <div>
-                      <Label className="text-xs text-gray-500 dark:text-gray-400">Subject Line</Label>
-                      <p className="mt-1">{selectedTemplate.subjectLine}</p>
-                    </div>
+                    <div
+                      className="prose prose-sm dark:prose-invert max-w-none"
+                      dangerouslySetInnerHTML={{ __html: sanitizeHtmlForPreview(selectedTemplate.body) }}
+                    />
                     {selectedTemplate.preview && (
                       <div>
-                        <Label className="text-xs text-gray-500 dark:text-gray-400">Preview Text</Label>
-                        <div className="text-sm text-gray-600 dark:text-gray-400 mt-1" dangerouslySetInnerHTML={{ __html: selectedTemplate.preview }} />
+                        <Label className="text-xs text-muted-foreground">Preview Text</Label>
+                        <p className="text-sm text-muted-foreground mt-1">{selectedTemplate.preview}</p>
                       </div>
                     )}
-                    <div>
-                      <Label className="text-xs text-gray-500 dark:text-gray-400">Content</Label>
-                      <div className="mt-1 border rounded-lg shadow-inner bg-gray-100 dark:bg-gray-800 dark:border-gray-700">
-                        {/* Browser chrome */}
-                        <div className="bg-gray-200 dark:bg-gray-700 px-3 py-2 flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 border-b dark:border-gray-600 rounded-t-lg">
-                          <div className="flex gap-1.5">
-                            <div className="w-2.5 h-2.5 rounded-full bg-red-400" />
-                            <div className="w-2.5 h-2.5 rounded-full bg-yellow-400" />
-                            <div className="w-2.5 h-2.5 rounded-full bg-green-400" />
-                          </div>
-                          <div className="flex-1 text-center truncate">
-                            {selectedTemplate.subjectLine || selectedTemplate.name}
-                          </div>
-                        </div>
-                        {/* Email header */}
-                        <div className="bg-white dark:bg-gray-800 px-3 py-2 border-b dark:border-gray-600 text-xs text-gray-600 dark:text-gray-400 space-y-0.5">
-                          <div><span className="font-medium text-gray-500">Subject:</span> {selectedTemplate.subjectLine}</div>
-                        </div>
-                        {/* Email body */}
-                        <div className="bg-white dark:bg-gray-900 p-3 text-sm max-h-[200px] overflow-auto rounded-b-lg">
-                          <div dangerouslySetInnerHTML={{ __html: selectedTemplate.body }} />
-                        </div>
-                      </div>
-                    </div>
                     {selectedTemplate.tags && selectedTemplate.tags.length > 0 && (
                       <div>
                         <Label className="text-xs text-gray-500 dark:text-gray-400">Tags</Label>
@@ -253,11 +243,12 @@ export function TemplateSelector({ onSelect, trigger, channel }: TemplateSelecto
 
         </div>
 
-        <div className="px-6 py-4 border-t bg-white dark:bg-slate-900 flex items-center justify-end gap-2">
-          <Button variant="outline" onClick={() => setOpen(false)} type="button">
+        <div className="px-4 sm:px-6 py-4 border-t flex items-center justify-end gap-2">
+          <Button variant="outline" onClick={() => handleOpenChange(false)} type="button">
             Cancel
           </Button>
           <Button
+            className="bg-foreground text-background hover:bg-foreground hover:opacity-90 dark:bg-foreground dark:hover:bg-foreground"
             onClick={handleUseTemplate}
             disabled={!selectedTemplate}
             type="button"

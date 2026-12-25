@@ -39,6 +39,7 @@ import { platforms, platformNames, profileLinks, socialIcon } from "@shared/soci
 import { useCompanyProfile } from "@/hooks/useCompanyProfile";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useTenantPlan } from "@/hooks/useTenantPlan";
+import { CompanyLogos } from "./company-logos";
 import { CompanyLogo } from "@/components/Avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CompanySubscription } from "./company-subscription";
@@ -54,7 +55,7 @@ export default function CompanyPage() {
   const [, navigate] = useLocation();
   const [params] = useSearchParams();
   const { data: company, isLoading, isError, refetch } = useCompanyProfile();
-  const { plan } = useTenantPlan();
+  const { plan, isLight } = useTenantPlan();
   const { permissions, isLoading: loadingPermissions } = usePermissions();
   const canEdit = permissions["settings.edit"] === true && (user?.role === "Owner" || user?.role === "Administrator");
   const canViewBilling = permissions["billing.view"] === true;
@@ -428,7 +429,7 @@ export default function CompanyPage() {
                 )}
               </div>
             ) : (
-              <CompanyDetails company={company} planName={plan?.name} canEditLogo={permissions["emails.manage_design"] === true} />
+              <CompanyDetails company={company} planName={plan?.name} isLight={isLight} canEditLogo={permissions["emails.manage_design"] === true} />
             )}
           </TabsContent>
         </Tabs>
@@ -437,7 +438,7 @@ export default function CompanyPage() {
   );
 }
 
-function CompanyDetails({ company, planName, canEditLogo }: { company: Company; planName?: string; canEditLogo: boolean }) {
+function CompanyDetails({ company, planName, canEditLogo, isLight }: { isLight: boolean; company: Company; planName?: string; canEditLogo: boolean }) {
   const { t } = useTranslation();
   const links = profileLinks(company.socialLinks);
   return (
@@ -459,13 +460,15 @@ function CompanyDetails({ company, planName, canEditLogo }: { company: Company; 
               <img src={socialIcon(platform)} alt={platformNames[platform]} width={28} height={28} />
             </a>)}
           </div>}
-          {canEditLogo && (
+          {canEditLogo && isLight && (
             <Link href="/management?tab=design&design=email" className="mt-3 inline-block text-sm font-semibold underline underline-offset-4">
               {t("userMenu.manageLogo")}
             </Link>
           )}
         </div>
       </section>
+
+      {canEditLogo && !isLight && <CompanyLogos key={company.tenantId} tenantId={company.tenantId} />}
 
       <div className="cp-grid">
         <section className="cp-tile" data-tone="blue">

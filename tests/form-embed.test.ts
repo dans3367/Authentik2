@@ -31,6 +31,11 @@ test("frame headers fail closed for missing or malformed settings and preserve o
   assert.equal(allowFormFrame(res, []), false);
   assert.equal(allowFormFrame(res, ["https://shop.example", "*"]), false);
   assert.equal(headers["X-Frame-Options"], "SAMEORIGIN");
+  // A migration can merge several valid lists without dropping an existing embed.
+  const merged = Array.from({ length: 11 }, (_, i) => `https://shop${i}.example`);
+  assert.equal(parseEmbedOrigins(merged), null);
+  assert.equal(allowFormFrame(res, merged), true);
+  assert.ok(headers["Content-Security-Policy"].endsWith(merged.join(" ")));
   assert.equal(allowFormFrame(res, ["https://shop.example"]), true);
   assert.equal(headers["Content-Security-Policy"], "default-src 'self';object-src 'none';frame-ancestors https://shop.example");
   assert.equal(headers["X-Frame-Options"], undefined);

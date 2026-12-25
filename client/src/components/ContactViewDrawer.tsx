@@ -1,14 +1,12 @@
-import { useState } from "react";
+import "./appointments/appointment-dialogs.css";
+import { useState, type ReactElement } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTrackingQuery } from "@/hooks/useTrackingQuery";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Sheet,
@@ -16,7 +14,9 @@ import {
   SheetDescription,
   SheetHeader,
   SheetTitle,
+  SheetTrigger,
 } from "@/components/ui/sheet";
+import { ContactField, ContactSection } from "@/components/ContactSection";
 import ContactRecentActivity from "@/components/ContactRecentActivity";
 import ContactScheduledEmails from "@/components/ContactScheduledEmails";
 import ContactSentEmails from "@/components/ContactSentEmails";
@@ -28,7 +28,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { usePermissions } from "@/hooks/usePermissions";
 import {
   Mail,
-  Calendar,
   CheckCircle2,
   XCircle,
   AlertCircle,
@@ -38,12 +37,14 @@ import {
   Tag,
   BarChart3,
   UserCheck,
-  Eye,
+  UserCircle2,
   Send,
-  TrendingUp,
   Clock,
   Cake,
   Store,
+  MapPin,
+  ListPlus,
+  Loader2,
 } from "lucide-react";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
@@ -99,6 +100,7 @@ interface ContactViewDrawerProps {
   contactId: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  trigger?: ReactElement;
 }
 
 // Keep contact details usable when engagement tracking is unavailable.
@@ -145,7 +147,7 @@ function LiveContactDrawer(props: DrawerProps) {
 }
 
 function ContactDrawer({
-  contactId, open, onOpenChange, contact, isLoading, error, liveEngagement,
+  contactId, open, onOpenChange, trigger, contact, isLoading, error, liveEngagement,
 }: DrawerProps & {
   liveEngagement?: { sent: number; opened: number; clicked: number; bounced: number } | null;
 }) {
@@ -309,12 +311,6 @@ function ContactDrawer({
     );
   };
 
-  const getInitials = (firstName: string | null, lastName: string | null) => {
-    const first = firstName?.[0] || '';
-    const last = lastName?.[0] || '';
-    return `${first}${last}`.toUpperCase() || '??';
-  };
-
   const formatDateShort = (date: Date | string | null) => {
     if (!date) return t('contactDrawer.timeline.notSet');
     const dateObj = typeof date === 'string' ? new Date(date) : date;
@@ -363,103 +359,64 @@ function ContactDrawer({
         : t('contactDrawer.alerts.cannotSendUnsubscribed'))
     : undefined;
 
+  const stats = engagementStats ?? {
+    emailsSent: contact?.emailsSent || 0,
+    emailsOpened: contact?.emailsOpened || 0,
+    emailsClicked: 0,
+    emailsBounced: 0,
+    openRate: getEngagementRate(contact?.emailsSent || 0, contact?.emailsOpened || 0),
+    clickRate: 0,
+    bounceRate: 0,
+  };
+  const statTiles = [
+    { label: t('contactDrawer.engagement.sent'), value: stats.emailsSent },
+    { label: t('contactDrawer.engagement.opened'), value: stats.emailsOpened },
+    { label: t('contactDrawer.engagement.rate'), value: `${stats.openRate}%` },
+    ...(stats.emailsClicked > 0
+      ? [{ label: `${t('contactDrawer.engagement.clicked')} (${stats.clickRate}%)`, value: stats.emailsClicked }]
+      : []),
+    ...(stats.emailsBounced > 0
+      ? [{ label: `${t('contactDrawer.engagement.bounced')} (${stats.bounceRate}%)`, value: stats.emailsBounced }]
+      : []),
+  ];
+
+  const filledCustomFields = (Array.isArray(customFields) ? customFields : [])
+    .filter((f: any) => f.value !== null && f.value !== undefined && f.value !== '');
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="ct-sheet w-full sm:max-w-2xl lg:max-w-3xl overflow-y-auto">
+      {trigger && <SheetTrigger asChild>{trigger}</SheetTrigger>}
+      <SheetContent className="ap-sheet flex flex-col overflow-hidden p-0">
         {isLoading ? (
-          <div className="flex items-center justify-center min-h-[400px]">
-            <div className="flex flex-col items-center gap-4">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 dark:border-blue-400"></div>
-              <span className="ml-4 text-gray-600 dark:text-gray-400">{t('contactDrawer.loading')}</span>
-            </div>
+          <div className="flex flex-1 flex-col items-center justify-center gap-4">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            <SheetDescription>{t('contactDrawer.loading')}</SheetDescription>
           </div>
-        ) : error ? (
-          <div className="text-center py-12">
-            <h2 className="text-xl font-bold mb-4">{t('contactDrawer.errorTitle')}</h2>
-            <p className="text-gray-600 dark:text-gray-400 mb-4">
-              {error instanceof Error ? error.message : 'Unknown error'}
-            </p>
-          </div>
-        ) : !contact ? (
-          <div className="text-center py-12">
-            <h2 className="text-xl font-bold mb-4">{t('contactDrawer.notFoundTitle')}</h2>
-            <p className="text-gray-600 dark:text-gray-400">
-              {t('contactDrawer.notFoundDesc')}
-            </p>
+        ) : error || !contact ? (
+          <div className="ap-sheet-body flex-1 overflow-y-auto">
+            <SheetHeader className="ap-sheet-heading">
+              <SheetTitle>
+                {error ? t('contactDrawer.errorTitle') : t('contactDrawer.notFoundTitle')}
+              </SheetTitle>
+              <SheetDescription>
+                {error ? error.message : t('contactDrawer.notFoundDesc')}
+              </SheetDescription>
+            </SheetHeader>
           </div>
         ) : (
           <>
-            <SheetHeader className="mb-6">
-              <div className="flex items-start gap-4">
-                <Avatar className="h-16 w-16 flex-shrink-0">
-                  <AvatarFallback className="text-lg font-semibold">
-                    {getInitials(contact.firstName, contact.lastName)}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="flex-1 min-w-0">
-                  <SheetTitle className="text-2xl break-words">
-                    {getFullName(contact)}
-                  </SheetTitle>
-                  <SheetDescription className="text-base break-all">
-                    {contact.email}
-                  </SheetDescription>
-                  <div className="mt-2">
-                    {getStatusBadge(contact.status)}
-                  </div>
-                </div>
-              </div>
-            </SheetHeader>
-
-            <div className="space-y-6 pb-6">
-              {/* Action Buttons */}
-              <div className="flex flex-wrap gap-2">
-                <SendEmailModal
-                  contactId={contact.id}
-                  contactEmail={contact.email}
-                  contactName={getFullName(contact)}
-                  disabled={isSendEmailDisabled}
-                  disabledReason={sendEmailDisabledReason}
-                  onEmailSent={handleEmailSent}
-                  trigger={
-                    <Button variant="outline" size="sm">
-                      <Send className="w-4 h-4 mr-2" />
-                      {t('contactDrawer.actions.sendEmail')}
-                    </Button>
-                  }
-                />
-                <ScheduleEmailModal
-                  contactId={contact.id}
-                  contactEmail={contact.email}
-                  contactName={getFullName(contact)}
-                  disabled={isSendEmailDisabled}
-                  disabledReason={sendEmailDisabledReason}
-                  onScheduled={handleEmailSent}
-                  trigger={
-                    <Button variant="outline" size="sm">
-                      <Clock className="w-4 h-4 mr-2" />
-                      {t('contactDrawer.actions.scheduleSend')}
-                    </Button>
-                  }
-                />
-
-                {canEditContacts && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      onOpenChange(false);
-                      setLocation(`/contacts/edit/${contact.id}`);
-                    }}
-                  >
-                    <Edit className="w-4 h-4 mr-2" />
-                    {t('contactDrawer.actions.edit')}
-                  </Button>
-                )}
-              </div>
+            <div className="ap-sheet-body flex-1 overflow-y-auto">
+              <SheetHeader className="ap-sheet-heading">
+                <SheetTitle className="flex items-center gap-2">
+                  <UserCircle2 className="h-5 w-5 shrink-0" />
+                  <span className="min-w-0">{getFullName(contact)}</span>
+                </SheetTitle>
+                <SheetDescription>{contact.email}</SheetDescription>
+              </SheetHeader>
 
               {/* Suppressed Email Warning */}
               {isEmailSuppressed && (
-                <Alert className="border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/30 dark:text-red-200 [&>svg]:text-red-600 dark:[&>svg]:text-red-400">
+                <Alert className="mt-6 border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/30 dark:text-red-200 [&>svg]:text-red-600 dark:[&>svg]:text-red-400">
                   <AlertTriangleIcon className="h-4 w-4 mt-0.5 flex-shrink-0" />
                   <AlertTitle className="text-sm font-semibold">{t('contactDrawer.alerts.suppressedTitle')}</AlertTitle>
                   <AlertDescription className="text-red-700 dark:text-red-300 text-sm leading-relaxed">
@@ -472,267 +429,143 @@ function ContactDrawer({
               )}
 
               {/* Unsubscribed/Bounced Contact Warning (only show if NOT suppressed) */}
-              {!isEmailSuppressed && (() => {
-                const isUnsubscribedOrBounced = contact.status === 'unsubscribed' || contact.status === 'bounced' || !!bouncedCheck?.isBounced;
-                if (!isUnsubscribedOrBounced) return null;
-                return (
-                  <Alert className="border-yellow-200 bg-yellow-50 text-yellow-800 dark:border-yellow-800 dark:bg-yellow-950/30 dark:text-yellow-200 [&>svg]:text-yellow-600 dark:[&>svg]:text-yellow-400">
-                    <AlertTriangleIcon className="h-4 w-4 mt-0.5 flex-shrink-0" />
-                    <AlertTitle className="text-sm font-medium">{t('contactDrawer.alerts.unsubscribedTitle')}</AlertTitle>
-                    <AlertDescription className="text-yellow-700 dark:text-yellow-300 text-sm leading-relaxed">
-                      {t('contactDrawer.alerts.unsubscribedDesc')}
-                    </AlertDescription>
-                  </Alert>
-                );
-              })()}
+              {!isEmailSuppressed && isSendEmailDisabled && (
+                <Alert className="mt-6 border-yellow-200 bg-yellow-50 text-yellow-800 dark:border-yellow-800 dark:bg-yellow-950/30 dark:text-yellow-200 [&>svg]:text-yellow-600 dark:[&>svg]:text-yellow-400">
+                  <AlertTriangleIcon className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                  <AlertTitle className="text-sm font-medium">{t('contactDrawer.alerts.unsubscribedTitle')}</AlertTitle>
+                  <AlertDescription className="text-yellow-700 dark:text-yellow-300 text-sm leading-relaxed">
+                    {t('contactDrawer.alerts.unsubscribedDesc')}
+                  </AlertDescription>
+                </Alert>
+              )}
 
-              {/* Tabs for Profile, Activity, and Appointments */}
-              <Tabs defaultValue="profile" className="w-full">
+              <Tabs defaultValue="profile" className="mt-6">
                 <TabsList className="grid w-full grid-cols-3">
                   <TabsTrigger value="profile">{t('contactDrawer.tabs.profile')}</TabsTrigger>
                   <TabsTrigger value="activity">{t('contactDrawer.tabs.activity')}</TabsTrigger>
                   <TabsTrigger value="appointments">{t('contactDrawer.tabs.appointments')}</TabsTrigger>
                 </TabsList>
 
-                <TabsContent value="profile" className="space-y-6 mt-4">
+                <TabsContent value="profile" className="space-y-6 mt-6 focus-visible:outline-none focus-visible:ring-0">
                   {/* Contact Details */}
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2 text-lg">
-                        <UserCheck className="w-5 h-5" />
-                        {t('contactDrawer.contactInfo.title')}
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <label className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('contactDrawer.contactInfo.firstName')}</label>
-                          <p className="text-gray-900 dark:text-white">{contact.firstName || t('contactDrawer.contactInfo.notProvided')}</p>
-                        </div>
-                        <div>
-                          <label className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('contactDrawer.contactInfo.lastName')}</label>
-                          <p className="text-gray-900 dark:text-white">{contact.lastName || t('contactDrawer.contactInfo.notProvided')}</p>
-                        </div>
-                      </div>
-                      <div>
-                        <label className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('contactDrawer.contactInfo.emailAddress')}</label>
-                        <p className="text-gray-900 dark:text-white font-mono text-sm break-all">{contact.email}</p>
-                      </div>
-
-                      {/* Shop */}
+                  <ContactSection icon={UserCheck} title={t('contactDrawer.contactInfo.title')}>
+                    <div className="grid grid-cols-2 gap-4">
+                      <ContactField label={t('contactDrawer.contactInfo.firstName')}>
+                        {contact.firstName || t('contactDrawer.contactInfo.notProvided')}
+                      </ContactField>
+                      <ContactField label={t('contactDrawer.contactInfo.lastName')}>
+                        {contact.lastName || t('contactDrawer.contactInfo.notProvided')}
+                      </ContactField>
+                      <ContactField label={t('contactDrawer.contactInfo.emailAddress')}>
+                        {contact.email}
+                      </ContactField>
+                      <ContactField label={t('reminders.appointments.status')}>
+                        {getStatusBadge(contact.status)}
+                      </ContactField>
                       {contact.shopName && (
-                        <div>
-                          <label className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('contactDrawer.contactInfo.shop', 'Shop')}</label>
-                          <div className="flex items-center gap-1.5 mt-0.5">
-                            <Store className="h-3.5 w-3.5 text-gray-400 dark:text-gray-500" />
-                            <p className="text-gray-900 dark:text-white text-sm">{contact.shopName}</p>
-                          </div>
-                        </div>
+                        <ContactField label={t('contactDrawer.contactInfo.shop', 'Shop')}>
+                          <span className="flex items-center gap-1.5">
+                            <Store className="h-3 w-3 shrink-0 text-muted-foreground" />
+                            {contact.shopName}
+                          </span>
+                        </ContactField>
                       )}
+                    </div>
+                  </ContactSection>
 
-                      {/* Address Information */}
-                      {(contact.address || contact.city || contact.state || contact.zipCode || contact.country || contact.phoneNumber || contact.dateOfBirth) && (
-                        <>
-                          <Separator />
-                          <div className="space-y-3">
-                            <h4 className="text-sm font-semibold text-gray-900 dark:text-white">{t('contactDrawer.contactInfo.addressContact')}</h4>
-
-                            {contact.address && (
-                              <div>
-                                <label className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('contactDrawer.contactInfo.streetAddress')}</label>
-                                <p className="text-gray-900 dark:text-white">{contact.address}</p>
-                              </div>
-                            )}
-
-                            <div className="grid grid-cols-2 gap-4">
-                              {contact.city && (
-                                <div>
-                                  <label className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('contactDrawer.contactInfo.city')}</label>
-                                  <p className="text-gray-900 dark:text-white">{contact.city}</p>
-                                </div>
-                              )}
-
-                              {contact.state && (
-                                <div>
-                                  <label className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('contactDrawer.contactInfo.stateProvince')}</label>
-                                  <p className="text-gray-900 dark:text-white">{contact.state}</p>
-                                </div>
-                              )}
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-4">
-                              {contact.zipCode && (
-                                <div>
-                                  <label className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('contactDrawer.contactInfo.zipPostalCode')}</label>
-                                  <p className="text-gray-900 dark:text-white">{contact.zipCode}</p>
-                                </div>
-                              )}
-
-                              {contact.country && (
-                                <div>
-                                  <label className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('contactDrawer.contactInfo.country')}</label>
-                                  <p className="text-gray-900 dark:text-white">{contact.country}</p>
-                                </div>
-                              )}
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-4">
-                              {contact.phoneNumber && (
-                                <div>
-                                  <label className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('contactDrawer.contactInfo.phoneNumber')}</label>
-                                  <p className="text-gray-900 dark:text-white font-mono text-sm">{formatPhoneForDisplay(contact.phoneNumber)}</p>
-                                </div>
-                              )}
-
-                              {contact.dateOfBirth && (
-                                <div>
-                                  <label className="text-sm font-medium text-gray-600 dark:text-gray-400 flex items-center gap-1.5">
-                                    <Cake className="w-3.5 h-3.5" />
-                                    {t('contactDrawer.contactInfo.dateOfBirth')}
-                                  </label>
-                                  <p className="text-gray-900 dark:text-white">
-                                    {new Date(contact.dateOfBirth + 'T12:00:00').toLocaleDateString("en-US", {
-                                      month: "long",
-                                      day: "numeric",
-                                      year: "numeric"
-                                    })}
-                                  </p>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </>
-                      )}
-
-                      {/* Custom Fields */}
-                      {Array.isArray(customFields) && customFields.some((f: any) => f.value !== null && f.value !== undefined && f.value !== '') && (
-                        <>
-                          <Separator />
-                          <div className="space-y-3">
-                            <h4 className="text-sm font-semibold text-gray-900 dark:text-white">{t('contactDrawer.contactInfo.customFields')}</h4>
-                            <div className="grid grid-cols-2 gap-4">
-                              {customFields.filter((f: any) => f.value !== null && f.value !== undefined && f.value !== '').map((field: any) => {
-                                let displayValue = field.value;
-                                if (field.fieldType === 'boolean') {
-                                  displayValue = field.value === 'true' ? t('contactDrawer.contactInfo.yes') : t('contactDrawer.contactInfo.no');
-                                } else if (field.fieldType === 'date') {
-                                  displayValue = new Date(field.value).toLocaleDateString('en-US', {
-                                    month: 'short',
-                                    day: 'numeric',
-                                    year: 'numeric',
-                                  });
-                                } else if (field.fieldType === 'url') {
-                                  displayValue = (
-                                    <a
-                                      href={field.value}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="text-blue-600 dark:text-blue-400 hover:underline break-all"
-                                      data-testid={`link-custom-field-${field.id}`}
-                                    >
-                                      {field.value}
-                                    </a>
-                                  );
-                                }
-                                return (
-                                  <div key={field.id} data-testid={`custom-field-${field.id}`}>
-                                    <label className="text-sm font-medium text-gray-600 dark:text-gray-400">{field.label}</label>
-                                    <p className="text-gray-900 dark:text-white">{displayValue}</p>
-                                  </div>
-                                );
+                  {/* Address Information */}
+                  {(contact.address || contact.city || contact.state || contact.zipCode || contact.country || contact.phoneNumber || contact.dateOfBirth) && (
+                    <ContactSection icon={MapPin} title={t('contactDrawer.contactInfo.addressContact')}>
+                      <div className="grid grid-cols-2 gap-4">
+                        {contact.address && (
+                          <ContactField className="col-span-2" label={t('contactDrawer.contactInfo.streetAddress')}>
+                            {contact.address}
+                          </ContactField>
+                        )}
+                        {contact.city && (
+                          <ContactField label={t('contactDrawer.contactInfo.city')}>{contact.city}</ContactField>
+                        )}
+                        {contact.state && (
+                          <ContactField label={t('contactDrawer.contactInfo.stateProvince')}>{contact.state}</ContactField>
+                        )}
+                        {contact.zipCode && (
+                          <ContactField label={t('contactDrawer.contactInfo.zipPostalCode')}>{contact.zipCode}</ContactField>
+                        )}
+                        {contact.country && (
+                          <ContactField label={t('contactDrawer.contactInfo.country')}>{contact.country}</ContactField>
+                        )}
+                        {contact.phoneNumber && (
+                          <ContactField label={t('contactDrawer.contactInfo.phoneNumber')}>
+                            {formatPhoneForDisplay(contact.phoneNumber)}
+                          </ContactField>
+                        )}
+                        {contact.dateOfBirth && (
+                          <ContactField label={t('contactDrawer.contactInfo.dateOfBirth')}>
+                            <span className="flex items-center gap-1.5">
+                              <Cake className="h-3 w-3 shrink-0 text-muted-foreground" />
+                              {new Date(contact.dateOfBirth + 'T12:00:00').toLocaleDateString("en-US", {
+                                month: "long",
+                                day: "numeric",
+                                year: "numeric"
                               })}
-                            </div>
-                          </div>
-                        </>
-                      )}
-                    </CardContent>
-                  </Card>
+                            </span>
+                          </ContactField>
+                        )}
+                      </div>
+                    </ContactSection>
+                  )}
+
+                  {/* Custom Fields */}
+                  {filledCustomFields.length > 0 && (
+                    <ContactSection icon={ListPlus} title={t('contactDrawer.contactInfo.customFields')}>
+                      <div className="grid grid-cols-2 gap-4">
+                        {filledCustomFields.map((field: any) => {
+                          let displayValue = field.value;
+                          if (field.fieldType === 'boolean') {
+                            displayValue = field.value === 'true' ? t('contactDrawer.contactInfo.yes') : t('contactDrawer.contactInfo.no');
+                          } else if (field.fieldType === 'date') {
+                            displayValue = formatDateShort(field.value);
+                          } else if (field.fieldType === 'url') {
+                            displayValue = (
+                              <a
+                                href={field.value}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-blue-600 dark:text-blue-400 hover:underline break-all"
+                                data-testid={`link-custom-field-${field.id}`}
+                              >
+                                {field.value}
+                              </a>
+                            );
+                          }
+                          return (
+                            <ContactField key={field.id} label={field.label} data-testid={`custom-field-${field.id}`}>
+                              {displayValue}
+                            </ContactField>
+                          );
+                        })}
+                      </div>
+                    </ContactSection>
+                  )}
 
                   {/* Engagement Stats */}
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2 text-lg">
-                        <BarChart3 className="w-5 h-5" />
-                        {t('contactDrawer.engagement.title')}
-                        {statsLoading && (
-                          <div className="ml-2 animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 dark:border-blue-400"></div>
-                        )}
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      {statsLoading ? (
-                        <div className="flex items-center justify-center py-6">
-                          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600 dark:border-blue-400"></div>
-                          <span className="ml-2 text-sm text-gray-600 dark:text-gray-400">{t('contactDrawer.engagement.loadingStats')}</span>
-                        </div>
-                      ) : engagementStats ? (
-                        <div className="space-y-4">
-                          <div className="grid grid-cols-3 gap-3">
-                            <div className="text-center p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-                              <div className="flex items-center justify-center gap-1 mb-1">
-                                <Send className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                              </div>
-                              <p className="text-xl font-bold text-blue-600 dark:text-blue-400">{engagementStats.emailsSent}</p>
-                              <span className="text-xs text-gray-600 dark:text-gray-400">{t('contactDrawer.engagement.sent')}</span>
-                            </div>
-
-                            <div className="text-center p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
-                              <div className="flex items-center justify-center gap-1 mb-1">
-                                <Eye className="w-4 h-4 text-green-600 dark:text-green-400" />
-                              </div>
-                              <p className="text-xl font-bold text-green-600 dark:text-green-400">{engagementStats.emailsOpened}</p>
-                              <span className="text-xs text-gray-600 dark:text-gray-400">{t('contactDrawer.engagement.opened')}</span>
-                            </div>
-
-                            <div className="text-center p-3 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
-                              <div className="flex items-center justify-center gap-1 mb-1">
-                                <TrendingUp className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                              </div>
-                              <p className="text-xl font-bold text-purple-600 dark:text-purple-400">{engagementStats.openRate}%</p>
-                              <span className="text-xs text-gray-600 dark:text-gray-400">{t('contactDrawer.engagement.rate')}</span>
-                            </div>
+                  <ContactSection icon={BarChart3} title={t('contactDrawer.engagement.title')}>
+                    {statsLoading ? (
+                      <div className="flex items-center justify-center gap-2 py-4 text-sm text-muted-foreground">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        {t('contactDrawer.engagement.loadingStats')}
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-3 gap-2">
+                        {statTiles.map(({ label, value }) => (
+                          <div key={label} className="bg-gray-50 dark:bg-gray-800 rounded-lg p-3">
+                            <p className="text-lg font-semibold text-foreground">{value}</p>
+                            <p className="text-xs text-muted-foreground">{label}</p>
                           </div>
-
-                          {(engagementStats.emailsClicked > 0 || engagementStats.emailsBounced > 0) && (
-                            <div className="grid grid-cols-2 gap-3">
-                              {engagementStats.emailsClicked > 0 && (
-                                <div className="text-center p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
-                                  <p className="text-lg font-bold text-yellow-600 dark:text-yellow-400">{engagementStats.emailsClicked}</p>
-                                  <p className="text-xs text-gray-600 dark:text-gray-400">{t('contactDrawer.engagement.clicked')} ({engagementStats.clickRate}%)</p>
-                                </div>
-                              )}
-
-                              {engagementStats.emailsBounced > 0 && (
-                                <div className="text-center p-3 bg-red-50 dark:bg-red-900/20 rounded-lg">
-                                  <p className="text-lg font-bold text-red-600 dark:text-red-400">{engagementStats.emailsBounced}</p>
-                                  <p className="text-xs text-gray-600 dark:text-gray-400">{t('contactDrawer.engagement.bounced')} ({engagementStats.bounceRate}%)</p>
-                                </div>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-3 gap-3">
-                          <div className="text-center p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-                            <p className="text-xl font-bold text-blue-600 dark:text-blue-400">{contact.emailsSent || 0}</p>
-                            <span className="text-xs text-gray-600 dark:text-gray-400">{t('contactDrawer.engagement.sent')}</span>
-                          </div>
-
-                          <div className="text-center p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
-                            <p className="text-xl font-bold text-green-600 dark:text-green-400">{contact.emailsOpened || 0}</p>
-                            <span className="text-xs text-gray-600 dark:text-gray-400">{t('contactDrawer.engagement.opened')}</span>
-                          </div>
-
-                          <div className="text-center p-3 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
-                            <p className="text-xl font-bold text-purple-600 dark:text-purple-400">
-                              {getEngagementRate(contact.emailsSent || 0, contact.emailsOpened || 0)}%
-                            </p>
-                            <span className="text-xs text-gray-600 dark:text-gray-400">{t('contactDrawer.engagement.rate')}</span>
-                          </div>
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
+                        ))}
+                      </div>
+                    )}
+                  </ContactSection>
 
                   {canViewEmails && (
                     <>
@@ -742,132 +575,10 @@ function ContactDrawer({
                   )}
 
                   {/* Tags */}
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2 text-base">
-                        <Tag className="w-4 h-4" />
-                        {t('contactDrawer.tags.title')}
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      {Array.isArray(contact.tags) && contact.tags.length > 0 ? (
-                        <div className="flex flex-wrap gap-2">
-                          {contact.tags.map((tag) => (
-                            <Badge
-                              key={tag.id}
-                              variant="outline"
-                              className="text-xs"
-                              style={{
-                                backgroundColor: tag.color + '20',
-                                borderColor: tag.color,
-                                color: tag.color
-                              }}
-                            >
-                              {tag.name}
-                            </Badge>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-sm text-gray-500 dark:text-gray-400">{t('contactDrawer.tags.noTags')}</p>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  {/* Consent Information */}
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2 text-base">
-                        <CheckCircle2 className="w-4 h-4" />
-                        {t('contactDrawer.consent.title')}
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      <div>
-                        <label className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('contactDrawer.consent.consentGiven')}</label>
-                        <div className="flex items-center gap-2 mt-1">
-                          {contact.consentGiven ? (
-                            <>
-                              <CheckCircle2 className="w-4 h-4 text-green-600 dark:text-green-400" />
-                              <span className="text-sm text-green-600 dark:text-green-400 font-medium">{t('contactDrawer.consent.yes')}</span>
-                            </>
-                          ) : (
-                            <>
-                              <XCircle className="w-4 h-4 text-red-600 dark:text-red-400" />
-                              <span className="text-sm text-red-600 dark:text-red-400 font-medium">{t('contactDrawer.consent.no')}</span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-
-                      {contact.consentGiven && (
-                        <>
-                          <Separator />
-
-                          <div>
-                            <label className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('contactDrawer.consent.consentDate')}</label>
-                            <p className="text-sm text-gray-900 dark:text-white">{formatDateShort(contact.consentDate || null)}</p>
-                          </div>
-
-                          {contact.consentMethod && (
-                            <div>
-                              <label className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('contactDrawer.consent.consentMethod')}</label>
-                              <p className="text-sm text-gray-900 dark:text-white capitalize">
-                                {contact.consentMethod.replace(/_/g, ' ')}
-                              </p>
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  {/* Email Preferences */}
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2 text-base">
-                        <Mail className="w-4 h-4" />
-                        {t('contactDrawer.preferences.title')}
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      {[
-                        { label: t('contactDrawer.preferences.marketing'), value: contact.prefMarketing, field: 'prefMarketing', desc: t('contactDrawer.preferences.marketingDesc') },
-                        { label: t('contactDrawer.preferences.customerEngagement'), value: contact.prefCustomerEngagement, field: 'prefCustomerEngagement', desc: t('contactDrawer.preferences.customerEngagementDesc') },
-                        { label: t('contactDrawer.preferences.newsletters'), value: contact.prefNewsletters, field: 'prefNewsletters', desc: t('contactDrawer.preferences.newslettersDesc') },
-                        { label: t('contactDrawer.preferences.surveysForms'), value: contact.prefSurveysForms, field: 'prefSurveysForms', desc: t('contactDrawer.preferences.surveysFormsDesc') },
-                      ].map((pref) => {
-                        let badgeClass = 'bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400';
-                        let badgeText = t('contactDrawer.preferences.notSet');
-
-                        if (pref.value === true) {
-                          badgeClass = 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400';
-                          badgeText = t('contactDrawer.preferences.optedIn');
-                        } else if (pref.value === false) {
-                          badgeClass = 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400';
-                          badgeText = t('contactDrawer.preferences.optedOut');
-                        }
-
-                        return (
-                          <div key={pref.field} className="flex items-center justify-between">
-                            <div>
-                              <p className="text-sm font-medium text-gray-900 dark:text-white">{pref.label}</p>
-                              <p className="text-xs text-gray-500 dark:text-gray-400">{pref.desc}</p>
-                            </div>
-                            <Badge className={badgeClass}>
-                              {badgeText}
-                            </Badge>
-                          </div>
-                        );
-                      })}
-                    </CardContent>
-                  </Card>
-
-                  {/* Quick Actions */}
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="text-base">{t('contactDrawer.quickActions.title')}</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-2">
+                  <ContactSection
+                    icon={Tag}
+                    title={t('contactDrawer.tags.title')}
+                    action={
                       <ManageContactTagsModal
                         contactId={contact.id}
                         currentTagIds={Array.isArray(contact.tags) ? contact.tags.map((tag) => tag.id) : []}
@@ -876,37 +587,175 @@ function ContactDrawer({
                           queryClient.invalidateQueries({ queryKey: ['/api/email-contacts', contactId] });
                         }}
                         trigger={
-                          <Button variant="outline" size="sm" className="w-full justify-start">
-                            <Tag className="w-4 h-4 mr-2" />
+                          <Button variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground hover:text-primary transition-colors">
+                            <Edit className="h-3 w-3 mr-1" />
                             {t('contactDrawer.actions.manageTags')}
                           </Button>
                         }
                       />
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="w-full justify-start text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
-                        onClick={handleDeleteContact}
-                        disabled={deleteContactMutation.isPending}
-                      >
-                        <Trash2 className="w-4 h-4 mr-2" />
-                        {deleteContactMutation.isPending ? t('contactDrawer.actions.deleting') : t('contactDrawer.actions.deleteContact')}
-                      </Button>
-                    </CardContent>
-                  </Card>
+                    }
+                  >
+                    {Array.isArray(contact.tags) && contact.tags.length > 0 ? (
+                      <div className="flex flex-wrap gap-2">
+                        {contact.tags.map((tag) => (
+                          <Badge
+                            key={tag.id}
+                            variant="outline"
+                            className="text-xs"
+                            style={{
+                              backgroundColor: tag.color + '20',
+                              borderColor: tag.color,
+                              color: tag.color
+                            }}
+                          >
+                            {tag.name}
+                          </Badge>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">{t('contactDrawer.tags.noTags')}</p>
+                    )}
+                  </ContactSection>
+
+                  {/* Consent Information */}
+                  <ContactSection icon={CheckCircle2} title={t('contactDrawer.consent.title')}>
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm text-foreground">{t('contactDrawer.consent.consentGiven')}</p>
+                        {contact.consentGiven ? (
+                          <span className="text-xs text-green-600 dark:text-green-400 flex items-center gap-1">
+                            <CheckCircle2 className="h-3 w-3" />
+                            {t('contactDrawer.consent.yes')}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground flex items-center gap-1">
+                            <XCircle className="h-3 w-3" />
+                            {t('contactDrawer.consent.no')}
+                          </span>
+                        )}
+                      </div>
+                      {contact.consentGiven && (
+                        <div className="flex items-center justify-between py-1">
+                          <p className="text-xs text-muted-foreground">{t('contactDrawer.consent.consentDate')}</p>
+                          <p className="text-xs text-foreground">{formatDateShort(contact.consentDate || null)}</p>
+                        </div>
+                      )}
+                      {contact.consentGiven && contact.consentMethod && (
+                        <div className="flex items-center justify-between py-1">
+                          <p className="text-xs text-muted-foreground">{t('contactDrawer.consent.consentMethod')}</p>
+                          <p className="text-xs text-foreground capitalize">{contact.consentMethod.replace(/_/g, ' ')}</p>
+                        </div>
+                      )}
+                    </div>
+                  </ContactSection>
+
+                  {/* Email Preferences */}
+                  <ContactSection icon={Mail} title={t('contactDrawer.preferences.title')}>
+                    <div className="space-y-3">
+                      {[
+                        { label: t('contactDrawer.preferences.marketing'), value: contact.prefMarketing, field: 'prefMarketing', desc: t('contactDrawer.preferences.marketingDesc') },
+                        { label: t('contactDrawer.preferences.customerEngagement'), value: contact.prefCustomerEngagement, field: 'prefCustomerEngagement', desc: t('contactDrawer.preferences.customerEngagementDesc') },
+                        { label: t('contactDrawer.preferences.newsletters'), value: contact.prefNewsletters, field: 'prefNewsletters', desc: t('contactDrawer.preferences.newslettersDesc') },
+                        { label: t('contactDrawer.preferences.surveysForms'), value: contact.prefSurveysForms, field: 'prefSurveysForms', desc: t('contactDrawer.preferences.surveysFormsDesc') },
+                      ].map((pref) => (
+                        <div key={pref.field} className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-sm text-foreground">{pref.label}</p>
+                            <p className="text-xs text-muted-foreground">{pref.desc}</p>
+                          </div>
+                          {pref.value === true ? (
+                            <span className="shrink-0 text-xs text-green-600 dark:text-green-400 flex items-center gap-1">
+                              <CheckCircle2 className="h-3 w-3" />
+                              {t('contactDrawer.preferences.optedIn')}
+                            </span>
+                          ) : pref.value === false ? (
+                            <span className="shrink-0 text-xs text-red-600 dark:text-red-400 flex items-center gap-1">
+                              <XCircle className="h-3 w-3" />
+                              {t('contactDrawer.preferences.optedOut')}
+                            </span>
+                          ) : (
+                            <span className="shrink-0 text-xs text-muted-foreground">
+                              {t('contactDrawer.preferences.notSet')}
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </ContactSection>
+
+                  <div className="pt-4 border-t">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="-ml-3 text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-950/30"
+                      onClick={handleDeleteContact}
+                      disabled={deleteContactMutation.isPending}
+                    >
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      {deleteContactMutation.isPending ? t('contactDrawer.actions.deleting') : t('contactDrawer.actions.deleteContact')}
+                    </Button>
+                  </div>
                 </TabsContent>
 
-                <TabsContent value="activity" className="mt-4">
+                <TabsContent value="activity" className="mt-6 focus-visible:outline-none focus-visible:ring-0">
                   <ContactRecentActivity
                     contactId={contact.id}
                     addedDate={contact.addedDate as unknown as string | Date | null}
                   />
                 </TabsContent>
 
-                <TabsContent value="appointments" className="mt-4">
+                <TabsContent value="appointments" className="mt-6 focus-visible:outline-none focus-visible:ring-0">
                   <CustomerAppointmentsTab customerId={contact.id} />
                 </TabsContent>
               </Tabs>
+            </div>
+
+            {/* Actions */}
+            <div className="ap-sheet-actions">
+              <div>
+                {canEditContacts && (
+                  <Button
+                    onClick={() => {
+                      onOpenChange(false);
+                      setLocation(`/contacts/edit/${contact.id}`);
+                    }}
+                  >
+                    <Edit className="h-4 w-4 mr-2" />
+                    {t('contactDrawer.actions.edit')}
+                  </Button>
+                )}
+                <SendEmailModal
+                  contactId={contact.id}
+                  contactEmail={contact.email}
+                  contactName={getFullName(contact)}
+                  disabled={isSendEmailDisabled}
+                  disabledReason={sendEmailDisabledReason}
+                  onEmailSent={handleEmailSent}
+                  trigger={
+                    <Button variant="secondary" className="w-full">
+                      <Send className="h-4 w-4 mr-2" />
+                      {t('contactDrawer.actions.sendEmail')}
+                    </Button>
+                  }
+                />
+                <ScheduleEmailModal
+                  contactId={contact.id}
+                  contactEmail={contact.email}
+                  contactName={getFullName(contact)}
+                  disabled={isSendEmailDisabled}
+                  disabledReason={sendEmailDisabledReason}
+                  onScheduled={handleEmailSent}
+                  trigger={
+                    <Button variant="outline" className="w-full">
+                      <Clock className="h-4 w-4 mr-2" />
+                      {t('contactDrawer.actions.scheduleSend')}
+                    </Button>
+                  }
+                />
+                <Button variant="outline" onClick={() => onOpenChange(false)}>
+                  {t('reminders.details.close')}
+                </Button>
+              </div>
             </div>
           </>
         )}

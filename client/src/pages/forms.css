@@ -592,15 +592,6 @@
   border-radius: 24px;
   font-weight: 700;
 }
-.forms-qr > .flex {
-  padding: 0;
-}
-.forms-qr input {
-  min-width: 0;
-}
-.forms-qr img {
-  height: auto;
-}
 .forms-shops {
   display: grid;
   gap: 8px;
