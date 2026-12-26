@@ -4,6 +4,7 @@ import { v3GenerationSchema, v3StreamType } from "../shared/newsletterV3";
 import { readDraft } from "../client/src/components/newsletter/editor-v3/readDraft";
 import { artworkPath, illustratedThemes, isIllustratedTheme } from "../shared/newsletterArtwork";
 import { newsletterThemes } from "../shared/newsletterV2";
+import { productThemes } from "../shared/newsletterV1";
 import { safeV3Document } from "../server/utils/newsletterHtml";
 import { readEditorDocument, renderNewsletterV1 } from "../server/utils/newsletterV1";
 import { toV1 } from "../client/src/components/newsletter/editor-v3/toV1";
@@ -96,6 +97,46 @@ test("each theme supplies its rendered HTML to the model on creation", async t =
   assert.equal(templates.size, newsletterThemes.length);
 });
 
+test("new promotions use product layouts, including when a newsletter default reaches the API", async t => {
+  const templates = new Map<string, string>();
+  let system = "";
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    const { messages } = JSON.parse(String(init.body));
+    system = messages[0].content;
+    const { templateHtml, current } = JSON.parse(messages[1].content);
+    if (current) {
+      assert.equal(templateHtml, undefined);
+      return reply(current.html);
+    }
+    assert.match(system, /product showcase in the selected style/);
+    assert.match(templateHtml, /aria-label="Products"/);
+    assert.doesNotMatch(templateHtml, /newsletter-artwork|\[Heading\]|\[Opening\]/);
+    return reply(templateHtml.replace(/<img\b[^>]*>/g, "")
+      .replace("[Offer]", "New arrivals").replace("[Headline]", "House blend")
+      .replace("[Main benefit]", "Freshly roasted").replace("[Product name]", "Coffee")
+      .replace("[Selling point]", "Cocoa notes").replace("[Price if supplied]", "$16")
+      .replace("[Terms or next step]", "Order online").replace("[Action if linked]", "Shop")
+      .replace('href=""', 'href="https://example.org/shop"'));
+  });
+  const prompt = "Showcase our $16 coffee. Shop at https://example.org/shop. Text only.";
+  for (const theme of productThemes) {
+    const { html } = await run({ prompt, promotion: true, theme });
+    assert.match(html, /Coffee.*Cocoa notes.*\$16.*href="https:\/\/example.org\/shop".*Shop/s);
+    assert.doesNotMatch(html, /\[|<img/);
+    assert.equal(safeV3Document.parse({ editor: "v3", html }).html, html);
+    templates.set(theme, html);
+  }
+  assert.equal(new Set(templates.values()).size, productThemes.length);
+  for (const theme of [undefined, "folio", illustratedThemes[0]]) {
+    const { html } = await run({ prompt, promotion: true, theme });
+    assert.equal(html, templates.get("market"));
+    assert.match(html, /grid-template-columns/);
+  }
+  const current = { ...meta, html: templates.get("roast")! };
+  assert.equal((await run({ prompt: "Keep this design", promotion: true, current })).html, current.html);
+  assert.doesNotMatch(system, /two-column grid/);
+});
+
 test("illustrated themes keep their artwork through generation and saving, on the app's own origin only", async t => {
   t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
     const { templateHtml, current } = JSON.parse(JSON.parse(String(init.body)).messages[1].content);
@@ -186,18 +227,33 @@ test("adding a button keeps existing links and accepts explicit URLs with punctu
   }
 });
 
-test("button destinations cannot be invented or extracted from email addresses", async t => {
+test("buttons with invented destinations or domains extracted from email addresses become text", async t => {
   let href = "";
   t.mock.method(globalThis, "fetch", async () => reply(`<a href="${href}">Visit</a>`));
   for (href of ["https://google.com.evil.test", "https://evil.google.com", "https://google.com/other",
     "https://google.com/?track=1", "http://google.com", "javascript:alert(1)", "https://google.com@evil.test"]) {
-    await assert.rejects(run({ prompt: "Add a button to google.com." }), /destination/);
+    assert.equal((await run({ prompt: "Add a button to google.com." })).html, "<span>Visit</span>");
   }
   href = "https://google.com";
-  await assert.rejects(run({ prompt: "Contact info@google.com" }), /destination/);
+  assert.equal((await run({ prompt: "Contact info@google.com" })).html, "<span>Visit</span>");
   href = "https://shop.example.org/sale?a=1&amp;b=2#gear";
   const { html } = await run({ prompt: "Add a button (shop.example.org/sale?a=1&b=2#gear)." });
   assert.ok(html.includes(href));
+});
+
+test("promotion revisions keep supplied and existing links while stripping invented ones", async t => {
+  const current = { ...meta, html: '<p><a href="https://shop.example.org">Shop</a></p>' };
+  t.mock.method(globalThis, "fetch", async () => reply(current.html +
+    '<a href="https://invented.test" style="background:red" target="_blank"><strong>House blend</strong></a>' +
+    '<a href="shop.example.org/sale">Sale</a><a href="mailto:fake@example.org">Contact</a>'));
+  const { html } = await run({ prompt: "Add the sale at shop.example.org/sale", promotion: true, current });
+  assert.match(html, /href="https:\/\/shop.example.org"/);
+  assert.match(html, /href="https:\/\/shop.example.org\/sale"/);
+  assert.match(html, /<strong>House blend<\/strong>/);
+  assert.match(html, /Contact/);
+  assert.doesNotMatch(html, /invented|background:red|mailto:/);
+  assert.equal(html.match(/<a\b/g)?.length, 2);
+  assert.equal(safeV3Document.parse({ editor: "v3", html }).html, html);
 });
 
 test("save and preview strip active content and retain email markup and inline design", () => {
@@ -217,11 +273,11 @@ test("save and preview strip active content and retain email markup and inline d
   }
 });
 
-test("truncation, invented destinations, and malformed output cannot replace the draft", async t => {
+test("truncation, invented images, and malformed output cannot replace the draft", async t => {
   const current = { ...meta, html: "<p>Original</p>" };
   let response: Response;
   t.mock.method(globalThis, "fetch", async () => response);
-  for (response of [reply("<p>Partial</p>", "length"), reply("Bad"), reply('<a href="https://invented.test">Shop</a>'),
+  for (response of [reply("<p>Partial</p>", "length"), reply("Bad"),
     reply('<img src="https://invented.test"><p>Book</p>'), reply("<script>bad()</script>")]) {
     await assert.rejects(run({ prompt: "Make this blue", current }));
   }
@@ -288,7 +344,7 @@ test("stock photo placeholders resolve once and persist through subsequent revis
   t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
     if (new URL(url).hostname === "openrouter.ai") {
       const { current } = JSON.parse(JSON.parse(String(init.body)).messages[1].content);
-      return reply(current?.html ?? '<p>Books</p><img data-photo="book shelves" style="width:100%"><a href="example.org">Shop</a>');
+      return reply(current?.html ?? '<p>Books</p><a href="https://invented.test"><img data-photo="book shelves" style="width:100%"></a><a href="example.org">Shop</a>');
     }
     searches++;
     return Response.json({ results: [{
@@ -304,7 +360,7 @@ test("stock photo placeholders resolve once and persist through subsequent revis
   assert.match(first.html, /href="https:\/\/example.org"/);
   assert.match(first.html, /src="https:\/\/images.unsplash.com\/photo-books\?a=1&amp;b=2"/);
   assert.match(first.html, /alt="Books &amp; shelves"/);
-  assert.doesNotMatch(first.html, /data-photo/);
+  assert.doesNotMatch(first.html, /data-photo|invented/);
   stages.length = 0;
   const revision = v3GenerationSchema.parse({ prompt: "Keep the photo", current: first });
   assert.equal((await generateNewsletterV3(revision, "model", "key", progress)).html, first.html);

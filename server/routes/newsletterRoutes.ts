@@ -1303,7 +1303,9 @@ newsletterRoutes.post(["/editor-v1/render", "/editor-v2/render", "/editor-v3/ren
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: "Invalid newsletter blocks." });
   try {
-    res.json({ html: await renderDocument(parsed.data) });
+    const html = parsed.data.editor === "v1" && req.body.forPromotionAI === true
+      ? await renderNewsletterV1(parsed.data, true) : await renderDocument(parsed.data);
+    res.json({ html });
   } catch {
     res.status(500).json({ message: "Could not render this newsletter." });
   }

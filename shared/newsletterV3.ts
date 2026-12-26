@@ -1,5 +1,11 @@
 import { z } from "zod";
+import { isProductTheme, type ProductTheme } from "./newsletterV1";
 import { draftSchema, generationSchema, newsletterThemes } from "./newsletterV2";
+
+// A saved newsletter default may have no product layout.
+export function showcaseTheme(theme?: string): ProductTheme {
+  return isProductTheme(theme) ? theme : "market";
+}
 
 // Positions refer to non-empty text runs in this snapshot only. Keep tracking
 // separate from the email HTML and never save a second copy of the author's text.

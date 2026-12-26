@@ -7,10 +7,18 @@ import {
 } from "lucide-react";
 import { isIllustratedTheme } from "@shared/newsletterArtwork";
 import { newsletterLayouts } from "@shared/newsletterLayouts";
+import { isProductTheme, productThemes, type ProductTheme } from "@shared/newsletterV1";
+import { PromotionLetter } from "@shared/promotionProducts";
+import { promotionSample, promotionSamples } from "./promotionSamples";
 import { coverPlaceholder } from "@shared/newsletterPhoto";
 import { newsletterThemes, type Draft, type NewsletterTheme } from "@shared/newsletterV2";
 import { themeSamples, type Sample } from "./themeSamples";
 import "./themes.css";
+
+const showcaseLabels: Record<ProductTheme, string> = {
+  market: "Product grid", pulse: "Price badges", roast: "Menu rows",
+  habitat: "Photo listings", postcard: "Alternating photos",
+};
 
 const categories = {
   "All themes": LayoutGrid, Editorial: Newspaper, Business: BriefcaseBusiness, Retail: ShoppingBag,
@@ -46,11 +54,15 @@ export function ThemeSample({ theme, edition, editable }: {
   }}/>;
 }
 
-function SampleLetter({ theme }: { theme: NewsletterTheme }) {
-  return <div inert className="nt-sample"><ThemeSample theme={theme}/></div>;
+type PreviewProps = { theme: NewsletterTheme; promotion?: boolean };
+
+function SampleLetter({ theme, promotion }: PreviewProps) {
+  return <div inert className="nt-sample">{promotion && isProductTheme(theme)
+    ? <PromotionLetter theme={theme} letter={promotionSample(theme)}/>
+    : <ThemeSample theme={theme}/>}</div>;
 }
 
-function Thumbnail({ theme }: { theme: NewsletterTheme }) {
+function Thumbnail({ theme, promotion }: PreviewProps) {
   const frame = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = frame.current!;
@@ -60,7 +72,7 @@ function Thumbnail({ theme }: { theme: NewsletterTheme }) {
     observer.observe(box);
     return () => observer.disconnect();
   }, []);
-  return <div ref={frame} className="nt-thumb" aria-hidden="true"><SampleLetter theme={theme}/></div>;
+  return <div ref={frame} className="nt-thumb" aria-hidden="true"><SampleLetter theme={theme} promotion={promotion}/></div>;
 }
 
 export interface DefaultThemeProps {
@@ -69,8 +81,8 @@ export interface DefaultThemeProps {
   onDefaultTheme?: (theme: NewsletterTheme | null) => Promise<unknown>;
 }
 
-interface Props extends DefaultThemeProps {
-  theme: NewsletterTheme;
+interface Props extends DefaultThemeProps, PreviewProps {
+  showcaseOnly?: boolean;
   disabled: boolean;
   onSelect: (theme: NewsletterTheme) => void;
   /** Whether the gallery is open. The V3 theme preview opens it too. */
@@ -79,33 +91,36 @@ interface Props extends DefaultThemeProps {
 }
 
 /** A large sample of the chosen theme, shown beside the V3 composer on wide screens. */
-export function ThemeShowcase({ theme, disabled, onBrowse }: Pick<Props, "theme" | "disabled"> & { onBrowse: () => void }) {
+export function ThemeShowcase({ theme, promotion, disabled, onBrowse }: Pick<Props, "theme" | "promotion" | "disabled"> & { onBrowse: () => void }) {
   return <aside className="nt-showcase" aria-label="Theme preview">
-    <Thumbnail theme={theme}/>
+    <Thumbnail theme={theme} promotion={promotion}/>
     <div className="nt-showcase-label">
-      <div><strong>{newsletterLayouts[theme].label}</strong>Sample content</div>
+      <div><strong>{newsletterLayouts[theme].label}</strong>{promotion && isProductTheme(theme) ? showcaseLabels[theme] : "Sample content"}</div>
       <button type="button" disabled={disabled} aria-haspopup="dialog" onClick={onBrowse}>
-        See all {newsletterThemes.length} themes
+        {promotion ? `See all ${productThemes.length} styles` : `See all ${newsletterThemes.length} themes`}
       </button>
     </div>
   </aside>;
 }
 
-export function ThemePicker({ theme, disabled, onSelect, defaultTheme, onDefaultTheme, open, onOpenChange }: Props) {
+export function ThemePicker({ theme, promotion, showcaseOnly, disabled, onSelect, defaultTheme, onDefaultTheme, open, onOpenChange }: Props) {
   return <>
-    <button className="nt-trigger" type="button" title={`Browse all ${newsletterThemes.length} themes`} aria-haspopup="dialog" aria-expanded={open}
+    <button className="nt-trigger" type="button" title={showcaseOnly ? "Browse product showcase styles" : `Browse all ${newsletterThemes.length} themes`} aria-haspopup="dialog" aria-expanded={open}
       disabled={disabled} onClick={() => onOpenChange(true)}>
       <img key={theme} src={"/images/newsletter-themes/" + theme + ".webp"} alt=""/>
-      <span>Theme <strong>{newsletterLayouts[theme].label}</strong></span>
+      <span>{showcaseOnly ? "Style" : "Theme"} <strong>{newsletterLayouts[theme].label}</strong></span>
       <ChevronDown size={16}/>
     </button>
-    {open && <ThemeGallery theme={theme} onSelect={onSelect} onClose={() => onOpenChange(false)}
+    {open && <ThemeGallery promotion={promotion} showcaseOnly={showcaseOnly} theme={theme} onSelect={onSelect} onClose={() => onOpenChange(false)}
       defaultTheme={defaultTheme} onDefaultTheme={onDefaultTheme}/>}
   </>;
 }
 
-export function ThemeGallery({ theme, onSelect, onClose, defaultTheme, onDefaultTheme, title = "Choose a theme", confirmation }: DefaultThemeProps & {
+export function ThemeGallery({ theme, promotion, showcaseOnly, onSelect, onClose, defaultTheme, onDefaultTheme,
+  title = showcaseOnly ? "Choose a product showcase style" : promotion ? "Choose a promotion theme" : "Choose a theme", confirmation }: DefaultThemeProps & {
   theme?: NewsletterTheme;
+  promotion?: boolean;
+  showcaseOnly?: boolean;
   title?: string;
   /** Keep the gallery open while choosing a theme for a separate action. */
   confirmation?: ReactNode;
@@ -113,20 +128,29 @@ export function ThemeGallery({ theme, onSelect, onClose, defaultTheme, onDefault
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [category, setCategory] = useState("All themes");
+  const featured = "Product layouts";
+  const filters = promotion ? { [featured]: ShoppingBag, ...categories } : categories;
+  const [category, setCategory] = useState(promotion && (!theme || isProductTheme(theme)) ? featured : "All themes");
+  function subtitle(name: NewsletterTheme) {
+    if (!promotion || !isProductTheme(name)) return themeSamples[name].industry;
+    return showcaseOnly ? showcaseLabels[name] : promotionSamples[name].industry;
+  }
   const [query, setQuery] = useState("");
   const [preview, setPreview] = useState<NewsletterTheme>();
   const [saving, setSaving] = useState<NewsletterTheme>();
   const [failed, setFailed] = useState(false);
   const lastPreview = useRef<HTMLButtonElement | null>(null);
   const back = useRef<HTMLButtonElement>(null);
-  const matches = newsletterThemes.filter(name => {
+  const themes = showcaseOnly ? productThemes
+    : promotion ? [...productThemes, ...newsletterThemes.filter(name => !isProductTheme(name))] : newsletterThemes;
+  const matches = themes.filter(name => {
     const { category, industry, keywords } = themeSamples[name];
     const medium = isIllustratedTheme(name) ? "illustration illustrated vector drawing" : "photo";
-    const text = [name, category, industry, keywords, medium].join(" ").toLowerCase();
+    const products = promotion && isProductTheme(name) ? ["products", ...promotionSamples[name].products.map(([name]) => name)] : [];
+    const text = [name, category, industry, subtitle(name), keywords, medium, ...products].join(" ").toLowerCase();
     return query.trim().toLowerCase().split(/\s+/).every(term => text.includes(term));
   });
-  const inCategory = (key: string) => matches.filter(name => key === "All themes" || themeSamples[name].category === key);
+  const inCategory = (key: string) => matches.filter(name => key === featured ? isProductTheme(name) : key === "All themes" || themeSamples[name].category === key);
   const results = inCategory(category);
 
   useLayoutEffect(() => {
@@ -166,7 +190,7 @@ export function ThemeGallery({ theme, onSelect, onClose, defaultTheme, onDefault
     const isDefault = name === defaultTheme;
     return onDefaultTheme && <button type="button" className={className} aria-pressed={isDefault} aria-disabled={!!saving}
       aria-label={newsletterLayouts[name].label + " as default"} onClick={() => void toggleDefault(name)}
-      title={isDefault ? "Your default. Click to remove it." : "Start new newsletters with this theme"}>
+      title={isDefault ? "Your default. Click to remove it." : showcaseOnly ? "Set as default for promotions and newsletters" : "Start new newsletters with this theme"}>
       <Pin size={16} fill={isDefault ? "currentColor" : "none"}/>
       {text && <span>{isDefault ? "Default theme" : "Set as default"}</span>}
     </button>;
@@ -195,37 +219,37 @@ export function ThemeGallery({ theme, onSelect, onClose, defaultTheme, onDefault
     <div className="nt-browser" hidden={!!preview}>
       <div className="nt-toolbar">
         <div className="nt-heading" role="heading" aria-level={2} tabIndex={-1}>{title}</div>
-        <label className="nt-search"><Search size={17}/>
+        {!showcaseOnly && <label className="nt-search"><Search size={17}/>
           <input type="search" aria-label="Search themes" placeholder="Search themes or industries" value={query}
             onChange={event => { setQuery(event.target.value); setCategory("All themes"); }}
             onKeyDown={event => { if (event.key === "Enter") event.preventDefault(); }}/>
-        </label>
+        </label>}
         {close}
       </div>
       {problem}
-      <div className="nt-content">
-        <div className="nt-categories" role="group" aria-label="Categories">
-          {Object.entries(categories).map(([name, Icon]) =>
+      <div className={showcaseOnly ? "nt-showcase-content" : "nt-content"}>
+        {!showcaseOnly && <div className="nt-categories" role="group" aria-label="Categories">
+          {Object.entries(filters).map(([name, Icon]) =>
             <button type="button" key={name} aria-pressed={name === category} onClick={() => setCategory(name)}>
               <Icon size={17}/>{name}<span>{inCategory(name).length}</span>
             </button>)}
-        </div>
-        <select aria-label="Category" className="nt-mobile" value={category} onChange={event => setCategory(event.target.value)}>
-          {Object.keys(categories).map(name => <option key={name} value={name}>{name} ({inCategory(name).length})</option>)}
-        </select>
+        </div>}
+        {!showcaseOnly && <select aria-label="Category" className="nt-mobile" value={category} onChange={event => setCategory(event.target.value)}>
+          {Object.keys(filters).map(name => <option key={name} value={name}>{name} ({inCategory(name).length})</option>)}
+        </select>}
         <div className="nt-results" key={category + query}>
-          <span className="sr-only" role="status">{results.length} themes</span>
+          <span className="sr-only" role="status">{results.length} {showcaseOnly ? "styles" : "themes"}</span>
           {results.map(name => {
             const label = newsletterLayouts[name].label;
             return <div className="nt-card" key={name}>
-              <Thumbnail theme={name}/>
+              <Thumbnail theme={name} promotion={promotion}/>
               <div className="nt-label">
-                <div><strong>{label}</strong>{themeSamples[name].industry}</div>
+                <div><strong>{label}</strong>{subtitle(name)}</div>
                 {pin(name, "nt-icon nt-pin")}
-                <button type="button" aria-label={"Preview " + label} title="Preview full newsletter" className="nt-icon"
+                <button type="button" aria-label={"Preview " + label} title={promotion ? "Preview promotion" : "Preview full newsletter"} className="nt-icon"
                   onClick={event => { lastPreview.current = event.currentTarget; setPreview(name); }}><Expand size={16}/></button>
               </div>
-              <button type="button" className="nt-select" aria-label={"Choose " + label + " · " + themeSamples[name].industry}
+              <button type="button" className="nt-select" aria-label={"Choose " + label + " · " + subtitle(name)}
                 aria-pressed={name === theme} onClick={() => choose(name)}>
                 {name === theme && <span><Check size={15} strokeWidth={3}/></span>}
               </button>
@@ -247,7 +271,7 @@ export function ThemeGallery({ theme, onSelect, onClose, defaultTheme, onDefault
         {close}
       </div>
       {problem}
-      <div className="nt-sheet" key={preview} tabIndex={0} aria-label="Newsletter preview"><SampleLetter theme={preview}/></div>
+      <div className="nt-sheet" key={preview} tabIndex={0} aria-label={promotion ? "Promotion preview" : "Newsletter preview"}><SampleLetter theme={preview} promotion={promotion}/></div>
       <div className="nt-footer">
         <button className="nt-icon" type="button" disabled={results.length < 2} aria-label="Previous theme" onClick={() => step(-1)}><ChevronLeft size={19}/></button>
         {results.indexOf(preview) + 1} / {results.length}

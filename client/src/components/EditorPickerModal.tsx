@@ -69,7 +69,8 @@ export function EditorPickerModal({ open, onOpenChange, createBasePath = '/newsl
     }
   };
 
-  const openEditor = (version: "v1" | "v3") => {
+  const promotion = createBasePath === "/promotion-campaigns/create";
+  const openEditor = (version: "v1" | "manual-v2" | "v3") => {
     onOpenChange(false);
     setLocation(`${createBasePath}?editor=${version}`);
   };
@@ -79,7 +80,7 @@ export function EditorPickerModal({ open, onOpenChange, createBasePath = '/newsl
       <DialogContent className={`max-h-[92dvh] gap-0 overflow-hidden p-0 ${
         step === 'shop'
           ? 'grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-[520px]'
-          : 'w-[calc(100%-1rem)] max-w-[640px] grid-rows-[auto_minmax(0,1fr)] rounded-2xl sm:rounded-2xl'
+          : `w-[calc(100%-1rem)] ${promotion ? "max-w-[880px]" : "max-w-[640px]"} grid-rows-[auto_minmax(0,1fr)] rounded-2xl sm:rounded-2xl`
       }`}>
         {step === 'shop' ? (
           <>
@@ -154,6 +155,12 @@ export function EditorPickerModal({ open, onOpenChange, createBasePath = '/newsl
                 description: t("newsletter.editorPicker.v1Desc", "Drag and drop blocks, then edit text in place."),
                 onClick: () => openEditor("v1"),
               }}
+              html={promotion ? {
+                badge: "v2",
+                label: t("newsletter.editorPicker.manualHtml", "Manual Editor · HTML"),
+                description: t("newsletter.editorPicker.manualHtmlDesc", "Edit by hand or ask AI to revise the full email HTML."),
+                onClick: () => openEditor("manual-v2"),
+              } : undefined}
               ai={{
                 badge: "v3",
                 label: t("newsletter.editorPicker.v3", "AI Editor"),

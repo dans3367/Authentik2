@@ -5,6 +5,7 @@ import { getPromotionTypeTheme, renderPromotionEmailWrapper, type PromotionType 
 import {
   DEFAULT_PROMOTION_ACCENT,
   PROMOTION_TEMPLATES,
+  type PromotionColors,
   type PromotionDesign,
   type PromotionTemplate,
 } from "@shared/promotionTemplates";
@@ -20,9 +21,10 @@ export function withSampleCustomer(html: string) {
     .replace(/\{\{\s*full_?name\s*\}\}/gi, "Maria Lopez");
 }
 
-export function PromotionStylePicker({ type, value, onChange }: {
+export function PromotionStylePicker({ type, value, onChange, templateColors }: {
   type: PromotionType;
   value: Style;
+  templateColors?: PromotionColors;
   onChange: (style: Style) => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -38,8 +40,8 @@ export function PromotionStylePicker({ type, value, onChange }: {
       contentHtml: t("promotionsPage.styles.sample"),
       code: "SAVE20",
       design: { template: key, accent, language: i18n.language },
-    }),
-  ])) as Record<PromotionTemplate, string>, [type, accent, t, i18n.language]);
+    }, templateColors),
+  ])) as Record<PromotionTemplate, string>, [type, accent, t, i18n.language, templateColors]);
 
   return (
     <div className="ps-picker">
@@ -63,7 +65,7 @@ export function PromotionStylePicker({ type, value, onChange }: {
           </label>
         ))}
       </div>
-      {template !== "classic" && (
+      {!templateColors && template !== "classic" && (
         <div className="ps-accent">
           <span>{t("promotionsPage.styles.accent")}</span>
           <div role="group" aria-label={t("promotionsPage.styles.accent")}>

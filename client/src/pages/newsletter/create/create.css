@@ -43,6 +43,13 @@ main.newsletter-shell.nc-editor {
   -webkit-mask-repeat: no-repeat;
   margin-right: 4px;
 }
+.nc-symbol {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  color: var(--nl-ink);
+  margin-right: 4px;
+}
 .nc-section { color: var(--nl-muted); font-weight: 600; white-space: nowrap }
 .nc-sep { color: var(--nl-line); font-weight: 600 }
 .nc-crumb strong {

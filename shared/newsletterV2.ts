@@ -81,6 +81,7 @@ const actionSchema = z.object({
 
 export const letterSchema = z.object({
   // Older v2 drafts have no presentation metadata and use Basic.
+  promotion: z.boolean().optional(),
   theme: z.enum(newsletterThemes).optional(),
   design: designSchema.optional(),
   edition: z.object({
@@ -115,6 +116,7 @@ export type Draft = z.infer<typeof draftSchema>;
 const photoRequests = z.array(photoRequestSchema).min(1).max(3);
 export const generationSchema = z.object({
   prompt: copy(4000).min(3),
+  promotion: z.boolean().optional(),
   theme: z.enum(newsletterThemes).optional(),
   current: draftSchema.optional(),
   pendingPhotos: photoRequests.optional(),

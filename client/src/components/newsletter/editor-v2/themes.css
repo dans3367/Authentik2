@@ -30,6 +30,8 @@
 .nt-gallery .nt-search input { width: 0; flex: 1; outline: 0; border: none; background: transparent; font: inherit; font-size: 13px; color: var(--nl-ink) }
 .nt-search input::placeholder { color: var(--nl-muted) }
 .nt-content { display: grid; grid-template-columns: 214px 1fr; min-height: 0; flex: 1 }
+.nt-showcase-content { display: grid; min-height: 0; flex: 1 }
+.nt-showcase-content .nt-thumb { aspect-ratio: 1 }
 .nt-categories {
   display: flex; flex-direction: column; gap: 1px; padding: 12px;
   overflow-y: auto; border-right: 1px solid var(--nl-line);

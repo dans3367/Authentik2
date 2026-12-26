@@ -3,12 +3,6 @@ const token = /(?:^|[\s<("'“‘\[])([a-z0-9][^\s<>"'”’]*)/giu;
 const domain = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}(?::\d+)?(?:[/?#]\S*)?$/i;
 const trailingPunctuation = /[.,!?:;)\]]+$/;
 
-export class NewsletterDestinationError extends Error {
-  constructor() {
-    super("Unknown newsletter destination");
-  }
-}
-
 function webUrl(value: string) {
   const href = domain.test(value) ? "https://" + value : value;
   if (!/^https?:\/\/[^/\\\s]/i.test(href)) return;
@@ -54,9 +48,7 @@ export function newsletterLinks(prompt: string) {
 
   function resolve(value: string) {
     const key = webUrl(value)?.href ?? value;
-    const href = approved.get(key) ?? aliases.get(key);
-    if (!href) throw new NewsletterDestinationError();
-    return href;
+    return approved.get(key) ?? aliases.get(key);
   }
 
   return { add, resolve, webLinks: webLinks.length ? webLinks : undefined };

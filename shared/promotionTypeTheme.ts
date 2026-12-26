@@ -1,4 +1,4 @@
-import { promotionEndDate, renderPromotionTemplate, type PromotionDesign } from './promotionTemplates';
+import { promotionEndDate, promotionPalette, type PromotionColors, renderPromotionTemplate, type PromotionDesign } from './promotionTemplates';
 
 export type PromotionType = 'newsletter' | 'survey' | 'birthday' | 'announcement' | 'sale' | 'event';
 
@@ -24,9 +24,8 @@ export function promotionType(value: string | null | undefined): PromotionType {
   return value && Object.prototype.hasOwnProperty.call(THEMES, value) ? value as PromotionType : 'newsletter';
 }
 
-export function promotionStyle(type: PromotionType) {
-  const theme = THEMES[type];
-  return `max-width:600px;overflow-wrap:anywhere;margin:20px auto;padding:32px 24px;background:linear-gradient(135deg, ${theme.bgStart} 0%, ${theme.bgEnd} 100%);border:2px solid ${theme.border};border-radius:12px;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;color:${theme.bodyColor};`;
+export function promotionStyle(type: PromotionType, theme = THEMES[type]) {
+  return `max-width:600px;overflow-wrap:anywhere;margin:20px auto;padding:32px 24px;${theme === THEMES[type] ? '' : 'background-color:' + theme.bgStart + ';'}background:linear-gradient(135deg, ${theme.bgStart} 0%, ${theme.bgEnd} 100%);border:2px solid ${theme.border};border-radius:12px;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;color:${theme.bodyColor};`;
 }
 
 export function getPromotionTypeTheme(type: string | null | undefined): PromotionTypeTheme {
@@ -50,15 +49,15 @@ export function renderPromotionEmailWrapper(params: {
   design?: PromotionDesign;
   /** Only the newer designs show an end date. */
   validTo?: Date | string | null;
-}): string {
-  const theme = getPromotionTypeTheme(params.type);
+}, colors?: PromotionColors): string {
+  let theme = getPromotionTypeTheme(params.type);
   const { contentHtml, termsUrl, footerNote } = params;
   const escapeText = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const title = escapeText(params.title);
   const description = params.description && escapeText(params.description);
   const { design } = params;
   if (design && design.template !== 'classic') {
-    return renderPromotionTemplate(design.template, promotionType(params.type), design.accent ?? theme.accent, {
+    return renderPromotionTemplate(design.template, promotionType(params.type), colors?.accent ?? design.accent ?? theme.accent, {
       title,
       description: description || '',
       contentHtml,
@@ -67,10 +66,17 @@ export function renderPromotionEmailWrapper(params: {
       termsUrl,
       inlineTerms: params.inlineTerms && { html: params.inlineTerms.html, label: escapeText(params.inlineTerms.label) },
       language: design.language,
-    });
+    }, colors);
+  }
+  if (colors) {
+    const palette = promotionPalette(colors.accent, colors);
+    theme = {
+      accent: colors.accent, border: palette.line, bgStart: colors.background, bgEnd: palette.tint,
+      titleColor: palette.heading, bodyColor: palette.body,
+    };
   }
   const codeBlock = params.code
-    ? `<p style="margin:20px 0 0;"><strong style="display:inline-block;padding:8px 18px;border:1px dashed ${theme.accent};border-radius:8px;background:#fff;color:${theme.titleColor};font:700 16px monospace;letter-spacing:1px;">${escapeText(params.code)}</strong></p>`
+    ? `<p style="margin:20px 0 0;"><strong style="display:inline-block;padding:8px 18px;border:1px dashed ${theme.accent};border-radius:8px;background:${colors?.background ?? '#fff'};color:${theme.titleColor};font:700 16px monospace;letter-spacing:1px;">${escapeText(params.code)}</strong></p>`
     : '';
   const termsBlock = params.inlineTerms
     ? `<details style="margin-top:20px;border-top:1px solid ${theme.border};padding-top:14px;font-size:14px;line-height:1.55;">
@@ -91,7 +97,7 @@ export function renderPromotionEmailWrapper(params: {
     : '';
 
   const type = promotionType(params.type);
-  return `<div data-promotion-type="${type}" style="${promotionStyle(type)}">
+  return `<div data-promotion-type="${type}" style="${promotionStyle(type, theme)}">
     <h2 style="font-size:1.5rem;font-weight:700;margin:0 0 16px;color:${theme.titleColor};">${title}</h2>
     ${descBlock}
     <div style="color:${theme.bodyColor};font-size:1rem;line-height:1.6;">${contentHtml}</div>

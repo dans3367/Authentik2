@@ -6,8 +6,10 @@ import { generationSchema, photoRetrySchema } from '@shared/newsletterV2';
 import { generateNewsletter, resolveNewsletterPhotos } from '../utils/newsletterV2';
 import { newsletterAiConfig } from '../utils/newsletterAiProvider';
 import { NewsletterProviderError } from '../utils/newsletterOpenRouter';
-import { NewsletterDestinationError } from '../utils/newsletterLinks';
 import { safeV1Document } from '../utils/newsletterV1';
+import { promotionCopyRequest } from '@shared/promotionRevision';
+import { promotionHtmlRequest, revisePromotionHtml } from '../utils/promotionHtml';
+import { revisePromotionCopy } from '../utils/promotionCopy';
 import { editWithOpenRouter } from '../utils/newsletterV1Edits';
 import { createRateLimiter } from '../middleware/security';
 import { z } from 'zod';
@@ -158,9 +160,6 @@ function registerDraftEditor<T>(
       if (error instanceof NewsletterProviderError) {
         return fail(error.status, error.message);
       }
-      if (error instanceof NewsletterDestinationError) {
-        return fail(502, "The AI used a link that wasn’t in your instructions or draft. Try again with the exact URL.");
-      }
       logSafe(`[Editor ${version}] Generation failed`, error);
       if (error instanceof Error && error.name === "TimeoutError") {
         return fail(504, `${ai.name} took too long to respond. Please try again.`);
@@ -170,22 +169,27 @@ function registerDraftEditor<T>(
   });
 }
 
+registerDraftEditor("manual-v2", promotionHtmlRequest, revisePromotionHtml);
 registerDraftEditor("v2", generationSchema, generateNewsletter);
 registerDraftEditor("v3", v3GenerationSchema, generateNewsletterV3);
 
 router.post('/editor-v1', authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req: ShopFilteredRequest, res) => {
-  const input = z.object({
+  const input = z.union([promotionCopyRequest, z.object({
     document: safeV1Document,
+    promotion: z.boolean().optional(),
     prompt: z.string().trim().min(3).max(2000),
-  }).safeParse(req.body);
+  })]).safeParse(req.body);
   if (!input.success) return res.status(400).json({ message: "Check the prompt and block settings." });
   const ai = newsletterAiConfig();
   if (!ai.ready) return res.status(503).json({ message: `Editor v1 needs ${ai.needs}.` });
-  const { document, prompt } = input.data;
   try {
     const context = await editorContext(req.user!.tenantId, req.shopId);
     if (!context) return res.status(400).json({ message: "Check the selected shop." });
-    res.json({ document: await editWithOpenRouter(document, prompt, ai.model, ai.apiKey, context.language) });
+    if ("fields" in input.data) {
+      return res.json(await revisePromotionCopy({ ...input.data, language: context.language }, ai.model, ai.apiKey));
+    }
+    const { document, prompt, promotion } = input.data;
+    res.json({ document: await editWithOpenRouter(document, prompt, ai.model, ai.apiKey, context.language, promotion) });
   } catch (error) {
     if (error instanceof NewsletterProviderError) {
       return res.status(error.status).json({ message: error.message });

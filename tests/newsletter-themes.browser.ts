@@ -3,31 +3,34 @@ import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 import { build } from "esbuild";
 import { chromium } from "playwright";
-import { missingContent } from "../shared/newsletterV1";
+import { promotionSamples } from "../client/src/components/newsletter/editor-v2/promotionSamples";
+import { insertBlock, missingContent, productThemes, template } from "../shared/newsletterV1";
 import { newsletterThemes } from "../shared/newsletterV2";
 import { themeSamples, type Sample } from "../client/src/components/newsletter/editor-v2/themeSamples";
 import { readEditorDocument, renderNewsletterV1 } from "../server/utils/newsletterV1";
 
-async function openStudio(t: TestContext, version: "v1" | "v3" = "v3") {
+async function openStudio(t: TestContext, version: "v1" | "v3" = "v3", promotion?: boolean) {
   const { outputFiles } = await build({
     stdin: { contents: `
       import { createRoot } from "react-dom/client";
       import "./client/src/components/newsletter/newsletter.css";
       ${version === "v1" ? `
       import { useState } from "react";
+      import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+      import "@/i18n";
       import { template } from "@shared/newsletterV1";
       import Editor from "./client/src/components/newsletter/editor-v1/NewsletterEditor";
       function App() {
         const [doc, setDoc] = useState(() => template());
         window.draft = doc;
         window.reopen = setDoc;
-        return <Editor document={doc} onChange={setDoc} title="My newsletter" subject=""
+        return <Editor promotion={${promotion}} document={doc} onChange={setDoc} title="My newsletter" subject=""
           publisher="Studio & Co" onTitle={()=>{}} onSubject={()=>{}}/>;
       }
-      createRoot(document.querySelector("main")).render(<App/>);
+      createRoot(document.querySelector("main")).render(<QueryClientProvider client={new QueryClient()}><App/></QueryClientProvider>);
       ` : `
       import Editor from "./client/src/components/newsletter/editor-v2/NewsletterEditor";
-      createRoot(document.querySelector("main")).render(<Editor version="v3" businessType="Donut shop"
+      createRoot(document.querySelector("main")).render(<Editor promotion={${promotion}} version="v3" businessType="Donut shop"
         onWriting={()=>{}} onChange={()=>{}} disabled={false} writing={false} />);
       `}
     `, resolveDir: process.cwd(), loader: "tsx" },
@@ -666,4 +669,368 @@ test("V1 block controls update the canvas and reopen with matching email styles"
   const html = await renderNewsletterV1(saved);
   assert.match(html, /<h1[^>]*font-family:Georgia[^>]*line-height:1.25/);
   assert.match(html, /mailto:hello@example.org.*border-radius:20px.*width="40%".*padding-right:11px.*3px dotted.*height:180px/s);
+});
+
+test("V1 drops an Offer into a theme and restyles its saved copy without using it again", async t => {
+  const { page } = await openStudio(t, "v1");
+  const button = (name: string | RegExp) => page.getByRole("button", { name, exact: true });
+  let uses = 0;
+  const sale = { id: "1", title: "20% off dinner", type: "sale" };
+  await page.route("**/api/promotions?*", route => route.fulfill({ json: { promotions: [sale], pagination: { pages: 1 } } }));
+  await page.route("**/api/promotions/1/use", route => {
+    uses++;
+    assert.deepEqual(route.request().postDataJSON(), { format: "block" });
+    return route.fulfill({ json: { promotion: { ...sale, code: "DINNER20", contentHtml: "<p>Friday only</p>",
+      design: { template: "coupon", accent: "#aa0000" } } } });
+  });
+  await button("Templates").click();
+  await button("Browse " + newsletterThemes.length + " themes").click();
+  await button(/^Choose Orbit ·/i).click();
+  const target = page.frameLocator('iframe[title="Newsletter body"]').locator("h1");
+  await target.waitFor();
+  await target.scrollIntoViewIfNeeded();
+  const heading = await target.boundingBox();
+  const tile = await button("Insert Offer block").boundingBox();
+  assert.ok(tile && heading);
+  await page.mouse.move(tile.x + 20, tile.y + 15);
+  await page.mouse.down();
+  await page.mouse.move(heading.x + 20, heading.y + heading.height - 5, { steps: 20 });
+  await page.locator(".ev-insert-line").waitFor();
+  await page.mouse.up();
+  const preview = page.frameLocator('iframe[title="Offer preview"]');
+  await preview.getByText("Your offer").waitFor();
+  await button("Choose offer template").click();
+  await button(/20% off dinner/).click();
+  await preview.getByText("DINNER20").waitFor();
+  const radio = (name: string) => page.getByRole("radio", { name });
+  assert.ok(await radio("Coupon").isChecked());
+  for (const name of ["Classic", "Boutique", "Coupon", "Spotlight"]) {
+    await radio(name).check();
+    const card = preview.locator(name === "Classic" ? "[data-promotion-type]:not([data-promotion-template])"
+      : '[data-promotion-template="' + name.toLowerCase() + '"]');
+    await card.getByText("DINNER20").waitFor();
+    if (process.env.PROMO_SHOTS) await page.screenshot({ path: process.env.PROMO_SHOTS + "/offer-" + name + ".png" });
+  }
+  const saved = readEditorDocument(await page.evaluate(() => JSON.stringify((window as any).draft)));
+  assert.ok(saved?.editor === "v1");
+  assert.equal(saved.order.length, 1);
+  const html = await renderNewsletterV1(saved);
+  assert.match(html, /data-promotion-template="spotlight".*#84f0db.*Friday only.*DINNER20/s);
+  assert.doesNotMatch(html, /#aa0000/);
+  await button("Delete block").click();
+  await page.locator('[data-block="Offer"]').waitFor({ state: "detached" });
+  await page.evaluate(doc => (window as any).reopen(doc), saved);
+  await preview.getByText("DINNER20").waitFor();
+  assert.equal(uses, 1);
+});
+
+test("V1 adds a custom Offer on mobile and picks up colors from imported HTML", async t => {
+  const { page } = await openStudio(t, "v1");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("Insert Offer block").waitFor();
+  await page.setViewportSize({ width: 375, height: 780 });
+  await page.evaluate(() => (window as any).reopen({
+    editor: "v1", order: ["b_old"], elements: { b_old: { type: "Design", props: {
+      html: '<div style="background-color:#fef3dc;color:#611922"><a href="https://example.org" style="background-color:#f9b442">Visit</a></div>',
+    } } },
+  }));
+  await page.frameLocator('iframe[title="Newsletter body"]').getByText("Visit").waitFor();
+  await button("Show blocks").click();
+  await button("Insert Offer block").click();
+  await page.getByRole("radio", { name: "Coupon" }).check();
+  await page.getByLabel("Headline", { exact: true }).fill("25% off lunch");
+  await page.getByLabel("Message", { exact: true }).fill("Today only");
+  await page.getByLabel("Offer code (optional)").fill("LUNCH");
+  await button("Close properties").click();
+  const preview = page.frameLocator('iframe[title="Offer preview"]');
+  await preview.getByText("LUNCH", { exact: true }).waitFor();
+  if (process.env.PROMO_SHOTS) await page.screenshot({ path: process.env.PROMO_SHOTS + "/offer-mobile.png" });
+  assert.ok(await preview.locator("body").evaluate(body => body.scrollWidth <= body.clientWidth));
+  const saved = readEditorDocument(await page.evaluate(() => JSON.stringify((window as any).draft)));
+  assert.ok(saved?.editor === "v1");
+  assert.equal(missingContent(saved), undefined);
+  assert.match(await renderNewsletterV1(saved), /data-promotion-template="coupon".*#fef3dc.*#f9b442.*Today only.*LUNCH/s);
+});
+
+test("promotion layouts preview and save independent products with matching additions", async t => {
+  const { page } = await openStudio(t, "v1", true);
+  const button = (name: string | RegExp) => page.getByRole("button", { name, exact: true });
+  const saved = () => page.evaluate(() => JSON.stringify((window as any).draft)).then(readEditorDocument);
+  const products = page.getByRole("textbox", { name: "Product name" });
+  for (const theme of productThemes) {
+    const sample = promotionSamples[theme];
+    const label = theme[0].toUpperCase() + theme.slice(1);
+    await button("Templates").click();
+    await button(`Browse ${newsletterThemes.length} themes`).click();
+    assert.equal(await page.locator(".nt-card").count(), 5);
+    await button("Preview " + label).click();
+    const preview = page.locator(".nt-sheet .nt-sample");
+    await preview.getByText(sample.headline, { exact: true }).waitFor();
+    await preview.locator("img").evaluateAll(images => Promise.all(images.map(img => (img as HTMLImageElement).decode())));
+    await button("Use " + label).click();
+    await products.last().waitFor();
+    assert.deepEqual(await products.allTextContents(), sample.products.map(([name]) => name));
+    const doc = await saved();
+    assert.ok(doc?.editor === "v1");
+    assert.match(missingContent(doc)!, /Link URL/);
+    const html = await renderNewsletterV1(doc);
+    assert.ok(html.includes(sample.headline));
+    assert.doesNotMatch(html, /data-v1-block|promotion-themes|newsletter-themes|href="#"/);
+    // Measure the sanitized email without the gallery or editor styles.
+    const sizes = await page.evaluate(async html => {
+      const frame = document.createElement("iframe");
+      frame.style.cssText = "position:absolute;visibility:hidden;border:none";
+      frame.srcdoc = '<!doctype html><body style="margin:0">' + html;
+      await new Promise<void>(resolve => {
+        frame.onload = () => resolve();
+        document.body.append(frame);
+      });
+      const body = frame.contentDocument!.body;
+      const results = [360, 640].map(width => {
+        frame.style.width = width + "px";
+        frame.getBoundingClientRect();
+        const [first, second] = body.querySelectorAll('[aria-label="Products"] > table');
+        return { width: body.scrollWidth, across: first.getBoundingClientRect().top === second.getBoundingClientRect().top };
+      });
+      frame.remove();
+      return results;
+    }, html);
+    assert.deepEqual(sizes, [360, 640].map(width => ({ width, across: theme === "market" })));
+    for (const [name, , price] of sample.products) {
+      assert.ok(html.includes(name) && html.includes(price));
+    }
+    await button("Mobile").click();
+    await page.waitForFunction(() => {
+      const paper = document.querySelector(".ev-paper")!;
+      return paper.scrollWidth <= paper.clientWidth + 1;
+    });
+    await button("Add Product").click();
+    await products.nth(sample.products.length).waitFor();
+    await page.locator('.ev-embedded [data-selected="true"] [aria-label="Product name"]:focus').waitFor();
+    await products.last().fill("Weekend special");
+    await page.getByRole("textbox", { name: "Price", exact: true }).last().fill("$27");
+    await page.getByLabel("Link URL").fill("https://shop.example.org/special");
+    await page.getByLabel("Link label").fill("Buy now");
+    const edited = await saved();
+    assert.ok(edited?.editor === "v1");
+    const extra = Object.values(edited.elements).find(b => b.props.text === "Weekend special");
+    assert.equal(extra?.props.productTheme, theme);
+    const sent = await renderNewsletterV1(edited);
+    assert.ok(sent.includes("$27"));
+    assert.match(sent, /Weekend special.*href="https:\/\/shop.example.org\/special".*Buy now/s);
+    await button("Delete block").click();
+    await products.last().waitFor();
+    assert.deepEqual(await products.allTextContents(), sample.products.map(([name]) => name));
+    await button("Undo").click();
+    await products.nth(sample.products.length).waitFor();
+    await button("Desktop").click();
+  }
+});
+
+test("Ask AI automatically routes an explicit new email request for a fresh promotion with editable products and preserves their links on reopen", async t => {
+  const { page } = await openStudio(t, "v1", true);
+  const button = (name: string | RegExp) => page.getByRole("button", { name, exact: true });
+  const requests: unknown[] = [];
+  await page.route("**/ai/editor-v2", route => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({ json: { title: "Coffee", subject: "Small batches", letter: {
+      kicker: "This week", headline: "New beans", intro: "Fresh off the roaster.",
+      sections: [{ heading: "House blend", text: "Cocoa and plum", price: "$16",
+        action: { label: "Order a bag", href: "https://shop.example.org/house" } }],
+      action: null, closing: "Pick up in store.",
+    } } });
+  });
+  await button("Templates").click();
+  await button(`Browse ${newsletterThemes.length} themes`).click();
+  await button(/^Choose Roast/).click();
+  const prompt = "Start over with a new email featuring the new house blend";
+  await page.route("**/ai/editor-v1", route => route.fulfill({ json: { route: "new" } }));
+  assert.equal(await page.getByLabel("Promotion AI mode").count(), 0);
+  await page.getByLabel("Ask AI").fill(prompt);
+  await button("Generate").click();
+  const product = page.getByRole("textbox", { name: "Product name" });
+  await page.getByText("House blend", { exact: true }).waitFor();
+  assert.deepEqual(requests, [{ prompt, theme: "roast", promotion: true }]);
+  assert.equal(await page.getByLabel("Promotion AI mode").count(), 0);
+  const saved = readEditorDocument(await page.evaluate(() => JSON.stringify((window as any).draft)));
+  assert.ok(saved?.editor === "v1");
+  assert.equal(missingContent(saved), undefined);
+  await page.evaluate(doc => (window as any).reopen(doc), saved);
+  await product.click();
+  assert.equal(await page.getByLabel("Link URL").inputValue(), "https://shop.example.org/house");
+  assert.equal(await page.getByLabel("Link label").inputValue(), "Order a bag");
+  await button("Delete block").click();
+  await product.waitFor({ state: "detached" });
+  await button("Add Product").click();
+  await product.waitFor();
+  assert.equal(await page.locator(".ev-embedded").count(), 1);
+});
+
+test("adding a selling point under the headline keeps the full Market email through undo, redo and reopen", async t => {
+  const { page, requests } = await openStudio(t, "v1", true);
+  const button = (name: string | RegExp) => page.getByRole("button", { name, exact: true });
+  const current = () => page.evaluate(() => (window as any).draft);
+  await button("Templates").click();
+  await button(`Browse ${newsletterThemes.length} themes`).click();
+  await button(/^Choose Market/).click();
+  const frame = page.frameLocator("iframe");
+  await frame.getByText("Fresh kicks.").waitFor();
+  const original = await current();
+  const key = original.order[0];
+  const copy = "From race day to the street, find your fit.";
+  await page.route("**/ai/editor-v1", route => {
+    const body = route.request().postDataJSON();
+    requests.push(body);
+    const field = body.fields.findIndex((f: any) => f.role === "h1");
+    return route.fulfill({ json: { edits: [{ field, action: "after", text: copy }] } });
+  });
+  const prompt = "Create a selling point underneath the headline";
+  await page.getByLabel("Ask AI").fill(prompt);
+  await button("Generate").click();
+  await frame.getByText(copy).waitFor();
+  assert.equal(requests.length, 1);
+  const request = requests[0] as { fields: { text: string }[]; promotion: boolean };
+  assert.equal(request.promotion, true);
+  for (const [name, , price] of promotionSamples.market.products) {
+    assert.ok(request.fields.some(f => f.text === name));
+    assert.ok(request.fields.some(f => f.text === price));
+  }
+  assert.equal(await frame.locator("h1 + p").textContent(), copy);
+  const edited = await current();
+  const expected = structuredClone(original);
+  expected.elements[key].props.html = edited.elements[key].props.html;
+  assert.deepEqual(edited, expected);
+  assert.equal(await frame.locator("body").evaluate((body, copy) => {
+    const table = body.querySelector("table")!.cloneNode(true) as HTMLElement;
+    const line = table.querySelector("h1 + p")!;
+    if (line.textContent === copy) line.remove();
+    table.querySelectorAll("[contenteditable]").forEach(el => el.removeAttribute("contenteditable"));
+    table.querySelectorAll("[data-v1-block]").forEach(el => el.removeAttribute("style"));
+    return table.outerHTML;
+  }, copy), original.elements[key].props.html);
+  await button("Undo").click();
+  assert.deepEqual(await current(), original);
+  await button("Redo").click();
+  assert.deepEqual(await current(), edited);
+  const saved = readEditorDocument(JSON.stringify(edited));
+  assert.ok(saved?.editor === "v1");
+  await page.evaluate(doc => (window as any).reopen(doc), saved);
+  await frame.getByText(copy).waitFor();
+  const html = await renderNewsletterV1(saved);
+  assert.match(html, /Fresh kicks\..*From race day.*New pairs just landed.*Cherry Runner.*Citrus Air.*Honey Low.*Night Shift.*Shop the collection/s);
+  assert.equal(html.match(/<img /g)?.length, 4);
+  await page.route("**/ai/editor-v1", route => route.fulfill({ json: { html: "<p>Only the offer</p>" } }));
+  const reopened = await current();
+  await page.getByLabel("Ask AI").fill(prompt);
+  await Promise.all([page.waitForResponse("**/ai/editor-v1"), button("Generate").click()]);
+  await button("Generate").waitFor();
+  assert.deepEqual(await current(), reopened);
+});
+
+test("promotion copy can go outside the header, around the grid and beside a selected button in every theme", async t => {
+  const { page } = await openStudio(t, "v1", true);
+  const button = (name: string | RegExp) => page.getByRole("button", { name, exact: true });
+  const frame = page.frameLocator("iframe");
+  const current = () => page.evaluate(() => (window as any).draft);
+  let fields: { role: string; text: string; selected?: boolean; insertOnly?: boolean }[] = [];
+  let edits: [string, string, string][] = [];
+  await page.route("**/ai/editor-v1", route => {
+    fields = route.request().postDataJSON().fields;
+    return route.fulfill({ json: { edits: edits.map(([role, action, text]) => ({
+      field: fields.findIndex(f => f.role === role), action, text,
+    })) } });
+  });
+  async function add(prompt: string, ...changes: typeof edits) {
+    edits = changes;
+    await page.getByLabel("Ask AI").fill(prompt);
+    await button("Generate").click();
+    await frame.getByText(changes[0][2], { exact: true }).waitFor();
+  }
+  for (const theme of productThemes) {
+    const label = theme[0].toUpperCase() + theme.slice(1);
+    const sample = promotionSamples[theme];
+    await button("Templates").click();
+    await button(`Browse ${newsletterThemes.length} themes`).click();
+    await button(new RegExp("^Choose " + label)).click();
+    await frame.getByText(sample.headline, { exact: true }).waitFor();
+    const initial = JSON.parse(JSON.stringify(await current()));
+    await add("Add seller filler text underneath the header section", ["header section", "after", "Outside the header"]);
+    const roles = fields.map(f => f.role);
+    assert.ok(roles.indexOf("header section") < roles.indexOf("h1"));
+    assert.ok(roles.indexOf("product grid") < roles.indexOf("Product text"));
+    assert.ok(roles.lastIndexOf("Product price") < roles.indexOf("footer section"));
+    assert.equal(fields.find(f => f.role === "product grid")?.insertOnly, true);
+    assert.equal(await frame.locator("tr:has(h1) + tr > td > p").textContent(), "Outside the header");
+    await add("Add a line on top of the product grids", ["product grid", "before", "Above all products"]);
+    const grid = frame.locator('[aria-label="Products"]');
+    assert.equal(await grid.evaluate(el => el.previousElementSibling?.textContent), "Above all products");
+    assert.equal(await grid.locator(":scope > *").count(), sample.products.length);
+    const saved = readEditorDocument(JSON.stringify(await current()));
+    assert.ok(saved?.editor === "v1");
+    await page.evaluate(doc => (window as any).reopen(doc), saved);
+    await frame.locator("a").filter({ hasText: sample.action }).click();
+    await add("Add a paragraph below the grid and one before this button",
+      ["product grid", "after", "After all products"], ["link label", "before", "Before the button"]);
+    assert.equal(fields.find(f => f.role === "link label")?.selected, true);
+    assert.equal(await grid.evaluate(el => el.nextElementSibling?.textContent), "After all products");
+    assert.equal(await frame.locator("a").filter({ hasText: sample.action }).evaluate(el => el.previousElementSibling?.textContent), "Before the button");
+    const edited = await current();
+    for (const [key, block] of Object.entries(initial.elements)) {
+      if (key !== initial.order[0]) assert.deepEqual(edited.elements[key], block);
+    }
+    const html = await renderNewsletterV1(edited);
+    assert.match(html, /Outside the header.*Above all products.*aria-label="Products".*After all products.*Before the button/s);
+    await button("Undo").click();
+    assert.deepEqual(await current(), saved);
+    await button("Redo").click();
+    assert.deepEqual(await current(), edited);
+  }
+});
+
+test("promotion copy surrounds a native grid or a run of standalone products", async t => {
+  const { page } = await openStudio(t, "v1", true);
+  const button = page.getByRole("button", { name: "Generate", exact: true });
+  await page.route("**/ai/editor-v1", route => {
+    const { fields } = route.request().postDataJSON();
+    const field = fields.findIndex((f: any) => f.role === "product grid");
+    return route.fulfill({ json: { edits: [
+      { field, action: "before", text: "Start of collection" },
+      { field, action: "after", text: "End of collection" },
+    ] } });
+  });
+  for (const type of ["ProductGrid", "Product"] as const) {
+    let doc = insertBlock(template("Blank"), "Heading", { text: "January sale" });
+    doc = insertBlock(doc, type);
+    if (type === "Product") doc = insertBlock(doc, "Product", { text: "Second item" });
+    doc = insertBlock(doc, "Button");
+    await page.evaluate(doc => (window as any).reopen(doc), doc);
+    await page.getByText("January sale", { exact: true }).first().waitFor();
+    await page.getByLabel("Ask AI").fill("Add a line before and after the products");
+    await button.click();
+    await page.getByText("End of collection", { exact: true }).first().waitFor();
+    const edited = await page.evaluate(() => (window as any).draft);
+    assert.deepEqual(edited.order.slice(2, -2), doc.order.slice(1, -1));
+    assert.equal(edited.elements[edited.order[1]].props.text, "Start of collection");
+    assert.equal(edited.elements[edited.order.at(-2)].props.text, "End of collection");
+  }
+});
+
+test("Ask AI routes design changes on the current template without replacing the products", async t => {
+  const { page } = await openStudio(t, "v1", true);
+  const button = (name: string | RegExp) => page.getByRole("button", { name, exact: true });
+  await button("Templates").click();
+  await button(`Browse ${newsletterThemes.length} themes`).click();
+  await button(/^Choose Market/).click();
+  const products = page.getByRole("textbox", { name: "Product name", exact: true });
+  await products.first().click();
+  const names = await products.allTextContents();
+  await page.route("**/ai/editor-v1", route => route.fulfill({ json: { route: "design" } }));
+  await page.route("**/ai/editor-v3", route => {
+    const { current } = route.request().postDataJSON();
+    return route.fulfill({ json: { ...current, html: current.html.replace("<h1 ", '<h1 title="Updated" ') } });
+  });
+  await page.getByLabel("Ask AI").fill("Change the title attribute on the heading to Updated");
+  await button("Generate").click();
+  await page.frameLocator("iframe").locator('h1[title="Updated"]').waitFor();
+  assert.deepEqual(await products.allTextContents(), names);
 });

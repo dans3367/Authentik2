@@ -6,6 +6,9 @@ import { MarketLetter } from "./newsletterMarket";
 import { FolioLetter } from "./newsletterFolio";
 import { SpectrumLetter } from "./newsletterSpectrum";
 import type { LetterLayoutProps } from "./newsletterPhoto";
+import { createElement } from "react";
+import { PromotionLetter } from "./promotionProducts";
+import { isProductTheme } from "./newsletterV1";
 import type { NewsletterTheme } from "./newsletterV2";
 
 export const newsletterLayouts = {
@@ -319,3 +322,9 @@ export const newsletterLayouts = {
   swing: { label: "Swing", Layout: featureLayout("swing") },
   lullaby: { label: "Lullaby", Layout: featureLayout("lullaby") },
 } satisfies Record<NewsletterTheme, { label: string; Layout: React.ComponentType<LetterLayoutProps> }>;
+
+export function LetterLayout(props: LetterLayoutProps) {
+  const { theme = "basic", promotion } = props.letter;
+  if (promotion && isProductTheme(theme)) return createElement(PromotionLetter, { ...props, theme });
+  return createElement(newsletterLayouts[theme].Layout, props);
+}

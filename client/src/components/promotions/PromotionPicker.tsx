@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { apiRequest } from "@/lib/queryClient";
+import { offerSchema, type NewsletterOffer } from "@shared/newsletterV1";
 import type { AttachedPromotion } from "@shared/promotionTypeTheme";
 import "@/components/tasky-forms.css";
 
@@ -29,19 +30,25 @@ export function insertPromotion(editor: Editor | null, { html }: AttachedPromoti
 type Props = ({
   onSelect: (promotion: AttachedPromotion) => void;
   onLink?: never;
+  onBlock?: never;
 } | {
+  onBlock: (offer: NewsletterOffer) => void;
+  onSelect?: never;
+  onLink?: never;
+} | {
+  onBlock?: never;
   // Forms link the live template and count usage only on submission.
   onLink: (id: string) => void;
   onSelect?: never;
 }) & {
-  current?: AttachedPromotion;
+  current?: Pick<AttachedPromotion, "title">;
   addLabel?: string;
   onRemove?: () => void;
   disabled?: boolean;
   className?: string;
 }
 
-export function PromotionPicker({ onSelect, onLink, current, onRemove, disabled, className, addLabel }: Props) {
+export function PromotionPicker({ onSelect, onBlock, onLink, current, onRemove, disabled, className, addLabel }: Props) {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -66,12 +73,15 @@ export function PromotionPicker({ onSelect, onLink, current, onRemove, disabled,
     setPage(1);
   }
   const add = useMutation({
-    mutationFn: async (id: string): Promise<AttachedPromotion> => {
-      const response = await apiRequest("POST", "/api/promotions/" + encodeURIComponent(id) + "/use");
-      return (await response.json()).promotion;
+    mutationFn: async (id: string) => {
+      const response = await apiRequest("POST", "/api/promotions/" + encodeURIComponent(id) + "/use",
+        onBlock ? { format: "block" } : undefined);
+      const { promotion } = await response.json();
+      return onBlock ? offerSchema.parse(promotion) : promotion as AttachedPromotion;
     },
     onSuccess: (offer) => {
-      onSelect?.(offer);
+      if ("html" in offer) onSelect?.(offer);
+      else onBlock?.(offer);
       close();
       queryClient.invalidateQueries({ queryKey: ["/api/promotions"] });
       queryClient.invalidateQueries({ queryKey: ["/api/promotion-stats"] });
@@ -101,14 +111,14 @@ export function PromotionPicker({ onSelect, onLink, current, onRemove, disabled,
           aria-label={label}
         >
           {current ? <Check size={16} /> : <Ticket size={16} />}
-          <span className={onLink ? undefined : "nc-label max-w-36 truncate"}>{label}</span>
+          <span className={onLink || onBlock ? undefined : "nc-label max-w-36 truncate"}>{label}</span>
         </button>
       </DialogTrigger>
       <DialogContent className="tasky-dialog">
         <DialogHeader>
           <DialogTitle>{action}</DialogTitle>
           <DialogDescription>
-            {t(onLink ? "formBuilder.properties.successPromotionHint" : onRemove ? "promotionsPage.builder.append" : "promotionsPage.builder.insert")}
+            {t(onLink ? "formBuilder.properties.successPromotionHint" : onBlock ? "promotionsPage.builder.blockHint" : onRemove ? "promotionsPage.builder.append" : "promotionsPage.builder.insert")}
           </DialogDescription>
         </DialogHeader>
         {current && (

@@ -385,6 +385,22 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
   await page.setViewportSize({ width: 360, height: 900 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await button("Create your first promotional email").click();
+  await page.getByTestId("editor-picker-v1").waitFor();
+  await page.getByTestId("editor-picker-v3").waitFor();
+  const htmlEditor = page.getByTestId("editor-picker-v2");
+  assert.match(await htmlEditor.innerText(), /HTML/);
+  assert.ok(await page.getByRole("dialog").evaluate(el => el.scrollWidth <= el.clientWidth));
+  if (process.env.PROMO_SHOTS) {
+    for (const width of [360, 1350]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.getByRole("dialog").screenshot({ path: process.env.PROMO_SHOTS + "/picker-" + width + ".png" });
+    }
+    await page.setViewportSize({ width: 360, height: 900 });
+  }
+  await htmlEditor.click();
+  await page.waitForURL("**/promotion-campaigns/create?editor=manual-v2");
+  await page.goBack();
+  await button("Create your first promotional email").click();
   await page.getByTestId("editor-picker-v3").click();
   await page.waitForURL("**/promotion-campaigns/create?editor=v3");
   failedStarters = true;

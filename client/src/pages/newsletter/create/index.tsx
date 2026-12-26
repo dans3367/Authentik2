@@ -29,6 +29,7 @@ import { useCampaign } from "@/hooks/useCampaign";
 import { useLanguage } from "@/hooks/useLanguage";
 import phoneMockup from "@assets/phone_14.svg";
 import logo from "@assets/logo.png";
+import { ZippSymbol } from "@/components/ZippLogo";
 import "@/components/newsletter/newsletter.css";
 import "@/components/tasky-forms.css";
 import "./create.css";
@@ -301,17 +302,22 @@ export default function NewsletterCreatePage() {
   const queryEditorType = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
     const val = params.get('editor');
+    // "v2" already identifies legacy Studio drafts. Manual v2 shares the
+    // manual document format and only changes the promotional AI workflow.
+    if (isPromotion && val === "manual-v2") return val;
     // The experimental HTML editor is opt-in, never the default.
     if (val === 'v3') return val;
     return NEWSLETTER_EDITORS.includes(val as NewsletterEditorType) ? val as NewsletterEditorType : null;
-  }, []);
+  }, [isPromotion]);
 
   // When editing an existing newsletter, detect which editor it was originally created with
   // so we always reopen it in the correct editor.
-  const [detectedEditorType, setDetectedEditorType] = useState<NewsletterEditorType | "v3" | null>(null);
+  const [detectedEditorType, setDetectedEditorType] = useState<NewsletterEditorType | "v3" | "manual-v2" | null>(null);
 
   // Priority: existing newsletter detected type > query param from picker modal > default
-  const editorType = (isEditMode ? detectedEditorType : queryEditorType) || DEFAULT_NEWSLETTER_EDITOR;
+  const requestedEditor = isEditMode ? detectedEditorType : queryEditorType;
+  const editorType = requestedEditor === "manual-v2" ? "v1" : requestedEditor || DEFAULT_NEWSLETTER_EDITOR;
+  const htmlManual = isPromotion && requestedEditor === "manual-v2";
   const studio = editorType === 'v2' || editorType === 'v3';
 
   const { user, isLoading: loadingUser } = useAuth();
@@ -362,7 +368,7 @@ export default function NewsletterCreatePage() {
           : parsed?.editor === 'v2' ? v2DocumentSchema
           : parsed?.editor === 'v1' ? documentSchema : null;
         const restored = schema ? schema.parse(parsed) : legacyToV1(parsed?.notionHtml ?? nl.content ?? "");
-        setDetectedEditorType(restored.editor);
+        setDetectedEditorType(restored.editor === "v1" && restored.manualVersion === "v2" ? "manual-v2" : restored.editor);
         documentRef.current = restored;
         setEditorDoc(restored);
       } catch {
@@ -443,7 +449,8 @@ export default function NewsletterCreatePage() {
   useEffect(() => {
     if (started || loadingUser || loadingTheme) return;
     // The studio reads the default itself. Only v1 starts from a finished document.
-    if (editorType !== "v1" || !defaultTheme) {
+    const initialTheme = defaultTheme ?? (isPromotion ? "market" : undefined);
+    if (editorType !== "v1" || !initialTheme) {
       setStarted(true);
       return;
     }
@@ -451,13 +458,13 @@ export default function NewsletterCreatePage() {
     let active = true;
     import("@/components/newsletter/editor-v1/Templates").then(({ themedTemplate }) => {
       if (!active) return;
-      const starter = themedTemplate(defaultTheme, publisher);
+      const starter = themedTemplate(initialTheme, publisher, isPromotion);
       documentRef.current = starter;
       setEditorDoc(starter);
     }).catch(error => console.error("Couldn't apply the default theme:", error))
       .finally(() => { if (active) setStarted(true); });
     return () => { active = false; };
-  }, [started, loadingUser, loadingTheme, loadingDesign, editorType, defaultTheme, publisher]);
+  }, [started, loadingUser, loadingTheme, loadingDesign, editorType, defaultTheme, publisher, isPromotion]);
   const editorReady = dataReady && started;
 
   const getHtmlContent = useCallback(() => renderedHtml.current, []);
@@ -527,6 +534,10 @@ export default function NewsletterCreatePage() {
     }
   }, [buildEmailClientPreviewHtml, emailClientPreviewOpen]);
 
+  const serializeDraft = useCallback((snapshot: typeof editorDoc) => JSON.stringify({
+    ...snapshot, ...(htmlManual ? { manualVersion: "v2" } : {}), attachedPromotion,
+  }), [htmlManual, attachedPromotion]);
+
   // Save newsletter to database (create or update)
   // Returns true on success, false on validation failure. Throws on API error.
   const saveToDatabase = useCallback(async (status: 'draft' | 'ready_to_send' | 'scheduled' = 'draft', { silent = false }: { silent?: boolean } = {}) => {
@@ -543,7 +554,7 @@ export default function NewsletterCreatePage() {
       }
     }
     // The server renders the email from this exact snapshot before persisting.
-    const puckDataJson = JSON.stringify({ ...snapshot, attachedPromotion });
+    const puckDataJson = serializeDraft(snapshot);
     const currentTitle = titleRef.current.trim();
     if (!currentTitle) {
       if (!silent) {
@@ -597,7 +608,7 @@ export default function NewsletterCreatePage() {
       saving.current = false;
       setIsSaving(false);
     }
-  }, [reactionsEnabled, publishToBlog, toast, queryClient, editorType, emailType, attachedPromotion]);
+  }, [reactionsEnabled, publishToBlog, toast, queryClient, editorType, emailType, serializeDraft]);
 
   async function openV1Copy() {
     if (!v1Copy || saving.current || copying || writing || rendering) return;
@@ -831,7 +842,9 @@ export default function NewsletterCreatePage() {
   const topBar = (actions?: React.ReactNode) => (
     <header className="nc-top">
       <div className="nc-crumb">
-        <span className="nc-mark" aria-hidden style={{ maskImage: `url(${logo})`, WebkitMaskImage: `url(${logo})` }} />
+        {isPromotion && editorType === "v1"
+          ? <ZippSymbol symbol="line" className="nc-symbol" />
+          : <span className="nc-mark" aria-hidden style={{ maskImage: `url(${logo})`, WebkitMaskImage: `url(${logo})` }} />}
         <span className="nc-section">{t("newsletter.create.newsletterSection", "Newsletters")}</span>
         <span className="nc-sep" aria-hidden>/</span>
         <strong data-testid="text-editor-title" title={title}>
@@ -957,6 +970,7 @@ export default function NewsletterCreatePage() {
               />
             ) : editorType === 'v1' && editorDoc.editor === 'v1' ? (
               <LazyNewsletterV1
+                htmlManual={htmlManual}
                 socialProfile={company?.socialLinks}
                 promotion={isPromotion || undefined}
                 shopId={editorShopId}
@@ -1004,7 +1018,7 @@ export default function NewsletterCreatePage() {
         onOpenChange={setPreviewOpen}
         getHtmlContent={getHtmlContent}
         subject={subject || title || itemLabel + " preview"}
-        getPuckData={() => JSON.stringify({ ...documentRef.current, attachedPromotion })}
+        getPuckData={() => serializeDraft(documentRef.current)}
       />
       <SendNewsletterWizardModal
         isOpen={showSendWizard}

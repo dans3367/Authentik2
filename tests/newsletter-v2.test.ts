@@ -91,13 +91,14 @@ test("v2 can add a main button for a bare domain in a revision", async t => {
   assert.ok((await renderNewsletterV2({ editor: "v2", ...letter })).includes('href="https://google.com"'));
 });
 
-test("invalid model output and invented destinations cannot replace a draft", async t => {
+test("invented actions are omitted while incomplete drafts are rejected", async t => {
   let answer: unknown = sample;
   t.mock.method(globalThis, "fetch", async () =>
     Response.json({ choices: [{ message: { content: JSON.stringify(answer) } }] }));
   const run = (prompt: string) => generateNewsletter({ prompt }, "model", "key");
-  await assert.rejects(run("Invite readers"), /Unknown newsletter destination/);
-  await assert.rejects(run("Invite readers to https://example.com/events-2026"), /Unknown newsletter destination/);
+  for (const prompt of ["Invite readers", "Invite readers to https://example.com/events-2026"]) {
+    assert.deepEqual((await run(prompt)).letter, { ...sample.letter, action: null });
+  }
   answer = { title: "Incomplete" };
   await assert.rejects(run("Write a letter"));
 });
@@ -570,7 +571,9 @@ test("Market accepts supplied product prices and links, retains them on revision
   await assert.rejects(run(), /Unknown product price/);
   answer = structuredClone(sale);
   answer.letter.sections[0].action!.href = "https://example.com/unrequested";
-  await assert.rejects(run(), /Unknown newsletter destination/);
+  const { letter } = await run();
+  assert.deepEqual(letter.sections[0], { ...sale.letter.sections[0], action: null });
+  assert.deepEqual(letter.action, sale.letter.action);
 });
 
 const gym: Draft = {

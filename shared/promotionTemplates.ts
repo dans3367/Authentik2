@@ -105,8 +105,16 @@ function readable(color: string, background: string, toward: string) {
   return result;
 }
 
-export function promotionPalette(accent: string) {
-  const tint = mix(accent, '#ffffff', 0.93);
+export interface PromotionColors {
+  accent: string;
+  background: string;
+  text: string;
+}
+
+export function promotionPalette(accent: string, colors?: PromotionColors) {
+  const tint = mix(accent, colors?.background ?? '#ffffff', 0.93);
+  const ink = luminance(tint) > 0.179 ? '#000000' : '#ffffff';
+  const text = colors && readable(colors.text, tint, ink);
   const dark = mix(accent, '#111111', 0.9);
   const bright = readable(accent, dark, '#ffffff');
   return {
@@ -114,10 +122,11 @@ export function promotionPalette(accent: string) {
     tint,
     dark,
     bright,
-    line: mix(accent, '#ffffff', 0.5),
-    heading: mix(accent, '#111111', 0.92),
-    body: mix(accent, '#333333', 0.85),
-    label: readable(accent, tint, '#000000'),
+    line: mix(accent, colors?.background ?? '#ffffff', 0.5),
+    heading: text ?? mix(accent, '#111111', 0.92),
+    body: text ?? mix(accent, '#333333', 0.85),
+    label: readable(accent, tint, ink),
+    codeBackground: colors?.background ?? '#ffffff',
     onAccent: contrast('#000000', accent) >= contrast('#ffffff', accent) ? '#000000' : '#ffffff',
     onDark: mix(accent, '#ffffff', 0.85),
   };
@@ -208,7 +217,7 @@ const LAYOUTS: Record<StyledTemplate, (content: PromotionTemplateContent, palett
       + `<td valign="middle" style="padding:24px 18px;border:0;border-left:3px dashed #ffffff;background-color:${c.tint};text-align:left;vertical-align:middle;">`
       + (offer && heading(offer, `font-family:${SANS};font-weight:700;color:${c.heading};`, fitTitle(offer, [20, 18, 17]), 1.3, '0'))
       + paragraph(description, `font-size:14px;line-height:1.5;color:${c.body};`, '4px 0 0')
-      + (code && `<p style="margin:14px 0 0;padding:0;"><span style="display:inline-block;padding:9px 14px;border:1px solid ${c.accent};background-color:#ffffff;font-family:${MONO};font-size:18px;line-height:1.3;font-weight:700;letter-spacing:2px;color:${c.heading};">${code}</span></p>`)
+      + (code && `<p style="margin:14px 0 0;padding:0;"><span style="display:inline-block;padding:9px 14px;border:1px solid ${c.accent};background-color:${c.codeBackground};font-family:${MONO};font-size:18px;line-height:1.3;font-weight:700;letter-spacing:2px;color:${c.heading};">${code}</span></p>`)
       + '</td></tr></tbody></table>'
       + footer(content, c.body, c.line);
   },
@@ -225,8 +234,11 @@ const LAYOUTS: Record<StyledTemplate, (content: PromotionTemplateContent, palett
   },
 };
 
-export function renderPromotionTemplate(template: StyledTemplate, type: string, accent: string, content: PromotionTemplateContent) {
-  return `<div data-promotion-type="${type}" data-promotion-template="${template}" style="${promotionTemplateStyle}">${LAYOUTS[template](content, promotionPalette(accent))}</div>`;
+export function renderPromotionTemplate(template: StyledTemplate, type: string, accent: string, content: PromotionTemplateContent, colors?: PromotionColors) {
+  // Coupon copy and terms sit outside the stub. Give them their own surface
+  // even if a dark offer is placed on the white paper below a design.
+  const surface = template === 'coupon' && colors ? `background-color:${colors.background};padding:16px;` : '';
+  return `<div data-promotion-type="${type}" data-promotion-template="${template}" style="${promotionTemplateStyle}${surface}">${LAYOUTS[template](content, promotionPalette(accent, colors))}</div>`;
 }
 
 export const promotionTemplateStyle = 'max-width:600px;margin:20px auto;overflow-wrap:anywhere;';

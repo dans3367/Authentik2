@@ -3977,6 +3977,10 @@
       "style": "Tipo de oferta",
       "add": "Añadir oferta",
       "insert": "Añade una copia de una oferta activa al final del mensaje.",
+      "chooseTemplate": "Elegir plantilla de oferta",
+      "blockHint": "Elige una oferta activa para copiarla en este bloque. Cada selección cuenta como un uso.",
+      "customOffer": "O escribe tu propia oferta",
+      "offerCode": "Código de oferta (opcional)",
       "append": "Elige una oferta para mostrar al final del boletín. Puedes revisarla en Vista previa.",
       "remove": "Quitar «{{title}}»",
       "none": "No hay ofertas disponibles en este momento.",
@@ -6288,6 +6292,8 @@
       "description": "Elige cómo crear tu correo.",
       "v1": "Editor manual",
       "v1Desc": "Arrastra y suelta bloques y edita el texto directamente.",
+      "manualHtml": "Editor manual · HTML",
+      "manualHtmlDesc": "Edita a mano o pide a la IA que modifique el HTML completo del correo.",
       "v3": "Editor con IA",
       "v3Desc": "Describe tu idea. La IA redacta y diseña el correo."
     }

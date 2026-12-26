@@ -1,8 +1,15 @@
 import { z } from "zod";
+import { DEFAULT_PROMOTION_TEMPLATE, PROMOTION_TEMPLATES } from "./promotionTemplates";
 import { nanoid } from "nanoid";
 import { socialLinksSchema, socialUrl } from "./socialLinks";
 
-export const blockTypes = ["Heading", "Text", "Button", "Image", "Columns", "Product", "ProductGrid", "SocialLinks", "Divider", "Spacer"] as const;
+export const productThemes = ["market", "pulse", "roast", "habitat", "postcard"] as const;
+export type ProductTheme = typeof productThemes[number];
+export function isProductTheme(theme?: string): theme is ProductTheme {
+  return productThemes.some(name => name === theme);
+}
+
+export const blockTypes = ["Heading", "Text", "Button", "Image", "Columns", "Product", "ProductGrid", "Offer", "SocialLinks", "Divider", "Spacer"] as const;
 // An imported layout can be edited, moved and duplicated, but is never
 // inserted by the block palette or by a structured AI edit.
 export type BlockType = typeof blockTypes[number] | "Design";
@@ -79,13 +86,39 @@ export const photoCreditSchema = z.object({
 });
 const card = product.extend({ photoCredit: photoCreditSchema.optional() });
 export type GridProduct = z.infer<typeof card>;
+// Store only the public copy returned when an offer is used. Its content is
+// sanitized again by safeV1Document on save and before every email render.
+export const offerSchema = z.object({
+  type: z.string(),
+  title: z.string().trim().min(1),
+  description: z.string().nullish(),
+  contentHtml: z.string().max(128_000),
+  code: z.string().optional(),
+  termsUrl: z.string().url().regex(/^https?:\/\/[^\s"'<>]+$/i).nullish(),
+  validTo: z.string().datetime().optional(),
+  design: z.object({
+    template: z.enum(PROMOTION_TEMPLATES),
+    language: z.string().optional(),
+    timeZone: z.string().optional(),
+  }),
+});
+export type NewsletterOffer = z.infer<typeof offerSchema>;
 const props = editableProps.extend({
+  productTheme: z.enum(productThemes).optional(),
+  productAction: z.string().max(60).optional(),
+  templateColors: z.object({ accent: color, background: color, text: color }).optional(),
+  offer: offerSchema.optional(),
+  offerStyle: z.enum(PROMOTION_TEMPLATES).optional(),
+  offerCode: z.string().max(120).optional(),
   products: z.array(card).length(3).optional(),
   html: z.string().trim().min(1).max(64_000).optional(),
   rich: richText.optional(), photoCredit: photoCreditSchema.optional(),
 });
 const block = z.object({ type: z.enum([...blockTypes, "Design"]), props }).refine(
   b => (b.type === "Design") === !!b.props.html, "Only an imported design can contain HTML",
+).refine(
+  b => b.type === "Offer" || !(b.props.offer || b.props.offerStyle || b.props.offerCode),
+  "Only an Offer block can contain an offer",
 ).refine(
   b => (b.type === "ProductGrid") === !!b.props.products,
   "A product grid must contain exactly three products",
@@ -105,6 +138,8 @@ export function designKeys(html = "") {
 
 export const documentSchema = z.object({
   editor: z.literal("v1"),
+  // Both manual editors share the block document and rendering pipeline.
+  manualVersion: z.literal("v2").optional(),
   order: z.array(id).max(100),
   elements: z.record(id, block),
 }).refine(({ order, elements }) => {
@@ -128,6 +163,7 @@ export const defaults: Record<BlockType, Props> = {
     products: ["$29", "$39", "$49"].map((price, i) => ({ text: "Product " + (i + 1), detail: "Short description", price })),
     padding: 16, size: 15, color: "#202133", align: "left",
   },
+  Offer: { padding: 0 },
   Divider: { color: "#e1e3ea", padding: 16 },
   SocialLinks: { socialLinks: [], socialDisplay: "icons", iconSize: 32, align: "center", padding: 14, size: 14 },
   Spacer: { padding: 24 },
@@ -214,13 +250,21 @@ export function template(kind: "Blank" | "Letter" | "Showcase" = "Letter"): News
   return doc;
 }
 
+export function offerStyle(p: Props) {
+  return p.offerStyle ?? p.offer?.design.template ?? DEFAULT_PROMOTION_TEMPLATE;
+}
+
 export function missingContent(doc: NewsletterV1) {
   for (const { type, props } of Object.values(doc.elements)) {
+    if (type === "Offer" && !props.offer && !props.text?.trim()) {
+      return "Choose an offer template or add an offer headline in Properties.";
+    }
     if (type === "SocialLinks" && (!props.socialLinks?.length || props.socialLinks.some(link => !socialUrl.safeParse(link.href).success))) {
       return "Add a URL for each social profile or remove the unused platform or block.";
     }
   }
   if (!Object.values(doc.elements).some(({ type, props }) => {
+    if (type === "Offer") return !!props.offer || !!props.text?.trim();
     if (type === "SocialLinks") return !!props.socialLinks?.length;
     if (type === "Design") return /<img\b/i.test(props.html!) || !!props.html!.replace(/<[^>]*>/g, "").trim();
     if (type === "ProductGrid") return props.products?.some(item => item.text?.trim());
@@ -233,6 +277,7 @@ export function missingContent(doc: NewsletterV1) {
       !/\shref=["'](?:https?:\/\/|mailto:|tel:)[^"'\s]+["']/i.test(tag))) {
       return "Set a Link URL for each link and button in the design, or remove it.";
     }
+    if (type === "Product" && props.productTheme && !props.text?.trim()) return "Give each product a name.";
     if (type === "ProductGrid" && props.products?.some(item => !item.text?.trim())) return "Give all three products a name.";
     if (type === "Button" && (!props.href || !props.text?.trim())) return "Add a label and destination to each button.";
     if (type === "Image" && !props.src) return "Choose an image for each image block.";

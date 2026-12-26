@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PanelsTopLeft, ArrowUp, ArrowUpLeft, ArrowUpRight, Check, SlidersHorizontal, CalendarDays, Dumbbell, Medal, UserRound, Loader2, Megaphone, Newspaper, Sparkles, Undo2, Tags, ShoppingBag, Gift } from "lucide-react";
-import { newsletterLayouts } from "@shared/newsletterLayouts";
+import { LetterLayout } from "@shared/newsletterLayouts";
 import type { PhotoStyles } from "@shared/newsletterPhoto";
 import { draftSchema, type Draft, type NewsletterPhoto, type NewsletterTheme, type PhotoIssue } from "@shared/newsletterV2";
-import { v3StreamType, type DraftV3, type V3Stage } from "@shared/newsletterV3";
+import { showcaseTheme, v3StreamType, type DraftV3, type V3Stage } from "@shared/newsletterV3";
 import type { NewsletterV1 } from "@shared/newsletterV1";
 import { toV1 } from "../editor-v3/toV1";
 import { HtmlLetter, type ImageTarget } from "../editor-v3/HtmlLetter";
@@ -119,10 +119,9 @@ function Photo({ photo, styles }: { photo: NewsletterPhoto; styles?: PhotoStyles
 
 function Letter({ draft }: { draft: Draft }) {
   const { letter } = draft;
-  const { Layout } = newsletterLayouts[letter.theme ?? "basic"];
   return <article className="nv-paper" data-theme={letter.theme ?? "basic"} aria-label="Newsletter draft">
     <div className="nv-envelope"><span>Subject</span><strong>{draft.subject}</strong></div>
-    <Layout letter={letter} renderPhoto={(photo, styles) => <Photo key={photo.src} photo={photo} styles={styles} />} />
+    <LetterLayout letter={letter} renderPhoto={(photo, styles) => <Photo key={photo.src} photo={photo} styles={styles} />} />
   </article>;
 }
 
@@ -190,8 +189,11 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
   const [browsing, setBrowsing] = useState(false);
   const editGroup = useRef<string | symbol | undefined>(undefined);
   const structured = draft && "letter" in draft ? draft : undefined;
-  const theme = structured ? structured.letter.theme ?? "basic" : pickedTheme ?? defaultTheme ?? (promotion ? "market" : "basic");
   const isV3 = version === "v3";
+  const showcase = isV3 && promotion;
+  const selectedTheme = pickedTheme ?? defaultTheme;
+  const theme = showcase ? showcaseTheme(selectedTheme)
+    : structured ? structured.letter.theme ?? "basic" : selectedTheme ?? (promotion ? "market" : "basic");
   const request = useRef<AbortController | null>(null);
   const [stage, setStage] = useState<V3Stage>();
   const [reveal, setReveal] = useState<"created" | "revised">();
@@ -223,7 +225,9 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
 
   const createLabel = promotion ? "Create promotional email" : "Create newsletter";
   const { examples, placeholder } = promotion
-    ? { examples: marketStarters, placeholder: "Describe the offer, who qualifies, when it ends and how to redeem it…" }
+    ? { examples: marketStarters, placeholder: showcase
+      ? "List the products, prices and links to feature. Include any offer terms or promo code…"
+      : "Describe the offer, who qualifies, when it ends and how to redeem it…" }
     : isV3
     ? { examples: businessExamples(businessType), placeholder: undefined }
     : themeIdeas(theme);
@@ -246,11 +250,11 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
   function applyDraft(next: StudioDraft, selected = theme) {
     editGroup.current = undefined;
     if ("html" in next) onChange(next);
-    else onChange({ ...next, letter: { ...next.letter, theme: selected, edition: editionFor(selected) } });
+    else onChange({ ...next, letter: { ...next.letter, promotion, theme: selected, edition: editionFor(selected) } });
     reader.current?.scrollTo(0, 0);
   }
 
-  const themePicker = <ThemePicker theme={theme} disabled={busy} defaultTheme={defaultTheme} onDefaultTheme={onDefaultTheme}
+  const themePicker = <ThemePicker promotion={promotion} showcaseOnly={showcase} theme={theme} disabled={busy} defaultTheme={defaultTheme} onDefaultTheme={onDefaultTheme}
     open={browsing} onOpenChange={setBrowsing} onSelect={name => {
     if (structured) applyDraft(structured, name);
     else setPickedTheme(name);
@@ -294,7 +298,7 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
       }
       const response = retryPhotos
         ? await apiRequest("POST", "/api/newsletters/ai/editor-v2/photos", { current: draft, requests: issue?.requests }, { shopId })
-        : await apiRequest("POST", "/api/newsletters/ai/editor-v2", { prompt, current: draft, theme, pendingPhotos: issue?.requests }, { shopId });
+        : await apiRequest("POST", "/api/newsletters/ai/editor-v2", { prompt, promotion, current: draft, theme, pendingPhotos: issue?.requests }, { shopId });
       const data = await response.json();
       const result = draftSchema.parse(data);
       if (!data.designOnly) setIssue(data.photoIssue);
@@ -353,8 +357,9 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
 
   const intro = <>
     {!isV3 && <div className="nv-eyebrow">Editor {version}</div>}
-    <h1>What’s the <em>{promotion ? "offer?" : "story?"}</em></h1>
-    <p>{promotion ? "Give customers a reason to act. Include the benefit, a deadline and a link or promo code."
+    <h1>{showcase ? "What are you showcasing?" : <>What’s the <em>{promotion ? "offer?" : "story?"}</em></>}</h1>
+    <p>{showcase ? "Choose a style and tell customers what makes each product worth buying."
+      : promotion ? "Give customers a reason to act. Include the benefit, a deadline and a link or promo code."
       : isV3 ? "Describe your story and how it should look. You can change any detail as you go."
       : "Share your idea and AI will write the newsletter and find matching photos."}</p>
   </>;
@@ -370,7 +375,7 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
         </div> : <><PaperPlane/>{intro}</>}
         {composer}
         {error && <p className="nv-error" role="alert">{error}</p>}
-        {isV3 ? <SuggestIdeas key={suggestionScope} initialKind={promotion ? "promotion" : "newsletter"}
+        {isV3 ? <SuggestIdeas key={suggestionScope} promotionOnly={promotion}
           starterTitles={examples.map(example => example.name)} disabled={busy || !!loadingBusinessType} picked={prompt} onPick={fill}/>
           : <h2>Try an example</h2>}
         <div className="nv-starters" aria-busy={loadingBusinessType}>
@@ -384,7 +389,7 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
           })}
         </div>
       </div>
-      {isV3 && <ThemeShowcase theme={theme} disabled={busy} onBrowse={() => setBrowsing(true)}/>}
+      {isV3 && <ThemeShowcase promotion={promotion} theme={theme} disabled={busy} onBrowse={() => setBrowsing(true)}/>}
     </div> : <>
       <div key="draft" className="nv-reader" ref={reader}>
         <div className="nv-caption" ref={zoom.caption}>
@@ -445,7 +450,7 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
         </p>}
         {issue && !writing && <PhotoNotice issue={issue} busy={busy} retry={() => void write(true)} />}
         {"html" in draft ? <div className="nv-draft-tools">
-          <QuickEdits disabled={busy} onPick={fill}/>
+          <QuickEdits promotion={promotion} disabled={busy} onPick={fill}/>
           {zoom.controls}
         </div> : <div className="nv-prompts">
           <button type="button" disabled={busy} onClick={() => fill(buttonPrompt)}>Add button</button>

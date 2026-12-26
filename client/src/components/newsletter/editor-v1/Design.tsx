@@ -119,9 +119,27 @@ export function Design(props: DesignProps) {
   </>;
 }
 
-function color(value: string) {
+function color(value: string, fallback = "#ffffff") {
   const rgb = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(value);
-  return rgb ? "#" + rgb.slice(1).map(n => Number(n).toString(16).padStart(2, "0")).join("") : "#ffffff";
+  return rgb ? "#" + rgb.slice(1).map(n => Number(n).toString(16).padStart(2, "0")).join("") : fallback;
+}
+
+// Older drafts and HTML imported from the AI editor have no saved palette.
+export function importedColors(body: HTMLElement | null) {
+  const root = body?.firstElementChild;
+  const view = body?.ownerDocument.defaultView;
+  if (!body || !root || !view) return;
+  const style = view.getComputedStyle(root);
+  const background = color(style.backgroundColor);
+  const text = color(style.color, "#202133");
+  const links = Array.from(body.querySelectorAll("a"), a => view.getComputedStyle(a));
+  const accents = [
+    ...links.map(link => link.backgroundColor),
+    ...links.map(link => link.color),
+    ...Array.from(body.querySelectorAll<HTMLElement>("[style]"), el => el.style.borderTopColor),
+  ];
+  const accent = accents.map(value => color(value, "")).find(c => c && c !== background && c !== text);
+  return { background, text, accent: accent ?? text };
 }
 
 export function DesignProperties({ selection, chooseImage, edit }: {

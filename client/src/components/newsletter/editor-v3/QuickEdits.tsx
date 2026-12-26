@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import {
   ArrowLeftToLine, ArrowRightToLine, Asterisk, BriefcaseBusiness, ChevronUp,
-  Columns2, Heart, LetterText, Mail, MousePointerClick,
+  Columns2, Heart, LayoutGrid, LetterText, List, Mail, MousePointerClick,
 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
@@ -10,10 +10,17 @@ import {
 
 export const buttonPrompt = "Add a button at the bottom that links to ";
 
+const addButton = { icon: MousePointerClick, label: "Add button", prompt: buttonPrompt };
 const layout = [
-  { icon: MousePointerClick, label: "Add button", prompt: buttonPrompt },
+  addButton,
   { icon: Asterisk, label: "Use asterisks", prompt: "Replace bullets with asterisks." },
   { icon: Columns2, label: "Two columns", prompt: "Use a two-column layout." },
+];
+
+const productLayout = [
+  addButton,
+  { icon: LayoutGrid, label: "Product grid", prompt: "Show the products in a two-column grid with photos above the details. Keep each price and link with its product." },
+  { icon: List, label: "Product list", prompt: "Show each product in a compact row with its photo on the left, details in the middle and price on the right. Keep each product’s link." },
 ];
 
 const writing = [
@@ -25,7 +32,7 @@ const writing = [
   { icon: Mail, label: "New subject", prompt: "Rewrite only the subject line." },
 ];
 
-export function QuickEdits({ disabled, onPick }: { disabled: boolean; onPick: (prompt: string) => void }) {
+export function QuickEdits({ promotion, disabled, onPick }: { promotion?: boolean; disabled: boolean; onPick: (prompt: string) => void }) {
   const selected = useRef<string | undefined>(undefined);
 
   function group(title: string, edits: typeof layout) {
@@ -56,7 +63,7 @@ export function QuickEdits({ disabled, onPick }: { disabled: boolean; onPick: (p
         onPick(selected.current);
         selected.current = undefined;
       }}>
-      {group("Layout", layout)}
+      {group("Layout", promotion ? productLayout : layout)}
       <DropdownMenuSeparator/>
       {group("Writing", writing)}
     </DropdownMenuContent>

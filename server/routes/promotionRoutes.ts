@@ -10,7 +10,7 @@ import {
   updatePromotionSchema
 } from '@shared/schema';
 import { sanitizeString } from '../utils/sanitization';
-import { renderPromotion } from '@shared/promotionEmail.server';
+import { promotionSnapshot, renderPromotion } from '@shared/promotionEmail.server';
 import { promotionTermsUrl } from '../utils/promotionTerms';
 import { promotionAvailable, storage } from '../storage';
 
@@ -219,7 +219,11 @@ promotionRoutes.post("/:id/use", authenticateToken, requireTenant, requirePermis
     const offer = await storage.incrementPromotionUsage(id, req.user.tenantId);
     if (!offer) return res.status(409).json({ message: 'Offer is no longer available' });
 
-    res.json({ message: 'Offer usage recorded', promotion: { title: offer.title, html: renderPromotion(offer, promotionTermsUrl(offer, tenantSlug)) } });
+    const termsUrl = promotionTermsUrl(offer, tenantSlug);
+    const promotion = req.body?.format === 'block'
+      ? promotionSnapshot(offer, termsUrl)
+      : { title: offer.title, html: renderPromotion(offer, termsUrl) };
+    res.json({ message: 'Offer usage recorded', promotion });
   } catch (error) {
     console.error('Increment promotion usage error:', error);
     res.status(500).json({ message: 'Failed to record offer usage' });

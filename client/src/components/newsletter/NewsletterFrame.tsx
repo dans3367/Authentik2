@@ -2,11 +2,12 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 
 interface Props {
   html: string;
+  previewTitle?: string;
   onReady?: (body: HTMLElement, trackEdit: (html: string) => void) => void;
 }
 
 // V3 and imported v1 designs share the exact same CSS context and sandbox.
-export function NewsletterFrame({ html, onReady }: Props) {
+export function NewsletterFrame({ html, onReady, previewTitle }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   const observer = useRef<ResizeObserver | null>(null);
   const displayed = useRef("");
@@ -15,13 +16,14 @@ export function NewsletterFrame({ html, onReady }: Props) {
     // Don't replace the active editing document (and caret) on each keystroke.
     if (html === displayed.current || !frame.current) return;
     displayed.current = html;
-    frame.current.srcdoc = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: ${window.location.origin}/images/newsletter-artwork/; style-src 'unsafe-inline'">
+    frame.current.srcdoc = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: ${window.location.origin}/images/newsletter-artwork/ ${window.location.origin}/images/social/; style-src 'unsafe-inline'">
       <body style="display:flow-root;margin:0;overflow-wrap:anywhere;font:16px/1.5 Arial,sans-serif">${html}</body>`;
   }, [html]);
 
   return <iframe
     ref={frame}
-    title="Newsletter body"
+    title={previewTitle ?? "Newsletter body"}
+    tabIndex={previewTitle ? -1 : undefined}
     sandbox="allow-same-origin"
     referrerPolicy="no-referrer"
     className="block w-full border-0"

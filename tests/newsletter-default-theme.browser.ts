@@ -4,7 +4,10 @@ import test, { before, type TestContext } from "node:test";
 import { build, type BuildResult } from "esbuild";
 import { chromium } from "playwright";
 import { themeSamples } from "../client/src/components/newsletter/editor-v2/themeSamples";
+import { readEditorDocument, renderNewsletterV1 } from "../server/utils/newsletterV1";
+import { revisePromotionHtml } from "../server/utils/promotionHtml";
 import { newsletterThemes } from "../shared/newsletterV2";
+import { productThemes } from "../shared/newsletterV1";
 
 let bundle: BuildResult<{ write: false }>;
 before(async () => {
@@ -31,7 +34,7 @@ before(async () => {
   });
 });
 
-async function openCreatePage(t: TestContext, editor: "v1" | "v3", options: { theme?: string | null; loadFails?: boolean; promotion?: boolean; socialLinks?: Record<string, string> } = {}) {
+async function openCreatePage(t: TestContext, editor: "v1" | "manual-v2" | "v3", options: { theme?: string | null; loadFails?: boolean; promotion?: boolean; socialLinks?: Record<string, string> } = {}) {
   const path = options.promotion ? "/promotion-campaigns/create" : "/newsletter/create";
   const browser = await chromium.launch();
   t.after(() => browser.close());
@@ -201,14 +204,52 @@ test("promotional AI drafts start with an offer and save separately", async t =>
   await page.getByLabel("Promotional email idea").waitFor();
   await button("Past suggestions").click();
   assert.equal(await button("Promotional emails").getAttribute("aria-pressed"), "true");
+  assert.equal(await button("Newsletters").count(), 0);
   await button("Close past suggestions").click();
   await page.getByRole("button", { name: /Weekend sale/ }).click();
   assert.match(await page.getByLabel("Promotional email idea").inputValue(), /BREW20/);
   await button("Create promotional email").click();
   await page.locator(".nv-reader").waitFor();
   assert.equal(api.generations[0].promotion, true);
+  assert.equal(api.generations[0].theme, "market");
   await Promise.all([page.waitForResponse("**/api/newsletters"), page.getByTestId("button-save-draft").click()]);
   assert.equal(api.created[0].emailType, "promotion");
+  assert.deepEqual(errors, []);
+});
+
+test("V3 promotions only offer product styles even with a saved newsletter theme", async t => {
+  const { page, api, button, errors, open } = await openCreatePage(t, "v3", { promotion: true, theme: "folio" });
+  await button("Style Market").waitFor();
+  await button(`See all ${productThemes.length} styles`).click();
+  const gallery = page.getByRole("dialog", { name: "Choose a product showcase style" });
+  assert.equal(await gallery.locator(".nt-card").count(), productThemes.length);
+  assert.equal(await gallery.locator('[aria-label="Products"]').count(), productThemes.length);
+  assert.equal(await gallery.getByRole("searchbox").count(), 0);
+  await button("Preview Roast").click();
+  await gallery.getByText("Maple latte", { exact: true }).last().waitFor();
+  await button("Use Roast").click();
+  await button("Style Roast").waitFor();
+  await page.getByLabel("Promotional email idea").fill("Showcase our $4 mocha.");
+  await button("Create promotional email").click();
+  await page.locator(".nv-reader").waitFor();
+  assert.deepEqual(api.generations[0], { prompt: "Showcase our $4 mocha.", theme: "roast", promotion: true });
+  assert.deepEqual(api.saves, []);
+  await button("Quick edits").click();
+  await page.getByRole("menuitem", { name: "Product grid" }).click();
+  await Promise.all([page.waitForResponse("**/ai/editor-v3"), button("Apply changes").click()]);
+  assert.match(api.generations[1].prompt, /two-column grid/);
+  assert.equal(api.generations[1].promotion, true);
+  assert.equal(api.generations[1].theme, undefined);
+
+  api.theme = "postcard";
+  await open();
+  await button("Style Postcard").waitFor();
+  await button("Suggest more").click();
+  await page.getByRole("menuitem", { name: "Promotional email" }).waitFor();
+  assert.equal(await page.getByRole("menuitem", { name: "Newsletter" }).count(), 0);
+  await page.getByRole("menuitem", { name: /Add details/ }).click();
+  await page.getByLabel("What’s the offer and who can use it?").waitFor();
+  assert.equal(await button("Newsletter").count(), 0);
   assert.deepEqual(errors, []);
 });
 
@@ -277,5 +318,211 @@ test("Social Links works on a phone without saved company profiles", async t => 
   const block = page.locator('[data-block="SocialLinks"]');
   assert.equal(await block.locator("img").count(), 2);
   assert.ok(await block.evaluate(el => el.scrollWidth <= el.clientWidth));
+  assert.deepEqual(errors, []);
+});
+
+test("Ask AI keeps the promotion flag when editing a product on the V1 campaign page", async t => {
+  const { page, button, errors } = await openCreatePage(t, "v1", { promotion: true });
+  const ask = page.getByLabel("Ask AI");
+  await ask.waitFor();
+  assert.match(await ask.getAttribute("placeholder") ?? "", /product names, prices/);
+  const name = page.getByRole("textbox", { name: "Product name" }).first();
+  await name.click();
+  await page.route("**/ai/editor-v1", route => {
+    const { fields } = route.request().postDataJSON();
+    const field = fields.findIndex((item: any) => item.selected && item.role === "Product detail");
+    return route.fulfill({ json: { edits: [{ action: "replace", field, text: "Red mesh" }] } });
+  });
+  const prompt = "Shorten the shoe descriptions";
+  await ask.fill(prompt);
+  const [request] = await Promise.all([page.waitForRequest("**/ai/editor-v1"), button("Generate").click()]);
+  assert.equal(request.postDataJSON().promotion, true);
+  assert.equal(request.postDataJSON().prompt, prompt);
+  await page.getByText("Red mesh", { exact: true }).waitFor();
+  assert.equal(await page.getByRole("textbox", { name: "Product name" }).count(), 4);
+  assert.deepEqual(errors, []);
+});
+
+test("manual promotion v2 sends rendered HTML through every revision, undo, save and reopen", async t => {
+  const { page, api, button, body, errors, open } = await openCreatePage(t, "manual-v2", { promotion: true });
+  const inputs: string[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    const request = JSON.parse(String(init.body));
+    assert.equal(request.response_format, undefined);
+    const source = request.messages[1].content.split("Current email HTML:\n")[1];
+    inputs.push(source);
+    const content = source.replace('>$95<', '>$97<').replace('<div role="group"', '<p>Revision ' + inputs.length + '</p><div role="group"');
+    return Response.json({ choices: [{ message: { content } }] });
+  });
+  await page.route("**/editor-v1/render", async route => {
+    const doc = route.request().postDataJSON();
+    assert.equal(doc.forPromotionAI, true);
+    const html = await renderNewsletterV1(doc, true);
+    return route.fulfill({ json: { html } });
+  });
+  await page.route("**/ai/editor-manual-v2", async route => {
+    const input = route.request().postDataJSON();
+    assert.deepEqual(Object.keys(input).sort(), ["html", "prompt"]);
+    return route.fulfill({ json: await revisePromotionHtml({ ...input, language: "en" }, "model", "key") });
+  });
+  const ask = async (n: number) => {
+    await page.getByLabel("Ask AI").fill("Add a selling point above the product grid");
+    await button("Generate").click();
+    await body.getByText("Revision " + n, { exact: true }).waitFor();
+  };
+  await page.getByText("Manual Editor v2", { exact: true }).waitFor();
+  assert.equal(await page.getByLabel("Promotion AI mode").count(), 0);
+  const product = page.getByRole("textbox", { name: "Product name" }).first();
+  await product.fill("Cherry Red");
+  await page.getByLabel("Link URL").fill("https://shop.example.org/cherry");
+  await ask(1);
+  assert.match(inputs[0], /Fresh kicks\..*Cherry Red.*\$95.*Citrus Air.*Honey Low.*Night Shift.*Shop the collection/s);
+  assert.match(inputs[0], /https:\/\/shop.example.org\/cherry/);
+  assert.doesNotMatch(inputs[0], /data-v1-block|V1_BLOCK|contenteditable/);
+  const price = page.getByRole("textbox", { name: "Price", exact: true }).first();
+  await price.waitFor();
+  assert.equal(await price.innerText(), "$97");
+  assert.equal(await page.locator(".ev-embedded .ev-image img").count(), 4);
+  assert.equal(await body.locator("[data-product]").count(), 0);
+  await button("Undo").click();
+  await product.waitFor();
+  assert.equal(await product.innerText(), "Cherry Red");
+  await button("Redo").click();
+  await body.getByText("Revision 1").waitFor();
+  await body.locator("h1").fill("Latest sneakers");
+  await product.fill("Ruby Red");
+  await price.fill("$104");
+  const photo = { id: "ruby", url: "https://images.unsplash.com/photo-ruby",
+    thumbUrl: "https://images.unsplash.com/photo-ruby", alt: "Ruby shoes",
+    attribution: { name: "Kay", profileUrl: "https://unsplash.com/@kay" } };
+  await page.route("**/api/newsletter-images/unsplash/search?*", route =>
+    route.fulfill({ json: { results: [photo], totalPages: 1 } }));
+  await page.route("**/api/newsletter-images/unsplash", route =>
+    route.fulfill({ json: { url: photo.url, alt: photo.alt } }));
+  await page.locator(".ev-embedded .ev-image").first().click();
+  await button("Ruby shoes").click();
+  await page.getByRole("dialog").waitFor({ state: "detached" });
+  await ask(2);
+  assert.match(inputs[1], /Latest sneakers.*Revision 1.*photo-ruby.*Ruby Red.*\$104/s);
+  await page.getByLabel("Promotional email name").fill("Shoes");
+  await Promise.all([page.waitForResponse("**/api/newsletters"), page.getByTestId("button-save-draft").click()]);
+  const saved = readEditorDocument(api.created[0].puckData);
+  assert.ok(saved?.editor === "v1" && saved.manualVersion === "v2");
+  const sent = await renderNewsletterV1(saved);
+  assert.match(sent, /Latest sneakers.*Revision 2.*photo-ruby.*Ruby Red.*\$104/s);
+  assert.doesNotMatch(sent, /data-product[=-]|data-v1-block/);
+  const products = Object.values(saved.elements).filter(b => b.type === "Product");
+  assert.equal(products.length, 4);
+  assert.equal(products[0].props.photoCredit?.name, "Kay");
+  assert.equal(products[0].props.href, "https://shop.example.org/cherry");
+  const id = "50e514ab-ac10-4d26-865e-1e2f89fd2c16";
+  await page.route("**/api/newsletters/" + id, route =>
+    route.fulfill({ json: { newsletter: { ...api.created[0], puckData: JSON.stringify(saved), id } } }));
+  await open(id);
+  await page.getByText("Manual Editor v2", { exact: true }).waitFor();
+  await body.getByText("Revision 2").waitFor();
+  await ask(3);
+  assert.match(inputs[2], /Latest sneakers.*Revision 1.*Revision 2.*Ruby Red/s);
+  await product.waitFor();
+  assert.equal(await product.innerText(), "Ruby Red");
+  assert.equal(await price.innerText(), "$104");
+  assert.equal(api.generations.length, 0);
+  assert.deepEqual(errors, []);
+});
+
+test("manual promotion v2 creates HTML from a blank canvas and ignores a stale revision", async t => {
+  const { page, body, button, errors } = await openCreatePage(t, "manual-v2", { promotion: true });
+  await button("Templates").click();
+  await button("Blank").click();
+  await page.getByText("Drop a block here").waitFor();
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/ai/editor-manual-v2", async route => {
+    const { html } = route.request().postDataJSON();
+    if (html) await pending;
+    return route.fulfill({ json: { html: html ? "<p>Late answer</p>" : "<h1>Summer sale</h1>" } });
+  });
+  await page.getByLabel("Ask AI").fill("Create a summer sale email");
+  const [request] = await Promise.all([page.waitForRequest("**/ai/editor-manual-v2"), button("Generate").click()]);
+  assert.equal(request.postDataJSON().html, "");
+  await body.getByText("Summer sale").waitFor();
+  await page.getByLabel("Ask AI").fill("Make the title larger");
+  await Promise.all([page.waitForRequest("**/ai/editor-manual-v2"), button("Generate").click()]);
+  await body.locator("h1").fill("My revised title");
+  release();
+  await button("Generate").waitFor();
+  assert.equal(await body.locator("h1").innerText(), "My revised title");
+  assert.deepEqual(errors, []);
+});
+
+test("manual promotion v2 keeps reordered cards editable and rejects missing or duplicate products", async t => {
+  const { page, button, body, errors } = await openCreatePage(t, "manual-v2", { promotion: true });
+  let response = "reorder";
+  await page.route("**/editor-v1/render", async route =>
+    route.fulfill({ json: { html: await renderNewsletterV1(route.request().postDataJSON(), true) } }));
+  await page.route("**/ai/editor-manual-v2", async route => {
+    const html = await page.evaluate(({ html, response }) => {
+      const template = document.createElement("template");
+      template.innerHTML = html;
+      const cards = template.content.querySelectorAll("[data-product]");
+      if (response === "missing") cards[0].remove();
+      if (response === "duplicate") cards[0].after(cards[0].cloneNode(true));
+      if (response === "reorder") {
+        cards[0].before(cards[1]);
+        cards[0].insertAdjacentHTML("afterend", '<div data-product="new"><strong data-product-field="name">New item</strong><span data-product-field="price">$45</span></div>');
+      }
+      return template.innerHTML;
+    }, { html: route.request().postDataJSON().html, response });
+    return route.fulfill({ json: { html } });
+  });
+  async function ask() {
+    await page.getByLabel("Ask AI").fill("Swap the first two items and add a new one");
+    await Promise.all([page.waitForResponse("**/ai/editor-manual-v2"), button("Generate").click()]);
+    await button("Generate").waitFor();
+  }
+  const products = page.getByRole("textbox", { name: "Product name", exact: true });
+  for (const theme of ["Market", "Roast", "Pulse", "Habitat", "Postcard"]) {
+    await button("Templates").click();
+    await button(`Browse ${newsletterThemes.length} themes`).click();
+    await button(new RegExp("^Choose " + theme)).click();
+    await products.first().waitFor();
+    const [first, second, ...rest] = await products.allTextContents();
+    const src = await page.locator(".ev-embedded img").first().getAttribute("src");
+    await ask();
+    await products.nth(rest.length + 2).waitFor();
+    assert.deepEqual(await products.allTextContents(), [second, first, "New item", ...rest]);
+    assert.equal(await page.locator(".ev-embedded img").nth(1).getAttribute("src"), src);
+    assert.equal(await body.locator("[data-product]").count(), 0);
+  }
+  const names = await products.allTextContents();
+  for (response of ["missing", "duplicate"]) {
+    await ask();
+    assert.deepEqual(await products.allTextContents(), names);
+    assert.ok(await page.getByLabel("Ask AI").inputValue());
+  }
+  assert.deepEqual(errors, []);
+});
+
+test("manual promotion v2 preserves standalone product and three-card grid controls", async t => {
+  const { page, button, body, errors } = await openCreatePage(t, "manual-v2", { promotion: true });
+  await button("Templates").click();
+  await button("Blank").click();
+  await button("Add Product").click();
+  await button("Add Product Grid").click();
+  const price = page.getByRole("textbox", { name: "Product 2 price", exact: true });
+  await price.fill("$201");
+  await page.route("**/editor-v1/render", async route =>
+    route.fulfill({ json: { html: await renderNewsletterV1(route.request().postDataJSON(), true) } }));
+  await page.route("**/ai/editor-manual-v2", route => {
+    const { html } = route.request().postDataJSON();
+    return route.fulfill({ json: { html: "<p>Our favorites</p>" + html.replace("$201", "$205") } });
+  });
+  await page.getByLabel("Ask AI").fill("Add Our favorites and change the second grid price to $205");
+  await button("Generate").click();
+  await body.getByText("Our favorites").waitFor();
+  await price.waitFor();
+  assert.equal(await price.innerText(), "$205");
+  assert.equal(await page.getByRole("textbox", { name: "Product name", exact: true }).count(), 1);
+  await button("Choose image for product 2").waitFor();
   assert.deepEqual(errors, []);
 });

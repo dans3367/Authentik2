@@ -28,18 +28,34 @@ function logProviderError(provider: string, status: unknown, model: string, body
   });
 }
 
+type RequestOptions = {
+  maxTokens?: number; timeoutMs?: number; signal?: AbortSignal; reasoningEffort?: "low"; imageUrl?: string; preferSpeed?: boolean;
+};
+
 export async function requestNewsletterJson(
-  task: string, system: string, input: unknown, model: string, apiKey: string,
-  { maxTokens = 6000, timeoutMs = 60000, signal, reasoningEffort: effort, preferSpeed, imageUrl }: {
-    maxTokens?: number; timeoutMs?: number; signal?: AbortSignal; reasoningEffort?: "low"; preferSpeed?: boolean; imageUrl?: string;
-  } = {},
+  task: string, system: string, input: unknown, model: string, apiKey: string, options?: RequestOptions,
 ): Promise<unknown> {
+  const text = await requestCompletion(task, system, JSON.stringify(input), model, apiKey, "json", options);
+  // Some models wrap the entire response in Markdown even in JSON mode.
+  const fenced = /^```(?:json)?([\s\S]*)```$/i.exec(text);
+  return JSON.parse(fenced?.[1] ?? text);
+}
+
+export function requestNewsletterHtml(
+  task: string, system: string, input: string, model: string, apiKey: string, options?: RequestOptions,
+) {
+  return requestCompletion(task, system, input, model, apiKey, "html", options);
+}
+
+async function requestCompletion(
+  task: string, system: string, userContent: string, model: string, apiKey: string, format: "html" | "json",
+  { maxTokens = 6000, timeoutMs = 60000, signal, reasoningEffort: effort, preferSpeed, imageUrl }: RequestOptions = {},
+) {
   const provider = newsletterAiProvider();
   const modelId = provider.modelId(model);
   const fastRouting = preferSpeed && provider.name === "OpenRouter";
   // Even low effort can add thousands of tokens on Qwen. Other models may require reasoning.
   const reasoningEffort = fastRouting && modelId.split(":")[0] === "qwen/qwen4-35b-a3b" ? "none" : effort;
-  const userContent = JSON.stringify(input);
   const startedAt = performance.now();
   function logCall(status: string, result?: any) {
     const usage = result?.usage;
@@ -76,7 +92,7 @@ export async function requestNewsletterJson(
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     body: JSON.stringify({
       model: modelId,
-      response_format: { type: "json_object" },
+      ...(format === "json" ? { response_format: { type: "json_object" } } : {}),
       max_tokens: maxTokens,
       ...(fastRouting && { provider: { sort: "throughput" } }),
       ...(reasoningEffort && { reasoning: { effort: reasoningEffort } }),
@@ -110,8 +126,5 @@ export async function requestNewsletterJson(
   if (choice.finish_reason === "length") throw new Error("Incomplete newsletter response");
   const content = choice.message?.content;
   if (typeof content !== "string") throw new Error("Missing newsletter response");
-  // Some models wrap the entire response in Markdown even in JSON mode.
-  const text = content.trim();
-  const fenced = /^```(?:json)?([\s\S]*)```$/i.exec(text);
-  return JSON.parse(fenced?.[1] ?? text);
+  return content.trim();
 }

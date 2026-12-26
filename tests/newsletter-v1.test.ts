@@ -3,6 +3,8 @@ import test from "node:test";
 import {
   blockTypes, documentSchema, insertBlock, missingContent, moveBlock, removeBlock, template, updateBlock,
 } from "../shared/newsletterV1";
+import { promotionSnapshot } from "../shared/promotionEmail.server";
+import { PROMOTION_TEMPLATES } from "../shared/promotionTemplates";
 import { readEditorDocument, renderNewsletterV1 } from "../server/utils/newsletterV1";
 import { createCompanySchema, updateCompanySchema } from "../shared/companySchemas";
 import { profileLinks } from "../shared/socialLinks";
@@ -34,6 +36,7 @@ test("blocks reorder immutably, round-trip through JSON, and render in display o
 test("email components escape text, preserve inline emphasis, columns, images, and links", async () => {
   let doc = template("Blank");
   for (const type of blockTypes) doc = insertBlock(doc, type);
+  doc = updateBlock(doc, doc.order[blockTypes.indexOf("Offer")], { text: "April offer" });
   doc = updateBlock(doc, doc.order[blockTypes.indexOf("SocialLinks")], {
     socialLinks: [{ platform: "instagram", href: "https://instagram.com/example" }],
   });
@@ -291,4 +294,47 @@ test("incomplete social blocks are draft-only and invalid URLs or platforms are 
   assert.throws(() => createCompanySchema.parse({ name: "Studio", socialLinks: { unknown: link.href } }));
   assert.throws(() => documentSchema.parse(updateBlock(base, key, { socialLinks: [link, link] })));
   assert.throws(() => documentSchema.parse(updateBlock(base, key, { socialLinks: undefined })));
+});
+
+test("an empty Offer is draft-only and custom copy is escaped", async () => {
+  const doc = insertBlock(template("Blank"), "Offer");
+  const [key] = doc.order;
+  assert.match(missingContent(doc)!, /offer template/);
+  assert.doesNotMatch(await renderNewsletterV1(doc), /Your offer|Properties/);
+  const filled = updateBlock(doc, key, { text: "Lunch <deal>", detail: "Hi <script>alert(1)</script>\nEnjoy!", offerCode: "TWO&ONE" });
+  assert.equal(missingContent(filled), undefined);
+  const html = await renderNewsletterV1(filled);
+  assert.match(html, /Lunch &lt;deal&gt;.*&lt;script&gt;.*<br>Enjoy!.*TWO&amp;ONE/s);
+  assert.doesNotMatch(html, /<script>/);
+});
+
+test("a saved offer keeps its public content and theme through every layout and nested draft save", async () => {
+  const source = {
+    title: "20% off dinner", type: "sale", description: "Friday only", content: "<p>Enjoy!</p>",
+    promotionalCodes: '["SECRET1","SECRET2"]', validTo: new Date("2030-02-01T04:59:00.000Z"),
+    metadata: '{"designTemplate":"coupon","timeZone":"America/New_York","internal":"hidden"}',
+  };
+  assert.doesNotMatch(JSON.stringify(promotionSnapshot(source)), /SECRET|hidden/);
+  const offer = promotionSnapshot({ ...source, promotionalCodes: '["DINE"]' }, "https://example.org/terms");
+  offer.contentHtml += '<img src="x" onerror="alert(1)"><script>oops()</script>';
+  const templateColors = { accent: "#84f0db", text: "#ffffff", background: "#10132c" };
+  const first = insertBlock(template("Blank"), "Offer", { offer, templateColors });
+  const [key] = first.order;
+  const nested = { ...first, order: ["b_parent"], elements: { ...first.elements,
+    b_parent: { type: "Design" as const, props: { html: '<div>Before<div data-v1-block="' + key + '"></div>After</div>' } },
+  } };
+  const saved = readEditorDocument(JSON.stringify(nested));
+  assert.ok(saved?.editor === "v1");
+  assert.doesNotMatch(JSON.stringify(saved), /onerror|oops/);
+  assert.match(await renderNewsletterV1(saved), /data-promotion-template="coupon"/);
+  for (const offerStyle of PROMOTION_TEMPLATES) {
+    const changed = updateBlock(saved, key, { offerStyle });
+    const html = await renderNewsletterV1(changed);
+    assert.match(html, /Before.*DINE.*https:\/\/example.org\/terms.*After/s);
+    assert.equal(html.split("DINE").length, 2);
+    assert.match(html, /#84f0db/);
+    assert.doesNotMatch(html, /SECRET|onerror|oops|data-v1-block/);
+    if (offerStyle !== "classic") assert.match(html, /Valid until January 31, 2030/);
+  }
+  await assert.rejects(renderNewsletterV1(updateBlock(first, key, { offer: { ...offer, termsUrl: 'https://example.org/"onclick="bad' } })));
 });

@@ -4101,6 +4101,10 @@
       "style": "Offer type",
       "add": "Add offer",
       "insert": "Add a copy of an active offer to the end of your message.",
+      "chooseTemplate": "Choose offer template",
+      "blockHint": "Choose an active offer to copy into this block. Each selection counts as one use.",
+      "customOffer": "Or write your own",
+      "offerCode": "Offer code (optional)",
       "append": "Choose an offer to show at the end of this newsletter. You can review it in Preview.",
       "remove": "Remove “{{title}}”",
       "none": "No offers are available right now.",
@@ -6456,6 +6460,8 @@
       "description": "Choose how to create your email.",
       "v1": "Manual Editor",
       "v1Desc": "Drag and drop blocks, then edit text in place.",
+      "manualHtml": "Manual Editor · HTML",
+      "manualHtmlDesc": "Edit by hand or ask AI to revise the full email HTML.",
       "v3": "AI Editor",
       "v3Desc": "Describe your idea. AI writes and designs the email."
     }

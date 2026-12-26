@@ -13,10 +13,10 @@ export interface EmailOffer {
   metadata: string | null;
 }
 
-export function renderPromotion(offer: EmailOffer, termsUrl?: string | null): string {
+export function promotionSnapshot(offer: EmailOffer, termsUrl?: string | null) {
   // Only a single shared code belongs in a message. Longer lists are private.
   const codes = readCodes(offer.promotionalCodes);
-  return renderPromotionEmailWrapper({
+  return {
     title: offer.title,
     type: offer.type,
     description: offer.description,
@@ -24,8 +24,12 @@ export function renderPromotion(offer: EmailOffer, termsUrl?: string | null): st
     code: codes.length === 1 ? codes[0] : undefined,
     termsUrl,
     design: readPromotionDesign(offer.metadata),
-    validTo: offer.validTo,
-  });
+    validTo: offer.validTo?.toISOString(),
+  };
+}
+
+export function renderPromotion(offer: EmailOffer, termsUrl?: string | null): string {
+  return renderPromotionEmailWrapper(promotionSnapshot(offer, termsUrl));
 }
 
 /**

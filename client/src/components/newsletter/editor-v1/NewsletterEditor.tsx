@@ -8,10 +8,12 @@ import { CSS } from "@dnd-kit/utilities";
 import {
   Columns2, Columns3, GripVertical, Heading, Image, LetterText, Minus, MousePointerClick, MoveVertical,
   ShoppingBag, Sparkles, Monitor, Smartphone, Undo2, Redo2, LayoutGrid, SlidersHorizontal,
-  Share2, SquareDashed, ArrowUp, Loader2, PanelsTopLeft, X,
+  TicketPercent, Share2, SquareDashed, ArrowUp, Loader2, PanelsTopLeft, X,
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { productStyle } from "@shared/promotionProducts";
+import { draftSchema } from "@shared/newsletterV2";
 import { newsletterLayouts } from "@shared/newsletterLayouts";
 import {
   blockLabel, blockTypes, designKeys, designSlot, documentSchema, photoCreditSchema, insertBlock, updateBlock, moveBlock, removeBlock,
@@ -19,21 +21,24 @@ import {
 } from "@shared/newsletterV1";
 import { profileLinks, socialIcon, type ProfileLinks } from "@shared/socialLinks";
 import { v3DraftSchema } from "@shared/newsletterV3";
-import { Design, DesignProperties, type DesignSelection } from "./Design";
+import { Design, DesignProperties, importedColors, type DesignSelection } from "./Design";
 import { editPart, placeInDesign, placement, pointPlacement, type Placement } from "./designLayout";
 import { NewsletterImagePicker, type NewsletterImage } from "../NewsletterImagePicker";
 import { InlineBlock } from "./InlineBlock";
 import { Inspector } from "./Inspector";
 import type { DefaultThemeProps } from "../editor-v2/ThemePicker";
-import { Templates, templateStarter } from "./Templates";
+import { promotionRoute } from "@shared/promotionRevision";
+import { restorePromotionHtml } from "./promotionHtml";
+import { preparePromotionRevision } from "./promotionRevision";
+import { productDocument, Templates, templateStarter } from "./Templates";
 import "./editor.css";
 
-const icons = { Design: PanelsTopLeft, Heading, Text: LetterText, Button: MousePointerClick, Image, Columns: Columns2, Product: ShoppingBag, ProductGrid: Columns3, SocialLinks: Share2, Divider: Minus, Spacer: MoveVertical };
+const icons = { Design: PanelsTopLeft, Heading, Text: LetterText, Button: MousePointerClick, Image, Columns: Columns2, Product: ShoppingBag, ProductGrid: Columns3, Offer: TicketPercent, SocialLinks: Share2, Divider: Minus, Spacer: MoveVertical };
 
 function Tile({ type, add }: { type: BlockType; add: () => void }) {
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: "new-" + type, data: { type } });
   const Icon = icons[type];
-  return <button ref={setNodeRef} {...listeners} {...attributes} onClick={add} aria-label={"Add " + blockLabel(type)} data-type={type}
+  return <button ref={setNodeRef} {...listeners} {...attributes} onClick={add} aria-label={type === "Offer" ? "Insert Offer block" : "Add " + blockLabel(type)} data-type={type}
     className="ev-tile" style={{ opacity: isDragging ? 0.4 : 1 }}>
     <Icon size={20} />{blockLabel(type)}
     {type === "SocialLinks" && <span>{(["instagram", "facebook", "linkedin"] as const).map(platform =>
@@ -77,6 +82,7 @@ function Paper({ children, order, mobile }: { children: ReactNode; order: string
 
 interface EditorProps extends DefaultThemeProps {
   promotion?: boolean;
+  htmlManual?: boolean;
   shopId?: string;
   document: NewsletterV1;
   onChange: (value: NewsletterV1) => void;
@@ -89,7 +95,7 @@ interface EditorProps extends DefaultThemeProps {
   onSubject: (subject: string) => void;
 }
 
-export default function NewsletterEditor({ socialProfile, promotion, shopId, document: doc, onChange, title, subject, publisher, titleError, onTitle, onSubject, defaultTheme, onDefaultTheme }: EditorProps) {
+export default function NewsletterEditor({ socialProfile, promotion, htmlManual, shopId, document: doc, onChange, title, subject, publisher, titleError, onTitle, onSubject, defaultTheme, onDefaultTheme }: EditorProps) {
   const nameLabel = promotion ? "Promotional email name" : "Newsletter name";
   const [selected, select] = useState(doc.order.find(key => doc.elements[key].type === "Design") ?? doc.order[1] ?? doc.order[0]);
   const [designTarget, setDesignTarget] = useState<{ key: string; selection: DesignSelection }>();
@@ -98,6 +104,7 @@ export default function NewsletterEditor({ socialProfile, promotion, shopId, doc
   const [templates, setTemplates] = useState(false);
   const [dragging, setDragging] = useState<BlockType | null>(null);
   const [frames, setFrames] = useState<Record<string, HTMLElement | null>>({});
+  const addedProduct = useRef<string | undefined>(undefined);
   const pointer = useRef<{ x: number; y: number } | null>(null);
   const [line, setLine] = useState<{ key: string; left: number; width: number; top: number }>();
   const [prompt, setPrompt] = useState("");
@@ -121,6 +128,18 @@ export default function NewsletterEditor({ socialProfile, promotion, shopId, doc
   const count = Object.keys(doc.elements).length;
   const owner = index < 0 ? doc.order.find(key => designKeys(doc.elements[key].props.html).includes(selected)) : undefined;
   const slot = owner ? frames[owner]?.querySelector<HTMLElement>(`[data-v1-block="${selected}"]`) : undefined;
+  // An imported design reloads its iframe after insertion. Wait for the new
+  // slot so a product added below the fold is visible and ready for typing.
+  useLayoutEffect(() => {
+    if (!slot || !selected || addedProduct.current !== selected) return;
+    const frame = requestAnimationFrame(() => {
+      const name = document.querySelector<HTMLElement>('.ev-embedded [data-selected="true"] [aria-label="Product name"]');
+      name?.scrollIntoView({ block: "center" });
+      name?.focus({ preventScroll: true });
+      addedProduct.current = undefined;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [selected, slot]);
   const target = designTarget && designTarget.key === selected ? designTarget.selection : undefined;
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
@@ -169,20 +188,45 @@ export default function NewsletterEditor({ socialProfile, promotion, shopId, doc
       const edited = sameOrder && links.find((link, i) => link.href !== previous[i].href);
       group = edited ? group + edited.platform : "";
     }
+    if ("offer" in values || "offerStyle" in values) group = "";
     commit(updateBlock(current.current, key, values), key, group);
   }
 
   function add(type: BlockType, at = index < 0 ? doc.order.length : index + 1, values?: Props,
       inside?: { parent: string; position: Placement }) {
+    if (type === "Product" && !values) {
+      const parent = inside?.parent ?? (block?.type === "Design" ? selected : owner);
+      const design = parent && doc.elements[parent]?.props;
+      if (design && design.productTheme) {
+        const products = designKeys(design.html).filter(id => doc.elements[id].type === "Product");
+        values = { ...productStyle(design.productTheme, products.length, design.templateColors), text: "", price: "", detail: "" };
+      }
+    }
     if (type === "SocialLinks" && !values) values = { socialLinks: profileLinks(socialProfile) };
+    if (type === "Offer" && !values) {
+      const design = inside?.parent ?? doc.order.find(key => doc.elements[key].type === "Design");
+      const colors = design && (doc.elements[design].props.templateColors ?? importedColors(frames[design]));
+      const blocks = doc.order.map(key => doc.elements[key]);
+      const button = blocks.find(block => block.type === "Button");
+      const heading = blocks.find(block => block.type === "Heading");
+      values = { templateColors: colors || {
+        accent: button?.props.fill ?? heading?.props.color ?? "#6846bf",
+        background: "#ffffff", text: "#202133",
+      } };
+    }
     const next = insertBlock(doc, type, values, at);
     const key = next.order[at];
+    if (inside && type === "Product" && values?.productTheme) addedProduct.current = key;
     commit(inside ? placeInDesign(next, inside.parent, key, inside.position) : next, key);
-    setPanel(type === "SocialLinks" ? "styles" : null);
+    setPanel(type === "SocialLinks" || type === "Offer" ? "styles" : null);
     if (!inside) requestAnimationFrame(() => document.querySelector('.ev-block[data-selected="true"]')?.scrollIntoView({ block: "nearest" }));
   }
 
   function addBelow(type: BlockType, values?: Props) {
+    if (type === "Product" && !values && block?.type === "Design" && block.props.productTheme) {
+      const group = frames[selected]?.querySelector<HTMLElement>('[role="group"][aria-label="Products"]');
+      if (group) return add(type, undefined, undefined, { parent: selected, position: { anchor: group, side: "append" } });
+    }
     if (slot && owner) add(type, undefined, values, { parent: owner, position: placement(slot) });
     else if (target?.element.isConnected && type !== "Design") {
       add(type, undefined, values, { parent: selected, position: placement(target.element) });
@@ -285,9 +329,49 @@ export default function NewsletterEditor({ socialProfile, promotion, shopId, doc
     try {
       const original = documentSchema.safeParse(doc);
       if (!original.success) throw new Error("Check your links and image URLs before using AI.");
-      let next: NewsletterV1;
-      if (block?.type === "Design") {
-        const source = block.props.html!;
+      let next: NewsletterV1 | undefined;
+      let replaceEmail = false;
+      const productTheme = doc.elements[owner ?? selected]?.props.productTheme
+        ?? doc.order.map(key => doc.elements[key].props.productTheme).find(Boolean);
+      if (htmlManual) {
+        // Expand every embedded product and manual block with the delivery
+        // renderer. Only the complete HTML and the instruction go to Ask AI.
+        const design = doc.order.length === 1 && doc.elements[doc.order[0]]?.type === "Design"
+          ? doc.elements[doc.order[0]].props : undefined;
+        let html = design?.html ?? "";
+        if (doc.order.length && (!design || designKeys(html).length)) {
+          const rendered = await apiRequest("POST", "/api/newsletters/editor-v1/render", { ...original.data, forPromotionAI: true }, { shopId });
+          html = (await rendered.json()).html;
+        }
+        if (typeof html !== "string" || (doc.order.length && !html.trim())) throw new Error("Couldn’t render this email.");
+        if (html.length > 64_000) throw new Error("The email HTML is too large. Shorten it before using AI.");
+        if (current.current !== doc) throw new Error("Your draft changed while rendering. Try again.");
+        const response = await apiRequest("POST", "/api/newsletters/ai/editor-manual-v2", { prompt, html }, { shopId });
+        const revised = (await response.json()).html;
+        if (typeof revised !== "string" || !revised.trim().startsWith("<")) throw new Error("Expected an HTML email.");
+        next = restorePromotionHtml(doc, revised, { productTheme, templateColors: design?.templateColors });
+      } else if (promotion && doc.order.length) {
+        const revision = preparePromotionRevision(doc, selected, target?.element);
+        if (revision.fields.length) {
+          const response = await apiRequest("POST", "/api/newsletters/ai/editor-v1",
+            { prompt, promotion, fields: revision.fields }, { shopId });
+          const result = await response.json();
+          const route = promotionRoute.safeParse(result);
+          if (route.success) replaceEmail = route.data.route === "new";
+          else next = revision.apply(result);
+          if (current.current !== doc) throw new Error("Your draft changed while AI was working. Try again.");
+        }
+      }
+      const designKey = promotion && owner ? owner : selected;
+      const design = doc.elements[designKey];
+      if (!next && replaceEmail && (productTheme || !starter)) {
+        // Only an explicit new email may discard the current products.
+        const theme = productTheme ?? "market";
+        const response = await apiRequest("POST", "/api/newsletters/ai/editor-v2",
+          { prompt, promotion: true, theme }, { shopId });
+        next = productDocument(theme, draftSchema.parse(await response.json()).letter);
+      } else if (!next && design?.type === "Design") {
+        const source = design.props.html!;
         const slots = designKeys(source);
         // V1 allows editing the body before the name and subject are filled in.
         const currentDesign = {
@@ -295,16 +379,16 @@ export default function NewsletterEditor({ socialProfile, promotion, shopId, doc
           title: title.trim() || "Untitled", subject: subject.trim() || "Untitled",
         };
         const response = await apiRequest("POST", "/api/newsletters/ai/editor-v3",
-          starter ? { prompt, promotion, ...starter } : { prompt, promotion, current: currentDesign }, { shopId });
+          starter && (!promotion || replaceEmail) ? { prompt, promotion, ...starter } : { prompt, promotion, current: currentDesign }, { shopId });
         const { html } = v3DraftSchema.parse(await response.json());
         const restored = html.replace(/<div>\[V1_BLOCK_(b_[\w-]+)\]<\/div>/g, (token, id) =>
           slots.includes(id) ? `<div data-v1-block="${id}"></div>` : token);
-        next = updateBlock(doc, selected, { html: restored });
+        next = updateBlock(doc, designKey, { html: restored });
         if (!documentSchema.safeParse(next).success) {
           throw new Error("AI changed the inserted blocks. Your design is unchanged.");
         }
-      } else {
-        const response = await apiRequest("POST", "/api/newsletters/ai/editor-v1", { document: original.data, prompt }, { shopId });
+      } else if (!next) {
+        const response = await apiRequest("POST", "/api/newsletters/ai/editor-v1", { document: original.data, prompt, promotion }, { shopId });
         next = documentSchema.parse((await response.json()).document);
       }
       if (current.current !== doc) throw new Error("Your draft changed while AI was working. Try again to keep those edits.");
@@ -340,7 +424,7 @@ export default function NewsletterEditor({ socialProfile, promotion, shopId, doc
       setLine(hit && { key: hit.parent, top: hit.position.top, width: hit.position.width, left: hit.position.left });
     }} onDragCancel={resetDrag} onDragEnd={drop}>
       <aside className="ev-left">
-        <div className="ev-head"><strong><PanelsTopLeft size={17} /> Editor v1</strong>
+        <div className="ev-head"><strong><PanelsTopLeft size={17} /> {htmlManual ? "Manual Editor v2" : "Editor v1"}</strong>
           <button className="ev-small" aria-label="Close blocks" onClick={() => setPanel(null)}><X size={16} /></button>
         </div>
         <div className="ev-palette">
@@ -348,20 +432,23 @@ export default function NewsletterEditor({ socialProfile, promotion, shopId, doc
             <button aria-pressed={!templates} onClick={() => setTemplates(false)}>Blocks</button>
             <button aria-pressed={templates} onClick={() => setTemplates(true)}>Templates</button>
           </div>
-          {templates ? <Templates disabled={busy} publisher={publisher} theme={starter?.theme}
+          {templates ? <Templates promotion={promotion} disabled={busy} publisher={publisher} theme={starter?.theme}
             defaultTheme={defaultTheme} onDefaultTheme={onDefaultTheme} onApply={next => {
             commit(next, next.order[0]);
             setTemplates(false);
             setPanel(null);
           }}/> : <>
             <div className="ev-tiles">{blockTypes.map(type => <Tile key={type} type={type} add={() => addBelow(type)} />)}</div>
-            <p>Drag a block onto the page or click to insert it below the selection.</p>
+            <p>{promotion && block?.props.productTheme
+              ? "Click Product to add a matching item. Edit names and prices here, then set links in Properties."
+              : "Drag a block onto the page or click to insert it below the selection."}</p>
           </>}
         </div>
         <div className="ev-ai">
           <strong><Sparkles size={16} /> Ask AI{starter && " · " + newsletterLayouts[starter.theme].label}</strong>
           <textarea aria-label="Ask AI" value={prompt} disabled={busy} maxLength={2000}
-            onChange={e => setPrompt(e.target.value)} placeholder={promotion ? "Describe your offer, who qualifies and how to redeem it…" : starter ? "Describe a newsletter for this theme…"
+            onChange={e => setPrompt(e.target.value)} placeholder={promotion
+              ? "Describe a change or a new email. Include product names, prices and links…" : starter ? "Describe a newsletter for this theme…"
               : block?.type === "Design" ? "Describe a change to this design…" : "Describe a new email or ask for an edit…"}
             onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void generate(); }} />
           <button disabled={busy || prompt.trim().length < 3} onClick={generate}>

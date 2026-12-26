@@ -1,5 +1,6 @@
 import sanitizeHtml from "sanitize-html";
-import { trustedArtwork } from "./newsletterArtwork";
+import { newsletterAssetUrl, trustedArtwork } from "./newsletterArtwork";
+import { platforms, socialIcon } from "./socialLinks";
 
 // Preserve inline email styling, including gradients, without allowing external
 // CSS resources, escaped identifiers, or positioning over the surrounding page.
@@ -18,10 +19,12 @@ const properties = `
   gap column-gap row-gap grid-template-columns grid-template-rows grid-column grid-row float clear
 `.trim().split(/\s+/);
 
+const commonAttributes = ["style", "align", "valign", "dir", "lang", "role", "title", "aria-label", "aria-hidden", "width", "height", "bgcolor"];
+
 const emailOptions: sanitizeHtml.IOptions = {
   allowedTags: [...sanitizeHtml.defaults.allowedTags, "center", "img", "strike", "font"],
   allowedAttributes: {
-    "*": ["style", "align", "valign", "dir", "lang", "role", "title", "aria-label", "aria-hidden", "width", "height", "bgcolor"],
+    "*": commonAttributes,
     table: ["border", "cellpadding", "cellspacing"],
     td: ["colspan", "rowspan"], th: ["colspan", "rowspan", "scope"],
     a: ["href", "target", "rel"], img: ["src", "alt", "border"],
@@ -37,25 +40,44 @@ const emailOptions: sanitizeHtml.IOptions = {
   exclusiveFilter: frame => frame.tag === "img" && !frame.attribs.src,
 };
 
-export function cleanNewsletterHtml(html: string, visit?: sanitizeHtml.IOptions["onOpenTag"], allowSlots = false) {
+export function cleanNewsletterHtml(html: string, visit?: sanitizeHtml.IOptions["onOpenTag"],
+  editorAttributes: boolean | "products" = false, resolveLink?: (href: string) => string | undefined) {
   const configured = process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_ACCOUNT_ID;
   const bucket = process.env.R2_BUCKET_NAME || "authentik-avatars";
   const hosted = (process.env.R2_PUBLIC_URL || (configured ? `https://${bucket}.r2.cloudflarestorage.com` : "")).replace(/\/$/, "");
   return sanitizeHtml(html, {
     ...emailOptions,
-    allowedAttributes: allowSlots ? { ...emailOptions.allowedAttributes, div: ["data-v1-block"] } : emailOptions.allowedAttributes,
+    // Only AI output supplies a resolver. Preserve editable placeholders on
+    // ordinary saves, but turn unsupported AI buttons into plain content.
+    transformTags: resolveLink ? {
+      a(tagName, attribs) {
+        if (attribs.href) return { tagName, attribs };
+        const fields = Object.entries(attribs).filter(([name]) => name.startsWith("data-product"));
+        return { tagName: "span", attribs: Object.fromEntries(fields) };
+      },
+    } : undefined,
+    allowedAttributes: editorAttributes === "products" ? {
+      ...emailOptions.allowedAttributes,
+      "*": [...commonAttributes, "data-product", "data-product-field",
+        "data-product-item", "data-remove-product", "data-new-email"],
+    } : editorAttributes ? { ...emailOptions.allowedAttributes, div: ["data-v1-block"] } : emailOptions.allowedAttributes,
     onOpenTag(tag, attrs) {
+      // Rendered manual blocks can return as editable HTML. Preserve the
+      // application's own social icons through that round trip.
       const artwork = tag === "img" ? trustedArtwork(attrs.src) : undefined;
+      const social = tag === "img" && attrs.src?.includes("/images/social/") &&
+        platforms.some(platform => attrs.src === newsletterAssetUrl(socialIcon(platform)));
       if (artwork) attrs.src = artwork;
       visit?.(tag, attrs);
       if (tag === "a") {
+        if (resolveLink && attrs.href) attrs.href = resolveLink(attrs.href) ?? "";
         if (!/^(?:https?:\/\/|mailto:|tel:)\S+$/i.test(attrs.href)) delete attrs.href;
         attrs.target = "_blank";
         attrs.rel = "noopener noreferrer";
       }
       // The delivery pipeline fetches external images. Keep the same stock
       // origins used by v2 and allow assets already hosted by the app.
-      if (tag === "img" && !artwork) {
+      if (tag === "img" && !artwork && !social) {
         if (!attrs.src?.startsWith("https://images.unsplash.com/") &&
             !(hosted && attrs.src?.startsWith(hosted + "/"))) delete attrs.src;
       }

@@ -1,3 +1,6 @@
+import { PromotionProduct } from "@shared/promotionProducts";
+import { NewsletterFrame } from "../NewsletterFrame";
+import { renderNewsletterOffer } from "@shared/newsletterOffer";
 import { NewsletterSocialLinks } from "@shared/newsletterSocialLinks";
 import { useLayoutEffect, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
@@ -163,6 +166,10 @@ export function InlineBlock({ block, selected, change, chooseImage, cardIndex, s
   const image = (item: GridProduct, card?: number) => <BlockPhoto item={item} card={card} align={p.align}
     choose={() => chooseImage(card)}
     resize={imageWidth => card === undefined ? change({ imageWidth }) : changeProduct(card, { imageWidth })}/>;
+  if (type === "Product" && p.productTheme) return <div className="ev-content">
+    <PromotionProduct item={p} editing image={image(p)} name={field("text", "Product name")}
+      description={field("detail", "Product description")} price={field("price", "Price")}/>
+  </div>;
   const right = p.imageSide === "right";
   const column = (p.columnWidth ?? 34) + "%";
   return <div className="ev-content" style={{ ...blockSpacing(block), ...typography(block) }}>
@@ -201,6 +208,9 @@ export function InlineBlock({ block, selected, change, chooseImage, cardIndex, s
         </div>;
       })}
     </div>}
+    {type === "Offer" && <NewsletterFrame previewTitle="Offer preview"
+      html={renderNewsletterOffer(p.offer || p.text?.trim() ? p : { ...p, text: "Your offer",
+        detail: p.detail || "Choose an offer template or write a headline in Properties." })} />}
     {type === "SocialLinks" && (p.socialLinks?.length
       ? <NewsletterSocialLinks block={block} editing />
       : <div className="ev-social-empty">Choose social platforms in Properties</div>)}

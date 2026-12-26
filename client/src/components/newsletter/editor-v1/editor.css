@@ -53,6 +53,11 @@
 }
 .ev-tile { display: grid; place-items: center; gap: 7px; touch-action: none; cursor: grab !important }
 .ev-tile svg { color: var(--nl-muted) }
+.nc-editor[data-promotion] .ev-tile[data-type="Product"] {
+  border-color: #90c7aa; color: #17643e; background: #e6f8ed;
+}
+.nc-editor[data-promotion] .ev-tile[data-type="Product"] svg { color: inherit }
+.nc-editor[data-promotion] .ev-tile[data-type="Product"]:hover { background: #d2f0e0 }
 .ev-tile:hover, .ev-templates button:hover, .ev-upload:hover { border-color: #a78aea; background: color-mix(in srgb,var(--lilac) 40%,transparent) }
 .ev-templates button { width: 100%; margin-top: 12px }
 .ev-templates .ev-browse { flex-wrap: wrap; justify-content: space-between; color: var(--nl-ink); padding: 9px 9px 12px }
@@ -110,7 +115,7 @@
 .ev-range input { width: 100%; accent-color: var(--ev-accent); cursor: pointer; height: 5px }
 .ev-range span, .ev-swatch, .ev-swatch span { display: flex; align-items: center; justify-content: space-between; gap: 6px }
 .ev-range span span { color: var(--nl-muted) }
-.ev-swatch span, .ev-field input { background: var(--nl-surface); border-radius: 9px; border: 1px solid var(--nl-line); padding: 8px; font-weight: 500; font-size: 12px; color: var(--nl-ink); min-width: 0 }
+.ev-swatch span, .ev-field input, .ev-field textarea { background: var(--nl-surface); border-radius: 9px; border: 1px solid var(--nl-line); padding: 8px; font-weight: 500; font-size: 12px; color: var(--nl-ink); min-width: 0 }
 .ev-field input { width: 100% }
 .ev-field small { color: #df4957; font-size: 11px }
 .ev-swatch input { border: 0; padding: 0; background: transparent; height: 22px; width: 25px; cursor: pointer }
@@ -144,7 +149,15 @@
   .ev-bar > span { width: 0 }
 }
 
-.ev .ev-tile:is([data-type="ProductGrid"], [data-type="SocialLinks"]) {
+.ev-block[data-block="Offer"] iframe { display: block; border: 0; width: 100%; pointer-events: none }
+.ev-offer-picker { width: 100%; min-width: 0; gap: 6px }
+.ev-offer-picker span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.ev-field textarea { width: 100%; resize: vertical }
+.ev-controls .ps-thumb { height: 80px }
+.ev-controls .ps-thumb > span { transform: translate(-50%, -50%) scale(.2) }
+.ev-controls .ps-name { font-size: 12px; margin-top: 5px }
+
+.ev .ev-tile:is([data-type="Offer"], [data-type="ProductGrid"], [data-type="SocialLinks"]) {
   grid-column: 1 / -1;
   display: flex;
   align-items: center;

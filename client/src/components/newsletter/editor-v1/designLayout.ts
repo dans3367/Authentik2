@@ -97,17 +97,22 @@ function cloneAt(element: HTMLElement) {
   return { copy, node };
 }
 
+// Text insertions and manual block placements share the same table boundaries.
+export function insertAt({ anchor: node, side }: Placement, content: HTMLElement) {
+  if (node.matches("tr")) {
+    const row = node.ownerDocument.createElement("tr");
+    const cell = row.insertCell();
+    cell.colSpan = [...(node as HTMLTableRowElement).cells].reduce((sum, td) => sum + td.colSpan, 0) || 1;
+    cell.append(content);
+    node[side](row);
+  } else node[side](content);
+}
+
 export function placeInDesign(doc: NewsletterV1, parent: string, key: string, { anchor, side }: Placement) {
   const { copy, node } = cloneAt(anchor);
   const slot = copy.ownerDocument.createElement("div");
   slot.dataset.v1Block = key;
-  if (node.matches("tr")) {
-    const row = copy.ownerDocument.createElement("tr");
-    const cell = row.insertCell();
-    cell.colSpan = [...(node as HTMLTableRowElement).cells].reduce((sum, td) => sum + td.colSpan, 0) || 1;
-    cell.append(slot);
-    node[side](row);
-  } else node[side](slot);
+  insertAt({ anchor: node, side }, slot);
   // Moving within the same design may use the old slot itself as the anchor.
   for (const previous of copy.querySelectorAll<HTMLElement>(slotSelector)) {
     if (previous !== slot && previous.dataset.v1Block === key) previous.remove();

@@ -1,8 +1,11 @@
+import { PromotionProduct } from "../../shared/promotionProducts";
+import { renderNewsletterOffer } from "../../shared/newsletterOffer";
 import { NewsletterSocialLinks } from "../../shared/newsletterSocialLinks";
 import { z } from "zod";
 import { cleanNewsletterHtml, safeV3Document } from "./newsletterHtml";
 import { v2DocumentSchema } from "../../shared/newsletterV2";
 import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { Button, Column, Heading, Hr, Img, Link, Row, Text } from "@react-email/components";
 import { renderToHtml } from "@authentik/newsletter-renderer";
 import { blockTypes, designKeys, designSlot, documentSchema, type Block, type GridProduct, type NewsletterV1, type Props } from "../../shared/newsletterV1";
@@ -35,9 +38,16 @@ function photo(item: GridProduct, align: Props["align"], grid = false) {
   return item.href ? <Link href={item.href}>{image}</Link> : image;
 }
 
-function blockContent(block: Block) {
+// In manual v2 only, expose editable fields on the actual product markup.
+// Delivery HTML never includes these attributes or editor identifiers.
+function productField(name: string, value: React.ReactNode, annotate: boolean) {
+  return annotate ? <span data-product-field={name}>{value}</span> : value;
+}
+
+function blockContent(block: Block, annotate = false) {
   const { type, props: p } = block;
   const style: React.CSSProperties = { margin: 0, ...typography(block) };
+  const field = (name: string, text?: string) => productField(name, lines(text), annotate);
   switch (type) {
     case "Heading": return <Heading as={p.level ?? "h2"} style={style}>{lines(p.text)}</Heading>;
     case "Text": {
@@ -68,9 +78,9 @@ function blockContent(block: Block) {
       return <Row style={{ tableLayout: "fixed" }}>
         {!right && image}
         <Column style={style}>
-          <strong>{p.href ? <Link href={p.href} style={{ color: style.color }}>{lines(p.text)}</Link> : lines(p.text)}</strong>
-          {p.detail && <Text style={{ ...style, fontSize: 15, margin: "4px 0" }}>{lines(p.detail)}</Text>}
-          <strong style={{ fontSize: 16 }}>{p.price}</strong>
+          <strong>{p.href ? <Link href={p.href} style={{ color: style.color }}>{field("name", p.text)}</Link> : field("name", p.text)}</strong>
+          {p.detail && <Text style={{ ...style, fontSize: 15, margin: "4px 0" }}>{field("detail", p.detail)}</Text>}
+          <strong style={{ fontSize: 16 }}>{productField("price", p.price, annotate)}</strong>
         </Column>
         {right && image}
       </Row>;
@@ -85,20 +95,22 @@ function blockContent(block: Block) {
         return <Column key={i} width="33.33%" valign="top" style={{
           height: 1, paddingLeft: (i * 0.8) + "%", paddingRight: ((2 - i) * 0.8) + "%",
         }}>
-          <div style={{
+          <div data-product-item={annotate ? i : undefined} style={{
             ...style, border: "1px solid " + (p.borderColor ?? "#e5e5ed"), borderRadius: p.cardRadius ?? 12, overflow: "hidden",
             display: "flex", flexDirection: "column", height: "100%", boxSizing: "border-box",
           }}>
             {photo(item, p.align, true)}
             <div style={{ padding: "10px 6%", display: "flex", flexDirection: "column", flexGrow: 1 }}>
-              <strong>{linked(lines(item.text))}</strong>
-              {item.detail && <div style={{ fontSize: 13, marginTop: 5, opacity: 0.78 }}>{lines(item.detail)}</div>}
-              {item.price && <strong style={{ display: "block", fontSize: 15, marginTop: "auto", paddingTop: 9 }}>{item.price}</strong>}
+              <strong>{linked(field("name", item.text))}</strong>
+              {item.detail && <div style={{ fontSize: 13, marginTop: 5, opacity: 0.78 }}>{field("detail", item.detail)}</div>}
+              {item.price && <strong style={{ display: "block", fontSize: 15, marginTop: "auto", paddingTop: 9 }}>{productField("price", item.price, annotate)}</strong>}
             </div>
           </div>
         </Column>;
       })}
     </Row>;
+    case "Offer": return p.offer || p.text?.trim()
+      ? <div dangerouslySetInnerHTML={{ __html: renderNewsletterOffer(p) }} /> : null;
     case "SocialLinks": return <NewsletterSocialLinks block={block} />;
     case "Divider": return <Hr style={dividerStyle(p)} />;
     case "Spacer": {
@@ -108,9 +120,16 @@ function blockContent(block: Block) {
   }
 }
 
-function EmailBlock({ element }: { element: Block }) {
+function EmailBlock({ element, annotate = false }: { element: Block; annotate?: boolean }) {
+  const p = element.props;
+  if (element.type === "Product" && p.productTheme) {
+    return <PromotionProduct item={p} name={productField("name", p.text, annotate)}
+      description={p.detail && productField("detail", p.detail, annotate)}
+      price={p.price && productField("price", p.price, annotate)} annotate={annotate}
+      image={photo({ ...p, href: undefined }, p.align)}/>;
+  }
   return <Row style={{ tableLayout: "fixed" }}>
-    <Column style={{ textAlign: element.props.align ?? "left", ...blockSpacing(element) }}>{blockContent(element)}</Column>
+    <Column style={{ textAlign: element.props.align ?? "left", ...blockSpacing(element) }}>{blockContent(element, annotate)}</Column>
   </Row>;
 }
 
@@ -118,8 +137,10 @@ const registry = Object.fromEntries(blockTypes.map(type => [type, EmailBlock]));
 
 // Recheck the HTML at every server entry point, including direct API saves.
 export const safeV1Document = documentSchema.transform((doc, ctx) => {
-  for (const key of doc.order) {
-    const block = doc.elements[key];
+  // Nested offers are in elements too, even though they aren't in order.
+  for (const block of Object.values(doc.elements)) {
+    const offer = block.props.offer;
+    if (offer) offer.contentHtml = cleanNewsletterHtml(offer.contentHtml);
     if (block.type !== "Design") continue;
     const source = block.props.html!;
     const keys = designKeys(source);
@@ -140,10 +161,16 @@ export const safeV1Document = documentSchema.transform((doc, ctx) => {
   return doc;
 });
 
-export async function renderNewsletterV1(input: NewsletterV1) {
+export async function renderNewsletterV1(input: NewsletterV1, forPromotionAI = false) {
   const { order, elements } = safeV1Document.parse(input);
   // Wrapping the design in a React Email Section changes widths and styles.
   // Render adjacent native blocks in groups and keep the design in place.
+  function productMarkup(key: string) {
+    const block = elements[key];
+    if (!forPromotionAI || (block.type !== "Product" && block.type !== "ProductGrid")) return;
+    return renderToStaticMarkup(<div data-product={key}><EmailBlock element={block} annotate /></div>)
+      .replace(/<link\b[^>]*>/gi, "");
+  }
   const parts: string[] = [];
   let group: NewsletterV1["order"] = [];
   async function flush() {
@@ -153,11 +180,15 @@ export async function renderNewsletterV1(input: NewsletterV1) {
   }
   for (const key of order) {
     const block = elements[key];
-    if (block.type === "Design") {
+    const product = productMarkup(key);
+    if (product) {
+      await flush();
+      parts.push(product);
+    } else if (block.type === "Design") {
       await flush();
       const html = block.props.html!;
       const children = new Map<string, string>();
-      for (const child of designKeys(html)) children.set(child, await renderBlocks([child], elements));
+      for (const child of designKeys(html)) children.set(child, productMarkup(child) ?? await renderBlocks([child], elements));
       parts.push(html.replace(designSlot, (_, id) => children.get(id)!));
     } else group.push(key);
   }

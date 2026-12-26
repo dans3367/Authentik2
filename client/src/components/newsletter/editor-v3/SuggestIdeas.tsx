@@ -8,7 +8,7 @@ import { apiRequest } from "@/lib/queryClient";
 import "./suggestIdeas.css";
 
 interface Props {
-  initialKind?: IdeaKind;
+  promotionOnly?: boolean;
   starterTitles: string[];
   disabled: boolean;
   /** The composer's current text, used to mark the idea it came from. */
@@ -70,7 +70,7 @@ function IdeaList({ batch, disabled, picked, onPick, favorites, favoritesOnly }:
   </div>;
 }
 
-function PastIdeas({ kind, latest, ...picker }: Picker & { kind: IdeaHistoryView; latest?: SavedIdeaBatch }) {
+function PastIdeas({ kind, latest, promotionOnly, ...picker }: Picker & Pick<Props, "promotionOnly"> & { kind: IdeaHistoryView; latest?: SavedIdeaBatch }) {
   const [batches, setBatches] = useState<SavedIdeaBatch[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [before, setBefore] = useState<number>();
@@ -107,7 +107,8 @@ function PastIdeas({ kind, latest, ...picker }: Picker & { kind: IdeaHistoryView
   const history = latest && !batches.some(row => row.id === latest.id) ? [latest, ...batches] : batches;
   const favoritesOnly = kind === "favorites";
   const rows = favoritesOnly
-    ? history.filter(batch => batch.ideas.some((_, i) => picker.favorites.state(batch, i).value))
+    ? history.filter(batch => (!promotionOnly || batch.ideas[0].kind === "promotion") &&
+      batch.ideas.some((_, i) => picker.favorites.state(batch, i).value))
     : history;
   return <>
     {rows.map((batch, index) => {
@@ -130,7 +131,7 @@ function PastIdeas({ kind, latest, ...picker }: Picker & { kind: IdeaHistoryView
     </div> : hasMore ? <button type="button" className="nv-older" onClick={() => setBefore(batches.at(-1)?.id)}>
       {favoritesOnly ? "Load older favorites" : "Load older ideas"}
     </button> : !rows.length && <p role="status">{favoritesOnly
-      ? "Star a newsletter or promotional email idea to find it here."
+      ? "Star an idea to find it here."
       : `No past ${kind} ideas yet.`}</p>}
   </>;
 }
@@ -148,7 +149,7 @@ function useIdeaDialog() {
 type Suggestion = { kind: IdeaKind; brief?: string };
 
 function BriefDialog({ kind, setKind, value, onChange, onSubmit, disabled, onClose }: {
-  kind: IdeaKind; setKind: (kind: IdeaKind) => void;
+  kind: IdeaKind; setKind?: (kind: IdeaKind) => void;
   value: string; onChange: (value: string) => void;
   onSubmit: (suggestion: Suggestion) => void; disabled: boolean; onClose: () => void;
 }) {
@@ -167,10 +168,10 @@ function BriefDialog({ kind, setKind, value, onChange, onSubmit, disabled, onClo
         <h2 id="nv-brief-title">What do you have in mind?</h2>
         <button type="button" aria-label="Close details" onClick={onClose}><X size={18}/></button>
       </div>
-      <div className="nv-idea-switch" role="group" aria-label="Idea type">
+      {setKind && <div className="nv-idea-switch" role="group" aria-label="Idea type">
         <button type="button" aria-pressed={!promotion} onClick={() => setKind("newsletter")}><Newspaper size={16}/>Newsletter</button>
         <button type="button" aria-pressed={promotion} onClick={() => setKind("promotion")}><Tag size={16}/>Promotional email</button>
-      </div>
+      </div>}
       <div className="nv-brief-body">
         <label htmlFor="nv-brief">{promotion ? "What’s the offer and who can use it?" : "What do you want to share with readers?"}</label>
         <textarea id="nv-brief" maxLength={ideaBriefLimit} value={value} onChange={event => onChange(event.target.value)}
@@ -186,7 +187,7 @@ function BriefDialog({ kind, setKind, value, onChange, onSubmit, disabled, onClo
   </dialog>;
 }
 
-function HistoryDialog({ initialKind, latest, disabled, onPick, onClose, favorites }: Picker & {
+function HistoryDialog({ initialKind, latest, disabled, onPick, onClose, favorites, promotionOnly }: Picker & Pick<Props, "promotionOnly"> & {
   initialKind: IdeaKind; latest?: SavedIdeaBatch; onClose: () => void;
 }) {
   const dialog = useIdeaDialog();
@@ -208,19 +209,20 @@ function HistoryDialog({ initialKind, latest, disabled, onPick, onClose, favorit
         <button type="button" aria-label="Close past suggestions" onClick={onClose}><X size={18}/></button>
       </div>
       <div className="nv-idea-switch" role="group" aria-label="Idea type">
-        <button type="button" aria-pressed={kind === "newsletter"} onClick={() => setKind("newsletter")}><Newspaper size={16}/>Newsletters</button>
+        {!promotionOnly && <button type="button" aria-pressed={kind === "newsletter"} onClick={() => setKind("newsletter")}><Newspaper size={16}/>Newsletters</button>}
         <button type="button" aria-pressed={kind === "promotion"} onClick={() => setKind("promotion")}><Tag size={16}/>Promotional emails</button>
         <button type="button" aria-pressed={kind === "favorites"} onClick={() => setKind("favorites")}><Star size={16}/>Favorites</button>
       </div>
       <div className="nv-idea-scroll" key={kind}>
-        <PastIdeas favorites={favorites} kind={kind} latest={latest?.ideas[0].kind === kind ? latest : undefined} disabled={disabled} onPick={pick}/>
+        <PastIdeas promotionOnly={promotionOnly} favorites={favorites} kind={kind} latest={latest?.ideas[0].kind === kind ? latest : undefined} disabled={disabled} onPick={pick}/>
       </div>
       <div className="nv-idea-footer">Choose an idea to edit it in the composer.</div>
     </div>
   </dialog>;
 }
 
-export function SuggestIdeas({ initialKind = "newsletter", starterTitles, disabled, picked, onPick }: Props) {
+export function SuggestIdeas({ promotionOnly, starterTitles, disabled, picked, onPick }: Props) {
+  const initialKind = promotionOnly ? "promotion" : "newsletter";
   const favorites = useIdeaFavorites();
   const panel = useRef<HTMLElement>(null);
   const request = useRef<AbortController | null>(null);
@@ -291,10 +293,10 @@ export function SuggestIdeas({ initialKind = "newsletter", starterTitles, disabl
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" sideOffset={8} collisionPadding={12} className="w-48 rounded-2xl p-1.5 shadow-lg">
             <DropdownMenuLabel className="px-3 text-xs text-muted-foreground">Quick ideas</DropdownMenuLabel>
-            <DropdownMenuItem disabled={disabled} onSelect={() => generate({ kind: "newsletter" })}
+            {!promotionOnly && <DropdownMenuItem disabled={disabled} onSelect={() => generate({ kind: "newsletter" })}
               className="cursor-pointer gap-3 rounded-lg px-3 py-2.5 focus:bg-violet-50 dark:focus:bg-violet-950">
               <Newspaper aria-hidden="true" className="text-violet-600 dark:text-violet-300"/>Newsletter
-            </DropdownMenuItem>
+            </DropdownMenuItem>}
             <DropdownMenuItem disabled={disabled} onSelect={() => generate({ kind: "promotion" })}
               className="cursor-pointer gap-3 rounded-lg px-3 py-2.5 focus:bg-emerald-50 dark:focus:bg-emerald-950">
               <Tag aria-hidden="true" className="text-emerald-700 dark:text-emerald-300"/>Promotional email
@@ -326,9 +328,9 @@ export function SuggestIdeas({ initialKind = "newsletter", starterTitles, disabl
         <History size={15}/>View past suggestions
       </button>
     </div>}
-    {briefKind && <BriefDialog kind={briefKind} setKind={setBriefKind} value={briefs[briefKind]}
+    {briefKind && <BriefDialog kind={briefKind} setKind={promotionOnly ? undefined : setBriefKind} value={briefs[briefKind]}
       onChange={value => setBriefs(prev => ({ ...prev, [briefKind]: value }))}
       disabled={disabled || loading} onSubmit={generate} onClose={() => setBriefKind(undefined)}/>}
-    {history && <HistoryDialog favorites={favorites} initialKind={history} latest={batches[0]} disabled={disabled} onPick={onPick} onClose={() => setHistory(undefined)}/>}
+    {history && <HistoryDialog promotionOnly={promotionOnly} favorites={favorites} initialKind={history} latest={batches[0]} disabled={disabled} onPick={onPick} onClose={() => setHistory(undefined)}/>}
   </section>;
 }

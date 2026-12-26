@@ -3,6 +3,7 @@ const logos = {
   // Drawn heavier than the other logo, so it needs a slightly wider frame.
   line: {
     viewBox: "-4 0 333 96",
+    symbolViewBox: "-4 -4 104 104",
     lettersX: 129,
     lettersWeight: 20,
     symbol: (
@@ -15,6 +16,7 @@ const logos = {
   // A solid envelope whose top edge, long fold and bottom edge trace a Z.
   message: {
     viewBox: "0 0 325 96",
+    symbolViewBox: "0 0 96 96",
     lettersX: 126.3,
     lettersWeight: 15,
     symbol: (
@@ -36,6 +38,15 @@ export function ZippLogo({ symbol, className }: { symbol: keyof typeof logos; cl
         strokeWidth={logo.lettersWeight}
         d="M8 17.5H88L12 82.5H98M136 10V90M174 90V56H222A19.25 19.25 0 0 0 222 17.5H174M274 90V56H322A19.25 19.25 0 0 0 322 17.5H274"
       />
+    </svg>
+  );
+}
+
+/** The symbol on its own, for places that already name the page beside it. Decorative. */
+export function ZippSymbol({ symbol, className }: { symbol: keyof typeof logos; className?: string }) {
+  return (
+    <svg viewBox={logos[symbol].symbolViewBox} fill="currentColor" aria-hidden className={className}>
+      {logos[symbol].symbol}
     </svg>
   );
 }
