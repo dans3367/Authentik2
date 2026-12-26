@@ -1,3 +1,4 @@
+import { workerSender } from "../../shared/mail/workerSender";
 import { task, wait, logger } from "@trigger.dev/sdk/v3";
 import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { createHmac } from "crypto";
@@ -114,7 +115,7 @@ export const sendReminderTask = task({
           { name: "reminderId", value: data.reminderId },
           { name: "tenantId", value: data.tenantId },
         ],
-      }, ctx.run.id);
+      }, ctx.run.id, await workerSender(data.tenantId));
 
       if (error) {
         logger.error("Failed to send reminder email", { error });
@@ -206,7 +207,7 @@ export const scheduleReminderTask = task({
           { name: "reminderId", value: data.reminderId },
           { name: "tenantId", value: data.tenantId },
         ],
-      }, ctx.run.id);
+      }, ctx.run.id, await workerSender(data.tenantId));
 
       if (error) {
         logger.error("Failed to send scheduled reminder email", { error });
@@ -285,7 +286,7 @@ export const sendBulkRemindersTask = task({
             { name: "appointmentId", value: reminder.appointmentId },
             { name: "tenantId", value: reminder.tenantId },
           ],
-        }, `${ctx.run.id}/${i}`);
+        }, `${ctx.run.id}/${i}`, await workerSender(reminder.tenantId));
 
         if (error) {
           results.push({

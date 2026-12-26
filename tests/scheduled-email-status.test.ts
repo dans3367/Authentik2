@@ -36,6 +36,7 @@ test('scheduled sends retry the callback alone and skip an already finalized sen
   let allowed = true;
   let unavailable = true;
   t.mock.method(globalThis, 'fetch', async (url: string, options: RequestInit) => {
+    if (String(url).endsWith('/delivery-sender')) return Response.json({ address: null, scope: 'resend' });
     if (url.endsWith('/validate-scheduled-contact-email')) return Response.json({ allowed });
     if (url.endsWith('/update-email-send')) {
       const { status } = JSON.parse(String(options.body));

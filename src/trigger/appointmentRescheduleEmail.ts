@@ -1,3 +1,4 @@
+import { workerSender } from "../../shared/mail/workerSender";
 import { task, logger } from "@trigger.dev/sdk/v3";
 import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
@@ -134,7 +135,7 @@ export const sendRescheduleEmailTask = task({
                     { name: "tenantId", value: data.tenantId },
                     { name: "originalStatus", value: data.status },
                 ],
-            }, ctx.run.id);
+            }, ctx.run.id, await workerSender(data.tenantId));
 
             if (error) {
                 logger.error("Failed to send reschedule email", { error });

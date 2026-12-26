@@ -2257,6 +2257,7 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
 
         const testTrackingId = crypto.randomUUID();
         await emailService.sendCustomEmail(testEmail, newsletter.subject, wrappedTestHtml, {
+          tenantId: req.user.tenantId,
           tags: [
             { name: 'type', value: 'newsletter-test' },
             { name: 'newsletterId', value: id },
@@ -2658,7 +2659,7 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
               emailData.to,
               emailData.subject,
               emailData.html,
-              { text: emailData.text, headers: emailData.headers, tags: emailData.tags, metadata: emailData.metadata }
+              { tenantId: req.user.tenantId, text: emailData.text, headers: emailData.headers, tags: emailData.tags, metadata: emailData.metadata }
             );
             if (result.success) {
               successful++;
@@ -3308,6 +3309,7 @@ newsletterRoutes.post('/:id/send-single', authenticateInternalService, async (re
         email.subject,
         email.html,
         {
+          tenantId,
           from: email.from,
           headers: {
             'List-Unsubscribe': `<${unsubscribeUrl}>`,

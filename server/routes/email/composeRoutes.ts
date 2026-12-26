@@ -1,3 +1,5 @@
+import { deliverySender } from "../../services/senderSettings";
+import { mailBackend } from "@shared/mail/backend";
 import { createHash, randomUUID } from "node:crypto";
 import { Router } from "express";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
@@ -73,7 +75,7 @@ composeRoutes.get(
       lists,
       templates: activeTemplates,
       fromName: business.name,
-      fromEmail: senderAddress(),
+      fromEmail: (await deliverySender(tenantId)).address ?? senderAddress(),
       replyTo: email,
     });
   }),
@@ -228,7 +230,8 @@ composeRoutes.post(
     if (!content.replace(/<[^>]*>|&nbsp;/gi, "").trim() && !/<img\b[^>]*\bsrc="https?:\/\//i.test(content)) {
       return res.status(400).json({ message: "Message is empty" });
     }
-    if (input.fromEmail !== senderAddress())
+    const sender = await deliverySender(tenantId);
+    if (input.fromEmail !== (sender.address ?? senderAddress()))
       return res.status(400).json({ message: "Refresh the sender address" });
     const business = await getCustomerEmailBusiness(tenantId);
     const shop = await db.query.shops.findFirst({
@@ -299,7 +302,7 @@ composeRoutes.post(
       senderName: message.fromName,
       subject: composeSubject(message, row),
       emailType: isTest ? "other" : "promotional",
-      provider: "resend",
+      provider: mailBackend().name,
       status: "pending",
       sendAttempts: isTest ? 1 : 0,
     });
@@ -313,7 +316,7 @@ composeRoutes.post(
           to: row.recipientEmail,
           attachments,
         },
-        { updateTrackingStatus: false, idempotencyKey: `compose/${row.id}` },
+        { sender, updateTrackingStatus: false, idempotencyKey: `compose/${row.id}` },
       );
       await db
         .update(emailSends)

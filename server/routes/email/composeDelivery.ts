@@ -26,6 +26,7 @@ const finish = batch.extend({
       z.object({
         id: z.string().uuid(),
         success: z.boolean(),
+        senderEmail: z.string().email().optional(),
         provider: z.string().optional(),
         providerId: z.string().optional(),
         error: z.string().optional(),
@@ -136,6 +137,7 @@ composeDelivery.post(
             status,
             sentAt: result.success ? now : null,
             updatedAt: now,
+            senderEmail: result.senderEmail,
             provider: result.provider,
             providerMessageId: result.providerId,
             errorMessage: result.error?.slice(0, 1000),

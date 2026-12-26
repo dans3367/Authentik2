@@ -1,3 +1,4 @@
+import { mailBackend } from '../shared/mail/backend';
 import { sendVerifiedEmail } from '../shared/resendDelivery';
 import { EnhancedEmailService } from './providers/enhancedEmailService';
 import {
@@ -21,7 +22,7 @@ export class EmailService {
   async sendVerificationEmail(email: string, verificationToken: string, firstName?: string) {
     if (this.useEnhanced) {
       const result = await enhancedEmailService.sendVerificationEmail(email, verificationToken, firstName);
-      if (!result.success) throw new Error(result.error || "Resend delivery failed");
+      if (!result.success) throw new Error(result.error || "Email delivery failed");
       return { id: result.messageId, ...result };
     }
 
@@ -37,7 +38,7 @@ export class EmailService {
     console.log('   Copy this URL to your browser to verify the email\n');
 
     try {
-      console.log('[EmailService] Using legacy Resend service for verification email');
+      console.log('[EmailService] Using legacy email service for verification email');
       const { data, error } = await sendVerifiedEmail({
         from: this.fromEmail,
         to: [email],
@@ -102,7 +103,7 @@ export class EmailService {
   async sendReviewerApprovalEmail(email: string, approveUrl: string, subject?: string, emailData?: any) {
     if (this.useEnhanced) {
       const result = await enhancedEmailService.sendReviewerApprovalEmail(email, approveUrl, subject, emailData);
-      if (!result.success) throw new Error(result.error || "Resend delivery failed");
+      if (!result.success) throw new Error(result.error || "Email delivery failed");
       return { id: result.messageId, ...result };
     }
 
@@ -110,7 +111,7 @@ export class EmailService {
     const finalSubject = subject || `Review required: Email campaign`;
     const branding = await getTenantBrandingForEmail(email);
     try {
-      console.log('[EmailService] Using legacy Resend service for approval email');
+      console.log('[EmailService] Using legacy email service for approval email');
       const { data, error } = await sendVerifiedEmail({
         from: this.fromEmail,
         to: [email],
@@ -169,7 +170,7 @@ export class EmailService {
   async sendWelcomeEmail(email: string, firstName?: string) {
     if (this.useEnhanced) {
       const result = await enhancedEmailService.sendWelcomeEmail(email, firstName);
-      if (!result.success) throw new Error(result.error || "Resend delivery failed");
+      if (!result.success) throw new Error(result.error || "Email delivery failed");
       return { id: result.messageId, ...result };
     }
 
@@ -178,7 +179,7 @@ export class EmailService {
     const branding = await getTenantBrandingForEmail(email);
 
     try {
-      console.log('[EmailService] Using legacy Resend service for welcome email');
+      console.log('[EmailService] Using legacy email service for welcome email');
       const { data, error } = await sendVerifiedEmail({
         from: this.fromEmail,
         to: [email],
@@ -260,32 +261,26 @@ export class EmailService {
     }
     return {
       service: 'legacy',
-      provider: 'resend',
-      enabled: !!process.env.RESEND_API_KEY
+      provider: mailBackend().name,
+      enabled: !!(await enhancedEmailService.healthCheck()).healthy
     };
   }
 
   async getHealthCheck() {
-    if (this.useEnhanced) {
-      return await enhancedEmailService.healthCheck();
-    }
-    return {
-      healthy: !!process.env.RESEND_API_KEY,
-      providers: { resend: !!process.env.RESEND_API_KEY }
-    };
+    return enhancedEmailService.healthCheck();
   }
 
   async sendCustomEmail(to: string | string[], subject: string, html: string, options: any = {}) {
-    if (this.useEnhanced) {
+    if (this.useEnhanced || options.tenantId) {
       const result = await enhancedEmailService.sendCustomEmail(to, subject, html, options);
-      if (!result.success) throw new Error(result.error || "Resend delivery failed");
+      if (!result.success) throw new Error(result.error || "Email delivery failed");
       return result;
     }
 
     // Legacy implementation
     const recipients = Array.isArray(to) ? to : [to];
     try {
-      console.log('[EmailService] Using legacy Resend service for custom email');
+      console.log('[EmailService] Using legacy email service for custom email');
       const { data, error } = await sendVerifiedEmail({
         from: options.from || this.fromEmail,
         to: recipients,

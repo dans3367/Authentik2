@@ -1,3 +1,4 @@
+import { workerSender } from '../../shared/mail/workerSender.js';
 import { formPromotions, publicFormData } from '../../shared/formPromotion.server.js';
 import { renderDesignedPromotion } from '../../shared/promotionEmail.server.js';
 import express, { Request, Response, NextFunction } from 'express';
@@ -207,7 +208,7 @@ async function sendPromotionEmail(
     subject: promotion.title,
     html: wrappedContent,
     headers: emailHeaders,
-  }, `form-promotion/${responseId}`);
+  }, `form-promotion/${responseId}`, await workerSender(formRecord.tenantId));
   if (error) throw new Error(error.message);
 }
 

@@ -1,3 +1,4 @@
+import { senderRoutes } from './email/senderRoutes';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { enhancedEmailService } from '../emailService';
@@ -7,6 +8,7 @@ import { unsubscribeTokens, emailContacts, emailActivity } from '@shared/schema'
 import { authenticateToken, requireTenant, requireRole, requirePermission } from '../middleware/auth-middleware';
 
 export const emailRoutes = Router();
+emailRoutes.use('/sender', senderRoutes);
 
 const unsubscribeLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
@@ -211,7 +213,6 @@ emailRoutes.post('/send', authenticateToken, requireTenant, requirePermission('e
       preferredProvider,
       useQueue,
       metadata,
-      fromEmail,
     } = req.body;
     const tenantId = req.user.tenantId;
     const tenantName = req.user.tenantName || undefined;
@@ -230,7 +231,7 @@ emailRoutes.post('/send', authenticateToken, requireTenant, requirePermission('e
       html,
       {
         text,
-        from: fromEmail,
+        tenantId,
         preferredProvider,
         metadata: {
           source: 'api',

@@ -1,3 +1,5 @@
+import { deliverySender } from '../../services/senderSettings';
+import { mailBackend } from '@shared/mail/backend';
 import { birthdayCardSender } from '@shared/customerEmailSender';
 import { getCustomerEmailBusiness } from '../../utils/emailBranding';
 import { birthdayRecipient, prepareBirthdayTheme } from '../../utils/birthdayCardEmail';
@@ -691,17 +693,18 @@ birthdayRoutes.post("/birthday-invitation/:contactId", authenticateToken, requir
     const subject = 'Help us celebrate your special day!';
     const business = await getCustomerEmailBusiness(tenant.id);
     const sender = birthdayCardSender(business.name);
+    const address = (await deliverySender(tenant.id)).address ?? sender.email;
 
     await db.insert(emailSends).values({
       id: emailTrackingId,
       tenantId: req.user.tenantId,
       recipientEmail: contact.email,
       recipientName,
-      senderEmail: sender.email,
+      senderEmail: address,
       senderName: sender.name,
       subject,
       emailType: 'invitation',
-      provider: 'resend',
+      provider: mailBackend().name,
       providerMessageId: null,
       status: 'pending',
       contactId: contact.id,
@@ -732,7 +735,7 @@ birthdayRoutes.post("/birthday-invitation/:contactId", authenticateToken, requir
           activityData: JSON.stringify({
             runId: result.runId,
             recipientName: `${contact.firstName || ''} ${contact.lastName || ''}`.trim() || null,
-            senderEmail: sender.email,
+            senderEmail: address,
             senderName: sender.name,
             source: 'manual_birthday_invitation',
           }),
@@ -918,6 +921,7 @@ birthdayRoutes.post("/internal/birthday-invitation", authenticateInternalService
       'Help us celebrate your special day!',
       htmlContent,
       {
+        tenantId: contact.tenantId,
         from: birthdayCardSender(business.name).from,
         metadata: {
           type: 'birthday_invitation',
@@ -1208,6 +1212,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
             birthdaySubject,
             htmlBirthday,
             {
+              tenantId,
               text: cardEmailText(htmlBirthday),
               from: cardSender.from,
               headers: bdayUnsubUrl ? {
@@ -1250,11 +1255,11 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
               tenantId: tenantId,
               recipientEmail: contact.email,
               recipientName: recipientName,
-              senderEmail: cardSender.email,
+              senderEmail: birthdayResult.senderEmail ?? cardSender.email,
               senderName: cardSender.name,
               subject: birthdaySubject,
               emailType: 'birthday_card',
-              provider: 'resend',
+              provider: mailBackend().name,
               providerMessageId: typeof birthdayResult === 'string' ? birthdayResult : birthdayResult?.messageId,
               status: 'sent',
               contactId: contact.id,
@@ -1365,6 +1370,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
           birthdaySubject,
           htmlContent,
           {
+            tenantId,
             text: cardEmailText(htmlContent),
             from: cardSender.from,
             headers: combinedUnsubUrl ? {
@@ -1411,7 +1417,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
               senderName: cardSender.name,
               subject: birthdaySubject,
               emailType: 'birthday_card',
-              provider: 'resend',
+              provider: mailBackend().name,
               providerMessageId: typeof result === 'string' ? result : (result as any).messageId,
               status: 'sent',
               contactId: contact.id,
@@ -1468,11 +1474,11 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
               tenantId: tenantId,
               recipientEmail: contact.email,
               recipientName: recipientName,
-              senderEmail: cardSender.email,
+              senderEmail: result.senderEmail ?? cardSender.email,
               senderName: cardSender.name,
               subject: birthdaySubject,
               emailType: 'birthday_card',
-              provider: 'resend',
+              provider: mailBackend().name,
               providerMessageId: result.messageId,
               status: 'sent',
               contactId: contact.id,

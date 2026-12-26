@@ -119,6 +119,18 @@
 .dark .nv-idea-star:is(:hover:enabled,[aria-pressed=true]) { color: #ffca57 }
 .nv-idea-card [role=alert] { grid-column: 1 / -1; padding: 0 14px 10px; color: var(--nl-muted); font-size: 12px }
 .nv-idea-dialog[data-kind=favorites] .nv-idea-switch [aria-pressed=true] svg { fill: currentColor }
+@media (prefers-reduced-motion: no-preference) {
+  .nv-idea-results > :is(.nv-idea-caption, .nv-history-link) { animation: nv-idea-in 400ms ease-out backwards }
+  .nv-idea-results > .nv-history-link { animation-delay: 400ms }
+  .nv-idea-results[data-arrived] .nv-idea-card {
+    animation: nv-idea-in 480ms cubic-bezier(.2,.75,.2,1) backwards;
+  }
+  .nv-idea-results .nv-idea-card:nth-child(2) { animation-delay: 80ms }
+  .nv-idea-results .nv-idea-card:nth-child(3) { animation-delay: 160ms }
+  .nv-idea-results .nv-idea-card:nth-child(4) { animation-delay: 240ms }
+  .nv-idea-results .nv-idea-card:nth-child(5) { animation-delay: 320ms }
+}
+@keyframes nv-idea-in { from { opacity: 0; transform: translateY(12px) } }
 .nv-idea-footer { justify-content: space-between; padding: 16px var(--idea-pad); border-top: 1px solid var(--nl-line); color: var(--nl-muted); font-size: 12px }
 @media (max-width: 600px) {
   .nv-ideas { margin-top: 20px }

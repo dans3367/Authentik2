@@ -1,3 +1,5 @@
+import { workerSender } from "../../shared/mail/workerSender";
+import { mailBackend } from "../../shared/mail/backend";
 import { task, wait, logger, metadata, retry } from "@trigger.dev/sdk/v3";
 import { sendVerifiedBatch, sendVerifiedEmail } from "../../shared/resendDelivery";
 import { createHmac } from "crypto";
@@ -15,7 +17,7 @@ interface BulkSendResult {
   success: boolean;
   providerMessageId?: string;
   error?: string;
-  provider: 'resend';
+  provider: import('../../shared/mail/types').Provider;
 }
 
 /**
@@ -79,7 +81,7 @@ async function sendBulkEmails(opts: {
   const { recipients, subject, content, from: fromEmail, replyTo, newsletterId, groupUUID, tenantId, reactionsEnabled, baseUrl } = opts;
 
   // Build Resend batch payload (max 100 per call)
-  const resendBatchPayload = recipients.map((r, index) => {
+  const batchPayload = recipients.map((r, index) => {
     const emailTrackingId = `${opts.batchId}-${index}`;
     // Substitute per-recipient template variables
     let recipientHtml = substituteVariables(content, r);
@@ -121,23 +123,24 @@ async function sendBulkEmails(opts: {
   });
 
   try {
-    const ids = await sendVerifiedBatch(resendBatchPayload, opts.batchId);
+    const ids = await sendVerifiedBatch(batchPayload, opts.batchId, await workerSender(tenantId));
     return recipients.map((recipient, index) => ({
       recipientEmail: recipient.email,
       recipientId: recipient.id,
-      success: true,
-      providerMessageId: ids[index].id,
-      provider: 'resend',
+      success: !!ids[index].id,
+      error: ids[index].error,
+      providerMessageId: ids[index].id || undefined,
+      provider: mailBackend().name,
     }));
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);
-    logger.error("Resend batch failed", { newsletterId, error });
+    logger.error("Newsletter batch failed", { newsletterId, error });
     return recipients.map(recipient => ({
       recipientEmail: recipient.email,
       recipientId: recipient.id,
       success: false,
       error,
-      provider: 'resend',
+      provider: mailBackend().name,
     }));
   }
 }
@@ -358,10 +361,10 @@ export const sendNewsletterEmailTask = task({
           { name: "recipientId", value: recipient.id },
           { name: "trackingId", value: emailTrackingId },
         ],
-      }, emailTrackingId);
+      }, emailTrackingId, await workerSender(tenantId));
 
       if (sendError) {
-        logger.error("Failed to send newsletter email via Resend", { error: sendError });
+        logger.error("Failed to send newsletter email", { error: sendError });
         return {
           success: false,
           recipientId: recipient.id,
@@ -433,7 +436,7 @@ export const processNewsletterBatchTask = task({
     const fromEmail = payload.from || process.env.EMAIL_FROM || "admin@zendwise.com";
 
     if (recipients.length >= BULK_THRESHOLD) {
-      // ── BULK SEND: use Resend batch API ──
+      // ── BULK SEND: use the configured provider ──
       const bulkChunks: NewsletterRecipient[][] = [];
       for (let c = 0; c < recipients.length; c += 100) {
         bulkChunks.push(recipients.slice(c, c + 100));
@@ -491,7 +494,7 @@ export const processNewsletterBatchTask = task({
               { name: "recipientId", value: recipient.id },
               { name: "trackingId", value: emailTrackingId },
             ],
-          }, emailTrackingId);
+          }, emailTrackingId, await workerSender(payload.tenantId));
 
           if (sendError) {
             results.push({ success: false, email: recipient.email, error: sendError.message || String(sendError) });
@@ -634,7 +637,7 @@ export const sendNewsletterTask = task({
       metadata.set("currentBatch", batchNumber);
 
       if (batch.length >= BULK_THRESHOLD) {
-        // ── BULK SEND: use Resend batch API ──
+        // ── BULK SEND: use the configured provider ──
         // Group recipients by language so each group gets the correct translated content
         const langGroups = new Map<string, NewsletterRecipient[]>();
         for (const r of batch) {
@@ -743,7 +746,7 @@ export const sendNewsletterTask = task({
                 { name: "recipientId", value: recipient.id },
                 { name: "trackingId", value: emailTrackingId },
               ],
-            }, emailTrackingId);
+            }, emailTrackingId, await workerSender(data.tenantId));
 
             if (sendError) throw new Error(sendError.message || String(sendError));
             totalSent++;

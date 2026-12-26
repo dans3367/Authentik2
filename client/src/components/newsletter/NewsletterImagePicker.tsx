@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { apiRequest } from "@/lib/queryClient";
+import { GeneratedImages } from "./editor-v3/GeneratedImages";
 
 export interface NewsletterImage {
   src: string;
@@ -13,9 +14,10 @@ export interface NewsletterImage {
   attribution?: UnsplashPhoto["attribution"];
 }
 
-export function NewsletterImagePicker({ src, onClose, onPick, gallery = false, shopId }: {
+export function NewsletterImagePicker({ src, onClose, onPick, gallery = false, shopId, generated }: {
   src?: string;
   gallery?: boolean;
+  generated?: boolean;
   shopId?: string;
   onClose: () => void;
   onPick: (image: NewsletterImage) => string | void;
@@ -86,12 +88,15 @@ export function NewsletterImagePicker({ src, onClose, onPick, gallery = false, s
         {src && /^https?:\/\//i.test(src) && <img src={src} alt="" className="h-12 w-16 shrink-0 rounded-lg object-cover"/>}
         <div>
           <DialogTitle>{src ? "Change image" : "Choose image"}</DialogTitle>
-          <DialogDescription>Choose a photo from Unsplash or upload your own.</DialogDescription>
+          <DialogDescription>{generated ? "Choose a photo, reuse a generated image or upload your own." : "Choose a photo from Unsplash or upload your own."}</DialogDescription>
         </div>
       </DialogHeader>
       <Tabs defaultValue="unsplash" className="flex min-h-0 flex-col" onValueChange={() => setError("")}>
-        <TabsList aria-label="Image source" className="mx-6 grid shrink-0 grid-cols-2">
+        <TabsList aria-label="Image source" className={generated
+          ? "mx-3 grid shrink-0 grid-cols-3 [&>button]:px-1 [&>button]:text-xs sm:mx-6 sm:[&>button]:text-sm max-sm:[&_svg]:hidden"
+          : "mx-6 grid shrink-0 grid-cols-2"}>
           <TabsTrigger value="unsplash" disabled={!!adding} className="gap-2"><ImageIcon size={16}/>Unsplash</TabsTrigger>
+          {generated && <TabsTrigger value="generated" disabled={!!adding}>Generated</TabsTrigger>}
           <TabsTrigger value="upload" disabled={!!adding} className="gap-2"><Upload size={16}/>Upload</TabsTrigger>
         </TabsList>
         {error && <p role="alert" className="px-6 pt-3 text-sm text-destructive">{error}</p>}
@@ -99,6 +104,9 @@ export function NewsletterImagePicker({ src, onClose, onPick, gallery = false, s
           <UnsplashSearch resource="newsletter-images" gallery={gallery} shopId={shopId} adding={adding} choose={apply}
             placeholder="Search Unsplash" empty="Try a subject like “coffee beans” or “mountain lake”."/>
         </TabsContent>
+        {generated && <TabsContent value="generated" className="mt-0 min-h-0 flex-col data-[state=active]:flex">
+          <GeneratedImages key={shopId} shopId={shopId} current={src} onPick={onPick}/>
+        </TabsContent>}
         <TabsContent value="upload" className="space-y-4 overflow-y-auto px-6 pb-6 pt-2">
           <input type="file" hidden ref={input} aria-label="Upload image" accept="image/jpeg,image/png,image/webp"
             onChange={event => {

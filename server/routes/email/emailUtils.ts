@@ -230,6 +230,7 @@ export async function sendPromotionalEmailJob(payload: PromotionalEmailJobPayloa
     wrappedHtmlPromo,
     {
       text: wrappedHtmlPromo.replace(/<[^>]*>/g, ''),
+      tenantId: payload.tenantId,
       from: sender.from,
       metadata: {
         type: 'birthday-promotion',
@@ -279,7 +280,7 @@ export async function sendPromotionalEmailJob(payload: PromotionalEmailJobPayloa
         tenantId: payload.tenantId,
         recipientEmail: payload.recipientEmail,
         recipientName: payload.recipientName,
-        senderEmail: sender.email,
+        senderEmail: promoResult.senderEmail ?? sender.email,
         senderName: sender.name,
         subject: payload.promoSubject,
         emailType: 'promotional',
@@ -334,7 +335,7 @@ export async function sendPromotionalEmailJob(payload: PromotionalEmailJobPayloa
       tenantId: payload.tenantId,
       recipientEmail: payload.recipientEmail,
       recipientName: payload.recipientName,
-      senderEmail: sender.email,
+      senderEmail: promoResult.senderEmail ?? sender.email,
       senderName: sender.name,
       subject: payload.promoSubject,
       emailType: 'promotional',

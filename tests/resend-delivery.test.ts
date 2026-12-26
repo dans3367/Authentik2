@@ -69,9 +69,11 @@ test("Trigger jobs keep replies, attachments, unsubscribe links and distinct ret
     email: `contact${i}@example.org`, id: `contact${i}`, token: `token${i}`, unsubscribeToken: `token${i}`,
   }));
   let rejectBatch = false;
+  let senderAddress: string | null = null;
   t.mock.method(globalThis, "fetch", async (url: string | URL, options: RequestInit) => {
     const endpoint = new URL(url);
     if (endpoint.origin === process.env.API_URL) {
+      if (endpoint.pathname.endsWith("/delivery-sender")) return Response.json({ address: senderAddress, scope: "resend" });
       if (endpoint.pathname.endsWith("/claim")) return Response.json({ recipients: recipients.slice(0, 2) });
       if (endpoint.pathname.includes("email-design")) return new Response(null, { status: 404 });
       return Response.json({ allowed: true });
@@ -113,10 +115,12 @@ test("Trigger jobs keep replies, attachments, unsubscribe links and distinct ret
   assert.equal(calls.at(-1)?.body.subject, "[Preview] Test");
   const newsletter = { ...base, recipients, subject: "Test", content: message.html, newsletterId: "news",
     groupUUID: "group", batchNumber: 1, totalBatches: 1, replyTo };
+  senderAddress = "news@bakery.com";
   const bulk = await run("process-newsletter-batch", newsletter);
   assert.equal(bulk.success, 5);
   assert.equal(bulk.results[4].providerMessageId, "contact4");
   const batch = calls.at(-1)!;
+  assert.equal(batch.body[2].from, senderAddress);
   assert.equal(batch.body[2].reply_to, replyTo);
   assert.match(batch.body[2].headers["List-Unsubscribe"], /token2/);
   rejectBatch = true;

@@ -3346,3 +3346,12 @@ export const blogDesignRelations = relations(blogDesign, ({ one }) => ({
 // Blog design types
 export type BlogDesign = typeof blogDesign.$inferSelect;
 export type InsertBlogDesign = typeof blogDesign.$inferInsert;
+
+export const emailSenders = pgTable("email_senders", {
+  tenantId: varchar("tenant_id").primaryKey().references(() => tenants.id, { onDelete: "cascade" }),
+  mode: text("mode", { enum: ["default", "alias", "domain"] }).notNull().default("default"),
+  alias: text("alias").unique(),
+  claimedDomain: text("claimed_domain").unique(),
+  setup: jsonb("setup").$type<import("./mail/types").DomainSetup>(),
+  revision: uuid("revision").notNull().defaultRandom(),
+});

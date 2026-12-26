@@ -92,6 +92,36 @@ async function openCreatePage(t: TestContext, editor: "v1" | "manual-v2" | "v3",
   return { page, api, errors, open, button, body: page.frameLocator('iframe[title="Newsletter body"]') };
 }
 
+test("V3 AI images are opt-in for a single newsletter creation", async t => {
+  const { page, api, button, errors } = await openCreatePage(t, "v3");
+  const images = page.getByRole("switch", { name: "Generate images with AI" });
+  const direction = page.getByLabel("Image direction", { exact: true });
+  assert.equal(await images.isChecked(), false);
+  assert.equal(await direction.count(), 0);
+  await page.getByText("Generate images with AI").click();
+  assert.equal(await images.isChecked(), true);
+  await button("Watercolor").click();
+  assert.match(await direction.inputValue(), /watercolor/);
+  await direction.fill("  Blue watercolor, no people  ");
+  assert.ok(await button("Create newsletter").isDisabled());
+  await page.getByText("Generate images with AI").click();
+  assert.equal(await direction.count(), 0);
+  await page.getByText("Generate images with AI").click();
+  assert.equal(await direction.inputValue(), "  Blue watercolor, no people  ");
+  await page.getByLabel("Newsletter idea").fill("Show the spring menu");
+  await direction.press("Control+Enter");
+  await page.locator(".nv-reader").waitFor();
+  assert.equal(api.generations[0].generateImages, true);
+  assert.equal(api.generations[0].imageDirection, "Blue watercolor, no people");
+  assert.equal(api.generations[0].prompt, "Show the spring menu");
+  assert.equal(await images.count(), 0);
+  await page.getByLabel("Revision instructions").fill("Make the background blue");
+  await Promise.all([page.waitForResponse("**/ai/editor-v3"), button("Apply changes").click()]);
+  assert.equal(api.generations[1].generateImages, undefined);
+  assert.equal(api.generations[1].imageDirection, undefined);
+  assert.deepEqual(errors, []);
+});
+
 test("V3 remembers a default theme, uses it for new newsletters and lets one newsletter differ", async t => {
   const { page, api, errors, open, button } = await openCreatePage(t, "v3");
   await button(/^Theme Basic/).click();
@@ -111,10 +141,15 @@ test("V3 remembers a default theme, uses it for new newsletters and lets one new
   await open();
   await button(/^Theme \w+/).waitFor();
   assert.match(await button(/^Theme \w+/).innerText(), /Supper/);
+  await page.getByText("Generate images with AI").click();
+  await page.getByLabel("Image direction").fill("Warm light");
+  await page.getByText("Generate images with AI").click();
   await page.getByLabel("Newsletter idea").fill("Announce our new menu");
   await button("Create newsletter").click();
   await page.locator(".nv-reader").waitFor();
   assert.equal(api.generations[0].theme, "supper");
+  assert.equal(api.generations[0].generateImages, undefined);
+  assert.equal(api.generations[0].imageDirection, undefined);
 
   await open();
   await button(/^Theme Supper/).click();

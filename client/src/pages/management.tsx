@@ -24,6 +24,8 @@ import NewShopPage from "@/pages/shops/new";
 import ShopDetailsPage from "@/pages/shops/$id";
 import EditShopPage from "@/pages/shops/$id.edit";
 import { shopView, shopViewDepth } from "@/lib/shopRoutes";
+import { useAuth } from "@/hooks/useAuth";
+import ManagementSender from "./management-sender";
 import ManagementTags from "@/pages/management-tags";
 import ManagementEmailDesign from "@/pages/management-email-design";
 import ManagementBlogDesign from "@/pages/management-blog-design";
@@ -39,6 +41,7 @@ const panels: Record<Exclude<ManagementTab, "account-usage">, ComponentType> = {
   shops: ShopsSection,
   tags: ManagementTags,
   design: DesignTab,
+  sender: ManagementSender,
   "review-and-send": ManagementReviewAndSend,
   "custom-fields": ManagementCustomFields,
   "bulk-import": ManagementBulkImport,
@@ -147,6 +150,7 @@ const refreshKeys: Record<Exclude<ManagementTab, "bulk-import">, Set<string>> = 
   users: userQueries,
   shops: shopQueries,
   tags: new Set(["/api/contact-tags"]),
+  sender: new Set(["/api/email/sender"]),
   design: new Set(["/api/master-email-design", "/api/blog-design"]),
   "review-and-send": new Set([
     "/api/newsletters/reviewer-settings",
@@ -185,8 +189,10 @@ export default function ManagementPage() {
   const [params, setParams] = useSearchParams();
   const { shopsTab, usersTab, canManagePlan } = useManagementAccess();
   const { isLight } = useTenantPlan();
+  const { user } = useAuth();
   const visibleTabs = tabOrder.filter((tab) => {
     if (tab === "shops" || tab === "tags") return shopsTab;
+    if (tab === "sender") return user?.role === "Owner" || user?.role === "Administrator";
     if (tab === "users") return usersTab;
     if (tab === "review-and-send") return !isLight; // Newsletter settings
     return true;

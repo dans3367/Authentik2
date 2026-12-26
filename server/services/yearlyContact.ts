@@ -1,3 +1,4 @@
+import { mailBackend } from '@shared/mail/backend';
 import crypto from 'crypto';
 import { and, asc, eq, lte } from 'drizzle-orm';
 import { cardEmailText } from '@shared/cardEmail';
@@ -98,7 +99,7 @@ async function sendYearlyContact(row: YearlyEmail, now: Date) {
       senderName: sender.name,
       subject,
       emailType: 'yearly_contact',
-      provider: 'resend',
+      provider: mailBackend().name,
       status: 'pending',
       contactId: contact.id,
       shopId: contact.shopId,

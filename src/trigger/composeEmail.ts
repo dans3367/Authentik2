@@ -1,3 +1,4 @@
+import { workerSender } from "../../shared/mail/workerSender";
 import { task } from "@trigger.dev/sdk/v3";
 import { generateInternalSignature } from "../../server/middleware/internal-service-auth";
 import { renderComposeMessage, type ComposeEnvelope } from "../../server/utils/composeMessage";
@@ -54,13 +55,17 @@ export const composeEmailTask = task({
       failed = 0;
     for (let i = 0; i < job.ids.length; i += 25) {
       const ids = job.ids.slice(i, i + 25);
+      const sender = await workerSender(job.tenantId);
+      // A scheduled campaign can outlive the original alias or custom domain.
+      const fallback = process.env.EMAIL_FROM || "admin@zendwise.com";
+      const envelope = { ...job.message, fromEmail: sender.address ?? (fallback.match(/<([^<>]+)>/)?.[1] || fallback) };
       const { recipients }: { recipients: Recipient[] } = await post(job, "claim", { ids });
       const results = [];
       for (const recipient of recipients) {
         const url = new URL("/api/email/unsubscribe", job.baseUrl);
         url.searchParams.set("type", "marketing");
         url.searchParams.set("token", recipient.token);
-        const message = renderComposeMessage(job.message, recipient, url.href);
+        const message = renderComposeMessage(envelope, recipient, url.href);
         const result = await sendEmailNow(
           {
             ...message,
@@ -68,11 +73,12 @@ export const composeEmailTask = task({
             attachments: job.attachments,
             metadata: { type: "campaign", tenantId: job.tenantId, ...message.metadata },
           },
-          { updateTrackingStatus: false, idempotencyKey: `compose/${recipient.id}` },
+          { sender, updateTrackingStatus: false, idempotencyKey: `compose/${recipient.id}` },
         );
         results.push({
           id: recipient.id,
           success: result.success,
+          senderEmail: envelope.fromEmail,
           provider: result.provider,
           providerId: result.emailId,
           error: result.error,

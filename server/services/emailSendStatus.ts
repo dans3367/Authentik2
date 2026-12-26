@@ -6,6 +6,8 @@ type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Send = typeof emailSends.$inferSelect;
 type Update = {
   status: 'pending' | 'sent' | 'delivered' | 'bounced' | 'failed' | 'suppressed';
+  senderEmail?: string;
+  provider?: string;
   providerMessageId?: string;
   errorMessage?: string;
   scheduledForUTC?: string;
@@ -59,6 +61,7 @@ export async function recordSendStatus(tx: Transaction, id: string, update: Upda
   const occurredAt = update.occurredAt ?? now;
   const [row] = await tx.update(emailSends).set({
     status, updatedAt: now,
+    senderEmail: update.senderEmail, provider: update.provider,
     providerMessageId: providerMessageId || undefined,
     errorMessage: errorMessage ? String(errorMessage).slice(0, 1000) : null,
     sentAt: status === 'sent' ? occurredAt : undefined,

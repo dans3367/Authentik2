@@ -107,6 +107,7 @@ export class EnhancedEmailService {
     subject: string,
     html: string,
     options: {
+      tenantId?: string;
       text?: string;
       from?: string;
       replyTo?: string;
@@ -120,6 +121,7 @@ export class EnhancedEmailService {
     
     const message: EmailMessage = {
       to: recipients,
+      tenantId: options.tenantId,
       from: options.from || this.config.fromEmail,
       subject,
       html,

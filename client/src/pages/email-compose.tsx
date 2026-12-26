@@ -191,9 +191,16 @@ export default function EmailCompose() {
     },
     enabled: !!user,
     gcTime: 0,
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: "always",
   });
-  if (setup.isError)
+  if (setup.isError && !setup.data && setup.error.message.startsWith("409:")) {
+    return <p role="alert">
+      {setup.error.message.slice(4)}{" "}
+      {(user?.role === "Owner" || user?.role === "Administrator") &&
+        <a className="underline" href="/management?tab=sender">Manage sender address</a>}
+    </p>;
+  }
+  if (setup.isError && !setup.data)
     return (
       <button className="nl-btn" onClick={() => setup.refetch()}>
         {t("retry")}
@@ -206,6 +213,7 @@ export default function EmailCompose() {
 function Composer({ scope, options, initial }: { scope: string; options: ComposeOptions; initial: ComposeDraft }) {
   const { t, i18n } = useTranslation(undefined, { keyPrefix: "emailCompose" });
   const { toast } = useToast();
+  const { user } = useReduxAuth();
   const subject = useRef<HTMLInputElement>(null);
   const editor = useRef<Editor | null>(null);
   const filePicker = useRef<HTMLInputElement>(null);
@@ -674,6 +682,11 @@ function Composer({ scope, options, initial }: { scope: string; options: Compose
                   value={key === "replyTo" ? draft.replyTo : options[key]}
                   onChange={(e) => key === "replyTo" && setDraft({ ...draft, replyTo: e.target.value })}
                 />
+                {key === "fromEmail" && (user?.role === "Owner" || user?.role === "Administrator") && (
+                  <a className="ec-hint underline" href="/management?tab=sender" target="_blank" rel="noopener noreferrer">
+                    Manage sender address <ArrowUpRight className="inline" size={13} />
+                  </a>
+                )}
                 {key === "fromName" && (
                   <small id="from-name-hint" className="ec-hint">
                     {t("fromNameHint")}

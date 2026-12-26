@@ -231,6 +231,8 @@ export function SuggestIdeas({ promotionOnly, featured, businessType, starterTit
   const request = useRef<AbortController | null>(null);
   const [batches, setBatches] = useState<SavedIdeaBatch[]>([]);
   const [page, setPage] = useState(0);
+  // Only a new generation fades in. Paging back to an earlier set is instant.
+  const [arrived, setArrived] = useState(false);
   const [requested, setRequested] = useState<Suggestion>({ kind: initialKind });
   const [briefKind, setBriefKind] = useState<IdeaKind>();
   const [briefs, setBriefs] = useState({ newsletter: "", promotion: "" });
@@ -264,6 +266,7 @@ export function SuggestIdeas({ promotionOnly, featured, businessType, starterTit
       if (controller.signal.aborted) return;
       setBatches(previous => [batch, ...previous]);
       setPage(0);
+      setArrived(true);
     } catch (error) {
       if (controller.signal.aborted) return;
       const { status, data } = error as { status?: number; data?: { message?: unknown } };
@@ -276,6 +279,11 @@ export function SuggestIdeas({ promotionOnly, featured, businessType, starterTit
         setLoading(false);
       }
     }
+  }
+
+  function turnTo(next: number) {
+    setArrived(false);
+    setPage(next);
   }
 
   const suggestLabel = <>
@@ -329,16 +337,16 @@ export function SuggestIdeas({ promotionOnly, featured, businessType, starterTit
       {loading ? `Finding five new ${requested.kind === "promotion" ? "promotional email" : "newsletter"} ideas` : batch && `Showing five ${kind === "promotion" ? "promotional email" : "newsletter"} ideas, set ${batches.length - page} of ${batches.length}`}
     </div>
     {error && <p role="alert" className="nv-error">{error} <button type="button" disabled={disabled} onClick={() => generate(requested)}>Try again</button></p>}
-    {batch && <div className="nv-idea-results" data-kind={kind}>
+    {batch && <div className="nv-idea-results" data-kind={kind} data-arrived={arrived || undefined}>
       <div className="nv-idea-caption">
         <h3><Icon size={16}/>{kind === "promotion" ? "Promotional email ideas" : "Newsletter ideas"}</h3>
         {batches.length > 1 && <div className="nv-idea-pages">
-          <button type="button" aria-label="Previous ideas" disabled={page + 1 === batches.length} onClick={() => setPage(page + 1)}><ChevronLeft size={16}/></button>
+          <button type="button" aria-label="Previous ideas" disabled={page + 1 === batches.length} onClick={() => turnTo(page + 1)}><ChevronLeft size={16}/></button>
           {batches.length - page} / {batches.length}
-          <button type="button" aria-label="Next ideas" disabled={page === 0} onClick={() => setPage(page - 1)}><ChevronRight size={16}/></button>
+          <button type="button" aria-label="Next ideas" disabled={page === 0} onClick={() => turnTo(page - 1)}><ChevronRight size={16}/></button>
         </div>}
       </div>
-      <IdeaList batch={batch} favorites={favorites} disabled={disabled} picked={picked} onPick={onPick}/>
+      <IdeaList key={batch.id} batch={batch} favorites={favorites} disabled={disabled} picked={picked} onPick={onPick}/>
       <button type="button" className="nv-history-link" aria-haspopup="dialog" disabled={disabled} onClick={() => setHistory(kind)}>
         <History size={15}/>View past suggestions
       </button>

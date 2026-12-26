@@ -13,6 +13,7 @@ const editedField = z.union([z.literal("subject"), z.number().int().min(0).max(6
 export type EditedField = z.infer<typeof editedField>;
 
 export const offerItemLimit = 6;
+export const imageDirectionLimit = 600;
 
 // Authors often leave out the scheme. Only web pages can be item destinations.
 const itemLink = z.string().trim().max(500)
@@ -61,8 +62,18 @@ export const v3ResultSchema = v3RevisionSchema.extend({
   // Supplied item details that the draft left out or changed.
   missingDetails: z.array(z.string()).optional(),
 });
+// Only the preview layout contains pending slots. The draft is always safe to keep on cancel.
+const imageProgressSchema = z.object({
+  draft: v3DraftSchema,
+  update: z.union([
+    z.object({ layout: z.string().max(65_000) }),
+    z.object({ slot: z.number().int().nonnegative(), src: z.string().url().startsWith("https://").optional() }),
+  ]),
+});
+export type ImageProgress = z.infer<typeof imageProgressSchema>;
 export const v3EventSchema = z.union([
   z.object({ stage: stageSchema }),
+  z.object({ images: imageProgressSchema }),
   z.object({ draft: v3ResultSchema }),
   z.object({ message: z.string() }),
 ]);
@@ -72,9 +83,13 @@ export const v3GenerationSchema = z.object({
   prompt: generationSchema.shape.prompt.or(z.string().trim().max(0)).default(""),
   offer: offerSchema.optional(),
   promotion: z.boolean().optional(),
+  generateImages: z.boolean().optional(),
+  imageDirection: z.string().trim().max(imageDirectionLimit).optional(),
   theme: z.enum(newsletterThemes).default("basic"),
   edition: draftSchema.shape.letter.shape.edition,
   current: v3DraftSchema.optional(),
   manualText: z.array(z.object({ field: editedField, text: z.string().max(64_000) }))
     .refine(items => items.reduce((sum, item) => sum + item.text.length, 0) <= 64_160).optional(),
-}).refine(input => input.offer ? input.promotion && !input.current : input.prompt, "Missing instructions");
+}).refine(input => input.offer ? input.promotion && !input.current : input.prompt, "Missing instructions")
+  .refine(input => !input.generateImages || (!input.current && !input.promotion), "Only new newsletters can generate images")
+  .refine(input => !input.imageDirection || input.generateImages, "Image direction requires AI images");

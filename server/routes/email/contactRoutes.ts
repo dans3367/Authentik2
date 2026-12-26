@@ -1,3 +1,6 @@
+import { mailBackend } from '@shared/mail/backend';
+import { deliverySender } from '../../services/senderSettings';
+import type { Provider } from '@shared/mail/types';
 import { birthdayCardSender } from '@shared/customerEmailSender';
 import { getCustomerEmailBusiness } from '../../utils/emailBranding';
 import { birthdayRecipient, prepareBirthdayTheme } from '../../utils/birthdayCardEmail';
@@ -568,7 +571,7 @@ contactRoutes.put("/email-contacts/:id/scheduled/:queueId", authenticateToken, r
         senderEmail: 'admin@zendwise.com',
         subject: sanitizeString(newSubject) || 'No Subject',
         emailType: 'scheduled',
-        provider: 'resend',
+        provider: mailBackend().name,
         status: 'pending',
         contactId,
         sentAt: null,
@@ -1357,7 +1360,7 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
         contact.email,
         birthdaySubject,
         htmlBirthday,
-        { text: cardEmailText(htmlBirthday), from: cardSender.from, headers: emailHeaders, metadata: emailMetadata }
+        { tenantId, text: cardEmailText(htmlBirthday), from: cardSender.from, headers: emailHeaders, metadata: emailMetadata }
       );
 
       if (!birthdayResult.success) throw new Error(birthdayResult.error || 'Birthday delivery failed');
@@ -1371,8 +1374,8 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
           occurredAt: new Date(),
         });
         await db.insert(emailSends).values({
-          id: emailSendId, tenantId, recipientEmail: contact.email, recipientName, senderEmail: cardSender.email, senderName: cardSender.name,
-          subject: birthdaySubject, emailType: 'birthday_card', provider: 'resend',
+          id: emailSendId, tenantId, recipientEmail: contact.email, recipientName, senderEmail: birthdayResult.senderEmail ?? cardSender.email, senderName: cardSender.name,
+          subject: birthdaySubject, emailType: 'birthday_card', provider: mailBackend().name,
           providerMessageId: typeof birthdayResult === 'string' ? birthdayResult : birthdayResult?.messageId,
           status: 'sent', contactId: contact.id, sentAt: new Date(),
         });
@@ -1432,7 +1435,7 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
         contact.email,
         birthdaySubject,
         htmlContent,
-        { text: cardEmailText(htmlContent), from: cardSender.from, headers: emailHeaders, metadata: emailMetadata }
+        { tenantId, text: cardEmailText(htmlContent), from: cardSender.from, headers: emailHeaders, metadata: emailMetadata }
       );
 
       if (!result.success) throw new Error(result.error || 'Birthday delivery failed');
@@ -1446,8 +1449,8 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
           occurredAt: new Date(),
         });
         await db.insert(emailSends).values({
-          id: emailSendId, tenantId, recipientEmail: contact.email, recipientName, senderEmail: cardSender.email, senderName: cardSender.name,
-          subject: birthdaySubject, emailType: 'birthday_card', provider: 'resend',
+          id: emailSendId, tenantId, recipientEmail: contact.email, recipientName, senderEmail: result.senderEmail ?? cardSender.email, senderName: cardSender.name,
+          subject: birthdaySubject, emailType: 'birthday_card', provider: mailBackend().name,
           providerMessageId: typeof result === 'string' ? result : result?.messageId,
           status: 'sent', contactId: contact.id, promotionId: settings.promotion?.id || null, sentAt: new Date(),
         });
@@ -2210,7 +2213,7 @@ contactRoutes.post("/email-contacts/:id/schedule", authenticateToken, requireTen
           senderName: design.displayCompanyName || null,
           subject: sanitizeString(resolvedSubject) || 'No Subject',
           emailType: 'scheduled',
-          provider: 'resend',
+          provider: mailBackend().name,
           status: 'pending',
           contactId: id,
           sentAt: null,
@@ -2488,11 +2491,12 @@ contactRoutes.post("/email-contacts/:id/send-email", authenticateToken, requireT
     });
     const displayCompanyName = (emailDesign?.companyName || companyName || '').trim();
 
+    const sender = await deliverySender(tenantId);
     const successfulSends: Array<{
       contact: typeof contacts[number];
       emailActivityId: string | null;
       providerMessageId: string | null;
-      providerName: 'resend';
+      providerName: Provider;
       resolvedSubject: string;
     }> = [];
 
@@ -2517,11 +2521,11 @@ contactRoutes.post("/email-contacts/:id/send-email", authenticateToken, requireT
           tenantId: tenantId,
           recipientEmail: recipientEmail,
           recipientName: `${recipientContact.firstName || ''} ${recipientContact.lastName || ''}`.trim() || recipientEmail,
-          senderEmail: 'admin@zendwise.com', // Default sender or configured one
+          senderEmail: sender.address ?? 'admin@zendwise.com', // Default sender or configured one
 	          senderName: displayCompanyName || 'Manager',
 	          subject: resolvedSubject,
 	          emailType: 'individual',
-	          provider: 'resend',
+	          provider: mailBackend().name,
 	          providerMessageId: null,
 	          status: 'pending',
 	          contactId: recipientContact.id,
@@ -2540,11 +2544,11 @@ contactRoutes.post("/email-contacts/:id/send-email", authenticateToken, requireT
 	              recipientName: ccContact
 	                ? `${ccContact.firstName || ''} ${ccContact.lastName || ''}`.trim() || ccEmail
 	                : ccEmail,
-	              senderEmail: 'admin@zendwise.com',
+	              senderEmail: sender.address ?? 'admin@zendwise.com',
 	              senderName: displayCompanyName || 'Manager',
 	              subject: resolvedSubject,
 	              emailType: 'individual',
-	              provider: 'resend',
+	              provider: mailBackend().name,
 	              providerMessageId: null,
 	              status: 'pending',
 	              contactId: ccContact?.id || null,
@@ -2582,7 +2586,7 @@ contactRoutes.post("/email-contacts/:id/send-email", authenticateToken, requireT
             ...(ccEmails.length > 0 && { cc: ccEmails }),
           },
           ...(base64Attachments.length > 0 && { attachments: base64Attachments }),
-        }, { updateTrackingStatus: false, idempotencyKey: `contact/${emailSendIds[0]}` });
+        }, { sender, updateTrackingStatus: false, idempotencyKey: `contact/${emailSendIds[0]}` });
 
         if (!sendResult.success) {
           console.error('[SendEmail] Direct send failed:', sendResult.error);
@@ -2608,7 +2612,7 @@ contactRoutes.post("/email-contacts/:id/send-email", authenticateToken, requireT
         }
 
         const providerMessageId = sendResult.emailId || null;
-        const providerName = sendResult.provider || 'resend';
+        const providerName = sendResult.provider || mailBackend().name;
         let emailActivityId: string | null = null;
         console.log(`📧 [SendEmail] Email sent directly to ${maskEmail(recipientEmail)}, provider: ${providerName}, messageId: ${providerMessageId || 'none'}`);
 

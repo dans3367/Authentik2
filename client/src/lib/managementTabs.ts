@@ -4,6 +4,7 @@ export const managementTabs = {
   shops: "shops",
   tags: "tags",
   design: "design",
+  sender: "sender",
   "review-and-send": "reviewAndSend",
   "custom-fields": "customFields",
   "bulk-import": "bulkImport",

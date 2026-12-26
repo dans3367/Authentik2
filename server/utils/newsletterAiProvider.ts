@@ -1,20 +1,22 @@
 import { AI_GATEWAY_KEY_VARIABLE } from "./aiGateway";
 
-// Both providers accept the same OpenAI-style chat completion requests.
+// Both providers accept OpenAI-style chat and image generation requests.
 const providers = {
   openrouter: {
     name: "OpenRouter",
     url: "https://openrouter.ai/api/v1/chat/completions",
+    imagesUrl: "https://openrouter.ai/api/v1/images/generations",
     keyVariable: "VITE_OPEN_ROUTER",
   },
   vercel: {
     name: "Vercel AI Gateway",
     url: "https://ai-gateway.vercel.sh/v1/chat/completions",
+    imagesUrl: "https://ai-gateway.vercel.sh/v1/images/generations",
     keyVariable: AI_GATEWAY_KEY_VARIABLE,
   },
 } as const;
 
-// NEWSLETTER_V1_MODEL uses OpenRouter's IDs. Vercel lists some of the same
+// Newsletter model settings use OpenRouter's IDs. Vercel lists some of the same
 // models under a different author name.
 const vercelAuthors: Record<string, string> = {
   "meta-llama": "meta",
@@ -34,6 +36,7 @@ export function newsletterAiProvider() {
     ...providers[id],
     modelId(model: string) {
       if (id === "openrouter") return model;
+      if (model === "meta/muse-image-2") return "meta/muse-image-2.0";
       const [author, ...rest] = model.split("/");
       return [Object.hasOwn(vercelAuthors, author) ? vercelAuthors[author] : author, ...rest].join("/");
     },

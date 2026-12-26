@@ -1,3 +1,5 @@
+import { mailBackend } from "../../shared/mail/backend";
+import { workerSender } from "../../shared/mail/workerSender";
 import { task, logger } from "@trigger.dev/sdk/v3";
 import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { birthdayCardSender } from "../../shared/customerEmailSender";
@@ -81,6 +83,7 @@ export const requestBdayEmailTask = task({
         return { timestamp, signature };
       };
 
+      const sender = await workerSender(data.tenantId);
       const updateEmailSendStatus = async (update: { providerMessageId: string; status: 'sent' | 'failed' }) => {
         if (!secret) {
           logger.warn('INTERNAL_SERVICE_SECRET not configured, skipping email_sends reconciliation');
@@ -89,6 +92,8 @@ export const requestBdayEmailTask = task({
 
         const body = {
           emailTrackingId: data.emailTrackingId,
+          senderEmail: sender.address ?? undefined,
+          provider: mailBackend().name,
           providerMessageId: update.providerMessageId,
           status: update.status,
         };
@@ -223,13 +228,13 @@ export const requestBdayEmailTask = task({
           { name: "contactId", value: data.contactId },
           { name: "tenantId", value: data.tenantId },
         ],
-      }, ctx.run.id);
+      }, ctx.run.id, sender);
 
       if (error) {
         logger.error("Failed to send birthday request email", { error });
 
         await updateEmailSendStatus({
-          providerMessageId: `resend_error:${data.emailTrackingId}`,
+          providerMessageId: `${mailBackend().name}_error:${data.emailTrackingId}`,
           status: 'failed',
         });
         await logEmailFailureActivity(error.message);

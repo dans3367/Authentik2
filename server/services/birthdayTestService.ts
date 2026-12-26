@@ -238,6 +238,7 @@ async function sendSplitBirthdayEmails(
     const birthdaySubject = params.subject;
     const greeting = birthdayCardSender(companyName);
     const birthdayHandle = await tasks.trigger('send-email', {
+        tenantId,
         to: userEmail,
         subject: birthdaySubject,
         html: htmlBirthday,
@@ -273,6 +274,7 @@ async function sendSplitBirthdayEmails(
     const wrappedPromoHtml = await wrapNewsletterContent(tenantId, htmlPromo);
 
     const promoHandle = await tasks.trigger('send-email', {
+        tenantId,
         to: userEmail,
         subject: `${promoSubject}`,
         html: wrappedPromoHtml,
@@ -354,6 +356,7 @@ async function sendCombinedBirthdayEmail(
 
     const sender = birthdayCardSender(companyName, combinedPromoContent);
     const handle = await tasks.trigger('send-email', {
+        tenantId,
         to: userEmail,
         subject,
         html: htmlContent,

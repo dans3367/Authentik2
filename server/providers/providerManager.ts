@@ -1,5 +1,6 @@
+import { mailBackend } from '../../shared/mail/backend';
 import { EmailProvider, EmailMessage, EmailSendResult, ProviderConfig } from './types';
-import { ResendProvider } from './resendProvider';
+import { DeliveryProvider } from './deliveryProvider';
 
 export class EmailProviderManager {
   private providers: Map<string, EmailProvider> = new Map();
@@ -10,10 +11,10 @@ export class EmailProviderManager {
 
   // Register a provider
   registerProvider(config: ProviderConfig): void {
-    if (config.name.toLowerCase() !== 'resend') {
+    if (config.name.toLowerCase() !== mailBackend().name) {
       throw new Error(`Unsupported provider: ${config.name}`);
     }
-    const provider = new ResendProvider(config);
+    const provider = new DeliveryProvider(config);
     this.providers.set(config.id, provider);
     console.log(`[ProviderManager] Registered provider: ${config.name} (${config.id})`);
   }

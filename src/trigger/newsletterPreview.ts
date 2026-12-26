@@ -1,3 +1,5 @@
+import { workerSender } from "../../shared/mail/workerSender";
+import { mailBackend } from "../../shared/mail/backend";
 import { task, logger } from "@trigger.dev/sdk/v3";
 import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
@@ -78,11 +80,11 @@ export const sendNewsletterPreviewTask = task({
       html: finalHtml,
       text: textContent,
       tags,
-    }, emailTrackingId);
+    }, emailTrackingId, await workerSender(data.tenantId));
     if (error) return { success: false, to: data.to, error: error.message };
     return {
       success: true,
-      provider: "resend",
+      provider: mailBackend().name,
       emailId: emailData.id,
       to: data.to,
       sentAt: new Date().toISOString(),

@@ -3,7 +3,7 @@ import { sendVerifiedEmail } from '../../shared/resendDelivery';
 import { EmailProvider, EmailMessage, EmailSendResult, RateLimiter } from './types';
 import { TokenBucketRateLimiter } from './rateLimiter';
 
-export class ResendProvider extends EmailProvider {
+export class DeliveryProvider extends EmailProvider {
   protected createRateLimiter(): RateLimiter {
     const rateLimit = this.config.rateLimit || { requestsPerSecond: 2 };
     return new TokenBucketRateLimiter(
@@ -16,7 +16,7 @@ export class ResendProvider extends EmailProvider {
     const startTime = Date.now();
     const idempotencyKey = randomUUID();
     let attemptCount = 0;
-    const maxRetries = this.config.retryPolicy?.maxRetries || 5;
+    const maxRetries = this.config.name === 'ses' ? 0 : this.config.retryPolicy?.maxRetries ?? 5;
 
     while (attemptCount <= maxRetries) {
       attemptCount++;
@@ -28,7 +28,7 @@ export class ResendProvider extends EmailProvider {
           const waitTime = nextAvailable.getTime() - Date.now();
           
           if (waitTime > 0) {
-            console.log(`[ResendProvider] Rate limit reached, waiting ${waitTime}ms`);
+            console.log(`[DeliveryProvider] Rate limit reached, waiting ${waitTime}ms`);
             await new Promise(resolve => setTimeout(resolve, waitTime));
           }
         }
@@ -55,20 +55,23 @@ export class ResendProvider extends EmailProvider {
           })
         };
 
-        console.log(`[ResendProvider] Sending email attempt ${attemptCount}/${maxRetries + 1}`, {
+        console.log(`[DeliveryProvider] Sending email attempt ${attemptCount}/${maxRetries + 1}`, {
           to: message.to,
           subject: message.subject,
           providerId: this.config.id
         });
 
         // Send the email
-        const result = await sendVerifiedEmail(emailPayload, idempotencyKey, this.config.credentials.apiKey);
+        const sender = message.tenantId
+          ? await (await import('../services/senderSettings')).deliverySender(message.tenantId)
+          : undefined;
+        const result = await sendVerifiedEmail(emailPayload, idempotencyKey, sender, this.config.credentials.apiKey);
 
         if (result.error) {
-          throw new Error(`Resend API error: ${result.error.name} - ${result.error.message}`);
+          throw new Error(`Email API error: ${result.error.name} - ${result.error.message}`);
         }
 
-        console.log(`[ResendProvider] Email sent successfully`, {
+        console.log(`[DeliveryProvider] Email sent successfully`, {
           messageId: result.data?.id,
           to: message.to,
           attemptCount,
@@ -78,13 +81,14 @@ export class ResendProvider extends EmailProvider {
         return {
           success: true,
           messageId: result.data?.id,
+          senderEmail: sender?.address ?? undefined,
           providerId: this.config.id,
           timestamp: new Date(),
           retryCount: attemptCount - 1
         };
 
       } catch (error: any) {
-        console.error(`[ResendProvider] Attempt ${attemptCount} failed:`, {
+        console.error(`[DeliveryProvider] Attempt ${attemptCount} failed:`, {
           error: error.message,
           code: error.code,
           status: error.status,
@@ -93,13 +97,13 @@ export class ResendProvider extends EmailProvider {
 
         // Handle specific error codes
         if (this.isRateLimitError(error)) {
-          console.log(`[ResendProvider] Rate limit error (429) detected, applying retry logic`);
+          console.log(`[DeliveryProvider] Rate limit error (429) detected, applying retry logic`);
           
           if (attemptCount <= maxRetries) {
             const retryInfo = this.calculateRetryDelay(attemptCount);
             const waitTime = retryInfo.nextRetryAt.getTime() - Date.now();
             
-            console.log(`[ResendProvider] Retrying in ${waitTime}ms (attempt ${attemptCount}/${maxRetries})`);
+            console.log(`[DeliveryProvider] Retrying in ${waitTime}ms (attempt ${attemptCount}/${maxRetries})`);
             await new Promise(resolve => setTimeout(resolve, waitTime));
             continue;
           }
@@ -110,7 +114,7 @@ export class ResendProvider extends EmailProvider {
           const retryInfo = this.calculateRetryDelay(attemptCount);
           const waitTime = retryInfo.nextRetryAt.getTime() - Date.now();
           
-          console.log(`[ResendProvider] Retriable error, retrying in ${waitTime}ms (attempt ${attemptCount}/${maxRetries})`);
+          console.log(`[DeliveryProvider] Retriable error, retrying in ${waitTime}ms (attempt ${attemptCount}/${maxRetries})`);
           await new Promise(resolve => setTimeout(resolve, waitTime));
           continue;
         }
@@ -227,6 +231,18 @@ export class ResendProvider extends EmailProvider {
 
   // Health check method
   async healthCheck(): Promise<boolean> {
+    if (this.config.name === 'ses') {
+      const { GetAccountCommand } = await import('@aws-sdk/client-sesv2');
+      const { sesClient } = await import('../../shared/mail/ses');
+      const client = sesClient();
+      try {
+        return !!(await client.send(new GetAccountCommand({}))).SendingEnabled;
+      } catch {
+        return false;
+      } finally {
+        client.destroy();
+      }
+    }
     return Boolean(this.config.credentials.apiKey);
   }
 

@@ -8,7 +8,7 @@ import postcss from "postcss";
 import tailwindcss from "tailwindcss";
 import { safeV3Document } from "../server/utils/newsletterHtml";
 
-async function openDraft(t: TestContext, draft: { title: string; subject: string; html: string }) {
+async function openDraft(t: TestContext, draft?: { title: string; subject: string; html: string }) {
   const { outputFiles } = await build({
     stdin: { contents: `
       import { useState } from "react";
@@ -21,8 +21,9 @@ async function openDraft(t: TestContext, draft: { title: string; subject: string
       i18n.use(initReactI18next).init({ lng: "en", resources: { en: { translation } } });
       function App() {
         const [draft, set] = useState(${JSON.stringify(draft)});
+        const [writing, setWriting] = useState(false);
         window.draft = draft;
-        return <Editor version="v3" draft={draft} writing={false} disabled={false} onChange={set} onWriting={()=>{}}/>;
+        return <Editor version="v3" draft={draft} writing={writing} disabled={false} onChange={set} onWriting={setWriting}/>;
       }
       createRoot(document.querySelector("main")).render(<App/>);
     `, resolveDir: process.cwd(), loader: "tsx" },
@@ -56,6 +57,65 @@ async function openDraft(t: TestContext, draft: { title: string; subject: string
   await page.addScriptTag({ content: outputFiles.find(f => f.path.endsWith(".js"))!.text });
   return page;
 }
+
+for (const finish of ["stop", "complete"]) test(`V3 previews the copy and fills images out of order until ${finish}`, async t => {
+  const page = await openDraft(t);
+  await page.evaluate(() => {
+    const fetch = window.fetch;
+    window.fetch = (url, options) => {
+      if (!String(url).endsWith("/ai/editor-v3")) return fetch(url, options);
+      return Promise.resolve(new Response(new ReadableStream({
+        start(controller) {
+          (window as any).send = (event: unknown) => controller.enqueue(new TextEncoder().encode(JSON.stringify(event) + "\n"));
+          options?.signal?.addEventListener("abort", () => controller.close());
+        },
+      }), { headers: { "Content-Type": "application/x-ndjson" } }));
+    };
+  });
+  const send = (images: unknown) => page.evaluate(value => (window as any).send({ images: value }), images);
+  const draft = { title: "Shop", subject: "New books", html: "<p>Books</p>" };
+  const layout = '<img data-pending-image="0"><p>Books</p><img data-pending-image="1" alt="Shelf">';
+  const frame = page.frameLocator("iframe");
+  await page.setViewportSize({ width: 375, height: 780 });
+  await page.getByRole("switch", { name: "Generate images with AI" }).click();
+  await page.getByLabel("Newsletter idea").fill("Show books");
+  await page.getByRole("button", { name: "Create newsletter" }).click();
+  await page.waitForFunction(() => !!(window as any).send);
+  await send({ draft, update: { layout } });
+  await frame.getByText("Books", { exact: true }).waitFor();
+  const loading = frame.getByText("Creating image…");
+  assert.equal(await loading.count(), 2);
+  assert.ok(await loading.first().evaluate(el => el.getAnimations().length > 0));
+  assert.deepEqual(await page.evaluate(() => (window as any).draft), draft);
+  const src = "https://assets.example.org/book.jpg";
+  const partial = { ...draft, html: draft.html + `<img src="${src}" alt="Shelf">` };
+  await send({ draft: partial, update: { slot: 1, src } });
+  await frame.getByRole("img", { name: "Shelf" }).waitFor();
+  assert.equal(await loading.count(), 1);
+  let expected = partial;
+  if (finish === "stop") {
+    await page.getByRole("button", { name: "Stop generating" }).click();
+  } else {
+    const cover = "https://assets.example.org/cover.jpg";
+    let release!: () => void;
+    const slow = new Promise<void>(resolve => { release = resolve; });
+    await page.route(cover, async route => {
+      await slow;
+      await route.fulfill({ path: "client/public/images/newsletter-themes/basic.webp" });
+    });
+    expected = { ...draft, html: `<img src="${cover}" alt="Cover">` + partial.html };
+    await send({ draft: expected, update: { slot: 0, src: cover } });
+    await page.evaluate(draft => (window as any).send({ draft }), expected);
+    await page.waitForFunction(() => (window as any).draft.html.includes("cover.jpg"));
+    assert.equal(await loading.count(), 1);
+    release();
+    await frame.getByRole("button", { name: "Change image Cover" }).waitFor();
+  }
+  await frame.getByRole("button", { name: "Change image Shelf" }).waitFor();
+  assert.equal(await loading.count(), 0);
+  assert.deepEqual(await page.evaluate(() => (window as any).draft), expected);
+  assert.ok(await page.getByLabel("Revision instructions").isEnabled());
+});
 
 test("V3 zoom preserves the layout, pending instructions and image editing", async t => {
   const draft = { title: "Store", subject: "Book picks", html: `<img src="https://images.unsplash.com/photo-1" alt="Cover" width="200"/>
@@ -298,4 +358,60 @@ test("replace one linked image, undo, and upload a custom image in the V3 draft"
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "detached" });
   assert.deepEqual(await read(), result);
+});
+
+test("the generated gallery inserts into a text-only draft, replaces an image and supports undo without another generation", async t => {
+  const draft = { title: "Spring", subject: "A new menu", html: "<p>Fresh today</p>" };
+  const page = await openDraft(t, draft);
+  await page.setViewportSize({ width: 375, height: 700 });
+  const dialog = page.getByRole("dialog");
+  const read = () => page.evaluate(() => (window as any).draft);
+  const url = (n: number) => `https://assets.example.org/newsletter-images/shop/generated/${n}.jpg`;
+  const calls: string[] = [];
+  let mode = "empty";
+  await page.route("**/api/**", route => {
+    const request = route.request();
+    const { pathname, searchParams } = new URL(request.url());
+    calls.push(request.method() + " " + pathname);
+    if (mode === "empty") return route.fulfill({ json: { images: [] } });
+    if (mode === "error") return route.fulfill({ status: 503 });
+    if (searchParams.get("cursor") === "a+b") return route.fulfill({ json: { images: [{ src: url(19) }] } });
+    return route.fulfill({ json: { images: Array.from({ length: 18 }, (_, i) => ({
+      src: url(i + 1), createdAt: "2026-12-26T12:00:00.000Z",
+    })), nextCursor: "a+b" } });
+  });
+  const gallery = page.getByRole("button", { name: "Generated images", exact: true });
+  await gallery.click();
+  await dialog.getByText("No generated images yet").waitFor();
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "detached" });
+  mode = "error";
+  await gallery.click();
+  await dialog.getByRole("alert").waitFor();
+  mode = "success";
+  await dialog.getByRole("button", { name: "Try again" }).click();
+  await dialog.getByRole("button", { name: "Show older images" }).click();
+  await dialog.getByRole("button", { name: "Generated image 19" }).click();
+  await dialog.getByLabel("Insert position").selectOption("bottom");
+  await dialog.getByLabel("Alt text (optional)").fill("Berries & cream");
+  assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight));
+  await dialog.getByRole("button", { name: "Insert image" }).click();
+  await dialog.waitFor({ state: "detached" });
+  const inserted = await read();
+  assert.ok(inserted.html.startsWith(draft.html + "<img"));
+  assert.ok(inserted.html.includes(url(19)));
+  assert.match(inserted.html, /Berries &amp; cream/);
+  await page.frameLocator("iframe").getByRole("button", { name: "Change image Berries & cream" }).click();
+  await dialog.getByRole("tab", { name: "Generated" }).click();
+  await dialog.getByRole("button", { name: /^Generated image 1,/ }).click();
+  assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight));
+  await dialog.getByRole("button", { name: "Replace image" }).click();
+  await dialog.waitFor({ state: "detached" });
+  assert.ok((await read()).html.includes(url(1)));
+  const undo = page.getByRole("button", { name: "Undo revision" });
+  await undo.click();
+  assert.deepEqual(await read(), inserted);
+  await undo.click();
+  assert.deepEqual(await read(), draft);
+  assert.deepEqual(calls, Array(5).fill("GET /api/newsletter-images/generated"));
 });

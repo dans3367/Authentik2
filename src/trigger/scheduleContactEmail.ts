@@ -1,3 +1,5 @@
+import { mailBackend } from "../../shared/mail/backend";
+import { workerSender } from "../../shared/mail/workerSender";
 import { task, wait, logger, retry } from "@trigger.dev/sdk/v3";
 import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
@@ -122,6 +124,7 @@ export const scheduleContactEmailTask = task({
       return { success: claim.status === 'sent' || claim.status === 'delivered', skipped: true };
     }
 
+    const sender = await workerSender(data.tenantId);
     const { data: emailData, error } = await sendVerifiedEmail({
       from: data.from || process.env.EMAIL_FROM || "admin@zendwise.com",
       to: data.to,
@@ -135,14 +138,14 @@ export const scheduleContactEmailTask = task({
         { name: "tenantId", value: data.tenantId },
       ],
       attachments: data.attachments?.length ? data.attachments : undefined,
-    }, ctx.run.id);
+    }, ctx.run.id, sender);
 
     if (error) throw new Error(error.message);
 
-    // Resend has accepted this message. Retry only the signed callback, never
+    // The provider accepted this message. Retry only the signed callback, never
     // report a send failure or re-enter the provider call for a tracking error.
     const sentAt = new Date().toISOString();
-    const backendSynced = await finalizeStatus(data, 'sent', undefined, emailData.id);
+    const backendSynced = await finalizeStatus(data, 'sent', undefined, emailData.id, sender.address ?? undefined);
     return {
       success: true, backendSynced, emailId: emailData.id, to: data.to, subject: data.subject,
       contactId: data.contactId, tenantId: data.tenantId, sentAt,
@@ -226,9 +229,11 @@ async function finalizeStatus(
   status: StatusUpdate['status'],
   errorMessage?: string,
   providerMessageId?: string,
+  senderEmail?: string,
 ) {
   const body = {
     emailTrackingId: data.emailTrackingId, status, errorMessage, providerMessageId,
+    senderEmail, provider: mailBackend().name,
     scheduledForUTC: data.scheduledForUTC, timezone: data.timezone, occurredAt: new Date().toISOString(),
   };
   try {

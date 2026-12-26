@@ -1,3 +1,4 @@
+import { deliverySender } from '../services/senderSettings';
 import { customerEmailSender } from '@shared/customerEmailSender';
 import { getCustomerEmailBusiness } from '../utils/emailBranding';
 import { Router } from 'express';
@@ -17,6 +18,15 @@ import { composeDelivery } from './email/composeDelivery';
 
 const router = Router();
 router.use('/compose', composeDelivery);
+
+router.post('/delivery-sender', authenticateInternalService, async (req, res) => {
+  if (req.body?.action !== 'delivery-sender' || typeof req.body.tenantId !== 'string') return res.sendStatus(400);
+  try {
+    res.set('Cache-Control', 'no-store').json(await deliverySender(req.body.tenantId));
+  } catch {
+    res.status(503).json({ message: 'Sender unavailable' });
+  }
+});
 
 /**
  * Internal endpoint for sending promotional emails
@@ -111,6 +121,7 @@ router.post(
         wrappedHtmlPromo,
         {
           text: wrappedHtmlPromo.replace(/<[^>]*>/g, ''),
+          tenantId,
           from: sender.from,
           metadata: {
             type: 'birthday-promotion',
@@ -163,7 +174,7 @@ router.post(
             tenantId,
             recipientEmail,
             recipientName: recipientName || recipientEmail,
-            senderEmail: sender.email,
+            senderEmail: promoResult.senderEmail ?? sender.email,
             senderName: sender.name,
             subject: promoSubject,
             emailType: 'promotional',
@@ -227,7 +238,7 @@ router.post(
           tenantId,
           recipientEmail,
           recipientName: recipientName || recipientEmail,
-          senderEmail: sender.email,
+          senderEmail: promoResult.senderEmail ?? sender.email,
           senderName: sender.name,
           subject: promoSubject,
           emailType: 'promotional',
@@ -323,6 +334,8 @@ router.post(
       }
       const result = await db.transaction(tx => recordSendStatus(tx, emailTrackingId, {
         status: validatedStatus, providerMessageId, errorMessage, scheduledForUTC, timezone,
+        senderEmail: typeof req.body.senderEmail === 'string' ? req.body.senderEmail : undefined,
+        provider: req.body.provider,
         occurredAt: occurredAt ? new Date(occurredAt) : undefined,
       }));
       if (!result) {

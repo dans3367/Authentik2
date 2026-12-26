@@ -6,6 +6,8 @@ import { selectNewsletterPhoto } from '../services/imageProviders/unsplashProvid
 import { searchUnsplashPhotos } from './unsplashSearch'
 import { avatarUpload } from '../middleware/upload'
 import { uploadToR2 } from '../config/r2'
+import { imageLibraryScope, listGeneratedImages } from '../services/newsletterImageLibrary'
+import type { ShopFilteredRequest } from '../middleware/shop-filter'
 
 const MIME_TO_EXT: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -17,6 +19,19 @@ const MIME_TO_EXT: Record<string, string> = {
 export const newsletterImageRoutes = Router()
 
 const choosePhoto = [authenticateToken, requireTenant, requirePermission('newsletters.create')]
+newsletterImageRoutes.get('/generated', ...choosePhoto, async (req: ShopFilteredRequest, res) => {
+  const cursor = req.query.cursor
+  if (cursor !== undefined && (typeof cursor !== 'string' || !cursor || cursor.length > 4096)) {
+    return res.status(400).json({ message: 'Invalid image history page.' })
+  }
+  try {
+    const page = await listGeneratedImages(imageLibraryScope(req), cursor)
+    res.set('Cache-Control', 'private, no-store').json(page)
+  } catch {
+    res.status(503).json({ message: 'Could not load generated images.' })
+  }
+})
+
 newsletterImageRoutes.get('/unsplash/search', ...choosePhoto, searchUnsplashPhotos)
 newsletterImageRoutes.post('/unsplash', ...choosePhoto, async (req, res) => {
   const id = req.body?.photoId

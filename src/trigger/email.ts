@@ -1,3 +1,6 @@
+import { workerSender } from "../../shared/mail/workerSender";
+import { mailBackend } from "../../shared/mail/backend";
+import type { DeliverySender } from "../../shared/mail/types";
 import { task, wait, logger } from "@trigger.dev/sdk/v3";
 import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
@@ -12,6 +15,7 @@ const emailAttachmentSchema = z.object({
 
 // Schema for single email payload
 const emailPayloadSchema = z.object({
+  tenantId: z.string().min(1).optional(),
   to: z.union([z.string().email(), z.array(z.string().email())]),
   subject: z.string(),
   html: z.string(),
@@ -29,6 +33,7 @@ export type EmailPayload = z.infer<typeof emailPayloadSchema>;
 
 // Schema for batch email payload
 const batchEmailPayloadSchema = z.object({
+  tenantId: z.string().min(1).optional(),
   emails: z.array(z.object({
     to: z.string().email(),
     subject: z.string(),
@@ -65,7 +70,7 @@ function buildResendTags(metadata: Record<string, any> | undefined) {
 
 export async function sendEmailNow(
   payload: EmailPayload,
-  options: { updateTrackingStatus?: boolean; idempotencyKey?: string } = {}
+  options: { sender?: DeliverySender; updateTrackingStatus?: boolean; idempotencyKey?: string } = {}
 ) {
   const data = emailPayloadSchema.parse(payload);
   const recipients = Array.isArray(data.to) ? data.to : [data.to];
@@ -80,6 +85,7 @@ export async function sendEmailNow(
     subject: data.subject,
   });
 
+  let sender = options.sender;
   async function updateEmailSendStatus(update: { emailTrackingId: string; providerMessageId?: string; status: 'sent' | 'failed' }) {
     if (!secret) {
       return;
@@ -90,10 +96,14 @@ export async function sendEmailNow(
     const body: {
       emailTrackingId: string;
       providerMessageId?: string;
+      senderEmail?: string;
+      provider?: string;
       status: 'sent' | 'failed';
     } = {
       emailTrackingId: update.emailTrackingId,
       status: update.status,
+      senderEmail: sender?.address ?? undefined,
+      provider: mailBackend().name,
     };
 
     if (update.providerMessageId) {
@@ -122,7 +132,8 @@ export async function sendEmailNow(
   }
 
   try {
-    const provider = 'resend' as const;
+    const provider = mailBackend().name;
+    if (!sender && data.tenantId) sender = await workerSender(data.tenantId);
 
     const from = data.from || process.env.EMAIL_FROM || "admin@zendwise.com";
     const { data: emailData, error: sendError } = await sendVerifiedEmail({
@@ -136,10 +147,10 @@ export async function sendEmailNow(
       headers: data.headers,
       tags: buildResendTags(data.metadata),
       attachments: data.attachments?.length ? data.attachments : undefined,
-    }, options.idempotencyKey);
+    }, options.idempotencyKey, sender);
 
     if (sendError) {
-      logger.error("Failed to send email via Resend", { error: sendError });
+      logger.error("Failed to send email", { error: sendError });
 
       if (shouldUpdateTrackingStatus && data.metadata?.emailTrackingId) {
         try {
@@ -176,9 +187,9 @@ export async function sendEmailNow(
           providerMessageId: String(emailData.id),
           status: 'sent',
         });
-        logger.info("Updated email_sends record with Resend email ID", {
+        logger.info("Updated email_sends record with provider ID", {
           emailTrackingId: data.metadata.emailTrackingId,
-          resendEmailId: emailData.id,
+          providerEmailId: emailData.id,
         });
       } catch (updateError) {
         logger.warn("Error updating email_sends record", {
@@ -280,7 +291,7 @@ export const sendBatchEmailsTask = task({
             text: emailItem.text,
             headers: emailItem.headers,
             tags: buildResendTags(emailItem.metadata),
-          }, `${ctx.run.id}/${i + index}`);
+          }, `${ctx.run.id}/${i + index}`, data.tenantId ? await workerSender(data.tenantId) : undefined);
 
           if (sendError) {
             results.push({ email: emailItem.to, success: false, error: sendError.message || String(sendError) });

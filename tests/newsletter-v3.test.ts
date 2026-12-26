@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { v3GenerationSchema, v3StreamType } from "../shared/newsletterV3";
+import { v3EventSchema, v3GenerationSchema, v3StreamType, type ImageProgress } from "../shared/newsletterV3";
 import { readDraft } from "../client/src/components/newsletter/editor-v3/readDraft";
 import { artworkPath, illustratedThemes, isIllustratedTheme } from "../shared/newsletterArtwork";
 import { newsletterThemes } from "../shared/newsletterV2";
@@ -10,7 +10,11 @@ import { readEditorDocument, renderNewsletterV1 } from "../server/utils/newslett
 import { toV1 } from "../client/src/components/newsletter/editor-v3/toV1";
 import { generateNewsletterV3 } from "../server/utils/newsletterV3";
 import { selectNewsletterPhoto } from "../server/services/imageProviders/unsplashProvider";
-import { R2_CONFIG } from "../server/config/r2";
+import { R2_CONFIG, r2Client } from "../server/config/r2";
+import sharp from "sharp";
+import { listGeneratedImages, saveGeneratedImage } from "../server/services/newsletterImageLibrary";
+
+const imageLibrary = { tenantId: "tenant", userId: "author", shopId: "shop" };
 
 const meta = { title: "Bookshop update", subject: "New on the shelf" };
 const run = (input: unknown) => generateNewsletterV3(v3GenerationSchema.parse(input), "test-model", "test-key");
@@ -372,15 +376,21 @@ test("manual Unsplash selections use the hosted image and register the download"
   await assert.rejects(selectNewsletterPhoto("photo-1"), /Unexpected Unsplash image host/);
 });
 
-test("uploaded images survive saving, reopening and a subsequent AI edit", async t => {
+function mockImageStorage(t: test.TestContext) {
   const previous = { isConfigured: R2_CONFIG.isConfigured, publicUrl: R2_CONFIG.publicUrl };
   const env = process.env.R2_PUBLIC_URL;
-  delete process.env.R2_PUBLIC_URL;
+  process.env.R2_PUBLIC_URL = "https://assets.example.org";
   Object.assign(R2_CONFIG, { isConfigured: true, publicUrl: "https://assets.example.org" });
   t.after(() => {
     Object.assign(R2_CONFIG, previous);
     if (env !== undefined) process.env.R2_PUBLIC_URL = env;
+    else delete process.env.R2_PUBLIC_URL;
   });
+  return t.mock.method(r2Client, "send", async () => ({}));
+}
+
+test("uploaded images survive saving, reopening and a subsequent AI edit", async t => {
+  mockImageStorage(t);
   const src = "https://assets.example.org/newsletter-images/shop/book.webp";
   const html = `<p>Books</p><img src="${src}" alt="Book cover" style="width:100%" />`;
   const saved = readEditorDocument(JSON.stringify({ editor: "v3", html }));
@@ -427,4 +437,129 @@ test("stock photo placeholders resolve once and persist through subsequent revis
   assert.equal((await generateNewsletterV3(revision, "model", "key", progress)).html, first.html);
   assert.deepEqual(stages, ["writing", "checking"]);
   assert.equal(searches, 1);
+});
+
+test("V3 generates and hosts images with the selected newsletter provider and keeps successful slots", async t => {
+  const upload = mockImageStorage(t);
+  const original = process.env;
+  process.env = { ...original };
+  t.after(() => { process.env = original; });
+  const png = await sharp({ create: { width: 20, height: 10, channels: 3, background: "blue" } })
+    .png().toBuffer();
+  const calls: { url: string; key: string | null; body: any }[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    const body = JSON.parse(String(init.body));
+    calls.push({ url, key: new Headers(init.headers).get("authorization"), body });
+    if (body.messages) {
+      const { current } = JSON.parse(body.messages[1].content);
+      return reply(current?.html ?? '<p>Books</p><img data-photo="Dark shelves"><img data-photo="A blue book, on a warm oak table." alt="Blue book">');
+    }
+    if (body.prompt.includes("Dark shelves")) return new Response(null, { status: 429 });
+    return Response.json({ data: [{ b64_json: png.toString("base64") }] });
+  });
+  for (const [provider, base, setting, model] of [
+    ["openrouter", "https://openrouter.ai/api/v1", "meta/muse-image-2", "meta/muse-image-2"],
+    ["vercel", "https://ai-gateway.vercel.sh/v1", "meta/muse-image-2", "meta/muse-image-2.0"],
+    ["openrouter", "https://openrouter.ai/api/v1", "another/image", "another/image"],
+  ]) {
+    process.env.NEWSLETTER_AI_PROVIDER = provider;
+    process.env.NEWSLETTER_IMAGE_MODEL = setting;
+    calls.length = 0;
+    const stages: string[] = [];
+    const previews: ImageProgress[] = [];
+    const direction = setting === "another/image" ? "" : "Soft watercolor, no people";
+    const input = v3GenerationSchema.parse({ prompt: "Show books", generateImages: true,
+      imageDirection: "  " + direction + "  ", imageLibrary: { tenantId: "spoof" } });
+    const draft = await generateNewsletterV3({ imageLibrary, ...input }, "text-model", "test-key", {
+      signal: new AbortController().signal, report: stage => stages.push(stage),
+      images(event) {
+        if (!previews.length) assert.equal(calls.length, 1);
+        v3EventSchema.parse({ images: event });
+        previews.push(event);
+      },
+    });
+    assert.deepEqual(stages, ["writing", "checking"]);
+    const first = previews[0].update;
+    assert.ok("layout" in first);
+    assert.match(first.layout, /data-pending-image="0".*data-pending-image="1"/);
+    assert.doesNotMatch(first.layout, /data-photo|Dark shelves/);
+    assert.equal(safeV3Document.parse({ editor: "v3", html: first.layout }).html, "<p>Books</p>");
+    assert.equal(previews[0].draft.html, "<p>Books</p>");
+    assert.equal(previews.length, 3);
+    assert.equal(previews.at(-1)!.draft.html, draft.html);
+    assert.equal(calls.length, 3);
+    assert.equal(calls[0].body.model, "text-model");
+    assert.match(calls[0].body.messages[0].content, /AI-generated images/);
+    assert.doesNotMatch(JSON.stringify(calls[0].body), /Soft watercolor/);
+    assert.doesNotMatch(JSON.stringify(previews), /Soft watercolor/);
+    for (const call of calls.slice(1)) {
+      assert.equal(call.url, base + "/images/generations");
+      assert.equal(call.key, "Bearer test-key");
+      assert.equal(call.body.model, model);
+      assert.equal(call.body.n, 1);
+      assert.match(call.body.prompt, /Dark shelves|A blue book/);
+      if (direction) assert.ok(call.body.prompt.endsWith(direction));
+      else assert.doesNotMatch(call.body.prompt, /visual direction/);
+    }
+    const object = upload.mock.calls.at(-1)!.arguments[0].input;
+    assert.match(object.Key, /^newsletter-images\/tenant\/generated\/[a-f0-9]{64}\/[\w-]+\.jpg$/);
+    assert.equal((await sharp(object.Body).metadata()).format, "jpeg");
+    assert.equal("photosUnavailable" in draft && draft.photosUnavailable, true);
+    assert.ok(draft.html.includes("https://assets.example.org/" + object.Key));
+    assert.match(draft.html, /alt="Blue book"/);
+    assert.doesNotMatch(draft.html, /data-photo|base64|Dark shelves/);
+    const saved = safeV3Document.parse({ editor: "v3", html: draft.html });
+    assert.equal((await run({ prompt: "Keep the image", current: draft })).html, saved.html);
+    assert.equal(calls.length, 4);
+  }
+  assert.equal(upload.mock.callCount(), 3);
+});
+
+test("AI images are only requested for new newsletters with image placeholders", async t => {
+  const input = { prompt: "Text only", generateImages: true };
+  assert.equal(v3GenerationSchema.safeParse({ ...input, imageDirection: "a".repeat(601) }).success, false);
+  assert.equal(v3GenerationSchema.safeParse({ prompt: "Show books", imageDirection: "Warm lighting" }).success, false);
+  const current = { ...meta, html: "<p>Books</p>" };
+  assert.equal(v3GenerationSchema.safeParse({ ...input, current }).success, false);
+  assert.equal(v3GenerationSchema.safeParse({ ...input, promotion: true }).success, false);
+  const fetch = t.mock.method(globalThis, "fetch", async () => reply(current.html));
+  assert.deepEqual(await run(input), current);
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
+test("stopping image creation aborts the request and prevents uploads", async t => {
+  const upload = mockImageStorage(t);
+  const controller = new AbortController();
+  const previews: ImageProgress[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    if (url.endsWith("/chat/completions")) return reply('<p>Books</p><img data-photo="Books on a shelf">');
+    controller.abort();
+    init.signal!.throwIfAborted();
+  });
+  const input = v3GenerationSchema.parse({ prompt: "Show books", generateImages: true });
+  await assert.rejects(generateNewsletterV3({ ...input, imageLibrary }, "model", "key", {
+    signal: controller.signal, report() {}, images: event => previews.push(event),
+  }), { name: "AbortError" });
+  assert.equal(previews.length, 1);
+  assert.equal(previews[0].draft.html, "<p>Books</p>");
+  assert.equal(upload.mock.callCount(), 0);
+});
+
+test("generated image history is newest first, scoped per author, tenant and shop and excludes uploads", async t => {
+  const storage = mockImageStorage(t);
+  const now = t.mock.method(Date, "now", () => 100);
+  const old = await saveGeneratedImage(imageLibrary, Buffer.from("old"));
+  now.mock.mockImplementation(() => 200);
+  const latest = await saveGeneratedImage(imageLibrary, Buffer.from("new"));
+  const contents = storage.mock.calls.map(call => call.arguments[0].input.Key).sort()
+    .concat(["newsletter-images/tenant/upload.jpg"])
+    .map(Key => ({ Key, LastModified: new Date(200) }));
+  storage.mock.mockImplementation(async () => ({ Contents: contents, NextContinuationToken: "page2" }));
+  const page = await listGeneratedImages(imageLibrary);
+  assert.deepEqual(page.images.map(image => image.src), [latest, old]);
+  assert.equal(page.nextCursor, "page2");
+  for (const other of [{ tenantId: "other" }, { userId: "another" }, { shopId: "another" }, { shopId: null }]) {
+    assert.deepEqual((await listGeneratedImages({ ...imageLibrary, ...other }, page.nextCursor)).images, []);
+    assert.equal(storage.mock.calls.at(-1)!.arguments[0].input.ContinuationToken, "page2");
+  }
 });

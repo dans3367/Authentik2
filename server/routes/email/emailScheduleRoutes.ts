@@ -1,3 +1,4 @@
+import { mailBackend } from '@shared/mail/backend';
 import { Router } from 'express';
 import { db } from '../../db';
 import { sql, eq, and } from 'drizzle-orm';
@@ -238,7 +239,7 @@ emailScheduleRoutes.put("/email-contacts/:id/scheduled/:queueId", authenticateTo
       senderEmail: 'admin@zendwise.com',
       subject: sanitizeString(newSubject) || 'No Subject',
       emailType: 'scheduled',
-      provider: 'resend',
+      provider: mailBackend().name,
       status: 'pending',
       contactId,
       sentAt: null,
@@ -688,7 +689,7 @@ emailScheduleRoutes.post("/email-contacts/:id/schedule", authenticateToken, requ
         senderName: design.displayCompanyName || null,
         subject: sanitizeString(resolvedSubject) || 'No Subject',
         emailType: 'scheduled',
-        provider: 'resend',
+        provider: mailBackend().name,
         status: 'pending',
         contactId: id,
         sentAt: null,
@@ -908,6 +909,7 @@ emailScheduleRoutes.post("/email-contacts/:id/send-email", authenticateToken, re
   try {
     const { sendEmailTask } = await import('../../../src/trigger/email');
     const handle = await sendEmailTask.trigger({
+      tenantId,
       to: contact.email,
       subject: resolvedSubject,
       html: htmlContent,
@@ -991,7 +993,7 @@ emailScheduleRoutes.post("/email-contacts/:id/send-email", authenticateToken, re
       senderName: displayCompanyName || 'Manager',
       subject: resolvedSubject,
       emailType: 'individual',
-      provider: 'resend',
+      provider: mailBackend().name,
       providerMessageId: null,
       status: 'pending',
       contactId: contact.id,

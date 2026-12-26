@@ -10,13 +10,12 @@ interface AccountEmail {
   tags: { name: string; value: string }[];
 }
 
-// Resend signs for zendwise.com. Retrying through the unaligned SES identity
-// would bring back the DMARC warning on account and signup messages.
+// Account messages always use the platform identity.
 export async function sendAccountEmail(runId: string, { senderName, ...message }: AccountEmail) {
   const { data, error } = await sendVerifiedEmail(
     { ...message, from: customerEmailSender("account", senderName).from },
     `account-email/${runId}`,
   );
-  if (error) throw new Error(`Resend: ${error.message}`);
+  if (error) throw new Error(error.message);
   return data.id;
 }

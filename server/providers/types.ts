@@ -1,6 +1,7 @@
 // Types and interfaces for email providers
 
 export interface EmailMessage {
+  tenantId?: string;
   to: string[];
   from: string;
   subject: string;
@@ -22,6 +23,7 @@ export interface EmailAttachment {
 export interface EmailSendResult {
   success: boolean;
   messageId?: string;
+  senderEmail?: string;
   providerId: string;
   timestamp: Date;
   error?: string;

@@ -1,9 +1,16 @@
+import { mailBackend } from '../../shared/mail/backend';
 import { ProviderConfig } from './types';
 
 export class EmailProviderConfig {
   private static configs: ProviderConfig[] = [];
 
   static getDefaultConfigs(): ProviderConfig[] {
+    if (mailBackend().name === 'ses') {
+      return [{
+        id: 'ses-primary', name: 'ses', priority: 1, enabled: true,
+        credentials: {}, rateLimit: { requestsPerSecond: 2, burstSize: 2 },
+      }];
+    }
     return [
       {
         id: 'resend-primary',
@@ -110,7 +117,8 @@ export class EmailProviderConfig {
       }
 
       // Validate credentials based on provider type
-      if (config.name.toLowerCase() !== 'resend') return false;
+      if (config.name.toLowerCase() !== mailBackend().name) return false;
+      if (config.name === 'ses') return true;
       if (!config.credentials.apiKey) {
         console.warn(`[EmailProviderConfig] Warning: Resend provider ${config.id} has no API key`);
         return false;

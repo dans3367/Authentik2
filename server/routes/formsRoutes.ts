@@ -128,6 +128,7 @@ async function sendPromotionEmail(
     resolvedTitle,
     wrappedContent,
     {
+      tenantId: form.tenantId,
       from: customerEmailSender('offer', companyName).from,
       text: promotion.description ? replaceEmailPlaceholders(promotion.description, contactInfo, companyName) : undefined,
       headers: unsubscribeUrl ? {
@@ -223,6 +224,7 @@ async function sendTemplateEmailIfEnabled(
       resolvedSubject,
       finalBody,
       {
+        tenantId: form.tenantId,
         text: template.preview ? replaceEmailPlaceholders(template.preview, contactInfo, companyName) : undefined,
         headers: unsubscribeUrl ? {
           'List-Unsubscribe': `<${unsubscribeUrl}>`,

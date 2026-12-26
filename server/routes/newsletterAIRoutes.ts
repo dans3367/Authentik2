@@ -17,6 +17,7 @@ import { authenticateToken, requireTenant, requirePermission, requestPermissions
 import type { ShopFilteredRequest } from '../middleware/shop-filter';
 import { ideaFavoriteSchema, ideaHistoryQuerySchema, ideaRequestSchema } from '@shared/newsletterIdeas';
 import { listIdeaBatches, recentIdeaTitles, saveIdeaBatch, setIdeaFavorite } from '../services/newsletterIdeaHistory';
+import { imageLibraryScope, type ImageLibraryScope } from "../services/newsletterImageLibrary";
 import { editorContext } from "../services/editorContext";
 import type { ContentLanguage } from "@shared/contentLanguages";
 import { newsletterIdeaContext } from '../services/newsletterIdeaContext';
@@ -122,7 +123,7 @@ router.post('/editor-v2/photos', authenticateToken, requireTenant, requirePermis
 
 function registerDraftEditor<T>(
   version: string, schema: z.ZodType<T, z.ZodTypeDef, unknown>,
-  generate: (input: T & { language: ContentLanguage; businessType?: string }, model: string, apiKey: string, progress?: DraftProgress) => Promise<unknown>,
+  generate: (input: T & { language: ContentLanguage; businessType?: string; imageLibrary?: ImageLibraryScope }, model: string, apiKey: string, progress?: DraftProgress) => Promise<unknown>,
 ) {
   router.post(`/editor-${version}`, authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req: ShopFilteredRequest, res) => {
     const input = schema.safeParse(req.body);
@@ -145,9 +146,12 @@ function registerDraftEditor<T>(
       if (!context) return fail(400, "Check the selected shop.");
       const draft = await generate({
         ...input.data, language: context.language,
-        ...(version === "v3" && { businessType: context.company?.businessType?.trim() || undefined }),
+        ...(version === "v3" && { imageLibrary: imageLibraryScope(req), businessType: context.company?.businessType?.trim() || undefined }),
       }, ai.model, ai.apiKey, streaming ? {
         signal: controller.signal,
+        images(images) {
+          res.write(JSON.stringify({ images }) + "\n");
+        },
         report(stage) {
           if (!res.headersSent) res.set({
             "Content-Type": v3StreamType, "Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no",

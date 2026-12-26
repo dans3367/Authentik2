@@ -1,3 +1,4 @@
+import { workerSender } from "../../shared/mail/workerSender";
 import { task, logger } from "@trigger.dev/sdk/v3";
 import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
@@ -129,7 +130,7 @@ export const sendThankYouEmailTask = task({
                     { name: "appointmentId", value: data.appointmentId },
                     { name: "tenantId", value: data.tenantId },
                 ],
-            }, ctx.run.id);
+            }, ctx.run.id, await workerSender(data.tenantId));
 
             if (error) {
                 logger.error("Failed to send thank-you email", { error });

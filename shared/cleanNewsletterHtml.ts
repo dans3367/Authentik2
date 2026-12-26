@@ -41,7 +41,7 @@ const emailOptions: sanitizeHtml.IOptions = {
 };
 
 export function cleanNewsletterHtml(html: string, visit?: sanitizeHtml.IOptions["onOpenTag"],
-  editorAttributes: boolean | "products" = false, resolveLink?: (href: string) => string | undefined) {
+  editorAttributes: boolean | "products" | "imagePreview" = false, resolveLink?: (href: string) => string | undefined) {
   const configured = process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_ACCOUNT_ID;
   const bucket = process.env.R2_BUCKET_NAME || "authentik-avatars";
   const hosted = (process.env.R2_PUBLIC_URL || (configured ? `https://${bucket}.r2.cloudflarestorage.com` : "")).replace(/\/$/, "");
@@ -56,7 +56,12 @@ export function cleanNewsletterHtml(html: string, visit?: sanitizeHtml.IOptions[
         return { tagName: "span", attribs: Object.fromEntries(fields) };
       },
     } : undefined,
-    allowedAttributes: editorAttributes === "products" ? {
+    ...(editorAttributes === "imagePreview" && {
+      exclusiveFilter: frame => frame.tag === "img" && !frame.attribs.src && !frame.attribs["data-pending-image"],
+    }),
+    allowedAttributes: editorAttributes === "imagePreview" ? {
+      ...emailOptions.allowedAttributes, img: ["src", "alt", "border", "data-pending-image"],
+    } : editorAttributes === "products" ? {
       ...emailOptions.allowedAttributes,
       "*": [...commonAttributes, "data-product", "data-product-field",
         "data-product-item", "data-remove-product", "data-new-email"],

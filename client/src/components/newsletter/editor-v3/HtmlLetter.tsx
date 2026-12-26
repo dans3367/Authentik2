@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { v3DocumentSchema, type DraftV3 } from "@shared/newsletterV3";
 import { NewsletterFrame } from "../NewsletterFrame";
 import { editText } from "./editText";
+import { ImagePreview, type ImagePreviewState } from "./ImagePreview";
 
 export interface ImageTarget {
   html: string;
@@ -11,6 +12,7 @@ export interface ImageTarget {
 
 interface Props {
   draft: DraftV3;
+  imagePreview?: ImagePreviewState;
   disabled?: boolean;
   onImage?: (target: ImageTarget) => void;
   onText?: (patch: Partial<DraftV3>, group: symbol) => void;
@@ -113,6 +115,7 @@ export function HtmlLetter(props: Props) {
           }
         }}/> : <strong>{draft.subject}</strong>}
     </div>
-    <NewsletterFrame html={draft.html} onReady={onImage || onText ? ready : undefined}/>
+    {props.imagePreview ? <ImagePreview {...props.imagePreview}/>
+      : <NewsletterFrame html={draft.html} onReady={onImage || onText ? ready : undefined}/>}
   </article>;
 }

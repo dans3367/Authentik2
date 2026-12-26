@@ -350,6 +350,46 @@ test("V3 browses local days and older sets during generation and reopens history
   assert.deepEqual(requests, []);
 });
 
+for (const promotion of [false, true]) {
+  test(`V3 fades in each new set of ${promotion ? "promotional email" : "newsletter"} ideas, but not when paging or with reduced motion`, async t => {
+    const { page } = await openStudio(t, "v3", promotion);
+    const kind = promotion ? "promotion" : "newsletter";
+    let sets = 0;
+    await page.route("**/editor-v3/ideas", route => route.fulfill({ json: savedIdeas(++sets, kind) }));
+    const cards = page.locator(".nv-idea-results .nv-idea-card");
+    async function suggest() {
+      await page.getByRole("button", { name: "Suggest more" }).click();
+      if (!promotion) await page.getByRole("menuitem", { name: "Newsletter" }).click();
+    }
+    const delays = () => cards.evaluateAll(all => all.flatMap(card =>
+      card.getAnimations().map(animation => animation.effect!.getTiming().delay)));
+    const settle = () => cards.evaluateAll(all => Promise.all(all.flatMap(card =>
+      card.getAnimations().map(animation => animation.finished))).then(() => all.map(card => getComputedStyle(card).opacity)));
+    // Hold animations at the start so a slow machine can't miss them.
+    const client = await page.context().newCDPSession(page);
+    await client.send("Animation.enable");
+    const speed = (playbackRate: number) => client.send("Animation.setPlaybackRate", { playbackRate });
+
+    for (let set = 1; set <= 2; set++) {
+      await speed(.05);
+      await suggest();
+      await cards.getByText(`Donut idea ${set}-0`).waitFor();
+      assert.deepEqual(await delays(), [0, 80, 160, 240, 320]);
+      assert.ok(await cards.last().evaluate(card => Number(getComputedStyle(card).opacity) < 1));
+      await speed(1);
+      assert.deepEqual(await settle(), Array(5).fill("1"));
+    }
+    await page.getByRole("button", { name: "Previous ideas" }).click();
+    await cards.getByText("Donut idea 1-0").waitFor();
+    assert.deepEqual(await delays(), []);
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await suggest();
+    await cards.getByText("Donut idea 3-0").waitFor();
+    assert.deepEqual(await delays(), []);
+  });
+}
+
 test("V3 stars single ideas inline and in history, then reuses or removes them in Favorites", async t => {
   const { page, requests } = await openStudio(t);
   const newsletter = savedIdeas(12, "newsletter");

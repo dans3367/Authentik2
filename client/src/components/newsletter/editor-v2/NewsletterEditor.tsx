@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { PanelsTopLeft, ArrowUp, ArrowUpLeft, ArrowUpRight, Check, SlidersHorizontal, CalendarDays, Dumbbell, Medal, UserRound, Loader2, Megaphone, Newspaper, Sparkles, Undo2, Tags, ShoppingBag, Gift } from "lucide-react";
+import { Images, PanelsTopLeft, ArrowUp, ArrowUpLeft, ArrowUpRight, Check, SlidersHorizontal, CalendarDays, Dumbbell, Medal, UserRound, Loader2, Megaphone, Newspaper, Sparkles, Undo2, Tags, ShoppingBag, Gift } from "lucide-react";
 import { LetterLayout } from "@shared/newsletterLayouts";
 import type { PhotoStyles } from "@shared/newsletterPhoto";
 import { draftSchema, type Draft, type NewsletterPhoto, type NewsletterTheme, type PhotoIssue } from "@shared/newsletterV2";
@@ -7,8 +7,10 @@ import { showcaseTheme, v3StreamType, type DraftV3, type V3Stage } from "@shared
 import type { NewsletterV1 } from "@shared/newsletterV1";
 import { toV1 } from "../editor-v3/toV1";
 import { HtmlLetter, type ImageTarget } from "../editor-v3/HtmlLetter";
+import type { ImagePreviewState } from "../editor-v3/ImagePreview";
 import { useDraftZoom } from "../editor-v3/useDraftZoom";
 import { ChangeImage } from "../editor-v3/ChangeImage";
+import { ImageDirection } from "../editor-v3/ImageDirection";
 import { buttonPrompt, QuickEdits } from "../editor-v3/QuickEdits";
 import { BuildingNewsletter } from "../editor-v3/BuildingNewsletter";
 import { emptyOffer, filledItems, OfferItems, readOffer } from "../editor-v3/OfferItems";
@@ -17,6 +19,7 @@ import { businessExamples, promotionExamples } from "../editor-v3/businessExampl
 import { readDraft } from "../editor-v3/readDraft";
 import { prepareRevision } from "../editor-v3/textRevision";
 import { apiRequest } from "@/lib/queryClient";
+import { Switch } from "@/components/ui/switch";
 import { DesignControls } from "./DesignControls";
 import { themeEdition, ThemePicker, ThemeShowcase, type DefaultThemeProps } from "./ThemePicker";
 import { themeSamples } from "./themeSamples";
@@ -167,12 +170,17 @@ interface Props extends DefaultThemeProps {
 
 export default function NewsletterEditor({ promotion, shopId, version, onCopyToV1, draft, publisher, businessType, loadingBusinessType, suggestionScope, onChange, writing, onWriting, onPromptPending, disabled, defaultTheme, onDefaultTheme }: Props) {
   const [prompt, setPrompt] = useState("");
+  const [generateImages, setGenerateImages] = useState(false);
+  const [imageDirection, setImageDirection] = useState("");
+  const isV3 = version === "v3";
+  const canGenerateImages = isV3 && !promotion && !draft;
+  const aiImagesEnabled = canGenerateImages && generateImages;
   const [offerDraft, setOfferDraft] = useState(emptyOffer);
   const showcase = version === "v3" && promotion;
   // Items only shape a new email. Afterwards the draft itself holds them.
   const items = showcase && !draft ? filledItems(offerDraft) : [];
   const [missingDetails, setMissingDetails] = useState<string[]>([]);
-  const hasPrompt = prompt.trim().length > 0 || items.length > 0;
+  const hasPrompt = prompt.trim().length > 0 || items.length > 0 || (aiImagesEnabled && !!imageDirection.trim());
   useLayoutEffect(() => {
     if (!hasPrompt || !onPromptPending) return;
     onPromptPending(true);
@@ -182,7 +190,7 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
   const canSubmit = (prompt.trim().length >= 3 || (items.length > 0 && !prompt.trim())) && prompt.trim() !== buttonPrompt.trim();
   const [history, setHistory] = useState<{ draft: StudioDraft; issue?: PhotoIssue; missingPhotos: boolean }[]>([]);
   const [missingPhotos, setMissingPhotos] = useState(false);
-  const [image, setImage] = useState<ImageTarget>();
+  const [image, setImage] = useState<ImageTarget | { html: string }>();
   const [issue, setIssue] = useState<PhotoIssue>();
   const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState("");
@@ -195,14 +203,14 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
   const [browsing, setBrowsing] = useState(false);
   const editGroup = useRef<string | symbol | undefined>(undefined);
   const structured = draft && "letter" in draft ? draft : undefined;
-  const isV3 = version === "v3";
   const selectedTheme = pickedTheme ?? defaultTheme;
   const theme = showcase ? showcaseTheme(selectedTheme)
     : structured ? structured.letter.theme ?? "basic" : selectedTheme ?? (promotion ? "market" : "basic");
   const request = useRef<AbortController | null>(null);
   const [stage, setStage] = useState<V3Stage>();
   const [reveal, setReveal] = useState<"created" | "revised">();
-  const building = isV3 && writing;
+  const [imagePreview, setImagePreview] = useState<ImagePreviewState>();
+  const building = isV3 && writing && !imagePreview;
 
   useEffect(() => () => request.current?.abort(), []);
 
@@ -224,6 +232,7 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
   function cancel() {
     request.current?.abort();
     request.current = null;
+    setImagePreview(undefined);
     onWriting(false);
     requestAnimationFrame(() => input.current?.focus());
   }
@@ -288,23 +297,52 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
     onWriting(true);
     setRetrying(retryPhotos);
     setError("");
+    let previewShown = false;
     try {
       if (controller) {
         const { signal } = controller;
         const revision = draft && "html" in draft ? prepareRevision(draft) : undefined;
         const response = await apiRequest("POST", "/api/newsletters/ai/editor-v3", {
           prompt, offer, promotion, ...(revision?.request ?? { theme, edition: editionFor(theme) }),
+          ...(aiImagesEnabled && { generateImages: true, imageDirection: imageDirection.trim() || undefined }),
         }, { shopId, signal, headers: { Accept: v3StreamType } });
+        const downloads: Promise<void>[] = [];
         const { photosUnavailable, missingDetails: missing, requestedRewrites, ...result } = await readDraft(response, next => {
           if (!signal.aborted) setStage(next);
+        }, ({ draft: snapshot, update }) => {
+          if (signal.aborted) return;
+          if ("layout" in update) {
+            previewShown = true;
+            setPrompt("");
+            setReveal("created");
+            setImagePreview({ layout: update.layout, results: {} });
+          } else {
+            downloads.push(new Promise<void>(loaded => {
+              setImagePreview(previous => previous && {
+                ...previous, results: { ...previous.results, [update.slot]: { src: update.src, loaded } },
+              });
+            }));
+          }
+          onChange(snapshot);
         });
+        // The last URL and the final draft can arrive together. Keep the
+        // placeholders up until the browser loads the images, even on slow links.
+        if (downloads.length && !signal.aborted) {
+          const limit = AbortSignal.any([signal, AbortSignal.timeout(15_000)]);
+          await Promise.race([Promise.all(downloads), new Promise<void>(resolve => {
+            limit.addEventListener("abort", () => resolve(), { once: true });
+          })]);
+        }
         if (signal.aborted) return;
         const next = revision ? revision.apply(result, requestedRewrites) : result;
         remember();
         setMissingPhotos(!!photosUnavailable);
         if (!draft) setMissingDetails(missing ?? []);
-        setReveal(draft ? "revised" : "created");
-        applyDraft(next);
+        if (previewShown) onChange(next);
+        else {
+          setReveal(draft ? "revised" : "created");
+          applyDraft(next);
+        }
         setPrompt("");
         return;
       }
@@ -320,6 +358,10 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
       if (!retryPhotos) setPrompt("");
     } catch (e) {
       if (controller?.signal.aborted) return;
+      if (previewShown) {
+        setError("Image generation stopped. Your draft and finished images are still here.");
+        return;
+      }
       const { status, data } = e as { status?: number; data?: { message?: unknown } };
       const message = typeof data?.message === "string" ? data.message :
         status === 429 ? "Please wait a minute before trying again." :
@@ -333,19 +375,22 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
       // clear the busy state of a subsequent request.
       if (!controller?.signal.aborted) {
         request.current = null;
+        setImagePreview(undefined);
         setRetrying(false);
         onWriting(false);
       }
     }
   }
 
+  function submitShortcut(event: React.KeyboardEvent) {
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      void write();
+    }
+  }
+
   const composer = <form className="nv-composer" onSubmit={event => { event.preventDefault(); void write(); }}
-    onKeyDown={event => {
-      if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && !event.nativeEvent.isComposing) {
-        event.preventDefault();
-        void write();
-      }
-    }}>
+    onKeyDown={submitShortcut}>
     {showcase && !draft && <OfferItems value={offerDraft} disabled={busy} onChange={next => { setError(""); setOfferDraft(next); }}/>}
     <textarea
       ref={input}
@@ -387,6 +432,14 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
           <img src="/images/zippy-painter.webp" alt="" width="720" height="720"/>
         </div> : <><PaperPlane/>{intro}</>}
         {composer}
+        {canGenerateImages && <div onKeyDown={submitShortcut}>
+          <label className="nv-ai-images">
+            <Switch checked={generateImages} onCheckedChange={setGenerateImages} disabled={busy}/>
+            Generate images with AI
+            <span aria-hidden="true">Beta</span>
+          </label>
+          {generateImages && <ImageDirection value={imageDirection} onChange={setImageDirection} disabled={busy}/>}
+        </div>}
         {error && <p className="nv-error" role="alert">{error}</p>}
         {isV3 ? <SuggestIdeas key={suggestionScope} promotionOnly={promotion} featured={items.some(item => item.name.trim()) ? `Promote these ${offerDraft.kind}s: ${items.map(item => item.name.trim()).filter(Boolean).join(", ")}.` : undefined} businessType={businessType}
           starterTitles={examples.map(example => example.name)} disabled={busy || !!loadingBusinessType} picked={prompt} onPick={fill}/>
@@ -408,8 +461,9 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
         <div className="nv-caption" ref={zoom.caption}>
           {!isV3 && <span className="nv-eyebrow">Editor {version}</span>}
           <span className="nv-stage" aria-live="polite">
-            {retrying ? "Finding photos…" : writing ? "Revising…" : isV3 && !history.length ? "Click text to edit" : "Draft"}
+            {imagePreview ? "Creating images…" : retrying ? "Finding photos…" : writing ? "Revising…" : isV3 && !history.length ? "Click text to edit" : "Draft"}
           </span>
+          {imagePreview && <button type="button" className="nv-undo" onClick={cancel}>Stop generating</button>}
           {history.length > 0 && <button className="nv-undo" disabled={busy} onClick={() => {
             const previous = history[history.length - 1];
             applyDraft(previous.draft);
@@ -418,7 +472,11 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
             setHistory(history.slice(0, -1));
             setError("");
           }}><Undo2 size={15}/> Undo revision</button>}
-          {"html" in draft && <button type="button" className="nv-customize" disabled={busy}
+          {"html" in draft && !promotion && !imagePreview && <button type="button" className="nv-customize" disabled={busy}
+            onClick={() => setImage({ html: draft.html })}>
+            <Images size={15}/>Generated images
+          </button>}
+          {"html" in draft && !imagePreview && <button type="button" className="nv-customize" disabled={busy}
             onClick={() => onCopyToV1(toV1(draft.html))}>
             <PanelsTopLeft size={15}/>Edit in v1
           </button>}
@@ -440,13 +498,13 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
         </div>
         {"html" in draft ? <>
           <div className="nv-canvas" ref={zoom.canvas} style={zoom.style}>
-            <HtmlLetter draft={draft} disabled={busy} onImage={setImage} onError={setError} onText={(patch, group) => {
+            <HtmlLetter draft={draft} imagePreview={imagePreview} disabled={busy} onImage={setImage} onError={setError} onText={(patch, group) => {
               remember(group);
               setError("");
               onChange({ ...draft, ...patch });
             }}/>
           </div>
-          {image && image.html === draft.html && <ChangeImage target={image} onClose={() => setImage(undefined)}
+          {image && image.html === draft.html && <ChangeImage target={image} shopId={shopId} generated={!promotion} onClose={() => setImage(undefined)}
             onReplace={html => {
               setImage(undefined);
               if (html === draft.html) return;
