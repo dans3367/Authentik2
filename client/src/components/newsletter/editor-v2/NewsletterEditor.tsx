@@ -11,6 +11,7 @@ import { useDraftZoom } from "../editor-v3/useDraftZoom";
 import { ChangeImage } from "../editor-v3/ChangeImage";
 import { buttonPrompt, QuickEdits } from "../editor-v3/QuickEdits";
 import { BuildingNewsletter } from "../editor-v3/BuildingNewsletter";
+import { emptyOffer, filledItems, OfferItems, readOffer } from "../editor-v3/OfferItems";
 import { SuggestIdeas } from "../editor-v3/SuggestIdeas";
 import { businessExamples, promotionExamples } from "../editor-v3/businessExamples";
 import { readDraft } from "../editor-v3/readDraft";
@@ -166,14 +167,19 @@ interface Props extends DefaultThemeProps {
 
 export default function NewsletterEditor({ promotion, shopId, version, onCopyToV1, draft, publisher, businessType, loadingBusinessType, suggestionScope, onChange, writing, onWriting, onPromptPending, disabled, defaultTheme, onDefaultTheme }: Props) {
   const [prompt, setPrompt] = useState("");
-  const hasPrompt = prompt.trim().length > 0;
+  const [offerDraft, setOfferDraft] = useState(emptyOffer);
+  const showcase = version === "v3" && promotion;
+  // Items only shape a new email. Afterwards the draft itself holds them.
+  const items = showcase && !draft ? filledItems(offerDraft) : [];
+  const [missingDetails, setMissingDetails] = useState<string[]>([]);
+  const hasPrompt = prompt.trim().length > 0 || items.length > 0;
   useLayoutEffect(() => {
     if (!hasPrompt || !onPromptPending) return;
     onPromptPending(true);
     return () => onPromptPending(false);
   }, [hasPrompt, onPromptPending]);
 
-  const canSubmit = prompt.trim().length >= 3 && prompt.trim() !== buttonPrompt.trim();
+  const canSubmit = (prompt.trim().length >= 3 || (items.length > 0 && !prompt.trim())) && prompt.trim() !== buttonPrompt.trim();
   const [history, setHistory] = useState<{ draft: StudioDraft; issue?: PhotoIssue; missingPhotos: boolean }[]>([]);
   const [missingPhotos, setMissingPhotos] = useState(false);
   const [image, setImage] = useState<ImageTarget>();
@@ -190,7 +196,6 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
   const editGroup = useRef<string | symbol | undefined>(undefined);
   const structured = draft && "letter" in draft ? draft : undefined;
   const isV3 = version === "v3";
-  const showcase = isV3 && promotion;
   const selectedTheme = pickedTheme ?? defaultTheme;
   const theme = showcase ? showcaseTheme(selectedTheme)
     : structured ? structured.letter.theme ?? "basic" : selectedTheme ?? (promotion ? "market" : "basic");
@@ -226,7 +231,8 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
   const createLabel = promotion ? "Create promotional email" : "Create newsletter";
   const { examples, placeholder } = promotion
     ? { examples: showcase ? promotionExamples(businessType) : marketStarters, placeholder: showcase
-      ? "Describe your offer, who it’s for and how to order or book. Include any prices, links or promo codes…"
+      ? items.length ? "Anything else? Add the occasion, a discount, promo code or deadline (optional)…"
+      : "Or describe your offer, who it’s for and how to order or book. Include any prices, links or promo codes…"
       : "Describe the offer, who qualifies, when it ends and how to redeem it…" }
     : isV3
     ? { examples: businessExamples(businessType), placeholder: undefined }
@@ -270,6 +276,11 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
 
   async function write(retryPhotos = false) {
     if (busy || request.current || (retryPhotos ? !draft || !issue : !canSubmit)) return;
+    const { offer, problem } = items.length ? readOffer(offerDraft) : {};
+    if (problem) {
+      setError(problem);
+      return;
+    }
     const controller = isV3 ? new AbortController() : null;
     request.current = controller;
     setReveal(undefined);
@@ -282,15 +293,16 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
         const { signal } = controller;
         const revision = draft && "html" in draft ? prepareRevision(draft) : undefined;
         const response = await apiRequest("POST", "/api/newsletters/ai/editor-v3", {
-          prompt, promotion, ...(revision?.request ?? { theme, edition: editionFor(theme) }),
+          prompt, offer, promotion, ...(revision?.request ?? { theme, edition: editionFor(theme) }),
         }, { shopId, signal, headers: { Accept: v3StreamType } });
-        const { photosUnavailable, requestedRewrites, ...result } = await readDraft(response, next => {
+        const { photosUnavailable, missingDetails: missing, requestedRewrites, ...result } = await readDraft(response, next => {
           if (!signal.aborted) setStage(next);
         });
         if (signal.aborted) return;
         const next = revision ? revision.apply(result, requestedRewrites) : result;
         remember();
         setMissingPhotos(!!photosUnavailable);
+        if (!draft) setMissingDetails(missing ?? []);
         setReveal(draft ? "revised" : "created");
         applyDraft(next);
         setPrompt("");
@@ -327,7 +339,14 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
     }
   }
 
-  const composer = <form className="nv-composer" onSubmit={event => { event.preventDefault(); void write(); }}>
+  const composer = <form className="nv-composer" onSubmit={event => { event.preventDefault(); void write(); }}
+    onKeyDown={event => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && !event.nativeEvent.isComposing) {
+        event.preventDefault();
+        void write();
+      }
+    }}>
+    {showcase && !draft && <OfferItems value={offerDraft} disabled={busy} onChange={next => { setError(""); setOfferDraft(next); }}/>}
     <textarea
       ref={input}
       aria-label={draft ? "Revision instructions" : promotion ? "Promotional email idea" : "Newsletter idea"}
@@ -338,12 +357,6 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
       maxLength={4000}
       disabled={writing}
       onChange={event => { setError(""); setPrompt(event.target.value); }}
-      onKeyDown={event => {
-        if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && !event.nativeEvent.isComposing) {
-          event.preventDefault();
-          void write();
-        }
-      }}
     />
     {!draft && themePicker}
     {prompt.length > 3500 && !draft && <span className="nv-count">{prompt.length} / 4000</span>}
@@ -358,7 +371,7 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
   const intro = <>
     {!isV3 && <div className="nv-eyebrow">Editor {version}</div>}
     <h1>{showcase ? "What are you showcasing?" : <>What’s the <em>{promotion ? "offer?" : "story?"}</em></>}</h1>
-    <p>{showcase ? "Choose a style and tell customers why they should buy, book or visit."
+    <p>{showcase ? "Add your products or services and we’ll build the email around them."
       : promotion ? "Give customers a reason to act. Include the benefit, a deadline and a link or promo code."
       : isV3 ? "Describe your story and how it should look. You can change any detail as you go."
       : "Share your idea and AI will write the newsletter and find matching photos."}</p>
@@ -375,7 +388,7 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
         </div> : <><PaperPlane/>{intro}</>}
         {composer}
         {error && <p className="nv-error" role="alert">{error}</p>}
-        {isV3 ? <SuggestIdeas key={suggestionScope} promotionOnly={promotion} businessType={businessType}
+        {isV3 ? <SuggestIdeas key={suggestionScope} promotionOnly={promotion} featured={items.some(item => item.name.trim()) ? `Promote these ${offerDraft.kind}s: ${items.map(item => item.name.trim()).filter(Boolean).join(", ")}.` : undefined} businessType={businessType}
           starterTitles={examples.map(example => example.name)} disabled={busy || !!loadingBusinessType} picked={prompt} onPick={fill}/>
           : <h2>Try an example</h2>}
         <div className="nv-starters" aria-busy={loadingBusinessType}>
@@ -445,6 +458,14 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
       </div>
       <div className="nv-dock">
         {error && <p className="nv-error" role="alert">{error}</p>}
+        {missingDetails.length > 0 && !writing && <p className="nv-photo-notice" role="status">
+          Not found in the draft as you entered them: {missingDetails.join("; ")}.
+          <button type="button" disabled={busy} onClick={() => {
+            fill("Add these details exactly as written, each with its own item:\n" + missingDetails.join("\n"));
+            setMissingDetails([]);
+          }}>Add them</button>
+          <button type="button" onClick={() => setMissingDetails([])}>Dismiss</button>
+        </p>}
         {missingPhotos && !writing && <p className="nv-photo-notice" role="status">
           Some photos were unavailable. Ask for photos again or describe a different scene.
         </p>}

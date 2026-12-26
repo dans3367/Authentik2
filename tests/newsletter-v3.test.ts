@@ -137,6 +137,67 @@ test("new promotions use product layouts, including when a newsletter default re
   assert.doesNotMatch(system, /two-column grid/);
 });
 
+const offer = { kind: "service", items: [
+  { name: "Oil & filter change", price: "$49", details: "30 minutes, synthetic oil", link: "example.org/oil" },
+  { name: "Tire rotation", price: "$25.50" },
+  { name: "Brake check" }, { name: "Alignment" }, { name: "Battery test" },
+] };
+
+test("promotions are laid out around the supplied products or services in every style", async t => {
+  let system = "";
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    const { messages } = JSON.parse(String(init.body));
+    system = messages[0].content;
+    const request = JSON.parse(messages[1].content);
+    assert.equal(request.offer.items.length, 5);
+    assert.ok(request.prompt.length > 3);
+    let last = -1;
+    for (const { name } of offer.items) {
+      const at = request.templateHtml.indexOf(">" + name.replace("&", "&amp;") + "<");
+      assert.ok(at > last, name);
+      last = at;
+      assert.ok(request.templateHtml.includes(`[Photo of ${name.replace("&", "&amp;")}]`));
+    }
+    assert.doesNotMatch(request.templateHtml, /\[Product name\]|\[Price|\[Cover photo\]/);
+    assert.match(request.templateHtml, /href="https:\/\/example.org\/oil"/);
+    return reply(request.templateHtml.replace(/<img\b[^>]*>/g, ""));
+  });
+  for (const theme of productThemes) {
+    const result = await run({ promotion: true, theme, offer });
+    assert.equal(result.missingDetails, undefined, theme);
+    assert.match(result.html, /href="https:\/\/example.org\/oil"/);
+  }
+  assert.match(system, /These are services/);
+  // A model once read "leave it out" as dropping items without a price.
+  assert.match(system, /Feature items without them just as fully/);
+  await run({ promotion: true, offer: { ...offer, kind: "product" } });
+  assert.match(system, /These are products/);
+});
+
+test("changed names, prices and links are reported without rejecting the draft", async t => {
+  let html = "";
+  t.mock.method(globalThis, "fetch", async () => reply(html));
+  const items = [offer.items[0], offer.items[1]];
+  const check = async () => (await run({ promotion: true, offer: { kind: "service", items } })).missingDetails;
+  html = '<h2>OIL &amp; FILTER <b>change</b></h2><p>$<b>49</b></p><a href="https://example.org/oil">Book</a><p>Tire rotation $25.50.</p>';
+  assert.equal(await check(), undefined);
+  html = '<h2>Oil &amp; filter change</h2><p>$490</p><a href="https://example.org/other">Book</a><p>Rotation $25.50</p>';
+  assert.deepEqual(await check(), ["Oil & filter change: $49", "Oil & filter change: https://example.org/oil", "Tire rotation"]);
+});
+
+test("item lists are only accepted for new promotions with valid entries", () => {
+  const valid = (input: unknown) => v3GenerationSchema.safeParse(input).success;
+  assert.ok(valid({ promotion: true, offer }));
+  assert.ok(!valid({ offer }));
+  assert.ok(!valid({ promotion: true }));
+  assert.ok(!valid({ promotion: true, prompt: "Hi" }));
+  assert.ok(!valid({ promotion: true, offer, current: { ...meta, html: "<p>Hi</p>" } }));
+  assert.ok(!valid({ promotion: true, offer: { ...offer, items: Array(7).fill({ name: "Mug" }) } }));
+  for (const link of ["javascript:alert(1)", "mug", "https://a@example.org", "not a.link", "ftp://example.org"]) {
+    assert.ok(!valid({ promotion: true, offer: { kind: "product", items: [{ name: "Mug", link }] } }), link);
+  }
+});
+
 test("illustrated themes keep their artwork through generation and saving, on the app's own origin only", async t => {
   t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
     const { templateHtml, current } = JSON.parse(JSON.parse(String(init.body)).messages[1].content);

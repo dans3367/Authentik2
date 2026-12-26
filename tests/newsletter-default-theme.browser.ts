@@ -206,8 +206,8 @@ test("promotional AI drafts start with an offer and save separately", async t =>
   assert.equal(await button("Promotional emails").getAttribute("aria-pressed"), "true");
   assert.equal(await button("Newsletters").count(), 0);
   await button("Close past suggestions").click();
-  await page.getByRole("button", { name: /Weekend sale/ }).click();
-  assert.match(await page.getByLabel("Promotional email idea").inputValue(), /BREW20/);
+  await page.getByRole("button", { name: /First-time offer/ }).click();
+  assert.match(await page.getByLabel("Promotional email idea").inputValue(), /new customers/);
   await button("Create promotional email").click();
   await page.locator(".nv-reader").waitFor();
   assert.equal(api.generations[0].promotion, true);
@@ -244,6 +244,51 @@ test("V3 promotions only offer product styles even with a saved newsletter theme
   api.theme = "postcard";
   await open();
   await button("Style Postcard").waitFor();
+  assert.deepEqual(errors, []);
+});
+
+test("V3 promotions are built from the products or services entered", async t => {
+  const { page, api, button, errors } = await openCreatePage(t, "v3", { promotion: true });
+  const create = button("Create promotional email");
+  await create.waitFor();
+  assert.equal(await create.isDisabled(), true);
+  await button("Services").click();
+  await page.getByLabel("Service 1 price").fill("$49");
+  await create.click();
+  assert.match(await page.getByRole("alert").innerText(), /Add a name for each service/);
+  await page.getByLabel("Service 1 name").fill("Oil change");
+  await page.getByLabel("Service 1 link").fill("not a link");
+  await create.click();
+  assert.match(await page.getByRole("alert").innerText(), /Check the link for “Oil change”/);
+  assert.equal(api.generations.length, 0);
+  await page.getByLabel("Service 1 link").fill("example.org/oil");
+  await page.getByLabel("Service 1 link").press("Enter");
+  assert.equal(await page.getByLabel("Service 2 name").evaluate(el => el === document.activeElement), true);
+  await page.keyboard.type("Tire rotation");
+  await button("Add a service").click();
+
+  let brief = "";
+  await page.route("**/editor-v3/ideas", route => {
+    brief = route.request().postDataJSON().brief;
+    return route.fulfill({ status: 500, json: { message: "Unavailable" } });
+  });
+  await Promise.all([page.waitForResponse("**/editor-v3/ideas"), button("Suggest more").click()]);
+  assert.equal(brief, "Promote these services: Oil change, Tire rotation.");
+
+  await page.route("**/ai/editor-v3", route => {
+    api.generations.push(route.request().postDataJSON());
+    return route.fulfill({ json: { title: "Test", subject: "Test", html: "<p>Draft</p>",
+      ...(api.generations.length === 1 && { missingDetails: ["Oil change: $49"] }) } });
+  });
+  await create.click();
+  await page.locator(".nv-reader").waitFor();
+  assert.deepEqual(api.generations[0], { prompt: "", promotion: true, theme: "market", offer: { kind: "service", items: [
+    { name: "Oil change", price: "$49", link: "https://example.org/oil" }, { name: "Tire rotation" },
+  ] } });
+  await button("Add them").click();
+  assert.match(await page.getByLabel("Revision instructions").inputValue(), /Oil change: \$49/);
+  await Promise.all([page.waitForResponse("**/ai/editor-v3"), button("Apply changes").click()]);
+  assert.equal(api.generations[1].offer, undefined);
   assert.deepEqual(errors, []);
 });
 

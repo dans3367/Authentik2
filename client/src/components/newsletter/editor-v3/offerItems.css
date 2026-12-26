@@ -1,0 +1,35 @@
+/* The products or services a promotional email is built around. */
+.nv-offer { width: 100%; min-width: 0; padding: 4px 4px 12px; border: 0; border-bottom: 1px solid var(--nl-line) }
+.nv-offer-kind { display: inline-flex; gap: 4px; padding: 4px; border-radius: 99px; background: var(--nl-surface) }
+.nv-offer-kind button, .nv-offer-add { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700 }
+.nv-offer-kind button { min-height: 34px; padding: 0 14px; border-radius: 99px; color: var(--nl-muted) }
+.nv-offer-kind button[aria-pressed="true"] { background: var(--nl-panel); color: var(--nl-ink); box-shadow: 0 1px 4px #19173820 }
+.nv-offer ol { display: grid; gap: 10px; margin: 12px 0 8px; padding: 0; list-style: none }
+.nv-offer li {
+  display: grid; grid-template: "name price remove" "details link remove" / minmax(0, 1.7fr) minmax(0, 1fr) 36px;
+  align-items: center; border: 1px solid var(--nl-line); border-radius: 16px; overflow: hidden;
+}
+.nv-offer li:focus-within { border-color: #8861e5 }
+.nv-offer input {
+  width: 100%; min-width: 0; height: 40px; padding: 0 14px; border: 0; outline: none; background: transparent;
+  color: var(--nl-ink); font: 500 14px/1.4 Jakarta, system-ui, sans-serif;
+}
+.nv-offer input:focus { background: var(--nl-surface); box-shadow: inset 0 0 0 2px #8861e566 }
+.nv-offer input::placeholder { color: var(--nl-muted); opacity: .8; font-weight: 500 }
+.nv-offer [data-field="name"] { grid-area: name; font-weight: 700 }
+.nv-offer [data-field="price"] { grid-area: price }
+.nv-offer [data-field="details"] { grid-area: details }
+.nv-offer [data-field="link"] { grid-area: link }
+.nv-offer-remove { grid-area: remove; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--nl-muted) }
+.nv-offer-remove[hidden] { display: none }
+.nv-offer-remove:hover:enabled { background: var(--nl-surface); color: var(--nl-ink) }
+.nv-offer-add { min-height: 34px; padding: 0 10px; border-radius: 99px; color: var(--nl-ink) }
+.nv-offer-add:hover:enabled { background: var(--nl-surface) }
+.nv-offer-add:disabled { color: var(--nl-muted) }
+.nv-offer button:focus-visible { outline: 2px solid var(--nv-accent) }
+.nv-offer ~ textarea { min-height: 76px }
+@media (max-width: 690px) {
+  /* 16px stops iOS from zooming into the field. */
+  .nv-offer input { height: 44px; font-size: 16px }
+  .nv-offer li { grid-template: "name remove" "price price" "details details" "link link" / minmax(0, 1fr) 40px }
+}

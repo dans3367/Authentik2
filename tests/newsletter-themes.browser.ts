@@ -795,7 +795,9 @@ test("promotion layouts preview and save independent products with matching addi
       frame.remove();
       return results;
     }, html);
-    assert.deepEqual(sizes, [360, 640].map(width => ({ width, across: ["market", "muse", "ribbon"].includes(theme) })));
+    assert.deepEqual(sizes, [360, 640].map(width => ({ width, across: ["market", "muse", "ribbon", "brickyard", "canvas", "launch", "lantern",
+      "brew", "confetti", "archive", "facet", "workshop", "guide", "patch", "console", "doorstep",
+      "latch", "flask", "frost", "clay", "homebase", "arctic", "linen", "pagi"].includes(theme) })));
     for (const [name, , price] of sample.products) {
       assert.ok(html.includes(name) && html.includes(price));
     }

@@ -10,6 +10,8 @@ import "./suggestIdeas.css";
 interface Props {
   promotionOnly?: boolean;
   businessType?: string | null;
+  /** Names the items already entered, so quick ideas are about them. */
+  featured?: string;
   starterTitles: string[];
   disabled: boolean;
   /** The composer's current text, used to mark the idea it came from. */
@@ -222,7 +224,7 @@ function HistoryDialog({ initialKind, latest, disabled, onPick, onClose, favorit
   </dialog>;
 }
 
-export function SuggestIdeas({ promotionOnly, businessType, starterTitles, disabled, picked, onPick }: Props) {
+export function SuggestIdeas({ promotionOnly, featured, businessType, starterTitles, disabled, picked, onPick }: Props) {
   const initialKind = promotionOnly ? "promotion" : "newsletter";
   const favorites = useIdeaFavorites();
   const panel = useRef<HTMLElement>(null);
@@ -294,7 +296,7 @@ export function SuggestIdeas({ promotionOnly, businessType, starterTitles, disab
             aria-label="Add details" title="Add details" aria-haspopup="dialog" onClick={() => setBriefKind("promotion")}>
             <PencilLine size={16}/>
           </button>
-          <button type="button" className="nv-suggest" disabled={disabled || loading} onClick={() => generate({ kind: "promotion" })}>
+          <button type="button" className="nv-suggest" disabled={disabled || loading} onClick={() => generate({ kind: "promotion", brief: featured?.slice(0, ideaBriefLimit) })}>
             {suggestLabel}
           </button>
         </> : <DropdownMenu>

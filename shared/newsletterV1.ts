@@ -6,6 +6,20 @@ import { socialLinksSchema, socialUrl } from "./socialLinks";
 export const productThemes = [
   "market", "pulse", "roast", "habitat", "postcard", "sundae", "sprout", "nook",
   "muse", "stack", "spritz", "summit", "ribbon", "crumb",
+  "fret", "maker", "harvest", "still", "encore", "fetch", "chapter", "brickyard",
+  "canvas", "detour", "shutter", "tide", "blueprint",
+  "petal", "bistro", "launch", "rally", "primer",
+  "savanna", "lantern", "station", "lodge", "gather",
+  "vow", "glow", "smile", "ledger", "cinema", "brew", "confetti", "aloft",
+  "garage", "clipper", "creamery", "archive", "metro", "girder", "airwave",
+  "cellar", "masa", "facet", "drift", "workshop", "guide", "quasar", "relay", "canopy", "stride",
+  "patch", "console", "sonata", "alpine", "octopus", "gazette", "counsel", "steep", "doorstep", "wreath",
+  "balance", "slice", "malt", "atlas", "nourish", "vinyl", "cocoa", "colosseum", "whiskers", "hotline",
+  "iron", "rialto", "skein", "latch", "flask", "syntax", "pasture", "freestyle", "thesis", "frost",
+  "range", "cadence", "reef", "gambit", "fairway", "lavender", "baseline", "beam", "clay", "facade",
+  "skyrocket", "pigment", "sakura", "snowfall", "bonsoir", "homebase", "squeeze", "circle", "forum", "arctic",
+  "umami", "lounge", "tempo", "boulder", "highway", "stables", "aurora", "crossing", "linen", "spark",
+  "fountain", "vanitas", "pagi", "seedbed", "dunk", "brunch", "hush", "wingtip", "shelf", "haven",
 ] as const;
 export type ProductTheme = typeof productThemes[number];
 export function isProductTheme(theme?: string): theme is ProductTheme {
@@ -13,10 +27,20 @@ export function isProductTheme(theme?: string): theme is ProductTheme {
 }
 // These put the photo above the details, so they have no image side or column.
 export function isStackedProduct(theme?: ProductTheme) {
-  return theme === "sundae" || theme === "crumb" || isGridProduct(theme);
+  return isGridProduct(theme) || theme === "sundae" || theme === "crumb" || theme === "fret" || theme === "still"
+    || theme === "shutter" || theme === "bistro" || theme === "savanna" || theme === "lodge"
+    || theme === "vow" || theme === "cinema" || theme === "garage" || theme === "girder"
+    || theme === "quasar" || theme === "alpine" || theme === "steep"
+    || theme === "balance" || theme === "rialto" || theme === "pasture"
+    || theme === "beam" || theme === "facade" || theme === "aurora" || theme === "fountain";
 }
 export function isGridProduct(theme?: ProductTheme) {
-  return theme === "market" || theme === "muse" || theme === "ribbon";
+  return theme === "market" || theme === "muse" || theme === "ribbon" || theme === "brickyard" || theme === "canvas" || theme === "launch"
+    || theme === "lantern" || theme === "brew" || theme === "confetti" || theme === "archive"
+    || theme === "facet" || theme === "workshop" || theme === "guide" || theme === "patch" || theme === "console" || theme === "doorstep"
+    || theme === "latch" || theme === "flask" || theme === "frost"
+    || theme === "clay" || theme === "homebase" || theme === "arctic"
+    || theme === "linen" || theme === "pagi";
 }
 
 export const blockTypes = ["Heading", "Text", "Button", "Image", "Columns", "Product", "ProductGrid", "Offer", "SocialLinks", "Divider", "Spacer"] as const;

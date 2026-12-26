@@ -13,7 +13,7 @@ ${kind === "newsletter"
 
 const generalGuidance = (kind: IdeaKind) => `${kind === "newsletter"
     ? "Focus on useful tips, news, seasonal stories or behind-the-scenes updates. Avoid offers, discounts and sales pitches."
-    : "Make each title, hook and prompt specific to the business when known. Focus on bundles, complementary purchases, bookings or reasons to visit again. Give a reason to act beyond a discount. Use a relevant action such as requesting a quote, asking about availability or expressing interest. Never imply a proposed offer is already available."}
+    : "Make each title, hook and prompt specific to the business when known. Build each idea around one named product or service the business would plausibly sell, or a pair that belongs together. Focus on bundles, complementary purchases, bookings or reasons to visit again. Give a reason to act beyond a discount. Use a relevant action such as requesting a quote, asking about availability or expressing interest. Never imply a proposed offer is already available."}
 The business type takes priority. Use the description and shop category for relevant products or services.
 If the business is unclear, suggest adaptable campaigns without guessing an industry.
 Use today's local date, region and country to plan the next 30 days. Include at least one timely idea.
