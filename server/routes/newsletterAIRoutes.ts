@@ -122,7 +122,7 @@ router.post('/editor-v2/photos', authenticateToken, requireTenant, requirePermis
 
 function registerDraftEditor<T>(
   version: string, schema: z.ZodType<T, z.ZodTypeDef, unknown>,
-  generate: (input: T & { language: ContentLanguage }, model: string, apiKey: string, progress?: DraftProgress) => Promise<unknown>,
+  generate: (input: T & { language: ContentLanguage; businessType?: string }, model: string, apiKey: string, progress?: DraftProgress) => Promise<unknown>,
 ) {
   router.post(`/editor-${version}`, authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req: ShopFilteredRequest, res) => {
     const input = schema.safeParse(req.body);
@@ -143,7 +143,10 @@ function registerDraftEditor<T>(
     try {
       const context = await editorContext(req.user!.tenantId, req.shopId);
       if (!context) return fail(400, "Check the selected shop.");
-      const draft = await generate({ ...input.data, language: context.language }, ai.model, ai.apiKey, streaming ? {
+      const draft = await generate({
+        ...input.data, language: context.language,
+        ...(version === "v3" && { businessType: context.company?.businessType?.trim() || undefined }),
+      }, ai.model, ai.apiKey, streaming ? {
         signal: controller.signal,
         report(stage) {
           if (!res.headersSent) res.set({

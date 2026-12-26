@@ -3,7 +3,7 @@ import { OfferControls } from "./OfferControls";
 import { SocialControls } from "./SocialControls";
 import { Alignment, ImageControls, Options, Range } from "./Controls";
 import { ArrowDown, ArrowUp, Copy, Trash2, Images } from "lucide-react";
-import { blockLabel, editableProps, type Block, type GridProduct, type Props } from "@shared/newsletterV1";
+import { blockLabel, editableProps, isStackedProduct, type Block, type GridProduct, type Props } from "@shared/newsletterV1";
 
 function Swatch({ label, value, change }: { label: string; value?: string; change: (color: string) => void }) {
   return <label className="ev-swatch">{label}
@@ -85,9 +85,9 @@ export function Inspector({ socialProfile, children, block, index, count, total,
           <Range label="Top and bottom inset" max={48} value={p.buttonY ?? 12} change={buttonY => change({ buttonY })}/>
           <Swatch label="Button" value={p.fill ?? "#6644ca"} change={fill => change({ fill })} />
         </fieldset>}
-        {type === "Product" && p.productTheme !== "market" && <Options label="Image position" value={p.imageSide ?? "left"}
+        {type === "Product" && !isStackedProduct(p.productTheme) && <Options label="Image position" value={p.imageSide ?? "left"}
           options={{ left: "Left", right: "Right" }} change={imageSide => change({ imageSide })} />}
-        {(type === "Columns" || type === "Product" && p.productTheme !== "market") && <>
+        {(type === "Columns" || type === "Product" && !isStackedProduct(p.productTheme)) && <>
           <Range label={type === "Product" ? "Image column" : "First column width"} min={25} max={75} unit="%"
             value={p.columnWidth ?? (type === "Product" ? 34 : 50)} change={columnWidth => change({ columnWidth })}/>
           <Range label="Column gap" max={48} value={p.gap ?? (type === "Product" ? 16 : 20)} change={gap => change({ gap })}/>

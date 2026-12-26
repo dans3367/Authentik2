@@ -34,7 +34,7 @@ before(async () => {
   });
 });
 
-async function openCreatePage(t: TestContext, editor: "v1" | "manual-v2" | "v3", options: { theme?: string | null; loadFails?: boolean; promotion?: boolean; socialLinks?: Record<string, string> } = {}) {
+async function openCreatePage(t: TestContext, editor: "v1" | "manual-v2" | "v3", options: { theme?: string | null; loadFails?: boolean; promotion?: boolean; businessType?: string; socialLinks?: Record<string, string> } = {}) {
   const path = options.promotion ? "/promotion-campaigns/create" : "/newsletter/create";
   const browser = await chromium.launch();
   t.after(() => browser.close());
@@ -76,7 +76,7 @@ async function openCreatePage(t: TestContext, editor: "v1" | "manual-v2" | "v3",
       api.created.push(request.postDataJSON());
       return route.fulfill({ json: { id: "new" } });
     }
-    if (pathname === "/api/company") return route.fulfill({ json: { socialLinks: options.socialLinks } });
+    if (pathname === "/api/company") return route.fulfill({ json: { businessType: options.businessType, socialLinks: options.socialLinks } });
     if (pathname === "/api/master-email-design") return route.fulfill({ json: { companyName: "Studio & Co", showCompanyName: "true" } });
     return route.fulfill({ json: {} });
   });
@@ -244,10 +244,40 @@ test("V3 promotions only offer product styles even with a saved newsletter theme
   api.theme = "postcard";
   await open();
   await button("Style Postcard").waitFor();
+  assert.deepEqual(errors, []);
+});
+
+test("V3 promotion cards follow the signed-in company and Suggest more immediately requests promotion ideas", async t => {
+  const { page, button, errors } = await openCreatePage(t, "v3", { promotion: true, businessType: "Tire shop" });
+  const requests: any[] = [];
+  const ideas = Array.from({ length: 5 }, (_, i) => ({
+    kind: "promotion", title: "Tire offer " + i, hook: "For daily drivers", prompt: "Promote our tire special " + i,
+  }));
+  await page.route("**/editor-v3/ideas", route => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({ json: { id: 1, createdAt: new Date().toISOString(), ideas } });
+  });
+  await page.getByRole("heading", { name: /Promotion ideas.*Tire shop/ }).waitFor();
+  const cards = page.locator(".nv-starters button");
+  await cards.first().waitFor();
+  assert.equal(await cards.count(), 3);
+  const composer = page.getByLabel("Promotional email idea");
+  for (const card of await cards.all()) {
+    assert.match(await card.innerText(), /tire/i);
+    await card.click();
+    assert.match(await composer.inputValue(), /Tire shop/);
+  }
+  assert.equal(requests.length, 0);
   await button("Suggest more").click();
-  await page.getByRole("menuitem", { name: "Promotional email" }).waitFor();
-  assert.equal(await page.getByRole("menuitem", { name: "Newsletter" }).count(), 0);
-  await page.getByRole("menuitem", { name: /Add details/ }).click();
+  await page.locator(".nv-idea-pick").first().waitFor();
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].kind, "promotion");
+  assert.equal(requests[0].brief, undefined);
+  assert.deepEqual(requests[0].exclude, await cards.locator("strong").allTextContents());
+  assert.equal(await page.locator(".nv-idea-pick").count(), 5);
+  await page.locator(".nv-idea-pick").first().click();
+  assert.equal(await composer.inputValue(), ideas[0].prompt);
+  await button("Add details").click();
   await page.getByLabel("What’s the offer and who can use it?").waitFor();
   assert.equal(await button("Newsletter").count(), 0);
   assert.deepEqual(errors, []);

@@ -762,7 +762,7 @@ test("promotion layouts preview and save independent products with matching addi
     const label = theme[0].toUpperCase() + theme.slice(1);
     await button("Templates").click();
     await button(`Browse ${newsletterThemes.length} themes`).click();
-    assert.equal(await page.locator(".nt-card").count(), 5);
+    assert.equal(await page.locator(".nt-card").count(), productThemes.length);
     await button("Preview " + label).click();
     const preview = page.locator(".nt-sheet .nt-sample");
     await preview.getByText(sample.headline, { exact: true }).waitFor();
@@ -795,7 +795,7 @@ test("promotion layouts preview and save independent products with matching addi
       frame.remove();
       return results;
     }, html);
-    assert.deepEqual(sizes, [360, 640].map(width => ({ width, across: theme === "market" })));
+    assert.deepEqual(sizes, [360, 640].map(width => ({ width, across: ["market", "muse", "ribbon"].includes(theme) })));
     for (const [name, , price] of sample.products) {
       assert.ok(html.includes(name) && html.includes(price));
     }

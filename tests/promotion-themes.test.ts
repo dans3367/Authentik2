@@ -53,6 +53,31 @@ test("promotional HTML generation gets product placeholders without gallery offe
   assert.equal(new Set(templates).size, productThemes.length);
 });
 
+test("V3 promotion drafts and revisions use profile data separately from author instructions", async t => {
+  const businessType = "Flower shop";
+  const prompt = "Promote our weekend offer.";
+  const result = { title: "Weekend", subject: "Flowers", html: "<p>Flowers</p>" };
+  const payloads: any[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    const { messages } = JSON.parse(String(init.body));
+    const data = JSON.parse(messages[1].content);
+    payloads.push(data);
+    if (data.businessType) {
+      assert.match(messages[0].content, /businessType/);
+      assert.ok(!messages[0].content.includes(businessType));
+    }
+    return Response.json({ choices: [{ message: { content: JSON.stringify(result) } }] });
+  });
+  const input = { prompt, theme: "roast" as const, promotion: true, businessType };
+  await generateNewsletterV3(input, "test", "test");
+  await generateNewsletterV3({ ...input, prompt: "Shorten the headline", current: result }, "test", "test");
+  await generateNewsletterV3({ ...input, promotion: false }, "test", "test");
+  await generateNewsletterV3({ ...input, businessType: undefined }, "test", "test");
+  assert.deepEqual(payloads.map(data => data.businessType), [businessType, businessType, undefined, undefined]);
+  assert.equal(payloads[0].prompt, prompt);
+  assert.equal(payloads[1].prompt, "Shorten the headline");
+});
+
 test("V1 Ask AI gives fresh product themes a sales brief and keeps newsletter copy separate", async t => {
   let system = "";
   t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {

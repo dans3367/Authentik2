@@ -18,6 +18,9 @@ import "./themes.css";
 const showcaseLabels: Record<ProductTheme, string> = {
   market: "Product grid", pulse: "Price badges", roast: "Menu rows",
   habitat: "Photo listings", postcard: "Alternating photos",
+  sundae: "Large photos", sprout: "Outlined cards", nook: "Catalog spreads",
+  muse: "Lookbook grid", stack: "Color cards", spritz: "Framed cards",
+  summit: "Ticket stubs", ribbon: "Gift grid", crumb: "Price lines",
 };
 
 const categories = {

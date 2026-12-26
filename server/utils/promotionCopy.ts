@@ -23,6 +23,15 @@ const sellingPoints: Record<ProductTheme, string> = {
   roast: "For a café menu, highlight each drink or roast's flavor, preparation or size.",
   habitat: "For property listings, highlight location, key specifications, asking price and viewing times.",
   postcard: "For travel packages, highlight destination, length of stay, inclusions and booking details.",
+  sundae: "For a dessert menu, highlight each treat's flavor, ingredients, and serving or pack size.",
+  sprout: "For plants, highlight each plant's look, pot, and light or watering needs when supplied.",
+  nook: "For furniture, highlight each piece's material, color, size and comfort.",
+  muse: "For fashion and accessories, highlight each piece's style, material, color and how to wear it.",
+  stack: "For takeout or restaurant dishes, highlight each dish's main ingredients, flavor and portion.",
+  spritz: "For a drinks menu, highlight each drink's flavor, ingredients and serving style. Avoid health claims.",
+  summit: "For trips or outdoor activities, highlight the activity, duration, what is included and skill level when supplied.",
+  ribbon: "For gifts, highlight what each gift is, what is included and who it suits.",
+  crumb: "For a bakery menu, highlight each item's flavor, ingredients and size or servings.",
 };
 
 export function promotionSections(theme?: NewsletterTheme) {

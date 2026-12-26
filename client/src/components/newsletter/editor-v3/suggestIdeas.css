@@ -14,6 +14,7 @@
 }
 .nv-suggest:hover:enabled { border-color: var(--nv-accent); box-shadow: 0 4px 12px #462e8412 }
 .nv-past { background: transparent; border-color: transparent; color: var(--nl-muted) }
+.nv-idea-actions .nv-details { flex: none; padding: 0; width: 36px; justify-content: center }
 .nv-past:hover:enabled { color: var(--nv-accent) }
 .nv-idea-results, .nv-idea-dialog, .nv-idea-card {
   --idea-color: var(--nv-accent);
@@ -124,6 +125,7 @@
   .nv-ideas-heading { flex-direction: column; align-items: stretch; gap: 10px }
   .nv-idea-actions { gap: 6px }
   .nv-suggest { flex: 1; justify-content: center; padding: 0 4px; gap: 5px; font-size: 12px; min-height: 40px }
+  .nv-idea-actions .nv-details { width: 40px }
   .nv-past { border-color: var(--nl-line) }
   .nv-idea-dialog { --idea-pad: 15px }
   .nv-idea-window { height: 92dvh }

@@ -12,7 +12,7 @@ import { ChangeImage } from "../editor-v3/ChangeImage";
 import { buttonPrompt, QuickEdits } from "../editor-v3/QuickEdits";
 import { BuildingNewsletter } from "../editor-v3/BuildingNewsletter";
 import { SuggestIdeas } from "../editor-v3/SuggestIdeas";
-import { businessExamples } from "../editor-v3/businessExamples";
+import { businessExamples, promotionExamples } from "../editor-v3/businessExamples";
 import { readDraft } from "../editor-v3/readDraft";
 import { prepareRevision } from "../editor-v3/textRevision";
 import { apiRequest } from "@/lib/queryClient";
@@ -225,8 +225,8 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
 
   const createLabel = promotion ? "Create promotional email" : "Create newsletter";
   const { examples, placeholder } = promotion
-    ? { examples: marketStarters, placeholder: showcase
-      ? "List the products, prices and links to feature. Include any offer terms or promo code…"
+    ? { examples: showcase ? promotionExamples(businessType) : marketStarters, placeholder: showcase
+      ? "Describe your offer, who it’s for and how to order or book. Include any prices, links or promo codes…"
       : "Describe the offer, who qualifies, when it ends and how to redeem it…" }
     : isV3
     ? { examples: businessExamples(businessType), placeholder: undefined }
@@ -358,7 +358,7 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
   const intro = <>
     {!isV3 && <div className="nv-eyebrow">Editor {version}</div>}
     <h1>{showcase ? "What are you showcasing?" : <>What’s the <em>{promotion ? "offer?" : "story?"}</em></>}</h1>
-    <p>{showcase ? "Choose a style and tell customers what makes each product worth buying."
+    <p>{showcase ? "Choose a style and tell customers why they should buy, book or visit."
       : promotion ? "Give customers a reason to act. Include the benefit, a deadline and a link or promo code."
       : isV3 ? "Describe your story and how it should look. You can change any detail as you go."
       : "Share your idea and AI will write the newsletter and find matching photos."}</p>
@@ -375,7 +375,7 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
         </div> : <><PaperPlane/>{intro}</>}
         {composer}
         {error && <p className="nv-error" role="alert">{error}</p>}
-        {isV3 ? <SuggestIdeas key={suggestionScope} promotionOnly={promotion}
+        {isV3 ? <SuggestIdeas key={suggestionScope} promotionOnly={promotion} businessType={businessType}
           starterTitles={examples.map(example => example.name)} disabled={busy || !!loadingBusinessType} picked={prompt} onPick={fill}/>
           : <h2>Try an example</h2>}
         <div className="nv-starters" aria-busy={loadingBusinessType}>

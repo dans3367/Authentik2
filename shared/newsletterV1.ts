@@ -3,10 +3,20 @@ import { DEFAULT_PROMOTION_TEMPLATE, PROMOTION_TEMPLATES } from "./promotionTemp
 import { nanoid } from "nanoid";
 import { socialLinksSchema, socialUrl } from "./socialLinks";
 
-export const productThemes = ["market", "pulse", "roast", "habitat", "postcard"] as const;
+export const productThemes = [
+  "market", "pulse", "roast", "habitat", "postcard", "sundae", "sprout", "nook",
+  "muse", "stack", "spritz", "summit", "ribbon", "crumb",
+] as const;
 export type ProductTheme = typeof productThemes[number];
 export function isProductTheme(theme?: string): theme is ProductTheme {
   return productThemes.some(name => name === theme);
+}
+// These put the photo above the details, so they have no image side or column.
+export function isStackedProduct(theme?: ProductTheme) {
+  return theme === "sundae" || theme === "crumb" || isGridProduct(theme);
+}
+export function isGridProduct(theme?: ProductTheme) {
+  return theme === "market" || theme === "muse" || theme === "ribbon";
 }
 
 export const blockTypes = ["Heading", "Text", "Button", "Image", "Columns", "Product", "ProductGrid", "Offer", "SocialLinks", "Divider", "Spacer"] as const;

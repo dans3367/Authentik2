@@ -9,6 +9,7 @@ import "./suggestIdeas.css";
 
 interface Props {
   promotionOnly?: boolean;
+  businessType?: string | null;
   starterTitles: string[];
   disabled: boolean;
   /** The composer's current text, used to mark the idea it came from. */
@@ -221,7 +222,7 @@ function HistoryDialog({ initialKind, latest, disabled, onPick, onClose, favorit
   </dialog>;
 }
 
-export function SuggestIdeas({ promotionOnly, starterTitles, disabled, picked, onPick }: Props) {
+export function SuggestIdeas({ promotionOnly, businessType, starterTitles, disabled, picked, onPick }: Props) {
   const initialKind = promotionOnly ? "promotion" : "newsletter";
   const favorites = useIdeaFavorites();
   const panel = useRef<HTMLElement>(null);
@@ -275,28 +276,40 @@ export function SuggestIdeas({ promotionOnly, starterTitles, disabled, picked, o
     }
   }
 
+  const suggestLabel = <>
+    {loading ? <Loader2 size={16} className="animate-spin"/> : <Sparkles size={16}/>}
+    {loading ? "Finding ideas…" : "Suggest more"}
+  </>;
+
   return <section ref={panel} className="nv-ideas" aria-label={initialKind === "promotion" ? "Offer suggestions" : "Newsletter and promotional email ideas"}>
     <div className="nv-ideas-heading">
-      <h2>{initialKind === "promotion" ? "Promotional email ideas for your business" : "Ideas for your business"}</h2>
+      <h2>{promotionOnly ? <>Promotion ideas{businessType && <span> · {businessType}</span>}</> : "Ideas for your business"}</h2>
       <div className="nv-idea-actions">
         <button type="button" className="nv-suggest nv-past" disabled={disabled} aria-haspopup="dialog"
           onClick={() => setHistory(loading ? requested.kind : kind)}>
           <History size={16}/>Past suggestions
         </button>
-        <DropdownMenu>
+        {promotionOnly ? <>
+          <button type="button" className="nv-suggest nv-details" disabled={disabled || loading}
+            aria-label="Add details" title="Add details" aria-haspopup="dialog" onClick={() => setBriefKind("promotion")}>
+            <PencilLine size={16}/>
+          </button>
+          <button type="button" className="nv-suggest" disabled={disabled || loading} onClick={() => generate({ kind: "promotion" })}>
+            {suggestLabel}
+          </button>
+        </> : <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button type="button" className="nv-suggest" disabled={disabled || loading}>
-              {loading ? <Loader2 size={16} className="animate-spin"/> : <Sparkles size={16}/>}
-              {loading ? "Finding ideas…" : "Suggest more"}
+              {suggestLabel}
               {!loading && <ChevronDown size={14} aria-hidden="true"/>}
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" sideOffset={8} collisionPadding={12} className="w-48 rounded-2xl p-1.5 shadow-lg">
             <DropdownMenuLabel className="px-3 text-xs text-muted-foreground">Quick ideas</DropdownMenuLabel>
-            {!promotionOnly && <DropdownMenuItem disabled={disabled} onSelect={() => generate({ kind: "newsletter" })}
+            <DropdownMenuItem disabled={disabled} onSelect={() => generate({ kind: "newsletter" })}
               className="cursor-pointer gap-3 rounded-lg px-3 py-2.5 focus:bg-violet-50 dark:focus:bg-violet-950">
               <Newspaper aria-hidden="true" className="text-violet-600 dark:text-violet-300"/>Newsletter
-            </DropdownMenuItem>}
+            </DropdownMenuItem>
             <DropdownMenuItem disabled={disabled} onSelect={() => generate({ kind: "promotion" })}
               className="cursor-pointer gap-3 rounded-lg px-3 py-2.5 focus:bg-emerald-50 dark:focus:bg-emerald-950">
               <Tag aria-hidden="true" className="text-emerald-700 dark:text-emerald-300"/>Promotional email
@@ -307,7 +320,7 @@ export function SuggestIdeas({ promotionOnly, starterTitles, disabled, picked, o
               <PencilLine aria-hidden="true"/>Add details…
             </DropdownMenuItem>
           </DropdownMenuContent>
-        </DropdownMenu>
+        </DropdownMenu>}
       </div>
     </div>
     <div role="status" className="sr-only">
