@@ -4,10 +4,12 @@ import test, { before, type TestContext } from "node:test";
 import { build, type BuildResult } from "esbuild";
 import { chromium } from "playwright";
 import { themeSamples } from "../client/src/components/newsletter/editor-v2/themeSamples";
+import { toV1 } from "../client/src/components/newsletter/editor-v3/toV1";
 import { readEditorDocument, renderNewsletterV1 } from "../server/utils/newsletterV1";
 import { revisePromotionHtml } from "../server/utils/promotionHtml";
 import { newsletterThemes } from "../shared/newsletterV2";
 import { productThemes } from "../shared/newsletterV1";
+import { securityConfig } from "../server/config/security";
 
 let bundle: BuildResult<{ write: false }>;
 before(async () => {
@@ -46,7 +48,9 @@ async function openCreatePage(t: TestContext, editor: "v1" | "manual-v2" | "v3",
   await page.route("**/*", async route => {
     const request = route.request();
     const { pathname } = new URL(request.url());
-    if (pathname.startsWith(path)) return route.fulfill({ contentType: "text/html", body: `<!DOCTYPE html>
+    if (pathname.startsWith(path)) return route.fulfill({ contentType: "text/html",
+      headers: { "Content-Security-Policy": "img-src " + securityConfig.csp.directives.imgSrc.join(" ") },
+      body: `<!DOCTYPE html>
       <style>*{box-sizing:border-box;margin:0;padding:0;border:0 solid}button,input{background:none;color:inherit;font:inherit}
       .sr-only{position:absolute;clip-path:inset(50%)}main{height:100dvh}</style><main></main>` });
     if (pathname.startsWith("/images/") || pathname.startsWith("/fonts/")) return route.fulfill({ path: "client/public" + pathname });
@@ -252,6 +256,36 @@ test("promotional AI drafts start with an offer and save separately", async t =>
   assert.deepEqual(errors, []);
 });
 
+test("V3 promotions can opt into ad images for one creation and reuse generated images", async t => {
+  const { page, api, button, errors } = await openCreatePage(t, "v3", { promotion: true });
+  const images = page.getByRole("switch", { name: "Generate images with AI" });
+  const direction = page.getByLabel("Image direction", { exact: true });
+  assert.equal(await images.isChecked(), false);
+  assert.equal(await direction.count(), 0);
+  await page.getByLabel("Product 1 name").fill("Nike running shoes");
+  await page.getByLabel("Product 1 price").fill("$119");
+  await page.getByText("Generate images with AI").click();
+  await button("In motion").click();
+  const style = await direction.inputValue();
+  assert.match(style, /motion/);
+  await page.getByText("Generate images with AI").click();
+  assert.equal(await direction.count(), 0);
+  await page.getByText("Generate images with AI").click();
+  assert.equal(await direction.inputValue(), style);
+  await button("Create promotional email").click();
+  await button("Generated images").waitFor();
+  assert.deepEqual(api.generations[0], {
+    prompt: "", promotion: true, theme: "market", generateImages: true, imageDirection: style,
+    offer: { kind: "product", items: [{ name: "Nike running shoes", price: "$119" }] },
+  });
+  assert.equal(await images.count(), 0);
+  await page.getByLabel("Revision instructions").fill("Make the headline shorter");
+  await Promise.all([page.waitForResponse("**/ai/editor-v3"), button("Apply changes").click()]);
+  assert.equal(api.generations[1].generateImages, undefined);
+  assert.equal(api.generations[1].imageDirection, undefined);
+  assert.deepEqual(errors, []);
+});
+
 test("V3 promotions only offer product styles even with a saved newsletter theme", async t => {
   const { page, api, button, errors, open } = await openCreatePage(t, "v3", { promotion: true, theme: "folio" });
   await button("Style Market").waitFor();
@@ -372,6 +406,175 @@ test("the manual promotion editor starts with a product showcase", async t => {
   assert.deepEqual(errors, []);
 });
 
+test("V1 promotion drag opens AI Promo, sends references and saves only the approved image", async t => {
+  const { page, button, api, errors, open } = await openCreatePage(t, "v1", { promotion: true });
+  const src = "https://assets.example.org/newsletter-images/t/generated/promo.jpg";
+  const requests: string[] = [];
+  await page.route("**/ai/editor-v1/promo", route => {
+    requests.push(route.request().postDataBuffer()!.toString("latin1"));
+    return requests.length === 1 ? route.fulfill({ status: 502, json: { message: "Please retry." } })
+      : route.fulfill({ json: { src } });
+  });
+  await page.getByLabel("Promotional email name").fill("Spring offers");
+  await page.getByRole("textbox", { name: "Product name" }).first().waitFor();
+  const tile = await button("Add AI Promo").boundingBox();
+  const target = await page.locator(".ev-paper").boundingBox();
+  assert.ok(tile && target);
+  await page.mouse.move(tile.x + 15, tile.y + 15);
+  await page.mouse.down();
+  await page.mouse.move(target.x + 100, target.y + 75, { steps: 20 });
+  await page.mouse.up();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText("AI Promo", { exact: true }).waitFor();
+  const generate = button("Generate promo");
+  assert.ok(await generate.isDisabled());
+  const description = "Use a purple backdrop for the spring sale";
+  await dialog.getByLabel("Describe your product or promotion").fill(description);
+  const input = dialog.getByLabel("Reference images", { exact: true });
+  await input.setInputFiles({ name: "bad.txt", mimeType: "text/plain", buffer: Buffer.from("bad") });
+  await dialog.getByRole("alert").waitFor();
+  await input.setInputFiles(["basic", "folio", "orbit"].map(name => "client/public/images/newsletter-themes/" + name + ".webp"));
+  for (const name of ["basic", "folio", "orbit"]) {
+    await dialog.getByAltText(name + ".webp").evaluate((img: HTMLImageElement) => img.decode());
+  }
+  await button("Remove folio.webp").click();
+  await dialog.getByAltText("orbit.webp").evaluate((img: HTMLImageElement) => img.decode());
+  await generate.click();
+  await dialog.getByText("Please retry.").waitFor();
+  await generate.click();
+  await dialog.getByAltText("Generated promo preview").waitFor();
+  assert.equal(requests.length, 2);
+  assert.ok(requests[1].includes(description));
+  assert.match(requests[1], /name="images"; filename="basic.webp".*name="images"; filename="orbit.webp"/s);
+  assert.doesNotMatch(requests[1], /folio.webp/);
+  await button("Expand preview").click();
+  await button("Shrink preview").waitFor();
+  await page.keyboard.press("Escape");
+  await button("Expand preview").waitFor();
+  await button("Edit and retry").click();
+  await button("Back to preview").click();
+  await dialog.getByAltText("Generated promo preview").waitFor();
+  assert.equal(requests.length, 2);
+  await button("Edit and retry").click();
+  assert.equal(await dialog.getByLabel("Describe your product or promotion").inputValue(), description);
+  await button("Remove basic.webp").click();
+  await button("Remove orbit.webp").click();
+  await generate.click();
+  await dialog.getByAltText("Generated promo preview").waitFor();
+  assert.doesNotMatch(requests[2], /name="images"/);
+  await dialog.getByLabel("Alt text").fill("Save on spring shoes");
+  await button("Use promo").click();
+  const image = page.locator('[data-block="AiPromo"] img');
+  assert.equal(await image.getAttribute("src"), src);
+  await button("Undo").click();
+  await button("Create AI Promo").waitFor();
+  await button("Redo").click();
+  await button("Generate another promo").click();
+  await button("Cancel").click();
+  assert.equal(await image.getAttribute("src"), src);
+  await page.getByLabel("Link URL").fill("https://shop.example.org/sale");
+  await Promise.all([page.waitForResponse("**/api/newsletters"), page.getByTestId("button-save-draft").click()]);
+  const draft = api.created[0];
+  assert.doesNotMatch(draft.puckData, /purple backdrop|basic.webp|data:image|blob:/);
+  const saved = readEditorDocument(draft.puckData);
+  assert.ok(saved?.editor === "v1");
+  const html = await renderNewsletterV1(saved);
+  assert.ok(html.includes(src) && html.includes("Save on spring shoes") && html.includes("https://shop.example.org/sale"));
+  const id = "8a1f0c52-6d0e-4b7a-9a55-1f0f6c1f7b10";
+  await page.route("**/api/newsletters/" + id, route => route.fulfill({ json: { newsletter: { ...draft, id } } }));
+  await open(id);
+  assert.equal(await image.getAttribute("src"), src);
+  assert.deepEqual(errors, []);
+});
+
+test("AI Promo on mobile can stop generation without losing the offer or uploads", async t => {
+  const { page, button, errors } = await openCreatePage(t, "v1", { promotion: true });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await button("Show blocks").click();
+  await button("Add AI Promo").click();
+  const dialog = page.getByRole("dialog");
+  const description = dialog.getByLabel("Describe your product or promotion");
+  await description.fill("Birthday cakes, 20% off");
+  await dialog.getByLabel("Reference images", { exact: true }).setInputFiles("client/public/images/birthday/cake.jpg");
+  await button("Remove cake.jpg").waitFor();
+  let finish!: () => void;
+  const pending = new Promise<void>(resolve => { finish = resolve; });
+  await page.route("**/ai/editor-v1/promo", async route => {
+    await pending;
+    return route.fulfill({ json: { src: "https://assets.example.org/promo.jpg" } });
+  });
+  await Promise.all([page.waitForRequest("**/ai/editor-v1/promo"), button("Generate promo").click()]);
+  await dialog.getByRole("status").waitFor();
+  await button("Stop generating").click();
+  finish();
+  assert.equal(await description.inputValue(), "Birthday cakes, 20% off");
+  await button("Remove cake.jpg").waitFor();
+  assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
+  await button("Cancel").click();
+  assert.deepEqual(errors, []);
+});
+
+test("V1 offers generated images when creating and editing a newsletter", async t => {
+  const publicUrl = process.env.R2_PUBLIC_URL;
+  process.env.R2_PUBLIC_URL = "https://assets.example.org";
+  t.after(() => {
+    if (publicUrl === undefined) delete process.env.R2_PUBLIC_URL;
+    else process.env.R2_PUBLIC_URL = publicUrl;
+  });
+  const { page, api, button, body, errors, open } = await openCreatePage(t, "v1");
+  const url = (n: number) => `https://assets.example.org/newsletter-images/t/generated/${n}.jpg`;
+  await page.route("**/api/newsletter-images/generated", route =>
+    route.fulfill({ json: { images: [1, 2].map(n => ({ src: url(n), createdAt: "2026-12-26T12:00:00.000Z" })) } }));
+  await page.route("**/api/newsletter-images/unsplash/search?*", route =>
+    route.fulfill({ json: { results: [], totalPages: 1 } }));
+  const dialog = page.getByRole("dialog");
+  async function pick(n: number, action: string, alt: string) {
+    await dialog.waitFor();
+    assert.deepEqual(await dialog.getByRole("tab").allTextContents(), ["Unsplash", "Generated", "Upload"]);
+    await dialog.getByRole("tab", { name: "Generated" }).click();
+    await dialog.getByRole("button", { name: new RegExp(`^Generated image ${n},`) }).click();
+    // The block already sets the position, unlike inserting into a V3 draft.
+    assert.equal(await dialog.getByLabel("Insert position").count(), 0);
+    await dialog.getByLabel("Alt text (optional)").fill(alt);
+    await dialog.getByRole("button", { name: action, exact: true }).click();
+    await dialog.waitFor({ state: "detached" });
+  }
+  const image = page.locator('[data-block="Image"] img');
+
+  await button("Add Image").click();
+  assert.equal(await button("Add AI Promo").count(), 0);
+  await page.locator('[data-block="Image"] .ev-image').click();
+  await pick(1, "Use image", "Spring menu");
+  assert.equal(await image.getAttribute("src"), url(1));
+  await page.getByLabel("Newsletter name").fill("Spring");
+  await Promise.all([page.waitForResponse("**/api/newsletters"), page.getByTestId("button-save-draft").click()]);
+  const saved = readEditorDocument(api.created[0].puckData);
+  assert.ok(saved?.editor === "v1");
+  assert.ok((await renderNewsletterV1(saved)).includes(url(1)));
+
+  let puckData = JSON.stringify(saved);
+  const id = "8a1f0c52-6d0e-4b7a-9a55-1f0f6c1f7b10";
+  await page.route("**/api/newsletters/" + id, route =>
+    route.fulfill({ json: { newsletter: { ...api.created[0], puckData, id } } }));
+  await open(id);
+  await page.locator('[data-block="Image"] .ev-image').click();
+  await pick(2, "Replace image", "Summer menu");
+  assert.equal(await image.getAttribute("src"), url(2));
+  assert.equal(await image.getAttribute("alt"), "Summer menu");
+  await button("Undo").click();
+  assert.equal(await image.getAttribute("src"), url(1));
+
+  // Images inside a design use their own replace action.
+  puckData = JSON.stringify(toV1('<p>Fresh today</p><img src="https://images.unsplash.com/photo-1" alt="Cover" width="200">'));
+  await open(id);
+  await body.getByRole("img", { name: "Cover" }).click();
+  await button("Replace image").click();
+  await pick(1, "Replace image", "Berries");
+  const design = body.getByRole("img", { name: "Berries" });
+  assert.equal(await design.getAttribute("src"), url(1));
+  assert.deepEqual(errors, []);
+});
+
 test("Social Links can be dropped in the newsletter body and customized independently of the profile", async t => {
   const { page, api, errors, button } = await openCreatePage(t, "v1", { socialLinks: {
     instagram: "https://instagram.com/studio", facebook: "https://facebook.com/studio",
@@ -481,6 +684,7 @@ test("manual promotion v2 sends rendered HTML through every revision, undo, save
     await body.getByText("Revision " + n, { exact: true }).waitFor();
   };
   await page.getByText("Manual Editor v2", { exact: true }).waitFor();
+  assert.equal(await button("Add AI Promo").count(), 0);
   assert.equal(await page.getByLabel("Promotion AI mode").count(), 0);
   const product = page.getByRole("textbox", { name: "Product name" }).first();
   await product.fill("Cherry Red");

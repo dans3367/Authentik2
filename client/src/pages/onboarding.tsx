@@ -1,3 +1,4 @@
+import { OnboardingSender } from './onboarding-sender';
 import { useTenantPlan } from '@/hooks/useTenantPlan';
 import { LogoUpload, useLogoUpload } from './management-design-logo';
 import { BusinessTypeField } from '@/components/BusinessTypeField';
@@ -11,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useTranslation } from 'react-i18next';
 import {
     Globe,
+    Mail,
     Languages,
     Building2,
     Sparkles,
@@ -20,7 +22,7 @@ import {
     LogOut,
     Check
 } from 'lucide-react';
-import logo from '@assets/logo.png';
+import { ZippLogo } from "@/components/ZippLogo";
 import '@/components/newsletter/newsletter.css';
 import '@/components/tasky-forms.css';
 import './onboarding.css';
@@ -61,12 +63,14 @@ const REGIONS = [
 const STEPS = [
     { id: 1, title: 'Location', icon: Globe },
     { id: 2, title: 'Business', icon: Building2 },
-    { id: 3, title: 'Review', icon: Sparkles },
+    { id: 3, title: 'Email', icon: Mail },
+    { id: 4, title: 'Review', icon: Sparkles },
 ];
 
 export default function OnboardingPage() {
     const { isLight } = useTenantPlan();
     const [step, setStep] = useState(1);
+    const [senderSummary, setSenderSummary] = useState("");
     const [loading, setLoading] = useState(false);
     const [checkingStatus, setCheckingStatus] = useState(true);
     const [animateIn, setAnimateIn] = useState(true);
@@ -231,10 +235,7 @@ export default function OnboardingPage() {
     return (
         <main className="newsletter-shell ob-shell tasky-vars">
             <header className="ob-header nl-width">
-                <span className="nl-brand">
-                    <span aria-hidden style={{ maskImage: `url(${logo})`, WebkitMaskImage: `url(${logo})` }} />
-                    Authentik
-                </span>
+                <ZippLogo symbol="line" className="h-auto w-28" />
                 <div className="ob-header-tools">
                     <span className="ob-count" data-testid="text-onboarding-step">Step {step} of {STEPS.length}</span>
                     <button type="button" className="nl-btn ob-logout" onClick={handleLogout} data-testid="button-logout">
@@ -261,7 +262,7 @@ export default function OnboardingPage() {
                     })}
                 </ol>
 
-                <section className={`ob-panel tasky-form${animateIn ? ' is-in' : ''}`}>
+                <section className={`ob-panel${step === 3 ? '' : ' tasky-form'}${animateIn ? ' is-in' : ''}`}>
                     {/* Step 1 */}
                     {step === 1 && (
                         <div className="ob-step">
@@ -387,6 +388,20 @@ export default function OnboardingPage() {
                     {/* Step 3 */}
                     {step === 3 && (
                         <div className="ob-step">
+                            <div className="ob-intro">
+                                <h1 ref={headingRef} tabIndex={-1}>Choose your <mark>sender address</mark></h1>
+                                <p>Customize the address customers see or connect your own domain.</p>
+                            </div>
+                            <OnboardingSender onBack={handleBack} onNext={summary => {
+                                setSenderSummary(summary);
+                                setStep(4);
+                            }} />
+                        </div>
+                    )}
+
+                    {/* Step 4 */}
+                    {step === 4 && (
+                        <div className="ob-step">
                             <div className="ob-intro ob-intro-done">
                                 <span className="ob-done-icon"><Sparkles className="h-6 w-6" /></span>
                                 <h1 ref={headingRef} tabIndex={-1}>You're all <mark>set</mark></h1>
@@ -398,6 +413,7 @@ export default function OnboardingPage() {
                                 <ReviewItem tone="lilac" icon={<Languages className="h-3.5 w-3.5" />} label="Language" value={language?.label || ''} />
                                 <ReviewItem tone="peach" icon={<Building2 className="h-3.5 w-3.5" />} label="Business Type" value={formData.businessType.trim()} />
                                 <ReviewItem tone="peach" icon={<Building2 className="h-3.5 w-3.5" />} label="Business Description" value={formData.businessDescription} />
+                                <ReviewItem tone="lilac" icon={<Mail className="h-3.5 w-3.5" />} label="Outgoing email" value={senderSummary} />
                                 {formData.logoUrl && <ReviewItem tone="blue" icon={<Building2 className="h-3.5 w-3.5" />} label="Company logo"
                                     value={<img className="ob-logo-preview" src={formData.logoUrl} alt="Company logo" />} />}
                             </dl>
@@ -405,7 +421,7 @@ export default function OnboardingPage() {
                     )}
 
                     {/* Actions */}
-                    <div className="ob-actions">
+                    {step !== 3 && <div className="ob-actions">
                         {step > 1 ? (
                             <button type="button" className="nl-btn" onClick={handleBack} disabled={loading} data-testid="button-back">
                                 <ArrowLeft className="h-4 w-4" />
@@ -435,10 +451,10 @@ export default function OnboardingPage() {
                                 )}
                             </button>
                         )}
-                    </div>
+                    </div>}
                 </section>
 
-                <p className="ob-footnote">This information helps personalize your experience and AI features.</p>
+                {step !== 3 && <p className="ob-footnote">This information helps personalize your experience and AI features.</p>}
             </div>
         </main>
     );

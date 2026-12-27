@@ -1,6 +1,6 @@
 // Keep the existing entry point for jobs, account mail and the form server.
 // Only an authenticated sender lookup may override an application's From address.
-import { mailBackend } from "./mail/backend";
+import { customerBackend, mailBackend } from "./mail/backend";
 import type { DeliverySender, Mail, MailBackend } from "./mail/types";
 
 function prepareMessage(message: Mail, backend: MailBackend, sender?: DeliverySender): Mail {
@@ -12,6 +12,8 @@ function prepareMessage(message: Mail, backend: MailBackend, sender?: DeliverySe
     (value) => (value?.match(/<([^<>]+)>/)?.[1] || value)?.toLowerCase() === mailbox.toLowerCase(),
   );
   if (sender && sender.scope !== backend.scope) throw new Error("Email provider mismatch");
+  if (sender && backend.name === "ses" && (!sender.address || !sender.tenantName))
+    throw new Error("Missing SES customer sender or tenant");
   if (
     /[\x00-\x1f\x7f]/.test(message.from) ||
     /[\x00-\x1f\x7f]/.test(address) ||
@@ -33,20 +35,25 @@ function prepareMessage(message: Mail, backend: MailBackend, sender?: DeliverySe
   return { ...message, from: named ? from.slice(0, from.lastIndexOf("<")) + "<" + address + ">" : address };
 }
 
-export async function sendVerifiedEmail(message: Mail, key?: string, sender?: DeliverySender, apiKey?: string) {
-  const backend = mailBackend();
-  return backend.send(prepareMessage(message, backend, sender), key, apiKey);
+export async function sendVerifiedEmail(
+  message: Mail,
+  key?: string,
+  sender?: DeliverySender,
+  apiKey?: string,
+) {
+  const backend = sender ? customerBackend() : mailBackend();
+  return backend.send(prepareMessage(message, backend, sender), key, apiKey, sender?.tenantName);
 }
 
 export async function sendVerifiedBatch(messages: Mail[], key: string, sender?: DeliverySender) {
-  const backend = mailBackend();
+  const backend = sender ? customerBackend() : mailBackend();
   const prepared = messages.map((message) => prepareMessage(message, backend, sender));
   if (backend.batch) return backend.batch(prepared, key);
   // Personalized SES sends must retain individual outcomes after a partial failure.
   const results: { id: string; error?: string }[] = [];
   for (const [i, message] of prepared.entries()) {
     try {
-      const result = await backend.send(message, key + "/" + i);
+      const result = await backend.send(message, key + "/" + i, undefined, sender?.tenantName);
       if (result.error) throw new Error(result.error.message);
       results.push(result.data);
     } catch (error) {

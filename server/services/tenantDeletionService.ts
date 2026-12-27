@@ -41,7 +41,7 @@ import {
 } from '../utils/userSecurityCache';
 import { logActivity } from '../utils/activityLogger';
 import { enhancedEmailService } from '../emailService';
-import { escapeHtml, renderTaskyEmail, taskyButton, taskyDetails, taskyNote } from '../../shared/taskyEmail';
+import { escapeHtml, accountAppName, renderTaskyEmail, taskyButton, taskyDetails, taskyNote } from '../../shared/taskyEmail';
 
 const GRACE_PERIOD_DAYS = 30;
 const GRACE_PERIOD_MS = GRACE_PERIOD_DAYS * 24 * 60 * 60 * 1000;
@@ -492,7 +492,6 @@ export async function purgeTenant(tenantId: string): Promise<{
 
 // ─── Email templates ────────────────────────────────────────────────────────
 
-const deletionAppName = () => process.env.APP_NAME || 'Zendwise';
 const deletionFooter = 'Didn\u2019t request this? Contact support right away.';
 
 function buildDeletionRequestedEmailHtml(scheduledPurgeAt: Date): string {
@@ -502,14 +501,14 @@ function buildDeletionRequestedEmailHtml(scheduledPurgeAt: Date): string {
     month: 'long',
     day: 'numeric',
   });
-  const appName = deletionAppName();
+  const appName = accountAppName();
   const baseUrl = process.env.BASE_URL || process.env.FRONTEND_URL || 'https://web.zendwise.work';
   return renderTaskyEmail({
     appName,
+    baseUrl,
     title: 'Your account is scheduled for deletion',
     preheader: `Your account and all its data will be deleted on ${dateStr}. You can still cancel.`,
     tone: 'pink',
-    icon: '&#128465;&#65039;',
     eyebrow: 'Deletion scheduled',
     heading: 'Your account is scheduled for deletion',
     intro: 'We received a request to delete your account. Your subscription will cancel at the end of the current billing period, and every active session has been signed out.',
@@ -529,13 +528,12 @@ function buildDeletionRequestedEmailHtml(scheduledPurgeAt: Date): string {
 }
 
 function buildDeletionCancelledEmailHtml(): string {
-  const appName = deletionAppName();
+  const appName = accountAppName();
   return renderTaskyEmail({
     appName,
     title: 'Your account deletion was cancelled',
     preheader: 'Good news: your account is fully active again.',
     tone: 'green',
-    icon: '&#127881;',
     eyebrow: 'Deletion cancelled',
     heading: 'Welcome back, your account is safe',
     intro: 'The pending deletion of your account has been cancelled. Everything is fully active again, exactly as you left it.',
@@ -546,13 +544,12 @@ function buildDeletionCancelledEmailHtml(): string {
 }
 
 function buildDeletionCompletedEmailHtml(accountName: string): string {
-  const appName = deletionAppName();
+  const appName = accountAppName();
   return renderTaskyEmail({
     appName,
     title: 'Your account has been permanently deleted',
     preheader: `${accountName} and all its data have been deleted.`,
     tone: 'lilac',
-    icon: '&#128075;',
     eyebrow: 'Account deleted',
     heading: 'Your account has been deleted',
     intro: `This confirms that <strong style="color:#14151c;">${escapeHtml(accountName)}</strong> and all of its data have been permanently removed from our systems.`,

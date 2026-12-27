@@ -24,7 +24,7 @@ const envSchema = z.object({
   BASE_URL: z.string().optional(),
   FRONTEND_URL: z.string().optional(),
   CORS_ORIGIN: z.string().optional(),
-  APP_NAME: z.string().default("Zendwise"),
+  APP_NAME: z.string().default("ZIPP"),
 
   // Email
   RESEND_API_KEY: z.string().optional(),

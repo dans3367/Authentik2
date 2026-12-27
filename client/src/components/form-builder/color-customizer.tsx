@@ -1,9 +1,8 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Palette, Settings, RotateCcw, Blend, SlidersHorizontal, TextCursorInput } from 'lucide-react';
+import { Check, Palette, RotateCcw, Blend, SlidersHorizontal, TextCursorInput } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Switch } from '@/components/ui/switch';
 import { isPhotoStyle, type HeaderPhoto } from '@shared/form-themes';
 import { backgroundDesigns, fonts, formAppearance, type AppearanceColor, type BackgroundDesign, type CustomColors } from '@shared/form-themes/appearance';
@@ -17,34 +16,6 @@ interface AnimationPlaybackProps {
   checked: boolean;
   disabled: boolean;
   onCheckedChange: (checked: boolean) => void;
-}
-
-export function AnimationSettings(props: AnimationPlaybackProps) {
-  const { t } = useTranslation();
-  const hintId = useId();
-  const label = t('formBuilder.styles.animationAutoplay');
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button type="button" size="sm" variant="outline" className="gap-1.5" disabled={props.disabled}>
-          <Settings aria-hidden />
-          {t('common.settings')}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent aria-label={t('common.settings')} collisionPadding={12} sideOffset={8}
-        className="w-80 max-w-[calc(100vw-24px)] rounded-2xl">
-        <label className="flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold">
-          <span>
-            {label}
-            <small id={hintId} className="mt-1 block text-xs font-normal text-muted-foreground">
-              {t('formBuilder.styles.animationCompletion')}
-            </small>
-          </span>
-          <Switch {...props} aria-label={label} aria-describedby={hintId} />
-        </label>
-      </PopoverContent>
-    </Popover>
-  );
 }
 
 interface Props {

@@ -1,0 +1,57 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ses:GetEmailIdentity",
+        "ses:CreateEmailIdentity",
+        "ses:PutEmailIdentityMailFromAttributes"
+      ],
+      "Resource": "arn:aws:ses:us-east-1:YOUR_ACCOUNT_ID:identity/*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ses:CreateTenant",
+        "ses:GetTenant",
+        "ses:ListTenantResources"
+      ],
+      "Resource": "arn:aws:ses:us-east-1:YOUR_ACCOUNT_ID:tenant/zw-*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ses:CreateTenantResourceAssociation",
+        "ses:DeleteTenantResourceAssociation"
+      ],
+      "Resource": [
+        "arn:aws:ses:us-east-1:YOUR_ACCOUNT_ID:tenant/zw-*",
+        "arn:aws:ses:us-east-1:YOUR_ACCOUNT_ID:identity/*",
+        "arn:aws:ses:us-east-1:YOUR_ACCOUNT_ID:configuration-set/zendwise-customers"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ses:GetConfigurationSetEventDestinations"
+      ],
+      "Resource": "arn:aws:ses:us-east-1:YOUR_ACCOUNT_ID:configuration-set/zendwise-customers"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ses:SendEmail"
+      ],
+      "Resource": [
+        "arn:aws:ses:us-east-1:YOUR_ACCOUNT_ID:configuration-set/zendwise-customers",
+        "arn:aws:ses:us-east-1:YOUR_ACCOUNT_ID:identity/*"
+      ],
+      "Condition": {
+        "StringLike": {
+          "ses:TenantName": "zw-*"
+        }
+      }
+    }
+  ]
+}

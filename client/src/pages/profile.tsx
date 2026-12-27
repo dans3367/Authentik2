@@ -37,9 +37,10 @@ import {
   Check,
   Languages,
   MessageCircle,
+  ArrowUpRight,
   LayoutDashboard
 } from "lucide-react";
-import { Redirect, useLocation, useSearchParams } from "wouter";
+import { Link, Redirect, useLocation, useSearchParams } from "wouter";
 
 function ProfileCard() {
   return (
@@ -520,6 +521,16 @@ function PersonalProfile({ activeTab }: { activeTab: string }) {
                   </div>
 
                   <DashboardMascotSetting />
+
+                  {(user?.role === "Owner" || user?.role === "Administrator") && (
+                    <Link href="/management?tab=sender" className="flex items-center justify-between gap-4 rounded-lg border bg-purple-50 p-6">
+                      <div>
+                        <span className="flex items-center gap-3 text-base font-bold"><Mail size={20} />{t("management.tabs.sender")}</span>
+                        <p className="ml-8 mt-2 text-sm">Preview your business sender address and custom domain settings.</p>
+                      </div>
+                      <ArrowUpRight className="shrink-0" size={20} />
+                    </Link>
+                  )}
 
                   {/* Timezone Setting */}
                   <div className="bg-green-50/50 dark:bg-green-900/20 border border-green-200/50 dark:border-green-700/30 rounded-lg p-6">

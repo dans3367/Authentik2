@@ -58,6 +58,7 @@ function blockContent(block: Block, annotate = false) {
         : <Text style={style}>{parts.map((part, i) => <React.Fragment key={i}>{i > 0 && <br />}{part}</React.Fragment>)}</Text>;
     }
     case "Button": return <Button href={p.href || undefined} style={{ ...style, ...buttonStyle(p) }}>{lines(p.text)}</Button>;
+    case "AiPromo":
     case "Image": return p.src && <>
       {photo(p, p.align)}
       {p.caption && <div style={{ ...style, marginTop: 6, fontSize: 14 }}>{p.caption}</div>}

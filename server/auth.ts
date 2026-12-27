@@ -1,3 +1,4 @@
+import { accountAppName } from "../shared/taskyEmail";
 // ---------------------------------------------------------------------------
 // SECURITY NOTE (session token storage):
 //
@@ -84,7 +85,7 @@ const authInstance = betterAuth({
           recipientName: (user as any).firstName || user.name?.split(' ')[0],
           verificationToken: token,
           baseUrl: process.env.BASE_URL || `http://localhost:${process.env.PORT || "5002"}`,
-          appName: process.env.APP_NAME || "Zendwise",
+          appName: accountAppName(),
         });
         if (result.success) {
           console.log(`✅ [Auth] Verification email task dispatched, runId: ${result.runId}`);

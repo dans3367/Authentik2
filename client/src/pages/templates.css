@@ -425,7 +425,7 @@
   align-items: center;
   gap: 6px;
   padding: 12px 20px;
-  color: #fff;
+  color: #0f172a;
   text-align: center;
   overflow-wrap: anywhere;
 }
@@ -448,7 +448,19 @@
   height: auto;
 }
 .tp-mail header strong {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   font-size: 21px;
+}
+.tp-mail header strong span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  font-size: 19px;
 }
 .tp-mail header p {
   font-size: 14px;
@@ -472,9 +484,9 @@
 .tp-mail footer {
   display: grid;
   gap: 8px;
-  padding: 20px;
-  border-top: 1px solid #e1e3ea;
-  background: #f6f7fa;
+  margin: 0 20px;
+  padding: 20px 0;
+  border-top: 1px solid #e6e9f0;
   color: #5b6075;
   font-size: 12px;
   text-align: center;

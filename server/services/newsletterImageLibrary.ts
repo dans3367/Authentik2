@@ -1,7 +1,7 @@
-import { ListObjectsV2Command } from "@aws-sdk/client-s3";
+import { GetObjectCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
 import { createHash } from "node:crypto";
 import { nanoid } from "nanoid";
-import { R2_CONFIG, r2Client, uploadToR2 } from "../config/r2";
+import { deleteFromR2, R2_CONFIG, r2Client, uploadToR2 } from "../config/r2";
 import type { ShopFilteredRequest } from "../middleware/shop-filter";
 
 export function imageLibraryScope(req: ShopFilteredRequest) {
@@ -22,6 +22,30 @@ export function saveGeneratedImage(scope: ImageLibraryScope, jpeg: Buffer) {
   return uploadToR2(`${prefix(scope)}${time}-${nanoid()}.jpg`, jpeg, "image/jpeg");
 }
 
+const generatedFile = /^\d{16}-[\w-]+\.jpg$/;
+
+// The client supplies only a filename. Always rebuild the owner path from the session.
+function generatedKey(scope: ImageLibraryScope, name: string) {
+  if (!generatedFile.test(name) || name.length > 100) return;
+  return prefix(scope) + name;
+}
+
+export async function deleteGeneratedImage(scope: ImageLibraryScope, name: string) {
+  const key = generatedKey(scope, name);
+  if (!key) return false;
+  await deleteFromR2(key);
+  return true;
+}
+
+export async function downloadGeneratedImage(scope: ImageLibraryScope, name: string) {
+  const key = generatedKey(scope, name);
+  if (!key) return;
+  const { Body } = await r2Client.send(new GetObjectCommand({
+    Bucket: R2_CONFIG.bucketName, Key: key,
+  }));
+  if (Body) return Buffer.from(await Body.transformToByteArray());
+}
+
 export async function listGeneratedImages(scope: ImageLibraryScope, cursor?: string) {
   if (!R2_CONFIG.isConfigured || !process.env.R2_PUBLIC_URL) throw new Error("Missing image storage");
   const path = prefix(scope);
@@ -29,7 +53,7 @@ export async function listGeneratedImages(scope: ImageLibraryScope, cursor?: str
     Bucket: R2_CONFIG.bucketName, Prefix: path, MaxKeys: 18, ContinuationToken: cursor,
   }));
   const images = (page.Contents ?? []).flatMap(({ Key, LastModified }) => {
-    if (!Key?.startsWith(path) || !/^\d{16}-[\w-]+\.jpg$/.test(Key.slice(path.length))) return [];
+    if (!Key?.startsWith(path) || !generatedFile.test(Key.slice(path.length))) return [];
     return [{ src: `${R2_CONFIG.publicUrl}/${Key}`, createdAt: LastModified?.toISOString() }];
   });
   return { images, nextCursor: page.NextContinuationToken };

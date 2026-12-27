@@ -62,6 +62,7 @@ function allowedTopic(topicArn: unknown): boolean {
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
+  if (process.env.SES_CUSTOMER_SNS_TOPIC_ARN) allow.push(process.env.SES_CUSTOMER_SNS_TOPIC_ARN);
   return allow.length === 0 || (typeof topicArn === "string" && allow.includes(topicArn));
 }
 

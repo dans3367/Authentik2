@@ -157,13 +157,19 @@
 .ev-controls .ps-thumb > span { transform: translate(-50%, -50%) scale(.2) }
 .ev-controls .ps-name { font-size: 12px; margin-top: 5px }
 
-.ev .ev-tile:is([data-type="Offer"], [data-type="ProductGrid"], [data-type="SocialLinks"]) {
+.ev .ev-tile:is([data-type="AiPromo"], [data-type="Offer"], [data-type="ProductGrid"], [data-type="SocialLinks"]) {
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: 9px;
   padding: 9px 10px;
 }
+.ev-tile[data-type="AiPromo"], .ev-upload.ev-promo {
+  color: #5838ac;
+  background: #f2edff;
+  border-color: #cebcf9;
+}
+.ev-tile[data-type="AiPromo"] svg { color: inherit }
 .ev-tile[data-type="ProductGrid"] span {
   margin-left: auto;
   color: var(--nl-muted);

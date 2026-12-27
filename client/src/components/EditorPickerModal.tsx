@@ -164,7 +164,9 @@ export function EditorPickerModal({ open, onOpenChange, createBasePath = '/newsl
               ai={{
                 badge: "v3",
                 label: t("newsletter.editorPicker.v3", "AI Editor"),
-                description: t("newsletter.editorPicker.v3Desc", "Describe your idea. AI writes and designs the email."),
+                description: promotion
+                  ? t("newsletter.editorPicker.promotionV3Desc", "Add products and prices, then choose stock photos or AI-generated ads.")
+                  : t("newsletter.editorPicker.v3Desc", "Describe your idea. AI writes and designs the email."),
                 onClick: () => openEditor("v3"),
               }}
             />

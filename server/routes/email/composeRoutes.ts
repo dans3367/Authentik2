@@ -1,5 +1,5 @@
-import { deliverySender } from "../../services/senderSettings";
-import { mailBackend } from "@shared/mail/backend";
+import { customerFromAddress, deliverySender } from "../../services/senderSettings";
+import { customerBackend } from "@shared/mail/backend";
 import { createHash, randomUUID } from "node:crypto";
 import { Router } from "express";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
@@ -75,7 +75,7 @@ composeRoutes.get(
       lists,
       templates: activeTemplates,
       fromName: business.name,
-      fromEmail: (await deliverySender(tenantId)).address ?? senderAddress(),
+      fromEmail: (await customerFromAddress(tenantId)) ?? senderAddress(),
       replyTo: email,
     });
   }),
@@ -302,7 +302,7 @@ composeRoutes.post(
       senderName: message.fromName,
       subject: composeSubject(message, row),
       emailType: isTest ? "other" : "promotional",
-      provider: mailBackend().name,
+      provider: customerBackend().name,
       status: "pending",
       sendAttempts: isTest ? 1 : 0,
     });

@@ -95,7 +95,6 @@ function registrationMessage({ code, status }: { code?: string; status: number }
 }
 
 export function useRegister() {
-  const { toast } = useToast();
   const [isPending, setIsPending] = useState(false);
 
   const mutateAsync = async (data: RegisterData) => {
@@ -115,11 +114,6 @@ export function useRegister() {
       } as any);
 
       if (result.error) throw new Error(registrationMessage(result.error));
-
-      toast({
-        title: "Account Created!",
-        description: "Please check your email to verify your account before logging in.",
-      });
 
       return result.data;
     } finally {

@@ -43,11 +43,12 @@ export function isGridProduct(theme?: ProductTheme) {
     || theme === "linen" || theme === "pagi";
 }
 
-export const blockTypes = ["Heading", "Text", "Button", "Image", "Columns", "Product", "ProductGrid", "Offer", "SocialLinks", "Divider", "Spacer"] as const;
+export const blockTypes = ["Heading", "Text", "Button", "Image", "AiPromo", "Columns", "Product", "ProductGrid", "Offer", "SocialLinks", "Divider", "Spacer"] as const;
 // An imported layout can be edited, moved and duplicated, but is never
 // inserted by the block palette or by a structured AI edit.
 export type BlockType = typeof blockTypes[number] | "Design";
 export function blockLabel(type: BlockType) {
+  if (type === "AiPromo") return "AI Promo";
   if (type === "SocialLinks") return "Social Links";
   return type === "ProductGrid" ? "Product Grid" : type;
 }
@@ -191,6 +192,7 @@ export const defaults: Record<BlockType, Props> = {
   Text: { text: "Write your story here.", size: 16, color: "#47495c", padding: 10 },
   Button: { text: "Learn more", href: "", color: "#ffffff", fill: "#6644ca", padding: 16, size: 15, align: "center" },
   Image: { src: "", alt: "", padding: 10 },
+  AiPromo: { src: "", alt: "", padding: 10, paddingX: 0, align: "center" },
   Columns: { text: "First column", detail: "Second column", padding: 14, size: 16 },
   Product: { text: "Product name", detail: "Describe your product.", price: "$29", src: "", href: "", padding: 18, size: 20 },
   ProductGrid: {
@@ -290,6 +292,7 @@ export function offerStyle(p: Props) {
 
 export function missingContent(doc: NewsletterV1) {
   for (const { type, props } of Object.values(doc.elements)) {
+    if (type === "AiPromo" && !props.src) return "Generate an image for each AI Promo block or remove the unused block.";
     if (type === "Offer" && !props.offer && !props.text?.trim()) {
       return "Choose an offer template or add an offer headline in Properties.";
     }
@@ -302,7 +305,7 @@ export function missingContent(doc: NewsletterV1) {
     if (type === "SocialLinks") return !!props.socialLinks?.length;
     if (type === "Design") return /<img\b/i.test(props.html!) || !!props.html!.replace(/<[^>]*>/g, "").trim();
     if (type === "ProductGrid") return props.products?.some(item => item.text?.trim());
-    return type === "Image" ? props.src : props.text?.trim() || props.detail?.trim();
+    return type === "Image" || type === "AiPromo" ? props.src : props.text?.trim() || props.detail?.trim();
   })) return "Add content before sending.";
   for (const { type, props } of Object.values(doc.elements)) {
     // A template's buttons have no destination until the author sets one.

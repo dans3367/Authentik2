@@ -1,4 +1,4 @@
-import { mailBackend } from "../../shared/mail/backend";
+import { customerBackend } from "../../shared/mail/backend";
 import { workerSender } from "../../shared/mail/workerSender";
 import { task, logger } from "@trigger.dev/sdk/v3";
 import { sendVerifiedEmail } from "../../shared/resendDelivery";
@@ -6,26 +6,8 @@ import { birthdayCardSender } from "../../shared/customerEmailSender";
 import { z } from "zod";
 import { createHmac } from "crypto";
 import { wrapInEmailDesign } from "./emailWrapper";
+import { birthdayRequestEmailBody } from "../../shared/customerEmails";
 import { DB_RETRY_CONFIG, dbConnectionCatchError } from "./retryStrategy";
-
-function escapeHtml(str: string): string {
-  return str.replace(/[&<>"']/g, (char) => {
-    switch (char) {
-      case "&":
-        return "&amp;";
-      case "<":
-        return "&lt;";
-      case ">":
-        return "&gt;";
-      case '"':
-        return "&quot;";
-      case "'":
-        return "&#39;";
-      default:
-        return char;
-    }
-  });
-}
 
 // Schema for birthday request email payload
 const requestBdayEmailPayloadSchema = z.object({
@@ -93,7 +75,7 @@ export const requestBdayEmailTask = task({
         const body = {
           emailTrackingId: data.emailTrackingId,
           senderEmail: sender.address ?? undefined,
-          provider: mailBackend().name,
+          provider: customerBackend().name,
           providerMessageId: update.providerMessageId,
           status: update.status,
         };
@@ -158,59 +140,17 @@ export const requestBdayEmailTask = task({
         }
       };
 
-      const rawContactName = data.contactFirstName
+      const contactName = data.contactFirstName
         ? `${data.contactFirstName}${data.contactLastName ? ` ${data.contactLastName}` : ""}`
         : "Valued Customer";
-      const contactName = escapeHtml(rawContactName);
-      const tenantName = escapeHtml(data.tenantName || "The Team");
-      const profileUpdateUrlHref = escapeHtml(data.profileUpdateUrl);
-      const profileUpdateUrlText = escapeHtml(data.profileUpdateUrl);
 
       const subject = `Help us celebrate your special day!`;
 
-      const bodyContent = `
-        <h2 style="margin: 0 0 20px 0; color: #e91e63; font-size: 22px; text-align: center;">🎂 Birthday Celebration!</h2>
-        
-        <p style="margin: 0 0 15px 0; font-size: 16px;">Hi ${contactName},</p>
-        
-        <p style="margin: 0 0 15px 0;">We'd love to make your birthday extra special! To ensure you don't miss out on exclusive birthday promotions, special offers, and personalized birthday surprises, we'd like to add your birthday to our records.</p>
-        
-        <p style="margin: 0 0 20px 0;">By sharing your birthday with us, you'll receive:</p>
-        
-        <ul style="margin: 0 0 20px 20px; padding: 0;">
-          <li>🎁 Exclusive birthday discounts and offers</li>
-          <li>🎉 Special birthday promotions</li>
-          <li>📧 Personalized birthday messages</li>
-          <li>🌟 Early access to birthday-themed content</li>
-        </ul>
-        
-        <div style="text-align: center; margin: 25px 0;">
-          <a href="${profileUpdateUrlHref}" 
-             style="background: linear-gradient(135deg, #e91e63, #f06292); 
-                    color: white; 
-                    padding: 12px 30px; 
-                    text-decoration: none; 
-                    border-radius: 25px; 
-                    font-weight: bold; 
-                    display: inline-block; 
-                    box-shadow: 0 4px 8px rgba(233, 30, 99, 0.3);">
-            🎂 Add My Birthday
-          </a>
-        </div>
-        
-        <p style="margin: 15px 0 0 0; font-size: 14px; color: #666;">This link will expire in 30 days. Your privacy is important to us - we'll only use your birthday to send you special offers and birthday wishes.</p>
-        
-        <div style="margin-top: 20px; padding: 15px; background: #f9fafb; border: 1px solid #e0e0e0; border-radius: 8px;">
-          <p style="margin: 0 0 10px 0; font-size: 13px; color: #666; font-weight: bold;">If the button above doesn't work, copy and paste this link into your browser:</p>
-          <p style="margin: 0; word-break: break-all;">
-            <a href="${profileUpdateUrlHref}" style="color: #e91e63; text-decoration: none; font-size: 12px;">${profileUpdateUrlText}</a>
-          </p>
-        </div>
-        
-        <p style="margin: 20px 0 0 0; font-size: 14px; color: #666; text-align: center;">Best regards,<br>${tenantName}</p>
-      `;
-
-      const htmlContent = await wrapInEmailDesign(data.tenantId, bodyContent);
+      const htmlContent = await wrapInEmailDesign(data.tenantId, birthdayRequestEmailBody({
+        contactName,
+        tenantName: data.tenantName || "The Team",
+        profileUpdateUrl: data.profileUpdateUrl,
+      }));
 
       logger.info("Sending birthday request email", {
         contactId: data.contactId,
@@ -234,7 +174,7 @@ export const requestBdayEmailTask = task({
         logger.error("Failed to send birthday request email", { error });
 
         await updateEmailSendStatus({
-          providerMessageId: `${mailBackend().name}_error:${data.emailTrackingId}`,
+          providerMessageId: `${customerBackend().name}_error:${data.emailTrackingId}`,
           status: 'failed',
         });
         await logEmailFailureActivity(error.message);

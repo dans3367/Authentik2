@@ -7,7 +7,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { SESv2Client } from "@aws-sdk/client-sesv2";
 import { checkRecord } from "../shared/mail/dns";
 import { resend } from "../shared/mail/resend";
-import { mailBackend } from "../shared/mail/backend";
+import { customerBackend } from "../shared/mail/backend";
 import { sendVerifiedEmail, sendVerifiedBatch } from "../shared/resendDelivery";
 import { workerSender } from "../shared/mail/workerSender";
 
@@ -24,7 +24,7 @@ test("migration, tenant isolation, domain ownership, activation and revocation",
   process.env = {
     ...original,
     DATABASE_URL: "postgres://localhost/unused",
-    EMAIL_PROVIDER: "resend",
+    CUSTOMER_EMAIL_PROVIDER: "resend",
     RESEND_API_KEY: "test",
     EMAIL_ALIAS_DOMAIN: "zendwise.com",
     ADMIN_NOTIFICATION_EMAIL: "",
@@ -41,12 +41,33 @@ test("migration, tenant isolation, domain ownership, activation and revocation",
   const sql = await readFile("migrations/061_email_senders.sql", "utf8");
   await memory.exec(sql);
   await memory.exec(sql);
+  await memory.exec(await readFile("migrations/062_ses_tenant.sql", "utf8"));
   const pg = drizzle(memory);
   const { db } = await import("../server/db");
-  for (const method of ["select", "insert", "update"] as const) t.mock.method(db, method, pg[method].bind(pg));
-  const { updateSender, getSender, deliverySender, senderAction } =
+  for (const method of ["select", "insert", "update", "transaction"] as const)
+    t.mock.method(db, method, pg[method].bind(pg));
+  const { updateSender, getSender, deliverySender, senderAction, suggestAlias, aliasAvailability } =
     await import("../server/services/senderSettings");
   const update = (body: object, id = "alice") => updateSender(id, senderAction.parse(body));
+  await memory.exec(`
+    CREATE TABLE companies (tenant_id varchar, name text);
+    INSERT INTO companies VALUES ('alice', 'Sarah’s Bákery!'), ('bob', 'Warehouse');
+  `);
+  assert.equal(await suggestAlias("alice"), "sarahsbakery");
+  assert.equal(await suggestAlias("bob"), "warehouse1");
+  assert.equal((await aliasAvailability("bob", "admin")).available, false);
+  assert.equal((await aliasAvailability("bob", "Bakery..Store")).available, false);
+  assert.equal((await aliasAvailability("bob", "sarahsbakery")).available, true);
+  assert.equal((await memory.query("SELECT * FROM email_senders")).rows.length, 0);
+  await update({action:"alias", local:"sarahsbakery"});
+  await memory.exec("UPDATE companies SET name = 'Sarahs Bakery' WHERE tenant_id = 'bob'");
+  assert.equal(await suggestAlias("bob"), "sarahsbakery1");
+  assert.equal((await aliasAvailability("bob", "SarahsBakery")).available, false);
+  assert.equal((await aliasAvailability("alice", "SarahsBakery")).available, true);
+  await memory.exec("UPDATE companies SET name = repeat('A', 120) WHERE tenant_id = 'bob'");
+  assert.equal(await suggestAlias("bob"), "a".repeat(64));
+  await memory.exec("UPDATE companies SET name = 'パン店' WHERE tenant_id = 'bob'");
+  assert.equal(await suggestAlias("bob"), "business");
   assert.equal((await deliverySender("bob")).address, null);
   for (const local of [
     "admin",
@@ -129,10 +150,10 @@ test("migration, tenant isolation, domain ownership, activation and revocation",
   assert.equal(created, 1);
   assert.equal((await deliverySender("alice")).address, draft.address);
   assert.equal((await deliverySender("bob")).address, null);
-  process.env.EMAIL_PROVIDER = "ses";
-  process.env.AWS_SES_REGION = "us-west-2";
-  await assert.rejects(deliverySender("alice"), /sending domain/);
-  process.env.EMAIL_PROVIDER = "resend";
+  process.env.CUSTOMER_EMAIL_PROVIDER = "ses";
+  process.env.AWS_SES_CUSTOMER_REGION = "us-west-2";
+  await assert.rejects(deliverySender("alice"), /Reconnect/);
+  process.env.CUSTOMER_EMAIL_PROVIDER = "resend";
   owner = bob.records[0].value;
   await assert.rejects(update({ action: "activate" }, "bob"), /already in use/);
   // Expire a previously approved domain. The send itself must notice lost ownership.
@@ -189,7 +210,7 @@ test("worker lookup is signed, rejects failure and sender overrides preserve the
   const original = process.env;
   process.env = {
     ...original,
-    EMAIL_PROVIDER: "resend",
+    CUSTOMER_EMAIL_PROVIDER: "resend",
     INTERNAL_SERVICE_SECRET: "test",
     API_URL: "https://internal.example.org",
   };
@@ -209,7 +230,9 @@ test("worker lookup is signed, rejects failure and sender overrides preserve the
         "test",
       ),
     );
-    return ok ? Response.json({ scope: "resend", address: "news@bakery.com" }) : new Response("", { status: 503 });
+    return ok
+      ? Response.json({ scope: "resend", address: "news@bakery.com" })
+      : new Response("", { status: 503 });
   });
   const sender = await workerSender("alice");
   t.mock.method(resend, "send", async (payload) => {
@@ -232,9 +255,9 @@ test("SES creates an Easy DKIM identity, requires custom MAIL FROM and retains p
   const original = process.env;
   process.env = {
     ...original,
-    EMAIL_PROVIDER: "ses",
-    AWS_SES_REGION: "us-west-2",
-    AWS_SES_CONFIGURATION_SET: "events",
+    CUSTOMER_EMAIL_PROVIDER: "ses",
+    AWS_SES_CUSTOMER_REGION: "us-west-2",
+    AWS_SES_CUSTOMER_CONFIGURATION_SET: "events",
   };
   t.after(() => {
     process.env = original;
@@ -273,7 +296,7 @@ test("SES creates an Easy DKIM identity, requires custom MAIL FROM and retains p
         throw new Error("Unexpected SES command");
     }
   });
-  const backend = mailBackend();
+  const backend = customerBackend();
   const setup = await backend.inspect("bakery.com");
   assert.equal(setup.ready, false);
   assert.equal(setup.records.length, 5);
@@ -290,8 +313,165 @@ test("SES creates an Easy DKIM identity, requires custom MAIL FROM and retains p
   };
   const results = await sendVerifiedBatch([mail, mail], "batch", {
     scope: backend.scope,
+    tenantName: "zw-test",
     address: "news@bakery.com",
   });
   assert.deepEqual(results, [{ id: "ses-id" }, { id: "", error: "rejected" }]);
   assert.equal(sends, 2);
+  const { dbConnectionCatchError } = await import("../src/trigger/retryStrategy");
+  const timeout = t.mock.method(SESv2Client.prototype, "send", async () => {
+    throw Object.assign(new Error("timeout"), { code: "ETIMEDOUT" });
+  });
+  await assert.rejects(
+    sendVerifiedEmail(mail, "uncertain", {
+      scope: backend.scope,
+      tenantName: "zw-test",
+      address: "news@bakery.com",
+    }),
+    { name: "UncertainSesDelivery" },
+  );
+  assert.equal(timeout.mock.callCount(), 1);
+  assert.deepEqual(
+    await dbConnectionCatchError({
+      error: Object.assign(new Error("timeout"), { name: "UncertainSesDelivery" }),
+      ctx: { run: { id: "run" }, attempt: { number: 1 } },
+    }),
+    { skipRetrying: true },
+  );
+});
+
+test("SES customer onboarding keeps product mail separate, enforces tenant isolation and revokes access", async (t) => {
+  const original = process.env;
+  process.env = {
+    ...original,
+    DATABASE_URL: "postgres://localhost/unused",
+    EMAIL_PROVIDER: "resend",
+    CUSTOMER_EMAIL_PROVIDER: "ses",
+    AWS_SES_CUSTOMER_REGION: "us-east-1",
+    AWS_SES_CUSTOMER_CONFIGURATION_SET: "zendwise-customers",
+    EMAIL_ALIAS_DOMAIN: "fly1.zendwise.com",
+    AWS_SES_REGION: "us-east-2",
+  };
+  t.after(() => {
+    process.env = original;
+  });
+  const memory = new PGlite();
+  t.after(() => memory.close());
+  await memory.exec(
+    "CREATE TABLE tenants (id varchar primary key); INSERT INTO tenants VALUES ('one'), ('two');",
+  );
+  for (const name of ["061_email_senders", "062_ses_tenant", "062_ses_tenant"])
+    await memory.exec(await readFile("migrations/" + name + ".sql", "utf8"));
+  const pg = drizzle(memory);
+  const { db } = await import("../server/db");
+  for (const method of ["select", "insert", "update", "transaction"] as const)
+    t.mock.method(db, method, pg[method].bind(pg));
+  const { updateSender, getSender, deliverySender } = await import("../server/services/senderSettings");
+  const { sesTenantName } = await import("../shared/mail/sesTenants");
+  const bindings = new Map<string, Set<string>>();
+  const disabled = new Set<string>();
+  const sent: string[] = [];
+  const arn = "arn:aws:ses:us-east-1:123456789012:";
+  t.mock.method(SESv2Client.prototype, "send", async (command: any) => {
+    const { TenantName, ResourceArn, EmailIdentity, FromEmailAddress, ConfigurationSetName, EmailTags } =
+      command.input;
+    const tenant = {
+      TenantArn: arn + "tenant/" + TenantName + "/id",
+      SendingStatus: disabled.has(TenantName) ? "DISABLED" : "ENABLED",
+    };
+    switch (command.constructor.name) {
+      case "CreateTenantCommand":
+        if (bindings.has(TenantName)) throw Object.assign(new Error(), { name: "AlreadyExistsException" });
+        assert.equal(command.input.SuppressionAttributes.SuppressionScope, "TENANT");
+        bindings.set(TenantName, new Set());
+        return tenant;
+      case "GetTenantCommand":
+        return { Tenant: tenant };
+      case "ListTenantResourcesCommand":
+        return { TenantResources: [...bindings.get(TenantName)!].map((ResourceArn) => ({ ResourceArn })) };
+      case "GetEmailIdentityCommand":
+        return {
+          VerifiedForSendingStatus: true,
+          DkimAttributes: { SigningEnabled: true, Status: "SUCCESS", Tokens: ["a", "b", "c"] },
+          MailFromAttributes: {
+            MailFromDomain: "bounce." + EmailIdentity,
+            MailFromDomainStatus: "SUCCESS",
+            BehaviorOnMxFailure: "REJECT_MESSAGE",
+          },
+        };
+      case "CreateTenantResourceAssociationCommand":
+        bindings.get(TenantName)!.add(ResourceArn);
+        return {};
+      case "DeleteTenantResourceAssociationCommand":
+        bindings.get(TenantName)!.delete(ResourceArn);
+        return {};
+      case "SendEmailCommand":
+        if (disabled.has(TenantName)) throw new Error("Tenant disabled");
+        assert.equal(ConfigurationSetName, "zendwise-customers");
+        assert.ok(bindings.get(TenantName)?.has(arn + "configuration-set/" + ConfigurationSetName));
+        assert.ok(
+          bindings.get(TenantName)?.has(arn + "identity/" + FromEmailAddress.split("@")[1].replace(">", "")),
+        );
+        assert.deepEqual(
+          EmailTags.filter((t: any) => t.Name === "zw_tenant"),
+          [{ Name: "zw_tenant", Value: TenantName }],
+        );
+        sent.push(TenantName);
+        return { MessageId: "ses-id" };
+      default:
+        throw Error(command.constructor.name);
+    }
+  });
+  const product = t.mock.method(resend, "send", async (mail: any) => {
+    assert.equal(mail.from, message.from);
+    return { data: { id: "product" }, error: null };
+  });
+  const alias = { action: "alias" as const, local: "bakeryshop.store1" };
+  await updateSender("one", alias);
+  await assert.rejects(updateSender("two", alias), /already in use/);
+  const one = await deliverySender("one");
+  const two = await deliverySender("two");
+  assert.equal(one.address, "bakeryshop.store1@fly1.zendwise.com");
+  assert.equal(two.address, "noreply@fly1.zendwise.com");
+  assert.equal(one.tenantName, sesTenantName("one"));
+  assert.notEqual(one.tenantName, two.tenantName);
+  process.env.INTERNAL_SERVICE_SECRET = "test";
+  t.mock.method(globalThis, "fetch", async () => Response.json(one));
+  assert.deepEqual(await workerSender("one"), one);
+  await assert.rejects(workerSender("two"), /requested account/);
+  await assert.rejects(sendVerifiedEmail(message, "bad", { ...one, tenantName: undefined }), /Missing SES/);
+  await sendVerifiedEmail({ ...message, tags: [{ name: "zw_tenant", value: "forged" }] }, "one", one);
+  const draft = await updateSender("one", { action: "setup", address: "news@bakery.com" });
+  const proof = draft.setup!.records[0].value;
+  t.mock.method(Resolver.prototype, "resolveTxt", async (host: string) => [
+    [host.startsWith("_zendwise") ? proof : "v=spf1 include:amazonses.com ~all"],
+  ]);
+  t.mock.method(Resolver.prototype, "resolveCname", async (host: string) => [
+    host[0] + ".dkim.amazonses.com",
+  ]);
+  t.mock.method(Resolver.prototype, "resolveMx", async (host: string) =>
+    host.startsWith("bounce.") ? [{ priority: 10, exchange: "feedback-smtp.us-east-1.amazonses.com" }] : [],
+  );
+  await updateSender("one", { action: "activate" });
+  const custom = await deliverySender("one");
+  assert.equal(custom.address, "news@bakery.com");
+  assert.equal(custom.tenantName, one.tenantName);
+  await sendVerifiedEmail(message, "domain", custom);
+  assert.equal(bindings.get(two.tenantName!)?.has(arn + "identity/bakery.com"), false);
+  await updateSender("one", { action: "disconnect" });
+  assert.equal(bindings.get(one.tenantName!)?.has(arn + "identity/bakery.com"), false);
+  disabled.add(one.tenantName!);
+  assert.equal((await getSender("one")).paused, true);
+  await assert.rejects(updateSender("one", alias), /paused/);
+  await assert.rejects(sendVerifiedEmail(message, "queued", one), /disabled/);
+  assert.equal(product.mock.callCount(), 0);
+  // A missing Resend registration must not disable the SES customer transport.
+  const { EmailProviderManager } = await import("../server/providers/providerManager");
+  const manager = new EmailProviderManager();
+  const result = await manager.sendEmail({ ...message, to: [message.to], tenantId: "two" }, "resend-primary");
+  assert.equal(result.providerId, "ses-primary");
+  assert.equal(result.success, true);
+  await sendVerifiedEmail(message, "product");
+  assert.deepEqual(sent, [one.tenantName, one.tenantName, two.tenantName]);
+  assert.equal(product.mock.callCount(), 1);
 });

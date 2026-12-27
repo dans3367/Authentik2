@@ -64,3 +64,16 @@ test("enforces SES_SNS_TOPIC_ARNS when set", async () => {
     delete process.env.SES_SNS_TOPIC_ARNS;
   }
 });
+
+test("the customer topic is trusted alongside explicitly configured existing topics", async () => {
+  const original = process.env;
+  const customer = "arn:aws:sns:us-east-1:123:zendwise-customer-events";
+  process.env = {...original, SES_SNS_TOPIC_ARNS: signed().TopicArn, SES_CUSTOMER_SNS_TOPIC_ARN:customer};
+  try {
+    assert.equal(await verifySnsMessage(signed()), true);
+    assert.equal(await verifySnsMessage(signed({TopicArn:customer})), true);
+    assert.equal(await verifySnsMessage(signed({TopicArn:customer+"-other"})), false);
+  } finally {
+    process.env=original;
+  }
+});

@@ -173,7 +173,7 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
   const [generateImages, setGenerateImages] = useState(false);
   const [imageDirection, setImageDirection] = useState("");
   const isV3 = version === "v3";
-  const canGenerateImages = isV3 && !promotion && !draft;
+  const canGenerateImages = isV3 && !draft;
   const aiImagesEnabled = canGenerateImages && generateImages;
   const [offerDraft, setOfferDraft] = useState(emptyOffer);
   const showcase = version === "v3" && promotion;
@@ -389,9 +389,24 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
     }
   }
 
+  const imageOptions = canGenerateImages && <div className={showcase ? "nv-ad-options" : undefined}
+    onKeyDown={showcase ? undefined : submitShortcut}>
+    <label className="nv-ai-images">
+      <Switch checked={generateImages} onCheckedChange={setGenerateImages} disabled={busy}
+        aria-describedby={showcase ? "nv-ad-help" : undefined}/>
+      Generate images with AI
+      <span aria-hidden="true">{showcase ? "Experimental" : "Beta"}</span>
+    </label>
+    {showcase && <p id="nv-ad-help">{generateImages
+      ? "Each ad includes the item name and any price you enter. Editing the email later won’t change the image."
+      : "Turn on to create ads with your item names and prices. Leave off to use stock photos."}</p>}
+    {generateImages && <ImageDirection promotion={promotion} value={imageDirection} onChange={setImageDirection} disabled={busy}/>}
+  </div>;
+
   const composer = <form className="nv-composer" onSubmit={event => { event.preventDefault(); void write(); }}
     onKeyDown={submitShortcut}>
-    {showcase && !draft && <OfferItems value={offerDraft} disabled={busy} onChange={next => { setError(""); setOfferDraft(next); }}/>}
+    {showcase && !draft && <OfferItems value={offerDraft} ads={aiImagesEnabled} disabled={busy} onChange={next => { setError(""); setOfferDraft(next); }}/>}
+    {showcase && imageOptions}
     <textarea
       ref={input}
       aria-label={draft ? "Revision instructions" : promotion ? "Promotional email idea" : "Newsletter idea"}
@@ -432,14 +447,7 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
           <img src="/images/zippy-painter.webp" alt="" width="720" height="720"/>
         </div> : <><PaperPlane/>{intro}</>}
         {composer}
-        {canGenerateImages && <div onKeyDown={submitShortcut}>
-          <label className="nv-ai-images">
-            <Switch checked={generateImages} onCheckedChange={setGenerateImages} disabled={busy}/>
-            Generate images with AI
-            <span aria-hidden="true">Beta</span>
-          </label>
-          {generateImages && <ImageDirection value={imageDirection} onChange={setImageDirection} disabled={busy}/>}
-        </div>}
+        {!showcase && imageOptions}
         {error && <p className="nv-error" role="alert">{error}</p>}
         {isV3 ? <SuggestIdeas key={suggestionScope} promotionOnly={promotion} featured={items.some(item => item.name.trim()) ? `Promote these ${offerDraft.kind}s: ${items.map(item => item.name.trim()).filter(Boolean).join(", ")}.` : undefined} businessType={businessType}
           starterTitles={examples.map(example => example.name)} disabled={busy || !!loadingBusinessType} picked={prompt} onPick={fill}/>
@@ -472,7 +480,7 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
             setHistory(history.slice(0, -1));
             setError("");
           }}><Undo2 size={15}/> Undo revision</button>}
-          {"html" in draft && !promotion && !imagePreview && <button type="button" className="nv-customize" disabled={busy}
+          {"html" in draft && !imagePreview && <button type="button" className="nv-customize" disabled={busy}
             onClick={() => setImage({ html: draft.html })}>
             <Images size={15}/>Generated images
           </button>}
@@ -504,7 +512,7 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
               onChange({ ...draft, ...patch });
             }}/>
           </div>
-          {image && image.html === draft.html && <ChangeImage target={image} shopId={shopId} generated={!promotion} onClose={() => setImage(undefined)}
+          {image && image.html === draft.html && <ChangeImage target={image} shopId={shopId} generated onClose={() => setImage(undefined)}
             onReplace={html => {
               setImage(undefined);
               if (html === draft.html) return;
@@ -525,7 +533,9 @@ export default function NewsletterEditor({ promotion, shopId, version, onCopyToV
           <button type="button" onClick={() => setMissingDetails([])}>Dismiss</button>
         </p>}
         {missingPhotos && !writing && <p className="nv-photo-notice" role="status">
-          Some photos were unavailable. Ask for photos again or describe a different scene.
+          {showcase && generateImages
+            ? "Some ads couldn’t be created. Check the offer details and use Generated images to add a saved image."
+            : "Some photos were unavailable. Ask for photos again or describe a different scene."}
         </p>}
         {issue && !writing && <PhotoNotice issue={issue} busy={busy} retry={() => void write(true)} />}
         {"html" in draft ? <div className="nv-draft-tools">

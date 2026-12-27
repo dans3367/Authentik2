@@ -1,11 +1,8 @@
+import { accountAppName } from "../shared/taskyEmail";
 import { mailBackend } from '../shared/mail/backend';
 import { sendVerifiedEmail } from '../shared/resendDelivery';
 import { EnhancedEmailService } from './providers/enhancedEmailService';
-import {
-  buildFooterHtml,
-  buildFooterText,
-  getTenantBrandingForEmail,
-} from './utils/emailBranding';
+import { approvalEmailHtml, verificationEmailHtml, verificationEmailText, welcomeEmailHtml, welcomeEmailText } from '../shared/accountEmails';
 
 // Initialize enhanced email service
 const enhancedEmailService = new EnhancedEmailService();
@@ -15,7 +12,7 @@ export { enhancedEmailService };
 
 export class EmailService {
   private fromEmail = process.env.FROM_EMAIL || 'noreply@zendwise.com';
-  private appName = process.env.APP_NAME || 'SaaS Auth App';
+  private appName = accountAppName();
   private baseUrl = process.env.BASE_URL || 'http://localhost:5002';
   private useEnhanced = process.env.USE_ENHANCED_EMAIL !== 'false'; // Default to true
 
@@ -27,15 +24,8 @@ export class EmailService {
     }
 
     // Legacy service implementation
-    const verificationUrl = `${this.baseUrl}/verify-email?token=${verificationToken}`;
+    const verificationUrl = `${this.baseUrl}/verify-email?token=${encodeURIComponent(verificationToken)}`;
     const displayName = firstName ? ` ${firstName}` : '';
-    const branding = await getTenantBrandingForEmail(email);
-
-    // In development or when email fails, log the verification URL to console
-    console.log('\n🔗 EMAIL VERIFICATION URL:');
-    console.log(`   ${verificationUrl}`);
-    console.log(`   For user: ${email}${displayName}`);
-    console.log('   Copy this URL to your browser to verify the email\n');
 
     try {
       console.log('[EmailService] Using legacy email service for verification email');
@@ -43,48 +33,8 @@ export class EmailService {
         from: this.fromEmail,
         to: [email],
         subject: `Welcome to ${this.appName} - Please verify your email`,
-        html: `
-          <!DOCTYPE html>
-          <html>
-          <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>Verify Your Email</title>
-            <style>
-              body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333; }
-              .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-              .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; border-radius: 8px 8px 0 0; }
-              .content { background: #f8f9fa; padding: 30px; border-radius: 0 0 8px 8px; }
-              .button { display: inline-block; background: #667eea; color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px; font-weight: 600; margin: 20px 0; }
-              .footer { text-align: center; margin-top: 30px; color: #666; font-size: 14px; }
-            </style>
-          </head>
-          <body>
-            <div class="container">
-              <div class="header">
-                <h1>${this.appName}</h1>
-                <p>Welcome to our platform!</p>
-              </div>
-              <div class="content">
-                <h2>Hi${displayName}!</h2>
-                <p>Thank you for signing up for ${branding.displayName}. To complete your registration and start using your account, please verify your email address by clicking the button below:</p>
-                
-                <div style="text-align: center;">
-                  <a href="${verificationUrl}" class="button">Verify Email Address</a>
-                </div>
-                
-                <p><strong>This verification link will expire in 24 hours.</strong></p>
-                
-                <p>If you didn't create an account with us, you can safely ignore this email.</p>
-                
-                <p>Welcome aboard!</p>
-                <p>The ${branding.displayName} Team</p>
-              </div>
-              ${buildFooterHtml(branding.displayName)}
-            </div>
-          </body>
-          </html>
-        `,
+        text: verificationEmailText(displayName, verificationUrl, this.appName),
+        html: verificationEmailHtml(displayName, verificationUrl, this.appName),
       });
 
       if (error) {
@@ -109,49 +59,13 @@ export class EmailService {
 
     // Legacy service implementation
     const finalSubject = subject || `Review required: Email campaign`;
-    const branding = await getTenantBrandingForEmail(email);
     try {
       console.log('[EmailService] Using legacy email service for approval email');
       const { data, error } = await sendVerifiedEmail({
         from: this.fromEmail,
         to: [email],
         subject: finalSubject,
-        html: `
-          <!DOCTYPE html>
-          <html>
-          <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>Approval Requested</title>
-            <style>
-              body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333; }
-              .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-              .header { background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); color: white; padding: 24px; text-align: center; border-radius: 8px 8px 0 0; }
-              .content { background: #f8f9fa; padding: 24px; border-radius: 0 0 8px 8px; }
-              .button { display: inline-block; background: #4f46e5; color: white; padding: 12px 20px; text-decoration: none; border-radius: 6px; font-weight: 600; margin: 16px 0; }
-              .footer { text-align: center; margin-top: 20px; color: #666; font-size: 14px; }
-            </style>
-          </head>
-          <body>
-            <div class="container">
-              <div class="header">
-                <h1>${this.appName}</h1>
-                <p>Approval Required</p>
-              </div>
-              <div class="content">
-                <p>You have a pending email campaign awaiting your approval.</p>
-                <div style="text-align: center;">
-                  <a href="${approveUrl}" class="button">Approve Email</a>
-                </div>
-                <p>If the button doesn't work, copy and paste this link into your browser:</p>
-                <p style="background: #e9ecef; padding: 10px; border-radius: 4px; word-break: break-all;">${approveUrl}</p>
-                <p>This link will expire in 7 days.</p>
-              </div>
-              ${buildFooterHtml(branding.displayName)}
-            </div>
-          </body>
-          </html>
-        `,
+        html: approvalEmailHtml(approveUrl, this.appName, finalSubject, emailData?.content),
       });
 
       if (error) {
@@ -176,69 +90,15 @@ export class EmailService {
 
     // Legacy service implementation
     const displayName = firstName ? ` ${firstName}` : '';
-    const branding = await getTenantBrandingForEmail(email);
 
     try {
       console.log('[EmailService] Using legacy email service for welcome email');
       const { data, error } = await sendVerifiedEmail({
         from: this.fromEmail,
         to: [email],
-        subject: `Welcome to ${branding.displayName}! Your account is now verified`,
-        text: [
-          `Hi${displayName}!`,
-          'Your email address has been verified and your account is now active.',
-          'Visit your dashboard to explore all available features.',
-          '',
-          buildFooterText(branding.displayName),
-        ].join('\n'),
-        html: `
-          <!DOCTYPE html>
-          <html>
-          <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>Welcome to ${branding.displayName}</title>
-            <style>
-              body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333; }
-              .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-              .header { background: linear-gradient(135deg, #28a745 0%, #20c997 100%); color: white; padding: 30px; text-align: center; border-radius: 8px 8px 0 0; }
-              .content { background: #f8f9fa; padding: 30px; border-radius: 0 0 8px 8px; }
-              .button { display: inline-block; background: #28a745; color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px; font-weight: 600; margin: 20px 0; }
-              .footer { text-align: center; margin-top: 30px; color: #666; font-size: 14px; }
-            </style>
-          </head>
-          <body>
-            <div class="container">
-              <div class="header">
-                <h1>🎉 Account Verified!</h1>
-                <p>Welcome to ${branding.displayName}</p>
-              </div>
-              <div class="content">
-                <h2>Hi${displayName}!</h2>
-                <p>Congratulations! Your email address has been successfully verified and your account is now fully activated.</p>
-                
-                <p>You can now:</p>
-                <ul>
-                  <li>Access all features of ${branding.displayName}</li>
-                  <li>Manage your profile and account settings</li>
-                  <li>Enable two-factor authentication for extra security</li>
-                  <li>Manage your active sessions across devices</li>
-                </ul>
-                
-                <div style="text-align: center;">
-                  <a href="${this.baseUrl}" class="button">Go to Dashboard</a>
-                </div>
-                
-                <p>If you have any questions or need help getting started, feel free to reach out to our support team.</p>
-                
-                <p>Thank you for joining us!</p>
-                <p>The ${branding.displayName} Team</p>
-              </div>
-              ${buildFooterHtml(branding.displayName)}
-            </div>
-          </body>
-          </html>
-        `,
+        subject: `Welcome to ${this.appName}! Your account is now verified`,
+        text: welcomeEmailText(displayName, this.baseUrl, this.appName),
+        html: welcomeEmailHtml(displayName, this.baseUrl, this.appName),
       });
 
       if (error) {

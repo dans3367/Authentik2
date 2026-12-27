@@ -5,6 +5,7 @@ import { getRedisSync } from "../utils/redisClient";
 import xss from "xss";
 import { validationResult, ValidationChain } from "express-validator";
 import { Request, Response, NextFunction } from "express";
+import { securityConfig } from "../config/security";
 
 // Configure Helmet for security headers
 export const helmetMiddleware = helmet({
@@ -15,7 +16,7 @@ export const helmetMiddleware = helmet({
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://rsms.me"],
       scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://js.stripe.com", "https://accounts.google.com", "https://apis.google.com", "https://challenges.cloudflare.com"],
       fontSrc: ["'self'", "https://fonts.gstatic.com", "https://rsms.me"],
-      imgSrc: ["'self'", "data:", "https:", "http:"],
+      imgSrc: [...securityConfig.csp.directives.imgSrc, "http:"],
       connectSrc: [
         "'self'",
         "https://api.stripe.com",
@@ -50,7 +51,7 @@ export const helmetMiddleware = helmet({
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://rsms.me"],
       scriptSrc: ["'self'", "'unsafe-inline'", "https://js.stripe.com", "https://accounts.google.com", "https://apis.google.com", "https://challenges.cloudflare.com"],
       fontSrc: ["'self'", "https://fonts.gstatic.com", "https://rsms.me"],
-      imgSrc: ["'self'", "data:", "https:"],
+      imgSrc: securityConfig.csp.directives.imgSrc,
       connectSrc: [
         "'self'",
         "https://api.stripe.com",

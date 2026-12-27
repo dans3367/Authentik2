@@ -95,7 +95,8 @@ export const securityConfig = {
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://js.stripe.com"],
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
-      imgSrc: ["'self'", "data:", "https:"],
+      // File pickers use temporary object URLs for previews before upload.
+      imgSrc: ["'self'", "data:", "blob:", "https:"],
       connectSrc: ["'self'", "https://api.stripe.com", "https://tenginex.zendwise.work", "https://tenginex.zendwise.work/api/*", "https://tenginex.zendwise.work/health"],
       frameSrc: ["'self'", "https://js.stripe.com", "https://hooks.stripe.com"],
     },

@@ -6,7 +6,7 @@ import { selectNewsletterPhoto } from '../services/imageProviders/unsplashProvid
 import { searchUnsplashPhotos } from './unsplashSearch'
 import { avatarUpload } from '../middleware/upload'
 import { uploadToR2 } from '../config/r2'
-import { imageLibraryScope, listGeneratedImages } from '../services/newsletterImageLibrary'
+import { deleteGeneratedImage, downloadGeneratedImage, imageLibraryScope, listGeneratedImages } from '../services/newsletterImageLibrary'
 import type { ShopFilteredRequest } from '../middleware/shop-filter'
 
 const MIME_TO_EXT: Record<string, string> = {
@@ -29,6 +29,26 @@ newsletterImageRoutes.get('/generated', ...choosePhoto, async (req: ShopFiltered
     res.set('Cache-Control', 'private, no-store').json(page)
   } catch {
     res.status(503).json({ message: 'Could not load generated images.' })
+  }
+})
+
+newsletterImageRoutes.delete('/generated/:name', ...choosePhoto, async (req: ShopFilteredRequest, res) => {
+  try {
+    const deleted = await deleteGeneratedImage(imageLibraryScope(req), req.params.name)
+    res.sendStatus(deleted ? 204 : 404)
+  } catch {
+    res.status(503).json({ message: 'Could not delete the image.' })
+  }
+})
+
+newsletterImageRoutes.get('/generated/:name/download', ...choosePhoto, async (req: ShopFilteredRequest, res) => {
+  try {
+    const jpeg = await downloadGeneratedImage(imageLibraryScope(req), req.params.name)
+    if (!jpeg) return res.sendStatus(404)
+    res.set('Cache-Control', 'private, no-store').attachment('promo.jpg').type('image/jpeg').send(jpeg)
+  } catch (error) {
+    if (error instanceof Error && error.name === 'NoSuchKey') return res.sendStatus(404)
+    res.status(503).json({ message: 'Could not download the image.' })
   }
 })
 

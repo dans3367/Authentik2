@@ -4,6 +4,7 @@ import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
 import { createHmac } from "crypto";
 import { wrapInEmailDesign } from "./emailWrapper";
+import { thankYouEmailBody } from "../../shared/customerEmails";
 import { DB_RETRY_CONFIG, dbConnectionCatchError } from "./retryStrategy";
 
 /**
@@ -116,7 +117,7 @@ export const sendThankYouEmailTask = task({
         });
 
         const subject = `Thank You for Your Visit${data.companyName ? ` – ${data.companyName}` : ""}`;
-        const html = await generateThankYouEmailHtml(data);
+        const html = await wrapInEmailDesign(data.tenantId, thankYouEmailBody(data));
 
         try {
             const { data: emailData, error } = await sendVerifiedEmail({
@@ -208,116 +209,3 @@ export const sendThankYouEmailTask = task({
         }
     },
 });
-
-/**
- * Helper to escape HTML characters to prevent injection
- */
-function escapeHtml(unsafe: string): string {
-    return unsafe
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
-}
-
-/**
- * Generate HTML for thank-you email wrapped in the master email design
- */
-async function generateThankYouEmailHtml(data: ThankYouEmailPayload): Promise<string> {
-    const safeLocation = data.location ? escapeHtml(data.location) : "";
-
-    const safeCompanyName = escapeHtml(data.companyName || "Our Team");
-    const safeCustomerName = escapeHtml(data.customerName);
-    const safeAppointmentTitle = escapeHtml(data.appointmentTitle);
-    const safeAppointmentDate = escapeHtml(data.appointmentDate);
-    const safeAppointmentTime = escapeHtml(data.appointmentTime);
-
-    const locationRow = safeLocation
-        ? `<tr>
-            <td style="padding: 12px 16px;">
-              <table cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
-                <td width="36" valign="top" style="padding-right: 12px;">
-                  <div style="width: 36px; height: 36px; background-color: #fef3c7; border-radius: 8px; text-align: center; line-height: 36px; font-size: 16px;">&#128205;</div>
-                </td>
-                <td>
-                  <p style="margin: 0; font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Location</p>
-                  <p style="margin: 4px 0 0 0; font-size: 15px; color: #1e293b; font-weight: 500;">${safeLocation}</p>
-                </td>
-              </tr></table>
-            </td>
-          </tr>`
-        : "";
-
-    const bodyContent = `
-    <div style="padding: 32px 32px 0 32px; text-align: center;">
-      <div style="width: 64px; height: 64px; background: linear-gradient(135deg, #10b981, #059669); border-radius: 50%; margin: 0 auto 20px auto; text-align: center; line-height: 64px; font-size: 28px;">&#10003;</div>
-      <p style="margin: 0 0 6px 0; color: #10b981; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;">Visit Complete</p>
-      <h2 style="margin: 0 0 8px 0; color: #0f172a; font-size: 24px; font-weight: 700; line-height: 1.3;">Thank You for Your Visit!</h2>
-      <p style="margin: 0 0 28px 0; color: #64748b; font-size: 15px; line-height: 1.5;">Hi ${safeCustomerName}, we truly appreciate your time and hope everything went well.</p>
-    </div>
-
-    <div style="padding: 0 32px;">
-      <table cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #f8fafc; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0;">
-        <tr>
-          <td style="padding: 16px 16px 8px 16px; background: linear-gradient(135deg, #10b981, #059669); border-radius: 12px 12px 0 0;">
-            <p style="margin: 0; font-size: 14px; color: rgba(255,255,255,0.85); font-weight: 600; letter-spacing: 0.02em;">&#128203; Appointment Summary</p>
-          </td>
-        </tr>
-        <tr>
-          <td style="padding: 12px 16px; border-bottom: 1px solid #f1f5f9;">
-            <table cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
-              <td width="36" valign="top" style="padding-right: 12px;">
-                <div style="width: 36px; height: 36px; background-color: #ecfdf5; border-radius: 8px; text-align: center; line-height: 36px; font-size: 16px;">&#128188;</div>
-              </td>
-              <td>
-                <p style="margin: 0; font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Service</p>
-                <p style="margin: 4px 0 0 0; font-size: 15px; color: #1e293b; font-weight: 500;">${safeAppointmentTitle}</p>
-              </td>
-            </tr></table>
-          </td>
-        </tr>
-        <tr>
-          <td style="padding: 12px 16px; border-bottom: 1px solid #f1f5f9;">
-            <table cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
-              <td width="36" valign="top" style="padding-right: 12px;">
-                <div style="width: 36px; height: 36px; background-color: #ede9fe; border-radius: 8px; text-align: center; line-height: 36px; font-size: 16px;">&#128197;</div>
-              </td>
-              <td>
-                <p style="margin: 0; font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Date</p>
-                <p style="margin: 4px 0 0 0; font-size: 15px; color: #1e293b; font-weight: 500;">${safeAppointmentDate}</p>
-              </td>
-            </tr></table>
-          </td>
-        </tr>
-        <tr>
-          <td style="padding: 12px 16px; border-bottom: 1px solid #f1f5f9;">
-            <table cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
-              <td width="36" valign="top" style="padding-right: 12px;">
-                <div style="width: 36px; height: 36px; background-color: #dbeafe; border-radius: 8px; text-align: center; line-height: 36px; font-size: 16px;">&#128336;</div>
-              </td>
-              <td>
-                <p style="margin: 0; font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Time</p>
-                <p style="margin: 4px 0 0 0; font-size: 15px; color: #1e293b; font-weight: 500;">${safeAppointmentTime}</p>
-              </td>
-            </tr></table>
-          </td>
-        </tr>
-        ${locationRow}
-      </table>
-    </div>
-
-    <div style="padding: 28px 32px 0 32px;">
-      <p style="margin: 0 0 16px 0; color: #475569; font-size: 15px; line-height: 1.7;">Your satisfaction is our top priority. If you have any feedback or questions about your visit, we'd love to hear from you.</p>
-      <p style="margin: 0 0 16px 0; color: #64748b; font-size: 14px; line-height: 1.5;">We look forward to seeing you again soon!</p>
-    </div>
-
-    <div style="padding: 24px 32px 32px 32px;">
-      <p style="margin: 0; color: #94a3b8; font-size: 13px; line-height: 1.5;">
-        Warm regards,<br/><span style="font-weight: 600; color: #64748b;">${safeCompanyName}</span>
-      </p>
-    </div>
-  `;
-
-    return wrapInEmailDesign(data.tenantId, bodyContent);
-}

@@ -1,5 +1,5 @@
 import { deliverySender } from '../../services/senderSettings';
-import { mailBackend } from '@shared/mail/backend';
+import { customerBackend } from '@shared/mail/backend';
 import { birthdayCardSender } from '@shared/customerEmailSender';
 import { getCustomerEmailBusiness } from '../../utils/emailBranding';
 import { birthdayRecipient, prepareBirthdayTheme } from '../../utils/birthdayCardEmail';
@@ -704,7 +704,7 @@ birthdayRoutes.post("/birthday-invitation/:contactId", authenticateToken, requir
       senderName: sender.name,
       subject,
       emailType: 'invitation',
-      provider: mailBackend().name,
+      provider: customerBackend().name,
       providerMessageId: null,
       status: 'pending',
       contactId: contact.id,
@@ -1259,7 +1259,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
               senderName: cardSender.name,
               subject: birthdaySubject,
               emailType: 'birthday_card',
-              provider: mailBackend().name,
+              provider: customerBackend().name,
               providerMessageId: typeof birthdayResult === 'string' ? birthdayResult : birthdayResult?.messageId,
               status: 'sent',
               contactId: contact.id,
@@ -1417,7 +1417,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
               senderName: cardSender.name,
               subject: birthdaySubject,
               emailType: 'birthday_card',
-              provider: mailBackend().name,
+              provider: customerBackend().name,
               providerMessageId: typeof result === 'string' ? result : (result as any).messageId,
               status: 'sent',
               contactId: contact.id,
@@ -1478,7 +1478,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
               senderName: cardSender.name,
               subject: birthdaySubject,
               emailType: 'birthday_card',
-              provider: mailBackend().name,
+              provider: customerBackend().name,
               providerMessageId: result.messageId,
               status: 'sent',
               contactId: contact.id,

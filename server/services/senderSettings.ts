@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { eq, and } from "drizzle-orm";
+import { eq, and, inArray, ne } from "drizzle-orm";
 import { parse } from "tldts";
 import { z } from "zod";
 import { db } from "../db";
-import { emailSenders } from "../../shared/schema";
-import { mailBackend } from "../../shared/mail/backend";
+import { companies, emailSenders } from "../../shared/schema";
+import { sesTenantName, SendingPaused } from "../../shared/mail/sesTenants";
+import { aliasDomain as platform, customerBackend } from "../../shared/mail/backend";
 import { checkDomain } from "../../shared/mail/dns";
 import type { DeliverySender, DomainSetup, SenderSettings } from "../../shared/mail/types";
 
@@ -26,7 +27,6 @@ export const senderAction = z.discriminatedUnion("action", [
   z.object({ action: z.literal("disconnect") }),
 ]);
 
-const platform = () => (process.env.EMAIL_ALIAS_DOMAIN || "zendwise.com").trim().toLowerCase();
 const localPart = /^[a-z0-9]+(?:[._-][a-z0-9]+)*$/;
 const reserved = new Set([
   "admin",
@@ -79,6 +79,55 @@ export function aliasAddress(local: string) {
   return email;
 }
 
+// Suggestions and availability checks never claim an address. The unique
+// constraint on email_senders.alias arbitrates simultaneous saves.
+async function takenAliases(tenantId: string, addresses: string[]) {
+  const rows = await db
+    .select({ alias: emailSenders.alias })
+    .from(emailSenders)
+    .where(and(ne(emailSenders.tenantId, tenantId), inArray(emailSenders.alias, addresses)));
+  return new Set(rows.map((row) => row.alias));
+}
+
+export async function aliasAvailability(tenantId: string, local: string) {
+  try {
+    const address = aliasAddress(local.trim().toLowerCase());
+    if (!(await takenAliases(tenantId, [address])).has(address)) return { available: true };
+    return { available: false, message: "That address is taken. Try another name." };
+  } catch (error) {
+    if (error instanceof SenderError) return { available: false, message: error.message };
+    throw error;
+  }
+}
+
+export async function suggestAlias(tenantId: string) {
+  const [company] = await db
+    .select({ name: companies.name })
+    .from(companies)
+    .where(eq(companies.tenantId, tenantId))
+    .limit(1);
+  const base =
+    company?.name
+      .normalize("NFKD")
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "") || "business";
+  const candidates = new Map<string, string>();
+  // Check the natural name, short numbered alternatives and a fallback for
+  // popular names in one indexed query, respecting the mailbox length limit.
+  const suffixes = ["", ...Array.from({ length: 20 }, (_, i) => String(i + 1)), randomUUID().slice(0, 8)];
+  for (const suffix of suffixes) {
+    const local = base.slice(0, 64 - suffix.length) + suffix;
+    try {
+      candidates.set(aliasAddress(local), local);
+    } catch (error) {
+      if (!(error instanceof SenderError)) throw error;
+    }
+  }
+  const taken = await takenAliases(tenantId, [...candidates.keys()]);
+  for (const [address, local] of candidates) if (!taken.has(address)) return local;
+  return "";
+}
+
 export function domainSetup(address: string): DomainSetup {
   const [local, domain] = address.split("@");
   const parsed = parse(domain, { allowPrivateDomains: true });
@@ -89,14 +138,16 @@ export function domainSetup(address: string): DomainSetup {
     !parsed.isIcann ||
     parsed.hostname !== domain ||
     domain.length > 205 ||
-    ["zendwise.com", platform()].some((d) => domain === d || domain.endsWith("." + d) || d.endsWith("." + domain))
+    ["zendwise.com", platform()].some(
+      (d) => domain === d || domain.endsWith("." + d) || d.endsWith("." + domain),
+    )
   ) {
     throw new SenderError("Enter an address on a public domain you control, such as news@bakery.com.");
   }
   return {
     domain,
     address,
-    scope: mailBackend().scope,
+    scope: customerBackend().scope,
     ready: false,
     records: [
       {
@@ -111,7 +162,7 @@ export function domainSetup(address: string): DomainSetup {
 
 type Row = typeof emailSenders.$inferSelect;
 function settings(row?: Row): SenderSettings {
-  const backend = mailBackend();
+  const backend = customerBackend();
   const setup = row?.setup || null;
   return {
     platform: platform(),
@@ -139,27 +190,43 @@ async function read(tenantId: string) {
 }
 
 export async function getSender(tenantId: string) {
-  return settings(await read(tenantId));
+  const row = await read(tenantId);
+  const state = settings(row);
+  if (row?.sesTenant) state.paused = await customerBackend().tenantPaused?.(tenantId);
+  return state;
 }
 
 // Compare revisions after DNS and provider calls so a slow check cannot undo a
 // disconnect, activate a replaced address or overwrite another administrator.
-async function save(row: Row, next: SenderSettings) {
+async function save(row: Row, next: SenderSettings, provision: boolean) {
   try {
-    const [updated] = await db
-      .update(emailSenders)
-      .set({
-        alias: next.alias,
-        mode: next.mode,
-        setup: next.setup,
-        revision: randomUUID(),
-        claimedDomain: next.setup?.identity ? next.setup.domain : null,
-      })
-      .where(and(eq(emailSenders.tenantId, row.tenantId), eq(emailSenders.revision, row.revision)))
-      .returning();
-    if (!updated) throw new SenderError("Settings changed. Refresh and try again.", 409);
-    return settings(updated);
+    return await db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(emailSenders)
+        .set({
+          alias: next.alias,
+          mode: next.mode,
+          setup: next.setup,
+          revision: randomUUID(),
+          claimedDomain: next.setup?.identity ? next.setup.domain : null,
+        })
+        .where(and(eq(emailSenders.tenantId, row.tenantId), eq(emailSenders.revision, row.revision)))
+        .returning();
+      if (!updated) throw new SenderError("Settings changed. Refresh and try again.", 409);
+      // Hold the unique claim while associating the identity. A losing claim
+      // must never grant a second SES tenant access to the same business domain.
+      const backend = customerBackend();
+      if (row.claimedDomain && !next.setup && row.setup?.scope === backend.scope && row.sesTenant)
+        await backend.releaseDomain?.(row.tenantId, row.claimedDomain);
+      if (provision && backend.ensureTenant) {
+        const domain = next.mode === "domain" ? next.setup!.domain : platform();
+        const sesTenant = await backend.ensureTenant(row.tenantId, domain);
+        await tx.update(emailSenders).set({ sesTenant }).where(eq(emailSenders.tenantId, row.tenantId));
+      }
+      return settings(updated);
+    });
   } catch (error: any) {
+    if (error instanceof SendingPaused) throw new SenderError(error.message, 409);
     if ((error.cause?.code || error.code) === "23505")
       throw new SenderError("This address or domain is already in use.", 409);
     throw error;
@@ -182,13 +249,15 @@ export async function updateSender(tenantId: string, action: z.infer<typeof send
       const draft = domainSetup(action.address);
       if (next.setup && next.setup.domain !== draft.domain)
         throw new SenderError("Disconnect your current domain before connecting another one.");
+      if (next.mode === "domain" && next.setup?.address !== draft.address)
+        throw new SenderError("Switch to a Zendwise address before changing your active business address.");
       next.setup = next.setup ? { ...next.setup, address: draft.address } : draft;
       break;
     }
     case "activate":
     case "check":
       if (!next.setup) throw new SenderError("Set up a domain first.");
-      next.setup = await checkDomain(next.setup, mailBackend());
+      next.setup = await checkDomain(next.setup, customerBackend());
       if (action.action === "activate" && next.setup.ready) next.mode = "domain";
       break;
     case "disconnect":
@@ -196,14 +265,52 @@ export async function updateSender(tenantId: string, action: z.infer<typeof send
       next.setup = null;
       break;
   }
-  return save(row, next);
+  const activate = action.action === "activate" && !!next.setup?.ready;
+  return save(
+    row,
+    next,
+    activate ||
+      action.action === "alias" ||
+      action.action === "default" ||
+      (action.action === "disconnect" && row.mode === "domain"),
+  );
+}
+
+// Opening the composer must not create a billable tenant.
+export async function customerFromAddress(tenantId: string) {
+  const state = settings(await read(tenantId));
+  if (state.mode === "domain") return state.setup?.address;
+  if (state.mode === "alias") return state.alias;
+  return state.provider === "ses" ? "noreply@" + state.platform : null;
 }
 
 const refreshing = new Map<string, Promise<SenderSettings>>();
 export async function deliverySender(tenantId: string): Promise<DeliverySender> {
   if (!tenantId) throw new SenderError("Missing tenant");
-  let state = await getSender(tenantId);
-  const scope = mailBackend().scope;
+  const backend = customerBackend();
+  const { scope } = backend;
+  let row = await read(tenantId);
+  if (backend.ensureTenant && !row?.sesTenant && (!row || row.mode === "default")) {
+    // Existing accounts can send with the shared default before choosing a
+    // vanity alias. Never reset a sender selected by another concurrent request.
+    await db.insert(emailSenders).values({ tenantId }).onConflictDoNothing();
+    row = await read(tenantId);
+    if (row.mode === "default" && !row.sesTenant) {
+      try {
+        await save(row, settings(row), true);
+      } catch (error) {
+        if (!(error instanceof SenderError && error.status === 409)) throw error;
+        const current = await read(tenantId);
+        if (!current?.sesTenant) throw error;
+      }
+      row = await read(tenantId);
+    }
+  }
+  const tenantName = backend.ensureTenant ? row?.sesTenant : undefined;
+  if (backend.ensureTenant && tenantName !== sesTenantName(tenantId))
+    throw new SenderError("Reconnect the customer sender before sending.", 409);
+  const routing = { scope, tenantName: tenantName || undefined };
+  let state = settings(row);
   const checkedAt = Date.parse(state.setup?.checkedAt || "") || 0;
   if (state.mode === "domain" && state.setup?.ready && Date.now() - checkedAt > 12 * 3600_000) {
     let pending = refreshing.get(tenantId);
@@ -216,12 +323,12 @@ export async function deliverySender(tenantId: string): Promise<DeliverySender> 
   if (state.mode === "domain") {
     if (!state.setup?.ready || state.setup.scope !== scope)
       throw new SenderError("Check your sending domain before sending.", 409);
-    return { address: state.setup.address, scope };
+    return { address: state.setup.address, ...routing };
   }
   if (state.mode === "alias") {
     if (!state.alias || aliasAddress(state.alias.split("@")[0]) !== state.alias)
       throw new SenderError("Update the sender alias before sending.", 409);
-    return { address: state.alias, scope };
+    return { address: state.alias, ...routing };
   }
-  return { address: null, scope };
+  return { address: tenantName ? "noreply@" + platform() : null, ...routing };
 }

@@ -57,6 +57,7 @@
   "navigation": {
     "dashboard": "Panel de Control",
     "newsletter": "Boletines",
+    "promoStudio": "Estudio de promociones con IA",
     "promotions": "Correos promocionales",
     "forms": "Formularios",
     "composeEmail": "Redactar correo",
@@ -2185,6 +2186,7 @@
       "traditionalHint": "Muestra todas las preguntas en una sola página.",
       "wizard": "Por pasos",
       "wizardHint": "Guía a las personas por el formulario paso a paso.",
+      "wizardOptions": "Opciones de pasos",
       "wizardType": {
         "label": "Tipo de navegación",
         "buttons": "Botón Siguiente",
@@ -4377,6 +4379,12 @@
   "management": {
     "title": "Gestión",
     "subtitle": "Administra usuarios, tiendas, etiquetas y diseños de correo para organizar las operaciones de tu negocio",
+    "categories": {
+      "account": "Cuenta",
+      "people": "Usuarios y tiendas",
+      "email": "Correo",
+      "contacts": "Contactos"
+    },
     "tabs": {
       "accountUsage": "Uso de Cuenta",
       "users": "Usuarios",
@@ -4385,6 +4393,7 @@
       "rolesPermissions": "Roles y Permisos",
       "emailDesign": "Diseño de Correo",
       "blogDesign": "Diseño de Blog",
+      "sender": "Remitente de correo",
       "design": "Diseño de correo y blog",
       "newsletterReviewer": "Revisor",
       "customFields": "Campos Personalizados",
@@ -5248,7 +5257,7 @@
       "preview": {
         "title": "Vista Previa en Vivo",
         "sampleContent": "Contenido de Correo de Ejemplo",
-        "sampleDescription": "Así es como aparecerá el contenido de tu correo con el diseño elegido.",
+        "sampleDescription": "Gracias por registrarte en {{company}}. Ya está todo listo y no tienes que hacer nada más.",
         "ctaButton": "Botón de Llamada a la Acción",
         "view": "Vista previa",
         "device": "Dispositivo de vista previa",
@@ -5257,11 +5266,11 @@
         "to": "Para",
         "subject": "Asunto",
         "welcome": "¡Te damos la bienvenida a {{company}}!",
-        "greeting": "¡Hola!",
-        "update": "Cita confirmada",
-        "appointment": "Tu cita es mañana a las 15:00. ¡Te esperamos!",
-        "questions": "Si tienes preguntas, responde a este correo o usa el botón para gestionar tu reserva.",
-        "action": "Ver detalles de la cita",
+        "greeting": "¡Qué bueno tenerte aquí!",
+        "cardTitle": "Qué recibirás de nosotros",
+        "cardText": "Novedades sobre tus reservas, ofertas especiales y alguna que otra noticia.",
+        "questions": "¿Tienes alguna pregunta? Responde a este correo.",
+        "action": "Visitar nuestro sitio web",
         "rights": "© {{year}} Todos los derechos reservados.",
         "subscribed": "Recibes este correo porque te registraste en nuestro sitio web.",
         "unsubscribe": "Cancelar suscripción"
@@ -6295,6 +6304,7 @@
       "manualHtml": "Editor manual · HTML",
       "manualHtmlDesc": "Edita a mano o pide a la IA que modifique el HTML completo del correo.",
       "v3": "Editor con IA",
+      "promotionV3Desc": "Añade productos y precios, y elige fotos de archivo o anuncios generados con IA.",
       "v3Desc": "Describe tu idea. La IA redacta y diseña el correo."
     }
   },

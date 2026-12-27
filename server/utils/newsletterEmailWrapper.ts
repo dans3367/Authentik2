@@ -1,75 +1,12 @@
 /**
  * Server-side utility to wrap newsletter body content in the tenant's master
- * email design template.  Mirrors the client-side preview wrapper
- * (client/src/utils/email-preview-wrapper.ts) and the Trigger.dev wrapper
- * (src/trigger/emailWrapper.ts) so that sent emails match the editor preview.
+ * email design. The layout itself lives in shared/emailFrame.ts.
  */
 
 import { db } from '../db';
 import { masterEmailDesign, companies } from '@shared/schema';
 import { eq, sql } from 'drizzle-orm';
-
-// ── Sanitisation helpers (same logic as emailManagementRoutes) ──────────
-
-function escapeHtml(str: string): string {
-  return str.replace(/[&<>"']/g, (c: string) => {
-    switch (c) {
-      case '&': return '&amp;';
-      case '<': return '&lt;';
-      case '>': return '&gt;';
-      case '"': return '&quot;';
-      case "'": return '&#39;';
-      default: return c;
-    }
-  });
-}
-
-function isValidHttpUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
-  } catch {
-    return false;
-  }
-}
-
-function sanitizeFontFamily(fontFamily: string | undefined | null): string {
-  if (!fontFamily) return 'Arial, sans-serif';
-  const allowedFonts = [
-    'Arial, sans-serif',
-    'Arial, Helvetica, sans-serif',
-    'Helvetica, sans-serif',
-    'Georgia, serif',
-    "'Times New Roman', serif",
-    'Times New Roman, Times, serif',
-    "'Courier New', monospace",
-    'Courier New, Courier, monospace',
-    'Verdana, sans-serif',
-    'Verdana, Geneva, sans-serif',
-    "'Trebuchet MS', sans-serif",
-    'Trebuchet MS, Helvetica, sans-serif',
-    "'Inter', sans-serif",
-    'Tahoma, Geneva, sans-serif',
-    'Impact, Charcoal, sans-serif',
-    'Lucida Console, Monaco, monospace',
-  ];
-  const normalized = fontFamily.trim();
-  const match = allowedFonts.find(f => f.toLowerCase() === normalized.toLowerCase());
-  return match || 'Arial, sans-serif';
-}
-
-function sanitizeColor(color: string | undefined | null, fallback: string = '#3B82F6'): string {
-  if (!color) return fallback;
-  const normalized = color.trim().toLowerCase();
-  if (/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/.test(normalized)) return normalized;
-  const rgbMatch = normalized.match(/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(,\s*(0|1|0?\.\d+)\s*)?\)$/);
-  if (rgbMatch && parseInt(rgbMatch[1]) <= 255 && parseInt(rgbMatch[2]) <= 255 && parseInt(rgbMatch[3]) <= 255) return normalized;
-  const namedColors = ['black', 'white', 'red', 'green', 'blue', 'yellow', 'orange', 'purple', 'pink', 'brown', 'gray', 'grey', 'cyan', 'magenta', 'lime', 'navy', 'teal', 'aqua', 'maroon', 'olive', 'silver', 'fuchsia', 'transparent'];
-  if (namedColors.includes(normalized)) return normalized;
-  return fallback;
-}
-
-// ── Design fetching ─────────────────────────────────────────────────────
+import { renderEmailFrame, safeEmailColor, safeEmailFont } from '@shared/emailFrame';
 
 interface NewsletterDesign {
   primaryColor: string;
@@ -105,8 +42,8 @@ export async function fetchNewsletterDesign(tenantId: string): Promise<Newslette
   }
 
   return {
-    primaryColor: sanitizeColor(emailDesign?.primaryColor, '#3B82F6'),
-    fontFamily: sanitizeFontFamily(emailDesign?.fontFamily),
+    primaryColor: safeEmailColor(emailDesign?.primaryColor, '#3b82f6'),
+    fontFamily: safeEmailFont(emailDesign?.fontFamily),
     logoUrl: emailDesign?.logoUrl || (company as any)?.logoUrl || null,
     logoSize: emailDesign?.logoSize || 'medium',
     logoAlignment: emailDesign?.logoAlignment || 'center',
@@ -144,13 +81,6 @@ export function extractPuckColorOverrides(puckDataJson: string | null | undefine
 
 // ── HTML builder ────────────────────────────────────────────────────────
 
-/**
- * Wrap newsletter body HTML in the full branded email template.
- * This must produce identical structure to:
- *  - client/src/utils/email-preview-wrapper.ts  (client preview)
- *  - src/trigger/emailWrapper.ts                (Trigger.dev wrapper)
- *  - the inline template in emailManagementRoutes.ts
- */
 function stripOuterHtmlWrapper(html: string): string {
   let content = html.trim();
   content = content.replace(/^<!DOCTYPE\s+html[^>]*>/i, '').trim();
@@ -309,144 +239,10 @@ export function buildNewsletterEmailHtml(design: NewsletterDesign, bodyContent: 
   bodyContent = stripOuterHtmlWrapper(bodyContent);
   bodyContent = styleTablesForEmail(bodyContent);
   bodyContent = styleContentForEmail(bodyContent);
-  const fontFamily = design.fontFamily;
-  const primaryColor = design.primaryColor;
-  const safeCompanyName = escapeHtml(design.displayCompanyName || '');
-  const safeHeaderText = design.headerText ? escapeHtml(design.headerText) : null;
-  const safeFooterText = design.footerText ? escapeHtml(design.footerText) : null;
-  const showName = design.showCompanyName;
-  const contentBgColor = sanitizeColor(colorOverrides?.contentBackgroundColor, '#ffffff');
-  const bodyBgColor = sanitizeColor(colorOverrides?.bodyBackgroundColor, '#ffffff');
-  const footerTextColor = sanitizeColor(colorOverrides?.footerTextColor, '#64748b');
-
-  // Logo sizing
-  const logoSizeMap: Record<string, string> = { small: '64px', medium: '96px', large: '128px', xlarge: '160px' };
-  const logoHeight = logoSizeMap[design.logoSize] || '96px';
-  const logoAlign = design.logoAlignment || 'center';
-  const logoML = logoAlign === 'center' ? 'auto' : logoAlign === 'right' ? 'auto' : '0';
-  const logoMR = logoAlign === 'center' ? 'auto' : logoAlign === 'right' ? '0' : 'auto';
-
-  // Header mode
-  const useBanner = design.headerMode === 'banner' && design.bannerUrl && isValidHttpUrl(design.bannerUrl);
-
-  // Logo section (non-banner mode)
-  const logoSection = design.logoUrl && isValidHttpUrl(design.logoUrl)
-    ? `<img class="email-hero-logo" src="${escapeHtml(design.logoUrl)}" alt="${safeCompanyName}" style="display: block; max-height: ${logoHeight}; width: auto; margin: 0 ${logoMR} 20px ${logoML}; object-fit: contain;" />`
-    : (safeCompanyName && showName)
-      ? `<div style="height: 48px; width: 48px; background-color: rgba(255,255,255,0.2); border-radius: 50%; margin: 0 ${logoMR} 16px ${logoML}; line-height: 48px; font-size: 20px; font-weight: bold; color: #ffffff; text-align: center;">${escapeHtml((design.displayCompanyName || 'C').charAt(0))}</div>`
-      : '';
-
-  // Social links
-  let socialLinksHtml = '';
-  if (design.socialLinks) {
-    const linkStyle = `color: ${footerTextColor}; text-decoration: none; margin: 0 10px; font-weight: 500;`;
-    const links: string[] = [];
-    if (design.socialLinks.facebook && isValidHttpUrl(design.socialLinks.facebook))
-      links.push(`<a href="${escapeHtml(design.socialLinks.facebook)}" style="${linkStyle}">Facebook</a>`);
-    if (design.socialLinks.twitter && isValidHttpUrl(design.socialLinks.twitter))
-      links.push(`<a href="${escapeHtml(design.socialLinks.twitter)}" style="${linkStyle}">Twitter</a>`);
-    if (design.socialLinks.instagram && isValidHttpUrl(design.socialLinks.instagram))
-      links.push(`<a href="${escapeHtml(design.socialLinks.instagram)}" style="${linkStyle}">Instagram</a>`);
-    if (design.socialLinks.linkedin && isValidHttpUrl(design.socialLinks.linkedin))
-      links.push(`<a href="${escapeHtml(design.socialLinks.linkedin)}" style="${linkStyle}">LinkedIn</a>`);
-    if (links.length > 0) socialLinksHtml = `<div style="margin-bottom: 24px;">${links.join(' | ')}</div>`;
-  }
-
-  return `<!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!--[if mso]>
-    <style type="text/css">
-      table { border-collapse: collapse; }
-      img { display: block; outline: none; border: 0; }
-    </style>
-    <![endif]-->
-    <style type="text/css">
-      img { max-width: 100% !important; height: auto !important; }
-      /* TipTap data tables carry an inline min-width (sum of column widths)
-         that beats max-width/width; neutralize so they can shrink on phones. */
-      .email-content table:not([role="presentation"]) { max-width: 100% !important; min-width: 0 !important; }
-      .email-content table:not([role="presentation"]) col,
-      .email-content table:not([role="presentation"]) td,
-      .email-content table:not([role="presentation"]) th { min-width: 0 !important; }
-      .email-content td, .email-content th,
-      .email-content p, .email-content li, .email-content a,
-      .email-content blockquote {
-        overflow-wrap: anywhere; word-break: break-word;
-      }
-      @media screen and (max-width: 480px) {
-        .email-hero-header { padding: 24px 18px !important; }
-        .email-hero-header-banner { padding: 12px 18px !important; }
-        .email-hero-logo { max-height: 72px !important; margin-bottom: 12px !important; }
-        .email-hero-title { font-size: 20px !important; line-height: 1.2 !important; letter-spacing: 0 !important; }
-        .email-hero-copy { font-size: 14px !important; line-height: 1.4 !important; max-width: 280px !important; }
-        .email-content h1 { font-size: 22px !important; line-height: 1.25 !important; }
-        .email-content h2 { font-size: 20px !important; line-height: 1.3 !important; }
-        .email-content h3 { font-size: 18px !important; line-height: 1.35 !important; }
-        /* Collapse authored-width data tables to fit narrow screens
-           instead of overflowing — mirrors the editor mobile preview. */
-        .email-content table:not([role="presentation"]) { width: 100% !important; min-width: 0 !important; table-layout: fixed !important; }
-        .email-content table:not([role="presentation"]) col { width: auto !important; min-width: 0 !important; }
-        .email-content table:not([role="presentation"]) td,
-        .email-content table:not([role="presentation"]) th { width: auto !important; min-width: 0 !important; }
-      }
-      @media screen and (max-width: 360px) {
-        .email-hero-header { padding: 20px 16px !important; }
-        .email-hero-header-banner { padding: 10px 16px !important; }
-        .email-hero-title { font-size: 18px !important; }
-        .email-hero-copy { font-size: 13px !important; }
-        .email-content h1 { font-size: 20px !important; }
-        .email-content h2 { font-size: 18px !important; }
-        .email-content h3 { font-size: 17px !important; }
-      }
-    </style>
-  </head>
-  <body style="font-family: ${fontFamily}; margin: 0; padding: 0; background-color: ${bodyBgColor}; -webkit-font-smoothing: antialiased;">
-    <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" align="center" style="width:600px;"><tr><td><![endif]-->
-    <div style="max-width: 600px; margin: 0 auto; background-color: ${contentBgColor}; overflow: hidden;">
-
-      <!-- Hero Header -->
-      ${useBanner ? `
-      <img src="${escapeHtml(design.bannerUrl!)}" alt="${safeCompanyName}" style="display: block; width: 100%; height: auto; border: 0; outline: none;" />
-      ${(safeCompanyName && showName) || safeHeaderText ? `
-      <div class="email-hero-header-banner" style="padding: 16px 24px; text-align: center; background-color: ${primaryColor}; color: #ffffff;">
-        ${safeCompanyName && showName ? `<h1 class="email-hero-title" style="margin: 0 0 4px 0; font-size: 24px; font-weight: bold; letter-spacing: 0; color: #ffffff; line-height: 1.2;">${safeCompanyName}</h1>` : ''}
-        ${safeHeaderText ? `<p class="email-hero-copy" style="margin: 0 auto; font-size: 16px; opacity: 0.95; max-width: 400px; line-height: 1.5; color: #ffffff;">${safeHeaderText}</p>` : ''}
-      </div>
-      ` : ''}
-      ` : `
-      <div class="email-hero-header" style="padding: 40px 24px; text-align: ${logoAlign}; background-color: ${primaryColor}; color: #ffffff;">
-        ${logoSection}
-        ${safeCompanyName && showName ? `<h1 class="email-hero-title" style="margin: 0 0 10px 0; font-size: 24px; font-weight: bold; letter-spacing: 0; color: #ffffff; line-height: 1.2;">${safeCompanyName}</h1>` : ''}
-        ${safeHeaderText ? `<p class="email-hero-copy" style="margin: 0 ${logoMR} 0 ${logoML}; font-size: 16px; opacity: 0.95; max-width: 400px; line-height: 1.5; color: #ffffff;">${safeHeaderText}</p>` : ''}
-      </div>
-      `}
-
-      <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse: collapse;">
-        <tr>
-          <td class="email-content" style="padding: 20px 24px 32px 24px; font-size: 16px; line-height: 1.625; color: #334155; border: none; background-color: ${contentBgColor};">
-            ${bodyContent}
-          </td>
-        </tr>
-      </table>
-
-      <!-- Footer -->
-      <div style="background-color: ${contentBgColor}; padding: 32px; text-align: center; border-top: 1px solid #e2e8f0; color: ${footerTextColor};">
-        ${socialLinksHtml}
-        ${safeFooterText ? `<p style="margin: 0 0 16px 0; font-size: 12px; line-height: 1.5; color: ${footerTextColor};">${safeFooterText}</p>` : ''}
-        ${safeCompanyName && showName ? `
-          <div style="font-size: 12px; line-height: 1.5; color: ${footerTextColor}; opacity: 0.7;">
-            <p style="margin: 0;">Sent via ${safeCompanyName}</p>
-          </div>
-        ` : ''}
-      </div>
-
-    </div>
-    <!--[if mso]></td></tr></table><![endif]-->
-  </body>
-</html>`;
+  return renderEmailFrame({ ...design, companyName: design.displayCompanyName }, bodyContent, {
+    ...colorOverrides,
+    padding: '20px 24px 32px',
+  });
 }
 
 /**

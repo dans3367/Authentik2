@@ -12,6 +12,7 @@ import {
   Megaphone,
   Newspaper,
   Settings,
+  Sparkles,
   Tags,
   Target,
   UserCheck,
@@ -31,6 +32,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { prefetchOn } from "@/lib/routePrefetch";
+import { usePermissions } from "@/hooks/usePermissions";
 import { useTenantPlan } from "@/hooks/useTenantPlan";
 import { lightPlanPageBlock } from "@shared/planFeatures";
 
@@ -53,6 +55,7 @@ function lightNavigation<T extends NavItem>(items: T[]): T[] {
 
 export function useAppNavigation(onAddContact: () => void) {
   const { t } = useTranslation();
+  const { hasPermission } = usePermissions();
   const { isLight } = useTenantPlan();
   const [location] = useLocation();
   const path = location.replace(/\/$/, "");
@@ -91,7 +94,9 @@ export function useAppNavigation(onAddContact: () => void) {
         matches("/newsletter") || matches("/newsletters"),
       ),
       link(t("navigation.promotions"), Megaphone, "/promotion-campaigns"),
-      link(t("navigation.offers"), Tags, "/promotions"),
+      ...(hasPermission("newsletters.create")
+        ? [link(t("navigation.promoStudio"), Sparkles, "/promotions/generate")] : []),
+      link(t("navigation.offers"), Tags, "/promotions", matches("/promotions") && !matches("/promotions/generate")),
       link(t("navigation.cards"), Gift, "/cards"),
       link(t("navigation.emailTemplates"), FileText, "/templates"),
     ]),

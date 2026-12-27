@@ -85,6 +85,27 @@ svg {
 .intro { display: grid; gap: 18px; max-width: 720px; margin-bottom: clamp(32px, 4vw, 56px); }
 .intro p { color: var(--muted); font-size: 18px; max-width: 58ch; text-wrap: balance; }
 
+/* Shared by the product pages */
+.chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 17px;
+  border-radius: 99px;
+  background: #ffffff8c;
+  font-size: 15px;
+  white-space: nowrap;
+  transition: background .15s;
+}
+.chip:hover { background: white; }
+.chip[aria-pressed=true] { background: var(--ink); color: white; }
+.extras { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 28px clamp(28px, 4vw, 56px); margin: clamp(40px, 5vw, 64px) 0 0; }
+.extras > div { padding-top: 20px; border-top: 2px solid var(--ink); }
+.extras dt { color: var(--ink); font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+.extras dd { margin-top: 6px; font-size: 17px; font-weight: 500; line-height: 1.55; letter-spacing: 0; }
+
 /* Navigation: the floating ink pill from v3. It overlaps the hero, which pads its top to make room. */
 .bar {
   --edge: 12px;
@@ -310,6 +331,7 @@ li { padding-block: 11px; border-top: 1px solid #14151c1f; }
 #faq summary::after { content: ''; flex: none; width: 11px; height: 11px; margin-right: 4px; border: solid; border-width: 0 3px 3px 0; transform: translateY(-3px) rotate(45deg); }
 #faq [open] summary::after { transform: translateY(3px) rotate(225deg); }
 #faq p { max-width: 62ch; padding-bottom: 26px; color: var(--muted); }
+#faq a { text-decoration: underline; text-underline-offset: 3px; }
 
 /* Closing */
 .invite { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 40px; padding-block: clamp(48px, 5vw, 72px); }
@@ -322,8 +344,11 @@ footer .brand { margin-right: auto; }
 @media (min-width: 1001px) and (max-width: 1240px) {
   .plans h3 + p { min-height: 3.1em; }
 }
-@media (min-width: 961px) and (max-width: 1100px) {
+@media (min-width: 961px) and (max-width: 1200px) {
   .bar nav svg { display: none; }
+}
+@media (min-width: 961px) and (max-width: 1100px) {
+  .bar nav a { padding-inline: 11px; }
 }
 @media (max-width: 1100px) {
   .window { grid-template-columns: minmax(0, 1fr); }
@@ -357,6 +382,9 @@ footer .brand { margin-right: auto; }
   .reunion > img { min-height: 0; height: auto; aspect-ratio: 1; max-height: 620px; }
   .reasons { max-width: 680px; padding-block: 48px 56px; }
   #faq { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .extras { grid-auto-flow: row; }
 }
 @media (max-width: 700px) {
   :root { font-size: 16px; }

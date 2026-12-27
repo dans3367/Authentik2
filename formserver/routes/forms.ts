@@ -11,30 +11,11 @@ import rateLimit from 'express-rate-limit';
 import { verifyTurnstileToken } from '../utils/turnstile.js';
 import { sendVerifiedEmail } from '../../shared/resendDelivery.js';
 import { customerEmailSender } from '../../shared/customerEmailSender.js';
+import { addEmailUnsubscribe, renderEmailFrame } from '../../shared/emailFrame.js';
 
 const router = express.Router();
 
 // ─── Email Design Wrapper ────────────────────────────────────────────────────
-
-function escapeHtml(str: string): string {
-  return str.replace(/[&<>"']/g, (c) => {
-    switch (c) {
-      case '&': return '&amp;';
-      case '<': return '&lt;';
-      case '>': return '&gt;';
-      case '"': return '&quot;';
-      case "'": return '&#39;';
-      default: return c;
-    }
-  });
-}
-
-function isValidHttpUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
-  } catch { return false; }
-}
 
 async function wrapInEmailDesign(tenantId: string, bodyContent: string, businessName: string): Promise<string> {
   try {
@@ -45,78 +26,11 @@ async function wrapInEmailDesign(tenantId: string, bodyContent: string, business
       .limit(1);
 
     const companyName = design[0]?.companyName || businessName;
-    const d = design[0];
-    const primaryColor = d?.primaryColor || '#3B82F6';
-    const fontFamily = d?.fontFamily || 'Arial, sans-serif';
-    const headerMode = d?.headerMode || 'logo';
-    const logoUrl = d?.logoUrl || null;
-    const logoSize = d?.logoSize || 'medium';
-    const logoAlignment = d?.logoAlignment || 'center';
-    const bannerUrl = d?.bannerUrl || null;
-    const showCompanyName = (d?.showCompanyName ?? 'true') === 'true';
-    const headerText = d?.headerText || null;
-    const footerText = d?.footerText || (companyName ? `&copy; ${new Date().getFullYear()} ${escapeHtml(companyName)}. All rights reserved.` : '');
-
-    // Social links
-    let socialLinksHtml = '';
-    if (d?.socialLinks) {
-      try {
-        const parsed = JSON.parse(d.socialLinks);
-        const linkStyle = "color: #64748b; text-decoration: none; margin: 0 10px; font-weight: 500;";
-        const links: string[] = [];
-        if (parsed.facebook && isValidHttpUrl(parsed.facebook)) links.push(`<a href="${escapeHtml(parsed.facebook)}" style="${linkStyle}">Facebook</a>`);
-        if (parsed.twitter && isValidHttpUrl(parsed.twitter)) links.push(`<a href="${escapeHtml(parsed.twitter)}" style="${linkStyle}">Twitter</a>`);
-        if (parsed.instagram && isValidHttpUrl(parsed.instagram)) links.push(`<a href="${escapeHtml(parsed.instagram)}" style="${linkStyle}">Instagram</a>`);
-        if (parsed.linkedin && isValidHttpUrl(parsed.linkedin)) links.push(`<a href="${escapeHtml(parsed.linkedin)}" style="${linkStyle}">LinkedIn</a>`);
-        if (links.length > 0) socialLinksHtml = `<div style="margin-bottom: 24px;">${links.join(' | ')}</div>`;
-      } catch { /* ignore */ }
-    }
-
-    const safeCompanyName = escapeHtml(companyName);
-    const safeHeaderText = headerText ? escapeHtml(headerText) : null;
-    const useBanner = headerMode === 'banner' && bannerUrl && isValidHttpUrl(bannerUrl);
-
-    // Logo
-    const logoSizeMap: Record<string, string> = { small: '64px', medium: '96px', large: '128px', xlarge: '160px' };
-    const logoHeight = logoSizeMap[logoSize] || '96px';
-    const logoML = logoAlignment === 'center' ? 'auto' : logoAlignment === 'right' ? 'auto' : '0';
-    const logoMR = logoAlignment === 'center' ? 'auto' : logoAlignment === 'right' ? '0' : 'auto';
-    const logoSection = logoUrl && isValidHttpUrl(logoUrl)
-      ? `<img src="${escapeHtml(logoUrl)}" alt="${safeCompanyName}" style="display: block; height: ${logoHeight}; width: auto; margin: 0 ${logoMR} 20px ${logoML}; object-fit: contain;" />`
-      : (safeCompanyName && showCompanyName)
-        ? `<div style="height: 48px; width: 48px; background-color: rgba(255,255,255,0.2); border-radius: 50%; margin: 0 ${logoMR} 16px ${logoML}; line-height: 48px; font-size: 20px; font-weight: bold; color: #ffffff; text-align: center;">${escapeHtml(companyName.charAt(0))}</div>`
-        : '';
-
-    return `<!DOCTYPE html>
-<html>
-  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
-  <body style="font-family: ${fontFamily}; margin: 0; padding: 0; background-color: #f7fafc; -webkit-font-smoothing: antialiased;">
-    <div style="max-width: 600px; margin: 0 auto; background: white;">
-      ${useBanner ? `
-      <img src="${escapeHtml(bannerUrl!)}" alt="${safeCompanyName}" style="display: block; width: 100%; height: auto; border: 0;" />
-      ${(safeCompanyName && showCompanyName) || safeHeaderText ? `
-      <div style="padding: 16px 24px; text-align: center; background-color: ${primaryColor}; color: #ffffff;">
-        ${safeCompanyName && showCompanyName ? `<h1 style="margin: 0 0 4px 0; font-size: 24px; font-weight: bold; color: #ffffff;">${safeCompanyName}</h1>` : ''}
-        ${safeHeaderText ? `<p style="margin: 0 auto; font-size: 16px; opacity: 0.95; max-width: 400px; line-height: 1.5; color: #ffffff;">${safeHeaderText}</p>` : ''}
-      </div>` : ''}
-      ` : `
-      <div style="padding: 40px 24px; text-align: ${logoAlignment}; background-color: ${primaryColor}; color: #ffffff;">
-        ${logoSection}
-        ${safeCompanyName && showCompanyName ? `<h1 style="margin: 0 0 10px 0; font-size: 24px; font-weight: bold; color: #ffffff;">${safeCompanyName}</h1>` : ''}
-        ${safeHeaderText ? `<p style="margin: 0 ${logoMR} 0 ${logoML}; font-size: 16px; opacity: 0.95; max-width: 400px; line-height: 1.5; color: #ffffff;">${safeHeaderText}</p>` : ''}
-      </div>
-      `}
-      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse;">
-        <tr><td style="padding: 0; font-size: 16px; line-height: 1.625; color: #334155;">${bodyContent}</td></tr>
-      </table>
-      <div style="background-color: #f8fafc; padding: 32px; text-align: center; border-top: 1px solid #e2e8f0; color: #64748b;">
-        ${socialLinksHtml}
-        ${footerText ? `<p style="margin: 0 0 16px 0; font-size: 12px; line-height: 1.5; color: #64748b;">${footerText}</p>` : ''}
-        ${safeCompanyName && showCompanyName ? `<div style="font-size: 12px; color: #94a3b8;"><p style="margin: 0;">Sent via ${safeCompanyName}</p></div>` : ''}
-      </div>
-    </div>
-  </body>
-</html>`;
+    return renderEmailFrame({
+      ...design[0],
+      companyName,
+      footerText: design[0]?.footerText || (companyName ? `© ${new Date().getFullYear()} ${companyName}. All rights reserved.` : ''),
+    }, bodyContent, { padding: '0' });
   } catch (err) {
     console.error('[Promotion] Failed to wrap email in design:', err);
     return bodyContent; // Fallback: send unwrapped
@@ -185,12 +99,7 @@ async function sendPromotionEmail(
       if (tokenRows[0]?.token) {
         const baseUrl = process.env.APP_URL || 'http://localhost:5002';
         unsubscribeUrl = `${baseUrl}/api/email/unsubscribe?token=${encodeURIComponent(tokenRows[0].token)}&type=marketing`;
-        const unsubscribeBlock = `<div style="padding: 16px 24px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center;">
-          <p style="margin: 0; font-size: 12px; color: #94a3b8;">
-            Don't want to receive these emails? <a href="${unsubscribeUrl}" style="color: #64748b; text-decoration: underline;">Unsubscribe</a>
-          </p>
-        </div>`;
-        wrappedContent = wrappedContent.replace(/(<\/div>\s*<\/body>)/i, `${unsubscribeBlock}$1`);
+        wrappedContent = addEmailUnsubscribe(wrappedContent, unsubscribeUrl);
       }
     }
   } catch (tokenErr) {

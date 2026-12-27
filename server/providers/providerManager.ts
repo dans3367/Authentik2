@@ -1,8 +1,9 @@
-import { mailBackend } from '../../shared/mail/backend';
+import { customerBackend, mailBackend } from '../../shared/mail/backend';
 import { EmailProvider, EmailMessage, EmailSendResult, ProviderConfig } from './types';
 import { DeliveryProvider } from './deliveryProvider';
 
 export class EmailProviderManager {
+  private customerTransport?: DeliveryProvider;
   private providers: Map<string, EmailProvider> = new Map();
 
   constructor() {
@@ -45,6 +46,19 @@ export class EmailProviderManager {
       subject: message.subject,
       preferredProvider: preferredProviderId
     });
+
+    // Give customer traffic its own credentials, retry policy and rate limiter.
+    // Never register this as a selectable transport for product messages.
+    if (message.tenantId) {
+      const name = customerBackend().name;
+      if (this.customerTransport?.getName() !== name) {
+        this.customerTransport = new DeliveryProvider({
+          id: name + '-primary', name, priority: 1, enabled: true,
+          credentials: {}, rateLimit: { requestsPerSecond: 2, burstSize: 2 },
+        });
+      }
+      return this.attemptSend(this.customerTransport, message);
+    }
 
     // Only one authenticated transport. Let its retry policy handle transient failures.
     const enabled = this.getProviders();

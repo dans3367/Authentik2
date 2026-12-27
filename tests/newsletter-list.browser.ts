@@ -6,6 +6,7 @@ import { build } from "esbuild";
 import { chromium } from "playwright";
 import postcss from "postcss";
 import tailwindcss from "tailwindcss";
+import { securityConfig } from "../server/config/security";
 
 test("newsletter list sorts, filters, previews, clones, and retains the selected view on mobile", async (t) => {
   const { outputFiles } = await build({
@@ -18,6 +19,7 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
       import "@/components/newsletter/newsletter.css";
       import NewsletterPage from "@/pages/newsletter";
       import Templates from "@/pages/promotions";
+      import PromoStudio from "@/pages/promotions/generate";
       import { NavigationDropdown, useAppNavigation } from "@/components/AppNavigation";
       import { Route } from "wouter";
       function Menu() {
@@ -29,6 +31,7 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
           <Menu />
           <Toaster theme="dark" />
           <Route path="/promotions"><Templates /></Route>
+          <Route path="/promotions/generate"><PromoStudio /></Route>
           <Route path="/promotion-campaigns"><NewsletterPage /></Route>
           <Route path="/newsletter"><NewsletterPage /></Route>
         </QueryClientProvider>
@@ -65,7 +68,8 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
         export const store = {}, persistor = {}, queryClient = {};
         export const useRealtimeNewsletters = (newsletters=[]) => ({newsletters});
         export const useTenantRecentEvents = () => [];
-        export const apiRequest = (method,url) => fetch(url,{method});
+        export const apiRequest = (method,url,data,options) =>
+          fetch(url,{method, body: data instanceof FormData ? data : undefined, signal:options?.signal});
         export const ShopSelector = () => null, SendNewsletterWizardModal = () => null;
       `,
           }));
@@ -150,11 +154,39 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
   let emptyOffers = false;
   let failedStarters = false;
   let emptyLibrary = false;
+  const promoName = "9000000000000000-sample.jpg";
+  const promoSrc = "https://assets.example.org/" + promoName;
+  const editedSrc = "https://assets.example.org/8999999999999999-revision.jpg";
+  let editRequests = 0;
+  const deletions: string[] = [];
+  let failDelete = true;
+  let promoBody = "";
   await page.route("**/*", (route) => {
     const path = new URL(route.request().url()).pathname;
+    if (path === "/api/newsletters/ai/promo") {
+      promoBody = route.request().postDataBuffer()?.toString() ?? "";
+      if (promoBody.includes('name="sourceImage"')) {
+        if (++editRequests === 1) return route.abort();
+        return route.fulfill({ json: { src: editedSrc } });
+      }
+      return route.fulfill({ json: { src: promoSrc } });
+    }
+    if (path.startsWith("/api/newsletter-images/generated/") && route.request().method() === "DELETE") {
+      if (failDelete) return route.fulfill({ status: 503 });
+      deletions.push(path.split("/").pop()!);
+      return route.fulfill({ status: 204 });
+    }
+    if (path === "/api/newsletter-images/generated") return route.fulfill({ json: {
+      images: (editRequests > 1 ? [editedSrc, promoSrc] : [promoSrc])
+        .filter(src => !deletions.includes(src.split("/").pop()!)).map(src => ({ src })),
+    } });
+    if (route.request().url() === editedSrc) return route.fulfill({ path: "client/public/images/newsletter-themes/market.webp" });
+    if (route.request().url() === promoSrc || path === "/api/newsletter-images/generated/" + promoName + "/download")
+      return route.fulfill({ path: "client/public/images/birthday/cake.jpg", contentType: "image/jpeg" });
     if (path === "/newsletter")
       return route.fulfill({
         contentType: "text/html",
+        headers: { "Content-Security-Policy": "img-src " + securityConfig.csp.directives.imgSrc.join(" ") },
         body: '<!DOCTYPE html><main class="newsletter-shell nl-home"></main>',
       });
     if (path === "/api/shops") return route.fulfill({ json: { shops: [] } });
@@ -356,7 +388,8 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
   await loadPage();
   await button("Campaigns").click();
   const items = page.getByRole("menuitem");
-  assert.deepEqual(await items.allTextContents(), ["Newsletters", "Promotional emails", "Offers", "e-Cards", "Email templates"]);
+  assert.deepEqual(await items.allTextContents(), ["Newsletters", "Promotional emails", "AI Promo Studio", "Offers", "e-Cards", "Email templates"]);
+  assert.equal(await items.filter({ hasText: "AI Promo Studio" }).getAttribute("href"), "/promotions/generate");
   await page.getByRole("menuitem", { name: "Promotional emails", exact: true }).click();
   await page.getByRole("heading", { name: "Promotional emails", exact: true }).waitFor();
   await page.getByText("Weekend sale", { exact: true }).first().waitFor();
@@ -382,6 +415,139 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
   await page.getByRole("heading", { name: "What would you like to promote?" }).waitFor();
   assert.equal(await button("Generate my first newsletters").count(), 0);
   assert.equal(await page.locator(".nl-summary").count(), 0);
+  await t.test("Promo Studio generates with a reference, previews, downloads and reopens a saved image", async () => {
+    await page.getByRole("link", { name: "AI Promo Studio" }).click();
+    await page.getByRole("heading", { name: "AI Promo Studio" }).waitFor();
+    assert.ok(await button("Generate promo").isDisabled());
+    for (const width of [1360, 320, 390, 960]) {
+      await page.setViewportSize({ width, height: 900 });
+      if (process.env.PROMO_SHOTS) await page.screenshot({ path: process.env.PROMO_SHOTS + "/studio-" + width + ".png", fullPage: true });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+    for (const [name, ratio] of [["Square", 1], ["Portrait", 2 / 3]] as const) {
+      await page.getByRole("button", { name: new RegExp(name) }).click();
+      const sample = page.locator(".promo-sample");
+      const box = (await sample.boundingBox())!;
+      assert.ok(Math.abs(box.width / box.height - ratio) < 0.01);
+      if (process.env.PROMO_SHOTS) await sample.screenshot({ path: process.env.PROMO_SHOTS + "/studio-" + name + ".png" });
+    }
+    await button("Try this example").click();
+    await button("Remove sneaker.webp").waitFor();
+    const thumbnail = page.getByAltText("sneaker.webp");
+    await thumbnail.waitFor();
+    await thumbnail.evaluate((img: HTMLImageElement) => img.decode());
+    assert.ok(await thumbnail.evaluate((img: HTMLImageElement) => img.naturalWidth > 0 && img.clientWidth > 0));
+    const input = page.getByLabel("Reference images", { exact: true });
+    await input.setInputFiles({ name: "broken.jpg", mimeType: "image/jpeg", buffer: Buffer.from("bad image") });
+    await page.getByText(/Couldn’t read “broken.jpg”/).waitFor();
+    assert.equal(await page.getByAltText("broken.jpg").count(), 0);
+    await input.setInputFiles("client/public/images/birthday/cake.jpg");
+    await page.getByAltText("cake.jpg").evaluate((img: HTMLImageElement) => img.decode());
+    await button("Remove cake.jpg").click();
+    await thumbnail.evaluate((img: HTMLImageElement) => img.decode());
+    await button("Generate promo").click();
+    await page.getByAltText("Generated promotional graphic").waitFor();
+    assert.match(promoBody, /WEEKEND DROP/);
+    assert.match(promoBody, /name="format"\s+portrait/);
+    assert.match(promoBody, /filename="sneaker.webp"/);
+    await button("Expand").click();
+    await page.getByAltText("Full promotional graphic").waitFor();
+    await page.keyboard.press("Escape");
+    const download = page.waitForEvent("download");
+    await button("Download JPG").click();
+    assert.equal((await download).suggestedFilename(), "promo-" + promoName);
+    await button("Edit image").click();
+    const changes = page.getByLabel("What should change?");
+    assert.equal(await changes.inputValue(), "");
+    await button("Polish design").click();
+    assert.match(await changes.inputValue(), /alignment/);
+    await button("Cancel").click();
+    assert.match(await page.getByLabel("Describe your product or promotion").inputValue(), /WEEKEND DROP/);
+    await thumbnail.waitFor();
+    await button("Show recent image 1").click();
+    const newVersion = button("Generate new version");
+    assert.ok(await newVersion.isDisabled());
+    await changes.fill("Change only the background to sky blue.");
+    await page.getByRole("button", { name: /Square/ }).click();
+    for (const width of [320, 1360]) {
+      await page.setViewportSize({ width, height: 900 });
+      if (process.env.PROMO_SHOTS) await page.screenshot({ path: process.env.PROMO_SHOTS + "/edit-" + width + ".png", fullPage: true });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+    await newVersion.click();
+    await page.getByRole("alert").filter({ hasText: "Couldn’t create" }).waitFor();
+    assert.equal(await changes.inputValue(), "Change only the background to sky blue.");
+    assert.equal(await page.getByAltText("Image to edit").getAttribute("src"), promoSrc);
+    await newVersion.click();
+    await page.getByText("New version saved. You can edit it again.").waitFor();
+    assert.match(promoBody, /name="sourceImage"\s+9000000000000000-sample.jpg/);
+    assert.match(promoBody, /name="format"\s+square/);
+    assert.match(promoBody, /Change only the background to sky blue/);
+    assert.doesNotMatch(promoBody, /WEEKEND DROP|sneaker.webp|filename=|https:/);
+    assert.equal(await page.getByAltText("Image to edit").getAttribute("src"), editedSrc);
+    assert.equal(await changes.inputValue(), "");
+    await button("Show recent image 2").waitFor();
+    await button("Done").click();
+    await thumbnail.waitFor();
+    await button("Start over").click();
+    assert.ok(await button("Generate promo").isDisabled());
+    await button("Image library").click();
+    await button("Preview image 2").click();
+    assert.equal(await page.getByAltText("Generated promotional graphic").getAttribute("src"), promoSrc);
+    await changes.fill("Make the headline bigger");
+    await newVersion.click();
+    await page.getByText("New version saved. You can edit it again.").waitFor();
+    assert.match(promoBody, /Make the headline bigger/);
+    await button("Done").click();
+    await button("Edit this preview").click();
+    await button("Make text clearer").click();
+    await newVersion.click();
+    await page.getByText("New version saved. You can edit it again.").waitFor();
+    assert.match(promoBody, /name="sourceImage"\s+8999999999999999-revision.jpg/);
+    assert.match(promoBody, /name="format"\s+landscape/);
+    await button("Done").click();
+    await page.getByLabel("Describe your product or promotion").fill("Keep this draft");
+    await button("Show recent image 1").click();
+    await changes.fill("Keep this edit");
+    await button("Delete recent image 2").click();
+    const confirmation = page.getByRole("alertdialog");
+    assert.equal(await confirmation.getByAltText("Image to delete").getAttribute("src"), promoSrc);
+    await confirmation.getByRole("button", { name: "Cancel" }).click();
+    await confirmation.waitFor({ state: "detached" });
+    assert.deepEqual(deletions, []);
+    assert.equal(await changes.inputValue(), "Keep this edit");
+    await button("Image library").click();
+    if (process.env.PROMO_SHOTS) await page.getByRole("dialog").screenshot({ path: process.env.PROMO_SHOTS + "/delete-library.png" });
+    await button("Delete library image 2").click();
+    await button("Delete image").click();
+    await confirmation.getByRole("alert").waitFor();
+    failDelete = false;
+    await button("Delete image").click();
+    await confirmation.waitFor({ state: "detached" });
+    assert.deepEqual(deletions, [promoName]);
+    assert.equal(await button("Preview image 2").count(), 0);
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+    assert.equal(await button("Show recent image 2").count(), 0);
+    assert.equal(await changes.inputValue(), "Keep this edit");
+    await page.setViewportSize({ width: 360, height: 900 });
+    if (process.env.PROMO_SHOTS) await page.screenshot({ path: process.env.PROMO_SHOTS + "/delete-preview.png", fullPage: true });
+    await button("Delete preview image").click();
+    assert.equal(await confirmation.getByAltText("Image to delete").getAttribute("src"), editedSrc);
+    if (process.env.PROMO_SHOTS) await confirmation.screenshot({ path: process.env.PROMO_SHOTS + "/delete-confirm.png" });
+    await button("Delete image").click();
+    await confirmation.waitFor({ state: "detached" });
+    assert.deepEqual(deletions, [promoName, "8999999999999999-revision.jpg"]);
+    assert.equal(await page.getByLabel("Describe your product or promotion").inputValue(), "Keep this draft");
+    assert.equal(await button("Show recent image 1").count(), 0);
+    assert.equal(await button("Delete preview image").count(), 0);
+    await button("Image library").click();
+    await page.getByText("No images yet").waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+    await page.goBack();
+    await page.getByRole("heading", { name: "What would you like to promote?" }).waitFor();
+  });
   await page.setViewportSize({ width: 360, height: 900 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await button("Create your first promotional email").click();

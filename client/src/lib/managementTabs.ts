@@ -1,15 +1,20 @@
+// The categories of the management menu, in the order they are shown.
+export const managementCategories = ["account", "people", "email", "contacts"] as const;
+export type ManagementCategory = (typeof managementCategories)[number];
+
+// Every tab, in menu order: tabs of one category sit together.
 export const managementTabs = {
-  "account-usage": "accountUsage",
-  users: "users",
-  shops: "shops",
-  tags: "tags",
-  design: "design",
-  sender: "sender",
-  "review-and-send": "reviewAndSend",
-  "custom-fields": "customFields",
-  "bulk-import": "bulkImport",
-  "activity-logs": "activityLogs",
-} as const;
+  "account-usage": { category: "account", label: "accountUsage" },
+  "activity-logs": { category: "account", label: "activityLogs" },
+  users: { category: "people", label: "users" },
+  shops: { category: "people", label: "shops" },
+  tags: { category: "people", label: "tags" },
+  design: { category: "email", label: "design" },
+  sender: { category: "email", label: "sender" },
+  "review-and-send": { category: "email", label: "reviewAndSend" },
+  "custom-fields": { category: "contacts", label: "customFields" },
+  "bulk-import": { category: "contacts", label: "bulkImport" },
+} as const satisfies Record<string, { category: ManagementCategory; label: string }>;
 
 export type ManagementTab = keyof typeof managementTabs;
 

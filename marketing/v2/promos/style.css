@@ -1,0 +1,83 @@
+/* Opening: a row of promos, all one height, over the edge of the lilac. */
+.wall { display: flex; align-items: flex-start; gap: 16px; }
+.wall > div { display: contents; }
+.wall img { flex: var(--ratio) 1 0; width: 0; border-radius: 22px; }
+.wall [width="1000"] { --ratio: .6667; }
+.wall [width="1080"] { --ratio: 1; }
+.wall [width="1500"] { --ratio: 1.5; }
+.scene .zippy { width: clamp(200px, 24vw, 330px); right: 10px; bottom: calc(100% - 22px); pointer-events: none; }
+
+/* The demo */
+#try { margin-block: var(--gap); scroll-margin-top: 104px; }
+.studio { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); overflow: hidden; border-radius: 32px; background: var(--lilac); }
+.brief { padding: clamp(24px, 3vw, 40px); }
+#shops { display: flex; flex-wrap: wrap; gap: 8px; }
+.brief h3 { margin-top: 32px; font-size: 16px; }
+#brief { min-height: 7.75em; margin-top: 8px; font-size: 19px; line-height: 1.55; }
+#formats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+#formats button { display: grid; justify-items: center; align-content: end; gap: 2px; min-height: 104px; padding: 12px 4px; border-radius: 18px; background: #ffffff8c; font-size: 15px; transition: background .15s; }
+#formats button:hover { background: white; }
+#formats [aria-pressed=true], #formats [aria-pressed=true]:hover { background: var(--ink); color: white; }
+#formats i { height: 24px; margin-bottom: 6px; aspect-ratio: 3 / 2; border: 2px solid; border-radius: 5px; }
+#formats [data-format=square] i { aspect-ratio: 1; }
+#formats [data-format=portrait] i { height: 32px; aspect-ratio: 2 / 3; }
+#formats small { font-size: 14px; font-weight: 500; }
+.stage { display: grid; grid-template-rows: 1fr auto; gap: 20px; justify-items: center; padding: clamp(20px, 3vw, 40px); background: var(--plum); }
+#result { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; width: 100%; height: clamp(420px, 36vw, 480px); }
+#result img { width: auto; max-width: 100%; max-height: 100%; border-radius: 14px; }
+#result [data-view=photo] { max-width: 78%; max-height: 78%; border: 12px solid white; border-radius: 6px; rotate: -3deg; }
+.versions { display: flex; padding: 4px; border-radius: 99px; background: #ffffff2e; color: white; font-size: 15px; }
+.versions button { min-height: 44px; padding: 0 20px; border-radius: 99px; white-space: nowrap; }
+.versions [aria-pressed=true] { background: white; color: var(--ink); }
+.stage :focus-visible { outline-color: var(--yellow); }
+.aside { margin-top: 18px; color: var(--muted); font-size: 15px; }
+
+/* The offer: the words on yellow, the promo to the edge of the page */
+#offer { display: grid; grid-template-columns: 1fr 1fr; align-items: center; background: var(--yellow); }
+#offer > img { width: 100%; }
+.promise { justify-self: end; width: 100%; max-width: 620px; padding: 56px clamp(24px, 5vw, 80px) 56px 0; }
+.promise p { margin-top: 18px; max-width: 48ch; }
+.promise blockquote { margin: 32px 0 28px; padding: 26px 28px; border-radius: 24px; background: white; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.75; }
+.promise mark { padding: .12em .4em; border-radius: .4em; background: var(--lilac); color: inherit; font-weight: 700; box-decoration-break: clone; }
+
+/* The library and the email */
+#use { padding-block: var(--gap); background: var(--lilac-pale); }
+.desk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+.library, #email { border-radius: 28px; background: white; box-shadow: 0 0 0 1px #e3d3f3; }
+.library { padding: 28px; }
+.library h3, #email h3 { font-size: 24px; letter-spacing: -.03em; line-height: 1.2; }
+#library { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 20px; }
+#library button { border-radius: 16px; }
+#library img { width: 100%; border-radius: 16px; }
+#library button:hover { box-shadow: 0 0 0 3px #cdb0ec; }
+#library [aria-pressed=true], #library [aria-pressed=true]:hover { box-shadow: 0 0 0 3px white, 0 0 0 6px var(--ink); }
+#email { padding: clamp(22px, 3vw, 40px); }
+#email h3 { font-size: clamp(26px, 2.8vw, 36px); }
+#email img { width: 100%; margin-block: 20px 22px; border-radius: 16px; }
+#email p { max-width: 46ch; min-height: 4.65em; }
+#email .pill { margin-top: 14px; }
+#email .pill:hover { background: var(--ink); }
+
+@media (max-width: 960px) {
+  .studio, #offer, .desk { grid-template-columns: minmax(0, 1fr); }
+  #result { height: clamp(320px, 64vw, 560px); }
+  #brief { min-height: 0; }
+  .promise { justify-self: start; max-width: 680px; padding: 64px 24px 48px; }
+  /* The email comes first, so choosing a promo changes something in view. */
+  #email { order: -1; }
+  #library { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 700px) {
+  .wall { display: grid; gap: 10px; }
+  .wall > div { display: flex; align-items: flex-start; gap: 10px; }
+  .wall img { border-radius: 16px; }
+  /* Leaves Zippy a corner beside the terms. */
+  .pitch { margin-bottom: 52px; }
+  .pitch .terms { max-width: 58%; }
+  .scene .zippy { width: 34%; right: -6px; bottom: calc(100% - 12px); }
+  .studio { margin-inline: -8px; border-radius: 24px; }
+  .chip { padding-inline: 14px; font-size: 14px; }
+  .promise { padding-inline: 20px; }
+  .library { padding: 20px; }
+  #library { grid-template-columns: 1fr 1fr; gap: 12px; }
+}

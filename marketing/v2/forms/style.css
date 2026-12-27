@@ -1,21 +1,6 @@
 /* The form styles are the app's own. Rules here only place them on the page. */
 @import '../../../shared/form-themes/styles.css';
 
-.chip {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 17px;
-  border-radius: 99px;
-  background: #ffffff8c;
-  font-size: 15px;
-  white-space: nowrap;
-  transition: background .15s;
-}
-.chip:hover { background: white; }
-.chip[aria-pressed=true] { background: var(--ink); color: white; }
 button:disabled { cursor: default; opacity: .45; }
 
 /* Forms: undo the site's own label, input and button rules inside a sheet. */
@@ -133,11 +118,6 @@ img.tf-field { width: 100%; aspect-ratio: 2; object-fit: cover; border-radius: v
 .snippet pre { margin: 12px -10px 0; padding-inline: 10px; overflow-x: auto; color: #b6b9c9; font: 500 14px/1.7 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
 .snippet mark { display: inline-block; margin-inline: -10px; padding: 8px 10px; border-radius: 10px; background: var(--yellow); color: var(--ink); }
 
-.extras { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 28px clamp(28px, 4vw, 56px); margin: clamp(40px, 5vw, 64px) 0 0; }
-.extras > div { padding-top: 20px; border-top: 2px solid var(--ink); }
-.extras dt { color: var(--ink); font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
-.extras dd { margin-top: 6px; font-size: 17px; font-weight: 500; line-height: 1.55; letter-spacing: 0; }
-
 /* Responses */
 #answers { padding-block: var(--gap); background: var(--lilac-pale); }
 .after { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 20px; }
@@ -153,7 +133,6 @@ img.tf-field { width: 100%; aspect-ratio: 2; object-fit: cover; border-radius: v
 #response dl { margin: 20px 0 0; }
 #response dl div { padding-block: 12px; border-top: 1px solid var(--line); }
 #response dd { font-size: 17px; font-weight: 700; letter-spacing: -.01em; line-height: 1.4; }
-#faq a { text-decoration: underline; text-underline-offset: 3px; }
 
 @media (max-width: 960px) {
   .opening { grid-template-columns: minmax(0, 1fr); }
@@ -178,7 +157,6 @@ img.tf-field { width: 100%; aspect-ratio: 2; object-fit: cover; border-radius: v
   .scan h3 { align-self: end; }
 }
 @media (max-width: 760px) {
-  .extras { grid-auto-flow: row; }
   .site-page { grid-template-columns: minmax(0, 1fr); }
   .site-nav { height: 64px; gap: 20px; padding: 0 22px; font-size: 15px; }
   .site-nav span:not(.here) { display: none; }

@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { sesTenantName } from "./sesTenants";
 import type { DeliverySender } from "./types";
 
 // Resolve after scheduled waits. Never take authority from message tags,
@@ -28,5 +29,7 @@ export async function workerSender(tenantId: string): Promise<DeliverySender> {
   if (!response.ok) throw new Error("Sender lookup failed (" + response.status + ")");
   const sender = await response.json();
   if (!sender?.scope || (sender.address !== null && !sender.address)) throw new Error("Invalid sender lookup");
+  if (sender.scope.startsWith("ses:") && sender.tenantName !== sesTenantName(tenantId))
+    throw new Error("Customer sender does not match the requested account");
   return sender;
 }

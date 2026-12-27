@@ -40,6 +40,7 @@ import {
 import { sanitizeHtmlForPreview } from "@/utils/sanitize-html";
 import type { PreviewEmailDesign } from "@/utils/email-preview-wrapper";
 import { LOGO_HEIGHT } from "@/lib/designLogo";
+import { emailTint, inkOn, safeEmailColor } from "@shared/emailFrame";
 // The compose-and-preview layout (pc-*) shared with /promotions/create.
 import "../promotions/create.css";
 import "../templates.css";
@@ -578,6 +579,7 @@ function EmailPreview({ design, subject, html }: { design?: PreviewEmailDesign; 
     />
   );
   const logo = !banner && headerImage;
+  const primary = safeEmailColor(design?.primaryColor, "#3b82f6");
   const socials = SOCIAL_NETWORKS.filter(([key]) => design?.socialLinks?.[key]);
   return (
     <div className="tp-mail">
@@ -589,10 +591,19 @@ function EmailPreview({ design, subject, html }: { design?: PreviewEmailDesign; 
         {(logo || showName || design?.headerText) && (
           <header
             data-align={alignment}
-            style={{ backgroundColor: design?.primaryColor || "#3B82F6" }}
+            style={logo ? { backgroundColor: primary, color: inkOn(primary) } : { backgroundColor: emailTint(primary) }}
           >
             {logo}
-            {showName && <strong>{company}</strong>}
+            {showName && (
+              <strong>
+                {!logo && !banner && (
+                  <span aria-hidden="true" style={{ backgroundColor: primary, color: inkOn(primary) }}>
+                    {Array.from(company.trim())[0]?.toUpperCase()}
+                  </span>
+                )}
+                {company}
+              </strong>
+            )}
             {design?.headerText && <p>{design.headerText}</p>}
           </header>
         )}

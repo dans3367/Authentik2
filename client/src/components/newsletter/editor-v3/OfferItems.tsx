@@ -28,18 +28,20 @@ export function readOffer(draft: OfferDraft): { offer?: Offer; problem?: string 
 
 const hints = {
   product: { name: "Ceramic mug", price: "$24", details: "hand-glazed, holds 12 oz", link: "shop.com/mug" },
+  ad: { name: "Nike running shoes", price: "$119", details: "volt green, road running", link: "shop.com/shoes" },
   service: { name: "Deep tissue massage", price: "$90", details: "60 minutes, includes hot towels", link: "studio.com/book" },
 };
 const labels = { name: "name", price: "price", details: "details", link: "link" };
 const limits = { name: 120, price: 60, details: 300, link: 500 };
 
-export function OfferItems({ value, onChange, disabled }: {
-  value: OfferDraft; onChange: (value: OfferDraft) => void; disabled: boolean;
+export function OfferItems({ value, onChange, disabled, ads }: {
+  value: OfferDraft; onChange: (value: OfferDraft) => void; disabled: boolean; ads?: boolean;
 }) {
   const { kind, items } = value;
   const list = useRef<HTMLOListElement>(null);
   const added = useRef(false);
   const service = kind === "service";
+  const example = hints[ads && !service ? "ad" : kind];
   const noun = service ? "Service" : "Product";
   const full = items.length >= offerItemLimit;
 
@@ -71,7 +73,7 @@ export function OfferItems({ value, onChange, disabled }: {
         {fields.map(field => <input key={field} type="text" data-field={field} value={item[field]} maxLength={limits[field]}
           inputMode={field === "link" ? "url" : undefined} autoComplete="off"
           aria-label={`${noun} ${index + 1} ${labels[field]}`}
-          placeholder={`${field === "name" ? noun + " name" : labels[field][0].toUpperCase() + labels[field].slice(1)}${index ? "" : ", like " + hints[kind][field]}`}
+          placeholder={`${field === "name" ? noun + " name" : labels[field][0].toUpperCase() + labels[field].slice(1)}${index ? "" : ", like " + example[field]}`}
           onChange={event => onChange({ kind, items: items.map(other => other === item ? { ...item, [field]: event.target.value } : other) })}
           onKeyDown={event => {
             // Enter moves on to the next item. The studio handles Cmd or Ctrl + Enter.

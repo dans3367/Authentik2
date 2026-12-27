@@ -313,10 +313,12 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
   gap: 14px;
-  margin-top: 16px;
   font-size: 13px;
   font-weight: 700;
 }
+.fw-layout-settings + .fw-wizard-options { margin-top: 16px; }
+.fw-page .fw-wizard-menu { background: var(--nl-panel); border-color: var(--nl-line); color: var(--nl-ink); }
+.dark [data-radix-popper-content-wrapper]:has(> .fw-wizard-menu) { background: transparent; border: 0; }
 .fw-wizard-options select { display: block; width: 100%; margin-top: 8px; padding: 8px 12px; }
 .fw-step-divider {
   display: flex;
@@ -375,7 +377,7 @@
 .fw-checks h4 { margin: 0; }
 .fw-checks input { accent-color: var(--nl-ink); width: 16px; height: 16px; }
 .fw-checks label { font-size: 13px; }
-.fw-layout-settings select,
+.fw-wizard-options select,
 .fw-build :is(input:not([type=checkbox],[type=radio],[type=color]), textarea, select, .fw-tag-select, button[role=combobox]),
 .fw-mobile .fw-element :is(input:not([type=color]), textarea, select) {
   background: var(--nl-panel);

@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { AccountPanel } from "@/components/AccountPanel";
 import { AuthIllustration } from "@/components/AuthIllustration";
 import { GreetingArt } from "@/components/GreetingArt";
-import { useTheme } from "@/contexts/ThemeContext";
+import { ZippLogo } from "@/components/ZippLogo";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -12,9 +13,8 @@ import { useLogin, useRegister } from "@/hooks/useAuth";
 import { loginSchema, forgotPasswordSchema } from "@shared/schema";
 import type { LoginCredentials, ForgotPasswordData } from "@shared/schema";
 import { passwordHint, registerSchema, signupPassword, type RegisterData } from "@shared/registration";
-import { ArrowLeft, ArrowRight, CircleAlert, Eye, EyeOff, Loader2, LockKeyhole, Mail, Moon, Sun } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleAlert, Eye, EyeOff, Loader2, LockKeyhole, Mail } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import logoUrl from "@assets/logo.png";
 import "@/components/newsletter/newsletter.css";
 import "./auth.css";
 
@@ -26,6 +26,7 @@ export default function AuthPage() {
     if (hash === "register" || hash === "login" || hash === "forgot") return hash;
     return "login";
   };
+  const [sentTo, setSentTo] = useState("");
   const [currentView, setCurrentView] = useState<AuthView>(getInitialView);
 
   useEffect(() => {
@@ -38,6 +39,7 @@ export default function AuthPage() {
 
   useEffect(() => {
     const onHashChange = () => {
+      setSentTo("");
       const hash = window.location.hash.replace("#", "");
       if (hash === "register" || hash === "login" || hash === "forgot") {
         setCurrentView(hash);
@@ -66,7 +68,6 @@ export default function AuthPage() {
   const loginMutation = useLogin();
   const registerMutation = useRegister();
   const { toast } = useToast();
-  const { theme, toggleTheme } = useTheme();
 
   const isLoginLoading = loginMutation.isPending || false;
   const isRegisterLoading = registerMutation.isPending;
@@ -172,7 +173,9 @@ export default function AuthPage() {
 
   const handleRegister = async (data: RegisterData) => {
     try {
-      await registerMutation.mutateAsync(data);
+      const signup = await registerMutation.mutateAsync(data);
+      // Better Auth can require verification before issuing a session.
+      if (!signup?.token) setSentTo(data.email);
     } catch (error) {
       registerForm.setError("root.server", {
         message: error instanceof TypeError
@@ -214,10 +217,7 @@ export default function AuthPage() {
   const onForgotPassword = async (data: ForgotPasswordData) => {
     try {
       await forgotPasswordMutation.mutateAsync(data);
-      toast({
-        title: "Check your email",
-        description: "If an account exists for this email, we’ve sent a password reset link.",
-      });
+      setSentTo(data.email);
     } catch {
       toast({
         title: "Couldn’t send the reset link",
@@ -294,15 +294,33 @@ export default function AuthPage() {
     }
   };
 
-  const themeLabel = theme === "light" ? "Switch to dark mode" : "Switch to light mode";
+  if (sentTo) {
+    const reset = currentView === "forgot";
+    return (
+      <AccountPanel
+        tone="lilac"
+        label={reset ? "Password reset" : "Account setup"}
+        title="Check your inbox"
+        text={reset
+          ? <>If an account exists for <strong>{sentTo}</strong>, you’ll receive a password reset link. It expires in one hour.</>
+          : <>Look for a verification link at <strong>{sentTo}</strong>. Open it and select <strong>Verify my email</strong> within 24 hours.</>}
+      >
+        <button className="nl-btn nl-primary" onClick={() => { setSentTo(""); setCurrentView("login"); }}>
+          Back to sign in <ArrowRight size={18} />
+        </button>
+        {reset && <button className="nl-btn ts-ghost" onClick={() => setSentTo("")}>Try another address</button>}
+      </AccountPanel>
+    );
+  }
+
   const { title, description } = {
     login: {
       title: "Welcome back",
-      description: "Sign in to your Authentik workspace.",
+      description: "Sign in to your ZIPP workspace.",
     },
     register: {
       title: "Create your account",
-      description: "Set up your Authentik workspace.",
+      description: "We’ll send a link to verify your email.",
     },
     forgot: {
       title: "Reset your password",
@@ -310,20 +328,15 @@ export default function AuthPage() {
     },
     twoFactor: {
       title: "Verify your sign-in",
-      description: "Enter the 6-digit code for Authentik from your authenticator app.",
+      description: "Enter the 6-digit code for ZIPP from your authenticator app.",
     },
   }[currentView];
 
   return (
     <main className="newsletter-shell auth-page" data-view={currentView}>
       <header className="auth-header">
-        <div className="nl-brand">
-          <span style={{ maskImage: `url(${logoUrl})` }} />
-          Authentik
-        </div>
-        <button type="button" className="auth-theme" aria-label={themeLabel} title={themeLabel} onClick={toggleTheme}>
-          {theme === "light" ? <Moon size={19} /> : <Sun size={20} />}
-        </button>
+        <ZippLogo symbol="line" className="h-auto w-[clamp(106px,10vw,136px)]" />
+        <AuthIllustration />
       </header>
 
       <aside className="auth-intro">
@@ -368,7 +381,7 @@ export default function AuthPage() {
 
         <h1 id="auth-title">
           {title}
-          {currentView === "login" && <GreetingArt evening={theme === "dark"} />}
+          {currentView === "login" && <GreetingArt />}
         </h1>
         <p className="auth-description">{description}</p>
 
@@ -463,7 +476,7 @@ export default function AuthPage() {
 
         {currentView === "register" && (
           <form onSubmit={registerForm.handleSubmit(handleRegister)} className="auth-form">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label htmlFor="firstName">First name</Label>
                 <Input
@@ -552,7 +565,7 @@ export default function AuthPage() {
                 </button>
               </div>
               <p id="signup-password-help" aria-live="polite"
-                className={`mt-1.5 text-xs ${passwordError ? "text-destructive" : passwordCheck.success ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"}`}>
+                className={`mt-1.5 text-xs ${passwordError ? "text-destructive" : passwordCheck.success ? "text-emerald-600" : "text-muted-foreground"}`}>
                 {passwordHelp}
               </p>
             </div>

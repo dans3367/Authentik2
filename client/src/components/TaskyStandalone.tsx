@@ -1,28 +1,25 @@
 import type { ReactNode } from "react";
-import logo from "@assets/logo.png";
+import { ZippLogo } from "@/components/ZippLogo";
 import "@/components/newsletter/newsletter.css";
 import "@/components/tasky-forms.css";
 import "./tasky-standalone.css";
 
 /**
  * Full-page Tasky shell for routes outside AppLayout (sign-up and verification steps):
- * the Authentik brand on the left, optional actions on the right, and the page below.
+ * the ZIPP brand on the left, optional actions on the right, and the page below.
  * Follows the light/dark theme like the rest of the app.
  */
 export function StandaloneShell({ actions, children, className = "", hideBrand = false }: {
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
-  /** Leave out the Authentik header, e.g. on a shop's public pages. */
+  /** Leave out the ZIPP header, e.g. on a shop's public pages. */
   hideBrand?: boolean;
 }) {
   return (
     <main className={`newsletter-shell tasky-vars ts-shell ${className}`.trim()}>
       {!hideBrand && <header className="ts-header nl-width">
-        <span className="nl-brand">
-          <span aria-hidden style={{ maskImage: `url(${logo})`, WebkitMaskImage: `url(${logo})` }} />
-          Authentik
-        </span>
+        <ZippLogo symbol="line" className="h-auto w-28" />
         {actions && <div className="ts-header-actions">{actions}</div>}
       </header>}
       <div className="ts-body">{children}</div>

@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/select";
 import { TIMEZONE_OPTIONS } from "@/utils/appointment-utils";
 import { wrapInEmailPreview } from "@/utils/email-preview-wrapper";
+import { emailMessageBody } from "@shared/emailFrame";
 import { sanitizeHtmlForPreview } from "@/utils/sanitize-html";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Clock, Eye, FileText, Loader2 } from "lucide-react";
@@ -119,13 +120,7 @@ export default function ScheduleEmailModal({
       ? sanitizeHtmlForPreview(content)
       : "<p style='color:#94a3b8;'>No content yet...</p>";
     return wrapInEmailPreview(
-      `
-        <div style="padding:64px 48px;min-height:200px;">
-          <div style="font-size:16px;line-height:1.625;color:#334155;">
-            ${sanitizedContent}
-          </div>
-        </div>
-      `,
+      emailMessageBody(sanitizedContent),
       {
         companyName: (masterDesign as any)?.companyName || "",
         headerMode: (masterDesign as any)?.headerMode,

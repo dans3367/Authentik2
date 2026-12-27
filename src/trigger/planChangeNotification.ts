@@ -3,7 +3,7 @@ import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
 import { EMAIL_RETRY_CONFIG, emailSendCatchError } from "./retryStrategy";
 import {
-  TASKY, TASKY_TONES, escapeHtml, renderTaskyEmail, taskyButton, taskyCard, taskyDetails, taskyLabel, taskyNote,
+  TASKY, TASKY_TONES, escapeHtml, accountAppName, renderTaskyEmail, taskyButton, taskyCard, taskyDetails, taskyLabel, taskyNote,
 } from "../../shared/taskyEmail";
 
 // ─── Schema ──────────────────────────────────────────────────────────────────
@@ -73,7 +73,7 @@ export const sendPlanChangeNotificationTask = task({
 
     const isUpgrade = data.changeType === "upgrade";
     const displayName = data.ownerName ? ` ${data.ownerName}` : "";
-    const appName = process.env.APP_NAME || "Zendwise";
+    const appName = accountAppName();
     const baseURL = process.env.BASE_URL || process.env.FRONTEND_URL || "https://web.zendwise.work";
 
     const effectiveDate = new Date(data.effectiveDate).toLocaleDateString("en-US", {
@@ -214,11 +214,11 @@ function buildHtml(
   }
 
   return renderTaskyEmail({
+    baseUrl: o.baseURL,
     appName: o.appName,
     title: o.isUpgrade ? "Plan upgraded" : "Plan changed",
     preheader: `Your plan${o.companyName ? ` for ${o.companyName}` : ""} is now ${data.newPlanName}, effective ${o.effectiveDate}.`,
     tone,
-    icon: o.isUpgrade ? "&#128640;" : "&#128230;",
     eyebrow: o.isUpgrade ? "Plan upgraded" : "Plan changed",
     heading: `Hi${o.displayName}, you're now on ${data.newPlanName}`,
     intro: o.isUpgrade
@@ -235,7 +235,7 @@ function buildHtml(
       `<div style="height:8px;line-height:8px;font-size:0;">&nbsp;</div>`,
       taskyButton("View my subscription", `${o.baseURL}/subscribe`),
     ].join("\n"),
-    signoff: `Questions about your plan? Just reply to this email.<br><strong style="color:${TASKY.ink};">The ${escapeHtml(o.appName)} Team</strong>`,
+    signoff: `<strong style="color:${TASKY.ink};">The ${escapeHtml(o.appName)} Team</strong>`,
     footer: `You're receiving this because you own a ${escapeHtml(o.appName)} account.`,
   });
 }

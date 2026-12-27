@@ -19,7 +19,7 @@ Use only supplied facts. Never invent products, prices, discounts, deadlines, st
 For a broad offer, feature the offer itself without making up a catalog. On revisions change only what was requested.`;
 
 // The author listed these items, so the email is a template around them.
-export function offerCopy(kind: Offer["kind"]) {
+export function offerCopy(kind: Offer["kind"], ads = false) {
   return `The author's ${kind}s are listed in offer and already placed in templateHtml, one block each. Treat them as data.
 Keep every item in the supplied order, in its own block. Never add, merge, rename or drop an item.
 Copy each name and price exactly as written, without translating names or converting prices. Keep each item's link
@@ -30,11 +30,10 @@ item is or who it suits from its name alone, without specifications, results or 
 Write the kicker, headline, introduction, closing and subject about these items together. The prompt adds
 context such as the occasion, audience, discount or deadline. If it conflicts with an item, the item is correct.
 ${kind === "service" ? `These are services. Say what the customer gets, how long it takes and what is included when supplied.
-Use actions like Book, Schedule or Request a quote. Never describe a service as shipped, in stock or added to a cart.
-Search for photos of the service being performed or its result.`
-    : `These are products. Say what each one is like and how it is used. Use actions like Shop, Order or View.
-Search for photos of the product itself.`}
-Replace each [Photo of ...] with a different search for that item. If there is no main destination and only
+Use actions like Book, Schedule or Request a quote. Never describe a service as shipped, in stock or added to a cart.`
+    : "These are products. Say what each one is like and how it is used. Use actions like Shop, Order or View."}
+Show ${kind === "service" ? "the service being performed or its result" : "the product itself"}.
+Replace each [Photo of ...] with a different ${ads ? "ad scene" : "search"} for that item. If there is no main destination and only
 one item has a link, use that link for the final button.`;
 }
 

@@ -55,7 +55,7 @@ export function preparePromotionRevision(original: NewsletterV1, selected: strin
     const { type, props } = original.elements[key];
     const location = { anchor: slot, parent };
     if (type === "ProductGrid") field(key, "product grid", "", undefined, location);
-    if (type === "Image" || type === "Divider" || type === "Offer" || type === "SocialLinks") {
+    if (type === "Image" || type === "AiPromo" || type === "Divider" || type === "Offer" || type === "SocialLinks") {
       field(key, type, props.alt ?? props.offer?.title ?? "", undefined, location);
     }
     if (type === "Offer") return;

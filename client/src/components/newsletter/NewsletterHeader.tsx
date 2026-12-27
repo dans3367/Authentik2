@@ -7,7 +7,7 @@ import { useSidebar } from "@/components/ui/sidebar";
 import { prefetchOn } from "@/lib/routePrefetch";
 import { useTranslation } from "react-i18next";
 import { AccountMenu } from "@/components/AppSidebar";
-import { ZippLogo } from "@/components/ZippLogo";
+import { ZippLogo, ZippRoundedLogo, ZippWideLogo } from "@/components/ZippLogo";
 import {
   NavigationDropdown,
   navigationLinks,
@@ -148,11 +148,21 @@ function DrawerItems({ items }: { items: NavItem[] }) {
 function HeaderBrand() {
   const [location] = useLocation();
   const path = location.replace(/\/$/, "");
+  const logoSize = "h-auto w-[clamp(106px,10vw,136px)]";
   if (path === "" || path === "/dashboard") {
-    return <ZippLogo symbol="line" className="h-auto w-[clamp(106px,10vw,136px)]" />;
+    return <ZippWideLogo className={logoSize} />;
+  }
+  if (path === "/appointments") {
+    return <ZippLogo symbol="blackCircle" pStyle="open" className={logoSize} />;
   }
   if (path === "/forms") {
-    return <ZippLogo symbol="message" className="h-auto w-[clamp(106px,10vw,136px)]" />;
+    return <ZippLogo symbol="blackCircle" pStyle="closed" className={logoSize} />;
+  }
+  if (path === "/newsletter" || path === "/newsletters") {
+    return <ZippLogo symbol="circle" pStyle="open" className={logoSize} />;
+  }
+  if (path === "/contacts") {
+    return <ZippRoundedLogo className={logoSize} />;
   }
 
   return (

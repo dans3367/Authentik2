@@ -869,8 +869,17 @@ test('AI wizard supports grouping, instant layout changes, revisions, undo, savi
   assert.equal(await button('Wizard').getAttribute('aria-pressed'), 'true');
   const transition = page.getByRole('combobox', { name: 'Transition type' });
   const wizardType = page.getByRole('combobox', { name: 'Wizard type' });
-  await wizardType.selectOption('numbers');
-  await transition.selectOption('zoom');
+  const wizardOptions = button('Wizard options');
+  // The options wait for the preview, where their effect is visible.
+  assert.equal(await wizardOptions.count(), 0);
+  assert.equal(await wizardType.count(), 0);
+  assert.equal(await transition.count(), 0);
+  const choose = async (select: typeof wizardType, value: string) => {
+    await wizardOptions.click();
+    await select.selectOption(value);
+    await page.keyboard.press('Escape');
+    await select.waitFor({ state: 'hidden' });
+  };
   await button('Use this example').click();
   assert.match(await prompt.inputValue(), /next step/);
   await button('Same step').click();
@@ -882,7 +891,9 @@ test('AI wizard supports grouping, instant layout changes, revisions, undo, savi
   const heading = page.locator('.tf-step-heading');
   assert.equal(await heading.innerText(), 'Step 1 of 2');
   assert.equal(await page.locator('.tf-sheet').getByText('h2', { exact: true }).count(), 0);
-  assert.equal(await transition.inputValue(), 'zoom');
+  assert.equal(await wizardType.count(), 0);
+  await choose(wizardType, 'numbers');
+  await choose(transition, 'zoom');
   const markers = page.locator('.tf-step-markers button');
   assert.deepEqual(await markers.allTextContents(), ['1', '2']);
   await markers.last().click();
@@ -898,16 +909,16 @@ test('AI wizard supports grouping, instant layout changes, revisions, undo, savi
   await page.locator('.tf-sheet input[type=email]').fill('visitor@example.org');
   await nextStep.click();
   assert.match((await starts())[0], /^scale\(/);
-  await wizardType.selectOption('dots');
+  await choose(wizardType, 'dots');
   assert.equal(await markers.last().getAttribute('aria-current'), 'step');
   assert.deepEqual(await markers.allTextContents(), ['', '']);
-  await transition.selectOption('none');
+  await choose(transition, 'none');
   await previousStep.click();
   assert.equal((await starts()).length, 1);
-  await transition.selectOption('fade');
+  await choose(transition, 'fade');
   await nextStep.click();
   assert.equal((await starts())[1], 'none');
-  await transition.selectOption('slide-vertical');
+  await choose(transition, 'slide-vertical');
   await previousStep.click();
   assert.match((await starts())[2], /^translateY\(-/);
   assert.equal(requests[0].layout, 'wizard');
@@ -916,6 +927,7 @@ test('AI wizard supports grouping, instant layout changes, revisions, undo, savi
   assert.deepEqual(await page.locator('.fw-step-overview li').allTextContents(), ['Email · Name', 'Feedback']);
   await button('Traditional').click();
   assert.equal(await heading.count(), 0);
+  assert.equal(await wizardOptions.count(), 0);
   assert.ok(await page.locator('.tf-sheet textarea').isVisible());
   assert.equal(await button('Own step').count(), 0);
   await button('Wizard').click();
@@ -952,6 +964,15 @@ test('AI wizard supports grouping, instant layout changes, revisions, undo, savi
   assert.equal(await button('Wizard').getAttribute('aria-pressed'), 'true');
   assert.equal(requests[2].layout, 'wizard');
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  // Animation playback is set in Customize Appearance, not in the toolbar.
+  await button('Style').click();
+  await page.locator('.fw-categories [data-category=animated]').click();
+  await button('Fox Post').click();
+  await button('Preview').click();
+  assert.equal(await button('Settings').count(), 0);
+  await button('Customize Appearance').click();
+  await page.getByRole('dialog').getByRole('switch', { name: 'Play animation on open' }).waitFor();
+  await page.keyboard.press('Escape');
   await button('Open in Form Editor').click();
   assert.equal(await button('Wizard').getAttribute('aria-pressed'), 'true');
   assert.deepEqual(await page.locator('.fw-step-divider').allTextContents(), ['Step 1 of 2', 'Step 2 of 2']);

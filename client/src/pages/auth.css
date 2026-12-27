@@ -17,7 +17,7 @@ main.auth-page {
 }
 
 .auth-header {
-  grid-area: 1 / 1 / 2 / -1;
+  grid-area: 1 / 1 / 2 / 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -25,16 +25,6 @@ main.auth-page {
   z-index: 1;
 }
 
-.auth-theme {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border: 1px solid var(--nl-line);
-  border-radius: 50%;
-}
-
-.auth-theme:hover,
 .auth-visibility:hover {
   background: var(--nl-surface);
   color: var(--nl-ink);
@@ -42,9 +32,7 @@ main.auth-page {
 
 .auth-intro {
   grid-area: 1 / 1 / -1 / 2;
-  align-self: start;
-  height: calc(100svh - 2 * var(--auth-inset));
-  min-height: max-content;
+  align-self: stretch;
   display: grid;
   justify-items: center;
   align-content: center;
@@ -78,17 +66,23 @@ main.auth-page {
 }
 
 .auth-content {
-  grid-area: 2 / 2;
+  grid-area: 1 / 2 / 3 / 3;
   place-self: center;
   width: min(100% - 80px, 420px);
   padding: 24px 0;
 }
 
-/* Anchor both forms to the same point regardless of field count or errors. */
-.auth-page:is([data-view="login"], [data-view="register"]) .auth-content {
-  align-self: start;
-  padding-block: max(12px, 50svh - 430px) 12px;
+/* Switching tabs must leave both buttons under the pointer. */
+@media (min-width: 901px) {
+  .auth-page:is([data-view="login"], [data-view="register"]) .auth-content {
+    align-self: start;
+    padding-block: max(24px, 50svh - 395px) 16px;
+  }
 }
+
+.auth-header svg + svg { display: none }
+.auth-content { min-width: 0 }
+.auth-form input { min-width: 0 }
 
 .auth-content h1 {
   display: flex;
@@ -217,7 +211,7 @@ main.auth-page {
 }
 
 .auth-form .auth-digit {
-  width: clamp(35px, 11vw, 52px);
+  width: clamp(32px, 10vw, 52px);
   padding: 0;
   background: var(--nl-surface);
 }
@@ -251,10 +245,6 @@ main.auth-page {
   line-height: 1.4;
   color: var(--auth-danger);
   background: color-mix(in srgb, var(--auth-danger) 10%, var(--nl-panel));
-}
-
-.dark .auth-alert {
-  --auth-danger: #ff8b94;
 }
 
 .auth-alert svg {
@@ -316,7 +306,27 @@ main.auth-page {
   }
 
   .auth-header {
-    padding: 20px 0;
+    margin: 14px auto 0;
+    width: min(100%, 420px);
+    padding: 8px 20px;
+    background: var(--lilac);
+    border-radius: 22px;
+  }
+
+  .auth-header svg + svg { display: block; width: 27% }
+
+  .auth-content {
+    grid-row: 2;
+    padding: 20px 0 8px;
+    align-self: start;
+  }
+
+  .auth-page[data-view="register"] .auth-form { gap: 10px }
+  .auth-page[data-view="register"] .auth-switch { margin-bottom: 15px }
+  .auth-page[data-view="register"] .auth-description { margin: 6px 0 14px }
+
+  .auth-switch ~ h1 {
+    font-size: clamp(25px, 7.7vw, 34px);
   }
 
   .auth-intro {

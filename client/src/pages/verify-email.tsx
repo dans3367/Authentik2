@@ -1,12 +1,17 @@
 import { useEffect, useState, useCallback, type FormEvent } from "react";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
-import { CheckCircle2, XCircle, Mail, Loader2, ArrowLeft, ArrowRight, MailCheck } from "lucide-react";
+import { Mail, Loader2, ArrowLeft, ArrowRight, MailCheck } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
-import { StandaloneShell, StatePanel } from "@/components/TaskyStandalone";
+import { AccountPanel } from "@/components/AccountPanel";
 
 const REDIRECT_SECONDS = 5;
+
+function verificationError(status: number, message?: string) {
+  if (status === 400) return "This link may have expired or already been used. Request a new one below.";
+  return message || "We couldn’t check your link. Please try again.";
+}
 
 export default function VerifyEmailPage() {
   const [, setLocation] = useLocation();
@@ -19,11 +24,12 @@ export default function VerifyEmailPage() {
   //      the token signature (no side effects).
   //   2. The user clicks "Verify my email" which POSTs to the same path to
   //      actually consume the token.
-  const [tokenStatus, setTokenStatus] = useState<'checking' | 'valid' | 'invalid'>('checking');
+  const [tokenStatus, setTokenStatus] = useState<"checking" | "valid" | "invalid">("checking");
   const [isVerifying, setIsVerifying] = useState(false);
   const [isVerified, setIsVerified] = useState(false);
   const [error, setError] = useState("");
   const [isResending, setIsResending] = useState(false);
+  const [resent, setResent] = useState(false);
   const [resendEmail, setResendEmail] = useState(user?.email ?? "");
   const [redirectCountdown, setRedirectCountdown] = useState(REDIRECT_SECONDS);
   const [token, setToken] = useState<string | null>(null);
@@ -36,7 +42,7 @@ export default function VerifyEmailPage() {
 
     if (!t) {
       setError("Invalid verification link. Please check your email and try again.");
-      setTokenStatus('invalid');
+      setTokenStatus("invalid");
       return;
     }
     setToken(t);
@@ -45,15 +51,15 @@ export default function VerifyEmailPage() {
       .then(async (response) => {
         const data = await response.json().catch(() => ({}));
         if (response.ok && data?.tokenValid) {
-          setTokenStatus('valid');
+          setTokenStatus("valid");
         } else {
-          setError(data?.message || "Verification link is invalid or has expired.");
-          setTokenStatus('invalid');
+          setError(verificationError(response.status, data?.message));
+          setTokenStatus("invalid");
         }
       })
       .catch(() => {
         setError("An error occurred while checking your verification link. Please try again.");
-        setTokenStatus('invalid');
+        setTokenStatus("invalid");
       });
   }, []);
 
@@ -70,21 +76,17 @@ export default function VerifyEmailPage() {
       const data = await response.json().catch(() => ({}));
       if (response.ok) {
         setIsVerified(true);
-        toast({
-          title: "Email Verified!",
-          description: "Your account has been successfully verified. Please log in to continue.",
-        });
       } else {
-        setError(data?.message || "Failed to verify email");
-        setTokenStatus('invalid');
+        setError(verificationError(response.status, data?.message));
+        setTokenStatus("invalid");
       }
     } catch (err) {
       setError("An error occurred while verifying your email. Please try again.");
-      setTokenStatus('invalid');
+      setTokenStatus("invalid");
     } finally {
       setIsVerifying(false);
     }
-  }, [token, isVerifying, toast]);
+  }, [token, isVerifying]);
 
   // If user is already verified and authenticated, redirect to dashboard
   useEffect(() => {
@@ -137,10 +139,7 @@ export default function VerifyEmailPage() {
       const data = await response.json().catch(() => ({}));
 
       if (response.ok) {
-        toast({
-          title: "Verification Email Sent",
-          description: "Please check your inbox for the new verification email.",
-        });
+        setResent(true);
       } else {
         toast({
           title: "Error",
@@ -160,23 +159,46 @@ export default function VerifyEmailPage() {
   };
 
   const backToLogin = (
-    <button type="button" className="nl-btn ts-ghost" onClick={() => setLocation("/auth")} data-testid="button-back-to-login">
+    <button
+      type="button"
+      className="nl-btn ts-ghost"
+      onClick={() => setLocation("/auth")}
+      data-testid="button-back-to-login"
+    >
       <ArrowLeft className="h-4 w-4" />
-      Back to Login
+      {isAuthenticated ? "Back to my account" : "Back to sign in"}
     </button>
   );
 
   let panel;
-  if (tokenStatus === 'checking') {
+  if (tokenStatus === "checking") {
     panel = (
-      <StatePanel tone="lilac" icon={<Loader2 className="animate-spin" />} title="Checking verification link" text="Please wait..." testId="state-checking" />
+      <AccountPanel
+        tone="lilac"
+        label="Email verification"
+        title="Checking your link…"
+        text={<Loader2 className="animate-spin" aria-label="Checking" />}
+        testId="state-checking"
+      />
     );
-  } else if (tokenStatus === 'valid' && !isVerified) {
+  } else if (tokenStatus === "valid" && !isVerified) {
     // Token is valid but not yet consumed — show explicit verify button so
     // the single-use token is only burned by a real user click.
     panel = (
-      <StatePanel tone="blue" icon={<Mail />} title="Verify your email" text="Click the button below to confirm your email address." testId="state-verify">
-        <button type="button" className="nl-btn nl-primary" onClick={handleConfirmVerification} disabled={isVerifying} data-testid="button-verify-email">
+      <AccountPanel
+        tone="blue"
+        label="Account setup"
+        title="Verify your email"
+        text="Confirm that this email address belongs to you to finish setting up your ZIPP account."
+        testId="state-verify"
+      >
+        <button
+          type="button"
+          className="nl-btn nl-primary"
+          onClick={handleConfirmVerification}
+          disabled={isVerifying}
+          data-testid="button-verify-email"
+        >
           {isVerifying ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -190,26 +212,57 @@ export default function VerifyEmailPage() {
           )}
         </button>
         {backToLogin}
-      </StatePanel>
+      </AccountPanel>
     );
   } else if (isVerified) {
     panel = (
-      <StatePanel tone="green" icon={<CheckCircle2 />} title="Email verified!" text="Your account has been successfully verified." testId="state-verified">
+      <AccountPanel
+        tone="green"
+        label="Email verified"
+        title="You’re all set!"
+        text="Your address is confirmed. You can now open your ZIPP workspace."
+        testId="state-verified"
+      >
         <div className="ts-note" role="status" aria-live="polite">
-          Redirecting to login in {redirectCountdown} second{redirectCountdown !== 1 ? 's' : ''}...
+          Continuing in {redirectCountdown} second{redirectCountdown !== 1 ? "s" : ""}...
         </div>
         <div className="ts-progress" aria-hidden>
           <span style={{ width: `${(redirectCountdown / REDIRECT_SECONDS) * 100}%` }} />
         </div>
-        <button type="button" className="nl-btn nl-primary" onClick={handleRedirectToLogin} data-testid="button-proceed-to-login">
-          Proceed to Login
+        <button
+          type="button"
+          className="nl-btn nl-primary"
+          onClick={handleRedirectToLogin}
+          data-testid="button-proceed-to-login"
+        >
+          {isAuthenticated ? "Continue to ZIPP" : "Sign in"}
           <ArrowRight className="h-4 w-4" />
         </button>
-      </StatePanel>
+      </AccountPanel>
     );
   } else {
-    panel = (
-      <StatePanel tone="pink" icon={<XCircle />} title="Verification failed" text={error || "There was an issue verifying your email."} testId="state-failed">
+    panel = resent ? (
+      <AccountPanel
+        tone="blue"
+        label="Email verification"
+        title="Check your inbox"
+        text={
+          <>
+            If this address needs verification, look for a new link at <strong>{resendEmail.trim()}</strong>.
+          </>
+        }
+        testId="state-resent"
+      >
+        {backToLogin}
+      </AccountPanel>
+    ) : (
+      <AccountPanel
+        tone="pink"
+        label="Email verification"
+        title="We couldn’t verify your email"
+        text={error}
+        testId="state-failed"
+      >
         <form onSubmit={handleResendVerification} className="ts-resend">
           <div className="ts-field">
             <label htmlFor="resend-email">Send a new link to</label>
@@ -224,7 +277,12 @@ export default function VerifyEmailPage() {
               data-testid="input-resend-email"
             />
           </div>
-          <button type="submit" className="nl-btn nl-primary" disabled={isResending || !resendEmail.trim()} data-testid="button-resend-verification">
+          <button
+            type="submit"
+            className="nl-btn nl-primary"
+            disabled={isResending || !resendEmail.trim()}
+            data-testid="button-resend-verification"
+          >
             {isResending ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -233,15 +291,15 @@ export default function VerifyEmailPage() {
             ) : (
               <>
                 <Mail className="h-4 w-4" />
-                Resend Verification Email
+                Send a new link
               </>
             )}
           </button>
         </form>
         {backToLogin}
-      </StatePanel>
+      </AccountPanel>
     );
   }
 
-  return <StandaloneShell>{panel}</StandaloneShell>;
+  return panel;
 }

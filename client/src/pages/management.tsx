@@ -2,17 +2,27 @@ import { useLayoutEffect, useRef, type ComponentType, type CSSProperties } from 
 import {
   designSection,
   designSections,
+  managementCategories,
   managementTab,
   managementTabs,
   type DesignSection,
+  type ManagementCategory,
   type ManagementTab,
 } from "@/lib/managementTabs";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "wouter";
-import { ArrowUpRight, BookOpen, Download, Gauge, Mail, RefreshCw, Users } from "lucide-react";
+import { ArrowUpRight, BookOpen, Contact, Download, Gauge, Mail, RefreshCw, Users } from "lucide-react";
 import { AudienceHeader } from "@/components/Audience";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { AccountUsage, useAccountUsage } from "@/components/ui/account-usage-card";
 import { useManagementAccess } from "@/hooks/useManagementAccess";
@@ -49,6 +59,13 @@ const panels: Record<Exclude<ManagementTab, "account-usage">, ComponentType> = {
 };
 
 const tabOrder = Object.keys(managementTabs) as ManagementTab[];
+
+const categoryIcons: Record<ManagementCategory, typeof Mail> = {
+  account: Gauge,
+  people: Users,
+  email: Mail,
+  contacts: Contact,
+};
 
 // The Shops tab keeps its new, details and edit pages inside the tab.
 function ShopsSection() {
@@ -112,9 +129,9 @@ function useSlideDirection(position: number) {
   return last.current.dir;
 }
 
-// Keeps the highlight pill under the active tab, measured from the DOM so it
-// can glide between tabs of different widths.
-function useTabPill(active: ManagementTab, tabCount: number) {
+// Keeps the highlight pill under the open category, measured from the DOM so it
+// can glide between buttons of different widths.
+function useCategoryPill(active: ManagementCategory, count: number) {
   const list = useRef<HTMLDivElement>(null);
   const pill = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
@@ -122,17 +139,17 @@ function useTabPill(active: ManagementTab, tabCount: number) {
     const bar = pill.current;
     if (!host || !bar) return;
     const place = () => {
-      const tab = host.querySelector<HTMLElement>('[role="tab"][data-state="active"]');
-      if (!tab || !tab.offsetWidth) return;
-      bar.style.setProperty("--pill-x", `${tab.offsetLeft}px`);
-      bar.style.setProperty("--pill-w", `${tab.offsetWidth}px`);
+      const button = host.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (!button || !button.offsetWidth) return;
+      bar.style.setProperty("--pill-x", `${button.offsetLeft}px`);
+      bar.style.setProperty("--pill-w", `${button.offsetWidth}px`);
       if (!bar.dataset.ready) requestAnimationFrame(() => (bar.dataset.ready = "true"));
     };
     place();
     const observer = new ResizeObserver(place);
     observer.observe(host);
     return () => observer.disconnect();
-  }, [active, tabCount]);
+  }, [active, count]);
   return { list, pill };
 }
 
@@ -145,12 +162,11 @@ const userQueries = new Set([
 ]);
 const shopQueries = new Set(["/api/shops"]);
 const activityQueries = new Set(["activity-logs"]);
-const refreshKeys: Record<Exclude<ManagementTab, "bulk-import">, Set<string>> = {
+const refreshKeys: Record<Exclude<ManagementTab, "bulk-import" | "sender">, Set<string>> = {
   "account-usage": new Set(["/api/account-usage", "/api/subscription/plans"]),
   users: userQueries,
   shops: shopQueries,
   tags: new Set(["/api/contact-tags"]),
-  sender: new Set(["/api/email/sender"]),
   design: new Set(["/api/master-email-design", "/api/blog-design"]),
   "review-and-send": new Set([
     "/api/newsletters/reviewer-settings",
@@ -200,10 +216,15 @@ export default function ManagementPage() {
   const requested = managementTab(params);
   const active = visibleTabs.includes(requested) ? requested : "account-usage";
   const usage = useAccountUsage(active === "account-usage");
-  const sections = visibleTabs.map((value) => ({
-    value,
-    label: t(`management.tabs.${managementTabs[value]}`),
-  }));
+  const category = managementTabs[active].category;
+  // A category with nothing this person may open is left out
+  const categories = managementCategories.flatMap((value) => {
+    const pages = visibleTabs
+      .filter((tab) => managementTabs[tab].category === value)
+      .map((tab) => ({ value: tab, label: t(`management.tabs.${managementTabs[tab].label}`) }));
+    return pages.length ? [{ value, label: t(`management.categories.${value}`), Icon: categoryIcons[value], pages }] : [];
+  });
+  const current = categories.find(({ value }) => value === category);
   const selectSection = (value: string) => {
     const next = new URLSearchParams(params);
     next.set("tab", value);
@@ -219,7 +240,7 @@ export default function ManagementPage() {
   const depth = subView ? shopViewDepth(subView) : design ? designSections.indexOf(design) : 0;
   const slideDir = useSlideDirection(tabOrder.indexOf(active) * 10 + depth);
   const panelKey = subView ? `${active}:${subView.page}:${"id" in subView ? subView.id : ""}` : active;
-  const { list, pill } = useTabPill(active, visibleTabs.length);
+  const { list, pill } = useCategoryPill(category, categories.length);
   const Panel = active === "account-usage" ? null : panels[active];
 
   return (
@@ -250,7 +271,7 @@ export default function ManagementPage() {
           </div>
         ) : (
           <div className="nl-actions">
-            <RefreshQueries tab={active} keys={refreshKeys[active]} />
+            {active !== "sender" && <RefreshQueries tab={active} keys={refreshKeys[active]} />}
             {canManagePlan && (
               <Link href="/company?tab=subscription" className="nl-btn nl-primary">
                 {t("management.accountUsage.managePlan")}
@@ -261,24 +282,43 @@ export default function ManagementPage() {
         )}
       </AudienceHeader>
       <Tabs value={active} onValueChange={selectSection} className="mg-sections">
-        <TabsList ref={list} className="mg-tabs" aria-label={t("management.title")}>
-          <span ref={pill} className="mg-tab-pill" aria-hidden />
-          {sections.map(({ value, label }) => (
-            <TabsTrigger key={value} value={value}>
-              {value === "account-usage" && <Gauge size={16} />}
-              {label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        <div className="mg-menu">
+          <div ref={list} className="mg-categories" role="group" aria-label={t("management.title")}>
+            <span ref={pill} className="mg-category-pill" aria-hidden />
+            {categories.map(({ value, label, Icon, pages }) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={value === category}
+                onClick={() => value !== category && selectSection(pages[0].value)}
+              >
+                <Icon size={15} aria-hidden />
+                {label}
+              </button>
+            ))}
+          </div>
+          <TabsList className="mg-tabs" aria-label={current?.label}>
+            {current?.pages.map(({ value, label }) => (
+              <TabsTrigger key={value} value={value}>
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
         <Select value={active} onValueChange={selectSection}>
           <SelectTrigger className="mg-picker" aria-label={t("management.title")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent className="ct-pop">
-            {sections.map(({ value, label }) => (
-              <SelectItem key={value} value={value}>
-                {label}
-              </SelectItem>
+            {categories.map(({ value, label, pages }) => (
+              <SelectGroup key={value}>
+                <SelectLabel className="mg-picker-label">{label}</SelectLabel>
+                {pages.map((page) => (
+                  <SelectItem key={page.value} value={page.value}>
+                    {page.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
             ))}
           </SelectContent>
         </Select>

@@ -1,5 +1,5 @@
 import { workerSender } from "../../shared/mail/workerSender";
-import { mailBackend } from "../../shared/mail/backend";
+import { customerBackend } from "../../shared/mail/backend";
 import { task, wait, logger, metadata, retry } from "@trigger.dev/sdk/v3";
 import { sendVerifiedBatch, sendVerifiedEmail } from "../../shared/resendDelivery";
 import { createHmac } from "crypto";
@@ -130,7 +130,7 @@ async function sendBulkEmails(opts: {
       success: !!ids[index].id,
       error: ids[index].error,
       providerMessageId: ids[index].id || undefined,
-      provider: mailBackend().name,
+      provider: customerBackend().name,
     }));
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);
@@ -140,7 +140,7 @@ async function sendBulkEmails(opts: {
       recipientId: recipient.id,
       success: false,
       error,
-      provider: mailBackend().name,
+      provider: customerBackend().name,
     }));
   }
 }

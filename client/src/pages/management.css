@@ -1,62 +1,87 @@
 .mg-sections {
   container-type: inline-size;
 }
-.mg-sections .mg-tabs {
+/* One slim row: the categories, then the pages of the open one. */
+.mg-menu {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.mg-categories {
   position: relative;
   display: flex;
-  width: 100%;
-  height: auto;
-  padding: 5px;
-  border-radius: 30px;
+  flex: none;
   gap: 2px;
+  padding: 4px;
+  border-radius: 22px;
+  background: var(--nl-surface);
 }
-.mg-tabs [role="tab"] {
-  gap: 7px;
-  flex: auto;
-  border-radius: 24px;
-  padding: 12px 8px;
+.mg-categories button,
+.mg-sections .mg-tabs [role="tab"] {
+  min-height: 34px;
+  padding: 6px 13px;
+  border-radius: 18px;
   font-size: 13px;
   font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--nl-muted);
 }
-.mg-tabs [role="tab"]:hover {
-  color: var(--nl-ink);
-  background: var(--nl-panel);
-}
-.mg-tabs [role="tab"][data-state="active"] {
-  color: var(--nl-panel);
-  background: var(--nl-ink);
-  box-shadow: none;
-}
-.mg-tabs [role="tab"] {
+.mg-categories button {
   position: relative;
   z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   transition:
     color 0.22s cubic-bezier(0.2, 0, 0, 1),
     background-color 0.15s ease;
 }
-/* The pill slides under the tabs; the active tab itself stays transparent. */
-.mg-tab-pill {
+.mg-categories button:hover {
+  color: var(--nl-ink);
+  background: var(--nl-panel);
+}
+.mg-categories button[aria-pressed="true"] {
+  color: var(--nl-panel);
+  background: var(--nl-ink);
+}
+/* The pill slides under the categories; the open one itself stays transparent. */
+.mg-category-pill {
   position: absolute;
-  top: 5px;
-  bottom: 5px;
+  top: 4px;
+  bottom: 4px;
   left: 0;
   width: var(--pill-w, 0);
   transform: translateX(var(--pill-x, 0));
-  border-radius: 24px;
+  border-radius: 18px;
   background: var(--nl-ink);
   pointer-events: none;
 }
-.mg-tab-pill[data-ready] {
+.mg-category-pill[data-ready] {
   will-change: transform;
   transition:
     transform 0.32s cubic-bezier(0.32, 0.72, 0, 1),
     width 0.32s cubic-bezier(0.32, 0.72, 0, 1);
 }
-.mg-tabs:has(.mg-tab-pill[data-ready]) [role="tab"][data-state="active"] {
+.mg-category-pill[data-ready] ~ button[aria-pressed="true"] {
   background: transparent;
 }
-.mg-tabs:has(.mg-tab-pill[data-ready]) [role="tab"][data-state="active"]:hover {
-  background: transparent;
+.mg-sections .mg-tabs {
+  display: flex;
+  height: auto;
+  padding: 0 0 0 12px;
+  gap: 2px;
+  border-left: 1px solid var(--nl-line);
+  border-radius: 0;
+  background: none;
+}
+.mg-sections .mg-tabs [role="tab"]:hover {
+  color: var(--nl-ink);
+}
+.mg-sections .mg-tabs [role="tab"][data-state="active"] {
+  color: var(--nl-ink);
+  background: var(--nl-surface);
+  box-shadow: none;
 }
 .mg-sections .mg-content {
   overflow-x: clip;
@@ -76,7 +101,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mg-tab-pill[data-ready] {
+  .mg-category-pill[data-ready] {
     transition: none;
   }
   .mg-sections .mg-content > * {
@@ -91,13 +116,24 @@
 .mg-sections .mg-picker {
   display: none;
   padding-inline: 18px;
-  height: 46px;
-  border-radius: 24px;
+  height: 42px;
+  border-radius: 21px;
   background: var(--nl-surface);
   font-weight: 700;
 }
+/* The list opens outside the page, where the --nl-* colours are not set. */
+.ct-pop .mg-picker-label {
+  padding: 8px 12px 2px;
+  font-size: 12px;
+  opacity: 0.6;
+}
+.ct-pop [role="group"] + [role="group"] .mg-picker-label {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid rgb(128 128 128 / 0.3);
+}
 .mg-sections .mg-content {
-  margin-top: 26px;
+  margin-top: 20px;
 }
 /* Email / Blog switch at the top of the combined design tab. */
 .mg-sections .mg-design-switch {
@@ -108,19 +144,16 @@
   padding-block: 10px;
   font-size: 13px;
 }
-@container (max-width: 1190px) {
-  .mg-sections .mg-tabs {
+@container (max-width: 980px) {
+  .mg-categories svg {
+    display: none;
+  }
+}
+@container (max-width: 880px) {
+  .mg-menu {
     display: none;
   }
   .mg-sections .mg-picker {
-    display: flex;
-  }
-}
-@container (max-width: 1370px) {
-  .management-page:lang(es) .mg-tabs {
-    display: none;
-  }
-  .management-page:lang(es) .mg-picker {
     display: flex;
   }
 }

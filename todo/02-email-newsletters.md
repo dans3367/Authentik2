@@ -24,9 +24,24 @@
 - [ ] Add confirmation to single email sending modal windows
   - Show "Are you sure?" confirmation before sending individual emails
   - Display recipient and subject in confirmation dialog
-- [ ] Implement read subdomain or inbox-like sending for onboarding customers
-  - Setup subdomain-based sending (e.g., mail.clientdomain.com)
-  - Guide new customers through DNS/domain verification during onboarding
+
+## Outgoing email senders
+
+Follow the [provider plan](../docs/email-senders.md#provider-plan) before onboarding customers with custom domains.
+
+- [x] Route product mail through the existing provider and customer mail through Amazon SES across the API, workers and form server.
+- [x] Verify the shared sending identity (`fly1.zendwise.com`), configuration set, account quotas and SES mailbox simulator delivery.
+- [x] Connect the dashboard to live sender settings and provider-issued DNS records. Check the return-path MX separately from existing inbox MX records.
+- [ ] Follow the [deployment checklist](../docs/email-senders.md#deployment). Subscribe the SNS topic only after deployment and confirm delivery events for a controlled domain.
+- [ ] Review the shared domain's DMARC warning and monitor regional sending quotas.
+
+### Amazon SES tenant management
+
+- [x] Provision [one SES tenant per Zendwise account](../docs/email-senders.md#amazon-ses-tenant-management) and associate permitted identities and the configuration set.
+- [x] Enforce sender ownership and include the trusted SES tenant on customer sends, including scheduled jobs.
+- [x] Enable tenant-level bounce and complaint suppression and standard automatic pause enforcement.
+- [x] Test cross-account restrictions and pause isolation with mocked SES and two database accounts.
+- [ ] Configure operational alerts and verify the pause and recovery procedure in staging.
 
 ## Newsletter Post-Send
 

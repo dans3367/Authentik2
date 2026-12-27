@@ -9,10 +9,12 @@ import { safeV3Document } from "../server/utils/newsletterHtml";
 import { readEditorDocument, renderNewsletterV1 } from "../server/utils/newsletterV1";
 import { toV1 } from "../client/src/components/newsletter/editor-v3/toV1";
 import { generateNewsletterV3 } from "../server/utils/newsletterV3";
+import { generateNewsletterImages, promoReference } from "../server/utils/newsletterImages";
+import { adForImage } from "../server/utils/promotionAd";
 import { selectNewsletterPhoto } from "../server/services/imageProviders/unsplashProvider";
 import { R2_CONFIG, r2Client } from "../server/config/r2";
 import sharp from "sharp";
-import { listGeneratedImages, saveGeneratedImage } from "../server/services/newsletterImageLibrary";
+import { deleteGeneratedImage, downloadGeneratedImage, listGeneratedImages, saveGeneratedImage } from "../server/services/newsletterImageLibrary";
 
 const imageLibrary = { tenantId: "tenant", userId: "author", shopId: "shop" };
 
@@ -439,6 +441,93 @@ test("stock photo placeholders resolve once and persist through subsequent revis
   assert.equal(searches, 1);
 });
 
+test("V1 and Promo Studio pass references and requested formats to Muse and host only the result", async t => {
+  const upload = mockImageStorage(t);
+  const original = process.env;
+  process.env = { ...original, NEWSLETTER_IMAGE_MODEL: "another/image" };
+  t.after(() => { process.env = original; });
+  const png = await sharp({ create: { width: 1800, height: 900, channels: 3, background: "blue" } })
+    .withMetadata().png().toBuffer();
+  const ref = await promoReference(png);
+  assert.match(ref, /^data:image\/jpeg;base64,/);
+  const metadata = await sharp(Buffer.from(ref.split(",")[1], "base64")).metadata();
+  assert.equal(metadata.width, 1536);
+  assert.equal(metadata.exif, undefined);
+  await assert.rejects(promoReference(Buffer.from("fake jpeg")));
+  await assert.rejects(promoReference(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"/>')));
+  const calls: { url: string; body: any }[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    calls.push({ url, body: JSON.parse(String(init.body)) });
+    return Response.json({ data: [{ b64_json: png.toString("base64") }] });
+  });
+  for (const provider of ["openrouter", "vercel"]) {
+    process.env.NEWSLETTER_AI_PROVIDER = provider;
+    for (const [format, ratio, size] of [
+      [undefined, undefined, undefined], ["square", "1:1", "1024x1024"],
+      ["portrait", "2:3", "1024x1536"], ["landscape", "3:2", "1536x1024"],
+    ] as const) {
+      const references = format === "square" ? [] : [ref, ref];
+      const query = "Spring sale $29";
+      const result = await generateNewsletterImages([{ slot: 0, query, promo: { references, language: "es", format } }],
+        imageLibrary, "key", {});
+      assert.ok(result.photos[0].src.startsWith("https://assets.example.org/newsletter-images/tenant/generated/"));
+      assert.equal(result.photos[0].alt, "");
+      const { url, body } = calls.pop()!;
+      assert.equal(body.model, provider === "openrouter" ? "meta/muse-image-2" : "meta/muse-image-2.0");
+      assert.ok(body.prompt.includes(query) && body.prompt.includes("Spanish"));
+      assert.equal(body.aspect_ratio, provider === "openrouter" ? ratio : undefined);
+      assert.equal(body.size, provider === "vercel" ? size : undefined);
+      assert.ok(body.prompt.includes(format ? format + " (" + ratio + ")" : "for an email"));
+      assert.equal(body.prompt.includes("@Image2"), references.length > 0);
+      assert.ok(url.endsWith(provider === "vercel" && references.length ? "/images/edits" : "/images/generations"));
+      if (provider === "openrouter" && references.length) {
+        assert.deepEqual(body.input_references, references.map(url => ({ type: "image_url", image_url: { url } })));
+      } else if (references.length) assert.deepEqual(body.images, references.map(image_url => ({ image_url })));
+      else assert.ok(!body.images && !body.input_references);
+    }
+  }
+  assert.equal(upload.mock.callCount(), 8);
+});
+
+test("Promo Studio edits a saved graphic through Muse and writes a separate version", async t => {
+  const storage = mockImageStorage(t);
+  const original = process.env;
+  process.env = { ...original };
+  t.after(() => { process.env = original; });
+  const jpg = await sharp({ create: { width: 90, height: 60, channels: 3, background: "red" } }).jpeg().toBuffer();
+  const src = await saveGeneratedImage(imageLibrary, jpg);
+  const key = storage.mock.calls[0].arguments[0].input.Key;
+  storage.mock.mockImplementation(async () => ({ Body: { transformToByteArray: async () => jpg } }));
+  const image = await downloadGeneratedImage(imageLibrary, src.split("/").pop()!);
+  assert.equal(storage.mock.calls[1].arguments[0].input.Key, key);
+  const references = ["data:image/jpeg;base64," + image!.toString("base64")];
+  const query = "Make the background blue.";
+  const requests: { url: string; body: any }[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    requests.push({ url, body: JSON.parse(String(init.body)) });
+    return Response.json({ data: [{ b64_json: jpg.toString("base64") }] });
+  });
+  for (const provider of ["openrouter", "vercel"]) {
+    process.env.NEWSLETTER_AI_PROVIDER = provider;
+    const result = await generateNewsletterImages([{ slot: 0, query, promo: {
+      revision: true, references, format: "landscape", language: "en",
+    } }], imageLibrary, "key", {});
+    assert.equal(result.photos.length, 1);
+    assert.notEqual(result.photos[0].src, src);
+    assert.notEqual(storage.mock.calls.at(-1)!.arguments[0].input.Key, key);
+    const { url, body } = requests.pop()!;
+    assert.match(body.prompt, /Edit the existing promotional graphic @Image1/);
+    assert.match(body.prompt, /Preserve the product/);
+    assert.ok(body.prompt.includes(query));
+    if (provider === "vercel") {
+      assert.ok(url.endsWith("/images/edits"));
+      assert.deepEqual(body.images, [{ image_url: references[0] }]);
+    } else {
+      assert.deepEqual(body.input_references, [{ type: "image_url", image_url: { url: references[0] } }]);
+    }
+  }
+});
+
 test("V3 generates and hosts images with the selected newsletter provider and keeps successful slots", async t => {
   const upload = mockImageStorage(t);
   const original = process.env;
@@ -515,13 +604,88 @@ test("V3 generates and hosts images with the selected newsletter provider and ke
   assert.equal(upload.mock.callCount(), 3);
 });
 
-test("AI images are only requested for new newsletters with image placeholders", async t => {
+test("V3 generates full ad images with author-supplied names and prices while keeping live offer text", async t => {
+  const upload = mockImageStorage(t);
+  const input = v3GenerationSchema.parse({ promotion: true, generateImages: true, imageDirection: "Neon track",
+    theme: "roast", offer: { kind: "product", items: [
+      { name: "Nike running shoes", price: "$119.99", details: "Green", link: "shop.example.org/shoes" },
+      { name: "Cap & visor" },
+    ] } });
+  const png = await sharp({ create: { width: 120, height: 90, channels: 3, background: "blue" } }).png().toBuffer();
+  const prompts: string[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    const body = JSON.parse(String(init.body));
+    if (body.messages) {
+      const { templateHtml } = JSON.parse(body.messages[1].content);
+      assert.match(templateHtml, /data-item="1".*data-item="2"/s);
+      assert.doesNotMatch(templateHtml, /Cover photo/);
+      assert.match(body.messages[0].content, /AI-generated ads/);
+      return reply(`<img data-item="2" data-photo="Red cap" data-price="$2"><p>Cap &amp; visor</p>
+        <img data-item="1" data-photo="Green shoe mid-stride" alt="Wrong price $10" width="40" style="height:40px">
+        <p>Nike running shoes $119.99</p><a href="https://shop.example.org/shoes">Shop</a>`);
+    }
+    prompts.push(body.prompt);
+    return Response.json({ data: [{ b64_json: png.toString("base64") }] });
+  });
+  const previews: ImageProgress[] = [];
+  const result = await generateNewsletterV3({ imageLibrary, ...input }, "text-model", "key", {
+    signal: new AbortController().signal, report() {}, images: event => previews.push(event),
+  });
+  assert.equal(prompts.length, 2);
+  assert.match(prompts[0], /Cap & visor/);
+  assert.match(prompts[1], /Nike running shoes.*Green shoe mid-stride.*Neon track/s);
+  assert.doesNotMatch(prompts.join(" "), /shop\.example/);
+  assert.equal(upload.mock.callCount(), 2);
+  for (const call of upload.mock.calls) {
+    const jpeg = sharp(call.arguments[0].input.Body);
+    const { width, height } = await jpeg.metadata();
+    assert.deepEqual([width, height], [1200, 900]);
+    // White lettering is composited even though the provider returned solid blue.
+    const { channels } = await jpeg.stats();
+    assert.ok(channels[0].max > 240);
+  }
+  assert.equal(result.missingDetails, undefined);
+  assert.match(result.html, /alt="Cap &amp; visor"/);
+  assert.match(result.html, /alt="Nike running shoes — \$119\.99"/);
+  assert.match(result.html, /<p>Nike running shoes \$119\.99<\/p>/);
+  assert.doesNotMatch(result.html, /data-item|data-photo|data-price|Wrong price|40px/);
+  assert.equal(previews.at(-1)?.draft.html, result.html);
+  assert.equal(safeV3Document.parse({ editor: "v3", html: result.html }).html, result.html);
+});
+
+test("prompt-only ads use literal amounts including currency and decimal punctuation", () => {
+  const prompt = "Feature Nike running shoes ($119.99) and socks for €12,50.";
+  const resolve = (name: string, price: string) => adForImage({ "data-name": name, "data-price": price }, prompt);
+  assert.deepEqual(resolve("Nike running shoes", "$119.99"), { name: "Nike running shoes", price: "$119.99" });
+  assert.equal(resolve("socks", "€12,50")?.price, "€12,50");
+  assert.equal(resolve("socks", "€12")?.price, undefined);
+  assert.equal(resolve("socks", "$9.99")?.price, undefined);
+});
+
+test("prompt-only ads omit invented amounts and skip unknown offers without shifting the other images", async t => {
+  mockImageStorage(t);
+  const input = v3GenerationSchema.parse({ promotion: true, generateImages: true, prompt: "Offer a massage for $129.99" });
+  const png = await sharp({ create: { width: 10, height: 10, channels: 3, background: "green" } }).png().toBuffer();
+  const calls = t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    const body = JSON.parse(String(init.body));
+    if (body.messages) return reply('<p>Massage for $129.99</p><img data-photo="Spa" data-name="Unknown"><img data-photo="Relaxing spa" data-name="massage" data-price="$12">');
+    return Response.json({ data: [{ b64_json: png.toString("base64") }] });
+  });
+  const result = await generateNewsletterV3({ imageLibrary, ...input }, "text-model", "key");
+  assert.equal(calls.mock.callCount(), 2);
+  assert.equal(result.photosUnavailable, true);
+  assert.match(result.html, /alt="massage"/);
+  assert.doesNotMatch(result.html, /Unknown|data-photo/);
+});
+
+test("AI images are only requested for new drafts with image placeholders", async t => {
   const input = { prompt: "Text only", generateImages: true };
   assert.equal(v3GenerationSchema.safeParse({ ...input, imageDirection: "a".repeat(601) }).success, false);
   assert.equal(v3GenerationSchema.safeParse({ prompt: "Show books", imageDirection: "Warm lighting" }).success, false);
   const current = { ...meta, html: "<p>Books</p>" };
   assert.equal(v3GenerationSchema.safeParse({ ...input, current }).success, false);
-  assert.equal(v3GenerationSchema.safeParse({ ...input, promotion: true }).success, false);
+  assert.equal(v3GenerationSchema.safeParse({ ...input, promotion: true }).success, true);
+  assert.equal(v3GenerationSchema.safeParse({ ...input, promotion: true, current }).success, false);
   const fetch = t.mock.method(globalThis, "fetch", async () => reply(current.html));
   assert.deepEqual(await run(input), current);
   assert.equal(fetch.mock.callCount(), 1);
@@ -543,6 +707,44 @@ test("stopping image creation aborts the request and prevents uploads", async t 
   assert.equal(previews.length, 1);
   assert.equal(previews[0].draft.html, "<p>Books</p>");
   assert.equal(upload.mock.callCount(), 0);
+});
+
+test("generated downloads accept only library filenames and rebuild the owner path", async t => {
+  const storage = mockImageStorage(t);
+  const src = await saveGeneratedImage(imageLibrary, Buffer.from("result"));
+  const name = src.split("/").pop()!;
+  const key = storage.mock.calls[0].arguments[0].input.Key;
+  for (const invalid of ["../" + name, key, "upload.jpg", name + ".png"])
+    assert.equal(await downloadGeneratedImage(imageLibrary, invalid), undefined);
+  assert.equal(storage.mock.callCount(), 1);
+  storage.mock.mockImplementation(async () => ({ Body: { transformToByteArray: async () => Buffer.from("result") } }));
+  assert.equal((await downloadGeneratedImage(imageLibrary, name))?.toString(), "result");
+  assert.equal(storage.mock.calls.at(-1)!.arguments[0].input.Key, key);
+  for (const other of [{ tenantId: "other" }, { userId: "another" }, { shopId: "another" }]) {
+    await downloadGeneratedImage({ ...imageLibrary, ...other }, name);
+    assert.notEqual(storage.mock.calls.at(-1)!.arguments[0].input.Key, key);
+  }
+});
+
+test("generated image deletion targets only one filename within the current library", async t => {
+  const storage = mockImageStorage(t);
+  const src = await saveGeneratedImage(imageLibrary, Buffer.from("result"));
+  const name = src.split("/").pop()!;
+  const key = storage.mock.calls[0].arguments[0].input.Key;
+  for (const invalid of ["", "../" + name, key, src, "upload.jpg", name + ".png"]) {
+    assert.equal(await deleteGeneratedImage(imageLibrary, invalid), false);
+  }
+  assert.equal(storage.mock.callCount(), 1);
+  assert.equal(await deleteGeneratedImage(imageLibrary, name), true);
+  const command = storage.mock.calls[1].arguments[0];
+  assert.equal(command.constructor.name, "DeleteObjectCommand");
+  assert.equal(command.input.Key, key);
+  for (const other of [{ tenantId: "other" }, { userId: "other" }, { shopId: "another" }, { shopId: null }]) {
+    await deleteGeneratedImage({ ...imageLibrary, ...other }, name);
+    assert.notEqual(storage.mock.calls.at(-1)!.arguments[0].input.Key, key);
+  }
+  storage.mock.mockImplementation(async () => { throw new Error("storage unavailable"); });
+  await assert.rejects(deleteGeneratedImage(imageLibrary, name), /storage unavailable/);
 });
 
 test("generated image history is newest first, scoped per author, tenant and shop and excludes uploads", async t => {

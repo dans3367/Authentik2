@@ -29,6 +29,7 @@ const routePrefetchers: Array<{ prefix: string; load: () => Promise<unknown> }> 
   { prefix: '/newsletter',    load: () => import('@/pages/newsletter') },
   { prefix: '/newsletters',   load: () => import('@/pages/newsletter') },
   { prefix: '/promotion-campaigns', load: () => import('@/pages/newsletter') },
+  { prefix: '/promotions/generate', load: () => import('@/pages/promotions/generate') },
   { prefix: '/promotions',    load: () => import('@/pages/promotions') },
   { prefix: '/templates',     load: () => import('@/pages/templates') },
   { prefix: '/cards',         load: () => import('@/pages/cards') },

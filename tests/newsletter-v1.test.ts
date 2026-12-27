@@ -36,6 +36,7 @@ test("blocks reorder immutably, round-trip through JSON, and render in display o
 test("email components escape text, preserve inline emphasis, columns, images, and links", async () => {
   let doc = template("Blank");
   for (const type of blockTypes) doc = insertBlock(doc, type);
+  doc = updateBlock(doc, doc.order[blockTypes.indexOf("AiPromo")], { src: "https://example.com/promo.jpg" });
   doc = updateBlock(doc, doc.order[blockTypes.indexOf("Offer")], { text: "April offer" });
   doc = updateBlock(doc, doc.order[blockTypes.indexOf("SocialLinks")], {
     socialLinks: [{ platform: "instagram", href: "https://instagram.com/example" }],
@@ -59,6 +60,18 @@ test("email components escape text, preserve inline emphasis, columns, images, a
   const rewritten = updateBlock(doc, paragraph, { text: "Goodbye" });
   assert.equal(rewritten.elements[paragraph].props.rich, undefined);
   assert.doesNotMatch(await renderNewsletterV1(rewritten), /<strong>Hello/);
+});
+
+test("AI Promo requires a finished image and works as a standalone linked email", async () => {
+  const start = insertBlock(template("Blank"), "AiPromo");
+  assert.match(missingContent(start)!, /AI Promo/);
+  const doc = updateBlock(start, start.order[0], {
+    src: "https://example.com/promo.jpg", alt: "Spring sale", href: "https://example.com/sale",
+  });
+  assert.equal(missingContent(doc), undefined);
+  const html = await renderNewsletterV1(doc);
+  assert.match(html, /href="https:\/\/example.com\/sale".*alt="Spring sale".*promo.jpg/s);
+  assert.throws(() => applyEdits(doc, { edits: [{ action: "insert", type: "AiPromo" }] }));
 });
 
 test("product grids keep three independent cards in one email row after editing and saving", async () => {

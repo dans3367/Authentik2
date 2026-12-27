@@ -1,293 +1,267 @@
-import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AtSign, Check, Copy, Globe2, RefreshCw, ShieldCheck } from "lucide-react";
-import type { DnsRecord, SenderSettings } from "@shared/mail/types";
-import { apiRequest } from "@/lib/queryClient";
+import { useState, useEffect } from "react";
+import { ArrowRight, Check, ChevronDown, Mail, RotateCcw, Star } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useCompanyProfile } from "@/hooks/useCompanyProfile";
+import { apiRequest } from "@/lib/queryClient";
+import type { SenderSettings } from "@shared/mail/types";
+import { senderIssue } from "@/lib/senderPreview";
+import { SenderFields } from "./sender-fields";
+import { SenderDns } from "./sender-dns";
 import "./management-sender.css";
 
-const endpoint = "/api/email/sender";
-const labels = { matched: "Matched", missing: "Missing", different: "Mismatch", unavailable: "Lookup failed" };
-
-function CopyValue({ label, value }: { label: string; value: string }) {
-  const [status, setStatus] = useState("");
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(value);
-      setStatus("Copied");
-    } catch {
-      setStatus("Select the text to copy");
-    }
-    setTimeout(() => setStatus(""), 2000);
-  }
+function InboxPreview({ name, address }: { name: string; address: string }) {
+  const initials = name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
   return (
-    <div className="sender-value">
-      <code>{value}</code>
-      <button type="button" aria-label={"Copy " + label} title={"Copy " + label} onClick={copy}>
-        {status === "Copied" ? <Check size={16} /> : <Copy size={16} />}
-        {status && <span role="status">{status}</span>}
-      </button>
-    </div>
-  );
-}
-
-function RecordRow({ record }: { record: DnsRecord }) {
-  const { purpose, name, type, value, status, priority } = record;
-  return (
-    <div className="sender-record">
-      <div>
-        <strong>{purpose}</strong>
-        <small>
-          {type}
-          {priority != null && " · Priority " + priority}
-        </small>
+    <aside className="sender-inbox" aria-label="Inbox preview">
+      <header>
+        <Mail size={18} /> Inbox preview
+      </header>
+      <img src="/images/sender-letter.svg" width="224" height="126" alt="" />
+      <div className="sender-message">
+        <div className="sender-message-head">
+          <span aria-hidden>{initials}</span>
+          <div>
+            <strong>{name}</strong>
+            <p data-testid="preview-from">{address}</p>
+          </div>
+          <Star aria-hidden size={17} />
+        </div>
+        <strong>A little thank you from us</strong>
+        <p>Thanks for being part of our community! We have something special for you.</p>
       </div>
-      <div>
-        <small>Host</small>
-        <CopyValue value={name} label={purpose + " host"} />
-      </div>
-      <div>
-        <small>Value</small>
-        <CopyValue value={value} label={purpose + " value"} />
-      </div>
-      <b className="sender-status" data-state={status}>
-        {status ? labels[status] : "Not checked"}
-      </b>
-    </div>
+      <p>
+        Customers see your business name and From address. Replies go to the Reply-To address when one is set.
+      </p>
+    </aside>
   );
 }
 
 export default function ManagementSender() {
   const { user } = useAuth();
-  const client = useQueryClient();
-  const queryKey = [endpoint, user?.tenantId];
-  const { data, isError, refetch } = useQuery<SenderSettings>({
-    queryKey,
-    queryFn: async () => (await apiRequest("GET", endpoint)).json(),
-    staleTime: 0,
-  });
-  const [local, setLocal] = useState<string>();
-  const [address, setAddress] = useState<string>();
-  const [notice, setNotice] = useState("");
-  const mutation = useMutation({
-    mutationFn: async (body: { action: string; local?: string; address?: string }): Promise<SenderSettings> =>
-      (await apiRequest("POST", endpoint, body)).json(),
-    onMutate: async () => {
-      setNotice("");
-      await client.cancelQueries({ queryKey });
-    },
-    onSuccess: (state, { action }) => {
-      client.setQueryData(queryKey, state);
-      client.invalidateQueries({ queryKey: ["email-compose"] });
-      if (action === "alias") setLocal(undefined);
-      if (action === "setup" || action === "disconnect") setAddress(undefined);
-      setNotice(
-        action === "check" || action === "activate"
-          ? state.setup?.ready
-            ? state.mode === "domain"
-              ? "Your domain is active."
-              : "Verified. You can now use this address."
-            : "Verification is incomplete. Review the records below."
-          : action === "setup"
-            ? "Address saved. Follow the DNS steps below."
-            : "Sender settings saved.",
-      );
-    },
-  });
-  if (isError)
+  const { data: company } = useCompanyProfile();
+  if (!user?.tenantId || !user.id) return null;
+  return <SenderLoader key={user.tenantId} name={company?.name?.trim() || "Your business"} />;
+}
+
+const endpoint = "/api/email/sender";
+
+function SenderLoader({ name }: { name: string }) {
+  const [initial, setInitial] = useState<SenderSettings>();
+  const [retry, setRetry] = useState(0);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    setError(false);
+    apiRequest("GET", endpoint, undefined, { signal: controller.signal })
+      .then((res) => res.json())
+      .then((data) => {
+        if (!controller.signal.aborted) setInitial(data);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setError(true);
+      });
+    return () => controller.abort();
+  }, [retry]);
+  if (error)
     return (
-      <button className="nl-btn" onClick={() => refetch()}>
-        Retry loading sender settings
-      </button>
+      <div role="alert">
+        Couldn’t load sender settings.{" "}
+        <button className="nl-btn" onClick={() => setRetry(retry + 1)}>
+          Retry
+        </button>
+      </div>
     );
-  if (!data) return <p role="status">Loading sender settings…</p>;
-  const { mode, alias, setup, platform } = data;
-  const provider = data.provider === "ses" ? "Amazon SES" : "Resend";
-  const current = mode === "alias" ? alias : mode === "domain" ? setup?.address : "Default Zendwise addresses";
-  const paused = mode === "domain" && !setup?.ready;
-  const busy = mutation.isPending;
-  const { mutate } = mutation;
-  const aliasName = local ?? alias?.split("@")[0] ?? "";
-  const domainAddress = address ?? setup?.address ?? "";
-  const ownership = setup?.records[0].status === "matched";
+  if (!initial) return <p role="status">Loading sender settings…</p>;
+  return <SenderEditor initial={initial} name={name} />;
+}
+
+type Action = "alias" | "setup" | "check" | "activate" | "disconnect" | "default";
+
+function SenderEditor({ initial, name }: { initial: SenderSettings; name: string }) {
+  const [saved, setSaved] = useState(initial);
+  const [custom, setCustom] = useState(!!initial.setup);
+  const [alias, setAlias] = useState(initial.alias?.split("@")[0] ?? "");
+  const [address, setAddress] = useState(initial.setup?.address ?? "");
+  const [busy, setBusy] = useState<Action>();
+  const [touched, setTouched] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const [confirm, setConfirm] = useState<"default" | "disconnect">();
+  const value = (custom ? address : alias).trim().toLowerCase();
+  const issue = senderIssue(value, custom);
+  const current =
+    saved.mode === "domain" ? saved.setup?.address : saved.mode === "alias" ? saved.alias : null;
+  const fallback = saved.provider === "ses" ? "noreply@" + saved.platform : "Zendwise default";
+  const preview = issue ? current || fallback : custom ? value : value + "@" + saved.platform;
+  const showDns = custom && saved.setup && value === saved.setup.address;
+  const unchanged = !custom && saved.mode === "alias" && preview === current;
+  function clearFeedback() {
+    setNotice("");
+    setError("");
+    setConfirm(undefined);
+    setTouched(false);
+  }
+
+  function focusDns() {
+    requestAnimationFrame(() => {
+      const heading = document.getElementById("sender-dns");
+      heading?.focus();
+      heading?.scrollIntoView({ block: "start" });
+    });
+  }
+  async function submit(action: Action) {
+    if (busy) return;
+    setBusy(action);
+    clearFeedback();
+    try {
+      const body =
+        action === "alias"
+          ? { action, local: value }
+          : action === "setup"
+            ? { action, address: value }
+            : { action };
+      const result: SenderSettings = await (await apiRequest("POST", endpoint, body)).json();
+      setSaved(result);
+      if (action === "alias") setAlias(result.alias!.split("@")[0]);
+      if (action === "setup") {
+        setAddress(result.setup!.address);
+        focusDns();
+      }
+      if (action === "disconnect") setAddress("");
+      if (action === "default" || action === "disconnect") setCustom(false);
+      setNotice(
+        action === "setup"
+          ? "Add the ownership record below to continue."
+          : action === "check" || (action === "activate" && !result.setup?.ready)
+            ? "DNS results updated."
+            : action === "disconnect"
+              ? "Domain disconnected."
+              : "Sender updated for all shops.",
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message.replace(/^\d+: /, "") : "Couldn’t save sender settings.");
+    } finally {
+      setBusy(undefined);
+    }
+  }
   return (
     <div className="sender-page">
-      <div className="sender-top">
+      <header className="sender-heading">
         <div>
-          <small>
-            {paused ? "Sending paused" : "Current sender"} · {provider}
-          </small>
-          <h2>{current}</h2>
-          <p>Applies to customer email across all shops. Account and sign-in emails keep their usual address.</p>
+          <h2>Outgoing email</h2>
+          <p>Choose the address customers see when your business sends email.</p>
         </div>
-        {mode !== "default" && (
-          <button className="nl-btn" disabled={busy} onClick={() => mutate({ action: "default" })}>
-            Use defaults
-          </button>
-        )}
-      </div>
-      <div className="sender-options">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            mutate({ action: "alias", local: aliasName });
-          }}
-        >
-          <h3>
-            <AtSign size={20} /> Use a Zendwise address
-          </h3>
-          <p>Pick a unique name. You can send right away without changing DNS.</p>
-          <label htmlFor="sender-local">Address name</label>
-          <div className="sender-input">
-            <input
-              id="sender-local"
-              required
-              maxLength={64}
-              value={aliasName}
-              placeholder="bakeryshop.store1"
-              onChange={(e) => setLocal(e.target.value)}
-              disabled={busy}
-              autoCapitalize="none"
-            />
-            <span>@{platform}</span>
-          </div>
-          <button
-            className="nl-btn nl-primary"
-            disabled={busy || (mode === "alias" && alias === aliasName + "@" + platform)}
-          >
-            {mode === "alias" && alias === aliasName + "@" + platform ? "In use" : "Use this address"}
-          </button>
-        </form>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            mutate({ action: "setup", address: domainAddress });
-          }}
-        >
-          <h3>
-            <Globe2 size={20} /> Send from your domain
-          </h3>
-          <p>Use your business address. You’ll need access to the DNS settings for your domain.</p>
-          <label htmlFor="sender-domain">Business email address</label>
-          <div className="sender-input">
-            <input
-              required
-              type="email"
-              id="sender-domain"
-              maxLength={254}
-              placeholder="news@bakery.com"
-              value={domainAddress}
-              onChange={(e) => setAddress(e.target.value)}
-              disabled={busy}
-            />
-          </div>
-          <button className="nl-btn nl-primary" disabled={busy || domainAddress === setup?.address}>
-            {setup ? "Save address" : "Set up domain"}
-          </button>
-        </form>
-      </div>
-      <p>
-        These addresses are for outgoing mail. Use a working inbox for replies. Creating a sender doesn’t create a
-        mailbox.
-      </p>
-      {mutation.error && (
-        <p className="sender-alert" role="alert">
-          {mutation.error.message.replace(/^\d+: /, "")}
+      </header>
+      {saved.paused && <p role="alert">Customer email is paused. Contact support for a sending review.</p>}
+      {saved.mode === "domain" && !saved.setup?.ready && (
+        <p role="alert">
+          Sending is paused until your domain passes verification. Check DNS or switch to a Zendwise address.
         </p>
       )}
-      <strong role="status">{busy ? "Updating sender settings…" : notice}</strong>
-      {setup && (
-        <section className="sender-dns">
-          <div className="sender-top">
-            <h3>
-              <ShieldCheck size={22} /> DNS setup for {setup.domain}
-            </h3>
-            <b className="sender-status" data-state={setup.ready ? "matched" : undefined}>
-              {setup.ready ? "Verified" : ownership ? "Pending verification" : "Proof required"}
-            </b>
-          </div>
-          <ol>
-            <li>
-              Sign in to your DNS host and open the DNS records for <strong>{setup.domain}</strong>. Choose Add
-              record and leave TTL on Auto.
-            </li>
-            <li>
-              Add the ownership TXT record first, then check DNS to reveal your sending records. Keep the ownership
-              record in place.
-            </li>
-            <li>
-              Copy each host and value exactly. If your DNS host appends the zone name, omit that suffix from the
-              host. Turn off proxying for CNAME records.
-            </li>
-            <li>
-              Set MX priority separately. Keep your existing inbox MX records. The return path uses a separate
-              subdomain for bounces.
-            </li>
-          </ol>
-          {setup.records.map((record) => (
-            <RecordRow key={record.type + record.name} record={record} />
-          ))}
-          <div className="sender-detail">
-            {setup.incoming && (
-              <p>
-                <strong>Incoming MX · {setup.domain}</strong>
-                <br />
-                {setup.incoming.unavailable
-                  ? "Lookup unavailable. Check again later."
-                  : setup.incoming.exchanges.join(" · ") ||
-                    "No incoming mail server found. Check with your inbox provider if you expect replies."}
-                {!!setup.incoming.unresolved?.length && (
-                  <>
-                    <br />
-                    No IP address found for {setup.incoming.unresolved.join(", ")}. Check the MX target for typos.
-                  </>
-                )}{" "}
-                This check is informational. Compare the servers with your inbox provider’s instructions.
-              </p>
-            )}
-            <p>
-              <strong>{provider}</strong> · {setup.providerStatus || "Waiting for ownership proof"}
-              {setup.checkedAt && <> · Last checked {new Date(setup.checkedAt).toLocaleString()}</>}
-            </p>
-            {!setup.ready && (
-              <p>DNS changes and provider approval can take time. If all records match, check again later.</p>
-            )}
-            {paused && (
-              <p role="alert">Verify the domain again or switch to a Zendwise sender to resume sending.</p>
-            )}
-          </div>
-          <div className="sender-buttons">
-            <button className="nl-btn" disabled={busy} onClick={() => mutate({ action: "check" })}>
-              <RefreshCw size={16} className={busy ? "animate-spin" : ""} /> Check DNS and MX
+      <div className="sender-grid">
+        <form
+          className="sender-editor"
+          id="sender-editor"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            setTouched(true);
+            if (issue || busy || unchanged) return;
+            if (showDns) focusDns();
+            else void submit(custom ? "setup" : "alias");
+          }}
+        >
+          <SenderFields
+            custom={custom}
+            platform={saved.platform}
+            value={custom ? address : alias}
+            busy={busy}
+            error={touched ? issue : ""}
+            onMode={(own) => {
+              clearFeedback();
+              setCustom(own);
+            }}
+            onChange={(input) => {
+              clearFeedback();
+              if (custom) setAddress(input);
+              else setAlias(input);
+            }}
+            onBlur={() => setTouched(true)}
+          />
+          <div className="sender-footer">
+            <div>
+              <small>Current sender</small>
+              <strong>{current || fallback}</strong>
+            </div>
+            <button type="submit" className="nl-btn nl-primary" disabled={!!busy || !!issue || unchanged}>
+              {busy === "setup" || busy === "alias" ? (
+                "Saving…"
+              ) : custom ? (
+                <>
+                  {showDns ? "View DNS setup" : "Set up domain"} <ArrowRight size={16} />
+                </>
+              ) : unchanged ? (
+                <>
+                  <Check size={16} /> Saved
+                </>
+              ) : (
+                "Use this address"
+              )}
             </button>
-            {mode !== "domain" && (
-              <button
-                className="nl-btn nl-primary"
-                disabled={busy || !setup.ready || domainAddress !== setup.address}
-                onClick={() => mutate({ action: "activate" })}
-              >
-                Use verified domain
+          </div>
+        </form>
+        <InboxPreview name={name} address={preview} />
+      </div>
+      {showDns && saved.setup && (
+        <SenderDns setup={saved.setup} active={saved.mode === "domain"} busy={busy} onAction={submit} />
+      )}
+      <div className="sender-bottom">
+        {error ? (
+          <p role="alert">{error}</p>
+        ) : (
+          <p role="status">{notice || "One sender applies to all shops. This doesn’t create an inbox."}</p>
+        )}
+        {confirm ? (
+          <div className="sender-reset">
+            {confirm === "disconnect"
+              ? "Disconnect " + saved.setup?.domain + " and remove its authorization?"
+              : "Switch to the default sender?"}
+            <button className="nl-btn" onClick={() => setConfirm(undefined)}>
+              Cancel
+            </button>
+            <button className="nl-btn nl-primary" disabled={!!busy} onClick={() => submit(confirm)}>
+              Confirm
+            </button>
+          </div>
+        ) : (
+          <>
+            {saved.setup && custom && (
+              <button disabled={!!busy} onClick={() => setConfirm("disconnect")}>
+                Disconnect {saved.setup.domain}
               </button>
             )}
-            <button
-              className="sender-remove"
-              disabled={busy}
-              onClick={() => {
-                if (
-                  window.confirm(
-                    "Disconnect " +
-                      setup.domain +
-                      "? If active, it will be replaced by the default sender. DNS records will stay in place.",
-                  )
-                )
-                  mutate({ action: "disconnect" });
-              }}
-            >
-              Disconnect domain
-            </button>
-          </div>
-        </section>
-      )}
+            {saved.mode !== "default" && (
+              <button disabled={!!busy} onClick={() => setConfirm("default")}>
+                <RotateCcw size={15} /> Use default
+              </button>
+            )}
+          </>
+        )}
+      </div>
+      <details className="sender-about">
+        <summary>
+          Which emails use this address? <ChevronDown size={17} />
+        </summary>
+        <p>
+          This sender applies to customer messages across all shops, including newsletters, reminders, cards
+          and promotions. Account and sign-in emails will keep their usual address.
+        </p>
+      </details>
     </div>
   );
 }

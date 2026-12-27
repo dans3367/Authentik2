@@ -1,4 +1,4 @@
-import { mailBackend } from '@shared/mail/backend';
+import { customerBackend } from '@shared/mail/backend';
 import crypto from 'crypto';
 import { and, asc, eq, lte } from 'drizzle-orm';
 import { cardEmailText } from '@shared/cardEmail';
@@ -10,6 +10,7 @@ import { storage } from '../storage';
 import { getCustomerEmailBusiness } from '../utils/emailBranding';
 import { replaceEmailPlaceholders } from '../utils/emailPlaceholders';
 import { wrapNewsletterContent } from '../utils/newsletterEmailWrapper';
+import { addEmailUnsubscribe, emailMessageBody } from '@shared/emailFrame';
 import { nextYearlyDate } from '../utils/yearlyDate';
 import { hasAccess } from './stripeCheckout';
 
@@ -82,11 +83,10 @@ async function sendYearlyContact(row: YearlyEmail, now: Date) {
     const unsubscribeUrl = `${process.env.APP_URL || 'http://localhost:5002'}/api/email/unsubscribe?token=${token}&type=customer_engagement`;
 
     const subject = replaceEmailPlaceholders(row.subject, contact, business.name, false);
-    const html = await wrapNewsletterContent(row.tenantId, `
-      <div style="padding:64px 48px;min-height:200px;font-size:16px;line-height:1.625;color:#334155;">
-        ${replaceEmailPlaceholders(row.html, contact, business.name)}
-        <p style="margin:48px 0 0;font-size:12px;color:#94a3b8;"><a href="${unsubscribeUrl}" style="color:#94a3b8;">Unsubscribe</a></p>
-      </div>`);
+    const html = addEmailUnsubscribe(
+      await wrapNewsletterContent(row.tenantId, emailMessageBody(replaceEmailPlaceholders(row.html, contact, business.name))),
+      unsubscribeUrl,
+    );
     const text = cardEmailText(html);
 
     // Recorded first: this row is what counts towards the monthly limit.
@@ -99,7 +99,7 @@ async function sendYearlyContact(row: YearlyEmail, now: Date) {
       senderName: sender.name,
       subject,
       emailType: 'yearly_contact',
-      provider: mailBackend().name,
+      provider: customerBackend().name,
       status: 'pending',
       contactId: contact.id,
       shopId: contact.shopId,

@@ -197,7 +197,7 @@ export default function EmailCompose() {
     return <p role="alert">
       {setup.error.message.slice(4)}{" "}
       {(user?.role === "Owner" || user?.role === "Administrator") &&
-        <a className="underline" href="/management?tab=sender">Manage sender address</a>}
+        <a className="underline" href="/management?tab=sender">Preview sender settings</a>}
     </p>;
   }
   if (setup.isError && !setup.data)
@@ -684,7 +684,7 @@ function Composer({ scope, options, initial }: { scope: string; options: Compose
                 />
                 {key === "fromEmail" && (user?.role === "Owner" || user?.role === "Administrator") && (
                   <a className="ec-hint underline" href="/management?tab=sender" target="_blank" rel="noopener noreferrer">
-                    Manage sender address <ArrowUpRight className="inline" size={13} />
+                    Preview sender settings <ArrowUpRight className="inline" size={13} />
                   </a>
                 )}
                 {key === "fromName" && (

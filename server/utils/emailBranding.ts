@@ -103,35 +103,3 @@ export async function resolveEmailBranding(context: EmailBrandingContext): Promi
 
   return { tenantId: null, displayName: APP_FALLBACK_NAME };
 }
-
-export function buildFooterHtml(displayName: string, extraLines: string[] = []): string {
-  const lines = [
-    `Sent by ${escapeHtml(displayName)} via Authentik`,
-    ...extraLines.map(escapeHtml),
-  ];
-
-  return `
-    <div style="padding: 20px 30px; background-color: #f7fafc; border-top: 1px solid #e2e8f0; text-align: center;">
-      ${lines
-        .map(
-          (line) =>
-            `<p style="margin: 4px 0; font-size: 0.85rem; color: #718096; line-height: 1.5;">${line}</p>`
-        )
-        .join("")}
-    </div>
-  `;
-}
-
-export function buildFooterText(displayName: string, extraLines: string[] = []): string {
-  const lines = [`Sent by ${displayName} via Authentik`, ...extraLines];
-  return lines.join("\n");
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}

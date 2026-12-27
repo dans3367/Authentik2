@@ -24,8 +24,9 @@ export type SenderSettings = {
   setup: DomainSetup | null;
   platform: string;
   provider: Provider;
+  paused?: boolean;
 };
-export type DeliverySender = { address: string | null; scope: string };
+export type DeliverySender = { address: string | null; scope: string; tenantName?: string };
 
 export type Mail = {
   from: string;
@@ -58,6 +59,9 @@ export interface MailBackend {
     ready: boolean;
   }>;
   verify?(id: string): Promise<void>;
-  send(message: Mail, key?: string, apiKey?: string): Promise<DeliveryResult>;
+  ensureTenant?(tenantId: string, domain: string): Promise<string>;
+  tenantPaused?(tenantId: string): Promise<boolean>;
+  releaseDomain?(tenantId: string, domain: string): Promise<void>;
+  send(message: Mail, key?: string, apiKey?: string, tenantName?: string): Promise<DeliveryResult>;
   batch?(messages: Mail[], key: string): Promise<{ id: string; error?: string }[]>;
 }

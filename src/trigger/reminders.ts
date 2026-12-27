@@ -4,6 +4,7 @@ import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { createHmac } from "crypto";
 import { z } from "zod";
 import { wrapInEmailDesign } from "./emailWrapper";
+import { reminderEmailBody } from "../../shared/customerEmails";
 import { DB_RETRY_CONFIG, dbConnectionCatchError } from "./retryStrategy";
 
 /**
@@ -337,127 +338,13 @@ export const sendBulkRemindersTask = task({
  * Generate HTML for reminder email wrapped in the master email design
  */
 async function generateReminderEmailHtml(data: ReminderPayload): Promise<string> {
-  const locationRow = data.location
-    ? `<tr>
-        <td style="padding: 12px 16px; border-bottom: 1px solid #f1f5f9;">
-          <table cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
-            <td width="36" valign="top" style="padding-right: 12px;">
-              <div style="width: 36px; height: 36px; background-color: #fef3c7; border-radius: 8px; text-align: center; line-height: 36px; font-size: 16px;">&#128205;</div>
-            </td>
-            <td>
-              <p style="margin: 0; font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Location</p>
-              <p style="margin: 4px 0 0 0; font-size: 15px; color: #1e293b; font-weight: 500;">${data.location}</p>
-            </td>
-          </tr></table>
-        </td>
-      </tr>`
-    : "";
-
-  const durationRow = data.duration
-    ? `<tr>
-        <td style="padding: 12px 16px; border-bottom: 1px solid #f1f5f9;">
-          <table cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
-            <td width="36" valign="top" style="padding-right: 12px;">
-              <div style="width: 36px; height: 36px; background-color: #fce7f3; border-radius: 8px; text-align: center; line-height: 36px; font-size: 16px;">&#9202;</div>
-            </td>
-            <td>
-              <p style="margin: 0; font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Duration</p>
-              <p style="margin: 4px 0 0 0; font-size: 15px; color: #1e293b; font-weight: 500;">${data.duration} minutes</p>
-            </td>
-          </tr></table>
-        </td>
-      </tr>`
-    : "";
-
-  const customMessageSection = data.content
-    ? `<div style="margin: 24px 0 0 0; padding: 16px 20px; background: linear-gradient(135deg, #eff6ff, #f0f9ff); border-radius: 10px; border-left: 4px solid #3b82f6;">
-        <p style="margin: 0; color: #1e40af; font-size: 14px; line-height: 1.6;">${data.content.replace(/\n/g, '<br/>')}</p>
-      </div>`
-    : "";
-
   const baseUrl = process.env.BASE_URL || process.env.API_URL || 'http://localhost:5002';
   const tokenParam = data.confirmationToken ? `?token=${encodeURIComponent(data.confirmationToken)}` : '';
-  const confirmUrl = `${baseUrl}/api/appointments/${data.appointmentId}/confirm${tokenParam}`;
-  const declineUrl = `${baseUrl}/api/appointments/${data.appointmentId}/decline${tokenParam}`;
+  const appointmentUrl = `${baseUrl}/api/appointments/${data.appointmentId}`;
 
-  const bodyContent = `
-    <div style="padding: 32px 32px 0 32px;">
-      <p style="margin: 0 0 6px 0; color: #6366f1; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;">Appointment Reminder</p>
-      <h2 style="margin: 0 0 8px 0; color: #0f172a; font-size: 24px; font-weight: 700; line-height: 1.3;">${data.appointmentTitle}</h2>
-      <p style="margin: 0 0 28px 0; color: #64748b; font-size: 15px; line-height: 1.5;">Hi ${data.customerName}, this is a friendly reminder about your upcoming appointment.</p>
-    </div>
-
-    <div style="padding: 0 32px;">
-      <table cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #f8fafc; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0;">
-        <tr>
-          <td style="padding: 16px 16px 8px 16px; background: linear-gradient(135deg, #6366f1, #8b5cf6); border-radius: 12px 12px 0 0;">
-            <p style="margin: 0; font-size: 14px; color: rgba(255,255,255,0.85); font-weight: 600; letter-spacing: 0.02em;">&#128197; Appointment Details</p>
-          </td>
-        </tr>
-        <tr>
-          <td style="padding: 12px 16px; border-bottom: 1px solid #f1f5f9;">
-            <table cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
-              <td width="36" valign="top" style="padding-right: 12px;">
-                <div style="width: 36px; height: 36px; background-color: #ede9fe; border-radius: 8px; text-align: center; line-height: 36px; font-size: 16px;">&#128197;</div>
-              </td>
-              <td>
-                <p style="margin: 0; font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Date</p>
-                <p style="margin: 4px 0 0 0; font-size: 15px; color: #1e293b; font-weight: 500;">${data.appointmentDate}</p>
-              </td>
-            </tr></table>
-          </td>
-        </tr>
-        <tr>
-          <td style="padding: 12px 16px; border-bottom: 1px solid #f1f5f9;">
-            <table cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
-              <td width="36" valign="top" style="padding-right: 12px;">
-                <div style="width: 36px; height: 36px; background-color: #dbeafe; border-radius: 8px; text-align: center; line-height: 36px; font-size: 16px;">&#128336;</div>
-              </td>
-              <td>
-                <p style="margin: 0; font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Time</p>
-                <p style="margin: 4px 0 0 0; font-size: 15px; color: #1e293b; font-weight: 500;">${data.appointmentTime}</p>
-              </td>
-            </tr></table>
-          </td>
-        </tr>
-        ${durationRow}
-        ${locationRow}
-      </table>
-    </div>
-
-    <div style="padding: 28px 32px 0 32px;">
-      <p style="margin: 0 0 16px 0; color: #475569; font-size: 15px; line-height: 1.7;">
-        If you need to reschedule or have any questions, please don't hesitate to contact us. We're happy to help!
-      </p>
-      ${customMessageSection}
-    </div>
-
-    <div style="padding: 28px 32px 8px 32px;">
-      <p style="margin: 0 0 16px 0; font-size: 14px; color: #64748b; font-weight: 500;">Please confirm your attendance:</p>
-      <table cellpadding="0" cellspacing="0" border="0" width="100%">
-        <tr>
-          <td style="padding-right: 10px;" width="50%">
-            <a href="${confirmUrl}" style="display: block; padding: 14px 20px; background: linear-gradient(135deg, #10b981, #059669); color: #ffffff; text-decoration: none; border-radius: 10px; font-weight: 600; font-size: 15px; text-align: center; letter-spacing: 0.02em;">&#10003; Confirm</a>
-          </td>
-          <td width="50%">
-            <a href="${declineUrl}" style="display: block; padding: 14px 20px; background-color: #ffffff; color: #ef4444; border: 2px solid #fecaca; text-decoration: none; border-radius: 10px; font-weight: 600; font-size: 15px; text-align: center; letter-spacing: 0.02em;">&#10005; Not attending</a>
-          </td>
-        </tr>
-      </table>
-    </div>
-
-    <div style="padding: 24px 32px 12px 32px;">
-      <p style="margin: 0; color: #94a3b8; font-size: 13px; line-height: 1.5;">
-        Best regards,<br/><span style="font-weight: 600; color: #64748b;">Your Team</span>
-      </p>
-    </div>
-
-    <div style="padding: 0 32px 32px 32px;">
-      <p style="margin: 0; color: #94a3b8; font-size: 12px; font-style: italic; line-height: 1.5;">
-        Please disregard this message if you have already called us to confirm your appointment.
-      </p>
-    </div>
-  `;
-
-  return wrapInEmailDesign(data.tenantId, bodyContent);
+  return wrapInEmailDesign(data.tenantId, reminderEmailBody({
+    ...data,
+    confirmUrl: `${appointmentUrl}/confirm${tokenParam}`,
+    declineUrl: `${appointmentUrl}/decline${tokenParam}`,
+  }));
 }

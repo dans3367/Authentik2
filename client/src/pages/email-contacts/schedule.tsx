@@ -15,6 +15,7 @@ import { TIMEZONE_OPTIONS } from "@/utils/appointment-utils";
 import { useToast } from "@/hooks/use-toast";
 import { useTenantPlan } from "@/hooks/useTenantPlan";
 import { wrapInEmailPreview } from "@/utils/email-preview-wrapper";
+import { emailMessageBody } from "@shared/emailFrame";
 import { TaskyPage } from "@/components/TaskyPage";
 import { ContactIllustration } from "@/components/tasky-illustrations";
 import "./contact.css";
@@ -161,13 +162,7 @@ export default function ScheduleContactEmailPage() {
 
   const previewHtml = useMemo(() => {
     const formattedContent = content ? sanitizeHtmlForPreview(content) : "<p style='color:#94a3b8;'>No content yet...</p>";
-    const bodyContent = `
-      <div style="padding:64px 48px;min-height:200px;">
-        <div style="font-size:16px;line-height:1.625;color:#334155;">
-          ${formattedContent}
-        </div>
-      </div>
-    `;
+    const bodyContent = emailMessageBody(formattedContent);
 
     return wrapInEmailPreview(bodyContent, {
       companyName: (masterDesign as any)?.companyName || "",

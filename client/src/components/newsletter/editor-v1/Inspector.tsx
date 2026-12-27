@@ -22,11 +22,12 @@ export function Inspector({ socialProfile, children, block, index, count, total,
 }) {
   const { type, props: p } = block;
   const products = p.products;
+  const image = type === "Image" || type === "AiPromo";
   const themedProduct = type === "Product" && !!p.productTheme;
   const item = products?.[cardIndex] ?? p;
   const changeItem = products ? changeProduct : change;
   const typography = type === "SocialLinks" ? p.socialDisplay === "both" || p.socialDisplay === "labels"
-    : !["Spacer", "Divider", "Image", "Offer"].includes(type);
+    : !image && !["Spacer", "Divider", "Offer"].includes(type);
   function input(key: "src" | "alt" | "href", label: string) {
     const invalid = !editableProps.shape[key].safeParse(item[key]).success;
     return <label className="ev-field">{label}
@@ -61,17 +62,18 @@ export function Inspector({ socialProfile, children, block, index, count, total,
             <input maxLength={60} value={p.productAction ?? ""} placeholder="Optional" onChange={e => change({ productAction: e.target.value })}/>
           </label>}
         </>}
-        {(type === "Image" || type === "Product" || products) && <fieldset>
+        {type === "AiPromo" && children}
+        {(image || type === "Product" || products) && <fieldset>
           <legend>Image</legend>
           <button className="ev-upload" onClick={chooseImage}><Images size={16} />{item.src ? "Replace image" : "Choose image"}</button>
           {item.src && <button className="ev-clear" onClick={() => changeItem({ src: "", alt: "", photoCredit: undefined })}>Remove image</button>}
           {input("src", "Image URL")}{input("alt", "Alt text")}
-          {type === "Image" && <label className="ev-field">Caption
+          {image && <label className="ev-field">Caption
             <input value={p.caption ?? ""} maxLength={500} placeholder="Optional" onChange={e => change({ caption: e.target.value })} />
           </label>}
           <ImageControls item={item} grid={!!products} change={changeItem} />
         </fieldset>}
-        {["Image", "Button", "Product", "ProductGrid"].includes(type) && !themedProduct && input("href", type === "Button" ? "Button URL" : "Link URL")}
+        {(image || ["Button", "Product", "ProductGrid"].includes(type)) && !themedProduct && input("href", type === "Button" ? "Button URL" : "Link URL")}
         {type !== "Spacer" && type !== "Offer" && <Alignment value={p.align} change={align => change({ align })} />}
         {type === "Heading" && <Options label="Heading level" value={p.level ?? "h2"}
           options={{ h1: "H1 · Title", h2: "H2 · Section", h3: "H3 · Subsection", h4: "H4 · Minor heading" }} change={level => change({ level })} />}

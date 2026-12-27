@@ -24,6 +24,7 @@ import { v3DraftSchema } from "@shared/newsletterV3";
 import { Design, DesignProperties, importedColors, type DesignSelection } from "./Design";
 import { editPart, placeInDesign, placement, pointPlacement, type Placement } from "./designLayout";
 import { NewsletterImagePicker, type NewsletterImage } from "../NewsletterImagePicker";
+import { AiPromo } from "./AiPromo";
 import { InlineBlock } from "./InlineBlock";
 import { Inspector } from "./Inspector";
 import type { DefaultThemeProps } from "../editor-v2/ThemePicker";
@@ -33,7 +34,7 @@ import { preparePromotionRevision } from "./promotionRevision";
 import { productDocument, Templates, templateStarter } from "./Templates";
 import "./editor.css";
 
-const icons = { Design: PanelsTopLeft, Heading, Text: LetterText, Button: MousePointerClick, Image, Columns: Columns2, Product: ShoppingBag, ProductGrid: Columns3, Offer: TicketPercent, SocialLinks: Share2, Divider: Minus, Spacer: MoveVertical };
+const icons = { Design: PanelsTopLeft, Heading, Text: LetterText, Button: MousePointerClick, Image, AiPromo: Sparkles, Columns: Columns2, Product: ShoppingBag, ProductGrid: Columns3, Offer: TicketPercent, SocialLinks: Share2, Divider: Minus, Spacer: MoveVertical };
 
 function Tile({ type, add }: { type: BlockType; add: () => void }) {
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: "new-" + type, data: { type } });
@@ -109,6 +110,8 @@ export default function NewsletterEditor({ socialProfile, promotion, htmlManual,
   const [line, setLine] = useState<{ key: string; left: number; width: number; top: number }>();
   const [prompt, setPrompt] = useState("");
   const [busy, setBusy] = useState(false);
+  const canGeneratePromo = promotion && !htmlManual;
+  const [promoKey, setPromoKey] = useState<string>();
   const [imageTarget, setImageTarget] = useState<{
     key: string; card?: number; src?: string; replace?: (image: NewsletterImage) => void;
   }>();
@@ -218,6 +221,7 @@ export default function NewsletterEditor({ socialProfile, promotion, htmlManual,
     const key = next.order[at];
     if (inside && type === "Product" && values?.productTheme) addedProduct.current = key;
     commit(inside ? placeInDesign(next, inside.parent, key, inside.position) : next, key);
+    if (type === "AiPromo" && !values && current.current.elements[key]) setPromoKey(key);
     setPanel(type === "SocialLinks" || type === "Offer" ? "styles" : null);
     if (!inside) requestAnimationFrame(() => document.querySelector('.ev-block[data-selected="true"]')?.scrollIntoView({ block: "nearest" }));
   }
@@ -279,6 +283,7 @@ export default function NewsletterEditor({ socialProfile, promotion, htmlManual,
 
   function nativeBlock(key: string) {
     return <InlineBlock block={doc.elements[key]} selected={selected === key} change={p => change(key, p)}
+      generatePromo={canGeneratePromo && doc.elements[key].type === "AiPromo" ? () => setPromoKey(key) : undefined}
       chooseImage={card => chooseImage(key, card)}
       cardIndex={cardIndex} selectCard={index => setActiveCard({ key, index })}
       changeProduct={(card, patch) => changeProduct(key, card, patch)} />;
@@ -404,12 +409,17 @@ export default function NewsletterEditor({ socialProfile, promotion, htmlManual,
   }
 
   return <div className="ev" data-panel={panel} data-dragging={!!dragging} onKeyDown={e => {
-    if (!imageTarget && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !(e.target as Element).closest("input,textarea")) {
+    if (!promoKey && !imageTarget && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !(e.target as Element).closest("input,textarea")) {
       e.preventDefault();
       history(e.shiftKey);
     }
   }}>
-    {imageTarget && <NewsletterImagePicker gallery src={imageTarget.src} shopId={shopId}
+    {promoKey && doc.elements[promoKey]?.type === "AiPromo" && <AiPromo key={shopId} shopId={shopId}
+      onClose={() => setPromoKey(undefined)} onApply={(src, alt) => {
+        commit(updateBlock(current.current, promoKey, { src, alt }), promoKey);
+        setPromoKey(undefined);
+      }} />}
+    {imageTarget && <NewsletterImagePicker gallery generated src={imageTarget.src} shopId={shopId}
       onClose={() => setImageTarget(undefined)} onPick={pickImage} />}
     <DndContext sensors={sensors} collisionDetection={args => {
       pointer.current = args.pointerCoordinates;
@@ -438,7 +448,7 @@ export default function NewsletterEditor({ socialProfile, promotion, htmlManual,
             setTemplates(false);
             setPanel(null);
           }}/> : <>
-            <div className="ev-tiles">{blockTypes.map(type => <Tile key={type} type={type} add={() => addBelow(type)} />)}</div>
+            <div className="ev-tiles">{blockTypes.filter(type => type !== "AiPromo" || canGeneratePromo).map(type => <Tile key={type} type={type} add={() => addBelow(type)} />)}</div>
             <p>{promotion && block?.props.productTheme
               ? "Click Product to add a matching item. Edit names and prices here, then set links in Properties."
               : "Drag a block onto the page or click to insert it below the selection."}</p>
@@ -508,6 +518,9 @@ export default function NewsletterEditor({ socialProfile, promotion, htmlManual,
           move={at => commit(owner && slot ? editPart(doc, owner, slot, at < index ? "up" : "down") : moveBlock(doc, selected, at))}
           duplicate={() => addBelow(block.type, block.props)}
           remove={() => commit(removeBlock(doc, selected), owner || doc.order[index + 1] || doc.order[index - 1])}>
+          {block.type === "AiPromo" && canGeneratePromo && <button className="ev-upload ev-promo" onClick={() => setPromoKey(selected)}>
+            <Sparkles size={16}/>{block.props.src ? "Generate another promo" : "Create promo"}
+          </button>}
           {block.type === "Design" && <DesignProperties
             selection={target} edit={(element, action) => commit(editPart(doc, selected, element, action))}
             chooseImage={replace => chooseImage(selected, undefined, replace)} />}

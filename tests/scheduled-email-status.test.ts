@@ -9,7 +9,7 @@ import { recordDelivery, syncEmailDeliveries } from '../server/services/emailDel
 
 test('scheduled sends retry the callback alone and skip an already finalized send', async t => {
   const env = process.env;
-  process.env = { ...env, RESEND_API_KEY: 're_test', INTERNAL_SERVICE_SECRET: 'test', API_URL: 'https://internal.invalid' };
+  process.env = { ...env, CUSTOMER_EMAIL_PROVIDER: 'resend', RESEND_API_KEY: 're_test', INTERNAL_SERVICE_SECRET: 'test', API_URL: 'https://internal.invalid' };
   t.after(() => { process.env = env; });
   let run: Function;
   let recover: Function;

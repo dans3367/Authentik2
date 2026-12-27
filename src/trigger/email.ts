@@ -1,5 +1,5 @@
 import { workerSender } from "../../shared/mail/workerSender";
-import { mailBackend } from "../../shared/mail/backend";
+import { customerBackend, mailBackend } from "../../shared/mail/backend";
 import type { DeliverySender } from "../../shared/mail/types";
 import { task, wait, logger } from "@trigger.dev/sdk/v3";
 import { sendVerifiedEmail } from "../../shared/resendDelivery";
@@ -103,7 +103,7 @@ export async function sendEmailNow(
       emailTrackingId: update.emailTrackingId,
       status: update.status,
       senderEmail: sender?.address ?? undefined,
-      provider: mailBackend().name,
+      provider: (sender || data.tenantId ? customerBackend() : mailBackend()).name,
     };
 
     if (update.providerMessageId) {
@@ -132,7 +132,7 @@ export async function sendEmailNow(
   }
 
   try {
-    const provider = mailBackend().name;
+    const provider = (sender || data.tenantId ? customerBackend() : mailBackend()).name;
     if (!sender && data.tenantId) sender = await workerSender(data.tenantId);
 
     const from = data.from || process.env.EMAIL_FROM || "admin@zendwise.com";

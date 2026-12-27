@@ -3,7 +3,7 @@ import { z } from "zod";
 import { EMAIL_RETRY_CONFIG, emailSendCatchError } from "./retryStrategy";
 import { sendAccountEmail } from "./accountEmail";
 import {
-  TASKY, TASKY_TONES, escapeHtml, renderTaskyEmail, taskyButton, taskyCard, taskyDetails, taskyLabel,
+  TASKY, TASKY_TONES, escapeHtml, accountAppName, renderTaskyEmail, taskyButton, taskyCard, taskyDetails, taskyLabel,
 } from "../../shared/taskyEmail";
 
 // ─── Schema ──────────────────────────────────────────────────────────────────
@@ -38,7 +38,7 @@ export const sendNewSignupNotificationTask = task({
     const data = newSignupNotificationSchema.parse(payload);
 
     const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL || "dan@zendwise.com";
-    const appName = process.env.APP_NAME || "Zendwise";
+    const appName = accountAppName();
     const baseUrl = process.env.BASE_URL || "https://web.zendwise.work";
 
     const signupDate = new Date(data.signupDate).toLocaleString("en-US", {
@@ -119,11 +119,11 @@ function buildHtml(
 </table>`;
 
   return renderTaskyEmail({
+    baseUrl,
     appName,
     title: "New signup",
     preheader: `${data.userName} just joined on the ${data.planName} plan.`,
     tone: "peach",
-    icon: "&#127881;",
     eyebrow: `New signup · ${signupDate}`,
     heading: `${data.userName} joined ${appName}`,
     intro: `<a href="mailto:${escapeHtml(data.userEmail)}" style="color:${TASKY.ink};font-weight:600;">${escapeHtml(data.userEmail)}</a>`,

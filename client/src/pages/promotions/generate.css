@@ -1,0 +1,251 @@
+.promo-workspace, .promo-library { --studio-accent: #6940c4 }
+.dark :is(.promo-workspace, .promo-library) { --studio-accent: #c1a9ff }
+.promo-workspace {
+  --studio-pad: clamp(16px, 1.8vw, 24px);
+  /* Leaves room for the page header and recent images, so Generate stays on screen. */
+  --promo-height: clamp(300px, 100dvh - 530px, 480px);
+  display: grid;
+  grid-template-columns: minmax(350px, 420px) minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  gap: 20px 24px;
+  padding-bottom: 28px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.promo-brief, .promo-output {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--nl-line);
+  border-radius: 22px;
+  box-shadow: 0 5px 20px #22154e08;
+}
+.promo-brief { grid-row: span 2; background: var(--nl-panel) }
+.promo-bar, .promo-bar button, .promo-result-actions { display: flex; align-items: center; gap: 8px }
+.promo-bar { justify-content: space-between }
+.promo-bar h2 { font-size: 14px; font-weight: 700; letter-spacing: -.02em }
+.promo-bar button:not(.nl-btn) {
+  gap: 6px; min-height: 36px; padding: 0 13px; border-radius: 99px;
+  color: var(--studio-accent); font-size: 13px; font-weight: 700; transition: background .15s;
+}
+.promo-bar button:not(.nl-btn, :disabled):hover { background: color-mix(in srgb, var(--studio-accent) 11%, transparent) }
+.promo-workspace button:disabled { cursor: default }
+.promo-workspace :is(.promo-bar, .promo-recent) button:focus-visible { outline: 3px solid var(--studio-accent); outline-offset: 2px }
+
+/* The description takes up any height the preview column has to spare. */
+.promo-brief .ev-promo-body {
+  grid-template-rows: 1fr; flex: 1; min-width: 0; overflow: visible;
+  padding: var(--studio-pad) var(--studio-pad) 0; gap: 20px;
+}
+.promo-brief .ev-promo-body > :first-child { display: flex; flex-direction: column }
+.promo-brief .ev-promo-body textarea { flex: 1; field-sizing: content; min-height: 124px; max-height: 380px }
+.promo-brief .ev-promo-uploads[data-empty=true] .ev-promo-upload { min-height: 88px; gap: 12px; padding: 10px }
+.promo-brief .ev-promo-photo-stack { width: 58px }
+.promo-brief .ev-promo-actions { flex-wrap: wrap; padding: 20px var(--studio-pad) 16px; border: 0 }
+.promo-brief .ev-promo-actions button { flex: 1; height: 48px; font-size: 14px; white-space: nowrap }
+.promo-brief .ev-promo-actions .promo-reset { flex: none }
+.promo-brief .ev-promo-actions .ev-promo-primary:disabled { opacity: 1 }
+.promo-brief .ev-promo-actions p { width: 100%; text-align: center; font-size: 12px; color: var(--ap-muted) }
+.promo-edit-source {
+  display: flex; align-items: center; gap: 14px; padding: 12px; margin-bottom: 18px;
+  background: var(--ap-tint); border-radius: 14px;
+}
+.promo-edit-source img { width: 74px; height: 64px; object-fit: contain; flex: none }
+.promo-edit-source h2 { font-size: 16px; font-weight: 800; letter-spacing: -.025em }
+.promo-edit-source p { color: var(--ap-muted); font-size: 12px; line-height: 1.45; margin-top: 3px }
+.promo-suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px }
+.promo-suggestions button {
+  padding: 7px 11px; color: var(--ap-accent); border: 1px solid var(--ap-border);
+  border-radius: 99px; font-weight: 700; font-size: 12px;
+}
+.promo-suggestions button:enabled:hover { background: var(--ap-tint); border-color: var(--ap-accent) }
+.promo-suggestions button:disabled { opacity: .55 }
+.promo-formats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px }
+.promo-formats button {
+  display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center;
+  column-gap: 8px; padding: 10px 0; font-size: 12px; font-weight: 700;
+  border: 1px solid var(--ap-border); border-radius: 12px;
+}
+.promo-formats span { grid-row: span 2; height: 16px; border: 1.7px solid currentColor; border-radius: 3px }
+.promo-formats small { color: var(--ap-muted); font-size: 11px; font-weight: 500; text-align: left }
+.promo-formats button:hover { background: var(--ap-tint) }
+.promo-formats [aria-pressed=true] {
+  background: var(--ap-tint); color: var(--ap-accent); border-color: var(--ap-accent);
+  box-shadow: inset 0 0 0 .5px var(--ap-accent);
+}
+
+.promo-output {
+  background: radial-gradient(#73669524 1px,transparent 1px) center / 16px 16px,
+    color-mix(in srgb,var(--nl-panel) 92%,#9280d7);
+}
+.dark .promo-output { background-color: #ffffff08 }
+.promo-output .promo-bar { flex-wrap: wrap; min-height: 56px; padding: 10px 10px 0 var(--studio-pad) }
+.promo-stage {
+  flex: 1; display: grid; grid-template-columns: minmax(0,1fr); place-items: center;
+  padding: 14px clamp(16px, 3vw, 40px) clamp(20px, 3vw, 36px);
+}
+.promo-pending {
+  display: grid; place-items: center; overflow: hidden; border-radius: 8px;
+  background: var(--ap-panel); box-shadow: 0 10px 24px #19132f14, 0 0 0 1px var(--ap-border);
+}
+.promo-pending .ev-promo-progress { background: none; padding: 16px }
+.promo-output-image, .promo-sample { border-radius: 8px; box-shadow: 0 10px 24px #19132f24, 0 2px 5px #19132f15 }
+.promo-preview-button { display: block; max-width: 100%; border-radius: 8px }
+.promo-tile { position: relative; min-width: 0; max-width: 100% }
+.promo-pick { width: 100%; height: 100%; border-radius: inherit }
+.promo-delete {
+  position: absolute; top: 5px; right: 5px; width: 28px; height: 28px;
+  display: grid; place-items: center; border-radius: 50%; border: 1px solid #ffffff55;
+  background: #161529be; color: #fff; box-shadow: 0 1px 4px #0002; transition: background .15s;
+}
+.promo-delete:enabled:hover, .promo-delete:focus-visible { background: #be2344 }
+.promo-delete:focus-visible { outline: 2px solid white; outline-offset: 1px }
+.promo-delete:disabled { opacity: .55 }
+.promo-stage .promo-delete, .promo-library .promo-delete { top: 8px; right: 8px; width: 32px; height: 32px }
+.promo-delete-dialog img { width: 100%; height: min(24dvh, 180px); object-fit: contain; border-radius: 12px; background: var(--nl-surface) }
+.promo-delete-confirm {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 40px; padding: 0 18px; font-weight: 700; border-radius: 99px; color: white; background: #be2344;
+}
+.promo-delete-confirm:hover { background: #a11936 }
+.promo-delete-confirm:disabled { opacity: .65 }
+.promo-preview-button:focus-visible { outline: 3px solid var(--studio-accent); outline-offset: 4px }
+.promo-output-image { max-width: 100%; max-height: var(--promo-height); object-fit: contain }
+.promo-sample {
+  position: relative; container-type: inline-size; overflow: hidden; background: #c9021c;
+}
+.promo-sample, .promo-pending { width: min(100%, var(--promo-height) * 1.5); aspect-ratio: 3/2 }
+:is(.promo-sample, .promo-pending)[data-format=square] { width: min(100%, var(--promo-height)); aspect-ratio: 1 }
+:is(.promo-sample, .promo-pending)[data-format=portrait] { width: min(100%, var(--promo-height) / 1.5); aspect-ratio: 2/3 }
+.promo-sample img {
+  position: absolute; width: 100%; right: -15%;
+  mask-image: linear-gradient(90deg, transparent, black 24%);
+}
+.promo-sample div {
+  position: absolute; top: 19%; left: 6%; transform: skewX(-9deg);
+  color: white; font: 800 9cqw/.94 Jakarta, sans-serif; letter-spacing: -.078em; text-transform: uppercase;
+}
+.promo-sample span {
+  display: inline-block; margin-top: 4cqw; padding: 1.3cqw 2cqw; vertical-align: top;
+  font-size: 4.6cqw; line-height: 1; letter-spacing: -.05em; color: #151419; background: #deff56;
+}
+.promo-sample:not([data-format=landscape]) img {
+  bottom: 0; width: 120%; max-width: none; right: -19%;
+  mask-image: linear-gradient(transparent, black 8%);
+}
+.promo-sample:not([data-format=landscape]) div { top: 10%; left: 9%; font-size: 12cqw }
+.promo-sample[data-format=portrait] img { width: 150%; right: -27% }
+.promo-sample[data-format=portrait] div { top: 9%; font-size: 15cqw }
+.promo-sample:not([data-format=landscape]) span { font-size: 7cqw }
+.promo-result-actions { flex-wrap: wrap; justify-content: flex-end; margin-left: auto }
+.promo-workspace .promo-result-actions .nl-btn { min-height: 38px; padding: 0 15px; font-size: 13px }
+.promo-result-actions p { width: 100%; justify-content: flex-end }
+.promo-recent { min-width: 0 }
+.promo-recent .promo-bar { margin-bottom: 6px }
+.promo-recent .promo-bar button { margin-right: -13px }
+.promo-recent-list { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 10px }
+.promo-recent-list > * { height: 76px; overflow: hidden; border-radius: 12px; background: var(--nl-surface) }
+.promo-recent-list .promo-pick { border: 2px solid transparent; transition: border-color .15s }
+.promo-recent-list .promo-pick:not(:disabled):hover { border-color: color-mix(in srgb, var(--studio-accent) 50%, transparent) }
+.promo-recent-list button[aria-pressed=true] { border-color: var(--studio-accent) }
+.promo-recent-list button:disabled { opacity: .55 }
+.promo-recent-list img { width: 100%; height: 100%; object-fit: cover; border-radius: 9px }
+.promo-recent p { font-size: 13px; color: var(--nl-muted) }
+.promo-recent p button { text-decoration: underline; font-weight: 700 }
+.promo-enlarged[role=dialog] {
+  max-width: none; width: fit-content; padding: 48px 12px 12px; border-radius: 18px;
+}
+.promo-enlarged img { max-width: calc(100vw - 52px); max-height: calc(100dvh - 90px); border-radius: 9px }
+
+/* The dialogs are portaled outside the page; soften the backdrop as in the AI Promo dialog. */
+body > [data-state]:has(+ :is(.promo-library, .promo-enlarged, .promo-delete-dialog)) {
+  background: rgb(23 21 42 / .55);
+  backdrop-filter: blur(5px);
+}
+.promo-library.tasky-dialog[role=dialog] {
+  --library-pad: clamp(16px, 3vw, 26px);
+  display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden;
+  width: min(840px, calc(100vw - 24px)); max-width: none; max-height: min(780px, 100dvh - 32px);
+  border-radius: 24px;
+}
+.promo-library header { flex: none; padding: 22px 66px 18px var(--library-pad); border-bottom: 1px solid var(--nl-line) }
+.promo-library header p { margin-top: 3px; font-size: 13px; color: var(--nl-muted) }
+.promo-library > button:last-child {
+  display: grid; place-items: center; top: 20px; right: 18px; width: 38px; height: 38px;
+  border-radius: 50%; background: none; box-shadow: none;
+}
+.promo-library > button:last-child:hover { background: var(--nl-surface) }
+.promo-library-body { min-height: 0; padding: var(--library-pad); overflow-y: auto; overscroll-behavior: contain }
+.promo-library-list { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px }
+.promo-library-list > * { border-radius: 16px }
+.promo-library-list .promo-pick {
+  display: flex; flex-direction: column; overflow: hidden; text-align: left;
+  border: 1px solid var(--nl-line); background: var(--nl-panel); transition: border-color .15s, box-shadow .15s;
+}
+.promo-library-list .promo-pick:hover { border-color: var(--studio-accent); box-shadow: 0 8px 20px -8px #22154e38 }
+.promo-library-list button[aria-pressed=true] { border-color: var(--studio-accent); box-shadow: 0 0 0 1px var(--studio-accent) }
+.promo-library button:focus-visible { outline: 3px solid var(--studio-accent); outline-offset: 2px }
+/* Every format sits whole in the same frame, so rows and dates line up. */
+.promo-library-art {
+  --art-pad: 12px;
+  position: relative; display: block; flex: none; width: 100%; aspect-ratio: 4/3;
+  background: color-mix(in srgb, var(--nl-panel) 92%, #9280d7);
+}
+.promo-library-art img {
+  position: absolute; inset: 0; margin: auto; border-radius: 6px; box-shadow: 0 4px 12px #19132f24;
+  max-width: calc(100% - 2 * var(--art-pad)); max-height: calc(100% - 2 * var(--art-pad));
+}
+.promo-library-art svg {
+  position: absolute; top: 8px; left: 8px; width: 26px; height: 26px; padding: 6px;
+  border-radius: 50%; background: #6841ce; color: #fff; box-shadow: 0 0 0 2px var(--nl-panel);
+}
+.promo-library-list time { padding: 10px 13px; font-size: 12px; color: var(--nl-muted) }
+.promo-library-loading { aspect-ratio: 1.12; background: var(--nl-surface) }
+.promo-library-note { display: grid; justify-items: center; gap: 4px; padding: 40px 12px; text-align: center; color: var(--nl-muted) }
+.promo-library-note svg { margin-bottom: 8px; color: var(--studio-accent) }
+.promo-library-note strong { font-size: 16px; color: var(--nl-ink) }
+.promo-library-note button, .promo-library-more {
+  min-height: 42px; padding: 0 20px; border: 1px solid var(--nl-line); border-radius: 99px;
+  font-size: 13px; font-weight: 700; color: var(--nl-ink);
+}
+.promo-library-note button { margin-top: 8px }
+.promo-library-more { display: block; margin: 20px auto 0 }
+:is(.promo-library-note button, .promo-library-more):hover { background: var(--nl-surface) }
+@media (prefers-reduced-motion: no-preference) {
+  .promo-library-loading { animation: promo-library-pulse 1s ease-in-out infinite alternate }
+  @keyframes promo-library-pulse { to { opacity: .5 } }
+}
+
+@media (max-width: 930px) {
+  .promo-workspace { --promo-height: min(60dvh, 480px); grid-template: none / minmax(0,1fr); gap: 16px }
+  .promo-brief { grid-row: auto }
+}
+@media (max-width: 540px) {
+  .promo-formats button { grid-template-columns: auto; gap: 2px; justify-items: center }
+  .promo-formats span { margin-bottom: 3px }
+  .promo-brief .ev-promo-body { gap: 17px }
+  .promo-brief .ev-promo-uploads[data-empty=true] .ev-promo-upload { flex-direction: row; text-align: left }
+  .promo-stage { padding: 8px 12px 14px }
+  .promo-brief .ev-promo-actions button { font-size: 13px }
+  .promo-brief .ev-promo-actions .promo-reset { padding-inline: 14px }
+  .promo-brief .ev-promo-actions p { font-size: 11px }
+  /* Keep the preview actions reachable on narrow screens. */
+  .promo-output .promo-bar { padding-inline: 12px }
+  .promo-output .promo-bar h2 { flex: 1 }
+  .promo-output .promo-bar button:not(.nl-btn) { padding-inline: 6px }
+  .promo-result-actions { display: contents }
+  .promo-workspace .promo-result-actions .nl-btn { flex: 1 0 calc(50% - 4px); padding-inline: 8px; white-space: nowrap }
+  .promo-recent-list { grid-template-columns: repeat(3,minmax(0,1fr)) }
+  .promo-library header { padding-block: 17px 14px }
+  .promo-library > button:last-child { top: 13px; right: 10px }
+  .promo-library-list { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px }
+  .promo-library-art { --art-pad: 8px }
+  .promo-library-list time { padding: 8px 10px }
+}
+@media (max-width: 380px) {
+  .promo-brief .ev-promo-actions .promo-reset { padding-inline: 10px }
+  .promo-brief .ev-promo-actions button { font-size: 12px }
+  .promo-output .promo-bar button:not(.nl-btn) { font-size: 12px; padding-inline: 3px }
+  .promo-brief .ev-promo-photo-stack { display: none }
+  .promo-formats button { font-size: 11px }
+}

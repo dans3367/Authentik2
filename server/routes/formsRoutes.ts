@@ -16,6 +16,7 @@ import { sanitizeString } from '../utils/sanitization';
 import { summarizeAnswers, type ResponseField, type ResponseSummary } from '@shared/formResponses';
 import { customSuccessMessage } from '../../shared/formSuccess';
 import { wrapNewsletterContent } from '../utils/newsletterEmailWrapper';
+import { addEmailUnsubscribe } from '@shared/emailFrame';
 import { replaceEmailPlaceholders } from '../utils/emailPlaceholders';
 import { appendPromotionTermsLink, designedPromotionEmail } from '../utils/promotionTerms';
 import { z } from 'zod';
@@ -109,13 +110,7 @@ async function sendPromotionEmail(
       if (tokenRow?.token) {
         const baseUrl = process.env.APP_URL || 'http://localhost:5002';
         unsubscribeUrl = `${baseUrl}/api/email/unsubscribe?token=${encodeURIComponent(tokenRow.token)}&type=marketing`;
-        // Inject unsubscribe footer before closing </div></body>
-        const unsubscribeBlock = `<div style="padding: 16px 24px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center;">
-          <p style="margin: 0; font-size: 12px; color: #94a3b8;">
-            Don't want to receive these emails? <a href="${unsubscribeUrl}" style="color: #64748b; text-decoration: underline;">Unsubscribe</a>
-          </p>
-        </div>`;
-        wrappedContent = wrappedContent.replace(/(<\/div>\s*<\/body>)/i, `${unsubscribeBlock}$1`);
+        wrappedContent = addEmailUnsubscribe(wrappedContent, unsubscribeUrl);
       }
     }
   } catch (tokenErr) {
@@ -213,10 +208,7 @@ async function sendTemplateEmailIfEnabled(
 
     let finalBody = wrappedBody;
     if (unsubscribeUrl) {
-      const footer = `<div style="padding:16px 24px;background:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;">
-        <p style="margin:0;font-size:12px;color:#94a3b8;">Don't want to receive these emails? <a href="${unsubscribeUrl}" style="color:#64748b;text-decoration:underline;">Unsubscribe</a></p>
-      </div>`;
-      finalBody = finalBody.replace(/(<\/div>\s*<\/body>)/i, `${footer}$1`);
+      finalBody = addEmailUnsubscribe(finalBody, unsubscribeUrl);
     }
 
     await emailService.sendCustomEmail(

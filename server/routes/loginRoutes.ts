@@ -1,3 +1,4 @@
+import { accountAppName } from "../../shared/taskyEmail";
 import { Router } from 'express';
 import { db } from '../db';
 import { betterAuthUser, betterAuthSession, betterAuthAccount, betterAuthVerification, temp2faSessions } from '@shared/schema';
@@ -177,7 +178,7 @@ loginRoutes.post('/resend-verification', resendVerificationRateLimiter, async (r
           recipientName: user.firstName,
           verificationToken: verificationToken,
           baseUrl: process.env.BASE_URL || 'http://localhost:5002',
-          appName: process.env.APP_NAME || 'Zendwise',
+          appName: accountAppName(),
         });
         if (triggerResult.success) {
           console.log('✅ [Resend Verification] Verification email task dispatched, runId:', triggerResult.runId);
@@ -968,7 +969,7 @@ loginRoutes.post('/verify-email', verifyEmailRateLimiter, async (req, res) => {
           recipientEmail: user.email,
           recipientName: user.firstName || user.name?.split(' ')[0],
           baseUrl: process.env.BASE_URL || 'http://localhost:5002',
-          appName: process.env.APP_NAME || 'Zendwise',
+          appName: accountAppName(),
         });
         if (welcomeResult.success) {
           console.log('✅ [Verify Email] Welcome email dispatched, runId:', welcomeResult.runId);
@@ -1166,7 +1167,7 @@ loginRoutes.post('/change-email-unverified', authenticateToken, requireTenant, a
         recipientName: user.firstName || user.name?.split(' ')[0],
         verificationToken: verificationToken,
         baseUrl: process.env.BASE_URL || 'http://localhost:5002',
-        appName: process.env.APP_NAME || 'Zendwise',
+        appName: accountAppName(),
       });
 
       if (triggerResult.success) {
@@ -1290,7 +1291,7 @@ loginRoutes.post('/forgot-password', forgotPasswordRateLimiter, async (req, res)
             recipientName: user.firstName || user.name?.split(' ')[0],
             resetToken,
             baseUrl: process.env.BASE_URL || 'http://localhost:5002',
-            appName: process.env.APP_NAME || 'Zendwise',
+            appName: accountAppName(),
           });
           if (triggerResult.success) {
             console.log('✅ [Forgot Password] Reset email dispatched, runId:', triggerResult.runId);

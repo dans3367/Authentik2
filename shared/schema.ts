@@ -3352,6 +3352,7 @@ export const emailSenders = pgTable("email_senders", {
   mode: text("mode", { enum: ["default", "alias", "domain"] }).notNull().default("default"),
   alias: text("alias").unique(),
   claimedDomain: text("claimed_domain").unique(),
+  sesTenant: text("ses_tenant").unique(),
   setup: jsonb("setup").$type<import("./mail/types").DomainSetup>(),
   revision: uuid("revision").notNull().defaultRandom(),
 });

@@ -1,5 +1,8 @@
 import { startDrafts } from './starterDrafts';
 import { Router } from 'express';
+import multer from 'multer';
+import { promoDescription, promoFormat, promoImageBytes, promoImageLimit, promoImageTypes } from '@shared/aiPromo';
+import { generateNewsletterImages, promoImageModel, promoReference } from '../utils/newsletterImages';
 import { v3GenerationSchema, v3StreamType } from '@shared/newsletterV3';
 import { generateNewsletterV3, type DraftProgress } from '../utils/newsletterV3';
 import { generationSchema, photoRetrySchema } from '@shared/newsletterV2';
@@ -17,7 +20,7 @@ import { authenticateToken, requireTenant, requirePermission, requestPermissions
 import type { ShopFilteredRequest } from '../middleware/shop-filter';
 import { ideaFavoriteSchema, ideaHistoryQuerySchema, ideaRequestSchema } from '@shared/newsletterIdeas';
 import { listIdeaBatches, recentIdeaTitles, saveIdeaBatch, setIdeaFavorite } from '../services/newsletterIdeaHistory';
-import { imageLibraryScope, type ImageLibraryScope } from "../services/newsletterImageLibrary";
+import { downloadGeneratedImage, imageLibraryScope, type ImageLibraryScope } from "../services/newsletterImageLibrary";
 import { editorContext } from "../services/editorContext";
 import type { ContentLanguage } from "@shared/contentLanguages";
 import { newsletterIdeaContext } from '../services/newsletterIdeaContext';
@@ -179,6 +182,65 @@ function registerDraftEditor<T>(
 registerDraftEditor("manual-v2", promotionHtmlRequest, revisePromotionHtml);
 registerDraftEditor("v2", generationSchema, generateNewsletter);
 registerDraftEditor("v3", v3GenerationSchema, generateNewsletterV3);
+
+const promoUpload = multer({
+  limits: { files: promoImageLimit, fileSize: promoImageBytes, fields: 3, fieldSize: 8192 },
+}).array("images", promoImageLimit);
+
+router.post(['/editor-v1/promo', '/promo'], authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit,
+  (req, res, next) => promoUpload(req, res, error => {
+    if (error) return res.status(400).json({ message: `Upload up to ${promoImageLimit} images, each 5 MB or smaller.` });
+    next();
+  }),
+  async (req: ShopFilteredRequest, res) => {
+    const format = promoFormat.optional().safeParse(req.body?.format);
+    if (!format.success) return res.status(400).json({ message: "Choose a valid promo format." });
+    const source = req.body?.sourceImage;
+    const files = Array.isArray(req.files) ? req.files : [];
+    const revision = source !== undefined;
+    if (revision && (typeof source !== "string" || !source || !format.data || files.length)) {
+      return res.status(400).json({ message: "Choose one saved image to edit." });
+    }
+    const description = promoDescription.safeParse(req.body?.description);
+    if (!description.success) return res.status(400).json({ message: "Describe your promotion in 3 to 2,000 characters." });
+    const ai = newsletterAiConfig(promoImageModel);
+    if (!ai.ready) return res.status(503).json({ message: `AI Promo needs ${ai.needs}.` });
+    const controller = new AbortController();
+    const { signal } = controller;
+    res.on("close", () => { if (!res.writableEnded) controller.abort(); });
+    try {
+      const context = await editorContext(req.user!.tenantId, req.shopId);
+      if (!context) return res.status(400).json({ message: "Check the selected shop." });
+      const scope = imageLibraryScope(req);
+      const references: string[] = [];
+      if (revision) {
+        // Resolve the filename within this author's shop. Never fetch a URL from the brief.
+        const jpeg = await downloadGeneratedImage(scope, source);
+        if (signal.aborted) return;
+        if (!jpeg) return res.status(404).json({ message: "Image unavailable. Choose another image from your library." });
+        references.push("data:image/jpeg;base64," + jpeg.toString("base64"));
+      }
+      for (const file of files) {
+        if (signal.aborted) return;
+        const reference = promoImageTypes.includes(file.mimetype) && await promoReference(file.buffer).catch(() => null);
+        if (!reference) return res.status(400).json({ message: "Choose valid JPEG, PNG or WebP images up to 32 megapixels." });
+        references.push(reference);
+      }
+      const { photos } = await generateNewsletterImages([{
+        slot: 0, query: description.data, promo: { references, language: context.language, format: format.data, revision },
+      }], scope, ai.apiKey, { signal });
+      if (signal.aborted) return;
+      if (!photos.length) return res.status(502).json({ message: "Couldn’t generate the promo. Try again or adjust your description." });
+      res.json({ src: photos[0].src });
+    } catch (error) {
+      if (signal.aborted) return;
+      if (revision && error instanceof Error && error.name === "NoSuchKey") {
+        return res.status(404).json({ message: "Image unavailable. Choose another image from your library." });
+      }
+      console.error("[AI Promo]", error instanceof Error ? error.name : "Unknown error");
+      res.status(500).json({ message: "Couldn’t create the promo. Try again later." });
+    }
+  });
 
 router.post('/editor-v1', authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req: ShopFilteredRequest, res) => {
   const input = z.union([promotionCopyRequest, z.object({

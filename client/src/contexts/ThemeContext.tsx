@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { useLocation } from 'wouter';
 
 type Theme = 'light' | 'dark';
 
@@ -11,7 +12,8 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(() => {
+  const [location] = useLocation();
+  const [savedTheme, setTheme] = useState<Theme>(() => {
     // Check localStorage first
     const storedTheme = localStorage.getItem('theme') as Theme | null;
     if (storedTheme) {
@@ -26,6 +28,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return 'light';
   });
 
+  // Sign in and create account are always light. The saved preference is left
+  // alone, so it applies again everywhere else.
+  const theme = location.replace(/\/$/, '') === '/auth' ? 'light' : savedTheme;
+
   useEffect(() => {
     const root = document.documentElement;
     
@@ -34,10 +40,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     
     // Add the current theme class
     root.classList.add(theme);
-    
-    // Save to localStorage
-    localStorage.setItem('theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    localStorage.setItem('theme', savedTheme);
+  }, [savedTheme]);
 
   const toggleTheme = () => {
     setTheme((prevTheme) => (prevTheme === 'light' ? 'dark' : 'light'));
@@ -45,8 +52,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   // Method to set theme from user preference (forces update from backend)
   const setUserTheme = (userTheme: Theme | undefined) => {
-    if (userTheme && userTheme !== theme) {
-      console.log(`🎨 [ThemeContext] Setting user theme: ${userTheme} (current: ${theme})`);
+    if (userTheme && userTheme !== savedTheme) {
+      console.log(`🎨 [ThemeContext] Setting user theme: ${userTheme} (current: ${savedTheme})`);
       setTheme(userTheme);
       // Also update localStorage to ensure consistency
       localStorage.setItem('theme', userTheme);

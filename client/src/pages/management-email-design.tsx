@@ -1,9 +1,19 @@
-import { useState, useRef, type ReactNode } from "react";
+import { useEffect, useState, useRef, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { LiveIndicator } from "@/components/ui/live-indicator";
 import { PanelSkeleton, PanelState } from "./management-panel-parts";
 import { LOGO_HEIGHT } from "@/lib/designLogo";
+import {
+  addEmailUnsubscribe,
+  emailTint,
+  escapeEmailHtml,
+  inkOn,
+  isHttpUrl,
+  readableOn,
+  renderEmailFrame,
+  safeEmailColor,
+} from "@shared/emailFrame";
 import { LogoUpload, useLogoUpload } from "./management-design-logo";
 import "./management-email-design.css";
 import { useToast } from "@/hooks/use-toast";
@@ -102,32 +112,6 @@ const FONT_OPTIONS = [
   },
   { value: "'Inter', sans-serif", label: "Inter (System)", style: { fontFamily: "'Inter', sans-serif" } },
 ];
-
-/**
- * Validates that a URL uses a safe scheme (http or https only).
- * Rejects javascript:, data:, vbscript:, and other potentially dangerous schemes.
- */
-function isSafeUrl(url: string | undefined): boolean {
-  if (!url || typeof url !== "string") {
-    return false;
-  }
-
-  const trimmedUrl = url.trim();
-  if (!trimmedUrl) {
-    return false;
-  }
-
-  try {
-    const parsed = new URL(trimmedUrl);
-    // Only allow http and https protocols
-    return parsed.protocol === "http:" || parsed.protocol === "https:";
-  } catch {
-    // If URL parsing fails, check if it starts with a safe protocol
-    // This handles cases like "https://example.com" that might fail in edge cases
-    const lowerUrl = trimmedUrl.toLowerCase();
-    return lowerUrl.startsWith("http://") || lowerUrl.startsWith("https://");
-  }
-}
 
 function DesignSection({
   value,
@@ -441,7 +425,7 @@ export default function ManagementEmailDesign() {
                   placeholder="https://..."
                 />
                 <small>{brand("bannerHint")}</small>
-                {isSafeUrl(draft.bannerUrl) && (
+                {isHttpUrl(draft.bannerUrl) && (
                   <img
                     key={draft.bannerUrl}
                     src={draft.bannerUrl}
@@ -458,7 +442,7 @@ export default function ManagementEmailDesign() {
                 <div className="mp-field">
                   <LogoUpload
                     upload={logoUpload}
-                    logoUrl={isSafeUrl(draft.logoUrl) ? draft.logoUrl : null}
+                    logoUrl={isHttpUrl(draft.logoUrl) ? draft.logoUrl : null}
                     disabled={busy}
                     onRemove={() => updateField("logoUrl", "")}
                   />
@@ -587,15 +571,64 @@ export default function ManagementEmailDesign() {
   );
 }
 
+/** Shows a rendered email at its full height, updating in place so edits don't flash. */
+function EmailFrame({ html, title }: { html: string; title: string }) {
+  const ref = useRef<HTMLIFrameElement>(null);
+  const [height, setHeight] = useState(560);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const doc = ref.current?.contentDocument;
+    if (!ready || !doc) return;
+    doc.documentElement.innerHTML = html;
+    const measure = () => setHeight(doc.body.offsetHeight);
+    const observer = new ResizeObserver(measure);
+    observer.observe(doc.body);
+    measure();
+    return () => observer.disconnect();
+  }, [html, ready]);
+
+  return (
+    <iframe
+      ref={ref}
+      title={title}
+      className="me-frame"
+      sandbox="allow-same-origin"
+      srcDoc="<!DOCTYPE html>"
+      style={{ height }}
+      onLoad={() => setReady(true)}
+      tabIndex={-1}
+    />
+  );
+}
+
 function EmailPreview({ draft }: { draft: MasterEmailDesign }) {
   const { t } = useTranslation();
-  const alignment =
-    draft.logoAlignment === "left" || draft.logoAlignment === "right" ? draft.logoAlignment : "center";
-  const margins = {
-    marginLeft: alignment === "left" ? 0 : "auto",
-    marginRight: alignment === "right" ? 0 : "auto",
-  };
-  const brandName = t("management.emailDesign.brandInfo.companyNamePlaceholder");
+  const company = draft.companyName || t("management.emailDesign.brandInfo.companyNamePlaceholder");
+  const copy = (key: string) => escapeEmailHtml(t(`management.emailDesign.preview.${key}`, { company }));
+  const secondary = safeEmailColor(draft.secondaryColor, "#1e40af");
+  const accent = safeEmailColor(draft.accentColor, "#10b981");
+  const cardColor = emailTint(secondary, 0.07);
+  const html = addEmailUnsubscribe(
+    renderEmailFrame(
+      {
+        ...draft,
+        companyName: company,
+        footerText:
+          draft.footerText || t("management.emailDesign.preview.rights", { year: new Date().getFullYear() }),
+      },
+      `<h1 style="margin: 0 0 12px; font-size: 26px; line-height: 1.25; color: #0f172a;">${copy("greeting")}</h1>
+      <p style="margin: 0 0 24px;">${copy("sampleDescription")}</p>
+      <div style="margin: 0 0 24px; padding: 20px 22px; border-radius: 14px; background-color: ${cardColor};">
+        <p style="margin: 0 0 4px; font-weight: bold; color: ${readableOn(secondary, cardColor)};">${copy("cardTitle")}</p>
+        <p style="margin: 0; font-size: 15px; line-height: 1.6;">${copy("cardText")}</p>
+      </div>
+      <p style="margin: 0 0 24px;">${copy("questions")}</p>
+      <span style="display: inline-block; padding: 14px 26px; border-radius: 12px; background-color: ${accent}; color: ${inkOn(accent)}; font-weight: bold; line-height: 1.3;">${copy("action")}</span>`,
+    ),
+    null,
+    { text: t("management.emailDesign.preview.subscribed"), label: t("management.emailDesign.preview.unsubscribe") },
+  );
   const [previewDevice, setPreviewDevice] = useState(() =>
     window.matchMedia("(max-width: 640px)").matches ? "mobile" : "desktop",
   );
@@ -699,160 +732,12 @@ function EmailPreview({ draft }: { draft: MasterEmailDesign }) {
               <div className="flex gap-2">
                 <span>{t("management.emailDesign.preview.subject")}</span>
                 <span className="text-gray-900 font-bold">
-                  {t("management.emailDesign.preview.welcome", { company: draft.companyName || brandName })}
+                  {t("management.emailDesign.preview.welcome", { company })}
                 </span>
               </div>
             </div>
 
-            {/* Email Body */}
-            <div className="min-h-[500px] flex flex-col" style={{ fontFamily: draft.fontFamily }}>
-              {/* HERO HEADER */}
-              {(draft.headerMode || "logo") === "banner" && draft.bannerUrl && isSafeUrl(draft.bannerUrl) ? (
-                <div>
-                  <img
-                    key={draft.bannerUrl}
-                    src={draft.bannerUrl}
-                    alt={t("management.emailDesign.brandInfo.banner")}
-                    style={{ display: "block", width: "100%", height: "auto" }}
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none";
-                    }}
-                  />
-                  {((draft.showCompanyName ?? "true") === "true" || draft.headerText) && (
-                    <div
-                      className="px-8 py-4 text-center"
-                      style={{ backgroundColor: draft.primaryColor, color: "#ffffff" }}
-                    >
-                      {(draft.showCompanyName ?? "true") === "true" && (
-                        <h1 className="text-2xl font-bold mb-1 tracking-tight">
-                          {draft.companyName || brandName}
-                        </h1>
-                      )}
-                      {draft.headerText && (
-                        <p className="text-base opacity-95 max-w-sm mx-auto leading-normal">
-                          {draft.headerText}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div
-                  className="p-8"
-                  style={{
-                    backgroundColor: draft.primaryColor,
-                    color: "#ffffff",
-                    textAlign: alignment,
-                  }}
-                >
-                  {draft.logoUrl && isSafeUrl(draft.logoUrl) ? (
-                    <img
-                      key={draft.logoUrl}
-                      src={draft.logoUrl}
-                      alt={t("management.emailDesign.brandInfo.logo")}
-                      className="mb-4 object-contain"
-                      style={{ height: LOGO_HEIGHT[draft.logoSize || "medium"] ?? 96, ...margins }}
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none";
-                      }}
-                    />
-                  ) : (
-                    <div
-                      className="h-12 w-12 bg-white/20 rounded-full mb-4 flex items-center justify-center"
-                      style={margins}
-                    >
-                      <span className="text-xl font-bold opacity-80">
-                        {draft.companyName?.charAt(0) || "C"}
-                      </span>
-                    </div>
-                  )}
-                  {(draft.showCompanyName ?? "true") === "true" && (
-                    <h1 className="text-2xl font-bold mb-2 tracking-tight">
-                      {draft.companyName || brandName}
-                    </h1>
-                  )}
-                  {draft.headerText && (
-                    <p className="text-base opacity-95 max-w-sm leading-normal" style={margins}>
-                      {draft.headerText}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {/* BODY CONTENT */}
-              <div className="p-8 flex-1">
-                <div className="space-y-5">
-                  <h2 className="text-xl font-bold text-slate-900">
-                    {t("management.emailDesign.preview.greeting")}
-                  </h2>
-                  <p className="text-slate-600 leading-relaxed text-base">
-                    {t("management.emailDesign.preview.sampleDescription")}
-                  </p>
-
-                  <div
-                    className="p-5 rounded-lg my-6 border border-transparent"
-                    style={{
-                      backgroundColor: `${draft.secondaryColor}15`,
-                      borderLeft: `4px solid ${draft.secondaryColor}`,
-                    }}
-                  >
-                    <h3 className="font-bold text-base mb-1" style={{ color: draft.secondaryColor }}>
-                      {t("management.emailDesign.preview.update")}
-                    </h3>
-                    <p className="text-sm text-slate-600">
-                      {t("management.emailDesign.preview.appointment")}
-                    </p>
-                  </div>
-
-                  <p className="text-slate-600 leading-relaxed text-base">
-                    {t("management.emailDesign.preview.questions")}
-                  </p>
-                </div>
-
-                <div className="pt-8 pb-4 text-center">
-                  <span
-                    className="inline-block px-6 py-3 rounded font-bold text-white shadow-md"
-                    style={{ backgroundColor: draft.accentColor }}
-                  >
-                    {t("management.emailDesign.preview.action")}
-                  </span>
-                </div>
-              </div>
-
-              {/* FOOTER */}
-              <div className="bg-slate-100 p-8 text-center border-t border-slate-200 mt-auto">
-                <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 mb-6 empty:hidden">
-                  {platforms.map((platform) => {
-                    const href = draft.socialLinks?.[platform];
-                    return (
-                      isSafeUrl(href) && (
-                        <a
-                          key={platform}
-                          href={href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-slate-500 hover:text-blue-700 transition-colors capitalize"
-                        >
-                          {platform === "linkedin" ? "LinkedIn" : platform}
-                        </a>
-                      )
-                    );
-                  })}
-                </div>
-
-                <div className="text-xs text-slate-500 space-y-2 max-w-xs mx-auto">
-                  <p>
-                    {draft.footerText ||
-                      t("management.emailDesign.preview.rights", { year: new Date().getFullYear() })}
-                  </p>
-                  <p className="text-slate-500">
-                    {t("management.emailDesign.preview.subscribed")}
-                    <br />
-                    <span className="underline">{t("management.emailDesign.preview.unsubscribe")}</span>
-                  </p>
-                </div>
-              </div>
-            </div>
+            <EmailFrame html={html} title={t("management.emailDesign.preview.title")} />
           </div>
         </div>
       </div>

@@ -25,6 +25,7 @@ import {
   hasEditorContent,
 } from "@/components/email-dialog";
 import { wrapInEmailPreview } from "@/utils/email-preview-wrapper";
+import { emailMessageBody } from "@shared/emailFrame";
 import { sanitizeHtmlForPreview } from "@/utils/sanitize-html";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -196,13 +197,7 @@ export default function SendEmailModal({
   const previewHtml = useMemo(() => {
     const sanitizedContent = content ? sanitizeHtmlForPreview(content) : "<p style='color:#94a3b8;'>No content yet...</p>";
     return wrapInEmailPreview(
-      `
-        <div style="padding:64px 48px;min-height:200px;">
-          <div style="font-size:16px;line-height:1.625;color:#334155;">
-            ${sanitizedContent}
-          </div>
-        </div>
-      `,
+      emailMessageBody(sanitizedContent),
       {
         companyName: (masterDesign as any)?.companyName || "",
         headerMode: (masterDesign as any)?.headerMode,

@@ -1,5 +1,5 @@
 import { SuccessPromotion } from './success-promotion';
-import { FormLayoutSwitch } from './form-layout-switch';
+import { FormLayoutSwitch, WizardOptions } from './form-layout-switch';
 import { defaultSuccessMessage } from '@shared/formSuccess';
 import { useState, useEffect, type Dispatch, type SetStateAction } from 'react';
 import { Input } from '@/components/ui/input';
@@ -168,6 +168,9 @@ export function FormProperties({
           <Label>{t('formBuilder.layout.label')}</Label>
           <FormLayoutSwitch settings={settings} onChange={changes => onUpdateSettings(prev => ({ ...prev, ...changes }))}
             hint={t(layout === 'wizard' ? 'formBuilder.layout.groupHint' : 'formBuilder.layout.traditionalHint')} />
+          {layout === 'wizard' && (
+            <WizardOptions settings={settings} onChange={changes => onUpdateSettings(prev => ({ ...prev, ...changes }))} />
+          )}
         </div>
 
         {/* Form Category */}

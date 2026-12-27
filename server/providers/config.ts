@@ -1,3 +1,4 @@
+import { accountAppName } from "../../shared/taskyEmail";
 import { mailBackend } from '../../shared/mail/backend';
 import { ProviderConfig } from './types';
 
@@ -135,7 +136,7 @@ export class EmailProviderConfig {
   static getEnvironmentConfig() {
     return {
       fromEmail: process.env.FROM_EMAIL || 'admin@zendwise.com',
-      appName: process.env.APP_NAME || 'SaaS Auth App',
+      appName: accountAppName(),
       baseUrl: process.env.BASE_URL || 'http://webx.zendwise.work',
       enableQueue: process.env.EMAIL_ENABLE_QUEUE === 'true',
       queueProcessingInterval: parseInt(process.env.EMAIL_QUEUE_PROCESSING_INTERVAL || '1000'),

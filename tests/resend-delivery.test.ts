@@ -47,7 +47,7 @@ test("the server uses only Resend even with previous backup credentials and a pr
 
 test("Trigger jobs keep replies, attachments, unsubscribe links and distinct retry keys on Resend", async (t) => {
   const env = process.env;
-  process.env = { ...env, RESEND_API_KEY: "re_test", EMAIL_FROM: message.from, INTERNAL_SERVICE_SECRET: "test",
+  process.env = { ...env, CUSTOMER_EMAIL_PROVIDER: "resend", RESEND_API_KEY: "re_test", EMAIL_FROM: message.from, INTERNAL_SERVICE_SECRET: "test",
     API_URL: "https://internal.example.org" };
   t.after(() => { process.env = env; });
   type Run = (payload: unknown, params: { ctx: { run: { id: string } } }) => Promise<any>;

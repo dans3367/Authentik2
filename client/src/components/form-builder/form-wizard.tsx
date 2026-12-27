@@ -1,10 +1,11 @@
 import { FormLogoPicker, usePreviewLogo } from './form-logo-picker';
 import type { FormLayout, LayoutSettings } from '@shared/formLayout';
+import { WizardOptionsMenu } from './form-layout-switch';
 import { FormHeaderPicker, type HeaderChoice } from './form-header-picker';
 import { StickerPicker } from './sticker-picker';
 import { PhotoStyleActions } from './photo-style-actions';
 import { formStyles, isFormStyle, isPhotoStyle, savedFormBackground, savedFormHeader } from '@shared/form-themes';
-import { AnimationSettings, ColorCustomizer } from './color-customizer';
+import { ColorCustomizer } from './color-customizer';
 import {
   AlertDialog,
   AlertDialogTrigger,
@@ -427,7 +428,9 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
           {selectedTheme.name}
           {currentStep === 'preview' && (
             <>
-              {aiMode && selectedTheme.category === 'animated' && <AnimationSettings {...animationPlayback} />}
+              {aiMode && layout === 'wizard' && (
+                <WizardOptionsMenu settings={{ wizardType, stepTransition }} onChange={changeLayout} disabled={busy} />
+              )}
               {selectedTheme.id === 'modern' && <FormHeaderPicker photo={headerPhoto} onChange={setHeaderChoice} />}
               {isPhotoStyle(selectedTheme.id) && (
                 <PhotoStyleActions id={selectedTheme.id} photo={background} icon={wizardState.photoIcons?.[selectedTheme.id]}

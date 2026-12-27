@@ -1,4 +1,4 @@
-import { mailBackend } from "../../shared/mail/backend";
+import { customerBackend } from "../../shared/mail/backend";
 import { workerSender } from "../../shared/mail/workerSender";
 import { task, wait, logger, retry } from "@trigger.dev/sdk/v3";
 import { sendVerifiedEmail } from "../../shared/resendDelivery";
@@ -38,7 +38,7 @@ export type ScheduleContactEmailPayload = z.infer<typeof scheduleContactEmailPay
 /**
  * Schedule a B2C contact email for future delivery at a specific time.
  * The scheduledForUTC field must already be converted to UTC by the backend.
- * Uses wait.until to pause until the scheduled time, then sends via Resend.
+ * Uses wait.until to pause until the scheduled time, then resolves the current customer sender.
  */
 export const scheduleContactEmailTask = task({
   id: "schedule-contact-email",
@@ -90,7 +90,7 @@ export const scheduleContactEmailTask = task({
       });
     }
 
-    logger.info("Scheduled time reached, sending email via Resend", {
+    logger.info("Scheduled time reached, validating customer email", {
       to: data.to,
       subject: data.subject,
     });
@@ -233,7 +233,7 @@ async function finalizeStatus(
 ) {
   const body = {
     emailTrackingId: data.emailTrackingId, status, errorMessage, providerMessageId,
-    senderEmail, provider: mailBackend().name,
+    senderEmail, provider: customerBackend().name,
     scheduledForUTC: data.scheduledForUTC, timezone: data.timezone, occurredAt: new Date().toISOString(),
   };
   try {

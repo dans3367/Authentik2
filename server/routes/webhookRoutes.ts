@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { db } from '../db';
 import { sql } from 'drizzle-orm';
-import { emailSends, bouncedEmails, emailContacts, emailEvents, emailActivity } from '@shared/schema';
+import { emailSenders, emailSends, bouncedEmails, emailContacts, emailEvents, emailActivity } from '@shared/schema';
 import { authenticateToken, requireTenant, requireRole } from '../middleware/auth-middleware';
 import { createHash, createHmac, timingSafeEqual } from 'crypto';
 import { isAwsSnsUrl, verifySnsMessage } from '../utils/snsVerify';
@@ -522,6 +522,21 @@ webhookRoutes.post("/ses", async (req, res) => {
 
     // Extract recipient early for logging
     const mail = sesEvent.mail || {};
+    // Match our reserved SES tag to the server-side binding. Never accept an
+    // application account id from an arbitrary user-supplied message tag.
+    const customerTopic = process.env.SES_CUSTOMER_SNS_TOPIC_ARN;
+    const tenantTag = mail.tags?.zw_tenant;
+    let customerId: string | undefined;
+    if (tenantTag || (customerTopic && snsMessage.TopicArn === customerTopic)) {
+      if (snsMessage.TopicArn !== customerTopic || !Array.isArray(tenantTag) ||
+          tenantTag.length !== 1 || typeof tenantTag[0] !== "string") {
+        return res.status(403).json({ message: "Untrusted customer event" });
+      }
+      const [sender] = await db.select({ tenantId: emailSenders.tenantId }).from(emailSenders)
+        .where(sql`${emailSenders.sesTenant} = ${tenantTag[0]}`);
+      if (!sender) return res.json({ received: true, ignored: true });
+      customerId = sender.tenantId;
+    }
     let recipientEmail: string | undefined;
     if (sesEvent.bounce) {
       recipientEmail = sesEvent.bounce.bouncedRecipients?.[0]?.emailAddress;
@@ -563,25 +578,25 @@ webhookRoutes.post("/ses", async (req, res) => {
 
       switch (normalisedType) {
         case 'sent':
-          await handleEmailSent(normalizedData);
+          await handleEmailSent(normalizedData, customerId);
           break;
         case 'delivered':
-          await handleEmailDelivered(normalizedData);
+          await handleEmailDelivered(normalizedData, customerId);
           break;
         case 'bounced':
-          await handleEmailBounced(normalizedData);
+          await handleEmailBounced(normalizedData, customerId);
           break;
         case 'complained':
-          await handleEmailComplained(normalizedData);
+          await handleEmailComplained(normalizedData, customerId);
           break;
         case 'opened':
-          await handleEmailOpened(normalizedData);
+          await handleEmailOpened(normalizedData, customerId);
           break;
         case 'clicked':
-          await handleEmailClicked(normalizedData);
+          await handleEmailClicked(normalizedData, customerId);
           break;
         case 'suppressed':
-          await handleEmailSuppressed(normalizedData);
+          await handleEmailSuppressed(normalizedData, customerId);
           break;
         default:
           console.log(`[SES/SNS] ⚠️ No handler for normalised type: ${normalisedType}`);
@@ -702,7 +717,7 @@ async function handleEmailBounced(data: any, tenantId?: string) {
     const email = data.email || data.Email;
     const reason = data.reason || data.Type || 'bounce';
     const description = data.description || data.Description || 'Email bounced';
-    let sourceTenantId: string | null = null;
+    let sourceTenantId: string | null = tenantId ?? null;
 
     // Update email_sends if we have provider_message_id
     if (providerMessageId) {
@@ -766,7 +781,7 @@ async function handleEmailComplained(data: any, tenantId?: string) {
     const description = 'Spam complaint received';
 
     // Derive tenantId from the originating email_send record
-    let sourceTenantId: string | null = null;
+    let sourceTenantId: string | null = tenantId ?? null;
 
     // Update email_sends if we have provider_message_id
     if (providerMessageId) {
@@ -826,7 +841,7 @@ async function handleEmailSuppressed(data: any, tenantId?: string) {
 
     console.log(`Processing suppression event for: ${email}`);
 
-    let sourceTenantId: string | null = null;
+    let sourceTenantId: string | null = tenantId ?? null;
 
     // Update email_sends if we have provider_message_id
     if (providerMessageId) {

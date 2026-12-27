@@ -5,7 +5,7 @@ import { NewsletterSocialLinks } from "@shared/newsletterSocialLinks";
 import { useLayoutEffect, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { Bold, Italic, Underline, Strikethrough, ImagePlus, Link2, RemoveFormatting, MoveHorizontal } from "lucide-react";
+import { Bold, Italic, Underline, Strikethrough, Sparkles, ImagePlus, Link2, RemoveFormatting, MoveHorizontal } from "lucide-react";
 import { linkUrl, type Block, type GridProduct, type Props } from "@shared/newsletterV1";
 import { blockSpacing, buttonStyle, dividerStyle, photoStyle, typography } from "@shared/newsletterV1Styles";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -156,8 +156,9 @@ function BlockPhoto({ item, card, align, choose, resize }: {
   </div>;
 }
 
-export function InlineBlock({ block, selected, change, chooseImage, cardIndex, selectCard, changeProduct }: {
+export function InlineBlock({ block, selected, change, chooseImage, generatePromo, cardIndex, selectCard, changeProduct }: {
   cardIndex: number; selectCard: (i: number) => void; changeProduct: (card: number, patch: GridProduct) => void;
+  generatePromo?: () => void;
   block: Block; selected: boolean; change: (next: Props) => void; chooseImage: (card?: number) => void;
 }) {
   const { type, props: p } = block;
@@ -182,7 +183,12 @@ export function InlineBlock({ block, selected, change, chooseImage, cardIndex, s
       <div style={{ paddingRight: (p.gap ?? 20) / 2 }}>{field("text", "First column")}</div>
       <div style={{ paddingLeft: (p.gap ?? 20) / 2 }}>{field("detail", "Second column")}</div>
     </div>}
-    {type === "Image" && <>{image(p)}{p.src && p.caption && <div style={{ fontSize: 14, marginTop: 6 }}>{p.caption}</div>}</>}
+    {(type === "Image" || type === "AiPromo") && <>
+      {generatePromo && !p.src
+        ? <button className="ev-image" onClick={generatePromo}><span><Sparkles size={24}/>Create AI Promo</span></button>
+        : image(p)}
+      {p.src && p.caption && <div style={{ fontSize: 14, marginTop: 6 }}>{p.caption}</div>}
+    </>}
     {type === "Product" && <div className="ev-product" style={{
       gridTemplateColumns: right ? "minmax(0,1fr) " + column : column + " minmax(0,1fr)",
     }}>

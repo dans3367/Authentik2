@@ -1,5 +1,6 @@
 // Run with node --import tsx --test tests/profile.browser.ts
 import assert from "node:assert/strict";
+import { securityConfig } from "../server/config/security";
 import test from "node:test";
 import { build } from "esbuild";
 import { chromium } from "playwright";
@@ -64,7 +65,9 @@ test("team members have personal settings and separate permission-gated company 
     await page.route("**/*", route => {
       const request = route.request();
       const { pathname } = new URL(request.url());
-      if (request.isNavigationRequest()) return route.fulfill({ contentType: "text/html", body: '<!doctype html><main class="newsletter-shell"></main>' });
+      if (request.isNavigationRequest()) return route.fulfill({ contentType: "text/html",
+        headers: { "Content-Security-Policy": "img-src " + securityConfig.csp.directives.imgSrc.join(" ") },
+        body: '<!doctype html><main class="newsletter-shell"></main>' });
       if (pathname.startsWith("/fonts/")) return route.fulfill({ path: "client/public" + pathname });
       if (request.resourceType() === "image") return route.fulfill({ path: "attached_assets/logo.png" });
       requests.push(request.method() + " " + pathname);
@@ -133,9 +136,11 @@ test("team members have personal settings and separate permission-gated company 
     await page.locator('[role=menu] img[src$="logo.png"]').waitFor();
     assert.equal(await menu.innerText(), owner ? "AR" : "SR");
     assert.equal(await item("Billing").count(), owner ? 1 : 0);
+    assert.equal(await item("Email Sender").count(), owner ? 1 : 0);
     if (process.env.SHOTS) await page.screenshot({ animations: "disabled", path: process.env.SHOTS + "/" + role + "-menu.png" });
     await item("Personal settings").click();
     await page.getByRole("tab", { name: "Preferences", selected: true }).waitFor();
+    assert.equal(await page.locator('a[href="/management?tab=sender"]').count(), owner ? 1 : 0);
     await page.getByRole("combobox").last().click();
     await page.getByRole("option", { name: "UTC" }).click();
     await page.getByRole("combobox").last().getByText("UTC").waitFor();
@@ -176,6 +181,7 @@ test("team members have personal settings and separate permission-gated company 
     await page.getByRole("button", { name: "Upload Photo" }).waitFor();
     await page.locator("#firstName").fill("Alex");
     await page.locator('input[type=file]').setInputFiles("attached_assets/logo.png");
+    await page.locator('img[src^="blob:"]').evaluate((img: HTMLImageElement) => img.decode());
     await page.getByRole("button", { name: "Save Avatar" }).click();
     await menu.locator('img[src$="photo.png"]').waitFor();
     assert.equal(await page.locator("#firstName").inputValue(), "Alex");

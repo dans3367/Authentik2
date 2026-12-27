@@ -91,5 +91,5 @@ export const v3GenerationSchema = z.object({
   manualText: z.array(z.object({ field: editedField, text: z.string().max(64_000) }))
     .refine(items => items.reduce((sum, item) => sum + item.text.length, 0) <= 64_160).optional(),
 }).refine(input => input.offer ? input.promotion && !input.current : input.prompt, "Missing instructions")
-  .refine(input => !input.generateImages || (!input.current && !input.promotion), "Only new newsletters can generate images")
+  .refine(input => !input.generateImages || !input.current, "Only new drafts can generate images")
   .refine(input => !input.imageDirection || input.generateImages, "Image direction requires AI images");

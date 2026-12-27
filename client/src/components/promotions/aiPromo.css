@@ -1,0 +1,152 @@
+/* The dialog is portaled outside the newsletter shell. */
+body > [data-state]:has(+ .ai-promo) {
+  background: rgb(23 21 42 / .48);
+  backdrop-filter: blur(5px);
+}
+.ai-promo {
+  --ap-panel: #fff;
+  --ap-ink: #191a26;
+  --ap-muted: #62677d;
+  --ap-border: #e3e4ee;
+  --ap-accent: #6740c9;
+  --ap-tint: #f7f5ff;
+  --ap-gutter: clamp(18px, 4vw, 28px);
+}
+.ai-promo[role=dialog] {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: min(600px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--ap-border);
+  border-radius: 24px;
+  background: var(--ap-panel);
+  color: var(--ap-ink);
+  box-shadow: 0 24px 85px -16px #17133655, 0 6px 24px #17133615;
+  font: 500 14px/1.5 Jakarta, system-ui, sans-serif;
+  letter-spacing: -.015em;
+}
+.dark .ai-promo {
+  --ap-panel: #191a23;
+  --ap-ink: #f2f3f7;
+  --ap-muted: #b4b8c8;
+  --ap-border: #383a4a;
+  --ap-accent: #c1a9ff;
+  --ap-tint: #262239;
+}
+.ai-promo button { cursor: pointer; transition: background .15s, box-shadow .15s }
+.ai-promo button:focus-visible { outline: 3px solid var(--ap-accent); outline-offset: 2px }
+.ai-promo > button, .ev-promo-zoom {
+  position: absolute; top: 19px; right: 18px; display: grid; place-items: center;
+  width: 34px; height: 34px; border-radius: 50%; color: var(--ap-muted); opacity: 1;
+}
+.ev-promo-zoom { right: 56px }
+.ev-promo-header:has(.ev-promo-zoom) { padding-right: 96px }
+.ai-promo > button:hover, .ev-promo-zoom:hover { background: var(--ap-border) }
+.ev-promo-header, .ev-promo-actions, .ev-promo-label, .ev-promo-actions button, .ev-promo-upload, .ev-promo-error { display: flex; align-items: center }
+.ev-promo-header {
+  flex: none; gap: 14px; padding: 24px 58px 22px var(--ap-gutter);
+  background: linear-gradient(110deg, var(--ap-tint), var(--ap-panel) 85%);
+  border-bottom: 1px solid var(--ap-border);
+}
+.ev-promo-mark {
+  display: grid; place-items: center; flex: none; width: 46px; height: 46px;
+  color: #6137c2; background: #e6d9ff; border: 1px solid #d9c8ff; border-radius: 15px;
+}
+.ev-promo-header h2 { font: 800 22px/1.25 Jakarta, sans-serif; letter-spacing: -.04em }
+.ev-promo-header p { font-size: 13px; line-height: 1.5; color: var(--ap-muted); margin: 3px 0 0 }
+.ev-promo-body {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px;
+  padding: 23px var(--ap-gutter) 26px; overflow: auto; overscroll-behavior: contain;
+}
+.ev-promo-label { justify-content: space-between; gap: 8px; margin-bottom: 9px; font-weight: 700 }
+.ev-promo-label span { color: var(--ap-muted); font-weight: 500; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums }
+.ai-promo .ev-promo-body textarea {
+  display: block; width: 100%; resize: vertical; padding: 13px 15px;
+  border: 1px solid color-mix(in srgb,var(--ap-muted) 35%,var(--ap-panel)); border-radius: 14px;
+  color: var(--ap-ink); background: var(--ap-panel); font: inherit; line-height: 1.6;
+}
+.ai-promo .ev-promo-body textarea:focus {
+  outline: none; border-color: #9873ee;
+  box-shadow: 0 0 0 3px color-mix(in srgb,var(--ap-accent) 12%,transparent);
+}
+.ev-promo-body textarea::placeholder { color: var(--ap-muted); opacity: .85 }
+.ev-promo-uploads { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; border-radius: 16px }
+.ev-promo-uploads[data-dragging=true] { outline: 2px solid var(--ap-accent); outline-offset: 3px }
+.ev-promo-upload {
+  justify-content: center; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 700;
+  background: var(--ap-tint); color: var(--ap-accent);
+  border: 1.5px dashed color-mix(in srgb,var(--ap-accent) 48%,var(--ap-panel)); border-radius: 14px;
+}
+.ev-promo-upload:hover, .ev-promo-uploads[data-dragging=true] .ev-promo-upload {
+  background: color-mix(in srgb,var(--ap-accent) 12%,var(--ap-panel)); border-color: var(--ap-accent);
+}
+.ev-promo-uploads[data-empty=true] .ev-promo-upload {
+  grid-column: 1 / -1; flex-direction: row; gap: 18px; min-height: 128px; padding: 16px;
+  font-size: 14px; font-weight: 500; text-align: left; color: var(--ap-ink);
+}
+.ev-promo-upload strong { color: var(--ap-accent) }
+.ev-promo-upload small { display: block; margin-top: 5px; font-size: 12px; color: var(--ap-muted) }
+.ev-promo-photo-stack { width: 86px; flex: none; filter: drop-shadow(0 4px 5px #35217a20) }
+.ev-promo-reference { position: relative; aspect-ratio: 1; min-width: 0 }
+.ev-promo-reference img { width: 100%; height: 100%; position: absolute; object-fit: contain; background: var(--ap-tint); border: 1px solid var(--ap-border); border-radius: 14px }
+.ev-promo-reference button {
+  display: grid; place-items: center; width: 28px; height: 28px; position: absolute; right: 5px; top: 5px;
+  border-radius: 50%; color: #fff; background: #161529ba;
+}
+.ev-promo-reference button:hover { background: #161529 }
+.ev-promo-error { gap: 8px; color: #b52943; font-size: 13px; overflow-wrap: anywhere }
+.dark .ev-promo-error { color: #ff9aaa }
+.ev-promo-error svg { flex: none }
+.ev-promo-actions { flex: none; justify-content: flex-end; gap: 10px; padding: 17px var(--ap-gutter); border-top: 1px solid var(--ap-border) }
+.ev-promo-actions button { justify-content: center; gap: 8px; height: 43px; padding: 0 19px; border-radius: 24px; font-weight: 700; font-size: 13px; border: 1px solid var(--ap-border) }
+.ev-promo-actions button:hover { background: var(--ap-tint) }
+.ev-promo-actions .ev-promo-primary { background: #6841ce; border-color: transparent; color: white; box-shadow: 0 3px 7px #5734b72e }
+.ev-promo-actions .ev-promo-primary:hover { background: #5731ba }
+.ev-promo-actions .ev-promo-primary:disabled { background: #e9e5f6; color: #706587; cursor: default; box-shadow: none }
+
+.ai-promo[data-view=preview] { width: min(730px, calc(100vw - 24px)) }
+.ev-promo-art { position: relative; border-radius: 15px; overflow: hidden; background: var(--ap-tint) }
+.ev-promo-art img { width: 100%; max-height: 45dvh; object-fit: contain; display: block }
+.ai-promo[data-view=expanded] { width: min(1440px, calc(100vw - 24px)) }
+.ai-promo[data-view=expanded] .ev-promo-body { padding: 12px }
+.ai-promo[data-view=expanded] img { max-height: calc(100dvh - 180px) }
+.dark .ev-promo-actions .ev-promo-primary:disabled { background: #39324d; color: #bcb3d6 }
+.ev-promo-progress { display: grid; justify-items: center; text-align: center; background: var(--ap-tint); border-radius: 16px; padding: 50px 22px; color: var(--ap-muted); font-size: 13px }
+.ev-promo-progress strong { margin: 18px 0 6px; font-size: 18px; color: var(--ap-ink) }
+.ev-promo-track { width: min(200px,90%); height: 4px; border-radius: 4px; margin-top: 24px; background: var(--ap-border); overflow: hidden }
+.ev-promo-track::before { content: ""; display: block; height: 100%; width: 45%; background: var(--ap-accent); border-radius: inherit }
+@media (prefers-reduced-motion: no-preference) {
+  .ev-promo-track::before { animation: ev-promo-progress 1.5s ease-in-out infinite alternate }
+  @keyframes ev-promo-progress { to { transform: translateX(123%) } }
+}
+@media (max-width: 540px) {
+  .ai-promo[role=dialog] { border-radius: 18px }
+  .ai-promo > button, .ev-promo-zoom { right: 9px; top: 12px }
+  .ev-promo-header { padding: 18px 42px 18px var(--ap-gutter); gap: 10px }
+  .ev-promo-header h2 { font-size: 20px }
+  .ev-promo-mark { height: 38px; width: 38px; border-radius: 12px }
+  .ev-promo-body { gap: 17px; padding-block: 19px }
+  .ai-promo .ev-promo-body textarea { font-size: 16px }
+  .ev-promo-zoom { top: 12px; right: 44px }
+  .ev-promo-header:has(.ev-promo-zoom) { padding-right: 78px }
+  .ai-promo[data-view=expanded] .ev-promo-art { overflow: auto }
+  .ai-promo[data-view=expanded] img { width: 170%; max-width: none; max-height: none }
+  .ev-promo-label { font-size: 13px }
+  .ev-promo-label span { font-size: 11px }
+  .ev-promo-uploads { gap: 6px }
+  .ev-promo-uploads[data-empty=true] .ev-promo-upload { flex-direction: column; text-align: center; gap: 7px; font-size: 13px }
+  .ev-promo-photo-stack { width: 68px }
+  .ev-promo-upload { font-size: 10px }
+  .ev-promo-upload small { font-size: 11px }
+  .ev-promo-actions { padding-block: 14px; gap: 6px }
+  .ev-promo-actions button { flex: 1; padding-inline: 6px; font-size: 12px; gap: 5px; line-height: 1.25 }
+}
+@media (max-height: 500px) {
+  .ev-promo-header { padding-block: 12px }
+  .ev-promo-header p { display: none }
+  .ev-promo-actions { padding-block: 9px }
+}

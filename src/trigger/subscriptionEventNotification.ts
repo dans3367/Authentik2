@@ -3,7 +3,7 @@ import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
 import { EMAIL_RETRY_CONFIG, emailSendCatchError } from "./retryStrategy";
 import {
-  TASKY, TASKY_TONES, escapeHtml, renderTaskyEmail, taskyButton, taskyCard, taskyDetails, taskyLabel, taskyNote,
+  TASKY, TASKY_TONES, escapeHtml, accountAppName, renderTaskyEmail, taskyButton, taskyCard, taskyDetails, taskyLabel, taskyNote,
   type TaskyTone,
 } from "../../shared/taskyEmail";
 
@@ -47,7 +47,7 @@ export const sendSubscriptionEventNotificationTask = task({
     });
 
     const displayName = data.ownerName ? ` ${data.ownerName}` : "";
-    const appName = process.env.APP_NAME || "Zendwise";
+    const appName = accountAppName();
     const baseURL = process.env.BASE_URL || process.env.FRONTEND_URL || "https://web.zendwise.work";
 
     const periodEndFormatted = data.periodEnd
@@ -91,7 +91,6 @@ export const sendSubscriptionEventNotificationTask = task({
 
 interface EventConfig {
   subject: string;
-  icon: string;
   title: string;
   tone: TaskyTone;
   /** Heading after "Hi <name>, " */
@@ -110,7 +109,6 @@ function getEventConfig(data: SubscriptionEventPayload): EventConfig {
     case "payment_succeeded":
       return {
         subject: `Payment Received - ${planName} Plan`,
-        icon: "&#9989;",
         title: "Payment Successful",
         tone: "green",
         headline: "your payment went through",
@@ -122,7 +120,6 @@ function getEventConfig(data: SubscriptionEventPayload): EventConfig {
     case "payment_failed":
       return {
         subject: `Action Required: Payment Failed - ${planName} Plan`,
-        icon: "&#9888;&#65039;",
         title: "Payment Failed",
         tone: "pink",
         headline: "your payment didn't go through",
@@ -134,7 +131,6 @@ function getEventConfig(data: SubscriptionEventPayload): EventConfig {
     case "subscription_cancelled":
       return {
         subject: `Subscription Cancelled - ${planName} Plan`,
-        icon: "&#128075;",
         title: "Subscription Cancelled",
         tone: "lilac",
         headline: data.cancelAtPeriodEnd ? "your subscription is set to end" : "your subscription is cancelled",
@@ -148,7 +144,6 @@ function getEventConfig(data: SubscriptionEventPayload): EventConfig {
     case "subscription_updated":
       return {
         subject: `Subscription Updated - ${planName} Plan`,
-        icon: "&#128260;",
         title: "Subscription Updated",
         tone: "blue",
         headline: "your subscription was updated",
@@ -208,11 +203,11 @@ function buildHtml(
     : "";
 
   return renderTaskyEmail({
+    baseUrl: baseURL,
     appName,
     title: config.title,
     preheader: config.bodyText,
     tone: config.tone,
-    icon: config.icon,
     eyebrow: config.title,
     heading: `Hi${displayName}, ${config.headline}`,
     intro: escapeHtml(config.bodyText),
@@ -224,7 +219,7 @@ function buildHtml(
       taskyButton(config.ctaText, config.ctaUrl),
       invoiceLink,
     ].join("\n"),
-    signoff: `Questions? Just reply to this email.<br><strong style="color:${TASKY.ink};">The ${escapeHtml(appName)} Team</strong>`,
+    signoff: `<strong style="color:${TASKY.ink};">The ${escapeHtml(appName)} Team</strong>`,
     footer: `You're receiving this because you own a ${escapeHtml(appName)} account.`,
   });
 }

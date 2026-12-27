@@ -1,7 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { prefetchOn } from "@/lib/routePrefetch";
 import { useTranslation } from "react-i18next";
-import { Building2, ChevronDown, ChevronRight, CreditCard, LogOut, Settings, User } from "lucide-react";
+import { Building2, ChevronDown, ChevronRight, CreditCard, LogOut, Mail, Settings, User } from "lucide-react";
 import { NavigationDropdown, useAppNavigation } from "@/components/AppNavigation";
 import logoUrl from "@assets/logo.png";
 import { cn } from "@/lib/utils";
@@ -166,6 +166,11 @@ export function AccountMenu() {
         <DropdownMenuItem onSelect={() => setLocation("/company")} className={menuItem}>
           <Building2 /> {t("userMenu.companyProfile")}
         </DropdownMenuItem>
+        {(user.role === "Owner" || user.role === "Administrator") && (
+          <DropdownMenuItem onSelect={() => setLocation("/management?tab=sender")} className={menuItem}>
+            <Mail /> {t("management.tabs.sender")}
+          </DropdownMenuItem>
+        )}
         {permissions["billing.view"] === true && (
           <DropdownMenuItem onSelect={() => setLocation("/company?tab=subscription")} className={menuItem}>
             <CreditCard /> {t("userMenu.billing")}

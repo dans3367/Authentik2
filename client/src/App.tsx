@@ -45,6 +45,7 @@ const FormsPage = lazy(() => import("@/pages/forms"));
 const FormsAddPage = lazy(() => import("@/pages/forms/add"));
 const FormsEditPage = lazy(() => import("@/pages/forms/edit"));
 const Subscribe = lazy(() => import("@/pages/subscribe"));
+const ResetPasswordPage = lazy(() => import("@/pages/reset-password"));
 const VerifyEmailPage = lazy(() => import("@/pages/verify-email"));
 const PendingVerificationPage = lazy(() => import("@/pages/pending-verification"));
 const NotFound = lazy(() => import("@/pages/not-found"));
@@ -63,6 +64,7 @@ const ECardsPage = lazy(() => import("@/pages/e-cards"));
 const CardsPage = lazy(() => import("@/pages/cards"));
 const AppointmentsPage = lazy(() => import("@/pages/appointments"));
 const ConfirmAppointmentPage = lazy(() => import("@/pages/confirm-appointment"));
+const PromoStudio = lazy(() => import("@/pages/promotions/generate"));
 const PromotionsPage = lazy(() => import("@/pages/promotions"));
 const EmailComposePage = lazy(() => import("@/pages/email-compose"));
 const CreatePromotionPage = lazy(() => import("@/pages/promotions/create"));
@@ -331,6 +333,10 @@ function Router() {
   }, [handleAuthError]);
 
   // Render public pages outside of ProtectedRoute — no auth required
+  if (currentLocation === "/reset-password") {
+    return <Suspense fallback={<PageLoader />}><ResetPasswordPage /></Suspense>;
+  }
+
   if (currentLocation.startsWith('/form/')) {
     return (
       <Suspense fallback={<PageLoader />}>
@@ -418,6 +424,7 @@ function Router() {
                   <Route path="/promotion-campaigns"><NewsletterPage key="promotion" /></Route>
                   <Route path="/promotion-campaigns/:id" component={NewsletterViewPage} />
                   <Route path="/promotions" component={PromotionsPage} />
+                  <Route path="/promotions/generate" component={PromoStudio} />
                   <Route path="/promotions/create" component={CreatePromotionPage} />
                   <Route path="/promotions/:id/edit" component={EditPromotionPage} />
                   <Route path="/templates/create" component={CreateTemplatePage} />

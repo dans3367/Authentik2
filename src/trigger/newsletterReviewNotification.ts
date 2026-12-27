@@ -3,7 +3,7 @@ import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
 import { EMAIL_RETRY_CONFIG, emailSendCatchError } from "./retryStrategy";
 import {
-  renderTaskyEmail, taskyButton, taskyCode, taskyDetails, taskyLinkFallback,
+  accountAppName, renderTaskyEmail, taskyButton, taskyCode, taskyDetails, taskyLinkFallback,
 } from "../../shared/taskyEmail";
 
 // Schema for the review notification payload
@@ -59,13 +59,13 @@ export const sendReviewNotificationTask = task({
       minute: '2-digit',
     });
 
-    const appName = process.env.APP_NAME || "Zendwise";
+    const appName = accountAppName();
     const fullHtml = renderTaskyEmail({
+      baseUrl,
       appName,
       title: `${label} review request`,
       preheader: `${data.submitterName} sent "${data.newsletterTitle}" for your approval.`,
       tone: "peach",
-      icon: "&#128203;",
       eyebrow: "Review requested",
       heading: `Hi ${data.reviewerName}, a ${label.toLowerCase()} needs your approval`,
       intro: "It can't be sent until you review and approve it.",

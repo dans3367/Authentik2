@@ -7,7 +7,7 @@ const file = path => fileURLToPath(new URL(path, import.meta.url))
 // The pages use relative paths, so their addresses need the trailing slash.
 const addSlash = ({ middlewares }) => {
   middlewares.use((req, res, next) => {
-    const match = /^\/(v2(?:\/forms)?|v3)(\?.*)?$/.exec(req.url)
+    const match = /^\/(v2(?:\/(?:forms|promos))?|v3)(\?.*)?$/.exec(req.url)
     if (!match) return next()
     res.writeHead(302, { Location: `/${match[1]}/${match[2] || ''}` }).end()
   })
@@ -26,7 +26,7 @@ export default defineConfig(({ command }) => {
       // Inlining would put every form style's artwork in the stylesheet.
       assetsInlineLimit: path => path.includes('form-themes') ? false : undefined,
       rollupOptions: {
-        input: ['./index.html', './v2/index.html', './v2/forms/index.html', './v3/index.html'].map(file),
+        input: ['./index.html', './v2/index.html', './v2/forms/index.html', './v2/promos/index.html', './v3/index.html'].map(file),
       },
     },
     plugins: [{

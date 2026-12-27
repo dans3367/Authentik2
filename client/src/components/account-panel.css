@@ -1,0 +1,57 @@
+main.newsletter-shell.account-page {
+  min-height: 100svh;
+  display: flex;
+  padding: clamp(14px, 4vw, 48px);
+  background: var(--nl-surface);
+}
+
+.account-panel {
+  --tone: var(--lilac);
+  width: min(100%, 510px);
+  min-width: 0;
+  margin: auto;
+  overflow-wrap: anywhere;
+  background: var(--nl-panel);
+  border-radius: 30px;
+  box-shadow: 0 24px 55px -36px #26203a44, 0 0 0 1px var(--nl-line);
+}
+.account-panel[data-tone="green"] { --tone: var(--green) }
+.account-panel[data-tone="blue"] { --tone: var(--blue) }
+.account-panel[data-tone="pink"] { --tone: var(--pink) }
+.account-panel[data-tone="yellow"] { --tone: var(--yellow) }
+
+.account-panel > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px clamp(22px, 6vw, 38px);
+  background: var(--tone);
+  border-radius: 30px 30px 0 0;
+}
+.account-panel > header svg:first-child { width: 29% }
+.account-panel > header svg:last-child { width: 40% }
+.account-copy { padding: clamp(22px, 6vw, 38px) }
+.account-label {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 99px;
+  background: var(--tone);
+  font-size: 12px;
+  font-weight: 700;
+}
+.account-copy h1 {
+  margin: 14px 0 10px;
+  font-size: clamp(28px, 7vw, 36px);
+  font-weight: 800;
+  letter-spacing: -.045em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.account-text { color: var(--nl-muted); font-size: 15px; line-height: 1.6 }
+.account-text strong { color: var(--nl-ink) }
+.account-panel .ts-field input { width: 100%; font-size: 16px }
+.account-panel .ts-progress span { background: var(--nl-ink) }
+.account-panel .ts-content .nl-btn { white-space: normal; text-align: center }
+.account-panel .ts-content .nl-btn:disabled { cursor: not-allowed; opacity: .65 }
+.account-error { color: #bd253b; font-size: 14px; font-weight: 600 }
+.dark .account-error { color: #ff9fbf }

@@ -74,6 +74,7 @@
   "navigation": {
     "dashboard": "Dashboard",
     "newsletter": "Newsletters",
+    "promoStudio": "AI Promo Studio",
     "promotions": "Promotional emails",
     "forms": "Forms",
     "composeEmail": "Compose Email",
@@ -2303,6 +2304,7 @@
       "traditionalHint": "Show all questions on one page.",
       "wizard": "Wizard",
       "wizardHint": "Guide people through the form one step at a time.",
+      "wizardOptions": "Wizard options",
       "wizardType": {
         "label": "Wizard type",
         "buttons": "Next button",
@@ -4501,6 +4503,12 @@
   "management": {
     "title": "Management",
     "subtitle": "Manage users, shops, tags, and email designs to organize your business operations",
+    "categories": {
+      "account": "Account",
+      "people": "Users & Shops",
+      "email": "Email",
+      "contacts": "Contacts"
+    },
     "tabs": {
       "users": "Users",
       "shops": "Shops",
@@ -5435,7 +5443,7 @@
       "preview": {
         "title": "Live Preview",
         "sampleContent": "Sample Email Content",
-        "sampleDescription": "This is how your email content will appear with your chosen design.",
+        "sampleDescription": "Thanks for signing up with {{company}}. You’re all set, and there’s nothing else you need to do.",
         "ctaButton": "Call to Action Button",
         "view": "Preview",
         "device": "Preview device",
@@ -5444,11 +5452,11 @@
         "to": "To",
         "subject": "Subject",
         "welcome": "Welcome to {{company}}!",
-        "greeting": "Hello there,",
-        "update": "Appointment confirmed",
-        "appointment": "Your appointment is tomorrow at 3:00 PM. We look forward to seeing you!",
-        "questions": "Reply to this email with any questions or use the button below to manage your booking.",
-        "action": "View appointment details",
+        "greeting": "Welcome, we’re glad you’re here",
+        "cardTitle": "What to expect from us",
+        "cardText": "Booking updates, special offers and the occasional bit of news.",
+        "questions": "Have a question? Just reply to this email.",
+        "action": "Visit our website",
         "rights": "© {{year}} All rights reserved.",
         "subscribed": "You’re receiving this email because you signed up on our website.",
         "unsubscribe": "Unsubscribe"
@@ -6464,6 +6472,7 @@
       "manualHtml": "Manual Editor · HTML",
       "manualHtmlDesc": "Edit by hand or ask AI to revise the full email HTML.",
       "v3": "AI Editor",
+      "promotionV3Desc": "Add products and prices, then choose stock photos or AI-generated ads.",
       "v3Desc": "Describe your idea. AI writes and designs the email."
     }
   },

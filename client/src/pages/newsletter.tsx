@@ -693,6 +693,7 @@ export default function NewsletterPage() {
         <div className="nl-title">
           {heading}
           <div className="nl-actions">
+            {isPromotion && canCreate && <Link className="nl-btn" href="/promotions/generate"><Sparkles size={17}/>{t("navigation.promoStudio")}</Link>}
             {isPromotion && <Link className="nl-btn" href="/promotions">{t("navigation.offers")}</Link>}
             {!showArchived && !firstRun && <ReportControls days={days} onChange={setDays}/>}
             <button className="nl-btn" aria-pressed={showArchived} title={showArchived ? t("newsletter.archived.hideArchived") : t("newsletter.archived.showArchived")} onClick={() => setShowArchived(!showArchived)}>

@@ -45,9 +45,9 @@ export function ChangeImage({ target, shopId, generated, onClose, onReplace }: P
     <DialogContent className="flex max-h-[90dvh] max-w-[95vw] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-2xl">
       <DialogHeader className="px-5 pt-5 pr-12 text-left">
         <DialogTitle>Generated images</DialogTitle>
-        <DialogDescription>Choose one of your previous images to add to this newsletter.</DialogDescription>
+        <DialogDescription>Choose one of your previous images to add to this email.</DialogDescription>
       </DialogHeader>
-      <GeneratedImages key={shopId} shopId={shopId} onPick={pick}/>
+      <GeneratedImages insert key={shopId} shopId={shopId} onPick={pick}/>
     </DialogContent>
   </Dialog>;
 }

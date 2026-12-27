@@ -90,6 +90,11 @@ export async function dbConnectionCatchError({
 }) {
   const attemptNumber = ctx.attempt.number;
 
+  if (error instanceof Error && error.name === "UncertainSesDelivery") {
+    logger.error("Review SES delivery before replaying this job", { runId: ctx.run.id });
+    return { skipRetrying: true };
+  }
+
   if (!isRetryableError(error)) {
     // Not a connection error — let default retry logic handle it
     logger.warn("Non-retryable error encountered, using default retry behavior", {

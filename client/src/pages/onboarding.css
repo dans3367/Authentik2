@@ -1,4 +1,4 @@
-/* /onboarding: the three-step account setup, as a standalone Tasky page.
+/* /onboarding: the four-step account setup, as a standalone Tasky page.
    Outside AppLayout, so it wears main.newsletter-shell itself (palette in newsletter.css)
    and follows the light/dark theme. Fields use .tasky-form from tasky-forms.css. */
 
@@ -221,4 +221,62 @@ main.newsletter-shell.ob-shell {
 .ob-field .me-upload .nl-btn { flex: 1; border-style: dashed }
 .ob-field .me-upload img, .ob-logo-preview {
   width: 64px; height: 46px; object-fit: contain; border-radius: 8px; background: white;
+}
+
+/* Sender selection uses the same form and DNS records as account settings. */
+.ob-sender { container-type: inline-size; min-width: 0 }
+.ob-sender .sender-editor,
+.ob-sender .sender-dns {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  gap: 18px;
+}
+.ob-sender .sender-editor legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ob-sender .sender-options { margin: 0 }
+.ob-sender .sender-choice strong { font-size: 14px }
+.ob-sender .sender-field label { font-size: 14px }
+.ob-sender .sender-input input { border: 0; color: inherit }
+.ob-sender .sender-dns { padding-top: 20px; border-top: 1px solid var(--nl-line) }
+.ob-sender .ob-available {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: #197038;
+}
+.dark .ob-sender .ob-available { color: #8fd9a0 }
+.ob-sender .ob-note > div { min-width: 0 }
+.ob-sender .ob-text-action {
+  justify-self: start;
+  border: 0;
+  background: transparent;
+  padding: 10px 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--nl-muted);
+  cursor: pointer;
+}
+.ob-sender .ob-text-action:hover { color: var(--nl-ink); text-decoration: underline }
+.ob-sender .ob-actions { flex-wrap: wrap }
+@container (max-width: 410px) {
+  .ob-sender .sender-choice { grid-template-rows: auto auto 1fr; align-items: start }
+  .ob-sender .ob-actions .nl-primary { order: -1; flex: 1 0 100% }
+  .ob-sender .ob-actions .nl-btn:not(.nl-primary) { flex: 0 1 auto }
+}
+@container (max-width: 280px) {
+  .ob-sender .sender-input { flex-direction: column; align-items: stretch }
+  .ob-sender .sender-input input { width: auto; flex: none }
+  .ob-sender .sender-input span {
+    max-width: none;
+    border-left: 0;
+    border-top: 1px solid var(--nl-line);
+    padding-block: 8px;
+  }
 }
