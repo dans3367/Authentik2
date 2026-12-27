@@ -1,0 +1,29 @@
+.support {
+  display: grid;
+  grid-template-columns: 1fr 34%;
+  grid-template-rows: 1fr auto 1fr;
+  gap: 24px 4%;
+  padding-block: 108px 32px;
+}
+.support h1 { align-self: end; font-size: clamp(42px, 6.4vw, 88px); }
+.support img { grid-area: 1 / 2 / 4; align-self: center; width: 100%; }
+.support p { max-width: 46ch; font-size: clamp(18px, 1.6vw, 21px); }
+.contact-support { position: relative; display: flex; align-items: center; align-self: start; gap: 10px; }
+#copy { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #ffffff9c; }
+#copy:hover { background: white; }
+.contact-support [role=status] { position: absolute; top: calc(100% + 8px); color: var(--plum); font-size: 15px; }
+#faq { margin-block: clamp(48px, 6vw, 88px); }
+#faq summary:hover, #faq details[open] summary { color: var(--plum); }
+@media (max-width: 900px) {
+  .support { grid-template-rows: auto auto auto; padding-block: 132px 64px; }
+  #faq summary { font-size: 18px; }
+  footer { display: grid; grid-template-columns: 1fr 1fr; }
+  footer .brand { grid-column: 1 / -1; }
+}
+@media (max-width: 700px) {
+  .support { grid-template-columns: 1fr 32%; gap: 18px 8px; padding-block: 104px 60px; }
+  .support h1 { align-self: center; font-size: clamp(36px, 11vw, 62px); text-wrap: balance; }
+  .support img { grid-row: 1; max-width: 154px; justify-self: end; }
+  .support p, .contact-support { grid-column: 1 / -1; }
+  .contact-support .pill { font-size: clamp(14px, 4.3vw, 16px); padding-inline: 14px; }
+}

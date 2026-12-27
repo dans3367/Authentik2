@@ -3,6 +3,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import { promoDescription, promoFormat, promoImageBytes, promoImageLimit, promoImageTypes } from '@shared/aiPromo';
 import { generateNewsletterImages, promoImageModel, promoReference } from '../utils/newsletterImages';
+import { planPromoEdit } from '../utils/promoEditPlan';
 import { v3GenerationSchema, v3StreamType } from '@shared/newsletterV3';
 import { generateNewsletterV3, type DraftProgress } from '../utils/newsletterV3';
 import { generationSchema, photoRetrySchema } from '@shared/newsletterV2';
@@ -226,10 +227,16 @@ router.post(['/editor-v1/promo', '/promo'], authenticateToken, requireTenant, re
         if (!reference) return res.status(400).json({ message: "Choose valid JPEG, PNG or WebP images up to 32 megapixels." });
         references.push(reference);
       }
-      const { photos } = await generateNewsletterImages([{
-        slot: 0, query: description.data, promo: { references, language: context.language, format: format.data, revision },
+      const plan = revision && format.data
+        ? await planPromoEdit(description.data, references[0], format.data, context.language, signal) : undefined;
+      if (signal.aborted) return;
+      const { photos, unchanged } = await generateNewsletterImages([{
+        slot: 0, query: description.data, promo: { references, language: context.language, format: format.data, revision, plan },
       }], scope, ai.apiKey, { signal });
       if (signal.aborted) return;
+      if (unchanged) return res.status(422).json({
+        message: "The result looked the same, so no copy was saved. Try New design or describe a specific change.",
+      });
       if (!photos.length) return res.status(502).json({ message: "Couldn’t generate the promo. Try again or adjust your description." });
       res.json({ src: photos[0].src });
     } catch (error) {

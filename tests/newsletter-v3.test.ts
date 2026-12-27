@@ -10,6 +10,8 @@ import { readEditorDocument, renderNewsletterV1 } from "../server/utils/newslett
 import { toV1 } from "../client/src/components/newsletter/editor-v3/toV1";
 import { generateNewsletterV3 } from "../server/utils/newsletterV3";
 import { generateNewsletterImages, promoReference } from "../server/utils/newsletterImages";
+import { planPromoEdit, type PromoPlan } from "../server/utils/promoEditPlan";
+import { newDesign, polishDesign } from "../shared/aiPromo";
 import { adForImage } from "../server/utils/promotionAd";
 import { selectNewsletterPhoto } from "../server/services/imageProviders/unsplashProvider";
 import { R2_CONFIG, r2Client } from "../server/config/r2";
@@ -502,10 +504,11 @@ test("Promo Studio edits a saved graphic through Muse and writes a separate vers
   assert.equal(storage.mock.calls[1].arguments[0].input.Key, key);
   const references = ["data:image/jpeg;base64," + image!.toString("base64")];
   const query = "Make the background blue.";
+  const edited = await sharp({ create: { width: 90, height: 60, channels: 3, background: "blue" } }).jpeg().toBuffer();
   const requests: { url: string; body: any }[] = [];
   t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
     requests.push({ url, body: JSON.parse(String(init.body)) });
-    return Response.json({ data: [{ b64_json: jpg.toString("base64") }] });
+    return Response.json({ data: [{ b64_json: edited.toString("base64") }] });
   });
   for (const provider of ["openrouter", "vercel"]) {
     process.env.NEWSLETTER_AI_PROVIDER = provider;
@@ -516,9 +519,10 @@ test("Promo Studio edits a saved graphic through Muse and writes a separate vers
     assert.notEqual(result.photos[0].src, src);
     assert.notEqual(storage.mock.calls.at(-1)!.arguments[0].input.Key, key);
     const { url, body } = requests.pop()!;
-    assert.match(body.prompt, /Edit the existing promotional graphic @Image1/);
-    assert.match(body.prompt, /Preserve the product/);
-    assert.ok(body.prompt.includes(query));
+    assert.match(body.prompt, /Edit the promotional graphic @Image1/);
+    // Without a plan, broad requests must still be free to replace the original design.
+    assert.match(body.prompt, /different idea, scene.*Design a new composition/);
+    assert.ok(body.prompt.endsWith("Author's request: " + query));
     if (provider === "vercel") {
       assert.ok(url.endsWith("/images/edits"));
       assert.deepEqual(body.images, [{ image_url: references[0] }]);
@@ -526,6 +530,99 @@ test("Promo Studio edits a saved graphic through Muse and writes a separate vers
       assert.deepEqual(body.input_references, [{ type: "image_url", image_url: { url: references[0] } }]);
     }
   }
+});
+
+test("Promo Studio plans a new design for broad requests and preserves the original for narrow ones", async t => {
+  mockImageStorage(t);
+  const original = process.env;
+  process.env = { ...original, NEWSLETTER_AI_PROVIDER: "openrouter", VITE_OPEN_ROUTER: "key", NEWSLETTER_V1_MODEL: "writer/model" };
+  t.after(() => { process.env = original; });
+  t.mock.method(console, "warn", () => {});
+  const jpg = await sharp({ create: { width: 90, height: 60, channels: 3, background: "red" } }).jpeg().toBuffer();
+  const image = "data:image/jpeg;base64," + jpg.toString("base64");
+  const concept = "A rooftop at dusk with the headphones large on the left and the headline “LOUD SALE” at the top right.";
+  let answer: unknown;
+  let body: any;
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    body = JSON.parse(String(init.body));
+    if (!body.messages) return Response.json({ data: [{ b64_json: jpg.toString("base64") }] });
+    return answer ? modelReply(JSON.stringify(answer)) : new Response("No image support", { status: 400 });
+  });
+  async function editPrompt(query: string, plan?: PromoPlan) {
+    await generateNewsletterImages([{ slot: 0, query, promo: {
+      revision: true, references: [image], format: "square", language: "en", plan,
+    } }], imageLibrary, "key", {});
+    assert.equal(body.input_references.length, 1);
+    return body.prompt as string;
+  }
+
+  answer = { scope: "concept", concept };
+  const broad = await planPromoEdit("Try a different idea", image, "square", "es");
+  assert.deepEqual(broad, answer);
+  assert.equal(body.messages[1].content[1].image_url.url, image);
+  assert.match(body.messages[1].content[0].text, /Try a different idea.*square \(1:1\).*Spanish/);
+  const redesign = await editPrompt("Try a different idea", broad);
+  assert.match(redesign, /from scratch/);
+  assert.match(redesign, /Do not reuse the background, layout/);
+  assert.ok(redesign.includes(concept) && redesign.includes("Try a different idea"));
+
+  answer = { scope: "detail" };
+  const narrow = await planPromoEdit("Change the headline", image, "square", "es");
+  assert.deepEqual(narrow, answer);
+  const edit = await editPrompt("Change the headline", narrow);
+  assert.match(edit, /Keep the rest of @Image1 exactly as it is/);
+  assert.doesNotMatch(edit, /new composition|from scratch/);
+
+  // A planner classifying the old polish shortcut as a spacing edit used to lock the layout.
+  for (const request of [polishDesign, "Polish design", newDesign]) {
+    const forced = await planPromoEdit(request, image, "square", "en");
+    assert.equal(forced?.scope, "concept");
+    assert.equal(JSON.parse(body.messages[1].content[0].text).requiredScope, "concept");
+    assert.match(await editPrompt(request, forced), /from scratch/);
+  }
+
+  // An unusable plan or a model without vision must not block the edit.
+  for (answer of [{ scope: "concept" }, undefined]) {
+    assert.equal(await planPromoEdit("Try a different idea", image, "square", "es"), undefined);
+    assert.equal((await planPromoEdit(polishDesign, image, "square", "es"))?.scope, "concept");
+  }
+  await assert.rejects(planPromoEdit("Try a different idea", image, "square", "es", AbortSignal.abort()));
+});
+
+test("Promo Studio drops unchanged copies and separates product references from the old layout", async t => {
+  const storage = mockImageStorage(t);
+  const previous = process.env;
+  process.env = { ...previous, NEWSLETTER_AI_PROVIDER: "openrouter" };
+  t.after(() => { process.env = previous; });
+  const jpg = await sharp({ create: { width: 600, height: 400, channels: 3, background: "red" } })
+    .composite([{ input: { create: { width: 300, height: 200, channels: 3, background: "blue" } }, left: 300, top: 100 }])
+    .jpeg().toBuffer();
+  const image = "data:image/jpeg;base64," + jpg.toString("base64");
+  let output = jpg;
+  let body: any;
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    body = JSON.parse(String(init.body));
+    return Response.json({ data: [{ b64_json: output.toString("base64") }] });
+  });
+  const runEdit = (plan: PromoPlan) => generateNewsletterImages([{ slot: 0, query: polishDesign,
+    promo: { revision: true, format: "landscape", references: [image], language: "en", plan } }], imageLibrary, "key", {});
+  const plan: PromoPlan = { scope: "concept", concept: "Put the blue product on the left of the graphic.", productBox: [500, 250, 1000, 750] };
+  assert.equal((await runEdit(plan)).unchanged, true);
+  const crop = await sharp(Buffer.from(body.input_references[0].image_url.url.split(",")[1], "base64")).metadata();
+  assert.deepEqual([crop.width, crop.height], [300, 200]);
+  output = await sharp(jpg).jpeg({ quality: 80 }).toBuffer();
+  assert.equal((await runEdit(plan)).unchanged, true);
+  output = await sharp(jpg).composite([{ input: { create: { width: 28, height: 20, channels: 3, background: "black" } }, left: 70, top: 40 }]).jpeg().toBuffer();
+  assert.equal((await runEdit(plan)).unchanged, true);
+  assert.equal(storage.mock.callCount(), 0);
+  assert.equal((await runEdit({ scope: "detail" })).photos.length, 1);
+  assert.equal(body.input_references[0].image_url.url, image);
+  output = await sharp(jpg).flop().jpeg().toBuffer();
+  assert.equal((await runEdit(plan)).photos.length, 1);
+  assert.equal((await runEdit({ ...plan, productBox: null })).photos.length, 1);
+  assert.equal(body.input_references, undefined);
+  assert.doesNotMatch(body.prompt, /@Image1/);
+  assert.equal(storage.mock.callCount(), 3);
 });
 
 test("V3 generates and hosts images with the selected newsletter provider and keeps successful slots", async t => {

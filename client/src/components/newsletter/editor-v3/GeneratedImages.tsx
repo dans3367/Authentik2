@@ -26,7 +26,10 @@ export function useGeneratedImages(shopId?: string) {
           { shopId, signal: controller.signal });
         const page: { images: Entry[]; nextCursor?: string } = await response.json();
         if (controller.signal.aborted) return;
-        setImages(previous => cursor ? [...previous, ...page.images] : page.images);
+        setImages(previous => {
+          const known = new Set(previous.map(image => image.src));
+          return [...previous, ...page.images.filter(image => !known.has(image.src))];
+        });
         setNext(page.nextCursor);
       } catch {
         if (!controller.signal.aborted) setFailed(true);
@@ -38,9 +41,9 @@ export function useGeneratedImages(shopId?: string) {
     return () => controller.abort();
   }, [shopId, cursor, retry]);
 
-  function refresh() {
-    setCursor(undefined);
-    setRetry(value => value + 1);
+  function add(src: string) {
+    // Immediately select the new result without losing previously loaded pages.
+    setImages(previous => [{ src, createdAt: new Date().toISOString() }, ...previous.filter(image => image.src !== src)]);
   }
 
   function forget(src: string) {
@@ -48,7 +51,7 @@ export function useGeneratedImages(shopId?: string) {
     if (images.length <= 6 && next) setCursor(next);
   }
 
-  return { images, loading, failed, refresh, forget, retryLoad: () => setRetry(value => value + 1),
+  return { images, loading, failed, add, forget, retryLoad: () => setRetry(value => value + 1),
     loadMore: next ? () => setCursor(next) : undefined };
 }
 

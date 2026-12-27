@@ -94,6 +94,7 @@ async function checkMenu(width) {
   const menu = page.getByRole('button', { name: 'Menu', exact: true })
   const follow = async name => {
     if (width <= 960) await menu.click()
+    await page.locator('nav summary', { hasText: 'Products' }).click()
     await page.locator('nav a', { hasText: name }).click()
   }
   assert.equal((await page.locator('nav [aria-current]').textContent()).trim(), 'Promos')

@@ -157,6 +157,7 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
   const promoName = "9000000000000000-sample.jpg";
   const promoSrc = "https://assets.example.org/" + promoName;
   const editedSrc = "https://assets.example.org/8999999999999999-revision.jpg";
+  const variationSrc = "https://assets.example.org/8999999999999998-variation.jpg";
   let editRequests = 0;
   const deletions: string[] = [];
   let failDelete = true;
@@ -167,6 +168,7 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
       promoBody = route.request().postDataBuffer()?.toString() ?? "";
       if (promoBody.includes('name="sourceImage"')) {
         if (++editRequests === 1) return route.abort();
+        if (editRequests === 5) return route.fulfill({ json: { src: variationSrc } });
         return route.fulfill({ json: { src: editedSrc } });
       }
       return route.fulfill({ json: { src: promoSrc } });
@@ -181,6 +183,7 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
         .filter(src => !deletions.includes(src.split("/").pop()!)).map(src => ({ src })),
     } });
     if (route.request().url() === editedSrc) return route.fulfill({ path: "client/public/images/newsletter-themes/market.webp" });
+    if (route.request().url() === variationSrc) return route.fulfill({ path: "client/public/images/newsletter-themes/folio.webp" });
     if (route.request().url() === promoSrc || path === "/api/newsletter-images/generated/" + promoName + "/download")
       return route.fulfill({ path: "client/public/images/birthday/cake.jpg", contentType: "image/jpeg" });
     if (path === "/newsletter")
@@ -461,6 +464,10 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
     assert.equal(await changes.inputValue(), "");
     await button("Polish design").click();
     assert.match(await changes.inputValue(), /alignment/);
+    assert.match(await changes.inputValue(), /visibly different layout/);
+    await button("New design").click();
+    assert.match(await changes.inputValue(), /completely new design/);
+    assert.doesNotMatch(await changes.inputValue(), /visibly different layout/);
     await button("Cancel").click();
     assert.match(await page.getByLabel("Describe your product or promotion").inputValue(), /WEEKEND DROP/);
     await thumbnail.waitFor();
@@ -487,12 +494,54 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
     assert.equal(await page.getByAltText("Image to edit").getAttribute("src"), editedSrc);
     assert.equal(await changes.inputValue(), "");
     await button("Show recent image 2").waitFor();
+    await button("Next design").click();
+    assert.equal(await page.getByAltText("Image to edit").getAttribute("src"), promoSrc);
+    await button("Previous design").click();
+    assert.equal(await page.getByAltText("Image to edit").getAttribute("src"), editedSrc);
     await button("Done").click();
     await thumbnail.waitFor();
-    await button("Start over").click();
+    const newPromo = button("New promo");
+    assert.equal(await button("Start over").count(), 0);
+    await button("Edit image").click();
+    await changes.fill("Abandon this edit");
+    for (const width of [320, 1360]) {
+      await page.setViewportSize({ width, height: 900 });
+      if (process.env.PROMO_SHOTS) await page.screenshot({ path: process.env.PROMO_SHOTS + "/new-" + width + ".png", fullPage: true });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+    const pending = page.waitForRequest("**/api/newsletters/ai/promo");
+    let release!: () => void;
+    const paused = new Promise<void>(resolve => { release = resolve; });
+    await page.route("**/api/newsletters/ai/promo", async route => {
+      await paused;
+      await route.fulfill({ json: { src: variationSrc } });
+    }, { times: 1 });
+    await newVersion.click();
+    await pending;
+    await newPromo.click();
+    release();
+    const description = page.getByLabel("Describe your product or promotion");
+    await page.waitForFunction(() => document.activeElement?.id === "ev-promo-description");
+    assert.equal(await description.inputValue(), "");
+    assert.equal(await thumbnail.count(), 0);
+    assert.equal(await changes.count(), 0);
+    assert.equal(await page.getByAltText("Generated promotional graphic").count(), 0);
+    assert.equal(await page.getByAltText("Red sneaker").count(), 0);
+    await page.getByText("Your new promo will appear here.").waitFor();
+    assert.equal(await newPromo.count(), 0);
     assert.ok(await button("Generate promo").isDisabled());
+    // Without a finished image, the draft can still be cleared.
+    await description.fill("Unfinished draft");
+    await button("Start over").click();
+    assert.equal(await description.inputValue(), "");
+    await description.fill("Coffee shop opening");
+    await button("Generate promo").click();
+    await page.getByAltText("Generated promotional graphic").waitFor();
+    assert.match(promoBody, /Coffee shop opening/);
+    assert.doesNotMatch(promoBody, /sourceImage|filename=|Abandon this edit|sneaker/);
+    await newPromo.click();
     await button("Image library").click();
-    await button("Preview image 2").click();
+    await button("Preview image 1").click();
     assert.equal(await page.getByAltText("Generated promotional graphic").getAttribute("src"), promoSrc);
     await changes.fill("Make the headline bigger");
     await newVersion.click();
@@ -502,9 +551,25 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
     await button("Edit this preview").click();
     await button("Make text clearer").click();
     await newVersion.click();
-    await page.getByText("New version saved. You can edit it again.").waitFor();
+    await page.getByRole("alert").filter({ hasText: "same image" }).waitFor();
+    assert.match(await changes.inputValue(), /contrast/);
+    assert.equal(await button("Show recent image 3").count(), 0);
     assert.match(promoBody, /name="sourceImage"\s+8999999999999999-revision.jpg/);
     assert.match(promoBody, /name="format"\s+landscape/);
+    await button("Polish design").click();
+    await newVersion.click();
+    await page.getByText("New version saved. You can edit it again.").waitFor();
+    assert.match(promoBody, /visibly different layout/);
+    assert.equal(await page.getByAltText("Generated promotional graphic").getAttribute("src"), variationSrc);
+    assert.equal(await button("Show recent image 1").getAttribute("aria-pressed"), "true");
+    await button("Next design").click();
+    assert.equal(await page.getByAltText("Image to edit").getAttribute("src"), editedSrc);
+    failDelete = false;
+    await button("Delete recent image 1").click();
+    await button("Delete image").click();
+    await page.getByRole("alertdialog").waitFor({ state: "detached" });
+    assert.deepEqual(deletions.splice(0), ["8999999999999998-variation.jpg"]);
+    failDelete = true;
     await button("Done").click();
     await page.getByLabel("Describe your product or promotion").fill("Keep this draft");
     await button("Show recent image 1").click();

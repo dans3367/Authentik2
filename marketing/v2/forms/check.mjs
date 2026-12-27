@@ -152,13 +152,37 @@ async function checkResponses() {
 async function checkMenu(width) {
   const page = await open(width)
   const small = width <= 960
-  if (small) await page.getByRole('button', { name: 'Menu', exact: true }).click()
+  const openProducts = async () => {
+    if (small) await page.getByRole('button', { name: 'Menu', exact: true }).click()
+    await page.locator('nav summary', { hasText: 'Products' }).click()
+  }
+  await openProducts()
   assert.equal(await page.locator('nav [aria-current]').innerText(), 'Forms')
   await page.locator('nav a', { hasText: 'Birthdays' }).click()
   await page.locator('#birthdays[aria-selected=true]').waitFor()
-  if (small) await page.getByRole('button', { name: 'Menu', exact: true }).click()
+  await openProducts()
   await page.locator('nav a', { hasText: 'Forms' }).click()
   await page.locator('#shop-form form').waitFor()
+}
+
+async function checkSmallMenu() {
+  const page = await open(320, 568)
+  const menu = page.locator('.menu')
+  const products = page.locator('nav summary', { hasText: 'Products' })
+  await menu.click()
+  await products.click()
+  assert(await page.locator('.nav-signin').isVisible())
+  assert(await page.locator('nav').evaluate(nav =>
+    nav.scrollWidth <= nav.clientWidth && nav.scrollHeight <= nav.clientHeight &&
+    nav.getBoundingClientRect().bottom <= innerHeight
+  ), 'Expanded navigation should fit on a small phone')
+
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await page.locator('.menu[aria-expanded=false]').waitFor({ state: 'attached' })
+  assert(await page.locator('nav [aria-current]').isHidden())
+  assert(await products.isVisible())
+  assert(await page.locator('.signin').isVisible())
+  assert(await page.locator('.nav-signin').isHidden())
 }
 
 try {
@@ -174,6 +198,7 @@ try {
     checkResponses(),
     checkMenu(1440),
     checkMenu(390),
+    checkSmallMenu(),
   ])
   assert.deepEqual(errors, [])
   console.log('Forms page checks passed')

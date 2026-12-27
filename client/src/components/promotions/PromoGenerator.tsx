@@ -71,7 +71,12 @@ export function usePromoGenerator(shopId?: string) {
       }
       const response = await apiRequest("POST", format ? "/api/newsletters/ai/promo" : "/api/newsletters/ai/editor-v1/promo", data, { shopId, signal: controller.signal });
       const { src } = await response.json();
+      if (controller.signal.aborted) return;
       if (typeof src !== "string" || !src.startsWith("https://")) throw new Error();
+      if (revision?.src === src) {
+        setError("The same image was returned. Try New design or describe a specific change.");
+        return;
+      }
       // Keep the previous result available until the replacement can be displayed.
       const image = new Image();
       image.src = src;

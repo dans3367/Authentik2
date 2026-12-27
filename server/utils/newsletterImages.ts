@@ -5,10 +5,11 @@ import sharp from "sharp";
 import { R2_CONFIG } from "../config/r2";
 import { newsletterAiProvider } from "./newsletterAiProvider";
 import { logNewsletterLlmCall } from "./newsletterLlmLog";
+import type { PromoPlan } from "./promoEditPlan";
 import { renderPromotionAd, type Ad } from "./promotionAd";
 
 export const promoImageModel = "meta/muse-image-2";
-type Promo = { format?: PromoFormat; references: string[]; language: ContentLanguage; revision?: boolean };
+type Promo = { format?: PromoFormat; references: string[]; language: ContentLanguage; revision?: boolean; plan?: PromoPlan };
 export type ImageRequest = { slot: number; query: string; ad?: Ad; promo?: Promo };
 
 // Decode uploads before passing them to the provider. Keep metadata and the
@@ -22,13 +23,60 @@ export async function promoReference(buffer: Buffer) {
   return "data:image/jpeg;base64," + jpeg.toString("base64");
 }
 
-function promoPrompt(description: string, { references, language, format, revision }: Promo) {
-  if (revision && format) return [
-    `Edit the existing promotional graphic @Image1. Return one finished ${format} (${promoRatios[format]}) version.`,
-    "Apply only the requested changes. Preserve the product, branding, colors, composition and all visible wording, prices, dates and codes unless explicitly asked to change them.",
-    "If the aspect ratio changes, adapt the layout without cropping products or text. Never invent offers, claims or terms.",
+// A full ad used as an image reference also supplies its layout. When the vision
+// planner located the product, pass just that area to Muse for a fresh composition.
+async function conceptReferences(original: Buffer, box: [number, number, number, number] | null) {
+  if (!box || box.some(value => value < 0 || value > 1000)) return [];
+  const image = sharp(original, { limitInputPixels: 16_000_000 });
+  const { width, height } = await image.metadata();
+  const [x1, y1, x2, y2] = box;
+  const left = Math.floor(x1 * width / 1000);
+  const top = Math.floor(y1 * height / 1000);
+  const w = Math.ceil(x2 * width / 1000) - left;
+  const h = Math.ceil(y2 * height / 1000) - top;
+  if (w < 32 || h < 32 || w * h > width * height * .8) return [];
+  const crop = await image.extract({ left, top, width: w, height: h }).jpeg({ quality: 92 }).toBuffer();
+  return ["data:image/jpeg;base64," + crop.toString("base64")];
+}
+
+// Compare the visible design, independent of the filename, JPEG encoding and metadata.
+// Keep small edits (e.g. a price change) even if most of the ad is identical.
+async function unchangedPromo(original: Buffer, output: Buffer, redesign: boolean) {
+  if (original.equals(output)) return true;
+  const sample = (input: Buffer) => sharp(input, { limitInputPixels: 16_000_000 })
+    .resize(96, 96, { fit: "fill" }).removeAlpha().toColourspace("srgb").raw().toBuffer();
+  const [before, after] = await Promise.all([sample(original), sample(output)]);
+  let different = 0;
+  for (let i = 0; i < before.length; i += 3) {
+    const delta = Math.max(Math.abs(before[i] - after[i]), Math.abs(before[i+1] - after[i+1]), Math.abs(before[i+2] - after[i+2]));
+    if (delta > (redesign ? 15 : 4)) different++;
+  }
+  return redesign ? different < 96 * 96 * .04 : different === 0;
+}
+
+function promoPrompt(description: string, { references, language, format, revision, plan }: Promo) {
+  if (plan?.scope === "concept" && format) return [
+    `Design a brand new ${format} (${promoRatios[format]}) promotional graphic from scratch. Return one finished graphic.`,
+    references.length ? "Use @Image1 only for the exact product, logo and branding. Do not reuse the background, layout, product placement, shapes or lettering of @Image1." : "",
+    `New design: ${plan.concept}`,
+    "Keep the product recognizable and the wording, names, prices, dates and codes exact. Never invent offers, claims, terms or extra wording. Keep products and text fully inside the frame.",
     `Keep the original language unless asked to translate. Use ${contentLanguageName(language)} for new copy unless otherwise specified.`,
-    `Requested changes: ${description}`,
+    `The author's request takes priority over the new design: ${description}`,
+  ].join("\n");
+  // Muse already stays close to its input. Only ask it to preserve the design for
+  // narrow edits, or requests for a new concept come back nearly unchanged.
+  if (revision && format) return [
+    `Edit the promotional graphic @Image1. Return one finished ${format} (${promoRatios[format]}) version.`,
+    ...(plan?.scope === "detail" ? [
+      "Make the requested changes clearly visible and apply nothing else. Keep the rest of @Image1 exactly as it is, including the background, product, colors, layout and lettering. Add no new decoration.",
+    ] : [
+      "For a request about a specific detail, make that change clearly visible and leave the rest of @Image1 as it is.",
+      "For a different idea, scene, style, mood or layout, do not retouch @Image1. Design a new composition with its own background, arrangement, lighting and typography. Use @Image1 only as a reference for the product, branding and offer.",
+    ]),
+    "Unless the request changes them, preserve the product, branding and the exact names, offer wording, prices, dates and codes. Never invent offers, claims or terms.",
+    "If the aspect ratio changes, adapt the layout without cropping products or text.",
+    `Keep the original language unless asked to translate. Use ${contentLanguageName(language)} for new copy unless otherwise specified.`,
+    `Author's request: ${description}`,
   ].join("\n");
   return [
     format ? `Design a single finished ${format} (${promoRatios[format]}) promotional graphic.`
@@ -55,6 +103,7 @@ export async function generateNewsletterImages(requests: ImageRequest[], scope: 
     return { photos: [], photoIssue: true };
   }
 
+  let unchanged = false;
   async function generate({ slot, query, ad, promo }: ImageRequest, owner: ImageLibraryScope) {
     const model = provider.modelId(promo ? promoImageModel : process.env.NEWSLETTER_IMAGE_MODEL?.trim() || promoImageModel);
     const startedAt = performance.now();
@@ -66,8 +115,12 @@ export async function generateNewsletterImages(requests: ImageRequest[], scope: 
         status = "Invalid image description";
         return;
       }
+      const original = promo?.revision && promo.references[0]
+        ? Buffer.from(promo.references[0].split(",")[1], "base64") : undefined;
+      const references = original && promo?.plan?.scope === "concept" && promo.plan.productBox !== undefined
+        ? await conceptReferences(original, promo.plan.productBox) : promo?.references;
+      signal?.throwIfAborted();
       const timeout = AbortSignal.timeout(120_000);
-      const references = promo?.references;
       const editing = !!references?.length && provider.name === "Vercel AI Gateway";
       const response = await fetch(editing ? new URL("edits", provider.imagesUrl).href : provider.imagesUrl, {
         method: "POST",
@@ -81,7 +134,7 @@ export async function generateNewsletterImages(requests: ImageRequest[], scope: 
           ...(references?.length && (editing
             ? { images: references.map(image_url => ({ image_url })) }
             : { input_references: references.map(url => ({ type: "image_url", image_url: { url } })) })),
-          prompt: promo ? promoPrompt(query, promo) : [
+          prompt: promo ? promoPrompt(query, { ...promo, references: references ?? [] }) : [
             ad
               ? `Create a single landscape 4:3 advertising campaign visual. Featured subject (literal name): ${JSON.stringify(ad.name)}.
 Make the exact product type or service the hero. Match the supplied brand, color and details.
@@ -107,7 +160,13 @@ No lettering, prices, buttons, watermarks or additional products. The name and p
         return;
       }
       signal?.throwIfAborted();
-      const scene = sharp(Buffer.from(encoded, "base64"), { limitInputPixels: 16_000_000 }).rotate();
+      const output = Buffer.from(encoded, "base64");
+      if (original && await unchangedPromo(original, output, promo?.plan?.scope === "concept")) {
+        unchanged = true;
+        status = "Unchanged promo";
+        return;
+      }
+      const scene = sharp(output, { limitInputPixels: 16_000_000 }).rotate();
       const jpeg = ad ? await renderPromotionAd(scene, ad)
         : await scene.resize({ width: 1280, withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
       signal?.throwIfAborted();
@@ -130,5 +189,5 @@ No lettering, prices, buttons, watermarks or additional products. The name and p
     return photo;
   }));
   const photos = results.filter(photo => photo !== undefined);
-  return { photos, photoIssue: photos.length !== requests.length };
+  return { photos, photoIssue: photos.length !== requests.length, unchanged };
 }

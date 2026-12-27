@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Download, Expand, Images, Link2, Loader2, Pencil, RotateCcw, WandSparkles, X } from "lucide-react";
-import { promoDescription, promoFormat, promoRatios, type PromoFormat } from "@shared/aiPromo";
+import { Check, ChevronLeft, ChevronRight, Download, Expand, Images, Link2, Loader2, Pencil, Plus, RotateCcw, WandSparkles, X } from "lucide-react";
+import { newDesign, polishDesign, promoDescription, promoFormat, promoRatios, type PromoFormat } from "@shared/aiPromo";
 import { useAppSelector } from "@/store";
 import { usePermissions } from "@/hooks/usePermissions";
 import { apiRequest } from "@/lib/queryClient";
@@ -18,7 +18,8 @@ import "./generate.css";
 const example = "Create a sneaker sale ad using the red shoe in the photo. Place the shoe on the right against a bright red background. Use large, bold italic white text on the left reading “WEEKEND DROP” and a lime label reading “20% OFF”.";
 const photo = "/images/newsletter-themes/market.webp";
 const suggestions = [
-  ["Polish design", "Improve the spacing, alignment and visual hierarchy. Keep the product and offer unchanged."],
+  ["Polish design", polishDesign],
+  ["New design", newDesign],
   ["Make text clearer", "Increase the contrast and readability of the lettering without changing any words."],
   ["Simplify background", "Remove distractions from the background so the product stands out."],
 ];
@@ -44,7 +45,9 @@ function EditFields({ src, edit, change }: { src: string; edit: Edit; change: (t
       placeholder="Try “Make the background navy and change the headline to ‘Weekend sale’. Keep the shoe and price as they are.”"/>
     <div className="promo-suggestions" role="group" aria-label="Suggested edits">
       {suggestions.map(([label, prompt]) => {
-        const combined = [edit.changes.trim(), prompt].filter(Boolean).join(" ");
+        const previous = prompt === newDesign ? edit.changes.replace(polishDesign, "")
+          : prompt === polishDesign ? edit.changes.replace(newDesign, "") : edit.changes;
+        const combined = [previous.trim(), prompt].filter(Boolean).join(" ");
         return <button type="button" key={label} disabled={combined.length > 2000 || edit.changes.includes(prompt)}
           onClick={() => { change(combined); input.current?.focus(); }}>{label}</button>;
       })}
@@ -224,10 +227,13 @@ function Studio({ shopId }: { shopId?: string }) {
   const [library, setLibrary] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [showExample, setShowExample] = useState(true);
   const result = useRef<HTMLElement>(null);
   const brief = useRef<HTMLElement>(null);
   const gallery = useGeneratedImages(shopId);
+  const selected = gallery.images.findIndex(image => image.src === preview);
   const empty = !description && !files.length;
+  const exampleVisible = showExample && (empty || description === example);
 
   async function tryExample() {
     setAdding(true);
@@ -236,6 +242,7 @@ function Studio({ shopId }: { shopId?: string }) {
       if (!response.ok) throw new Error();
       setFiles([new File([await response.blob()], "sneaker.webp", { type: "image/webp" })]);
       setDescription(example);
+      setShowExample(true);
       setError("");
       document.getElementById("ev-promo-description")?.scrollIntoView({ block: "nearest" });
     } catch {
@@ -246,6 +253,10 @@ function Studio({ shopId }: { shopId?: string }) {
   }
 
   function reset() {
+    stop();
+    setSource(undefined);
+    setEdit(null);
+    setShowExample(false);
     setDescription("");
     setFiles([]);
     setError("");
@@ -253,16 +264,29 @@ function Studio({ shopId }: { shopId?: string }) {
     setCreateFormat("landscape");
   }
 
+  function startNew() {
+    reset();
+    requestAnimationFrame(() => {
+      brief.current?.scrollIntoView({ block: "nearest" });
+      document.getElementById("ev-promo-description")?.focus({ preventScroll: true });
+    });
+  }
+
   function showResult() {
     requestAnimationFrame(() => result.current?.scrollIntoView({ block: "nearest" }));
   }
 
-  function startEdit(src: string) {
+  function startEdit(src: string, focusBrief = true) {
     if (!edit || src !== preview) setEdit({ changes: "" });
     setPreview(src);
     setError("");
     setLibrary(false);
-    requestAnimationFrame(() => brief.current?.scrollIntoView({ block: "nearest" }));
+    if (focusBrief) requestAnimationFrame(() => brief.current?.scrollIntoView({ block: "nearest" }));
+  }
+
+  function browse(offset: number) {
+    const index = (selected + offset + gallery.images.length) % gallery.images.length;
+    startEdit(gallery.images[index].src, false);
   }
 
   async function remove(src: string) {
@@ -285,7 +309,7 @@ function Studio({ shopId }: { shopId?: string }) {
     if (!src) return;
     if (edit) setEdit({ changes: "", saved: true });
     showResult();
-    gallery.refresh();
+    gallery.add(src);
   }
 
   return <PromotionsShell className="promo-studio" title={t("navigation.promoStudio")}>
@@ -314,7 +338,7 @@ function Studio({ shopId }: { shopId?: string }) {
           {busy ? <button type="button" onClick={stop}>Stop generating</button> : <>
             {edit ? <button type="button" className="promo-reset" onClick={() => { setEdit(null); setError(""); }}>
               {edit.changes ? "Cancel" : "Done"}
-            </button> : (!empty || preview || format !== "landscape") && <button type="button" className="promo-reset" disabled={adding} onClick={reset}>
+            </button> : !preview && (!empty || format !== "landscape") && <button type="button" className="promo-reset" disabled={adding} onClick={reset}>
               <RotateCcw size={15}/>Start over
             </button>}
             <button type="button" className="ev-promo-primary" disabled={!valid || !format || adding} aria-describedby="promo-note" onClick={submit}>
@@ -328,7 +352,7 @@ function Studio({ shopId }: { shopId?: string }) {
       </section>
       <section ref={result} className="promo-output" aria-label="Promo preview">
         <div className="promo-bar">
-          <h2>{busy || preview ? "Preview" : "Example promo"}</h2>
+          <h2>{!busy && !preview && exampleVisible ? "Example promo" : "Preview"}</h2>
           {preview && !busy && !edit && <button type="button" onClick={() => startEdit(preview)}><Pencil size={15}/>Edit image</button>}
           {preview && !busy && <ResultActions key={preview} src={preview} shopId={shopId} expand={() => setExpanded(true)}/>}
           {!preview && !busy && empty && <button type="button" disabled={adding} onClick={tryExample}>
@@ -346,11 +370,24 @@ function Studio({ shopId }: { shopId?: string }) {
               </button>
               <DeleteImage src={preview} label="Delete preview image" remove={remove} disabled={gallery.loading}/>
             </div>
-            : <div className="promo-sample" data-format={format}>
+            : exampleVisible ? <div className="promo-sample" data-format={format}>
               <img src={photo} alt="Red sneaker"/>
               <div>Weekend<br/>drop<br/><span>20% off</span></div>
+            </div> : <div className="promo-pending promo-empty ai-promo" data-format={format}>
+              <Images size={28} aria-hidden="true"/>
+              <p>Your new promo will appear here.</p>
             </div>}
         </div>
+        {preview && <div className="promo-navigation">
+          {!busy && selected >= 0 && gallery.images.length > 1 && <div role="group" aria-label="Browse designs">
+            <button type="button" aria-label="Previous design" onClick={() => browse(-1)}><ChevronLeft size={18}/></button>
+            <span aria-live="polite">{selected + 1} of {gallery.images.length}</span>
+            <button type="button" aria-label="Next design" onClick={() => browse(1)}><ChevronRight size={18}/></button>
+          </div>}
+          <button type="button" className="nl-btn" onClick={startNew}>
+            <Plus size={16}/>New promo
+          </button>
+        </div>}
       </section>
       <Recent gallery={gallery} current={preview} disabled={busy || adding} select={startEdit}
         remove={remove} openLibrary={() => setLibrary(true)}/>
