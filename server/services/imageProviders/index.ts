@@ -1,17 +1,24 @@
+export type Provider = 'pexels' | 'pixabay';
+
 export interface ImageCandidate {
-  provider: 'unsplash' | 'pexels';
+  provider: Provider;
   id: string;
   url: string;
   thumbUrl: string;
   alt: string;
-  attribution: {
-    name: string;
-    profileUrl: string;
-  };
+  attribution: { name: string; profileUrl: string };
 }
 
 export interface StockImageProvider {
-  readonly name: 'unsplash' | 'pexels';
+  name: Provider;
   isConfigured(): boolean;
-  search(query: string, count: number): Promise<ImageCandidate[]>;
+  delay(): number;
+  search(query: string, page: number, perPage: number): Promise<{ results: ImageCandidate[]; totalPages: number }>;
+  lookup(id: string): Promise<ImageCandidate>;
+}
+
+export class PhotoSearchError extends Error {
+  constructor(readonly reason: 'rateLimited' | 'configuration' | 'unavailable') {
+    super(`Photo search failed: ${reason}`);
+  }
 }

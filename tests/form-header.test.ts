@@ -1,3 +1,4 @@
+import { pexelsPhoto } from "./stockFixtures";
 import { mockImageAccounting } from "./mockImageAccounting";
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -31,7 +32,7 @@ function mockStorage(t: test.TestContext) {
   return { objects, calls };
 }
 
-test('a gallery photo and an Unsplash replacement share one key and have fresh preview URLs', async t => {
+test('a gallery photo and a Pexels replacement share one key and have fresh preview URLs', async t => {
   const { objects, calls } = mockStorage(t);
   const png = await sharp({ create: { width: 3000, height: 900, channels: 3, background: 'navy' } }).png().toBuffer();
   const first = await prepareFormHeader({ dataUrl: 'data:image/png;base64,' + png.toString('base64') }, modern);
@@ -44,29 +45,21 @@ test('a gallery photo and an Unsplash replacement share one key and have fresh p
   const originalUrl = savedFormHeader(created.theme)?.url;
   assert.ok(originalUrl?.startsWith('https://images.example.org/' + key + '?v='));
 
-  const oldKey = process.env.UNSPLASH_ACCESS_KEY;
-  process.env.UNSPLASH_ACCESS_KEY = 'mock';
-  t.after(() => {
-    if (oldKey === undefined) delete process.env.UNSPLASH_ACCESS_KEY;
-    else process.env.UNSPLASH_ACCESS_KEY = oldKey;
-  });
+  const oldKey = process.env.VITE_PEXELS_KEY;
+  process.env.VITE_PEXELS_KEY = "mock";
+  t.after(() => { if (oldKey === undefined) delete process.env.VITE_PEXELS_KEY; else process.env.VITE_PEXELS_KEY = oldKey; });
   const urls: string[] = [];
   const jpeg = await sharp(png).negate().jpeg().toBuffer();
   t.mock.method(globalThis, 'fetch', async (url: string | URL) => {
     urls.push(String(url));
-    if (String(url).startsWith('https://images.unsplash.com/')) {
+    if (String(url).startsWith('https://images.pexels.com/')) {
       return new Response(jpeg, { headers: { 'Content-Type': 'image/jpeg' } });
     }
-    return Response.json({
-      id: 'photo-id', urls: { raw: 'https://images.unsplash.com/test' },
-      links: { download_location: 'https://api.unsplash.com/photos/photo-id/download' },
-      user: { name: 'Test', links: { html: 'https://unsplash.com/@test' } },
-    });
+    return Response.json(pexelsPhoto(1));
   });
-  const second = await prepareFormHeader({ photoId: 'photo-id' }, modern);
-  assert.equal(urls[0], 'https://api.unsplash.com/photos/photo-id');
-  assert.equal(urls[2], 'https://api.unsplash.com/photos/photo-id/download');
-  const background = await prepareFormImage({ backgroundImage: { photoId: 'photo-id' } }, '{"id":"sea-glass"}');
+  const second = await prepareFormHeader({ photoId: 'pexels:1' }, modern);
+  assert.deepEqual(urls, ['https://api.pexels.com/v1/photos/1', pexelsPhoto(1).src.large2x]);
+  const background = await prepareFormImage({ backgroundImage: { photoId: 'pexels:1' } }, '{"id":"sea-glass"}');
   assert.equal((await sharp(background!).metadata()).height, 480);
   const replaced = planFormHeader('tenant', 'form', created.theme, modern, second);
   await replaced.apply();

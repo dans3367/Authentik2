@@ -14,17 +14,11 @@ export const photoSchema = photoRequestSchema.extend({
   src: z.string().max(2048).url(),
   alt: copy(500),
   // Keep the source metadata for saved drafts, separate from visible content.
-  credit: photoCreditSchema.extend({
-    profileUrl: photoCreditSchema.shape.profileUrl.or(
-      z.string().max(2048).url().regex(/^https:\/\/pixabay\.com\/users\/[\w.%-]+-\d+\/$/),
-    ),
-  }),
+  credit: photoCreditSchema,
 }).refine(({ src, credit }) => {
-  const unsplash = credit.profileUrl.startsWith("https://unsplash.com/");
-  // Previously saved Unsplash links and shared Pixabay files remain readable.
-  if (unsplash && src.startsWith("https://images.unsplash.com/")) return true;
-  const match = /^https:\/\/[\w.-]+(\/newsletter-stock\/(?:[\w-]+\/)?pixabay\/\d+\.jpg|\/newsletter-stock\/[\w-]+\/unsplash\/[\w-]{1,64}\.jpg)$/.exec(src);
-  if (!match || match[1].includes("/unsplash/") !== unsplash) return false;
+  // Shared Pixabay files predate per-tenant storage.
+  const match = /^https:\/\/[\w.-]+(\/newsletter-stock\/(?:[\w-]+\/(?:pexels|pixabay)|pixabay)\/\d+\.jpg)$/.exec(src);
+  if (!match || /\/pexels\/\d+\.jpg$/.test(match[1]) !== credit.profileUrl.startsWith("https://www.pexels.com/")) return false;
   return typeof window !== "undefined" || [process.env.R2_PUBLIC_URL, process.env.R2_LEGACY_PUBLIC_URL]
     .some(origin => origin && src === origin.trim().replace(/\/+$/, "") + match[1]);
 });

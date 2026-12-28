@@ -163,7 +163,11 @@ const userQueries = new Set([
 const shopQueries = new Set(["/api/shops"]);
 const activityQueries = new Set(["activity-logs"]);
 const refreshKeys: Record<Exclude<ManagementTab, "bulk-import" | "sender">, Set<string>> = {
-  "account-usage": new Set(["/api/account-usage", "/api/subscription/plans"]),
+  "account-usage": new Set([
+    "/api/account-usage",
+    "/api/subscription/plans",
+    "/api/subscription/image-storage",
+  ]),
   users: userQueries,
   shops: shopQueries,
   tags: new Set(["/api/contact-tags"]),

@@ -3,6 +3,7 @@
  * email design. The layout itself lives in shared/emailFrame.ts.
  */
 
+import { prepareStockImages } from './newsletterImageRehost';
 import { db } from '../db';
 import { masterEmailDesign, companies } from '@shared/schema';
 import { eq, sql } from 'drizzle-orm';
@@ -251,9 +252,9 @@ export function buildNewsletterEmailHtml(design: NewsletterDesign, bodyContent: 
 export async function wrapNewsletterContent(tenantId: string, bodyContent: string, colorOverrides?: NewsletterColorOverrides): Promise<string> {
   try {
     const design = await fetchNewsletterDesign(tenantId);
-    return buildNewsletterEmailHtml(design, bodyContent, colorOverrides);
+    bodyContent = buildNewsletterEmailHtml(design, bodyContent, colorOverrides);
   } catch (err) {
     console.error(`⚠️ [wrapNewsletterContent] Failed to wrap email in master design for tenant ${tenantId}, sending unwrapped:`, err);
-    return bodyContent;
   }
+  return prepareStockImages(bodyContent, tenantId);
 }

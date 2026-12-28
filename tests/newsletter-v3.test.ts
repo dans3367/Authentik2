@@ -1,3 +1,4 @@
+import { configurePhotos, pexelsPhoto } from "./stockFixtures";
 import { mockImageAccounting } from "./mockImageAccounting";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -14,7 +15,7 @@ import { generateNewsletterImages, promoReference } from "../server/utils/newsle
 import { planPromoEdit, type PromoPlan } from "../server/utils/promoEditPlan";
 import { newDesign, polishDesign } from "../shared/aiPromo";
 import { adForImage } from "../server/utils/promotionAd";
-import { selectNewsletterPhoto } from "../server/services/imageProviders/unsplashProvider";
+import { selectNewsletterPhoto } from "../server/services/imageProviders/photoSearch";
 import { R2_CONFIG, r2Client } from "../server/config/r2";
 import sharp from "sharp";
 import { deleteGeneratedImage, downloadGeneratedImage, listGeneratedImages, saveGeneratedImage } from "../server/services/newsletterImageLibrary";
@@ -354,7 +355,8 @@ test("truncation, invented images, and malformed output cannot replace the draft
   assert.equal(current.html, "<p>Original</p>");
 });
 
-test("manual Unsplash selections use the hosted image and register the download", async t => {
+test("manual Pexels selections publish only the optimized tenant copy", async t => {
+  configurePhotos(t, "manual");
   const storage = mockImageStorage(t);
   const jpeg = await sharp({ create: { width: 32, height: 24, channels: 3, background: "blue" } }).jpeg().toBuffer();
   storage.mock.mockImplementation(async ({ constructor }: any) => {
@@ -362,32 +364,18 @@ test("manual Unsplash selections use the hosted image and register the download"
     assert.equal(constructor.name, "PutObjectCommand");
     return {};
   });
-  const key = process.env.UNSPLASH_ACCESS_KEY;
-  process.env.UNSPLASH_ACCESS_KEY = "test";
-  t.after(() => {
-    if (key === undefined) delete process.env.UNSPLASH_ACCESS_KEY;
-    else process.env.UNSPLASH_ACCESS_KEY = key;
-  });
   const requests: string[] = [];
-  const endpoint = "https://api.unsplash.com/photos/photo-1";
-  let regular = "https://images.unsplash.com/photo-1?w=1000";
   t.mock.method(globalThis, "fetch", async (url: string) => {
     requests.push(url);
-    if (url === regular) return new Response(jpeg, { headers: { "content-type": "image/jpeg" } });
-    return Response.json({
-      id: "photo-1", alt_description: "Bookshop", urls: { regular, small: regular },
-      links: { download_location: endpoint + "/download?ixid=123" },
-      user: { name: "Ana", links: { html: "https://unsplash.com/@ana" } },
-    });
+    if (url === pexelsPhoto(1).src.large2x) return new Response(jpeg, { headers: { "content-type": "image/jpeg" } });
+    return Response.json(pexelsPhoto(1));
   });
   await assert.rejects(selectNewsletterPhoto("../other", "tenant"), /Invalid photo id/);
-  const photo = await selectNewsletterPhoto("photo-1", "tenant");
-  assert.equal(photo.url, "https://assets.example.org/newsletter-stock/tenant/unsplash/photo-1.jpg");
-  assert.equal(storage.mock.calls[1].arguments[0].input.Key, "newsletter-stock/tenant/unsplash/photo-1.jpg");
+  const photo = await selectNewsletterPhoto("pexels:1", "tenant");
+  assert.equal(photo.url, "https://assets.example.org/newsletter-stock/tenant/pexels/1.jpg");
+  assert.equal(storage.mock.calls[1].arguments[0].input.Key, "newsletter-stock/tenant/pexels/1.jpg");
   assert.equal(photo.alt, "Bookshop");
-  assert.deepEqual(requests, [endpoint, regular, endpoint + "/download?ixid=123"]);
-  regular = "https://images.unsplash.com.example.org/photo-1";
-  await assert.rejects(selectNewsletterPhoto("photo-1", "tenant"), /Unexpected Unsplash image host/);
+  assert.deepEqual(requests, ["https://api.pexels.com/v1/photos/1", pexelsPhoto(1).src.large2x]);
 });
 
 function mockImageStorage(t: test.TestContext) {
@@ -420,12 +408,8 @@ test("uploaded images survive saving, reopening and a subsequent AI edit", async
 });
 
 test("stock photo placeholders resolve once and persist through subsequent revisions", async t => {
-  const old = process.env.UNSPLASH_ACCESS_KEY;
-  process.env.UNSPLASH_ACCESS_KEY = "test";
-  t.after(() => {
-    if (old === undefined) delete process.env.UNSPLASH_ACCESS_KEY;
-    else process.env.UNSPLASH_ACCESS_KEY = old;
-  });
+  configurePhotos(t, "books");
+  mockImageStorage(t);
   let searches = 0;
   t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
     if (new URL(url).hostname === "openrouter.ai") {
@@ -433,18 +417,14 @@ test("stock photo placeholders resolve once and persist through subsequent revis
       return reply(current?.html ?? '<p>Books</p><a href="https://invented.test"><img data-photo="book shelves" style="width:100%"></a><a href="example.org">Shop</a>');
     }
     searches++;
-    return Response.json({ results: [{
-      id: "books", alt_description: "Books & shelves",
-      urls: { regular: "https://images.unsplash.com/photo-books?a=1&b=2" },
-      user: { name: "Books", links: { html: "https://unsplash.com/@books" } },
-    }] });
+    return Response.json({ photos: [pexelsPhoto(123, "Books & shelves")], total_results: 1 });
   });
   const stages: string[] = [];
   const progress = { signal: new AbortController().signal, report: (stage: string) => stages.push(stage) };
-  const first = await generateNewsletterV3(v3GenerationSchema.parse({ prompt: "Show books and link to example.org" }), "model", "key", progress);
+  const first = await generateNewsletterV3({ ...v3GenerationSchema.parse({ prompt: "Show books and link to example.org" }), imageLibrary }, "model", "key", progress);
   assert.deepEqual(stages, ["writing", "checking", "photos"]);
   assert.match(first.html, /href="https:\/\/example.org"/);
-  assert.match(first.html, /src="https:\/\/images.unsplash.com\/photo-books\?a=1&amp;b=2"/);
+  assert.match(first.html, /src="https:\/\/assets.example.org\/newsletter-stock\/tenant\/pexels\/123\.jpg"/);
   assert.match(first.html, /alt="Books &amp; shelves"/);
   assert.doesNotMatch(first.html, /data-photo|invented/);
   stages.length = 0;

@@ -1,3 +1,4 @@
+import { configurePhotos, pexelsPhoto } from "./stockFixtures";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
@@ -22,48 +23,30 @@ const form = {
 const reply = (value: unknown) => Response.json({ choices: [{ message: { content: JSON.stringify(value) } }] });
 const letter = { title: "Café", subject: "El café", letter: { kicker: "Café", headline: "Hola", intro: "Hola", sections: [], closing: "Gracias" } };
 
-function stockPhoto(id: string, crop = "regular") {
-  return {
-    id, alt_description: "Coffee " + id,
-    urls: { regular: `https://images.unsplash.com/photo-${id}?fit=${crop}`, small: "" },
-    links: { download_location: `https://api.unsplash.com/photos/${id}/download` },
-    user: { name: "Photographer", links: { html: "https://unsplash.com/@studio" } },
-  };
-}
-
 test("random starter covers respect cached search order, prior choices and missing photos", async t => {
-  const original = process.env.UNSPLASH_ACCESS_KEY;
-  process.env.UNSPLASH_ACCESS_KEY = "starter-cover-test";
-  t.after(() => {
-    if (original) process.env.UNSPLASH_ACCESS_KEY = original;
-    else delete process.env.UNSPLASH_ACCESS_KEY;
-  });
+  configurePhotos(t, "starter");
   const searches: string[] = [];
-  const downloads: string[] = [];
+  const selected: string[] = [];
+  t.mock.method(r2Client, "send", async ({ input }: any) => { selected.push(input.Key); return {}; });
   t.mock.method(globalThis, "fetch", async (target: string) => {
-    const url = new URL(target);
-    if (url.pathname.endsWith("/download")) {
-      downloads.push(url.pathname);
-      return Response.json({});
-    }
-    const query = url.searchParams.get("query")!;
+    const query = new URL(target).searchParams.get("query")!;
     searches.push(query);
     if (query === "offline") throw new Error("no connection");
-    return Response.json({ results: query === "empty" ? [] : [
-      stockPhoto("a"), stockPhoto("b"), stockPhoto("a", "alternate"),
-    ] });
+    const photos = query === "empty" ? [] : [pexelsPhoto(1), pexelsPhoto(2), pexelsPhoto(1)];
+    return Response.json({ photos, total_results: photos.length });
   });
   let random = 0.99;
   t.mock.method(Math, "random", () => random);
-  const [last] = await resolveStarterCover(["beans", "spare"]);
-  assert.match(last.src, /photo-b/);
+  const [last] = await resolveStarterCover(["beans", "spare"], undefined, "tenant");
+  assert.ok(last.src.endsWith("/2.jpg"));
   random = 0;
-  const [first] = await resolveStarterCover(["empty", "beans"]);
-  assert.match(first.src, /photo-a/);
-  assert.deepEqual(await resolveStarterCover(["beans"], async keys => pickCover(keys, ["/photo-a", "/photo-b"])), []);
-  assert.deepEqual(await resolveStarterCover(["offline"]), []);
+  const [first] = await resolveStarterCover(["empty", "beans"], undefined, "tenant");
+  assert.ok(first.src.endsWith("/1.jpg"));
+  const used = [last, first].map(p => new URL(p.src).pathname);
+  assert.deepEqual(await resolveStarterCover(["beans"], async keys => pickCover(keys, used), "tenant"), []);
+  assert.deepEqual(await resolveStarterCover(["offline"], undefined, "tenant"), []);
   assert.deepEqual(searches, ["beans", "empty", "offline"]);
-  assert.deepEqual(downloads, ["/photos/b/download", "/photos/a/download"]);
+  assert.deepEqual(selected, used.map(path => path.slice(1)));
 });
 
 test("only an uploaded logo belonging to the company is accepted", () => {
@@ -202,30 +185,26 @@ test("onboarding generates nothing, concurrent clicks and retries produce four n
   assert.equal(await starterStatus("tenant", "newsletter", "foreign"), null);
   const requests: any[] = [];
   let signupAttempts = 0;
-  process.env.UNSPLASH_ACCESS_KEY = "setup-worker-test";
+  process.env.VITE_PEXELS_KEY = "setup-worker-test";
+  delete process.env.VITE_PIXABAY_KEY;
   process.env.R2_PUBLIC_URL = R2_CONFIG.publicUrl;
   const configured = R2_CONFIG.isConfigured;
   R2_CONFIG.isConfigured = true;
   t.after(() => { R2_CONFIG.isConfigured = configured; });
-  t.mock.method(r2Client, "send", async ({ constructor }: any) => {
+  t.mock.method(r2Client, "send", async ({ constructor, input }: any) => {
     assert.equal(constructor.name, "HeadObjectCommand");
+    downloads.push(input.Key);
     return {};
   });
   const searches: string[] = [];
   const downloads: string[] = [];
   t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
     const endpoint = new URL(_url);
-    if (endpoint.hostname === "api.unsplash.com") {
-      if (endpoint.pathname.endsWith("/download")) {
-        downloads.push(endpoint.pathname);
-        return Response.json({});
-      }
+    if (endpoint.hostname === "api.pexels.com") {
       const query = endpoint.searchParams.get("query")!;
       searches.push(query);
-      // All writers get the same two results. The backup search overlaps
-      // the first, including a resized version of the same underlying photo.
-      return Response.json({ results: query === "coffee beans"
-        ? [stockPhoto("a"), stockPhoto("b")] : [stockPhoto("a", "wide"), stockPhoto("c"), stockPhoto("d")] });
+      const photos = (query === "coffee beans" ? [1, 2] : [1, 3, 4]).map(id => pexelsPhoto(id));
+      return Response.json({ photos, total_results: photos.length });
     }
     requests.push(JSON.parse(String(init.body)));
     const system = requests.at(-1).messages[0].content;
@@ -278,7 +257,7 @@ test("onboarding generates nothing, concurrent clicks and retries produce four n
   assert.deepEqual(searches, ["coffee beans", "coffee grinder"]);
   assert.equal(new Set(downloads).size, 4);
   assert.equal(downloads.length, 4);
-  assert.deepEqual(newsletters.map(n => n.content.match(/newsletter-stock\/tenant\/unsplash\/([a-d])\.jpg/)[1]).sort(), ["a", "b", "c", "d"]);
+  assert.deepEqual(newsletters.map(n => n.content.match(/newsletter-stock\/tenant\/pexels\/([1-4])\.jpg/)[1]).sort(), ["1", "2", "3", "4"]);
   assert.ok(newsletters.every(row => row.tenant_id === "tenant" && row.user_id === "owner" && row.shop_id === "shop"));
   assert.ok(newsletters.every(n => n.status === "draft" && !n.scheduled_at && !n.publish_to_blog));
 

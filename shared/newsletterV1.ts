@@ -117,7 +117,7 @@ export const editableProps = product.extend({
 });
 export const photoCreditSchema = z.object({
   name: z.string().trim().min(1).max(160),
-  profileUrl: z.string().max(2048).url().regex(/^https:\/\/unsplash\.com\/@[\w.-]+(?:[/?].*)?$/),
+  profileUrl: z.string().max(2048).url().regex(/^https:\/\/(?:www\.pexels\.com\/@[^/?#\s]+\/?|pixabay\.com\/users\/[^/?#\s]+-\d+\/)$/),
 });
 const card = product.extend({ photoCredit: photoCreditSchema.optional() });
 export type GridProduct = z.infer<typeof card>;

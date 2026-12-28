@@ -5,7 +5,7 @@ import {
   Leaf, Newspaper, Palette, PartyPopper, PawPrint,
   Pin, Plane, Search, ShoppingBag, Sprout, Users, Utensils, Wrench, X,
 } from "lucide-react";
-import { isIllustratedTheme } from "@shared/newsletterArtwork";
+import { isIllustratedTheme, newsletterAssetUrl } from "@shared/newsletterArtwork";
 import { newsletterLayouts } from "@shared/newsletterLayouts";
 import { isProductTheme, productThemes, type ProductTheme } from "@shared/newsletterV1";
 import { PromotionLetter } from "@shared/promotionProducts";
@@ -72,13 +72,12 @@ export function ThemeSample({ theme, edition, editable }: {
   editable?: boolean;
 }) {
   const { Layout } = newsletterLayouts[theme];
-  const { kicker, headline, intro, stories, closing, action, photoId }: Sample = themeSamples[theme];
-  // Local thumbnails and dummy links must never end up in a sent email.
-  const src = editable ? `https://images.unsplash.com/photo-${photoId}?auto=format&fit=crop&w=1200&q=80`
-    : "/images/newsletter-themes/" + theme + ".webp";
+  const { kicker, headline, intro, stories, closing, action }: Sample = themeSamples[theme];
+  const path = "/images/newsletter-themes/" + theme + ".webp";
+  const src = editable ? newsletterAssetUrl(path) : path;
   return <Layout letter={{
     theme, edition, kicker, headline, intro, closing, sections: stories.map(([heading, text]) => ({ heading, text })),
-    photos: photoId ? [coverPlaceholder(src)] : [], action: { label: action, href: editable ? "" : "#" },
+    photos: isIllustratedTheme(theme) ? [] : [coverPlaceholder(src)], action: { label: action, href: editable ? "" : "#" },
   }}/>;
 }
 

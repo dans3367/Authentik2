@@ -12,7 +12,6 @@ export function legacyToV1(html: string): NewsletterV1 {
   // any URL, so give those images their own block instead of losing them.
   for (const img of body.querySelectorAll("img")) {
     const src = img.getAttribute("src") ?? "";
-    if (src.startsWith("https://images.unsplash.com/")) continue;
     const id = "b_" + nanoid(12);
     const link = img.closest("a");
     const align = img.parentElement?.style.textAlign;

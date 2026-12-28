@@ -1,3 +1,4 @@
+import { needsPhotoReplacement } from "./stockImages";
 import { CARD_COVER_WIDTH } from "./cardCover";
 import xss from "xss";
 import { birthdayEmailTemplate, cardEmailTemplate } from "./cardEmail.generated";
@@ -43,7 +44,7 @@ export function birthdayArtwork(template: string, imageUrl?: string | null) {
     ? defaultThemeImages[template as keyof typeof defaultThemeImages]
     : undefined;
   if (!imageUrl) return template === "custom" ? undefined : preset || defaultThemeImages.default;
-  if (/^https?:\/\/(?:images(?:-plus)?\.unsplash\.com|picsum\.photos)\//i.test(imageUrl)) {
+  if (needsPhotoReplacement(imageUrl) || /^https?:\/\/picsum\.photos\//i.test(imageUrl)) {
     return preset || defaultThemeImages.default;
   }
   return replacedCovers.get(imageUrl) ?? imageUrl;
@@ -165,22 +166,10 @@ export { CARD_COVER_WIDTH };
 export const CARD_COVER_PIXELS = CARD_COVER_WIDTH * 2;
 export const CARD_COVER_QUALITY = 72;
 
-// Request the crop from the image host. Desktop mail clients need a real
-// image with an intrinsic aspect ratio, without CSS background-size or object-fit.
+// Stock selections are cropped and hosted by the server before delivery.
 export function cardCoverUrl(value?: string | null) {
   const src = webUrl(value);
-  if (!src) return "";
-  const url = new URL(src);
-  if (url.hostname === "images.unsplash.com") {
-    url.searchParams.delete("auto");
-    url.searchParams.set("fm", "jpg");
-    url.searchParams.delete("dpr");
-    url.searchParams.set("w", String(CARD_COVER_PIXELS));
-    url.searchParams.set("h", String(CARD_COVER_PIXELS / 2));
-    url.searchParams.set("q", String(CARD_COVER_QUALITY));
-    url.searchParams.set("fit", "crop");
-  }
-  return url.href;
+  return src && !needsPhotoReplacement(src) ? src : "";
 }
 
 // Accept the editor's formatting, but never let pasted dimensions force a
@@ -224,7 +213,7 @@ function richText(content: string, data: Partial<CardEmail>) {
     stripIgnoreTag: true,
     stripIgnoreTagBody: ["script", "style", "noscript", "iframe", "object", "embed"],
     onTagAttr: (tag, name, value) => {
-      if (tag === "img" && name === "src" && !webUrl(value)) return "";
+      if (tag === "img" && name === "src" && !cardCoverUrl(value)) return "";
       if (name === "style") {
         const styles = value
           .split(";")

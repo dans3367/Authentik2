@@ -1,3 +1,4 @@
+import { newsletterAssetUrl } from "@shared/newsletterArtwork";
 import type { ProductTheme } from "@shared/newsletterV1";
 import type { Draft } from "@shared/newsletterV2";
 import { coverPlaceholder } from "@shared/newsletterPhoto";
@@ -1383,9 +1384,8 @@ export function promotionSample(theme: ProductTheme, editable = false): Draft["l
   const { kicker, headline, intro, products, cover, closing, action } = promotionSamples[theme];
   function photo(key: string, slot: number, alt: string) {
     const existing = Object.hasOwn(themeSamples, key) ? themeSamples[key as keyof typeof themeSamples] : undefined;
-    const id = existing && "photoId" in existing ? existing.photoId : key;
-    const src = editable ? `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1200&q=80`
-      : `/images/${existing ? "newsletter" : "promotion"}-themes/${key}.webp`;
+    const path = `/images/${existing ? "newsletter" : "promotion"}-themes/${key}.webp`;
+    const src = editable ? newsletterAssetUrl(path) : path;
     return { ...coverPlaceholder(src), slot, alt };
   }
   return {

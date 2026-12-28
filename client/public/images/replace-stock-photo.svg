@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 208" role="img" aria-label="Choose a replacement photo">
+  <rect width="600" height="208" fill="#f1f3f6"/>
+  <g fill="none" stroke="#596379" stroke-width="3" stroke-linejoin="round">
+    <rect x="278" y="55" width="44" height="38" rx="5"/>
+    <circle cx="291" cy="67" r="4"/>
+    <path d="m279 88 11-10 8 6 12-12 12 12"/>
+  </g>
+  <text x="300" y="133" font-family="Arial, sans-serif" font-size="17" fill="#39445b" text-anchor="middle">Choose a replacement photo</text>
+</svg>

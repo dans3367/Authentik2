@@ -84,11 +84,8 @@ export function cleanNewsletterHtml(html: string, visit?: sanitizeHtml.IOptions[
         attrs.target = "_blank";
         attrs.rel = "noopener noreferrer";
       }
-      // The delivery pipeline fetches external images. Keep the same stock
-      // origins used by v2 and allow assets already hosted by the app.
-      if (tag === "img" && !artwork && !social) {
-        if (!attrs.src?.startsWith("https://images.unsplash.com/") &&
-            !(hosted && attrs.src?.startsWith(hosted + "/"))) delete attrs.src;
+      if (tag === "img" && !artwork && !social && !(hosted && attrs.src?.startsWith(hosted + "/"))) {
+        delete attrs.src;
       }
     },
   }).trim();

@@ -43,7 +43,7 @@ export function productDocument(theme: ProductTheme, letter: Draft["letter"]) {
     doc = insertBlock(doc, "Product", {
       ...productStyle(theme, i, letter.design), text: section.heading, detail: [section.schedule, section.text].filter(Boolean).join("\n"),
       price: section.price ?? "", src: photo?.src, alt: photo?.alt, href: section.action?.href,
-      photoCredit: photo?.credit.profileUrl.startsWith("https://unsplash.com/") ? photo.credit : undefined,
+      photoCredit: photo?.credit.profileUrl ? photo.credit : undefined,
       productAction: section.action?.label,
     });
     const id = doc.order.at(-1)!;

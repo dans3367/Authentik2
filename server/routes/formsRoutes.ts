@@ -34,7 +34,7 @@ import { generateFormDraft } from '../utils/aiForm';
 import type { ShopFilteredRequest } from '../middleware/shop-filter';
 import { parseEmbedOrigins } from '@shared/formEmbed';
 import { allowFormFrame, serveEmbedScript } from '../lib/formEmbed';
-import { searchUnsplashPhotos } from './unsplashSearch';
+import { searchStockImages } from './stockSearch';
 
 export const formsRoutes = Router();
 
@@ -416,8 +416,8 @@ formsRoutes.get("/", authenticateToken, requireTenant, requirePermission('forms.
   }
 });
 
-formsRoutes.get('/unsplash/search', authenticateToken, requireTenant,
-  requirePermission(['forms.create', 'forms.edit']), searchUnsplashPhotos);
+formsRoutes.get('/stock/search', authenticateToken, requireTenant,
+  requirePermission(['forms.create', 'forms.edit']), searchStockImages);
 
 formsRoutes.get('/branding', authenticateToken, requireTenant,
   requirePermission(['forms.view', 'forms.create', 'forms.edit']), async (req: any, res) => {
@@ -597,7 +597,7 @@ formsRoutes.put("/:id", authenticateToken, requireTenant, requirePermission('for
       return res.status(400).json({ message: 'A form style is required to change the image.' });
     }
     if (req.body.headerImage != null || req.body.backgroundImage != null) {
-      // Check ownership before downloading from Unsplash or decoding a photo.
+      // Check ownership before downloading or decoding a photo.
       const [owned] = await db.select({ id: forms.id }).from(forms).where(where);
       if (!owned) return res.status(404).json({ message: 'Form not found' });
     }

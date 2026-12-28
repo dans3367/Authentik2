@@ -1,3 +1,4 @@
+import { configurePhotos, pexelsPhoto } from "./stockFixtures";
 import { mockImageAccounting } from "./mockImageAccounting";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -106,42 +107,25 @@ test("saved stock covers resolve to an optimized project JPEG with no external p
   assert.equal(puts.length, 3);
 });
 
-test("an Unsplash cover is fetched by id from the Unsplash image host only, and its download is registered", async (t) => {
-  const { downloadUnsplashPhoto } = await import("../server/services/imageProviders/unsplashProvider");
-  const previousKey = process.env.UNSPLASH_ACCESS_KEY;
-  process.env.UNSPLASH_ACCESS_KEY = "test-key";
-  t.after(() => { process.env.UNSPLASH_ACCESS_KEY = previousKey; });
+test("stock covers are fetched by ID from the provider image host only", async t => {
+  configurePhotos(t, "cover");
+  const { downloadStockPhoto } = await import("../server/services/imageProviders/photoSearch");
   const jpeg = await sharp({ create: { width: 1440, height: 960, channels: 3, background: "teal" } }).jpeg().toBuffer();
-  let raw = "https://images.unsplash.com/photo-1?ixid=abc";
   const requested: string[] = [];
-  t.mock.method(globalThis, "fetch", async (input: string | URL) => {
-    const url = String(input);
+  t.mock.method(globalThis, "fetch", async (url: string) => {
     requested.push(url);
-    if (url.startsWith("https://api.unsplash.com/photos/")) {
-      return Response.json({
-        id: "abc-123", alt_description: "Cake", description: null,
-        urls: { raw, regular: raw, small: raw, thumb: raw },
-        links: { download_location: "https://api.unsplash.com/photos/abc-123/download" },
-        user: { name: "Ana", links: { html: "https://unsplash.com/@ana" } },
-      });
-    }
-    if (url.includes("/download")) return Response.json({});
+    if (url.endsWith("/photos/1")) return Response.json(pexelsPhoto(1));
+    if (url.endsWith("/photos/2")) return Response.json({ ...pexelsPhoto(2),
+      src: { ...pexelsPhoto(2).src, large2x: "https://images.pexels.com.example.org/photo.jpg" } });
     return new Response(jpeg, { headers: { "content-type": "image/jpeg" } });
   });
-
-  await assert.rejects(downloadUnsplashPhoto("../etc", 720), /Invalid photo id/);
-  const { buffer, photo } = await downloadUnsplashPhoto("abc-123", 720);
-  const image = new URL(requested[1]);
-  assert.equal(image.hostname, "images.unsplash.com");
-  assert.deepEqual([image.searchParams.get("w"), image.searchParams.get("fm")], ["720", "jpg"]);
-  assert.equal(requested[2], "https://api.unsplash.com/photos/abc-123/download");
-  assert.equal(photo.attribution.name, "Ana");
+  await assert.rejects(downloadStockPhoto("pexels:../etc"), /Invalid photo id/);
+  const { buffer, photo } = await downloadStockPhoto("pexels:1");
+  assert.equal(photo.attribution.name, "Studio Photographer");
   const meta = await sharp(await resizeCardCover(buffer, false)).metadata();
   assert.deepEqual([meta.width, meta.height, meta.format], [720, 480, "jpeg"]);
-
-  raw = "https://example.com/photo.jpg";
-  await assert.rejects(downloadUnsplashPhoto("abc-123", 720), /Unexpected Unsplash image host/);
-  assert.equal(requested.filter((url) => url.includes("example.com")).length, 0);
+  await assert.rejects(downloadStockPhoto("pexels:2"));
+  assert.deepEqual(requested, ["https://api.pexels.com/v1/photos/1", pexelsPhoto(1).src.large2x, "https://api.pexels.com/v1/photos/2"]);
 });
 
 test("birthday uploads use the selected part of a portrait and cache each crop separately", async (t) => {

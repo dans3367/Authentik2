@@ -1208,7 +1208,7 @@ export default function BirthdaysPage() {
                           {tpl.id === 'default' && (
                             <>
                               <img
-                                src="https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+                                src="/images/birthday/cake.jpg"
                                 alt="Default birthday theme"
                                 className="absolute inset-0 h-full w-full object-cover"
                               />
@@ -1220,7 +1220,7 @@ export default function BirthdaysPage() {
                           {tpl.id === 'confetti' && (
                             <>
                               <img
-                                src="https://images.unsplash.com/photo-1530103862676-de8c9debad1d?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+                                src="/images/birthday/confetti-party.jpg"
                                 alt="Confetti birthday theme"
                                 className="absolute inset-0 h-full w-full object-cover"
                               />
@@ -1234,7 +1234,7 @@ export default function BirthdaysPage() {
                           {tpl.id === 'balloons' && (
                             <>
                               <img
-                                src="https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+                                src="/images/birthday/balloon-sky.jpg"
                                 alt="Balloons birthday theme"
                                 className="absolute inset-0 h-full w-full object-cover"
                               />

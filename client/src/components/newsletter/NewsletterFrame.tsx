@@ -16,7 +16,7 @@ export function NewsletterFrame({ html, onReady, previewTitle }: Props) {
     // Don't replace the active editing document (and caret) on each keystroke.
     if (html === displayed.current || !frame.current) return;
     displayed.current = html;
-    frame.current.srcdoc = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: ${window.location.origin}/images/newsletter-artwork/ ${window.location.origin}/images/social/; style-src 'unsafe-inline'">
+    frame.current.srcdoc = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: ${window.location.origin}/images/replace-stock-photo.svg ${window.location.origin}/images/newsletter-artwork/ ${window.location.origin}/images/newsletter-themes/ ${window.location.origin}/images/promotion-themes/ ${window.location.origin}/images/social/; style-src 'unsafe-inline'">
       <body style="display:flow-root;margin:0;overflow-wrap:anywhere;font:16px/1.5 Arial,sans-serif">${html}</body>`;
   }, [html]);
 

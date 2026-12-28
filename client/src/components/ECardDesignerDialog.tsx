@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCardDesignerDraft } from "@/hooks/useCardDesignerDraft";
 import { CardDesignerWorkspace } from "./CardDesignerWorkspace";
-import { UnsplashCoverPicker } from "./UnsplashCoverPicker";
+import { StockCoverPicker } from "./StockCoverPicker";
 import { uploadCardImage, validateCardImageFile } from "@/lib/cardImageUpload";
 import { useTranslation } from "react-i18next";
 
@@ -112,7 +112,7 @@ export function ECardDesignerDialog({ open, onOpenChange, initialThemeId, initia
   }, [initialThemeId, title, t]);
   const [sendDate, setSendDate] = useState(initialData?.sendDate ?? "");
   const [occasionType, setOccasionType] = useState(initialData?.occasionType ?? "");
-  const [unsplashOpen, setUnsplashOpen] = useState(false);
+  const [stockOpen, setStockOpen] = useState(false);
 
   // Change tracking and confirmation dialog state
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -515,7 +515,7 @@ export function ECardDesignerDialog({ open, onOpenChange, initialThemeId, initia
   }, [imageUrl]);
 
   // The picker returns the copy stored in R2, already sized for email.
-  const selectUnsplashImage = (url: string) => {
+  const selectStockImage = (url: string) => {
     setImageUrl(url);
     setCustomImage(true);
     setImageError(false);
@@ -605,7 +605,7 @@ export function ECardDesignerDialog({ open, onOpenChange, initialThemeId, initia
         image={{
           url: imageUrl, position: imagePosition, scale: imageScale,
           uploading, error: imageError, onError: setImageError,
-          onUpload: handlePickImage, onBrowse: () => setUnsplashOpen(true), onRemove: handleRemoveImage,
+          onUpload: handlePickImage, onBrowse: () => setStockOpen(true), onRemove: handleRemoveImage,
         }}
         promotions={hideTabs || hidePromotionsTab ? undefined : {
           selected: selectedPromotions, onChange: onPromotionsChange,
@@ -636,7 +636,7 @@ export function ECardDesignerDialog({ open, onOpenChange, initialThemeId, initia
       <input ref={fileInputRef} type="file" accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
         onChange={handleFileChange} hidden />
 
-      <UnsplashCoverPicker open={unsplashOpen} onOpenChange={setUnsplashOpen} onSelect={selectUnsplashImage} />
+      <StockCoverPicker open={stockOpen} onOpenChange={setStockOpen} onSelect={selectStockImage} />
 
     </>
   );

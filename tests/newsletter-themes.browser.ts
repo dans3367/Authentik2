@@ -1,10 +1,12 @@
 // Run with node --import tsx --test tests/newsletter-themes.browser.ts
 import assert from "node:assert/strict";
+process.env.R2_PUBLIC_URL = "https://assets.example.org";
 import test, { type TestContext } from "node:test";
 import { build } from "esbuild";
 import { chromium } from "playwright";
 import { promotionSamples } from "../client/src/components/newsletter/editor-v2/promotionSamples";
 import { insertBlock, missingContent, productThemes, template } from "../shared/newsletterV1";
+import { isIllustratedTheme } from "../shared/newsletterArtwork";
 import { newsletterThemes } from "../shared/newsletterV2";
 import { themeSamples, type Sample } from "../client/src/components/newsletter/editor-v2/themeSamples";
 import { readEditorDocument, renderNewsletterV1 } from "../server/utils/newsletterV1";
@@ -467,7 +469,7 @@ test("V1 applies each theme as an editable, undoable design and sends only fresh
   for (const theme of newsletterThemes) {
     await gallery();
     await button(new RegExp("^Choose " + theme + " ·", "i")).click();
-    const { headline, photoId }: Sample = themeSamples[theme];
+    const { headline }: Sample = themeSamples[theme];
     await frame.getByText(headline, { exact: true }).waitFor();
     await frame.locator("img").evaluate((el: HTMLImageElement) => el.decode());
     const doc = await saved();
@@ -476,9 +478,9 @@ test("V1 applies each theme as an editable, undoable design and sends only fresh
     assert.equal(doc.elements[doc.order[0]].type, "Design");
     assert.match(missingContent(doc)!, /Link URL/);
     const html = await renderNewsletterV1(doc);
-    assert.ok(html.includes(photoId ? "https://images.unsplash.com/photo-" + photoId : `/images/newsletter-artwork/${theme}.png`), theme);
+    assert.ok(html.includes(!isIllustratedTheme(theme) ? `/images/newsletter-themes/${theme}.webp` : `/images/newsletter-artwork/${theme}.png`), theme);
     assert.equal(html.includes("Studio &amp; Co"), theme === "folio" || theme === "spectrum");
-    assert.doesNotMatch(html, /newsletter-themes|href="#"|nt-sample|inert|contenteditable|<link\b/);
+    assert.doesNotMatch(html, /href="#"|nt-sample|inert|contenteditable|<link\b/);
     await button("Undo").click();
     assert.deepEqual(await saved(), initial);
   }
@@ -534,16 +536,16 @@ test("V1 chooses and scales photos in blocks, product cards and imported HTML", 
   await page.addStyleTag({ content: styles.css });
   const errors: Error[] = [];
   page.on("pageerror", e => errors.push(e));
-  const src = "https://images.unsplash.com/photo-ocean";
-  const photo = { id: "ocean", url: src, thumbUrl: src, alt: "Blue ocean",
-    attribution: { name: "Kay", profileUrl: "https://unsplash.com/@kay" } };
-  await page.route("**/api/newsletter-images/unsplash/search?*", route => {
+  const src = "https://assets.example.org/newsletter-images/tenant/photo-ocean";
+  const photo = { id: "pexels:21", provider: "pexels", url: src, thumbUrl: src, alt: "Blue ocean",
+    attribution: { name: "Kay", profileUrl: "https://www.pexels.com/@kay" } };
+  await page.route("**/api/newsletter-images/stock/search?*", route => {
     const query = new URL(route.request().url()).searchParams.get("q");
     return route.fulfill({ json: { results: [{ ...photo, alt: query + " photo" }], totalPages: 1 } });
   });
-  await page.route("**/api/newsletter-images/unsplash", route => {
-    assert.deepEqual(route.request().postDataJSON(), { photoId: "ocean" });
-    return route.fulfill({ json: { url: src, alt: photo.alt } });
+  await page.route("**/api/newsletter-images/stock", route => {
+    assert.deepEqual(route.request().postDataJSON(), { photoId: "pexels:21" });
+    return route.fulfill({ json: { url: src, alt: photo.alt, attribution: photo.attribution } });
   });
   const saved = async () => {
     const doc = readEditorDocument(await page.evaluate(() => JSON.stringify((window as any).draft)));
@@ -561,8 +563,8 @@ test("V1 chooses and scales photos in blocks, product cards and imported HTML", 
   await button("Nature photo").waitFor();
   await button("Travel").click();
   await button("Travel photo").waitFor();
-  await dialog.getByLabel("Search Unsplash").fill("waves");
-  await dialog.getByLabel("Search Unsplash").press("Enter");
+  await dialog.getByLabel("Search stock photos").fill("waves");
+  await dialog.getByLabel("Search stock photos").press("Enter");
   await button("waves photo").click();
   await dialog.waitFor({ state: "detached" });
   const image = page.locator(".ev-paper img").first();
@@ -603,8 +605,8 @@ test("V1 chooses and scales photos in blocks, product cards and imported HTML", 
   const items = grid.elements[grid.order[1]].props.products!;
   assert.equal(items[1].imageWidth, 73);
   assert.equal(items[1].photoCredit?.name, "Kay");
-  assert.doesNotMatch(await page.locator(".ev-paper").innerText(), /Photo by |on Unsplash/);
-  assert.doesNotMatch(await renderNewsletterV1(grid), /Photo by |@kay|>Unsplash</);
+  assert.doesNotMatch(await page.locator(".ev-paper").innerText(), /Photo by |on Pexels/);
+  assert.doesNotMatch(await renderNewsletterV1(grid), /Photo by |@kay|>Pexels</);
   assert.equal(items[0].src, undefined);
   assert.equal(items[2].src, undefined);
   const uploaded = "https://cdn.example.org/newsletter-images/cup.webp";
@@ -625,7 +627,7 @@ test("V1 chooses and scales photos in blocks, product cards and imported HTML", 
   await page.setViewportSize({ width: 1366, height: 900 });
 
   await page.evaluate(() => (window as any).reopen({ editor: "v1", order: ["b_html"], elements: {
-    b_html: { type: "Design", props: { html: '<div><img src="https://images.unsplash.com/photo-test" width="200" height="32" style="height:32px;max-width:120px"/></div>' } },
+    b_html: { type: "Design", props: { html: '<div><img src="https://assets.example.org/newsletter-images/tenant/photo-test" width="200" height="32" style="height:32px;max-width:120px"/></div>' } },
   } }));
   const imported = page.frameLocator("iframe").locator("img");
   await imported.click();
@@ -815,7 +817,7 @@ test("promotion layouts preview and save independent products with matching addi
     assert.match(missingContent(doc)!, /Link URL/);
     const html = await renderNewsletterV1(doc);
     assert.ok(html.includes(sample.headline));
-    assert.doesNotMatch(html, /data-v1-block|promotion-themes|newsletter-themes|href="#"/);
+    assert.doesNotMatch(html, /data-v1-block|href="#"/);
     // Measure the sanitized email without the gallery or editor styles.
     const sizes = await page.evaluate(async html => {
       const frame = document.createElement("iframe");

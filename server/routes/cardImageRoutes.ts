@@ -6,9 +6,8 @@ import { authenticateToken, requireTenant, requirePermission } from '../middlewa
 import { avatarUpload } from '../middleware/upload'
 import { uploadToR2, deleteImageFromR2, extractR2KeyFromUrl, R2_CONFIG } from '../config/r2'
 import { resizeCardCover } from '../lib/cardEmailImage'
-import { searchUnsplashPhotos } from './unsplashSearch'
-import { downloadUnsplashPhoto, unsplashProvider } from '../services/imageProviders/unsplashProvider'
-import { CARD_COVER_PIXELS } from '@shared/cardEmail'
+import { searchStockImages } from './stockSearch'
+import { downloadStockPhoto, photosConfigured, stockPhotoId } from '../services/imageProviders/photoSearch'
 
 // Map MIME types to safe file extensions
 const MIME_TO_EXT: Record<string, string> = {
@@ -31,23 +30,23 @@ export const cardImageRoutes = Router()
 
 const manageImages = [authenticateToken, requireTenant, requirePermission('cards.manage_images')]
 
-cardImageRoutes.get('/unsplash/search', ...manageImages, searchUnsplashPhotos)
+cardImageRoutes.get('/stock/search', ...manageImages, searchStockImages)
 
-// Copy a chosen Unsplash photo into the tenant's storage, sized and
+// Copy a chosen stock photo into the tenant's storage, sized and
 // compressed for email: birthday emails do not hotlink stock photo URLs.
-cardImageRoutes.post('/unsplash', ...manageImages, async (req: any, res) => {
+cardImageRoutes.post('/stock', ...manageImages, async (req: any, res) => {
   const { photoId } = req.body ?? {}
-  if (typeof photoId !== 'string' || !/^[\w-]{1,64}$/.test(photoId)) {
+  if (typeof photoId !== 'string' || !stockPhotoId.test(photoId)) {
     return res.status(400).json({ success: false, message: 'A valid photo is required' })
   }
-  if (!unsplashProvider.isConfigured()) {
-    return res.status(503).json({ success: false, message: 'Unsplash is not configured' })
+  if (!photosConfigured()) {
+    return res.status(503).json({ success: false, message: 'Photo search is not configured' })
   }
   if (!R2_CONFIG.isConfigured) {
     return res.status(503).json({ success: false, message: 'Image storage is not configured' })
   }
   try {
-    const { buffer, photo } = await downloadUnsplashPhoto(photoId, CARD_COVER_PIXELS)
+    const { buffer, photo } = await downloadStockPhoto(photoId)
     const cover = await resizeCardCover(buffer, false)
     const key = `card-images/${req.user.tenantId}/${nanoid()}.jpg`
     const imageUrl = await uploadToR2(req.user.tenantId, key, cover, 'image/jpeg')
@@ -55,7 +54,7 @@ cardImageRoutes.post('/unsplash', ...manageImages, async (req: any, res) => {
     res.json({ success: true, url: imageUrl, attribution: photo.attribution })
   } catch (error) {
     if (error instanceof ImageQuotaError) return error.respond(res);
-    console.error('📸 [Card Image Unsplash] Import failed:', error)
+    console.error('📸 [Card Image Stock] Import failed:', error)
     res.status(502).json({ success: false, message: 'Could not add this photo. Please try another.' })
   }
 })

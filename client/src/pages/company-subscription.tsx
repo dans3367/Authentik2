@@ -49,36 +49,6 @@ function PlanLimits({ plan }: { plan: SubscriptionPlan }) {
   );
 }
 
-function ImageStorageUsage({ subscriptionId, planId }: { subscriptionId: string; planId: string }) {
-  const { t, i18n } = useTranslation();
-  const { data, isError } = useQuery<{ usedBytes: number; limitBytes: number | null }>({
-    queryKey: ["/api/subscription/image-storage", subscriptionId, planId],
-    queryFn: async () => (await apiRequest("GET", "/api/subscription/image-storage")).json(),
-    retry: 1,
-    staleTime: 0,
-    refetchOnMount: "always",
-  });
-  if (!data) return isError ? <p>{t("profile.subscription.storageUnavailable")}</p> : null;
-  const { usedBytes, limitBytes } = data;
-  const scale = usedBytes >= 1e9 ? 1e9 : usedBytes >= 1e6 ? 1e6 : usedBytes >= 1e3 ? 1e3 : 1;
-  const used = (usedBytes / scale).toLocaleString(i18n.language, { maximumFractionDigits: 2 });
-  const unit = scale === 1e9 ? "GB" : scale === 1e6 ? "MB" : scale === 1e3 ? "KB" : "B";
-  const label = t("profile.subscription.imageStorage");
-  const full = limitBytes !== null && usedBytes >= limitBytes;
-  return (
-    <div className="grid gap-2 text-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-2 font-semibold"><HardDrive size={16} aria-hidden />{label}</span>
-        <span>{used} {unit} / {limitBytes === null ? t("profile.subscription.unlimited") : `${limitBytes / 1e9} GB`}</span>
-      </div>
-      {limitBytes !== null && limitBytes > 0 && (
-        <progress aria-label={label} className="w-full h-2" max={limitBytes} value={Math.min(usedBytes, limitBytes)} />
-      )}
-      {full && <p role="status">{t("profile.subscription.storageFull")}</p>}
-    </div>
-  );
-}
-
 interface SubscriptionManagementProps {
   subscription: UserSubscriptionResponse['subscription'];
   plans: SubscriptionPlan[];
@@ -141,7 +111,6 @@ const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, i
             )}
           </div>
         </div>
-        <ImageStorageUsage subscriptionId={subscription.id} planId={currentPlan.id} />
         {trialEnd && daysLeft > 0 && (
           <div className="sb-note">
             <Sparkles size={18} aria-hidden />

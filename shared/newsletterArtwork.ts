@@ -1,3 +1,5 @@
+import { replacementPath } from "./stockImages";
+
 // These themes come with their own illustration. It belongs to the layout, so it
 // stays in place when the copy and stock photos are generated.
 export const illustratedThemes = [
@@ -42,6 +44,9 @@ export function newsletterAssetUrl(path: string) {
 
 /** The app's own copy of a theme illustration, whichever host the draft was edited on. */
 export function trustedArtwork(src?: string) {
+  if (src?.endsWith(replacementPath)) return newsletterAssetUrl(replacementPath);
+  const photo = /^https?:\/\/[\w.:-]+(\/images\/(?:newsletter|promotion)-themes\/[a-z0-9-]+\.webp)$/.exec(src ?? "");
+  if (photo) return newsletterAssetUrl(photo[1]);
   const theme = /^https?:\/\/[\w.:-]+\/images\/newsletter-artwork\/([a-z]+)\.png$/.exec(src ?? "")?.[1];
   return theme && isIllustratedTheme(theme) ? artworkUrl(theme) : undefined;
 }

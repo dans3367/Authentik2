@@ -3,8 +3,8 @@ import { Router } from 'express'
 import { nanoid } from 'nanoid'
 import sharp from 'sharp'
 import { authenticateToken, requirePermission, requireTenant } from '../middleware/auth-middleware'
-import { selectNewsletterPhoto } from '../services/imageProviders/unsplashProvider'
-import { searchUnsplashPhotos } from './unsplashSearch'
+import { selectNewsletterPhoto, stockPhotoId } from '../services/imageProviders/photoSearch'
+import { searchStockImages } from './stockSearch'
 import { avatarUpload } from '../middleware/upload'
 import { uploadToR2 } from '../config/r2'
 import { deleteGeneratedImage, downloadGeneratedImage, imageLibraryScope, listGeneratedImages } from '../services/newsletterImageLibrary'
@@ -53,15 +53,15 @@ newsletterImageRoutes.get('/generated/:name/download', ...choosePhoto, async (re
   }
 })
 
-newsletterImageRoutes.get('/unsplash/search', ...choosePhoto, searchUnsplashPhotos)
-newsletterImageRoutes.post('/unsplash', ...choosePhoto, async (req: ShopFilteredRequest, res) => {
+newsletterImageRoutes.get('/stock/search', ...choosePhoto, searchStockImages)
+newsletterImageRoutes.post('/stock', ...choosePhoto, async (req: ShopFilteredRequest, res) => {
   const id = req.body?.photoId
-  if (typeof id !== 'string' || !/^[\w-]{1,64}$/.test(id)) {
-    return res.status(400).json({ message: 'Choose an Unsplash photo.' })
+  if (typeof id !== 'string' || !stockPhotoId.test(id)) {
+    return res.status(400).json({ message: 'Choose a stock photo.' })
   }
   try {
-    const { url, alt } = await selectNewsletterPhoto(id, req.user!.tenantId)
-    res.json({ url, alt: alt.trim().slice(0, 500) })
+    const { url, alt, attribution } = await selectNewsletterPhoto(id, req.user!.tenantId)
+    res.json({ url, attribution, alt: alt.trim().slice(0, 500) })
   } catch (error) {
     if (error instanceof ImageQuotaError) return error.respond(res);
     res.status(502).json({ message: 'Could not load this photo. Try another image.' })

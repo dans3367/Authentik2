@@ -171,7 +171,7 @@ export default function ECardsPage() {
       id: 'default',
       legacyId: 'classic',
       name: t('ecards.themes.christmas.classic'),
-      image: 'https://images.unsplash.com/photo-1478479474071-8a3014c1c15a?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+      image: '/images/celebrations/christmas.webp',
       overlay: 'bg-black/30',
       decorations: (
         <>
@@ -186,7 +186,7 @@ export default function ECardsPage() {
     {
       id: 'shamrock-charm',
       name: t('ecards.themes.stPatricksDay.shamrockCharm'),
-      image: 'https://images.unsplash.com/photo-1641803216396-7d82c43e71fb?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w4MDQ0MjZ8MHwxfHNlYXJjaHw1OHx8Y2xvdmVyfGVufDB8fHx8MTc2MDQ4MTY2MHww&ixlib=rb-4.1.0&q=80&w=1080',
+      image: '/images/celebrations/st-patrick.webp',
       overlay: 'bg-black/20',
       decorations: (
         <>
@@ -201,7 +201,7 @@ export default function ECardsPage() {
     {
       id: 'floral-delight',
       name: t('ecards.themes.mothersDay.floralDelight'),
-      image: 'https://images.unsplash.com/photo-1493090922049-99b5dc69f3f1?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.1.0',
+      image: '/images/celebrations/mothers-day.webp',
       overlay: 'bg-black/20',
       decorations: (
         <>
@@ -216,7 +216,7 @@ export default function ECardsPage() {
     {
       id: 'classic-tools',
       name: t('ecards.themes.fathersDay.classicTools'),
-      image: 'https://images.unsplash.com/photo-1468852779134-1e7d5f3a3b09?q=80&w=600&auto=format&fit=crop&ixlib=rb-4.1.0',
+      image: '/images/celebrations/fathers-day.webp',
       overlay: 'bg-black/20',
       decorations: (
         <>
@@ -231,7 +231,7 @@ export default function ECardsPage() {
     {
       id: 'stars-and-stripes',
       name: t('ecards.themes.independenceDay.starsAndStripes'),
-      image: 'https://images.unsplash.com/photo-1531718748519-a5fbb6cf972d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w4MDQ0MjZ8MHwxfHNlYXJjaHwxMnx8aW5kZXBlbmRlbmNlJTIwZGF5fGVufDB8fHx8MTc2MDQ4MTI1N3ww&ixlib=rb-4.1.0&q=80&w=1080',
+      image: '/images/celebrations/independence.webp',
       overlay: 'bg-black/30',
       decorations: (
         <>
@@ -246,7 +246,7 @@ export default function ECardsPage() {
     {
       id: 'pastel-eggs',
       name: t('ecards.themes.easter.pastelEggs'),
-      image: 'https://images.unsplash.com/photo-1618418359809-0758e4cc4f3f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w4MDQ0MjZ8MHwxfHNlYXJjaHw1fHxlYXN0ZXJ8ZW58MHx8fHwxNzYwNDgwOTMxfDA&ixlib=rb-4.1.0&q=80&w=1080',
+      image: '/images/celebrations/easter.webp',
       overlay: 'bg-black/20',
       decorations: (
         <>
@@ -261,7 +261,7 @@ export default function ECardsPage() {
     {
       id: 'midnight-sparkles',
       name: t('ecards.themes.newYear.midnightSparkles'),
-      image: 'https://images.unsplash.com/photo-1482329833197-916d32bdae74?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w4MDQ0MjZ8MHwxfHNlYXJjaHw0fHxuZXclMjB5ZWFyfGVufDB8fHx8MTc2MDQ4MDg2MXww&ixlib=rb-4.1.0&q=80&w=1080',
+      image: '/images/celebrations/new-year.webp',
       overlay: 'bg-black/40',
       decorations: (
         <>
@@ -276,7 +276,7 @@ export default function ECardsPage() {
     {
       id: 'romantic-roses',
       name: t('ecards.themes.valentine.roses'),
-      image: 'https://images.unsplash.com/photo-1581022295087-35e593704911?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w4MDQ0MjZ8MHwxfHNlYXJjaHwxfHx2YWxlbnRpbmVzJTIwZGF5fGVufDB8fHx8MTc2MDQ4MTY5NHww&ixlib=rb-4.1.0&q=80&w=1080',
+      image: '/images/celebrations/valentine.webp',
       overlay: 'bg-black/30',
       decorations: (
         <>

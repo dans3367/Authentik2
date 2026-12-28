@@ -1,5 +1,6 @@
 // Run with node --import tsx --test tests/newsletter-handoff.browser.ts
 import assert from "node:assert/strict";
+process.env.R2_PUBLIC_URL = "https://assets.example.org";
 import test from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -45,8 +46,8 @@ test("v1 and v3 display the same design at desktop and phone widths, including c
         { heading: "Stamp in", text: "Collect a stamp at reception." }],
       closing: "Let’s get moving!", action: { label: "Sign up", href: "https://example.org/" },
       edition: { date: "2026-10-02", publisher: "Studio" },
-      photos: [0, 1].map(slot => ({ slot, src: "https://images.unsplash.com/photo-" + slot,
-        alt: "Class", query: "group class", credit: { name: "Studio", profileUrl: "https://unsplash.com/@studio" } })),
+      photos: [0, 1].map(slot => ({ slot, src: "https://assets.example.org/newsletter-stock/tenant/pexels/" + (slot + 1) + ".jpg",
+        alt: "Class", query: "group class", credit: { name: "Studio", profileUrl: "https://www.pexels.com/@studio" } })),
     } }));
     return { name: String(theme), html };
   });

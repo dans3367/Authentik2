@@ -1,3 +1,4 @@
+import { isStockImageUrl } from "@shared/stockImages";
 "use client"
 import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -23,15 +24,8 @@ const ECardDesignerDialog = lazy(() =>
   import("@/components/ECardDesignerDialog").then((mod) => ({ default: mod.ECardDesignerDialog }))
 );
 
-// Older drafts and saved themes can still point to these deleted stock photos.
-const retiredHolidayCovers = new Set([
-  'https://images.unsplash.com/photo-1478479474071-8a3014c1c15a',
-  'https://images.unsplash.com/photo-1493090922049-99b5dc69f3f1',
-  'https://images.unsplash.com/photo-1468852779134-1e7d5f3a3b09',
-]);
-
 function savedHolidayCover(imageUrl?: string | null) {
-  if (typeof imageUrl !== 'string' || retiredHolidayCovers.has(imageUrl.split('?')[0])) return undefined;
+  if (typeof imageUrl !== 'string' || isStockImageUrl(imageUrl)) return undefined;
   return imageUrl;
 }
 
@@ -197,7 +191,7 @@ export function ECardsContent() {
       id: 'default',
       legacyId: 'classic',
       name: t('ecards.themes.christmas.classic'),
-      image: 'https://images.unsplash.com/photo-1766349614211-08cb454880da?q=80&w=600&auto=format&fit=crop',
+      image: '/images/celebrations/christmas.webp',
     },
   ]), [t]);
 
@@ -205,7 +199,7 @@ export function ECardsContent() {
     {
       id: 'shamrock-charm',
       name: t('ecards.themes.stPatricksDay.shamrockCharm'),
-      image: 'https://images.unsplash.com/photo-1641803216396-7d82c43e71fb?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w4MDQ0MjZ8MHwxfHNlYXJjaHw1OHx8Y2xvdmVyfGVufDB8fHx8MTc2MDQ4MTY2MHww&ixlib=rb-4.1.0&q=80&w=1080',
+      image: '/images/celebrations/st-patrick.webp',
     },
   ]), [t]);
 
@@ -213,7 +207,7 @@ export function ECardsContent() {
     {
       id: 'floral-delight',
       name: t('ecards.themes.mothersDay.floralDelight'),
-      image: 'https://images.unsplash.com/photo-1740078941060-1d1f601277fb?q=80&w=600&auto=format&fit=crop',
+      image: '/images/celebrations/mothers-day.webp',
     },
   ]), [t]);
 
@@ -221,7 +215,7 @@ export function ECardsContent() {
     {
       id: 'classic-tools',
       name: t('ecards.themes.fathersDay.classicTools'),
-      image: 'https://images.unsplash.com/photo-1709614584462-8cf8d4384733?q=80&w=600&auto=format&fit=crop',
+      image: '/images/celebrations/fathers-day.webp',
     },
   ]), [t]);
 
@@ -229,7 +223,7 @@ export function ECardsContent() {
     {
       id: 'stars-and-stripes',
       name: t('ecards.themes.independenceDay.starsAndStripes'),
-      image: 'https://images.unsplash.com/photo-1531718748519-a5fbb6cf972d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w4MDQ0MjZ8MHwxfHNlYXJjaHwxMnx8aW5kZXBlbmRlbmNlJTIwZGF5fGVufDB8fHx8MTc2MDQ4MTI1N3ww&ixlib=rb-4.1.0&q=80&w=1080',
+      image: '/images/celebrations/independence.webp',
     },
   ]), [t]);
 
@@ -237,7 +231,7 @@ export function ECardsContent() {
     {
       id: 'pastel-eggs',
       name: t('ecards.themes.easter.pastelEggs'),
-      image: 'https://images.unsplash.com/photo-1618418359809-0758e4cc4f3f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w4MDQ0MjZ8MHwxfHNlYXJjaHw1fHxlYXN0ZXJ8ZW58MHx8fHwxNzYwNDgwOTMxfDA&ixlib=rb-4.1.0&q=80&w=1080',
+      image: '/images/celebrations/easter.webp',
     },
   ]), [t]);
 
@@ -245,7 +239,7 @@ export function ECardsContent() {
     {
       id: 'midnight-sparkles',
       name: t('ecards.themes.newYear.midnightSparkles'),
-      image: 'https://images.unsplash.com/photo-1482329833197-916d32bdae74?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w4MDQ0MjZ8MHwxfHNlYXJjaHw0fHxuZXclMjB5ZWFyfGVufDB8fHx8MTc2MDQ4MDg2MXww&ixlib=rb-4.1.0&q=80&w=1080',
+      image: '/images/celebrations/new-year.webp',
     },
   ]), [t]);
 
@@ -253,7 +247,7 @@ export function ECardsContent() {
     {
       id: 'romantic-roses',
       name: t('ecards.themes.valentine.roses'),
-      image: 'https://images.unsplash.com/photo-1581022295087-35e593704911?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w4MDQ0MjZ8MHwxfHNlYXJjaHwxfHx2YWxlbnRpbmVzJTIwZGF5fGVufDB8fHx8MTc2MDQ4MTY5NHww&ixlib=rb-4.1.0&q=80&w=1080',
+      image: '/images/celebrations/valentine.webp',
     },
   ]), [t]);
 

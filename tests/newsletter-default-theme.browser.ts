@@ -1,5 +1,6 @@
 // Run with node --import tsx --test tests/newsletter-default-theme.browser.ts
 import assert from "node:assert/strict";
+process.env.R2_PUBLIC_URL = "https://assets.example.org";
 import test, { before, type TestContext } from "node:test";
 import { build, type BuildResult } from "esbuild";
 import { chromium } from "playwright";
@@ -525,12 +526,12 @@ test("V1 offers generated images when creating and editing a newsletter", async 
   const url = (n: number) => `https://assets.example.org/newsletter-images/t/generated/${n}.jpg`;
   await page.route("**/api/newsletter-images/generated", route =>
     route.fulfill({ json: { images: [1, 2].map(n => ({ src: url(n), createdAt: "2026-12-26T12:00:00.000Z" })) } }));
-  await page.route("**/api/newsletter-images/unsplash/search?*", route =>
+  await page.route("**/api/newsletter-images/stock/search?*", route =>
     route.fulfill({ json: { results: [], totalPages: 1 } }));
   const dialog = page.getByRole("dialog");
   async function pick(n: number, action: string, alt: string) {
     await dialog.waitFor();
-    assert.deepEqual(await dialog.getByRole("tab").allTextContents(), ["Unsplash", "Generated", "Upload"]);
+    assert.deepEqual(await dialog.getByRole("tab").allTextContents(), ["Stock photos", "Generated", "Upload"]);
     await dialog.getByRole("tab", { name: "Generated" }).click();
     await dialog.getByRole("button", { name: new RegExp(`^Generated image ${n},`) }).click();
     // The block already sets the position, unlike inserting into a V3 draft.
@@ -565,7 +566,7 @@ test("V1 offers generated images when creating and editing a newsletter", async 
   assert.equal(await image.getAttribute("src"), url(1));
 
   // Images inside a design use their own replace action.
-  puckData = JSON.stringify(toV1('<p>Fresh today</p><img src="https://images.unsplash.com/photo-1" alt="Cover" width="200">'));
+  puckData = JSON.stringify(toV1('<p>Fresh today</p><img src="https://assets.example.org/newsletter-images/tenant/photo-1" alt="Cover" width="200">'));
   await open(id);
   await body.getByRole("img", { name: "Cover" }).click();
   await button("Replace image").click();
@@ -706,13 +707,13 @@ test("manual promotion v2 sends rendered HTML through every revision, undo, save
   await body.locator("h1").fill("Latest sneakers");
   await product.fill("Ruby Red");
   await price.fill("$104");
-  const photo = { id: "ruby", url: "https://images.unsplash.com/photo-ruby",
-    thumbUrl: "https://images.unsplash.com/photo-ruby", alt: "Ruby shoes",
-    attribution: { name: "Kay", profileUrl: "https://unsplash.com/@kay" } };
-  await page.route("**/api/newsletter-images/unsplash/search?*", route =>
+  const photo = { id: "pexels:22", provider: "pexels", url: "https://assets.example.org/newsletter-images/tenant/photo-ruby",
+    thumbUrl: "https://assets.example.org/newsletter-images/tenant/photo-ruby", alt: "Ruby shoes",
+    attribution: { name: "Kay", profileUrl: "https://www.pexels.com/@kay" } };
+  await page.route("**/api/newsletter-images/stock/search?*", route =>
     route.fulfill({ json: { results: [photo], totalPages: 1 } }));
-  await page.route("**/api/newsletter-images/unsplash", route =>
-    route.fulfill({ json: { url: photo.url, alt: photo.alt } }));
+  await page.route("**/api/newsletter-images/stock", route =>
+    route.fulfill({ json: { url: photo.url, alt: photo.alt, attribution: photo.attribution } }));
   await page.locator(".ev-embedded .ev-image").first().click();
   await button("Ruby shoes").click();
   await page.getByRole("dialog").waitFor({ state: "detached" });

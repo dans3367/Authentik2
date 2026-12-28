@@ -8,6 +8,7 @@ import { v2DocumentSchema, type NewsletterV2 } from "@shared/newsletterV2";
 import { v3DocumentSchema, type NewsletterV3 } from "@shared/newsletterV3";
 const LazyNewsletterStudio = lazy(() => import("@/components/newsletter/editor-v2/NewsletterEditor"));
 const LazyNewsletterV1 = lazy(() => import("@/components/newsletter/editor-v1/NewsletterEditor"));
+import { restoreStockPhotos } from "@/components/newsletter/restoreStockPhotos";
 import { legacyToV1 } from "@/components/newsletter/editor-v1/legacyDraft";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { DEFAULT_NEWSLETTER_EDITOR, NEWSLETTER_EDITORS, type NewsletterEditorType } from "@shared/newsletterEditors";
@@ -352,11 +353,11 @@ export default function NewsletterCreatePage() {
       setSubject(nl.subject || "");
       setNewsletterId(nl.id);
       setAttachedPromotion(undefined);
-      let parsed: any;
-      try {
-        parsed = JSON.parse(nl.puckData);
-      } catch {
-        // Older drafts have no editor data
+      const { parsed, legacyHtml, needsPhotos } = restoreStockPhotos(nl.puckData, nl.content ?? "");
+      if (needsPhotos) {
+        toast({ title: "This draft needs new photos", description: parsed?.editor === "v2"
+          ? "Use Add photos or Swap photos to refresh the images from the previous library."
+          : "Choose a replacement for each unavailable stock photo or remove it before sending." });
       }
       const offer = parsed?.attachedPromotion;
       if (typeof offer?.title === "string" && typeof offer?.html === "string") setAttachedPromotion(offer);
@@ -366,7 +367,7 @@ export default function NewsletterCreatePage() {
         const schema = parsed?.editor === 'v3' ? v3DocumentSchema
           : parsed?.editor === 'v2' ? v2DocumentSchema
           : parsed?.editor === 'v1' ? documentSchema : null;
-        const restored = schema ? schema.parse(parsed) : legacyToV1(parsed?.notionHtml ?? nl.content ?? "");
+        const restored = schema ? schema.parse(parsed) : legacyToV1(legacyHtml);
         setDetectedEditorType(restored.editor === "v1" && restored.manualVersion === "v2" ? "manual-v2" : restored.editor);
         documentRef.current = restored;
         setEditorDoc(restored);

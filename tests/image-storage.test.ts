@@ -46,7 +46,7 @@ test('old bucket URLs in newsletter content move to the configured domain withou
 test('purge only deletes the tenant prefixes and exact legacy avatar owners', async t => {
   configure(t);
   const objects = ['avatars/user-0123456789abcdef.webp', 'avatars/user-two-0123456789abcdef.webp',
-    'avatars/acme/new.webp', 'newsletter-stock/acme/unsplash/one.jpg', 'newsletter-stock/pixabay/2.jpg',
+    'avatars/acme/new.webp', 'newsletter-stock/acme/pexels/1.jpg', 'newsletter-stock/pixabay/2.jpg',
     'newsletter-images/acme2/logo.png', 'newsletter-assets/acme/id/copy.jpg'];
   const deleted: string[] = [];
   t.mock.method(r2Client, 'send', async ({ constructor, input }: any) => {
@@ -95,7 +95,7 @@ test('R2 inventory, plan changes, atomic reservations, replacements, retries and
     ['avatars/user-other-0123456789abcdef.webp', 123],
     ['card-images/one/email-v1/cover.jpg', 3],
     ['newsletter-stock/pixabay/1.jpg', 123],
-    ['newsletter-stock/two/unsplash/abc.jpg', 99],
+    ['newsletter-stock/two/pexels/2.jpg', 99],
   ]);
   let puts = 0;
   let fail = false;
@@ -148,7 +148,7 @@ test('R2 inventory, plan changes, atomic reservations, replacements, retries and
   await assert.rejects(generateNewsletterImages([{ slot: 0, query: 'books' }],
     { tenantId: 'one', userId: 'user', shopId: null }, 'test', {}), ImageQuotaError);
   assert.equal(fetch.mock.callCount(), 0);
-  await assert.rejects(rehostNewsletterImages('<img src="https://images.unsplash.com/old">', 'one', 'news'), ImageQuotaError);
+  await assert.rejects(rehostNewsletterImages('<img src="https://example.org/old">', 'one', 'news'), ImageQuotaError);
   assert.equal(puts, 1);
   await put(10);
   await put(6);

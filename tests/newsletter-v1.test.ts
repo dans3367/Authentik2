@@ -214,9 +214,9 @@ test("native blocks inside a design are validated, rendered in place and copied 
 });
 
 test("V1 style properties survive edits, saved drafts and the rendered HTML for standard content blocks", async () => {
-  const src = "https://images.unsplash.com/photo-mug";
+  const src = "https://assets.example.org/newsletter-stock/tenant/pexels/1.jpg";
   const href = "https://example.com/shop";
-  const photoCredit = { name: "Jo", profileUrl: "https://unsplash.com/@jo" };
+  const photoCredit = { name: "Jo", profileUrl: "https://www.pexels.com/@jo" };
   let doc = insertBlock(template("Blank"), "Heading", { level: "h1", font: "Georgia", lineHeight: 145, paddingX: 28 });
   doc = insertBlock(doc, "Text", { text: "One\nTwo", list: "ol" });
   doc = insertBlock(doc, "Button", { href: "mailto:hello@example.org", buttonX: 27, buttonY: 11, buttonRadius: 31, fullWidth: true });
@@ -244,7 +244,7 @@ test("V1 style properties survive edits, saved drafts and the rendered HTML for 
   assert.match(html, /Product name.*width="42%".*width="82%"/s);
   assert.match(html, /1px solid #223344;border-radius:21px/);
   assert.match(html, /width="68%"/);
-  assert.doesNotMatch(html, /Photo by |unsplash\.com\/@jo|>Unsplash</);
+  assert.doesNotMatch(html, /Photo by |pexels\.com\/@jo|>Pexels</);
   assert.match(html, /width:73%[^>]*border-top:4px dashed/);
   assert.match(html, /height:148px/);
   const replaced = applyEdits(saved, { edits: [

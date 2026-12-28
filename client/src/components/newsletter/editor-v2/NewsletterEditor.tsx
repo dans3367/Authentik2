@@ -130,8 +130,8 @@ function Letter({ draft }: { draft: Draft }) {
 }
 
 const photoMessages: Record<PhotoIssue["reason"], string> = {
-  rateLimited: "Unsplash has reached its search limit. You can keep editing and retry photos later.",
-  configuration: "Photo search needs an administrator to check the Unsplash access key.",
+  rateLimited: "Photo search has reached its limit. You can keep editing and retry photos later.",
+  configuration: "Photo search needs an administrator to check the stock photo API keys.",
   unavailable: "Photo search is temporarily unavailable. You can retry photos without changing the text.",
   noMatch: "No matching photo was found for part of the draft. Try describing a different scene.",
 };

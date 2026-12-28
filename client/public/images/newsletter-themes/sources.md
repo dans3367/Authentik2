@@ -1,6 +1,6 @@
 # Newsletter gallery covers
 
-These preview photos come from [Unsplash](https://unsplash.com/license). The editor generates separate photos for each draft.
+These preview photos come from [Unsplash](https://unsplash.com/license). Editable templates use these bundled files. The server stores optimized copies in tenant storage before sending.
 
 - [basic.webp](https://images.unsplash.com/photo-1497215728101-856f4ea42174)
 - [spectrum.webp](https://images.unsplash.com/photo-1558655146-9f40138edfeb)

@@ -240,8 +240,8 @@ function ImageControls({ image, onAdjust }: Pick<WorkspaceProps, "image"> & { on
       <Button variant="outline" disabled={image.uploading} onClick={image.onUpload}>
         <Upload /> {image.uploading ? t("uploading") : t("upload")}
       </Button>
-      <Button variant="outline" disabled={image.uploading} onClick={image.onBrowse} title={t("browseUnsplash")}>
-        <Search /> Unsplash
+      <Button variant="outline" disabled={image.uploading} onClick={image.onBrowse} title={t("browseStock")}>
+        <Search /> {t("browseStock")}
       </Button>
       {image.url && (image.onPlacement ? (
         <Button variant="ghost" size="icon" aria-label={t("removeImage")} title={t("removeImage")}

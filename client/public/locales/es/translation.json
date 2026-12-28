@@ -1206,9 +1206,9 @@
       "updating": "Actualizando...",
       "uploadImage": "Subir imagen",
       "uploading": "Subiendo...",
-      "browseUnsplash": "Explorar Unsplash",
-      "unsplash": {
-        "title": "Elige una foto de Unsplash",
+      "browseStock": "Fotos de stock",
+      "stock": {
+        "title": "Elige una foto de Pexels o Pixabay",
         "description": "Elige una foto de portada. Se redimensiona y se guarda con tus tarjetas para que cargue rápido en el correo.",
         "placeholder": "Busca fotos, p. ej. pastel de cumpleaños",
         "search": "Buscar",
@@ -1216,7 +1216,7 @@
         "noResults": "No se encontraron fotos para “{{query}}”. Prueba otra búsqueda.",
         "loadMore": "Cargar más",
         "adding": "Añadiendo…",
-        "searchFailed": "No se pudo buscar en Unsplash",
+        "searchFailed": "No se pudo buscar en Pexels y Pixabay",
         "addFailed": "No se pudo añadir esta foto"
       },
       "removeImage": "Quitar imagen",
@@ -3549,7 +3549,7 @@
     },
     "headerImage": {
       "changeBackground": "Cambiar fondo",
-      "backgroundHint": "Sube una foto o elige una de Unsplash. El formulario conservará sus colores y diseño.",
+      "backgroundHint": "Sube una foto o elige una de Pexels o Pixabay. El formulario conservará sus colores y diseño.",
       "resetBackground": "Restaurar foto original",
       "backgroundDescription": "Elige un fondo para tu formulario. La foto se subirá cuando guardes.",
       "backgroundEmpty": "Busca una foto de fondo.",
@@ -3561,7 +3561,7 @@
       "resetFrame": "Restablecer encuadre",
       "apply": "Aplicar",
       "upload": "Subir foto",
-      "unsplash": "Explorar Unsplash",
+      "stock": "Fotos de stock",
       "reset": "Restaurar encabezado original",
       "formats": "JPEG, PNG o WebP de hasta 5 MB",
       "error": "Elige una foto válida",

@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import { z } from 'zod';
 import { defaultHeaderFrame, isPhotoStyle, savedFormBackground, savedFormHeader } from '@shared/form-themes';
 import { deleteFromR2, R2_CONFIG, uploadToR2 } from '../config/r2';
-import { downloadUnsplashPhoto, unsplashProvider } from '../services/imageProviders/unsplashProvider';
+import { downloadStockPhoto, photosConfigured, stockPhotoId } from '../services/imageProviders/photoSearch';
 
 export class FormHeaderError extends Error {
   constructor(message: string, readonly status = 400) {
@@ -12,7 +12,7 @@ export class FormHeaderError extends Error {
 }
 
 const imageSource = z.union([
-  z.object({ photoId: z.string().regex(/^[\w-]{1,64}$/) }).strict(),
+  z.object({ photoId: z.string().regex(stockPhotoId) }).strict(),
   z.object({ dataUrl: z.string().max(4 * Math.ceil(R2_CONFIG.maxFileSize / 3) + 32) }).strict(),
 ]);
 
@@ -45,11 +45,11 @@ async function prepareImage(source: unknown, maxHeight: number) {
 
   let input: Buffer;
   if ('photoId' in parsed.data) {
-    if (!unsplashProvider.isConfigured()) throw new FormHeaderError('Unsplash is not configured.', 503);
+    if (!photosConfigured()) throw new FormHeaderError('Photo search is not configured.', 503);
     try {
-      input = (await downloadUnsplashPhoto(parsed.data.photoId, 1600)).buffer;
+      input = (await downloadStockPhoto(parsed.data.photoId)).buffer;
     } catch {
-      throw new FormHeaderError('Could not download the Unsplash photo. Please try another.', 502);
+      throw new FormHeaderError('Could not download the stock photo. Please try another.', 502);
     }
   } else {
     const match = /^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(parsed.data.dataUrl);

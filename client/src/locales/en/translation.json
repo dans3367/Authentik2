@@ -1475,9 +1475,9 @@
       "updating": "Updating...",
       "uploadImage": "Upload Image",
       "uploading": "Uploading...",
-      "browseUnsplash": "Browse Unsplash",
-      "unsplash": {
-        "title": "Choose a photo from Unsplash",
+      "browseStock": "Stock photos",
+      "stock": {
+        "title": "Choose a photo from Pexels or Pixabay",
         "description": "Pick a cover photo. It is resized and stored with your cards so it loads quickly in email.",
         "placeholder": "Search photos, e.g. birthday cake",
         "search": "Search",
@@ -1485,7 +1485,7 @@
         "noResults": "No photos found for “{{query}}”. Try another search.",
         "loadMore": "Load more",
         "adding": "Adding…",
-        "searchFailed": "Could not search Unsplash",
+        "searchFailed": "Could not search Pexels and Pixabay",
         "addFailed": "Could not add this photo"
       },
       "removeImage": "Remove Image",
@@ -3672,7 +3672,7 @@
     },
     "headerImage": {
       "changeBackground": "Change background",
-      "backgroundHint": "Upload a photo or choose one from Unsplash. Your form will keep its colors and layout.",
+      "backgroundHint": "Upload a photo or choose one from Pexels or Pixabay. Your form will keep its colors and layout.",
       "resetBackground": "Restore original photo",
       "backgroundDescription": "Choose a background for your form. The photo will be uploaded when you save.",
       "backgroundEmpty": "Search for a background photo.",
@@ -3684,7 +3684,7 @@
       "resetFrame": "Reset framing",
       "apply": "Apply",
       "upload": "Upload photo",
-      "unsplash": "Browse Unsplash",
+      "stock": "Stock photos",
       "reset": "Restore default header",
       "formats": "JPEG, PNG or WebP up to 5 MB",
       "error": "Choose a valid photo",

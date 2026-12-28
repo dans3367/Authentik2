@@ -1,8 +1,9 @@
+import { configurePhotos, pexelsPhoto } from "./stockFixtures";
 import { mockImageAccounting } from "./mockImageAccounting";
 import assert from "node:assert/strict";
 import test from "node:test";
 import sharp from "sharp";
-import { R2_CONFIG, r2Client } from "../server/config/r2";
+import { r2Client } from "../server/config/r2";
 import { draftSchema, generationSchema, letterBlocks, newsletterThemes, photoRetrySchema, photoSchema, type Draft } from "../shared/newsletterV2";
 import { missingContent } from "../shared/newsletterV1";
 import { readEditorDocument, renderNewsletterV1 } from "../server/utils/newsletterV1";
@@ -10,6 +11,7 @@ import { NewsletterProviderError } from "../server/utils/newsletterOpenRouter";
 import { renderNewsletterV2 } from "../server/utils/renderNewsletterV2";
 import { generateNewsletter, resolveNewsletterPhotos } from "../server/utils/newsletterV2";
 
+process.env.R2_PUBLIC_URL = "https://stock.example.org";
 const sample: Draft = {
   title: "Workshop invitation",
   subject: "Try your hand at pottery",
@@ -136,60 +138,45 @@ test("provider errors stay distinct from malformed drafts even without a JSON re
 });
 
 test("AI photo searches resolve to distinct images and retain source metadata only in the draft", async t => {
-  const oldKey = process.env.UNSPLASH_ACCESS_KEY;
-  process.env.UNSPLASH_ACCESS_KEY = "test-photo-key";
-  t.after(() => {
-    if (oldKey === undefined) delete process.env.UNSPLASH_ACCESS_KEY;
-    else process.env.UNSPLASH_ACCESS_KEY = oldKey;
-  });
-
+  configurePhotos(t, "test-photo-key");
   const searches: string[] = [];
-  const registrations: string[] = [];
+  const stored: string[] = [];
+  t.mock.method(r2Client, "send", async ({input}: any) => { stored.push(input.Key); return {}; });
   let photos = [{ slot: 0, query: "pottery studio" }, { slot: 1, query: "clay tools" }];
-  const result = (id: string) => ({
-    id, alt_description: "Clay & tools " + id,
-    urls: { regular: "https://images.unsplash.com/photo-" + id, small: "" },
-    links: { download_location: "https://api.unsplash.com/photos/" + id + "/download" },
-    user: { name: "Studio Photographer", links: { html: "https://unsplash.com/@studio" } },
-  });
   t.mock.method(globalThis, "fetch", async (url: string, options: RequestInit) => {
     const endpoint = new URL(url);
     if (endpoint.hostname === "openrouter.ai") {
-      assert.doesNotMatch(String(options.body), /images\.unsplash\.com|test-photo-key/);
+      assert.doesNotMatch(String(options.body), /images\.pexels\.com|test-photo-key/);
       const answer = { ...sample, letter: { ...sample.letter, photos } };
       return Response.json({ choices: [{ message: { content: JSON.stringify(answer) } }] });
     }
-    assert.equal(endpoint.hostname, "api.unsplash.com");
-    assert.equal(new Headers(options.headers).get("Authorization"), "Client-ID test-photo-key");
-    if (endpoint.pathname.endsWith("/download")) {
-      registrations.push(endpoint.pathname);
-      return Response.json({});
-    }
+    assert.equal(endpoint.hostname, "api.pexels.com");
+    assert.equal(new Headers(options.headers).get("Authorization"), "test-photo-key");
     const query = endpoint.searchParams.get("query")!;
     searches.push(query);
     if (query === "unavailable") throw new Error("Offline");
-    return Response.json({ results: ["a", "b", "c"].map(result), total_pages: 1 });
+    return Response.json({ photos: [1, 2, 3].map(id => pexelsPhoto(id, "Clay & tools " + id)), total_results: 3 });
   });
 
   const run = (current?: Draft) => generateNewsletter({
-    prompt: "Invite readers to https://example.com/events", current,
+    prompt: "Invite readers to https://example.com/events", current, imageLibrary: { tenantId: "tenant" },
   }, "model", "test-key");
   const first = await run();
   assert.deepEqual(searches, ["pottery studio", "clay tools"]);
-  assert.deepEqual(registrations, ["/photos/a/download", "/photos/b/download"]);
+  assert.deepEqual(stored, ["newsletter-stock/tenant/pexels/1.jpg", "newsletter-stock/tenant/pexels/2.jpg"]);
   const doc = readEditorDocument(JSON.stringify({ ...first.letter, editor: "v2" }));
   assert.ok(doc?.editor === "v2");
   const html = await renderNewsletterV1(letterBlocks(doc));
-  assert.match(html, /A morning with clay.*photo-a.*Join our beginner.*What to bring.*photo-b.*Reserve a spot/s);
-  assert.match(html, /alt="Clay &amp; tools a"/);
-  assert.match(doc.photos![0].credit.profileUrl, /unsplash.com\/@studio\?utm_source=authentik/);
+  assert.match(html, /A morning with clay.*1\.jpg.*Join our beginner.*What to bring.*2\.jpg.*Reserve a spot/s);
+  assert.match(html, /alt="Clay &amp; tools 1"/);
+  assert.match(doc.photos![0].credit.profileUrl, /www.pexels.com\/@studio/);
   assert.equal(doc.photos![0].credit.name, "Studio Photographer");
-  assert.doesNotMatch(html, /Photo by|Studio Photographer|href="https:\/\/unsplash\.com/);
-  assert.doesNotMatch(html, /test-photo-key|api.unsplash.com/);
+  assert.doesNotMatch(html, /Photo by|Studio Photographer|href="https:\/\/pexels\.com/);
+  assert.doesNotMatch(html, /test-photo-key|api.pexels.com/);
   const spectrum = await renderNewsletterV2({ ...doc, theme: "spectrum" });
-  assert.match(spectrum, /Join our beginner.*photo-a.*What to bring.*photo-b.*Reserve a spot/s);
-  assert.match(spectrum, /alt="Clay &amp; tools a"/);
-  assert.doesNotMatch(spectrum, /Photo by|Studio Photographer|utm_source=authentik|<link\b|api.unsplash.com/);
+  assert.match(spectrum, /Join our beginner.*1\.jpg.*What to bring.*2\.jpg.*Reserve a spot/s);
+  assert.match(spectrum, /alt="Clay &amp; tools 1"/);
+  assert.doesNotMatch(spectrum, /Photo by|Studio Photographer|utm_source=authentik|<link\b|api.pexels.com/);
 
   assert.deepEqual((await run(first)).letter.photos, first.letter.photos);
   assert.equal(searches.length, 2);
@@ -199,85 +186,64 @@ test("AI photo searches resolve to distinct images and retain source metadata on
   assert.ok("photosUnavailable" in failed && failed.photosUnavailable);
   photos[0].query = "pottery wheel";
   const changed = await run(first);
-  assert.match(changed.letter.photos![0].src, /photo-c$/);
+  assert.match(changed.letter.photos![0].src, /3\.jpg$/);
   assert.deepEqual(changed.letter.photos![1], first.letter.photos![1]);
-  assert.equal(registrations.length, 3);
+  assert.equal(stored.length, 3);
   photos = [];
   assert.equal((await run(first)).letter.photos, undefined);
 });
 
-test("Unsplash exhausted quota keeps cached results available and retries only missing slots without AI", async t => {
-  const oldKey = process.env.UNSPLASH_ACCESS_KEY;
-  const fallbackKey = process.env.VITE_PIXABAY_KEY;
-  delete process.env.VITE_PIXABAY_KEY;
-  process.env.UNSPLASH_ACCESS_KEY = "quota-test";
-  t.after(() => {
-    if (fallbackKey !== undefined) process.env.VITE_PIXABAY_KEY = fallbackKey;
-    if (oldKey === undefined) delete process.env.UNSPLASH_ACCESS_KEY;
-    else process.env.UNSPLASH_ACCESS_KEY = oldKey;
-  });
+test("Pexels exhausted quota keeps cached results available and retries only missing slots without AI", async t => {
+  configurePhotos(t, "quota-test");
+  t.mock.method(r2Client, "send", async () => ({}));
   let now = Date.now();
   t.mock.method(Date, "now", () => now);
   const searches: string[] = [];
-  const registrations: string[] = [];
   const requests = [{ slot: 0, query: "ceramic bowls" }, { slot: 1, query: "studio apron" }];
   let limited = true;
   t.mock.method(globalThis, "fetch", async (url: string) => {
     const endpoint = new URL(url);
-    assert.equal(endpoint.hostname, "api.unsplash.com");
-    if (endpoint.pathname.endsWith("/download")) {
-      registrations.push(endpoint.pathname);
-      return Response.json({});
-    }
+    assert.equal(endpoint.hostname, "api.pexels.com");
     const query = endpoint.searchParams.get("query")!;
     searches.push(query);
     if (limited && query === "studio apron") {
-      return new Response("provider details", { status: 403, headers: { "X-Ratelimit-Remaining": "0" } });
+      return new Response("provider details", { status: 429 });
     }
-    return Response.json({ results: ["a", "b"].map(id => ({
-      id, urls: { regular: "https://images.unsplash.com/photo-" + id },
-      links: { download_location: "https://api.unsplash.com/photos/" + id + "/download" },
-      user: { name: "Artist", links: { html: "https://unsplash.com/@studio" } },
-    })) });
+    return Response.json({ photos: [pexelsPhoto(1), pexelsPhoto(2)], total_results: 2 });
   });
-  const first = await resolveNewsletterPhotos({ current: sample, requests });
+  const first = await resolveNewsletterPhotos({ current: sample, requests }, "tenant");
   assert.ok("photoIssue" in first);
   assert.equal(first.photoIssue.reason, "rateLimited");
   assert.deepEqual(first.photoIssue.requests, requests);
   assert.equal(first.letter.photos?.length, 1);
-  assert.doesNotMatch(JSON.stringify(first), /provider details|quota-test|api\.unsplash\.com/);
+  assert.doesNotMatch(JSON.stringify(first), /provider details|quota-test|api\.pexels\.com/);
   const { photos, ...copy } = first.letter;
   assert.deepEqual(copy, sample.letter);
   const retry = photoRetrySchema.parse({ current: first, requests: first.photoIssue.requests });
   assert.ok(!("photoIssue" in retry.current));
-  assert.deepEqual(await resolveNewsletterPhotos(retry), first);
+  assert.deepEqual(await resolveNewsletterPhotos(retry, "tenant"), first);
   const cached = await resolveNewsletterPhotos({ current: sample, requests: [
     { slot: 0, query: "Ceramic  Bowls" }, { slot: 1, query: "ceramic bowls" },
-  ] });
+  ] }, "tenant");
   assert.equal(cached.letter.photos?.length, 2);
   assert.deepEqual(searches, ["ceramic bowls", "studio apron"]);
   limited = false;
   now += 61_000;
-  const recovered = await resolveNewsletterPhotos(retry);
+  const recovered = await resolveNewsletterPhotos(retry, "tenant");
   assert.ok(!("photosUnavailable" in recovered));
   assert.deepEqual(recovered.letter.photos?.[0], photos?.[0]);
-  assert.match(recovered.letter.photos![1].src, /photo-b$/);
+  assert.match(recovered.letter.photos![1].src, /2\.jpg$/);
   assert.deepEqual(searches, ["ceramic bowls", "studio apron", "studio apron"]);
-  assert.deepEqual(registrations, ["/photos/a/download", "/photos/a/download", "/photos/b/download", "/photos/b/download"]);
+
 });
 
 test("unfilled photo plans survive copy edits and distinguish missing configuration from empty searches", async t => {
-  const original = process.env.UNSPLASH_ACCESS_KEY;
-  delete process.env.UNSPLASH_ACCESS_KEY;
-  t.after(() => {
-    if (original === undefined) delete process.env.UNSPLASH_ACCESS_KEY;
-    else process.env.UNSPLASH_ACCESS_KEY = original;
-  });
+  configurePhotos(t, "");
   const requests = [{ slot: 0, query: "clay workshop" }, { slot: 1, query: "clay workshop" }];
-  const first = await resolveNewsletterPhotos({ current: sample, requests });
+  const first = await resolveNewsletterPhotos({ current: sample, requests }, "tenant");
   assert.ok("photoIssue" in first && first.photoIssue.reason === "configuration");
   let searches = 0;
-  process.env.UNSPLASH_ACCESS_KEY = "empty-result-test";
+  process.env.VITE_PEXELS_KEY = "empty-result-test";
   t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
     if (new URL(url).hostname === "openrouter.ai") {
       const { current } = JSON.parse(JSON.parse(String(init.body)).messages[1].content);
@@ -285,11 +251,11 @@ test("unfilled photo plans survive copy edits and distinguish missing configurat
       return Response.json({ choices: [{ message: { content: JSON.stringify({ ...sample, subject: "New subject" }) } }] });
     }
     searches++;
-    return Response.json({ results: [] });
+    return Response.json({ photos: [], total_results: 0 });
   });
-  const revised = await generateNewsletter(generationSchema.parse({
+  const revised = await generateNewsletter({ ...generationSchema.parse({
     prompt: "Shorten the subject", current: first, pendingPhotos: first.photoIssue.requests,
-  }), "model", "key");
+  }), imageLibrary: { tenantId: "tenant" } }, "model", "key");
   assert.equal(revised.subject, "New subject");
   assert.ok("photoIssue" in revised && revised.photoIssue.reason === "noMatch");
   assert.equal(searches, 1);
@@ -297,26 +263,9 @@ test("unfilled photo plans survive copy edits and distinguish missing configurat
   assert.throws(() => photoRetrySchema.parse({ current: sample, requests: [{ slot: 0, query: "https://example.com" }] }));
 });
 
-function configurePixabay(t: test.TestContext, key: string) {
+test("V2 uses Pixabay on Pexels quota errors, publishes distinct photos once and omits bylines in all layouts", async t => {
   mockImageAccounting(t);
-  const original = { ...R2_CONFIG };
-  const vars = {
-    UNSPLASH_ACCESS_KEY: key, VITE_PIXABAY_KEY: "pixabay-" + key, R2_PUBLIC_URL: "https://stock.example.org",
-  };
-  for (const [name, value] of Object.entries(vars)) {
-    const previous = process.env[name];
-    process.env[name] = value;
-    t.after(() => {
-      if (previous === undefined) delete process.env[name];
-      else process.env[name] = previous;
-    });
-  }
-  Object.assign(R2_CONFIG, { publicUrl: vars.R2_PUBLIC_URL, isConfigured: true });
-  t.after(() => { Object.assign(R2_CONFIG, original); });
-}
-
-test("V2 uses Pixabay on Unsplash quota errors, publishes distinct photos once and omits bylines in all layouts", async t => {
-  configurePixabay(t, "fallback-test");
+  configurePhotos(t, "fallback-test", true);
   const jpeg = await sharp({ create: { width: 100, height: 60, channels: 3, background: "blue" } }).jpeg().toBuffer();
   const stored = new Map<string, Buffer>();
   t.mock.method(r2Client, "send", async ({ constructor, input }: any) => {
@@ -334,8 +283,8 @@ test("V2 uses Pixabay on Unsplash quota errors, publishes distinct photos once a
   t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
     const endpoint = new URL(url);
     calls.push(endpoint.host + endpoint.pathname);
-    if (endpoint.hostname === "api.unsplash.com") {
-      return new Response("", { status: 403, headers: { "x-ratelimit-remaining": "0" } });
+    if (endpoint.hostname === "api.pexels.com") {
+      return new Response("", { status: 429 });
     }
     assert.equal(endpoint.hostname, "pixabay.com");
     assert.equal(init.redirect, "error");
@@ -361,23 +310,23 @@ test("V2 uses Pixabay on Unsplash quota errors, publishes distinct photos once a
   assert.equal((await sharp(stored.get("newsletter-stock/tenant/pixabay/2.jpg")).metadata()).format, "jpeg");
   assert.deepEqual(await run(), first);
   assert.deepEqual(await resolveNewsletterPhotos({ current: first, requests }, "tenant"), first);
-  assert.deepEqual(calls, ["api.unsplash.com/search/photos", "pixabay.com/api/", "pixabay.com/get/2.jpg", "pixabay.com/get/3.jpg"]);
+  assert.deepEqual(calls, ["api.pexels.com/v1/search", "pixabay.com/api/", "pixabay.com/get/2.jpg", "pixabay.com/get/3.jpg"]);
   const doc = readEditorDocument(JSON.stringify({ ...first.letter, editor: "v2" }));
   assert.ok(doc?.editor === "v2");
   for (const theme of newsletterThemes) {
     const html = await renderNewsletterV2({ ...doc, theme });
     assert.match(html, /newsletter-stock\/tenant\/pixabay\/2\.jpg/);
     assert.doesNotMatch(html, /Photo by|>Studio<|>Pixabay<|pixabay\.com\//);
-    assert.doesNotMatch(html, /fallback-test|pixabay\.com\/get|unsplash/i);
+    assert.doesNotMatch(html, /fallback-test|pixabay\.com\/get|pexels/i);
   }
   for (const src of [photos[0].src.replace(".org/", ".org.evil/"), "https://pixabay.com/get/2.jpg",
-    "https://images.unsplash.com/photo-1", photos[0].src + "?tracking=1"]) {
+    "https://images.pexels.com/photos/1", photos[0].src + "?tracking=1"]) {
     assert.throws(() => photoSchema.parse({ ...photos[0], src }));
   }
 });
 
-test("a mixed draft keeps Unsplash first and uses cached Pixabay results during cooldown", async t => {
-  configurePixabay(t, "mixed-test");
+test("a mixed draft keeps Pexels first and uses cached Pixabay results during cooldown", async t => {
+  configurePhotos(t, "mixed-test", true);
   const calls: string[] = [];
   t.mock.method(r2Client, "send", async ({ constructor }: any) => {
     assert.equal(constructor.name, "HeadObjectCommand");
@@ -385,18 +334,13 @@ test("a mixed draft keeps Unsplash first and uses cached Pixabay results during 
   });
   t.mock.method(globalThis, "fetch", async (url: string) => {
     const endpoint = new URL(url);
-    if (endpoint.pathname.endsWith("/download")) return Response.json({});
     const q = endpoint.searchParams.get("query") ?? endpoint.searchParams.get("q");
     calls.push(endpoint.hostname + " " + q);
     if (endpoint.hostname === "pixabay.com") {
       return Response.json({ hits: [{ id: 44, user: "Artist", user_id: 9, largeImageURL: "https://pixabay.com/get/44.jpg" }] });
     }
     if (q === "red clay") return new Response("", { status: 429 });
-    return Response.json({ results: [{
-      id: "abc", urls: { regular: "https://images.unsplash.com/photo-abc" },
-      links: { download_location: "https://api.unsplash.com/photos/abc/download" },
-      user: { name: "Studio", links: { html: "https://unsplash.com/@studio" } },
-    }] });
+    return Response.json({ photos: [pexelsPhoto(11)], total_results: 1 });
   });
   const requests = [{ slot: 0, query: "clay pots" }, { slot: 1, query: "red clay" }];
   const draft = await resolveNewsletterPhotos({ current: sample, requests }, "tenant");
@@ -404,19 +348,19 @@ test("a mixed draft keeps Unsplash first and uses cached Pixabay results during 
   assert.deepEqual(await resolveNewsletterPhotos({ current: sample, requests }, "tenant"), draft);
   for (const theme of newsletterThemes) {
     const html = await renderNewsletterV2({ ...draft.letter, editor: "v2", theme });
-    assert.match(html, /tenant\/unsplash\/abc\.jpg.*44\.jpg/s);
-    assert.doesNotMatch(html, /Photo by|>Studio<|>Artist<|>Unsplash<|>Pixabay<|href="https:\/\/(?:unsplash|pixabay)\.com/);
+    assert.match(html, /tenant\/pexels\/11\.jpg.*44\.jpg/s);
+    assert.doesNotMatch(html, /Photo by|>Studio<|>Artist<|>Pexels<|>Pixabay<|href="https:\/\/(?:pexels|pixabay)\.com/);
   }
-  assert.deepEqual(calls, ["api.unsplash.com clay pots", "api.unsplash.com red clay", "pixabay.com red clay"]);
+  assert.deepEqual(calls, ["api.pexels.com clay pots", "pixabay.com clay pots", "api.pexels.com red clay", "pixabay.com red clay"]);
 });
 
-test("Pixabay only runs for rate limits and preserves the prior photo when publishing fails", async t => {
-  configurePixabay(t, "fallback-errors");
+test("Pixabay runs alongside Pexels and preserves the prior photo when publishing fails", async t => {
+  configurePhotos(t, "fallback-errors", true);
   const current = { ...sample, letter: { ...sample.letter, photos: [folioPhoto(0)] } };
   let status = 200;
   let pixabayCalls = 0;
   t.mock.method(globalThis, "fetch", async (url: string) => {
-    if (new URL(url).hostname === "api.unsplash.com") return Response.json({ results: [] }, { status });
+    if (new URL(url).hostname === "api.pexels.com") return Response.json({ photos: [], total_results: 0 }, { status });
     pixabayCalls++;
     return Response.json({ hits: [{ id: 44, user: "Artist", user_id: 9, largeImageURL: "https://pixabay.com/get/test.jpg" }] });
   });
@@ -425,7 +369,7 @@ test("Pixabay only runs for rate limits and preserves the prior photo when publi
     const result = await resolveNewsletterPhotos({ current, requests: [{ slot: 0, query: "clay " + status }] }, "tenant");
     assert.deepEqual(result.letter.photos, current.letter.photos);
     assert.ok("photoIssue" in result);
-    assert.equal(pixabayCalls, status === 429 ? 1 : 0);
+    assert.equal(pixabayCalls, [200, 401, 403, 502, 429].indexOf(status) + 1);
     if (status === 429) assert.equal(result.photoIssue.reason, "unavailable");
     assert.doesNotMatch(JSON.stringify(result), /private storage|fallback-errors|pixabay\.com\/get/);
   }
@@ -433,10 +377,10 @@ test("Pixabay only runs for rate limits and preserves the prior photo when publi
 
 test("saved newsletter photos reject arbitrary sources and credit links", () => {
   const photo = {
-    slot: 0, query: "studio tools", alt: "Pottery tools", src: "https://images.unsplash.com/photo-1",
-    credit: { name: "Artist", profileUrl: "https://unsplash.com/@artist" },
+    slot: 0, query: "studio tools", alt: "Pottery tools", src: "https://stock.example.org/newsletter-stock/tenant/pexels/1.jpg",
+    credit: { name: "Artist", profileUrl: "https://www.pexels.com/@artist" },
   };
-  for (const change of [{ src: "https://images.unsplash.com.example.org/tracker" },
+  for (const change of [{ src: "https://images.pexels.com.example.org/tracker" },
     { src: "javascript:alert(1)" }, { credit: { ...photo.credit, profileUrl: "https://example.org" } }]) {
     assert.throws(() => readEditorDocument(JSON.stringify({ ...sample.letter, editor: "v2", photos: [{ ...photo, ...change }] })));
   }
@@ -482,8 +426,8 @@ test("AI revisions cannot see or change the author's theme and edition", async t
 
 function folioPhoto(slot: number) {
   return {
-    slot, query: "clay tools", src: "https://images.unsplash.com/photo-" + slot, alt: "Clay & tools " + slot,
-    credit: { name: "Photographer " + slot, profileUrl: "https://unsplash.com/@studio" },
+    slot, query: "clay tools", src: "https://stock.example.org/newsletter-stock/tenant/pexels/" + (100 + slot) + ".jpg", alt: "Clay & tools " + slot,
+    credit: { name: "Photographer " + slot, profileUrl: "https://www.pexels.com/@studio" },
   };
 }
 
@@ -495,8 +439,8 @@ test("Folio reopens with a wide cover, alternating illustrated stories and actio
   }));
   assert.ok(doc?.editor === "v2" && doc.theme === "folio");
   const html = await renderNewsletterV2(doc);
-  assert.match(html, /In the studio.*Mar 2026.*photo-0.*aspect-ratio:16 \/ 9.*Clay &amp; Co.*A morning with clay/s);
-  assert.match(html, /photo-1.*01<.*What to bring.*row-reverse.*photo-2.*02<.*At the wheel/s);
+  assert.match(html, /In the studio.*Mar 2026.*100\.jpg.*aspect-ratio:16 \/ 9.*Clay &amp; Co.*A morning with clay/s);
+  assert.match(html, /101\.jpg.*01<.*What to bring.*row-reverse.*102\.jpg.*02<.*At the wheel/s);
   assert.match(html, /See you there!.*https:\/\/example.com\/events.*Reserve a spot/s);
   assert.equal(html.match(/<img /g)?.length, 3);
   assert.match(html, /alt="Clay &amp; tools 1"/);
@@ -507,7 +451,7 @@ test("Folio uses a lone supporting photo once and supports a completely text-onl
   const doc = { ...sample.letter, editor: "v2" as const, theme: "folio" as const };
   const html = await renderNewsletterV2({ ...doc, photos: [folioPhoto(1)] });
   assert.equal(html.match(/<img /g)?.length, 1);
-  assert.match(html, /photo-1.*A morning with clay.*What to bring/s);
+  assert.match(html, /101\.jpg.*A morning with clay.*What to bring/s);
   const text = await renderNewsletterV2({ ...doc, sections: [], action: null });
   assert.doesNotMatch(text, /<img |<a |Photo by|undefined|Invalid Date/);
   assert.match(text, /In the studio.*A morning with clay.*Join our beginner.*See you there!/s);
@@ -530,8 +474,8 @@ test("Market renders a promo, product photos, prices and separate shopping desti
   const doc = readEditorDocument(JSON.stringify({ ...sale.letter, editor: "v2", photos: [0, 1, 2].map(folioPhoto) }));
   assert.ok(doc?.editor === "v2" && doc.theme === "market");
   const html = await renderNewsletterV2(doc);
-  assert.match(html, /BREW20.*A fresh start.*example.com\/coffee.*Shop the sale.*photo-0/s);
-  assert.match(html, /photo-1.*French press.*\$42.*example.com\/press.*Shop the press.*photo-2.*Grinder.*\$65.*Ends Sunday/s);
+  assert.match(html, /BREW20.*A fresh start.*example.com\/coffee.*Shop the sale.*100\.jpg/s);
+  assert.match(html, /101\.jpg.*French press.*\$42.*example.com\/press.*Shop the press.*102\.jpg.*Grinder.*\$65.*Ends Sunday/s);
   const mixedCase = await renderNewsletterV2({ ...doc, kicker: "Use code Spring20" });
   assert.match(mixedCase, /Use code Spring20/);
   assert.doesNotMatch(mixedCase, /text-transform:uppercase/);
@@ -596,9 +540,9 @@ test("Pulse persists session times, photos and booking links across all layouts"
   const doc = readEditorDocument(JSON.stringify({ ...gym.letter, editor: "v2", photos: [0, 1, 2].map(folioPhoto) }));
   assert.ok(doc?.editor === "v2" && doc.theme === "pulse");
   const html = await renderNewsletterV2(doc);
-  assert.match(html, /Training week.*Find your .*rhythm.*photo-0.*First-timers/s);
-  assert.match(html, /01<.*Monday 6 pm · 45 min.*Strength Club.*Reserve a bar.*photo-1/s);
-  assert.match(html, /02<.*Wednesday 7 am.*Boxing Basics.*\$15.*Bags &amp; gloves.*photo-2.*Bring a friend.*Book a class/s);
+  assert.match(html, /Training week.*Find your .*rhythm.*100\.jpg.*First-timers/s);
+  assert.match(html, /01<.*Monday 6 pm · 45 min.*Strength Club.*Reserve a bar.*101\.jpg/s);
+  assert.match(html, /02<.*Wednesday 7 am.*Boxing Basics.*\$15.*Bags &amp; gloves.*102\.jpg.*Bring a friend.*Book a class/s);
   assert.equal(html.match(/<img /g)?.length, 3);
   assert.doesNotMatch(html, /Photo by|Photographer|utm_source=authentik/);
   assert.doesNotMatch(html, /<link\b|undefined/);
@@ -651,7 +595,7 @@ test("each V2 theme saves and renders custom section formats without dropping co
       assert.match(html, /Strength Club.*Monday 6 pm · 45 min.*Join the barbell group.*Reserve a bar.*Boxing Basics.*Wednesday 7 am.*\$15.*Bags &amp; gloves provided/s);
       assert.match(html, /href="https:\/\/example.com\/strength"/);
       assert.match(html, /href="https:\/\/example.com\/classes"/);
-      for (const slot of [0, 1, 2]) assert.equal(html.split("photo-" + slot).length, 2);
+      for (const slot of [0, 1, 2]) assert.equal(html.split(folioPhoto(slot).src).length, 2);
       assert.doesNotMatch(html, /<h2\b|>01<|>02<|<link\b|undefined/);
       if (layout === "paragraphs") assert.doesNotMatch(html, /<(ul|ol|li)\b|•/);
       else {

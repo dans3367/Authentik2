@@ -46,9 +46,6 @@ test('billing previews a downgrade, keeps the current plan visible and supports 
       if (pathname === '/api/me/permissions') return route.fulfill({ json: { permissions: { 'billing.manage_subscription': true } } });
       if (pathname === '/api/shops') return route.fulfill({ json: { shops: [] } });
       if (pathname === '/api/subscription/tenant-plan') return route.fulfill({ json: { plan: pro } });
-      if (pathname.endsWith('/image-storage')) return route.fulfill({ json: {
-        usedBytes: 1_250_000_000, limitBytes: 100_000_000_000,
-      } });
       if (pathname.endsWith('/plans')) return route.fulfill({ json: [light, pro] });
       if (pathname.endsWith('/my-subscription')) return route.fulfill({ json: { subscription: {
         plan: pro, status: 'active', currentPeriodEnd: effectiveDate, canManageRenewal: true,
@@ -70,12 +67,6 @@ test('billing previews a downgrade, keeps the current plan visible and supports 
     for (const file of outputFiles) {
       if (file.path.endsWith('.css')) await page.addStyleTag({ content: file.text });
       if (file.path.endsWith('.js')) await page.addScriptTag({ content: file.text });
-    }
-    if (path === '/company') {
-      await page.getByText('1.25 GB / 100 GB').waitFor();
-      const meter = page.getByRole('progressbar', { name: 'Image storage' });
-      assert.equal(await meter.getAttribute('value'), '1250000000');
-      assert.equal(await meter.getAttribute('max'), '100000000000');
     }
     await page.getByRole('button', { name: changeLabel }).click();
     const dialog = page.getByRole('alertdialog');

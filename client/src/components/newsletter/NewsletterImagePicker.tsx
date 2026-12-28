@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ImageIcon, Loader2, Upload } from "lucide-react";
-import { UnsplashSearch, type UnsplashPhoto } from "@/components/UnsplashCoverPicker";
+import { StockSearch, type StockPhoto } from "@/components/StockCoverPicker";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,7 @@ import { GeneratedImages } from "./editor-v3/GeneratedImages";
 export interface NewsletterImage {
   src: string;
   alt: string;
-  attribution?: UnsplashPhoto["attribution"];
+  attribution?: StockPhoto["attribution"];
 }
 
 export function NewsletterImagePicker({ src, onClose, onPick, gallery = false, shopId, generated }: {
@@ -48,7 +48,7 @@ export function NewsletterImagePicker({ src, onClose, onPick, gallery = false, s
     }
   }
 
-  async function apply(photo?: UnsplashPhoto) {
+  async function apply(photo?: StockPhoto) {
     if (request.current || (!photo && (!upload || !ready))) return;
     const controller = new AbortController();
     request.current = controller;
@@ -58,7 +58,7 @@ export function NewsletterImagePicker({ src, onClose, onPick, gallery = false, s
       const options = { signal: controller.signal, shopId };
       let response: Response;
       if (photo) {
-        response = await apiRequest("POST", "/api/newsletter-images/unsplash", { photoId: photo.id }, options);
+        response = await apiRequest("POST", "/api/newsletter-images/stock", { photoId: photo.id }, options);
       } else {
         const data = new FormData();
         data.append("file", upload!.file);
@@ -69,7 +69,7 @@ export function NewsletterImagePicker({ src, onClose, onPick, gallery = false, s
       if (!result.url?.startsWith("https://")) throw new Error("Invalid image");
       const error = onPick({
         src: result.url, alt: photo ? (result.alt || photo.alt || "").slice(0, 500) : alt.trim(),
-        attribution: photo?.attribution,
+        attribution: result.attribution,
       });
       if (error) setError(error);
     } catch (error) {
@@ -90,21 +90,21 @@ export function NewsletterImagePicker({ src, onClose, onPick, gallery = false, s
         {src && /^https?:\/\//i.test(src) && <img src={src} alt="" className="h-12 w-16 shrink-0 rounded-lg object-cover"/>}
         <div>
           <DialogTitle>{src ? "Change image" : "Choose image"}</DialogTitle>
-          <DialogDescription>{generated ? "Choose a photo, reuse a generated image or upload your own." : "Choose a photo from Unsplash or upload your own."}</DialogDescription>
+          <DialogDescription>{generated ? "Choose a photo, reuse a generated image or upload your own." : "Search Pexels and Pixabay or upload your own photo."}</DialogDescription>
         </div>
       </DialogHeader>
-      <Tabs defaultValue="unsplash" className="flex min-h-0 flex-col" onValueChange={() => setError("")}>
+      <Tabs defaultValue="stock" className="flex min-h-0 flex-col" onValueChange={() => setError("")}>
         <TabsList aria-label="Image source" className={generated
           ? "mx-3 grid shrink-0 grid-cols-3 [&>button]:px-1 [&>button]:text-xs sm:mx-6 sm:[&>button]:text-sm max-sm:[&_svg]:hidden"
           : "mx-6 grid shrink-0 grid-cols-2"}>
-          <TabsTrigger value="unsplash" disabled={!!adding} className="gap-2"><ImageIcon size={16}/>Unsplash</TabsTrigger>
+          <TabsTrigger value="stock" disabled={!!adding} className="gap-2"><ImageIcon size={16}/>Stock photos</TabsTrigger>
           {generated && <TabsTrigger value="generated" disabled={!!adding}>Generated</TabsTrigger>}
           <TabsTrigger value="upload" disabled={!!adding} className="gap-2"><Upload size={16}/>Upload</TabsTrigger>
         </TabsList>
         {error && <p role="alert" className="px-6 pt-3 text-sm text-destructive">{error}</p>}
-        <TabsContent value="unsplash" className="mt-0 min-h-0 flex-col data-[state=active]:flex">
-          <UnsplashSearch resource="newsletter-images" gallery={gallery} shopId={shopId} adding={adding} choose={apply}
-            placeholder="Search Unsplash" empty="Try a subject like “coffee beans” or “mountain lake”."/>
+        <TabsContent value="stock" className="mt-0 min-h-0 flex-col data-[state=active]:flex">
+          <StockSearch resource="newsletter-images" gallery={gallery} shopId={shopId} adding={adding} choose={apply}
+            placeholder="Search stock photos" empty="Try a subject like “coffee beans” or “mountain lake”."/>
         </TabsContent>
         {generated && <TabsContent value="generated" className="mt-0 min-h-0 flex-col data-[state=active]:flex">
           <GeneratedImages key={shopId} shopId={shopId} current={src} onPick={onPick}/>

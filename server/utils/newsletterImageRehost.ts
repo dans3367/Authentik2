@@ -1,6 +1,71 @@
 import { ImageQuotaError } from '../services/imageStorage';
 import { uploadToR2, R2_CONFIG, extractR2KeyFromUrl } from '../config/r2';
 import crypto from 'crypto';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import type { Response } from 'express';
+import { parse, type DefaultTreeAdapterMap } from 'parse5';
+import { needsPhotoReplacement } from '@shared/stockImages';
+import { hostedPhoto } from '../services/imageProviders/stockPhoto';
+
+export class StockImageError extends Error {
+  respond(res: Response) {
+    return res.status(422).json({ message: this.message });
+  }
+}
+
+// Check actual resources, including unquoted/entity-encoded attributes and CSS.
+// Photographer links are ordinary anchors and can point to the provider.
+function stockResources(html: string) {
+  const urls = new Set<string>();
+  function css(value: string) {
+    for (const match of value.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) urls.add(match[1].trim());
+  }
+  function visit(node: DefaultTreeAdapterMap['node']) {
+    if ('attrs' in node) {
+      for (const { name, value } of node.attrs) {
+        if (name === 'src' || name === 'background' || name === 'poster') urls.add(value.trim());
+        if (name === 'srcset') for (const entry of value.split(',')) urls.add(entry.trim().split(/\s/)[0]);
+        if (name === 'style') css(value);
+      }
+      if (node.tagName === 'style') for (const child of node.childNodes) if ('value' in child) css(child.value);
+    }
+    if ('childNodes' in node) node.childNodes.forEach(visit);
+  }
+  visit(parse(html));
+  return urls;
+}
+
+// Run outside the best-effort rehosting path. Never fall back to an external
+// stock photo if storage, decoding or quota checks fail.
+export async function prepareStockImages(html: string, tenantId: string) {
+  const templates = new Map<string, RegExpExecArray>();
+  for (const url of stockResources(html)) {
+    if (needsPhotoReplacement(url)) throw new StockImageError('Replace unavailable or externally linked stock photos before sending.');
+    const key = extractR2KeyFromUrl(url);
+    if (key?.startsWith('newsletter-stock/') && !key.startsWith(`newsletter-stock/${tenantId}/`) &&
+        !/^newsletter-stock\/pixabay\/\d+\.jpg$/.test(key)) {
+      throw new StockImageError('Please select a stock photo from this workspace.');
+    }
+    const template = /^(?:https?:\/\/[\w.:-]+)?\/images\/((newsletter|promotion)-themes\/([a-z0-9-]+)\.webp)$/.exec(url);
+    if (template) templates.set(url, template);
+  }
+  if (templates.size > MAX_IMAGES) throw new StockImageError('Too many template photos.');
+  for (const [url, [, file, category, id]] of templates) {
+    const root = process.env.NODE_ENV === 'production' ? 'dist/public' : 'client/public';
+    try {
+      if (!html.includes(url)) throw new Error('Invalid template URL');
+      const photo = hostedPhoto(tenantId, `newsletter-stock/${tenantId}/templates/${category}-${id}.jpg`,
+        () => readFile(join(root, 'images', file)));
+      await photo.prepare();
+      html = html.replaceAll(url, photo.url);
+    } catch (error) {
+      if (error instanceof ImageQuotaError) throw error;
+      throw new StockImageError('Could not store a template photo. Please retry or replace the image.');
+    }
+  }
+  return html;
+}
 
 const DOWNLOAD_TIMEOUT_MS = 10_000; // 10s per image
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB
@@ -144,6 +209,7 @@ export async function rehostNewsletterImages(
   tenantId: string,
   newsletterId: string
 ): Promise<{ html: string; rehosted: number; skipped: number; failed: number }> {
+  html = await prepareStockImages(html, tenantId);
   if (!R2_CONFIG.isConfigured) {
     console.warn('[ImageRehost] R2 not configured, skipping image rehosting');
     return { html, rehosted: 0, skipped: 0, failed: 0 };

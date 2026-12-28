@@ -11,6 +11,7 @@ import {
   Contact,
   Crown,
   FileText,
+  HardDrive,
   Infinity,
   ListChecks,
   Mail,
@@ -26,6 +27,7 @@ import { Link } from "wouter";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useManagementAccess } from "@/hooks/useManagementAccess";
 import { useTenantPlan } from "@/hooks/useTenantPlan";
+import { apiRequest } from "@/lib/queryClient";
 
 const slotMetrics = [
   { key: "shops", icon: Store, label: "shops", color: "green" },
@@ -250,6 +252,71 @@ function SlotUsage({
           )
         )}
       </div>
+    </li>
+  );
+}
+
+const STORAGE_UNITS = [
+  { unit: "GB", bytes: 1e9 },
+  { unit: "MB", bytes: 1e6 },
+  { unit: "KB", bytes: 1e3 },
+];
+
+function StorageUsage({ planId, canManagePlan }: { planId: string | null; canManagePlan: boolean }) {
+  const { t, i18n } = useTranslation();
+  const { data, isError } = useQuery<{ usedBytes: number; limitBytes: number | null }>({
+    queryKey: ["/api/subscription/image-storage", planId],
+    queryFn: async () => (await apiRequest("GET", "/api/subscription/image-storage")).json(),
+    retry: 1,
+    staleTime: 0,
+    refetchOnMount: "always",
+  });
+  if (!data && !isError) {
+    return (
+      <li className="mg-metric mg-storage" aria-busy="true">
+        <Skeleton className="h-24 rounded-2xl" />
+      </li>
+    );
+  }
+
+  const size = (value: number) => {
+    const { unit, bytes } = STORAGE_UNITS.find(({ bytes }) => value >= bytes) ?? { unit: "B", bytes: 1 };
+    return `${(value / bytes).toLocaleString(i18n.language, { maximumFractionDigits: 2 })} ${unit}`;
+  };
+  const level = data && usageLevel({ current: data.usedBytes, limit: data.limitBytes });
+
+  return (
+    <li className="mg-metric mg-storage" data-level={level}>
+      <div className="mg-metric-head">
+        <span className="mg-icon">
+          <HardDrive size={19} />
+        </span>
+        <h3>{t("profile.subscription.imageStorage")}</h3>
+        {level && (
+          <span className="mg-alert">
+            <AlertCircle size={15} aria-hidden /> {t(`management.accountUsage.${level}`)}
+          </span>
+        )}
+        {level && canManagePlan && <UpgradeLink />}
+      </div>
+      {data ? (
+        <>
+          <div className="mg-value">
+            <strong>{size(data.usedBytes)}</strong>
+            <span>
+              / {data.limitBytes === null ? t("management.accountUsage.unlimited") : size(data.limitBytes)}
+            </span>
+          </div>
+          {data.limitBytes !== null && <UsageMeter current={data.usedBytes} limit={data.limitBytes} />}
+          {level === "full" && (
+            <p className="mg-storage-note" role="status">
+              {t("profile.subscription.storageFull")}
+            </p>
+          )}
+        </>
+      ) : (
+        <p className="mg-storage-note">{t("profile.subscription.storageUnavailable")}</p>
+      )}
     </li>
   );
 }
@@ -489,6 +556,7 @@ export function AccountUsage({
               />
             );
           })}
+          <StorageUsage planId={subscription.planId} canManagePlan={canManagePlan} />
         </ul>
       </section>
       <section aria-labelledby="mg-resources-heading">

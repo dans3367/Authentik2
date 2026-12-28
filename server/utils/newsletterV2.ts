@@ -8,8 +8,7 @@ import {
   draftSchema, letterSchema, photoRequestSchema, photoSchema, type generationSchema, type NewsletterPhoto,
   designColor, sectionLayout, type NewsletterDesign, type PhotoIssue, type photoRetrySchema,
 } from "../../shared/newsletterV2";
-import { newsletterPhotoChoices, newsletterSearchDelay, UnsplashSearchError } from "../services/imageProviders/unsplashProvider";
-import { pixabayPhotoChoices } from "../services/imageProviders/pixabayProvider";
+import { newsletterPhotoChoices, newsletterSearchDelay, PhotoSearchError } from "../services/imageProviders/photoSearch";
 import { newsletterColors } from "../../shared/newsletterDesign";
 import { requestNewsletterJson } from "./newsletterOpenRouter";
 import { newsletterLinks } from "./newsletterLinks";
@@ -43,18 +42,7 @@ function photoKey(src: string) {
   return new URL(src).pathname;
 }
 
-async function searchPhotos(query: string, tenantId?: string) {
-  try {
-    return await newsletterPhotoChoices(query, tenantId);
-  } catch (error) {
-    if (!(error instanceof UnsplashSearchError) || error.reason !== "rateLimited") throw error;
-    const fallback = await pixabayPhotoChoices(query, tenantId);
-    if (!fallback) throw error;
-    return fallback;
-  }
-}
-
-type PhotoCandidate = Awaited<ReturnType<typeof searchPhotos>>[number];
+type PhotoCandidate = Awaited<ReturnType<typeof newsletterPhotoChoices>>[number];
 
 function validatePhoto(candidate: PhotoCandidate, request: z.infer<typeof photoRequestSchema>) {
   const parsed = photoSchema.safeParse({
@@ -75,7 +63,7 @@ export function pickCover(keys: string[], used: string[] = []) {
 
 export async function resolveStarterCover(queries: string[], reserve: ReserveCover = async keys => pickCover(keys), tenantId?: string) {
   for (const query of new Set(queries)) {
-    const candidates = await searchPhotos(query, tenantId).catch(() => undefined);
+    const candidates = await newsletterPhotoChoices(query, tenantId).catch(() => undefined);
     if (!candidates) break;
     const matches = new Map<string, { photo: NewsletterPhoto; candidate: PhotoCandidate }>();
     for (const candidate of candidates) {
@@ -117,9 +105,9 @@ export async function resolvePhotoSlots(slots: PhotoIssue["requests"], previous:
       ?? (moved >= 0 ? movable.splice(moved, 1)[0] : undefined);
     if (existing) return { existing, candidates: [] };
     try {
-      return { candidates: await searchPhotos(query, tenantId) };
+      return { candidates: await newsletterPhotoChoices(query, tenantId) };
     } catch (error) {
-      return { candidates: [], reason: error instanceof UnsplashSearchError ? error.reason : "unavailable" as const };
+      return { candidates: [], reason: error instanceof PhotoSearchError ? error.reason : "unavailable" as const };
     }
   }));
 

@@ -458,13 +458,13 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
     assert.equal(await page.locator('.phone-input input[type=hidden]').inputValue(), international);
     await checkPhoneJoin();
   }
-  // Upload, replace from Unsplash, reopen and restore a Photos theme.
+  // Upload, replace from Pixabay, reopen and restore a Photos theme.
   await page.keyboard.press('Escape');
   const photoUrl = 'https://images.example.org/forest.webp';
   const file = 'client/public/images/newsletter-themes/atlas.webp';
   await page.route(photoUrl, route => route.fulfill({ path: file }));
-  await page.route('**/api/forms/unsplash/search?*', route => route.fulfill({ json: {
-    results: [{ id: 'forest', alt: 'Forest path', url: photoUrl, thumbUrl: photoUrl, attribution: { name: 'Test' } }],
+  await page.route('**/api/forms/stock/search?*', route => route.fulfill({ json: {
+    results: [{ id: 'pixabay:24', provider: 'pixabay', alt: 'Forest path', url: photoUrl, thumbUrl: photoUrl, attribution: { name: 'Test' } }],
     totalPages: 1,
   } }));
   await page.evaluate(() => history.pushState({}, '', '/forms/add?editor=ai'));
@@ -524,7 +524,7 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   await button('Change background').click();
   await page.locator('[role=dialog] input[type=file]').setInputFiles(file);
   await page.getByRole('slider', { name: 'Zoom' }).press('ArrowRight');
-  await button('Apply changes').click();
+  await button(translations.formBuilder.headerImage.apply).click();
   await button('Style').click();
   const sample = page.locator('.fw-sample.tf-sea-glass .tf-scene img');
   assert.ok((await sample.getAttribute('src'))?.startsWith('data:image/webp;'));
@@ -536,17 +536,17 @@ test('new forms support style selection, AI revisions, handoff, and saving witho
   assert.equal(await previewHeader.evaluate(mask), keyMask);
   assert.equal(await preview.evaluate(img => (img as HTMLElement).style.transform), 'scale(1.01)');
   await button('Change background').click();
-  await button('Browse Unsplash').click();
+  await button('Stock photos').click();
   const search = page.getByRole('textbox', { name: /Search photos/ });
   await search.fill('forest');
   await search.press('Enter');
   await button('Forest path').click();
-  await button('Apply changes').click();
+  await button(translations.formBuilder.headerImage.apply).click();
   assert.equal(await preview.getAttribute('src'), photoUrl);
   await button('Save form').click();
   await button('Create Another Form').waitFor();
   const saved = saves[2];
-  assert.deepEqual(saved.backgroundImage, { photoId: 'forest' });
+  assert.deepEqual(saved.backgroundImage, { photoId: 'pixabay:24' });
   assert.equal(saved.headerImage, undefined);
   assert.equal(JSON.parse(saved.theme).backgroundFrame.zoom, 100);
   assert.equal(JSON.parse(saved.theme).icon, 'key');

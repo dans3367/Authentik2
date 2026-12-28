@@ -39,7 +39,7 @@ test("the management menu groups its pages into categories", async t => {
   const browser = await chromium.launch();
   t.after(() => browser.close());
 
-  async function open(query: string, { role = "Owner", permissions = access as Record<string, boolean>, featureSet = "full", width = 1280, language = "en" } = {}) {
+  async function open(query: string, { role = "Owner", permissions = access as Record<string, boolean>, featureSet = "full", width = 1280, language = "en", api = {} as Record<string, unknown> } = {}) {
     const page = await browser.newPage({ viewport: { width, height: 700 } });
     page.setDefaultTimeout(5000);
     const errors: Error[] = [];
@@ -55,6 +55,7 @@ test("the management menu groups its pages into categories", async t => {
       } });
       if (pathname === "/api/me/permissions") return route.fulfill({ json: { permissions } });
       if (pathname === "/api/subscription/tenant-plan") return route.fulfill({ json: { plan: { name: "Plus", featureSet } } });
+      if (pathname in api) return route.fulfill({ json: api[pathname] });
       return route.fulfill({ status: 500, json: { message: "Not mocked" } });
     });
     await page.goto("http://localhost/management" + query);
@@ -150,5 +151,36 @@ test("the management menu groups its pages into categories", async t => {
     await page.getByRole("option", { name: "Email Sender" }).click();
     await page.getByText("management-sender").waitFor();
     await page.close();
+  });
+
+  await t.test("account usage shows the image storage", async () => {
+    const count = { current: 1, limit: null };
+    const period = { start: "2030-08-01T12:00:00.000Z", end: "2030-09-01T12:00:00.000Z" };
+    const usage = {
+      subscription: { planId: "pro", planName: "Pro", isYearly: false, status: "active", currentPeriodStart: period.start, currentPeriodEnd: period.end },
+      usage: {
+        emails: { current: 40, limit: 1000, periodStart: period.start, periodEnd: period.end },
+        shops: { current: 1, limit: 3 }, users: { current: 2, limit: 5 },
+        contacts: count, lists: count, forms: count, newsletters: count, campaigns: count, appointments: count, tags: count,
+      },
+    };
+    for (const { usedBytes, text, level, width } of [
+      { usedBytes: 1_250_000_000, text: "1.25 GB / 100 GB", level: null, width: 1280 },
+      { usedBytes: 100_000_000_000, text: "100 GB / 100 GB", level: "full", width: 390 },
+    ]) {
+      const { page, errors, shot } = await open("", { width, api: {
+        "/api/account-usage": usage,
+        "/api/subscription/plans": [],
+        "/api/subscription/image-storage": { usedBytes, limitBytes: 100_000_000_000 },
+      } });
+      const card = page.locator(".mg-storage", { hasText: "Image storage" });
+      await card.waitFor();
+      assert.equal((await card.locator(".mg-value").innerText()).replace(/\s+/g, " "), text);
+      assert.equal(await card.getAttribute("data-level"), level);
+      assert.equal(await card.getByText("Image storage is full.", { exact: false }).count(), level ? 1 : 0);
+      await shot(`storage-${width}`);
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
   });
 });

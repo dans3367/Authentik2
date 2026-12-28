@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ImagePlus, RotateCcw, Search, Upload } from 'lucide-react';
 import { defaultHeaderFrame, type HeaderPhoto } from '@shared/form-themes';
 import { HeaderFraming } from './header-framing';
-import { UnsplashCoverPicker } from '@/components/UnsplashCoverPicker';
+import { StockCoverPicker } from '@/components/StockCoverPicker';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
@@ -94,7 +94,7 @@ export function FormHeaderPicker({ photo, onChange, backgroundTheme }: {
               setOpen(false);
               setSearching(true);
             }}>
-              <Search className="size-4" /> {t('unsplash')}
+              <Search className="size-4" /> {t('stock')}
             </Button>
           </div>
           <p role={error ? 'alert' : undefined} className={`text-center text-xs ${error ? 'text-destructive' : 'text-muted-foreground'}`}>
@@ -118,7 +118,7 @@ export function FormHeaderPicker({ photo, onChange, backgroundTheme }: {
           )}
         </DialogContent>
       </Dialog>
-      <UnsplashCoverPicker
+      <StockCoverPicker
         target="form"
         background={!!backgroundTheme}
         open={searching}

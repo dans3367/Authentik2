@@ -3,8 +3,6 @@ import type { NewsletterTheme } from "@shared/newsletterV2";
 export interface Sample {
   category: string;
   industry: string;
-  /** Missing when the theme draws its own artwork. */
-  photoId?: string;
   keywords: string;
   kicker: string;
   headline: string;
@@ -14,10 +12,8 @@ export interface Sample {
   action: string;
 }
 
-// Original Unsplash covers for the local previews in public/images/newsletter-themes.
 export const themeSamples = {
   basic: {
-    photoId: "1497215728101-856f4ea42174",
     category: "Editorial", industry: "General updates", keywords: "simple clean office team business",
     kicker: "Studio notes", headline: "A new home for the team",
     intro: "Our doors are open on Oak Street. Come by for coffee and a look around the new studio.",
@@ -26,7 +22,6 @@ export const themeSamples = {
     closing: "We’d love to show you around.", action: "Plan a visit",
   },
   spectrum: {
-    photoId: "1558655146-9f40138edfeb",
     category: "Editorial", industry: "Creative studios", keywords: "design agency art color blog",
     kicker: "The design desk", headline: "How we found our colors",
     intro: "A walk through the flower market gave us the first three shades of our new identity.",
@@ -35,7 +30,6 @@ export const themeSamples = {
     closing: "Which color caught your eye?", action: "See the process",
   },
   folio: {
-    photoId: "1481627834876-b7833e8f5570",
     category: "Editorial", industry: "Books & culture", keywords: "magazine publishing bookstore writer library",
     kicker: "The Reading Room", headline: "A season of short stories",
     intro: "Three books for the train ride home, chosen by our booksellers.",
@@ -44,7 +38,6 @@ export const themeSamples = {
     closing: "See you between the shelves.", action: "Explore the shelf",
   },
   market: {
-    photoId: "1542291026-7eec264c27ff",
     category: "Retail", industry: "Online stores", keywords: "ecommerce shop sale product shoes",
     kicker: "Weekend drop", headline: "A fresh pair for summer",
     intro: "Three new colors, one light everyday sneaker. Take a closer look at the collection.",
@@ -53,7 +46,6 @@ export const themeSamples = {
     closing: "Available online and in store this Friday.", action: "Shop the drop",
   },
   pulse: {
-    photoId: "1517836357463-d25dfeac3438",
     category: "Wellness", industry: "Gyms & fitness", keywords: "exercise classes training sport workout",
     kicker: "The weekly lineup", headline: "Stronger together",
     intro: "Two new ways to train this week. Pick your session and bring a friend.",
@@ -62,7 +54,6 @@ export const themeSamples = {
     closing: "Your first class starts here.", action: "Book a spot",
   },
   supper: {
-    photoId: "1504674900247-0877df9cc836",
     category: "Food & drink", industry: "Restaurants", keywords: "dining food menu chef catering dinner bistro",
     kicker: "At the table", headline: "The Sunday supper",
     intro: "A long table, the first tomatoes of the season and a menu made for sharing.",
@@ -71,7 +62,6 @@ export const themeSamples = {
     closing: "Join us this Sunday from six.", action: "Reserve a table",
   },
   roast: {
-    photoId: "1495474472287-4d71bcdd2085",
     category: "Food & drink", industry: "Cafés & bakeries", keywords: "cafe coffee bakery tea drinks roaster",
     kicker: "The coffee club", headline: "Meet the house blend",
     intro: "A round, chocolatey cup made for slow mornings and a splash of milk.",
@@ -80,7 +70,6 @@ export const themeSamples = {
     closing: "The first pour is on us.", action: "Explore the blend",
   },
   habitat: {
-    photoId: "1600210492486-724fe5c67fb0",
     category: "Business", industry: "Real estate", keywords: "realtor property homes architecture interior design agents listing",
     kicker: "Open house", headline: "Light on Linden Street",
     intro: "Step inside a restored townhouse with a quiet courtyard and oak floors throughout.",
@@ -89,7 +78,6 @@ export const themeSamples = {
     closing: "Let’s find a time to walk through.", action: "Schedule a tour",
   },
   postcard: {
-    photoId: "1533105079780-92b9be482077",
     category: "Travel & events", industry: "Travel & hotels", keywords: "trip tourism resort hospitality destination vacation",
     kicker: "Island dispatch", headline: "A weekend in Santorini",
     intro: "Two days on foot, from the cliffside paths of Oia to a quiet table by the water.",
@@ -98,7 +86,6 @@ export const themeSamples = {
     closing: "Pack light and bring your walking shoes.", action: "See the itinerary",
   },
   still: {
-    photoId: "1540555700478-4be289fbecef",
     category: "Wellness", industry: "Spa & self-care", keywords: "salon beauty skincare yoga massage health retreat",
     kicker: "The spa journal", headline: "Room to breathe",
     intro: "A quieter morning at the studio, with time to linger between treatments.",
@@ -107,7 +94,6 @@ export const themeSamples = {
     closing: "We’ll have a warm robe waiting.", action: "Book a visit",
   },
   muse: {
-    photoId: "1483985988355-763728e1935b",
     category: "Retail", industry: "Fashion & boutique", keywords: "clothing apparel shopping lookbook luxury style jewelry",
     kicker: "The capsule edit", headline: "City in bloom",
     intro: "A small collection of crisp cotton, soft tailoring and unexpected pinks.",
@@ -116,7 +102,6 @@ export const themeSamples = {
     closing: "Find your favorites in the new collection.", action: "Shop the edit",
   },
   orbit: {
-    photoId: "1634017839464-5c339ebe3cb4",
     category: "Business", industry: "Technology", keywords: "tech software startup saas apps product release changelog",
     kicker: "Product release", headline: "Your workspace, in sync.",
     intro: "Shared views and faster search are ready for your whole team.",
@@ -125,7 +110,6 @@ export const themeSamples = {
     closing: "Give the new tools a try today.", action: "Read the release notes",
   },
   gather: {
-    photoId: "1559027615-cd4628902d4a",
     category: "Community", industry: "Nonprofits", keywords: "nonprofit charity donation volunteer community fundraising cause",
     kicker: "Neighborhood news", headline: "Many hands. One garden.",
     intro: "Our first community planting day brought families from all over the neighborhood together.",
@@ -134,7 +118,6 @@ export const themeSamples = {
     closing: "Every hour you give makes a difference.", action: "Volunteer with us",
   },
   primer: {
-    photoId: "1503676260728-1c00da094a0b",
     category: "Community", industry: "Education", keywords: "school teachers courses learning college students class",
     kicker: "Classroom notes", headline: "Back to school!",
     intro: "A quick guide for families as we get ready for the first week of term.",
@@ -143,7 +126,6 @@ export const themeSamples = {
     closing: "We’re looking forward to Monday.", action: "View the calendar",
   },
   encore: {
-    photoId: "1470229722913-7c0e2dbbafd3",
     category: "Travel & events", industry: "Music & events", keywords: "concert nightlife festival venue tickets entertainment",
     kicker: "Live this Friday", headline: "After hours",
     intro: "One stage, two local bands and a late set under the lights.",
@@ -152,7 +134,6 @@ export const themeSamples = {
     closing: "We’ll see you on the floor.", action: "Get tickets",
   },
   shutter: {
-    photoId: "1452780212940-6f5c0d14d848",
     category: "Editorial", industry: "Photography", keywords: "camera film photography art photo journal reviews",
     kicker: "Camera notes", headline: "One lens, one city",
     intro: "We left the zoom at home and spent a Saturday seeing the city through a 35mm lens.",
@@ -161,7 +142,6 @@ export const themeSamples = {
     closing: "See all twelve frames from the walk.", action: "Open the gallery",
   },
   airwave: {
-    photoId: "1478737270239-2f02b77fc618",
     category: "Editorial", industry: "Podcasts", keywords: "audio radio interview media podcast creator music",
     kicker: "On the air", headline: "Sounds of home",
     intro: "Field recordist Rae Park takes us back to her street with a microphone and a pair of headphones.",
@@ -170,7 +150,6 @@ export const themeSamples = {
     closing: "What sound takes you home?", action: "Play the episode",
   },
   ledger: {
-    photoId: "1486406146926-c627a92ad1ab",
     category: "Business", industry: "Finance & research", keywords: "finance consulting economics investors report banking analysis",
     kicker: "The quarterly brief", headline: "Inside the office market",
     intro: "Our research team visited six downtown buildings to find out what tenants want in their next lease.",
@@ -179,7 +158,6 @@ export const themeSamples = {
     closing: "The full report includes interviews and floor plans.", action: "Read the report",
   },
   workshop: {
-    photoId: "1521737711867-e3b97375f902",
     category: "Business", industry: "Teams & careers", keywords: "hiring agency team company people workplace recruiting culture",
     kicker: "Inside the studio", headline: "Pull up a chair",
     intro: "We’re opening two seats at our design table. Meet the people you’ll work with and see how we spend a Tuesday.",
@@ -188,7 +166,6 @@ export const themeSamples = {
     closing: "We’d love to see what you’re working on.", action: "View open roles",
   },
   kiln: {
-    photoId: "1578749556568-bc2c40e68b61",
     category: "Retail", industry: "Home & ceramics", keywords: "homeware handmade pottery ceramics craft artisan decor shop",
     kicker: "Clay & water", headline: "The everyday bowl",
     intro: "A low foot, a generous rim and room for a second helping. Our latest stoneware is out of the kiln.",
@@ -197,7 +174,6 @@ export const themeSamples = {
     closing: "Choose a single bowl or mix a set of four.", action: "Shop stoneware",
   },
   petal: {
-    photoId: "1490750967868-88aa4486c946",
     category: "Retail", industry: "Florists", keywords: "florist flower bouquet garden plants gifts floral delivery",
     kicker: "The flower stand", headline: "Hello, poppies",
     intro: "Our first golden poppies are here. We’re tying them in loose bunches with a little wild fennel.",
@@ -206,7 +182,6 @@ export const themeSamples = {
     closing: "Send a little sunshine across town.", action: "Order a bunch",
   },
   harvest: {
-    photoId: "1611080626919-7cf5a9dbab5b",
     category: "Food & drink", industry: "Farm shops", keywords: "produce farmers market grocery fruit citrus organic recipes",
     kicker: "Fresh from the grove", headline: "Citrus season!",
     intro: "The oranges are in. Pick up a bag at the farm gate and save a few for our favorite winter salad.",
@@ -215,7 +190,6 @@ export const themeSamples = {
     closing: "Fruit boxes are ready for Saturday pickup.", action: "Reserve a box",
   },
   cellar: {
-    photoId: "1506377247377-2a5b3b417ebb",
     category: "Food & drink", industry: "Wineries", keywords: "vineyard wine tasting cellar drinks bar hospitality wine club",
     kicker: "From the vineyard", headline: "A table among the vines",
     intro: "We’re moving the tasting room outdoors for three evenings as the last grapes come in.",
@@ -224,7 +198,6 @@ export const themeSamples = {
     closing: "Join us just before sunset.", action: "Book a tasting",
   },
   tide: {
-    photoId: "1502680390469-be75c86b636f",
     category: "Wellness", industry: "Water sports", keywords: "surfing beach surf swim classes fitness ocean lessons",
     kicker: "Surf school", headline: "Catch your first wave",
     intro: "Our small-group mornings are back at North Beach. We’ll meet at the blue hut with boards and wetsuits.",
@@ -233,7 +206,6 @@ export const themeSamples = {
     closing: "Bring a towel and a friend.", action: "Find a lesson",
   },
   balance: {
-    photoId: "1544367567-0f2fcb009e0b",
     category: "Wellness", industry: "Yoga & movement", keywords: "meditation pilates yoga mindfulness breathwork stretching studio",
     kicker: "Studio practice", headline: "A slower sunrise",
     intro: "Come to the terrace before the day gets busy for a gentle outdoor yoga class.",
@@ -242,7 +214,6 @@ export const themeSamples = {
     closing: "We’ve saved a mat for you.", action: "Join the class",
   },
   summit: {
-    photoId: "1464822759023-fed622ff2c3b",
     category: "Travel & events", industry: "Outdoor adventures", keywords: "hiking mountain trail national park camping tours trip outdoors",
     kicker: "Trail report", headline: "Into the valley",
     intro: "Follow the river through the pines on a two-day walking trip to the foot of the mountains.",
@@ -251,7 +222,6 @@ export const themeSamples = {
     closing: "The trail guide includes a packing list and map.", action: "Plan your hike",
   },
   vow: {
-    photoId: "1519741497674-611481863552",
     category: "Travel & events", industry: "Weddings", keywords: "wedding invitation ceremony celebration bridal planner events venue",
     kicker: "An invitation", headline: "June in the garden",
     intro: "We’d love to have you with us as we exchange vows beneath the old pear trees.",
@@ -260,7 +230,6 @@ export const themeSamples = {
     closing: "With love, Clara and James", action: "Send your RSVP",
   },
   rally: {
-    photoId: "1574629810360-7efbbe195018",
     category: "Community", industry: "Sports clubs", keywords: "local soccer football match game league team youth sports club",
     kicker: "Match day", headline: "Our home opener",
     intro: "The Falcons are back on home turf this Saturday. Wear your green and bring the whole family.",
@@ -269,7 +238,6 @@ export const themeSamples = {
     closing: "Let’s fill the stands.", action: "See the fixtures",
   },
   haven: {
-    photoId: "1552053831-71594a27632d",
     category: "Community", industry: "Animal shelters", keywords: "pets dog rescue adoption foster shelter animals nonprofit volunteer",
     kicker: "Adoption day", headline: "Meet Sunny",
     intro: "Sunny loves long walks and insists on bringing you a flower on the way home.",
@@ -278,7 +246,6 @@ export const themeSamples = {
     closing: "Could Sunny be your new walking buddy?", action: "Plan a visit",
   },
   slice: {
-    photoId: "1574071318508-1cdbab80d002",
     category: "Food & drink", industry: "Pizzerias", keywords: "pizza italian takeaway delivery pizzeria takeout dinner restaurant",
     kicker: "Friday at the oven", headline: "Hot out of the oven",
     intro: "The dough has had two days to rest. Tonight it gets ninety seconds in the wood fire.",
@@ -287,7 +254,6 @@ export const themeSamples = {
     closing: "First pies at five. Bring a friend and try both.", action: "Order for pickup",
   },
   spritz: {
-    photoId: "1551024709-8f23befc6f87",
     category: "Food & drink", industry: "Cocktail bars", keywords: "bar cocktails drinks mocktail happy hour lounge nightlife spirits",
     kicker: "The cocktail list", headline: "A little after six",
     intro: "Pull up a stool at sunset. We’re pouring two new drinks inspired by the fruit stalls across the street.",
@@ -296,7 +262,6 @@ export const themeSamples = {
     closing: "The window seats get the last of the light.", action: "Book a seat",
   },
   sundae: {
-    photoId: "1501443762994-82bd5dace89a",
     category: "Food & drink", industry: "Ice cream shops", keywords: "gelato dessert ice cream frozen yogurt sorbet sweets cones scoop",
     kicker: "At the scoop shop", headline: "Make it a double",
     intro: "We’ve been testing two new flavors all week. The best way to try them is together, in a warm waffle cone.",
@@ -305,7 +270,6 @@ export const themeSamples = {
     closing: "Both flavors hit the counter on Saturday.", action: "See all flavors",
   },
   umami: {
-    photoId: "1579871494447-9811cf80d66c",
     category: "Food & drink", industry: "Sushi & omakase", keywords: "sushi japanese restaurant seafood chef tasting menu omakase dinner",
     kicker: "At the sushi counter", headline: "Eight seats, one chef",
     intro: "On Thursday evenings, chef Aki serves a short menu built around the morning’s catch.",
@@ -314,7 +278,6 @@ export const themeSamples = {
     closing: "Our first seating begins at six.", action: "Reserve a seat",
   },
   crumb: {
-    photoId: "1509440159596-0249088772ff",
     category: "Food & drink", industry: "Bread bakeries", keywords: "bakery sourdough bread pastry artisan baker loaves",
     kicker: "The Saturday bake", headline: "Three loaves at dawn",
     intro: "Our country white has some company this weekend. Two new loaves will be cooling on the rack when we open at eight.",
@@ -323,7 +286,6 @@ export const themeSamples = {
     closing: "Order by Friday afternoon and we’ll put a loaf aside.", action: "Reserve a loaf",
   },
   steep: {
-    photoId: "1544787219-7f47ccb76574",
     category: "Food & drink", industry: "Tea rooms", keywords: "tea house afternoon tea chai biscuits cafe loose leaf tasting",
     kicker: "The tea room", headline: "Tea for two",
     intro: "We’re setting a few tables by the window for a pot of tea and a plate of warm biscuits.",
@@ -332,7 +294,6 @@ export const themeSamples = {
     closing: "Afternoon tea is served from two until five.", action: "Choose a table",
   },
   masa: {
-    photoId: "1565299585323-38d6b0865b47",
     category: "Food & drink", industry: "Taquerias", keywords: "taco mexican taqueria food truck street food catering salsa",
     kicker: "From the taco truck", headline: "Tacos by the river",
     intro: "Follow the smell of toasted corn to the east end of the market. We’ll be pressing tortillas there all weekend.",
@@ -341,7 +302,6 @@ export const themeSamples = {
     closing: "Find the yellow truck by the footbridge from noon.", action: "Get directions",
   },
   malt: {
-    photoId: "1535958636474-b021ee887b13",
     category: "Food & drink", industry: "Breweries", keywords: "craft beer brewery taproom pub draught draft hops lager ale",
     kicker: "The tap list", headline: "Fresh on tap",
     intro: "Two small batches are ready for their first pour. Meet the brewers at the long table on Friday evening.",
@@ -350,7 +310,6 @@ export const themeSamples = {
     closing: "The taproom opens at four. The kitchen opens at five.", action: "See the full tap list",
   },
   guide: {
-    photoId: "1513364776144-60967b0f800f",
     category: "Editorial", industry: "Tutorials & how-tos", keywords: "tutorial how-to guide tips painting art crafts lessons learning steps instructions DIY",
     kicker: "The five-minute studio", headline: "Mix a sunset in two steps",
     intro: "Grab a flat brush, a scrap of paper and three tubes of paint. We’ll start with yellow, red and a touch of blue.",
@@ -359,7 +318,6 @@ export const themeSamples = {
     closing: "Try it again with the colors you see tonight.", action: "Watch the tutorial",
   },
   gazette: {
-    photoId: "1480714378408-67cf0d13bc1b",
     category: "Editorial", industry: "Local news", keywords: "newspaper news journalism report city current affairs weekly digest",
     kicker: "The City Gazette", headline: "The rail trail opens",
     intro: "On Saturday, the gates open on the first mile of a walking path that once carried freight across town.",
@@ -368,7 +326,6 @@ export const themeSamples = {
     closing: "Which stretch should we cover next?", action: "Read the full story",
   },
   margin: {
-    photoId: "1455390582262-044cdead277a",
     category: "Editorial", industry: "Essays & letters", keywords: "writer personal essays blog memoir opinion columnist writing letter author",
     kicker: "Notes to a friend", headline: "On writing by hand",
     intro: "I found a blue fountain pen in my kitchen drawer last week. The ink had dried, but I knew exactly who had given it to me.",
@@ -377,7 +334,6 @@ export const themeSamples = {
     closing: "Write back when you have a minute.", action: "Read the essay",
   },
   atlas: {
-    photoId: "1441974231531-c6227db76b6e",
     category: "Editorial", industry: "Nature journals", keywords: "environment field notes outdoors wildlife trees ecology nature conservation hiking",
     kicker: "Field notes", headline: "Below the canopy",
     intro: "We followed a narrow path through the beech woods at first light, stopping every few yards to listen.",
@@ -386,7 +342,6 @@ export const themeSamples = {
     closing: "Our illustrated walk is ready to take into the woods.", action: "Open the field journal",
   },
   cinema: {
-    photoId: "1489599849927-2ee91cede3ba",
     category: "Editorial", industry: "Film reviews", keywords: "movies film cinema critic reviews screenings culture arts entertainment",
     kicker: "The screening room", headline: "A city after dark",
     intro: "This week’s double feature follows two strangers through the same city, twenty years apart.",
@@ -395,7 +350,6 @@ export const themeSamples = {
     closing: "Stay after the credits for a conversation with our critic.", action: "Read both reviews",
   },
   quasar: {
-    photoId: "1462331940025-496dfbfc7564",
     category: "Editorial", industry: "Science & space", keywords: "science research astronomy stars telescope universe physics discovery education",
     kicker: "Sky journal", headline: "A star is born",
     intro: "A patch of sky that looks empty to the naked eye fills with color in a deep exposure. Here’s how to read the picture.",
@@ -404,7 +358,6 @@ export const themeSamples = {
     closing: "Explore the cloud one layer at a time.", action: "Compare the images",
   },
   archive: {
-    photoId: "1461360370896-922624d12aa1",
     category: "Editorial", industry: "History & archives", keywords: "history museum archives heritage vintage genealogy research historical collection",
     kicker: "From the archive", headline: "The faces in the box",
     intro: "A box of portraits arrived at the museum with a single clue. Each photograph carried the same address on the back.",
@@ -413,7 +366,6 @@ export const themeSamples = {
     closing: "Do you recognize anyone in the collection?", action: "Browse the portraits",
   },
   blueprint: {
-    photoId: "1487958449943-2429e8be8625",
     category: "Business", industry: "Architecture", keywords: "architect construction design buildings project planning engineering portfolio",
     kicker: "Project journal", headline: "A gallery built for daylight",
     intro: "The first visitors arrive next month. Before the paintings go up, we’re opening the empty building for a walk with the architects.",
@@ -422,7 +374,6 @@ export const themeSamples = {
     closing: "Join us for the last walk before installation begins.", action: "Tour the project",
   },
   counsel: {
-    photoId: "1589829545856-d10d557cf95f",
     category: "Business", industry: "Law firms", keywords: "legal counsel attorney lawyer law firm client briefing practice",
     kicker: "Client bulletin", headline: "Meet our mediation team",
     intro: "Our new practice brings two experienced mediators to the firm. This month, they’re hosting an open conversation about their work.",
@@ -431,7 +382,6 @@ export const themeSamples = {
     closing: "Join us at the office on Thursday at noon.", action: "Register for the talk",
   },
   compass: {
-    photoId: "1552664730-d307ca884978",
     category: "Business", industry: "Consulting", keywords: "strategy consultant coaching facilitation leadership workshops management",
     kicker: "The strategy session", headline: "What makes the cut?",
     intro: "Every team brought a full wish list to our planning day. We asked them to leave with three priorities and a name beside each one.",
@@ -440,7 +390,6 @@ export const themeSamples = {
     closing: "Try the same exercise at your next planning meeting.", action: "Get the worksheet",
   },
   relay: {
-    photoId: "1586528116311-ad8dd3c8310d",
     category: "Business", industry: "Shipping & logistics", keywords: "delivery freight warehouse distribution fulfillment operations shipping supply chain",
     kicker: "Dispatch update", headline: "A later pickup window",
     intro: "We’ve added an evening collection at the east depot so your afternoon orders can leave the same day.",
@@ -449,7 +398,6 @@ export const themeSamples = {
     closing: "The new schedule starts on Monday.", action: "View pickup times",
   },
   canopy: {
-    photoId: "1509391366360-2e959784a276",
     category: "Business", industry: "Clean energy", keywords: "solar energy environment sustainability renewable power utilities engineering",
     kicker: "Energy in the community", headline: "A closer look at solar",
     intro: "Walk the rows of our new solar garden with the engineers who turned an unused field into a neighborhood power project.",
@@ -458,7 +406,6 @@ export const themeSamples = {
     closing: "Bring walking shoes for the Saturday tour.", action: "Save a spot",
   },
   launch: {
-    photoId: "1519389950473-47ba0277781c",
     category: "Business", industry: "Startups", keywords: "founders startup funding demo product launch accelerator pitch investors",
     kicker: "Founder dispatch", headline: "From idea to demo",
     intro: "Six weeks ago, four teams arrived with rough sketches. This Friday, they’ll hand you the controls.",
@@ -467,7 +414,6 @@ export const themeSamples = {
     closing: "Doors open at five. Demos start at six.", action: "Join demo night",
   },
   garage: {
-    photoId: "1492144534655-ae79c964c9d7",
     category: "Business", industry: "Automotive", keywords: "cars dealership auto repair showroom service vehicles automotive motorsports",
     kicker: "Showroom preview", headline: "After closing time",
     intro: "We’re keeping the workshop open late on Friday. Get a look under the hood of the cars on our showroom floor.",
@@ -476,7 +422,6 @@ export const themeSamples = {
     closing: "Choose a time for your showroom visit.", action: "Book a walkthrough",
   },
   station: {
-    photoId: "1497366754035-f200968a6e72",
     category: "Business", industry: "Coworking", keywords: "shared office coworking workspace desks membership business studio rentals",
     kicker: "Workspace notes", headline: "Your desk for the day",
     intro: "A quiet floor above the station is ready for visitors. Spend a day here and see how the space fits your routine.",
@@ -485,7 +430,6 @@ export const themeSamples = {
     closing: "Your first visit includes a tour and a desk.", action: "Try a day pass",
   },
   aura: {
-    photoId: "1608571423902-eed4a5ad8108",
     category: "Retail", industry: "Skincare", keywords: "beauty cosmetics skin care facial oil serum skincare apothecary body care",
     kicker: "The evening ritual", headline: "A few drops of amber",
     intro: "Our new facial oil comes in two versions. Both are bottled by hand in small batches at the studio.",
@@ -494,7 +438,6 @@ export const themeSamples = {
     closing: "Try both at our counter this weekend.", action: "Shop the oils",
   },
   facet: {
-    photoId: "1515562141207-7a88fb7ce338",
     category: "Retail", industry: "Fine jewelry", keywords: "jewellery jewelry necklace wedding pearls gold silver luxury gifts accessories",
     kicker: "The pearl collection", headline: "A line of light",
     intro: "We spent a morning sorting pearls by hand, looking for the subtle shift from cool white to warm ivory.",
@@ -503,7 +446,6 @@ export const themeSamples = {
     closing: "Each strand arrives in a velvet-lined box.", action: "Explore the collection",
   },
   hifi: {
-    photoId: "1505740420928-5e560c06d30e",
     category: "Retail", industry: "Audio & electronics", keywords: "headphones tech devices gadget electronics music stereo speakers audio sound",
     kicker: "The listening room", headline: "Turn it up",
     intro: "Our new headphones have landed in three colors. Bring a favorite track to the store and take them for a spin.",
@@ -512,7 +454,6 @@ export const themeSamples = {
     closing: "The listening room is open all weekend.", action: "Shop headphones",
   },
   nook: {
-    photoId: "1567538096630-e0c55bd6374c",
     category: "Retail", industry: "Furniture", keywords: "chair furniture home interior living room decor design furnishing",
     kicker: "At home", headline: "The reading chair",
     intro: "We started with a deep seat and a gently curved back. Then we took turns reading in it until the proportions felt right.",
@@ -521,7 +462,6 @@ export const themeSamples = {
     closing: "We’ll make your chair to order.", action: "Choose your fabric",
   },
   range: {
-    photoId: "1553062407-98eeb64c6a62",
     category: "Retail", industry: "Bags & travel gear", keywords: "backpack bag luggage commuter carry accessories outdoor travel gear",
     kicker: "Everyday carry", headline: "Pack for the day",
     intro: "One slim backpack for the ride to work and the long way home. We’ve put the pockets where you can reach them.",
@@ -530,7 +470,6 @@ export const themeSamples = {
     closing: "See what fits in the new day pack.", action: "Shop the pack",
   },
   chapter: {
-    photoId: "1495446815901-a7297e633e8d",
     category: "Retail", industry: "Bookshops", keywords: "books bookstore bookseller literature reading novels subscriptions gifts",
     kicker: "Booksellers’ picks", headline: "Two for the weekend",
     intro: "Our staff chose two paperbacks that travel well, whether you’re taking the train or just crossing the street to the park.",
@@ -539,7 +478,6 @@ export const themeSamples = {
     closing: "We’ll wrap the pair together at the counter.", action: "Browse staff picks",
   },
   sprout: {
-    photoId: "1501004318641-b39e6451bec6",
     category: "Retail", industry: "Plant shops", keywords: "houseplants nursery garden plants potted greenery home indoor gifts",
     kicker: "The indoor garden", headline: "New leaves in store",
     intro: "A fresh batch of rubber plants arrived this morning. Pick a spot at home and we’ll help you find a plant to fit it.",
@@ -548,7 +486,6 @@ export const themeSamples = {
     closing: "Local delivery is available on Saturdays.", action: "Find a plant",
   },
   tempo: {
-    photoId: "1524805444758-089113d48a6d",
     category: "Retail", industry: "Watches", keywords: "watch timepiece watches leather straps accessories luxury gifts clocks",
     kicker: "The watch desk", headline: "Time in detail",
     intro: "A pale dial, slim hands and a leather strap. Our latest dress watch keeps the details small enough to discover up close.",
@@ -557,7 +494,6 @@ export const themeSamples = {
     closing: "Try both finishes in the showroom.", action: "View the watch",
   },
   stride: {
-    photoId: "1552674605-db6ffd4facb5",
     category: "Wellness", industry: "Running clubs", keywords: "running runners run club training fitness marathon jogging race",
     kicker: "The dawn run", headline: "Five miles before breakfast",
     intro: "Our Thursday run is moving to the waterfront. Look for the blue flag at the foot of the bridge just before sunrise.",
@@ -566,7 +502,6 @@ export const themeSamples = {
     closing: "Bring a friend for their first lap.", action: "See the route",
   },
   nourish: {
-    photoId: "1512621776951-a57141f2eefd",
     category: "Wellness", industry: "Nutrition & cooking", keywords: "nutrition food cooking meal prep vegetables kitchen dietitian classes",
     kicker: "Kitchen notes", headline: "One bowl, three lunches",
     intro: "Come to the teaching kitchen on Sunday. We’ll turn a basket of market vegetables into three lunches you can pack for work.",
@@ -575,7 +510,6 @@ export const themeSamples = {
     closing: "Bring three containers and an appetite.", action: "Join the class",
   },
   drift: {
-    photoId: "1505693416388-ac5ce068fe85",
     category: "Wellness", industry: "Sleep & rest", keywords: "sleep rest relaxation bedroom evening retreat workshop rituals",
     kicker: "The evening edition", headline: "An hour to unwind",
     intro: "This week we’re inviting readers to set aside a quiet hour at home. We asked two people how they spend theirs.",
@@ -584,7 +518,6 @@ export const themeSamples = {
     closing: "What would you do with an hour of your own?", action: "Read the full series",
   },
   pause: {
-    photoId: "1470071459604-3b5ec3a7fe05",
     category: "Wellness", industry: "Meditation", keywords: "mindfulness meditation breathing quiet reflection retreat outdoors",
     kicker: "A moment outside", headline: "Between the hills",
     intro: "Once a month we take our morning meditation group beyond the studio. This time we’ll meet at the overlook above the valley.",
@@ -593,7 +526,6 @@ export const themeSamples = {
     closing: "New faces are welcome. We’ll bring extra mats.", action: "Join the morning walk",
   },
   cadence: {
-    photoId: "1485965120184-e220f721d03e",
     category: "Wellness", industry: "Cycling", keywords: "bikes cycling bicycle ride cardio fitness cycle spin urban riding",
     kicker: "The Sunday ride", headline: "Two wheels, one loop",
     intro: "We’re taking the canal path all the way to the lock house this weekend. It’s a flat ride with a long stop halfway.",
@@ -602,7 +534,6 @@ export const themeSamples = {
     closing: "Let us know if you’d like to borrow a bike.", action: "Count me in",
   },
   smile: {
-    photoId: "1606811841689-23dfddce3e95",
     category: "Wellness", industry: "Dental practices", keywords: "dentist dental clinic family appointments dentistry patient care",
     kicker: "Practice news", headline: "A first look inside",
     intro: "We’re opening the doors to our new family dental office for a Saturday morning tour. Children can try out the chair and meet our team.",
@@ -611,7 +542,6 @@ export const themeSamples = {
     closing: "Drop by any time between ten and noon.", action: "Plan a visit",
   },
   glow: {
-    photoId: "1560066984-138dadb4c035",
     category: "Wellness", industry: "Hair salons", keywords: "salon stylist hair beauty haircut color appointment hairdresser",
     kicker: "Behind the chair", headline: "A new seat in the salon",
     intro: "Meet Cleo, the newest stylist on our team. She’s bringing her love of short cuts and soft layers to the chair by the window.",
@@ -620,7 +550,6 @@ export const themeSamples = {
     closing: "Cleo’s books open this Friday.", action: "Book with Cleo",
   },
   rhythm: {
-    photoId: "1508700929628-666bc8bd84ea",
     category: "Wellness", industry: "Dance studios", keywords: "dancing dance studio classes hip hop performance choreography movement",
     kicker: "Studio nights", headline: "Find your groove",
     intro: "Our Friday night dance series starts with a track picked by the class. Come as you are and learn the routine one phrase at a time.",
@@ -629,7 +558,6 @@ export const themeSamples = {
     closing: "No partner needed. Doors open at seven.", action: "Reserve a place",
   },
   detour: {
-    photoId: "1500530855697-b586d89ba3ee",
     category: "Travel & events", industry: "Road trips", keywords: "desert itinerary road trip routes driving vacation car rental travel",
     kicker: "The scenic route", headline: "Take the long way",
     intro: "We gave ourselves two days to cover a hundred miles of red rock country. Here are the two stops we’d make all over again.",
@@ -638,7 +566,6 @@ export const themeSamples = {
     closing: "Our map includes every turnout and fuel stop.", action: "Open the road map",
   },
   lodge: {
-    photoId: "1449158743715-0a90ebb6d2d8",
     category: "Travel & events", industry: "Cabins & camping", keywords: "cabin woods getaway glamping lodge camping vacation rentals forest retreat",
     kicker: "The forest lodge", headline: "A weekend in the woods",
     intro: "We’ve reopened the little cabin beyond the pines. There’s a reading chair by the stove and a path to the creek just outside.",
@@ -647,7 +574,6 @@ export const themeSamples = {
     closing: "The cabin sleeps two and the porch is all yours.", action: "Check available dates",
   },
   metro: {
-    photoId: "1477959858617-67f85cf4f1df",
     category: "Travel & events", industry: "City guides", keywords: "city break weekend guide skyline urban walking tour tourism destination",
     kicker: "City guide", headline: "Chicago from above",
     intro: "For a different view of the city, spend an afternoon moving from the river to the rooftops.",
@@ -656,7 +582,6 @@ export const themeSamples = {
     closing: "We marked our favorite views on a pocket map.", action: "Get the city guide",
   },
   aloft: {
-    photoId: "1507608616759-54f48f0af0ee",
     category: "Travel & events", industry: "Balloon tours", keywords: "flight hot air balloon excursions adventure sightseeing sunrise tours",
     kicker: "Above the valley", headline: "Up with the sun",
     intro: "Come to the launch field before daybreak and watch the balloons fill with color as the first light reaches the valley.",
@@ -665,7 +590,6 @@ export const themeSamples = {
     closing: "We’ll confirm the flight once the pilot checks the weather.", action: "Explore flight dates",
   },
   forum: {
-    photoId: "1540575467063-178a50c2df87",
     category: "Travel & events", industry: "Conferences", keywords: "conference summit business event speakers networking convention expo tickets",
     kicker: "The annual forum", headline: "One day, two tracks",
     intro: "The program is here. Build your day around conversations on the main stage or spend the afternoon in a working session.",
@@ -674,7 +598,6 @@ export const themeSamples = {
     closing: "Your pass includes both tracks and lunch.", action: "Build your agenda",
   },
   marquee: {
-    photoId: "1503095396549-807759245b35",
     category: "Travel & events", industry: "Theater & shows", keywords: "performing arts theatre theater stage plays drama tickets opening night seats",
     kicker: "Opening night", headline: "When the curtain rises",
     intro: "Our new season opens with a comedy about three performers, a missing suitcase and a train that leaves in ten minutes.",
@@ -683,7 +606,6 @@ export const themeSamples = {
     closing: "The first performance is this Friday at seven.", action: "Choose your seats",
   },
   confetti: {
-    photoId: "1530103862676-de8c9debad1d",
     category: "Travel & events", industry: "Parties", keywords: "party birthday celebration balloons venue invitation kids family RSVP",
     kicker: "You’re invited", headline: "A party in the park",
     intro: "We’re turning ten and taking the celebration outside. Look for the bright balloons beside the bandstand on Sunday.",
@@ -692,7 +614,6 @@ export const themeSamples = {
     closing: "Tell us how many slices to save for you.", action: "Send your RSVP",
   },
   lagoon: {
-    photoId: "1500930287596-c1ecaa373bb2",
     category: "Travel & events", industry: "Island resorts", keywords: "resort beach trip hotel villa honeymoon vacation luxury holiday island",
     kicker: "Island time", headline: "A room over the water",
     intro: "Step out onto your deck for breakfast and stay until the last light fades. Our lagoon villas are open for the season.",
@@ -701,7 +622,6 @@ export const themeSamples = {
     closing: "Choose a villa on the sunrise or sunset side.", action: "Explore the villas",
   },
   local: {
-    photoId: "1519501025264-65ba15a82390",
     category: "Community", industry: "Neighborhood news", keywords: "local city residents neighborhood association council street neighbors bulletin",
     kicker: "The neighborhood bulletin", headline: "A block for everyone",
     intro: "The stretch between Park and Elm is closing to cars on Sunday. For one afternoon, the street belongs to the neighbors.",
@@ -710,7 +630,6 @@ export const themeSamples = {
     closing: "Bring a chair and meet us in the street.", action: "See the street plan",
   },
   patch: {
-    photoId: "1416879595882-3373a0480b5b",
     category: "Community", industry: "Garden clubs", keywords: "community gardening allotment plants seeds exchange volunteers green garden",
     kicker: "The seed exchange", headline: "What will you grow?",
     intro: "Our seed library is opening for spring. Bring a packet from last year’s garden or come empty-handed and take something new home.",
@@ -719,7 +638,6 @@ export const themeSamples = {
     closing: "Meet us at the allotments on Saturday morning.", action: "Browse the seed list",
   },
   chorus: {
-    photoId: "1511379938547-c1f69419868d",
     category: "Community", industry: "Music groups", keywords: "community music band choir open mic jam guitar rehearsal musicians",
     kicker: "The open session", headline: "Pull up a guitar",
     intro: "We’ve booked the rehearsal room for a monthly jam. Bring a song you’d love to play with other people.",
@@ -728,7 +646,6 @@ export const themeSamples = {
     closing: "The first chord rings out at seven.", action: "Get the songbook",
   },
   beacon: {
-    photoId: "1438232992991-995b7058bbb3",
     category: "Community", industry: "Faith groups", keywords: "church worship faith congregation parish fellowship ministry service",
     kicker: "Sunday together", headline: "A place at the table",
     intro: "This Sunday we’re gathering for music in the hall and a shared lunch in the courtyard. We’d love to welcome a few new faces.",
@@ -737,7 +654,6 @@ export const themeSamples = {
     closing: "There’s always room for another chair.", action: "Plan your Sunday",
   },
   circle: {
-    photoId: "1529156069898-49953e39b3ac",
     category: "Community", industry: "Social groups", keywords: "club friends meetup welcome newcomers social activities network meetups",
     kicker: "The welcome club", headline: "New in town?",
     intro: "Our monthly meetup is moving to the waterfront. Come on your own or bring someone who’s also finding their way around.",
@@ -746,7 +662,6 @@ export const themeSamples = {
     closing: "We’ll bring drinks and a stack of name tags.", action: "Join the meetup",
   },
   maker: {
-    photoId: "1452860606245-08befc0ff44b",
     category: "Community", industry: "Arts & crafts", keywords: "crafts art maker space workshop creative paper DIY hobbies club",
     kicker: "The craft table", headline: "Make a tiny book",
     intro: "This month we’re turning paper scraps into pocket notebooks. One sheet makes eight pages and the cover is up to you.",
@@ -755,7 +670,6 @@ export const themeSamples = {
     closing: "All ages are welcome. We’ll supply the materials.", action: "Save a worktable spot",
   },
   shelf: {
-    photoId: "1521587760476-6c12a4b040da",
     category: "Community", industry: "Libraries", keywords: "library public books community reading club book discussion programs learning",
     kicker: "Library events", headline: "An evening in the stacks",
     intro: "The library is staying open late on Thursday for a book swap and a reading by two local writers.",
@@ -764,7 +678,6 @@ export const themeSamples = {
     closing: "Doors stay open until nine. Admission is free.", action: "See the library calendar",
   },
   shoreline: {
-    photoId: "1507525428034-b723cf961d3e",
     category: "Community", industry: "Conservation", keywords: "ocean environment coastal beach cleanup volunteering nonprofit conservation volunteer",
     kicker: "Coast volunteers", headline: "Meet at the water",
     intro: "Our next beach cleanup starts at the south pier. We’ll split into small groups and work our way along the sand.",
@@ -773,7 +686,6 @@ export const themeSamples = {
     closing: "Choose a stretch of shoreline when you sign up.", action: "Join the cleanup",
   },
   vinyl: {
-    photoId: "1603048588665-791ca8aea617",
     category: "Editorial", industry: "Music reviews", keywords: "records albums vinyl music magazine critic listening playlist",
     kicker: "The listening room", headline: "Side B is better",
     intro: "We spent the week with one record and kept flipping it over. Here’s why the quiet half won us over.",
@@ -782,7 +694,6 @@ export const themeSamples = {
     closing: "What’s been on your turntable?", action: "Read the full review",
   },
   canvas: {
-    photoId: "1554907984-15263bfd63bd",
     category: "Editorial", industry: "Art & museums", keywords: "gallery museum exhibition painting artist curator culture collection",
     kicker: "From the collection", headline: "The red room reopens",
     intro: "After a year of careful cleaning, forty portraits are back on the wall. Our curators share two they missed the most.",
@@ -791,7 +702,6 @@ export const themeSamples = {
     closing: "The room is open every day but Monday.", action: "Plan your visit",
   },
   girder: {
-    photoId: "1504307651254-35680f356dfd",
     category: "Business", industry: "Construction", keywords: "contractor builder trades building site renovation engineering crew",
     kicker: "Site report", headline: "The second floor is up",
     intro: "The crew poured the last section of the deck on Thursday. Here’s where the project stands and what comes next.",
@@ -800,7 +710,6 @@ export const themeSamples = {
     closing: "Questions about the build? Reply to this email.", action: "See the schedule",
   },
   acre: {
-    photoId: "1500382017468-9049fed747ef",
     category: "Business", industry: "Agriculture", keywords: "farming farm crops growers harvest grain field agribusiness",
     kicker: "The field report", headline: "Ready for harvest",
     intro: "The wheat turned gold a week early this year. We’re walking the rows each evening and getting the machines ready.",
@@ -809,7 +718,6 @@ export const themeSamples = {
     closing: "Come by the yard to talk about next season.", action: "Read the field notes",
   },
   optic: {
-    photoId: "1511499767150-a48a237f0083",
     category: "Retail", industry: "Eyewear", keywords: "glasses sunglasses optician frames lenses eye exam optical vision",
     kicker: "New frames", headline: "A softer kind of round",
     intro: "Slim gold rims, deep green lenses and a bridge that sits lightly. Meet the pair we’ve been wearing all week.",
@@ -818,7 +726,6 @@ export const themeSamples = {
     closing: "Stop in and try on a few.", action: "Browse the frames",
   },
   wick: {
-    photoId: "1603006905003-be475563bc59",
     category: "Retail", industry: "Candles & fragrance", keywords: "candle scent perfume home fragrance gifts aroma wax",
     kicker: "The evening collection", headline: "Light one and stay in",
     intro: "Three new candles for the darker months, poured by hand in small glass jars you’ll want to keep.",
@@ -827,7 +734,6 @@ export const themeSamples = {
     closing: "Bring back your empty jar for a refill.", action: "Shop the candles",
   },
   squeeze: {
-    photoId: "1622597467836-f3285f2131b8",
     category: "Food & drink", industry: "Juice bars", keywords: "juice smoothie fruit fresh healthy drinks blender bowls",
     kicker: "Fresh this week", headline: "Four new colors to sip",
     intro: "The blender’s been busy. Pick a color, grab a striped straw and find your new morning order.",
@@ -836,7 +742,6 @@ export const themeSamples = {
     closing: "Bring your own jar and we’ll fill it up.", action: "See the menu",
   },
   cocoa: {
-    photoId: "1481391319762-47dff72954d9",
     category: "Food & drink", industry: "Chocolate shops", keywords: "chocolate chocolatier confectionery truffles sweets candy gift box",
     kicker: "From the chocolate counter", headline: "The winter box is here",
     intro: "Sixteen pieces, four new fillings and one that our team can’t agree on. Open the lid and pick a favorite.",
@@ -845,7 +750,6 @@ export const themeSamples = {
     closing: "We’re wrapping boxes at the counter all week.", action: "Choose a box",
   },
   clipper: {
-    photoId: "1585747860715-2ba37e788b70",
     category: "Wellness", industry: "Barbershops", keywords: "barber haircut shave beard grooming fade men trim",
     kicker: "From the shop floor", headline: "Three chairs. No rush.",
     intro: "We’ve added a third chair and a later closing time on Thursdays. Drop in after work and take a seat.",
@@ -854,7 +758,6 @@ export const themeSamples = {
     closing: "Walk-ins are welcome until seven.", action: "Book a chair",
   },
   boulder: {
-    photoId: "1564769662533-4f00a87b4056",
     category: "Wellness", industry: "Climbing gyms", keywords: "climbing bouldering wall gym routes climber rope training",
     kicker: "New on the wall", headline: "Fresh routes are up",
     intro: "We stripped the back wall on Monday and set twenty new problems. The yellow one is harder than it looks.",
@@ -863,7 +766,6 @@ export const themeSamples = {
     closing: "Come and leave the first chalk marks.", action: "Plan a session",
   },
   alpine: {
-    photoId: "1551698618-1dfe5d97d256",
     category: "Travel & events", industry: "Ski resorts", keywords: "ski snowboard snow winter mountain slopes lift chalet",
     kicker: "The snow report", headline: "First tracks are yours",
     intro: "Fresh snow fell overnight and the upper lifts are turning. Here’s where we’d point our skis this weekend.",
@@ -872,7 +774,6 @@ export const themeSamples = {
     closing: "Check the lift status before you set out.", action: "See open runs",
   },
   savanna: {
-    photoId: "1523805009345-7448845a9e53",
     category: "Travel & events", industry: "Safaris & wildlife", keywords: "safari wildlife africa animals guide game drive giraffe expedition",
     kicker: "Notes from camp", headline: "Giraffes before breakfast",
     intro: "We left camp in the dark and stopped the truck at the first tall shape on the horizon. It was worth the early alarm.",
@@ -881,7 +782,6 @@ export const themeSamples = {
     closing: "Small groups leave camp each morning.", action: "See the safari dates",
   },
   gambit: {
-    photoId: "1529699211952-734e80c4d42b",
     category: "Community", industry: "Chess & board games", keywords: "chess board games club tournament players strategy game night",
     kicker: "Club night", headline: "Your move, neighbor",
     intro: "The boards come out on Tuesday at seven. Play a slow game with a friend or sit down across from someone new.",
@@ -890,7 +790,6 @@ export const themeSamples = {
     closing: "We’ll save you a seat and a set.", action: "Join club night",
   },
   pantry: {
-    photoId: "1488459716781-31db52582fe9",
     category: "Community", industry: "Food banks", keywords: "food bank pantry donations hunger relief volunteers groceries charity meals",
     kicker: "The community pantry", headline: "Fill a shelf with us",
     intro: "Fresh produce goes first, so we’re collecting twice a week this month. Here’s how you can help.",
@@ -899,7 +798,6 @@ export const themeSamples = {
     closing: "Need groceries? Come in. There’s no form to fill out.", action: "See the drop-off times",
   },
   facade: {
-    photoId: "1518005020951-eccb494ad742",
     category: "Editorial", industry: "Architecture criticism", keywords: "buildings design city skyline criticism modern architects",
     kicker: "The building review", headline: "The tower that learned to bend",
     intro: "From the station it looks like fabric caught in the wind. We spent a morning walking around the city’s newest tower to see how the curves hold up at street level.",
@@ -908,7 +806,6 @@ export const themeSamples = {
     closing: "Which building should we visit next?", action: "Read the full review",
   },
   vanitas: {
-    photoId: "1579783902614-a3fb3927b6a5",
     category: "Editorial", industry: "Art history", keywords: "paintings old masters still life flowers dutch gallery essays",
     kicker: "One painting, slowly", headline: "Look closer at the petals",
     intro: "A bouquet like this never stood in a real vase. The painter gathered flowers from different seasons and let them bloom together on one dark canvas.",
@@ -917,7 +814,6 @@ export const themeSamples = {
     closing: "Next month, a table set for no one.", action: "Continue the essay",
   },
   creamery: {
-    photoId: "1500595046743-cd271d694d30",
     category: "Business", industry: "Dairy farms", keywords: "cows cattle milk creamery farming agriculture herd",
     kicker: "From the milking shed", headline: "The herd is back on grass",
     intro: "We opened the gate on Monday morning and nobody needed asking twice. Here’s what spring pasture means for the milk in your next delivery.",
@@ -926,7 +822,6 @@ export const themeSamples = {
     closing: "Thank you for buying your milk from us.", action: "Change my delivery",
   },
   homebase: {
-    photoId: "1499951360447-b19be8fe80f5",
     category: "Business", industry: "Remote teams", keywords: "work from home office distributed hybrid laptop desk employees",
     kicker: "The Monday note", headline: "A calmer week, wherever you work",
     intro: "We asked everyone what gets in the way of a good day at home. Most of you said meetings, so we’re trying something new this month.",
@@ -935,7 +830,6 @@ export const themeSamples = {
     closing: "Tell us how the first quiet day goes.", action: "Share your thoughts",
   },
   ribbon: {
-    photoId: "1549465220-1a8b9238cd48",
     category: "Retail", industry: "Gift boxes", keywords: "presents gifts wrapping hampers birthday surprise bows",
     kicker: "The gift edit", headline: "Wrapped, tied and ready to give",
     intro: "Pick the box and we’ll take care of the paper, the bow and the handwritten card. All you have to do is keep the secret.",
@@ -944,7 +838,6 @@ export const themeSamples = {
     closing: "Every box leaves our table with a real ribbon.", action: "Choose a gift",
   },
   brickyard: {
-    photoId: "1587654780291-39c9404d746b",
     category: "Retail", industry: "Hobby shops", keywords: "building bricks blocks models collectors construction toys kits",
     kicker: "New on the shelves", headline: "Tip out the box and start building",
     intro: "The loose brick wall has been refilled from floor to ceiling. Bring a tub, fill it with any colors you like and pay by weight.",
@@ -953,7 +846,6 @@ export const themeSamples = {
     closing: "The building table is free to use all day.", action: "Plan your next build",
   },
   torte: {
-    photoId: "1578985545062-69928b1d9587",
     category: "Food & drink", industry: "Cake studios", keywords: "chocolate cake celebration birthday custom orders frosting patisserie",
     kicker: "Fresh from the cake room", headline: "Three layers of dark chocolate",
     intro: "Our new celebration cake took nine tries and a lot of willing tasters. It’s rich in the middle, glossy on top and just bitter enough.",
@@ -962,7 +854,6 @@ export const themeSamples = {
     closing: "Slices are on the counter from Friday.", action: "Order a cake",
   },
   clementine: {
-    photoId: "1547514701-42782101795e",
     category: "Food & drink", industry: "Citrus growers", keywords: "oranges fruit grove harvest mandarins boxes farm",
     kicker: "Straight from the grove", headline: "The first oranges are in",
     intro: "Cold nights and bright days have done their work. We started picking on Tuesday and the first boxes are already packed with their leaves on.",
@@ -971,7 +862,6 @@ export const themeSamples = {
     closing: "We’ll keep picking until the trees are bare.", action: "Send me a box",
   },
   reef: {
-    photoId: "1544551763-46a013bb70d5",
     category: "Wellness", industry: "Scuba diving", keywords: "divers diving ocean underwater fish snorkel certification sea",
     kicker: "The dive log", headline: "Twenty meters down, all is quiet",
     intro: "The water has cleared after the spring winds and the yellow snapper are back on the north wall. Our morning boat has room for eight.",
@@ -980,7 +870,6 @@ export const themeSamples = {
     closing: "Boats leave at eight, weather permitting.", action: "Reserve a dive",
   },
   fairway: {
-    photoId: "1593111774240-d529f12cf4bb",
     category: "Wellness", industry: "Golf clubs", keywords: "golf golfers course green tee tournament lessons",
     kicker: "Notes from the clubhouse", headline: "The greens are running fast",
     intro: "Two dry weeks have firmed up the front nine, and the roller has done the rest. Bring your softest putting touch this weekend.",
@@ -989,7 +878,6 @@ export const themeSamples = {
     closing: "The course opens at first light.", action: "Book a tee time",
   },
   colosseum: {
-    photoId: "1552832230-c0197dd311b5",
     category: "Travel & events", industry: "Historic tours", keywords: "Rome ruins ancient history guides Italy archaeology monuments",
     kicker: "Walks through history", headline: "Rome after the crowds go home",
     intro: "The best hour at the arena is the last one. The stone turns gold, the lines disappear and our guide finally has room to tell the long version.",
@@ -998,7 +886,6 @@ export const themeSamples = {
     closing: "Groups are never larger than ten.", action: "See evening tours",
   },
   arctic: {
-    photoId: "1589656966895-2f33e7653819",
     category: "Travel & events", industry: "Polar expeditions", keywords: "polar bears ice snow wildlife cruise north adventure",
     kicker: "Letter from the ice", headline: "We saw her just after breakfast",
     intro: "She stood up, looked straight at the ship and seemed to wave. The engines were off and nobody on deck said a word for ten minutes.",
@@ -1007,7 +894,6 @@ export const themeSamples = {
     closing: "The next ship sails in June.", action: "Explore the voyage",
   },
   skyrocket: {
-    photoId: "1498931299472-f7a63a5a1cfa",
     category: "Travel & events", industry: "City festivals", keywords: "fireworks show celebration new year summer night waterfront party",
     kicker: "Saturday on the waterfront", headline: "Look up at ten",
     intro: "The barge is loaded and the forecast is clear. Find a spot along the river early, because the whole sky is ours for twenty minutes.",
@@ -1016,7 +902,6 @@ export const themeSamples = {
     closing: "Bring a blanket and someone you like.", action: "Plan your evening",
   },
   fetch: {
-    photoId: "1548199973-03cce0bbc87b",
     category: "Community", industry: "Dog clubs", keywords: "dogs puppies walks training pets owners park",
     kicker: "News from the pack", headline: "Good dogs, long walks",
     intro: "Our Sunday group has grown to nineteen dogs and at least as many tennis balls. New faces are always welcome, whether they have two legs or four.",
@@ -1025,7 +910,6 @@ export const themeSamples = {
     closing: "Meet us by the gate at nine.", action: "Join the walk",
   },
   splatter: {
-    photoId: "1560421683-6856ea585c78",
     category: "Community", industry: "Children’s art classes", keywords: "kids painting messy play crafts family creative workshop",
     kicker: "Little studio news", headline: "Wear something you can spill on",
     intro: "The paper is taped down, the paint is washable and nobody has to clean up at home. Our Saturday art club is back for a new term.",
@@ -1034,7 +918,6 @@ export const themeSamples = {
     closing: "Finished paintings go home when they’re dry.", action: "Save a place",
   },
   plume: {
-    photoId: "1444464666168-49d633b86797",
     category: "Editorial", industry: "Birding journals", keywords: "wildlife birds birdwatching nature field notes kingfisher",
     kicker: "River notes", headline: "A flash of blue",
     intro: "I watched the same bare branch for three mornings. On the fourth, a kingfisher landed before I’d unpacked my binoculars.",
@@ -1043,7 +926,6 @@ export const themeSamples = {
     closing: "Tell us what you saw on your stretch of river.", action: "Open the field notes",
   },
   pigment: {
-    photoId: "1541701494587-cb58502866ab",
     category: "Editorial", industry: "Visual arts magazines", keywords: "color print abstract ink design experimental artists",
     kicker: "The color issue", headline: "When inks collide",
     intro: "A drop of orange ink met a cloud of blue in a glass tank. We asked three printmakers to capture that split second on paper.",
@@ -1052,7 +934,6 @@ export const themeSamples = {
     closing: "See all three prints side by side.", action: "Read the issue",
   },
   turbine: {
-    photoId: "1466611653911-95081537e5b7",
     category: "Business", industry: "Wind energy", keywords: "renewable power electricity infrastructure utility sustainability",
     kicker: "Project bulletin", headline: "Power from the west ridge",
     intro: "The first six turbines are turning. Our crew took us up the ridge to see what happens between the blades and the grid.",
@@ -1061,7 +942,6 @@ export const themeSamples = {
     closing: "Reserve a place on the afternoon bus.", action: "Book a site visit",
   },
   forge: {
-    photoId: "1504917595217-d4dc5ebe6122",
     category: "Business", industry: "Metal fabrication", keywords: "welding manufacturing steel industrial engineering shop",
     kicker: "On the shop floor", headline: "Made in steel",
     intro: "The last joint is cool and the first staircase is ready for the new library. Here’s how we built it in pieces that fit through the door.",
@@ -1070,7 +950,6 @@ export const themeSamples = {
     closing: "Send us a sketch of your next project.", action: "Request an estimate",
   },
   velvet: {
-    photoId: "1555041469-a586c61ea9bc",
     category: "Retail", industry: "Furniture shops", keywords: "sofas seating upholstery interior home decor fabric",
     kicker: "The sitting room", headline: "A softer shade of green",
     intro: "Our low sofa now comes in forest velvet. Run your hand across the seat and watch the fabric catch the light.",
@@ -1079,7 +958,6 @@ export const themeSamples = {
     closing: "Visit the showroom for a proper sit.", action: "Choose your swatches",
   },
   console: {
-    photoId: "1612287230202-1ff1d85d1bdf",
     category: "Retail", industry: "Video game stores", keywords: "gaming controller electronics arcade hardware games",
     kicker: "New releases", headline: "Pick your player",
     intro: "Our four-player demo station is open. Grab a controller and test this month’s new co-op games before you take one home.",
@@ -1088,7 +966,6 @@ export const themeSamples = {
     closing: "Player two gets the purple controller.", action: "Browse new games",
   },
   stack: {
-    photoId: "1568901346375-23c9450c58cd",
     category: "Food & drink", industry: "Burger bars", keywords: "burgers grill diner fries cheeseburger restaurant",
     kicker: "Off the grill", headline: "Make it a double",
     intro: "Two crisp-edged patties, sharp cheddar and a heap of griddled onions. The double is back on the lunch menu.",
@@ -1097,7 +974,6 @@ export const themeSamples = {
     closing: "Lunch starts at eleven.", action: "Order for pickup",
   },
   brunch: {
-    photoId: "1484723091739-30a097e8f929",
     category: "Food & drink", industry: "Breakfast cafés", keywords: "brunch french toast berry breakfast weekend cafe",
     kicker: "Sunday special", headline: "Toast for two",
     intro: "We soak thick slices of brioche overnight, brown them in butter and bring the whole stack to your table.",
@@ -1106,7 +982,6 @@ export const themeSamples = {
     closing: "We’ll keep the griddle hot until two.", action: "Reserve a table",
   },
   freestyle: {
-    photoId: "1530549387789-4c1017266635",
     category: "Wellness", industry: "Swim clubs", keywords: "swimming lessons fitness training pool aquatics laps",
     kicker: "Pool schedule", headline: "Find your lane",
     intro: "Early swims start Monday. We’ve added two coached sessions and set aside a quiet lane for anyone getting back in the water.",
@@ -1115,7 +990,6 @@ export const themeSamples = {
     closing: "Bring your goggles. We have spare kickboards.", action: "See swim times",
   },
   lavender: {
-    photoId: "1499002238440-d264edd596ec",
     category: "Wellness", industry: "Aromatherapy", keywords: "lavender scent botanical relaxation oils workshops spa",
     kicker: "In bloom", headline: "An evening in lavender",
     intro: "Come to the farm just before sunset for a walk through the rows and an hour at the blending table.",
@@ -1124,7 +998,6 @@ export const themeSamples = {
     closing: "Meet us at the garden gate at six.", action: "Join the workshop",
   },
   highway: {
-    photoId: "1469854523086-cc02fe5d8800",
     category: "Travel & events", industry: "Road trips", keywords: "roadtrip campervan desert driving rentals canyon van",
     kicker: "The desert loop", headline: "Take the long road",
     intro: "We packed the van for three days among the red cliffs. Our favorite stop was a tiny roadside diner with a jukebox at every booth.",
@@ -1133,7 +1006,6 @@ export const themeSamples = {
     closing: "We marked every stop on the map.", action: "Get the route",
   },
   rialto: {
-    photoId: "1523906834658-6e24ef2386f9",
     category: "Travel & events", industry: "European city breaks", keywords: "Venice Italy canals bridges tours weekend travel",
     kicker: "Letters from Italy", headline: "Venice at first light",
     intro: "Before the shutters open, the Grand Canal belongs to delivery boats. Join us on the first water bus of the morning.",
@@ -1142,7 +1014,6 @@ export const themeSamples = {
     closing: "We take just eight guests on each walk.", action: "Explore the itinerary",
   },
   whiskers: {
-    photoId: "1514888286974-6c03e2ca1dba",
     category: "Community", industry: "Cat rescues", keywords: "cat kitten adoption pets shelter rescue foster animal",
     kicker: "Meet the cats", headline: "Room for Pip?",
     intro: "Pip likes high shelves, slow blinks and company while you read. This tuxedo cat is ready to move into a home of his own.",
@@ -1151,7 +1022,6 @@ export const themeSamples = {
     closing: "Our adoption room opens at noon.", action: "Meet the residents",
   },
   volley: {
-    photoId: "1612872087720-bb876e2e67d1",
     category: "Community", industry: "Beach leagues", keywords: "volleyball team recreation sports sand tournament summer",
     kicker: "Sand league", headline: "Serve at sunset",
     intro: "The nets are up again on South Beach. Come down on Wednesday for a few friendly games before the summer season starts.",
@@ -1160,7 +1030,6 @@ export const themeSamples = {
     closing: "First serve is at six.", action: "Join a team",
   },
   depth: {
-    photoId: "1437622368342-7a3d73a34c8f",
     category: "Editorial", industry: "Ocean journals", keywords: "marine biology turtles reef wildlife diving conservation",
     kicker: "Below the surface", headline: "Following a green turtle",
     intro: "Halfway through a morning dive, our photographer spotted a familiar notch in a turtle’s shell. We’d met this traveler before.",
@@ -1169,7 +1038,6 @@ export const themeSamples = {
     closing: "See if you can spot the match.", action: "Read the dive log",
   },
   sonata: {
-    photoId: "1520523839897-bd0b52f945a0",
     category: "Editorial", industry: "Music essays", keywords: "piano composition classical music criticism composers recording",
     kicker: "Notes at the piano", headline: "What the pedal leaves behind",
     intro: "In a small room above a bookshop, a pianist played the same eight bars three times. Each time, we heard a different ending.",
@@ -1178,7 +1046,6 @@ export const themeSamples = {
     closing: "Headphones help with this one.", action: "Hear the recordings",
   },
   flask: {
-    photoId: "1532094349884-543bc11b234d",
     category: "Business", industry: "Testing laboratories", keywords: "lab water analysis research science services quality sampling",
     kicker: "Lab bulletin", headline: "From sample to report",
     intro: "We’ve opened a second receiving desk for water samples. Here’s where your bottles go after you hand them over.",
@@ -1187,7 +1054,6 @@ export const themeSamples = {
     closing: "The new desk opens at eight on weekdays.", action: "Find the sample desk",
   },
   hotline: {
-    photoId: "1520923642038-b4259acecbd7",
     category: "Business", industry: "Customer support", keywords: "call center telephone answering reception small business support",
     kicker: "On the line", headline: "You pick the time",
     intro: "Our support desk now takes appointments. Choose a window that suits you and we’ll call when it opens.",
@@ -1196,7 +1062,6 @@ export const themeSamples = {
     closing: "We’ve set aside a few evening slots too.", action: "Schedule a call",
   },
   skein: {
-    photoId: "1584992236310-6edddc08acff",
     category: "Retail", industry: "Yarn shops", keywords: "wool crochet knit knitting craft fiber yarn supplies",
     kicker: "Fresh from the dyer", headline: "Three colors, one scarf",
     intro: "We put a rust red, a soft blue and a little oatmeal wool in the same basket. By the end of the afternoon we had our new scarf kit.",
@@ -1205,7 +1070,6 @@ export const themeSamples = {
     closing: "Try the sample scarf on at the counter.", action: "Choose your colors",
   },
   fret: {
-    photoId: "1558098329-a11cff621064",
     category: "Retail", industry: "Instrument shops", keywords: "guitar music instruments strings gear acoustic shop",
     kicker: "On the wall", headline: "Small body, big sound",
     intro: "Three short-scale guitars landed in the shop this week. We took them into the back room and played the same tune on each.",
@@ -1214,7 +1078,6 @@ export const themeSamples = {
     closing: "The listening room is yours for half an hour.", action: "Book a guitar demo",
   },
   frost: {
-    photoId: "1497034825429-c343d7c6a68f",
     category: "Food & drink", industry: "Ice cream stands", keywords: "soft serve frozen treats cones sundaes dessert ice cream",
     kicker: "From the window", headline: "A twist of peach",
     intro: "The first peaches of summer are here. We’re swirling them with vanilla soft serve and handing out samples until sundown.",
@@ -1223,7 +1086,6 @@ export const themeSamples = {
     closing: "Look for the yellow umbrella by the park.", action: "See this week’s flavors",
   },
   bistro: {
-    photoId: "1414235077428-338989a2e8c0",
     category: "Food & drink", industry: "Tasting menus", keywords: "fine dining chef restaurant reservations dinner seasonal",
     kicker: "At the chef’s table", headline: "Dinner for twelve",
     intro: "We’re bringing twelve chairs into the kitchen on Thursday. Watch each course come together from the first slice to the final spoonful.",
@@ -1232,7 +1094,6 @@ export const themeSamples = {
     closing: "The whole table sits down at seven.", action: "Reserve a chair",
   },
   baseline: {
-    photoId: "1554068865-24cecd4e34b8",
     category: "Wellness", industry: "Tennis coaching", keywords: "clay tennis court racket lessons fitness sports doubles",
     kicker: "Court sessions", headline: "Own the baseline",
     intro: "The clay courts are ready. Our new morning clinic gives you a full hour to work on the shots you play most often.",
@@ -1241,7 +1102,6 @@ export const themeSamples = {
     closing: "We have rackets to lend at the clubhouse.", action: "Choose a clinic",
   },
   grove: {
-    photoId: "1513836279014-a89f7a76ae86",
     category: "Wellness", industry: "Forest walks", keywords: "mindfulness outdoors walking retreat trees forest bathing",
     kicker: "Under the canopy", headline: "A morning among trees",
     intro: "We’ll follow the old cedar path on Sunday with plenty of time to pause along the way. The whole walk is less than a mile.",
@@ -1250,7 +1110,6 @@ export const themeSamples = {
     closing: "We’ll bring a flask of tea to share.", action: "Join the walk",
   },
   aurora: {
-    photoId: "1483347756197-71ef80e95f73",
     category: "Travel & events", industry: "Northern lights tours", keywords: "winter trips arctic aurora borealis travel sky night",
     kicker: "Above the Arctic Circle", headline: "An evening under green skies",
     intro: "We spent three nights at a lakeside cabin waiting for a break in the clouds. On the fourth evening the whole shore lit up.",
@@ -1259,7 +1118,6 @@ export const themeSamples = {
     closing: "Our next small group leaves in February.", action: "See the winter trips",
   },
   lantern: {
-    photoId: "1493976040374-85c8e12f0c0e",
     category: "Travel & events", industry: "Cultural walking tours", keywords: "Japan Kyoto tours history architecture street evening",
     kicker: "Kyoto on foot", headline: "As the lanterns glow",
     intro: "The last shop shutters come down and the paper lanterns come on. That’s when we start our walk through the old streets of Kyoto.",
@@ -1268,7 +1126,6 @@ export const themeSamples = {
     closing: "Meet us beside the bridge before dusk.", action: "See the walking route",
   },
   stables: {
-    photoId: "1553284965-83fd3e82fa5a",
     category: "Community", industry: "Riding clubs", keywords: "horse equestrian pony riding stable volunteers open day",
     kicker: "Around the paddock", headline: "Meet the new arrivals",
     intro: "Two gray horses have moved into the lower paddock. Join us at the rail on Saturday and hear their stories from the people who know them best.",
@@ -1277,7 +1134,6 @@ export const themeSamples = {
     closing: "The gate opens at nine.", action: "Visit the stables",
   },
   dunk: {
-    photoId: "1546519638-68e109498ffc",
     category: "Community", industry: "Basketball leagues", keywords: "basketball hoops sport teams neighborhood community tournament",
     kicker: "Friday night hoops", headline: "Back on our court",
     intro: "The floor has a fresh coat of paint and both hoops have new nets. Help us open the gym with a night of pickup basketball.",
@@ -1671,7 +1527,6 @@ export const themeSamples = {
     closing: "The sewing room is open on Tuesday evenings.", action: "Claim a square",
   },
   crossing: {
-    photoId: "1540959733332-eab4deabeeaf",
     category: "Travel & events", industry: "City walks", keywords: "Tokyo Japan street nightlife urban walking tours neon",
     kicker: "Tokyo after dark", headline: "Across Shibuya in neon",
     intro: "Meet us by the station as the shops switch on their signs. We’ll walk from the busiest crossing in Tokyo to a lane barely wide enough for two.",
@@ -1680,7 +1535,6 @@ export const themeSamples = {
     closing: "The walk ends near the last train home.", action: "See the route",
   },
   meridian: {
-    photoId: "1451187580459-43490279c0fa",
     category: "Business", industry: "Global operations", keywords: "international logistics shipping trade supply chain freight",
     kicker: "Port report", headline: "A shorter trip across the Pacific",
     intro: "Our first direct sailing from Busan arrives on Monday. The new route cuts a transfer from the journey to our west coast warehouse.",
@@ -1689,7 +1543,6 @@ export const themeSamples = {
     closing: "Bookings for the next sailing close on Friday.", action: "Check departures",
   },
   syntax: {
-    photoId: "1461749280684-dccba630e2f6",
     category: "Business", industry: "Software teams", keywords: "developer code programming technology release notes API",
     kicker: "Release notes", headline: "Meet the new test console",
     intro: "Try a request in the browser and see the response beside your code. The console comes with a sample project you can change as you go.",
@@ -1698,7 +1551,6 @@ export const themeSamples = {
     closing: "Send us the example you wish we’d included.", action: "Open the console",
   },
   beam: {
-    photoId: "1478720568477-152d9b164e26",
     category: "Editorial", industry: "Film criticism", keywords: "movies cinema projector film essays reviews",
     kicker: "The projection booth", headline: "The sound of an empty room",
     intro: "Our film critic went looking for silence in three old thrillers. A ticking clock and a distant train kept getting in the way.",
@@ -1707,7 +1559,6 @@ export const themeSamples = {
     closing: "Next week we’re listening to westerns.", action: "Read the essay",
   },
   iron: {
-    photoId: "1534438327276-14e5300c3a48",
     category: "Wellness", industry: "Strength training", keywords: "gym fitness weights lifting barbell coaching beginners",
     kicker: "Open gym", headline: "Your first set",
     intro: "Our coaches are opening the weight room an hour early on Saturdays for anyone who wants a quieter introduction to lifting.",
@@ -1716,7 +1567,6 @@ export const themeSamples = {
     closing: "The doors open at eight.", action: "Reserve a bench",
   },
   linen: {
-    photoId: "1558769132-cb1aea458c5e",
     category: "Retail", industry: "Clothing boutiques", keywords: "fashion apparel natural fibers knitwear clothing capsule wardrobe",
     kicker: "The linen edit", headline: "A lighter layer",
     intro: "Our spring rail is full of soft neutrals. Try a loose overshirt in oat or a pair of wide trousers in warm sand.",
@@ -1725,7 +1575,6 @@ export const themeSamples = {
     closing: "Swatches are available by mail.", action: "Shop the collection",
   },
   parfait: {
-    photoId: "1488477181946-6428a0291777",
     category: "Food & drink", industry: "Dessert bars", keywords: "strawberry berries yogurt parfait dessert pudding cafe",
     kicker: "From the cold case", headline: "Strawberries by the spoonful",
     intro: "The first flats of berries arrived just in time for our weekend parfait. Look for a ribbon of strawberry sauce under the vanilla cream.",
@@ -1734,7 +1583,6 @@ export const themeSamples = {
     closing: "Find the first batch in the case at noon.", action: "Order a parfait",
   },
   cactus: {
-    photoId: "1459411552884-841db9b3cc2a",
     category: "Retail", industry: "Houseplant shops", keywords: "succulents cactus plants pots garden gifts nursery",
     kicker: "Windowsill picks", headline: "Small pots, big character",
     intro: "Our sunniest shelf is home to a dozen new miniature cacti. Each one fits in the palm of your hand.",
@@ -1743,7 +1591,6 @@ export const themeSamples = {
     closing: "We’ll tuck a care card in the bag.", action: "Browse the shelf",
   },
   sprint: {
-    photoId: "1461896836934-ffe607ba8211",
     category: "Wellness", industry: "Track coaching", keywords: "athletics running sprint runners race track training relay",
     kicker: "Track sessions", headline: "Off the blocks",
     intro: "The sprint group is spending Wednesday on the first ten meters. Join us for an evening of starts on the club track.",
@@ -1752,7 +1599,6 @@ export const themeSamples = {
     closing: "The warmup starts at six.", action: "Join the session",
   },
   clay: {
-    photoId: "1493106641515-6b5631de4bb9",
     category: "Community", industry: "Ceramics studios", keywords: "pottery clay wheel crafts classes arts workshop",
     kicker: "Community studio", headline: "A bowl for every table",
     intro: "Help us throw a hundred soup bowls for the neighborhood supper. The studio has set aside two Sundays and a fresh batch of clay.",
@@ -1761,7 +1607,6 @@ export const themeSamples = {
     closing: "Beginners are welcome at both sessions.", action: "Claim a studio spot",
   },
   dusk: {
-    photoId: "1495616811223-4d98c6e9c869",
     category: "Wellness", industry: "Meditation retreats", keywords: "mindfulness stillness lake sunset rest quiet relaxation",
     kicker: "Evening practice", headline: "The last light on the lake",
     intro: "We’re taking our evening meditation down to the water. Join a small group on the dock for twenty quiet minutes at sunset.",
@@ -1770,7 +1615,6 @@ export const themeSamples = {
     closing: "Bring a warm layer for the walk back.", action: "Choose an evening",
   },
   wreath: {
-    photoId: "1512389142860-9c449e58a543",
     category: "Retail", industry: "Holiday decor", keywords: "Christmas festive winter wreath greenery gifts floral shop",
     kicker: "Winter collection", headline: "Evergreen at the door",
     intro: "The workshop smells of cedar again. This year’s wreaths pair fragrant branches with dried berries and long velvet ribbons.",
@@ -1779,7 +1623,6 @@ export const themeSamples = {
     closing: "Place your order by Sunday for the first delivery round.", action: "Choose a wreath",
   },
   floodlight: {
-    photoId: "1431324155629-1a6deb1dec8d",
     category: "Community", industry: "Soccer clubs", keywords: "football pitch sports team league match supporters",
     kicker: "Club bulletin", headline: "Friday under the lights",
     intro: "The floodlights are back on and the first home game of the season kicks off at seven. Come fill the stand behind the south goal.",
@@ -1788,7 +1631,6 @@ export const themeSamples = {
     closing: "The gate opens an hour before kickoff.", action: "See the fixtures",
   },
   eclipse: {
-    photoId: "1532693322450-2cb5c511067d",
     category: "Editorial", industry: "Space journalism", keywords: "moon lunar astronomy science orbit space exploration",
     kicker: "Lunar journal", headline: "Mapping the far side",
     intro: "The moon keeps one face turned toward us. This issue follows the people who pieced together a map of the other one.",
@@ -1797,7 +1639,6 @@ export const themeSamples = {
     closing: "Send us a crater you’d like to explore next.", action: "Explore the maps",
   },
   nib: {
-    photoId: "1471107340929-a87cd0f5b5f3",
     category: "Business", industry: "Copywriting studios", keywords: "writing editing agency branding copywriter freelance pen",
     kicker: "From the writing desk", headline: "A welcome note worth keeping",
     intro: "An independent hotel asked us to rewrite the letter tucked inside each room key envelope. We started by spending a morning at reception.",
@@ -1926,7 +1767,6 @@ export const themeSamples = {
     closing: "Drop by any time from nine to noon.", action: "Plan your visit",
   },
   seedbed: {
-    photoId: "1466692476868-aef1dfb1e735",
     category: "Home & garden", industry: "Seed starting", keywords: "seedlings seeds planting propagation vegetable gardening spring",
     kicker: "The potting bench", headline: "First green shoots",
     intro: "We sowed three trays of tomatoes on the same afternoon. This morning the tiny yellow pears won the race to the light.",
@@ -1935,7 +1775,6 @@ export const themeSamples = {
     closing: "Tell us which variety comes up first at your place.", action: "See the sowing diary",
   },
   lounge: {
-    photoId: "1586023492125-27b2c045efd7",
     category: "Home & garden", industry: "Room makeovers", keywords: "interior design decor small spaces chairs living room furniture",
     kicker: "One room at a time", headline: "A corner in yellow",
     intro: "A chair the color of mustard turned the empty space beside the television into the most popular seat in the house.",
@@ -1944,7 +1783,6 @@ export const themeSamples = {
     closing: "Send us a corner you’d like to change.", action: "Tour the room",
   },
   aloe: {
-    photoId: "1485955900006-10f4d324d411",
     category: "Home & garden", industry: "Windowsill gardens", keywords: "succulent indoor plant pots minimalist windowsill container garden",
     kicker: "Small space garden", headline: "One pot, one window",
     intro: "Our smallest garden fits between the window latch and the glass. This month we’re making space for three more just like it.",
@@ -1953,7 +1791,6 @@ export const themeSamples = {
     closing: "Take home a plant and leave one for a neighbor.", action: "Visit the swap",
   },
   ruins: {
-    photoId: "1552832230-c0197dd311b5",
     category: "Arts & culture", industry: "Archaeology", keywords: "Rome colosseum ancient history archaeology Roman amphitheater ruins",
     kicker: "After the crowds", headline: "The arches of Rome",
     intro: "At dusk the lights come on inside the Colosseum. Our latest audio walk follows the curve of the outer wall one arch at a time.",
@@ -1962,7 +1799,6 @@ export const themeSamples = {
     closing: "Download the walk before you set out.", action: "Listen to the tour",
   },
   marble: {
-    photoId: "1548013146-72479768bada",
     category: "Arts & culture", industry: "Architectural heritage", keywords: "Taj Mahal India Agra monuments heritage architecture symmetry",
     kicker: "Through the gate", headline: "A frame for the Taj",
     intro: "This week’s sketchbook begins in the shade of the great gate at the Taj Mahal. From here the garden and the dome fit inside a single arch.",
@@ -1971,7 +1807,6 @@ export const themeSamples = {
     closing: "Look for the two drawings side by side.", action: "Open the sketchbook",
   },
   swirl: {
-    photoId: "1557672172-298e090bd0f1",
     category: "Arts & culture", industry: "Paper marbling", keywords: "marbling abstract art paper ink patterns color printing workshop",
     kicker: "Print studio", headline: "Painting on water",
     intro: "We floated three colors on a shallow tray and pulled a dozen different prints. The trick was in the way we moved the comb.",
@@ -1980,7 +1815,6 @@ export const themeSamples = {
     closing: "The next open studio is on Saturday.", action: "Try marbling",
   },
   pasture: {
-    photoId: "1500595046743-cd271d694d30",
     category: "Learning", industry: "Farm field trips", keywords: "dairy education cows school farm visit field trip agriculture",
     kicker: "Outside the classroom", headline: "A morning on the farm",
     intro: "Our class is trading desks for a day at the dairy. Meet the herd, walk the pasture and find out where the milk goes after breakfast.",
@@ -1989,7 +1823,6 @@ export const themeSamples = {
     closing: "Pack a lunch and bring boots for the field.", action: "Read the trip plan",
   },
   spark: {
-    photoId: "1493612276216-ee3925520721",
     category: "Learning", industry: "Invention clubs", keywords: "inventions problem solving design ideas student innovation club",
     kicker: "Young inventors", headline: "One bright idea",
     intro: "Our challenge this month is to design a reading light for two people who share a room. The reader needs a bright page and the sleeper wants darkness.",
@@ -1998,7 +1831,6 @@ export const themeSamples = {
     closing: "We’d love to see the sketches that led you there.", action: "Enter the challenge",
   },
   teddy: {
-    photoId: "1602734846297-9299fc2d4703",
     category: "Learning", industry: "Early literacy", keywords: "teddy bear reading children early learning story time books",
     kicker: "Little readers", headline: "Bring a bear to story time",
     intro: "There’s an extra seat on the rug this week. Bring a favorite stuffed friend for a morning of rhymes, picture books and very small library cards.",
@@ -2007,7 +1839,6 @@ export const themeSamples = {
     closing: "Spare bears are waiting at the desk.", action: "Join story time",
   },
   jubilee: {
-    photoId: "1513151233558-d860c5398176",
     category: "Celebrations", industry: "Anniversaries", keywords: "milestone party confetti anniversary reunion alumni invitation",
     kicker: "Ten years together", headline: "Look how far we’ve come",
     intro: "Ten years ago we borrowed twelve chairs for our first meeting. This Friday we’re taking over the whole hall to celebrate with everyone who helped fill it.",
@@ -2016,7 +1847,6 @@ export const themeSamples = {
     closing: "Old friends and new faces are welcome.", action: "Save a seat",
   },
   ganache: {
-    photoId: "1578985545062-69928b1d9587",
     category: "Celebrations", industry: "Birthday cakes", keywords: "chocolate birthday cake frosting candles party custom cakes",
     kicker: "Make a wish", headline: "A cake for the big day",
     intro: "The birthday table has room for one more layer. Our new chocolate cake comes with a handwritten message and enough curls of chocolate for every slice.",
@@ -2025,7 +1855,6 @@ export const themeSamples = {
     closing: "Order by Wednesday for a Saturday party.", action: "Design a cake",
   },
   burst: {
-    photoId: "1498931299472-f7a63a5a1cfa",
     category: "Celebrations", industry: "Fireworks nights", keywords: "fireworks countdown new year waterfront festival light display",
     kicker: "Midnight on the bay", headline: "Watch the sky light up",
     intro: "The countdown moves to the harbor this year. Join us on the promenade for live music and a fireworks display over the water.",
@@ -2034,7 +1863,6 @@ export const themeSamples = {
     closing: "Bring a warm coat for the waterfront.", action: "See the night map",
   },
   stripes: {
-    photoId: "1526095179574-86e545346ae6",
     category: "Wildlife", industry: "Zebra surveys", keywords: "zebras stripes savanna animals research monitoring wildlife field work",
     kicker: "Field notebook", headline: "A name for every stripe",
     intro: "Our field team is sorting a season of zebra sightings. Two pictures taken weeks apart gave us a familiar face and a new point on the map.",
@@ -2043,7 +1871,6 @@ export const themeSamples = {
     closing: "Try matching the next pair yourself.", action: "Compare the sightings",
   },
   flamingo: {
-    photoId: "1497206365907-f5e630693df0",
     category: "Wildlife", industry: "Flamingo counts", keywords: "flamingos birds lagoon nesting flock wetlands sanctuary",
     kicker: "Lagoon census", headline: "A flash of pink",
     intro: "Our first count of the season begins on the east bank. Bring binoculars and help us follow the flamingos as they move between the shallow pools.",
@@ -2052,7 +1879,6 @@ export const themeSamples = {
     closing: "Meet at the gate just before sunrise.", action: "Join the count",
   },
   octopus: {
-    photoId: "1545671913-b89ac1b4ac10",
     category: "Wildlife", industry: "Aquarium keepers", keywords: "octopus marine life aquarium ocean cephalopods animal behavior",
     kicker: "Keeper notes", headline: "Eight arms and a puzzle",
     intro: "The newest object in the octopus tank is a clear box with a sliding lid. Our keepers filmed the first encounter from two angles.",
@@ -2181,7 +2007,6 @@ export const themeSamples = {
     closing: "Bring a notebook and a pencil to join us.", action: "Get the field sheet",
   },
   latch: {
-    photoId: "1560518883-ce09059eeffa",
     category: "Local services", industry: "Locksmiths", keywords: "key cutting locksmith keys locks mobile service neighborhood",
     kicker: "The mobile key shop", headline: "Spare keys on your street",
     intro: "Our van is making three stops in the neighborhood on Friday. Bring the key you’d like copied and watch us cut a spare while you wait.",
@@ -2190,7 +2015,6 @@ export const themeSamples = {
     closing: "Reserve a slot if you have several sets to copy.", action: "Find the van",
   },
   gleam: {
-    photoId: "1600585154340-be6161a56a0c",
     category: "Local services", industry: "Window cleaning", keywords: "glass window washing residential cleaning screens maintenance",
     kicker: "Clear view crew", headline: "Let the light back in",
     intro: "We’re opening our spring window cleaning schedule one street at a time. Neighbors who book the same afternoon can share the callout fee.",
@@ -2199,7 +2023,6 @@ export const themeSamples = {
     closing: "Our first round starts on the east side next week.", action: "Check your street",
   },
   skimmer: {
-    photoId: "1520250497591-112f2f40a3f4",
     category: "Local services", industry: "Pool maintenance", keywords: "pool cleaning service skimming upkeep weekly maintenance",
     kicker: "Poolside service", headline: "A fresh start for the pool",
     intro: "Our summer route now includes the streets west of the park. Choose a weekly visit or book a single cleanup before friends come over.",
@@ -2208,7 +2031,6 @@ export const themeSamples = {
     closing: "Friday mornings are still available.", action: "Request a visit",
   },
   ridge: {
-    photoId: "1501854140801-50d01698950b",
     category: "Earth science", industry: "Watershed studies", keywords: "ridges watershed drainage valleys rivers hydrology catchment",
     kicker: "Watershed journal", headline: "Where the rain divides",
     intro: "Two drops of rain can land a handspan apart and end up in different rivers. Our field team traced the divide along a grassy ridge.",
@@ -2217,7 +2039,6 @@ export const themeSamples = {
     closing: "Find the divide nearest your home on the map.", action: "Trace the streams",
   },
   moraine: {
-    photoId: "1470770841072-f978cf4d019e",
     category: "Earth science", industry: "Glacial geology", keywords: "glacier ice geology lake moraine basin sediment mountains",
     kicker: "Ice age field notes", headline: "What the ice left behind",
     intro: "A low ridge of stones curves around the end of the lake. Our geologists spent a week mapping the line where the old glacier once ended.",
@@ -2226,7 +2047,6 @@ export const themeSamples = {
     closing: "The survey notebook is open for browsing.", action: "Read the field notes",
   },
   cascade: {
-    photoId: "1433086966358-54859d0ed716",
     category: "Earth science", industry: "River erosion", keywords: "waterfall river rock erosion gorge geology stream",
     kicker: "River survey", headline: "A waterfall in slow motion",
     intro: "An old picture of the footbridge gave our survey team a fixed point in a changing gorge. We took the same view again this spring.",
@@ -2235,7 +2055,6 @@ export const themeSamples = {
     closing: "The two views are ready to compare.", action: "Move the time slider",
   },
   snowfall: {
-    photoId: "1483921020237-2ff51e8e4b22",
     category: "Seasons", industry: "Snow reports", keywords: "first snow snowpack winter snowfall weather mountain station",
     kicker: "First snow bulletin", headline: "White across the pass",
     intro: "The upper station woke up to a smooth blanket of snow. Down in the village the last few flakes melted before breakfast.",
@@ -2244,7 +2063,6 @@ export const themeSamples = {
     closing: "The next reading comes in at sunrise.", action: "Open the snow report",
   },
   russet: {
-    photoId: "1476820865390-c52aeebb9891",
     category: "Seasons", industry: "Fall foliage", keywords: "autumn leaves fall foliage leaf color map seasonal report",
     kicker: "The color watch", headline: "Maples turn first",
     intro: "A thin line of orange has appeared along the upper road. Our leaf watchers are sending in the first color reports from each end of the valley.",
@@ -2253,7 +2071,6 @@ export const themeSamples = {
     closing: "Add a reading from your favorite tree.", action: "View the foliage map",
   },
   sakura: {
-    photoId: "1522383225653-ed111181a951",
     category: "Seasons", industry: "Blossom forecasts", keywords: "cherry blossom spring sakura flowering bloom watch seasonal calendar",
     kicker: "Spring watch", headline: "The first pink buds",
     intro: "Three flowers opened on the old cherry beside the pond this morning. Our annual blossom calendar starts today.",
@@ -2262,7 +2079,6 @@ export const themeSamples = {
     closing: "Follow both trees through the last falling petal.", action: "See the bloom calendar",
   },
   brew: {
-    photoId: "1501339847302-ac426a4a7cbb",
     category: "Work life", industry: "Coffee pairings", keywords: "team introductions colleagues networking coffee chats workplace",
     kicker: "Coffee partners", headline: "Two mugs, two departments",
     intro: "Our monthly coffee draw pairs colleagues who rarely cross paths. This time the café downstairs is saving us the big window table on Tuesday mornings.",
@@ -2271,7 +2087,6 @@ export const themeSamples = {
     closing: "Names go into the hat on Friday.", action: "Join the coffee draw",
   },
   remote: {
-    photoId: "1499951360447-b19be8fe80f5",
     category: "Work life", industry: "Distributed teams", keywords: "remote work async time zones home office collaboration handoff",
     kicker: "Across time zones", headline: "Pass the work west",
     intro: "Our last two releases crossed three time zones. A short note at the end of each shift saved the next person a morning of searching through chat.",
@@ -2280,7 +2095,6 @@ export const themeSamples = {
     closing: "Try the note on your next shared project.", action: "Get the handoff template",
   },
   hush: {
-    photoId: "1513694203232-719a280e022f",
     category: "Work life", industry: "Focus time", keywords: "quiet room meeting free focus time concentration workplace policy",
     kicker: "The quiet hour", headline: "A morning without meetings",
     intro: "The office calendar has a new stretch of empty space. For the next four weeks we’re keeping Wednesday mornings clear for work that needs a little quiet.",
@@ -2289,7 +2103,6 @@ export const themeSamples = {
     closing: "Our first quiet morning starts this Wednesday.", action: "Add the time block",
   },
   putt: {
-    photoId: "1593111774240-d529f12cf4bb",
     category: "Pastimes", industry: "Putting practice", keywords: "golf putt putting green clubs short game sports hobby",
     kicker: "On the green", headline: "Three putts before sunset",
     intro: "We’ve laid out a short putting course beside the clubhouse. Bring a friend and try three very different paths to the same cup.",
@@ -2298,7 +2111,6 @@ export const themeSamples = {
     closing: "Loaner putters are waiting by the door.", action: "Book a twilight round",
   },
   scuba: {
-    photoId: "1544551763-46a013bb70d5",
     category: "Pastimes", industry: "Scuba clubs", keywords: "scuba diving reef divers logbook underwater hobby club",
     kicker: "The dive log", headline: "Back to the reef wall",
     intro: "Our club is revisiting a stretch of reef we last logged in May. At the next meeting we’ll put the two dive logs on the big screen.",
@@ -2307,7 +2119,6 @@ export const themeSamples = {
     closing: "Guests are welcome at the clubhouse on Tuesday.", action: "See the dive calendar",
   },
   remix: {
-    photoId: "1470225620780-dba8ba36b745",
     category: "Pastimes", industry: "DJ practice", keywords: "DJ mixing turntables music decks hobby beats vinyl sets",
     kicker: "Open decks", headline: "Your first ten minutes",
     intro: "The back room is open for short DJ sets on Thursday. Pick three tracks you know by heart and take a turn behind the decks.",
@@ -2436,7 +2247,6 @@ export const themeSamples = {
     closing: "We have spare decks and plenty of pencils.", action: "Book a practice seat",
   },
   fountain: {
-    photoId: "1539020140153-e479b8c22e70",
     category: "Engineering", industry: "Fountain hydraulics", keywords: "water fountains hydraulics pumps courtyard flow plumbing",
     kicker: "Behind the tiles", headline: "Where the water goes",
     intro: "The water in the courtyard fountain disappears through a narrow slot below the tiles. Our cutaway drawing follows it all the way back to the spout.",
@@ -2445,7 +2255,6 @@ export const themeSamples = {
     closing: "Bring your questions to Friday’s model demonstration.", action: "Explore the cutaway",
   },
   span: {
-    photoId: "1501594907352-04cda38ebc29",
     category: "Engineering", industry: "Suspension bridges", keywords: "bridge cables civil structures suspension towers steel spans",
     kicker: "Bridge notebook", headline: "A road hanging from a curve",
     intro: "Trace the outline of a suspension bridge with a pencil. Start with the two long curves above the road and leave room for the lines that hang between them.",
@@ -2454,7 +2263,6 @@ export const themeSamples = {
     closing: "The full drawing unfolds across three pages.", action: "Open the bridge atlas",
   },
   wingtip: {
-    photoId: "1436491865332-7a61a109cc05",
     category: "Engineering", industry: "Aircraft design", keywords: "airplane wing flight aviation aerospace aerodynamics window",
     kicker: "Window seat lab", headline: "The bend at the tip",
     intro: "On a flight home, one of our designers sketched the little upturned tip of the wing. That sketch became the starting point for our latest model test.",
@@ -2463,7 +2271,6 @@ export const themeSamples = {
     closing: "Which version would you try next?", action: "Watch the test",
   },
   mist: {
-    photoId: "1509316975850-ff9c5deb0cd9",
     category: "Weather", industry: "Fog observations", keywords: "fog mist visibility forest station weather observations",
     kicker: "Visibility log", headline: "The vanishing tree line",
     intro: "At seven this morning we could see only the nearest row of pines. By the time the kettle boiled, a second row had appeared behind it.",
@@ -2472,7 +2279,6 @@ export const themeSamples = {
     closing: "Tomorrow’s sequence begins at first light.", action: "Play the time lapse",
   },
   cumulus: {
-    photoId: "1501630834273-4b5604d2ee31",
     category: "Weather", industry: "Cloud spotting", keywords: "clouds cumulus sky sketching cloud shapes observation journal",
     kicker: "Cloud club", headline: "A sky full of towers",
     intro: "Our cloud watchers spent a lunch break drawing the same patch of sky. By the third sketch the small puff above the clock tower had grown a second floor.",
@@ -2481,7 +2287,6 @@ export const themeSamples = {
     closing: "Send us a sketch from your own window.", action: "Get the sky journal",
   },
   squall: {
-    photoId: "1559827260-dc66d52bef19",
     category: "Weather", industry: "Storm soundscapes", keywords: "storm wind rain recordings thunder coast squall audio",
     kicker: "Coastal recordings", headline: "Listen to the front roll in",
     intro: "A recorder in the harbor office caught the afternoon storm in three short movements. The first sound is a loose rope tapping a mast.",
@@ -2490,7 +2295,6 @@ export const themeSamples = {
     closing: "We’ve marked the quietest minute at the end.", action: "Hear the storm",
   },
   bonsoir: {
-    photoId: "1502602898657-3e91760cbb34",
     category: "Languages", industry: "French conversation", keywords: "French language cafe greetings Paris evening speaking practice",
     kicker: "French after six", headline: "Bonsoir, Paris",
     intro: "You’re meeting a friend in a café and the table beside the window is free. This week we’ll practice the first thirty seconds of that conversation.",
@@ -2499,7 +2303,6 @@ export const themeSamples = {
     closing: "Our slow recording leaves room for you to answer.", action: "Practice the dialogue",
   },
   pagi: {
-    photoId: "1537996194471-e657df975ab4",
     category: "Languages", industry: "Indonesian greetings", keywords: "Indonesian bahasa greetings morning conversation listening Bali",
     kicker: "Bahasa Indonesia", headline: "Selamat pagi",
     intro: "Start the morning with a greeting in Indonesian. Our two speakers meet beside the lake, say hello and ask each other how the day is going.",
@@ -2508,7 +2311,6 @@ export const themeSamples = {
     closing: "The second recording plays at conversational speed.", action: "Listen and repeat",
   },
   saluti: {
-    photoId: "1516483638261-f4dbaf036963",
     category: "Languages", industry: "Italian directions", keywords: "Italian language railway travel phrases directions Italy",
     kicker: "Italian on foot", headline: "Dov’è la stazione?",
     intro: "A train leaves in twenty minutes and you’ve taken a wrong turn in the village. Today’s Italian lesson starts with a question about the station.",
@@ -2517,7 +2319,6 @@ export const themeSamples = {
     closing: "See if you can reach the platform on the first try.", action: "Try the listening map",
   },
   neon: {
-    photoId: "1528360983277-13d401cdc186",
     category: "Serial fiction", industry: "Noir serials", keywords: "noir detective mystery suspense neon city serialized fiction",
     kicker: "The night clerk", headline: "The address in red",
     intro: "The stranger paid for a room in coins, left a key on the counter and walked back into the rain. I recognized the key. It belonged to my apartment.",
@@ -2526,7 +2327,6 @@ export const themeSamples = {
     closing: "At midnight the desk phone rang.", action: "Read chapter two",
   },
   echo: {
-    photoId: "1494500764479-0c8f2919a3d8",
     category: "Serial fiction", industry: "Magical realism", keywords: "magic realism literary fiction lake time echo memory",
     kicker: "Letters from the lake", headline: "The tree that answered",
     intro: "Every evening Ada read a letter to the tree in the lake. On the hundredth evening, a voice across the water read the next line before she could.",
@@ -2535,7 +2335,6 @@ export const themeSamples = {
     closing: "Ada put the letter away and waited.", action: "Continue the story",
   },
   outpost: {
-    photoId: "1518780664697-55e3ad937233",
     category: "Serial fiction", industry: "Survival fiction", keywords: "wilderness isolation radio cabin adventure serial fiction",
     kicker: "Dispatches from North Six", headline: "The last radio check",
     intro: "For eleven weeks the only sound on channel six was the weather report. This morning a child came on the air and asked me to look out the window.",
@@ -2544,7 +2343,6 @@ export const themeSamples = {
     closing: "Then the weather report began.", action: "Read the next dispatch",
   },
   thesis: {
-    photoId: "1456513080510-7bf3a84b82f8",
     category: "Milestones", industry: "Doctoral defenses", keywords: "PhD dissertation defense doctoral research thesis graduate school",
     kicker: "From the graduate desk", headline: "The last page is in",
     intro: "After four years of interviews and a desk full of index cards, I’ve submitted my dissertation. I’d love to see you at the public talk next month.",
@@ -2553,7 +2351,6 @@ export const themeSamples = {
     closing: "Thank you for reading so many early drafts.", action: "View the invitation",
   },
   doorstep: {
-    photoId: "1534889156217-d643df14f14a",
     category: "Milestones", industry: "First apartments", keywords: "first home apartment independence housewarming address move",
     kicker: "Our first place", headline: "We finally have a sofa",
     intro: "For three weeks we ate dinner on the floor and called it a picnic. Yesterday the sofa made it up four flights of stairs with half an inch to spare.",
@@ -2562,7 +2359,6 @@ export const themeSamples = {
     closing: "The buzzer still has the old tenant’s name.", action: "Get the new address",
   },
   promise: {
-    photoId: "1515934751635-c81c6bc9a2d8",
     category: "Milestones", industry: "Engagement announcements", keywords: "engagement proposal couple news rings love story betrothed",
     kicker: "A little news", headline: "We said yes",
     intro: "We both brought a ring on the same walk. Neither of us knew about the other one until we sat down at the end of the pier.",

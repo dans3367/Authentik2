@@ -315,12 +315,6 @@ export default function NewsletterEditor({ socialProfile, promotion, htmlManual,
       replace(image);
     } else {
       const credit = photoCreditSchema.safeParse(image.attribution);
-      if (credit.success) {
-        const profile = new URL(credit.data.profileUrl);
-        profile.searchParams.set("utm_source", "authentik");
-        profile.searchParams.set("utm_medium", "referral");
-        credit.data.profileUrl = profile.href;
-      }
       const patch = { src: image.src, alt: image.alt, photoCredit: credit.data };
       const changes = card === undefined ? patch : { products: block.props.products!.map((_, i) => i === card ? patch : {}) };
       commit(updateBlock(draft, key, changes), key);

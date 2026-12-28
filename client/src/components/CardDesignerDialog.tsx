@@ -7,7 +7,7 @@ import { BACKGROUND_PRESETS, birthdayArtwork, CARD_COVER_PIXELS, defaultBirthday
 import { readPlacement } from "@shared/cardCover";
 import type { BirthdayOfferSettings } from "./BirthdayOfferField";
 import { CardDesignerWorkspace } from "./CardDesignerWorkspace";
-import { UnsplashCoverPicker } from "./UnsplashCoverPicker";
+import { StockCoverPicker } from "./StockCoverPicker";
 import { uploadCardImage, validateCardImageFile } from "@/lib/cardImageUpload";
 
 type DesignerData = {
@@ -95,7 +95,7 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
   const [occasionType, setOccasionType] = useState(initialData?.occasionType ?? "");
   const [backgroundGradient, setBackgroundGradient] = useState(initialData?.backgroundGradient ?? defaultBirthdayBackground);
   const { t } = useTranslation();
-  const [unsplashOpen, setUnsplashOpen] = useState(false);
+  const [stockOpen, setStockOpen] = useState(false);
 
   // Change tracking and confirmation dialog state
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -476,7 +476,7 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
         image={{
           url: imageUrl, position: imagePosition, scale: imageScale,
           uploading, error: imageError, onError: setImageError,
-          onUpload: handlePickImage, onBrowse: () => setUnsplashOpen(true),
+          onUpload: handlePickImage, onBrowse: () => setStockOpen(true),
           onRemove: handleRemoveImage,
           onPlacement: ({ position, scale }) => {
             setImagePosition(position);
@@ -515,9 +515,9 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
       <input ref={fileInputRef} type="file" accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
         onChange={handleFileChange} hidden />
 
-      <UnsplashCoverPicker
-        open={unsplashOpen}
-        onOpenChange={setUnsplashOpen}
+      <StockCoverPicker
+        open={stockOpen}
+        onOpenChange={setStockOpen}
         onSelect={selectCover}
       />
 

@@ -263,6 +263,16 @@
 .mg-emails {
   background: var(--blue);
 }
+/* Storage takes the whole row under the other limits. */
+.mg-storage {
+  grid-column: 1 / -1;
+  background: var(--peach);
+}
+.mg-storage-note {
+  margin-top: 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
 .mg-metric[data-level="near"] {
   --meter: #b25a00;
 }

@@ -48,7 +48,7 @@ test("promotional HTML generation gets product placeholders without gallery offe
     const html = templates.at(-1)!;
     assert.match(html, /\[Product name\]/);
     assert.match(html, /data-photo="\[Product photo\]"/);
-    assert.doesNotMatch(html, /\$\d|images.unsplash.com|newsletter-themes|promotion-themes/);
+    assert.doesNotMatch(html, /\$\d|images.pexels.com|newsletter-themes|promotion-themes/);
   }
   assert.equal(new Set(templates).size, productThemes.length);
 });
@@ -214,7 +214,7 @@ test("manual v2 accepts only complete HTML, sanitizes it and checks links and im
   assert.doesNotMatch(unlinked.html, /other.example.org/);
   assert.match(unlinked.html, /href="https:\/\/shop.example.org"/);
   for (answer of ['{"edits":[]}', '<div data-v1-block="b_1"></div>', '<p>Partial',
-    '<p>Sale</p><img src="https://images.unsplash.com/unknown">']) {
+    '<p>Sale</p><img src="https://images.pexels.com/unknown">']) {
     await assert.rejects(run());
   }
   finish_reason = "length";
