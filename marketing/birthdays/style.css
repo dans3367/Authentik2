@@ -1,0 +1,105 @@
+/* Hero: a customer reading her card */
+/* The second line is long, so both leave each other a little more room. */
+h1 { font-size: clamp(40px, 6.7vw, 94px); }
+.zippy { width: clamp(200px, 24vw, 320px); }
+.scene .photo { object-position: 50% 40%; }
+.from { font-weight: 700; }
+.treat { margin: 0 20px 20px; padding: 16px 20px; border-radius: 14px; background: var(--yellow); font-size: 15px; }
+.treat strong { display: block; font-size: 18px; letter-spacing: -.02em; line-height: 1.3; }
+
+/* Card maker */
+#make { margin-top: clamp(56px, 6vw, 88px); padding-block: var(--gap); background: var(--lilac-pale); }
+.maker { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 40px clamp(28px, 5vw, 80px); align-items: start; }
+#maker fieldset { margin: 0; padding: 0; border: 0; }
+#maker legend { min-height: 0; font-size: 15px; }
+#maker > label, .person { margin-top: 26px; }
+.designs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+.designs label { position: relative; gap: 0; margin: 0; padding: 6px; border-radius: 18px; background: white; box-shadow: inset 0 0 0 1px #e3d3f3; cursor: pointer; transition: background .15s; }
+.designs label:hover { background: var(--lilac); }
+.designs label:has(:checked) { background: var(--ink); color: white; box-shadow: none; }
+.designs label:has(:focus-visible) { outline: 3px solid #7343bf; outline-offset: 3px; }
+.designs input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.designs img { width: 100%; border-radius: 13px; }
+.designs span { padding: 9px 8px 7px; text-align: center; }
+.person { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 14px; }
+.person label { margin: 0; }
+.person input { min-height: 52px; }
+.toggle { display: flex; align-items: center; gap: 16px; font-weight: 500; line-height: 1.45; cursor: pointer; }
+.toggle strong { display: block; font-size: 17px; letter-spacing: -.015em; }
+.switch {
+  flex: none;
+  appearance: none;
+  position: relative;
+  width: 52px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: #857a99;
+  cursor: pointer;
+  transition: background .15s;
+}
+.switch::after { content: ''; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: white; transition: translate .15s; }
+.switch:checked { background: var(--plum); }
+.switch:checked::after { translate: 20px 0; }
+
+.side { align-self: stretch; }
+#card { position: sticky; top: 100px; overflow: hidden; border-radius: 24px; background: white; box-shadow: 0 14px 36px #3b1f5a1f; }
+#when { padding: 16px 24px; font-size: 15px; font-weight: 700; color: var(--plum); }
+#cover { width: 100%; aspect-ratio: 2; object-fit: cover; }
+.words { padding: 26px 28px 28px; overflow-wrap: anywhere; }
+.words h3 { font-size: clamp(24px, 2.3vw, 32px); letter-spacing: -.035em; line-height: 1.12; text-wrap: balance; }
+.words p { margin-top: 12px; }
+#message { white-space: pre-line; }
+.extras dd { color: var(--muted); }
+
+/* Asking for the date */
+#ask { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(32px, 6vw, 96px); align-items: center; margin-block: var(--gap); }
+.request { position: relative; padding: clamp(24px, 4vw, 56px) clamp(20px, 4vw, 56px) 92px; border-radius: 32px; background: #ffd9e4; }
+.request article { padding: 30px 28px 64px; border-radius: 20px; background: white; box-shadow: 0 14px 36px #5a1f3524; }
+.request h3 { margin-block: 18px 10px; font-size: clamp(26px, 2.6vw, 36px); letter-spacing: -.035em; line-height: 1.1; }
+.mock { display: inline-flex; align-items: center; min-height: 48px; margin-top: 22px; padding: 0 22px; border-radius: 99px; background: var(--plum); color: white; font-size: 16px; font-weight: 700; }
+.saved { position: absolute; right: clamp(12px, 2vw, 28px); bottom: 40px; display: flex; align-items: center; gap: 14px; padding: 14px 24px 14px 14px; border-radius: 20px; background: white; font-size: 15px; line-height: 1.4; box-shadow: 0 10px 30px #5a1f3533; }
+.saved strong { display: block; font-size: 17px; letter-spacing: -.015em; }
+.saved svg { width: 50px; height: 50px; padding: 12px; border-radius: 13px; background: var(--yellow); }
+.steps { counter-reset: step; margin-top: clamp(24px, 3vw, 40px); }
+.steps li, .steps li:last-child { counter-increment: step; padding: 0 0 30px 60px; font-size: 17px; font-weight: 500; line-height: 1.55; color: var(--muted); }
+.steps li:last-child { padding-bottom: 0; }
+.steps li::before { content: counter(step); top: 0; display: grid; place-items: center; width: 40px; height: 40px; background: var(--lilac); color: var(--ink); font-weight: 800; }
+.steps li:not(:last-child)::after { left: 19px; top: 46px; bottom: 6px; width: 2px; background: var(--lilac); }
+.steps strong { display: block; font-size: 20px; letter-spacing: -.02em; line-height: 1.4; color: var(--ink); }
+
+/* Narrower than this, the notice would cover the phone. */
+@media (max-width: 1100px) {
+  .booked { display: none; }
+}
+@media (max-width: 1000px) {
+  .maker { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; }
+  .person { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 860px) {
+  .maker, #ask { grid-template-columns: minmax(0, 1fr); }
+  .person { grid-template-columns: minmax(0, 1fr) 176px; }
+  #card { position: static; }
+  .zippy { width: 170px; }
+}
+@media (max-width: 700px) {
+  h1 { font-size: min(9vw, 66px); }
+  h1 br { display: initial; }
+  .pitch { margin-bottom: 56px; }
+  .pitch .terms { max-width: min(24ch, 100% - 140px); }
+  .scene .photo { aspect-ratio: 4 / 5; max-height: 640px; object-position: 50% 50%; }
+  :lang(es) .scene .photo { object-position: 50% 14%; }
+  .zippy { width: 132px; right: 4px; bottom: calc(100% - 18px); }
+  .request { margin-inline: -8px; border-radius: 24px; }
+  .request article { padding: 24px 22px 60px; }
+  .words { padding: 22px; }
+}
+@media (max-width: 480px) {
+  .person { grid-template-columns: minmax(0, 1fr); }
+  .designs { gap: 8px; }
+  .designs label { padding: 4px; border-radius: 14px; }
+  .designs img { border-radius: 11px; }
+  .designs span { padding-inline: 2px; font-size: 14px; }
+}

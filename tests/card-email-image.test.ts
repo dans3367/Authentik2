@@ -1,3 +1,4 @@
+import { mockImageAccounting } from "./mockImageAccounting";
 import assert from "node:assert/strict";
 import test from "node:test";
 import sharp from "sharp";
@@ -6,6 +7,7 @@ import { emailCoverUrl, resizeCardCover } from "../server/lib/cardEmailImage";
 import { prepareBirthdayTheme, renderBirthdayTemplate } from "../server/utils/birthdayCardEmail";
 
 function mockStorage(t: test.TestContext, send: (command: any) => Promise<unknown>) {
+  mockImageAccounting(t);
   const original = { ...R2_CONFIG };
   t.after(() => { Object.assign(R2_CONFIG, original); });
   Object.assign(R2_CONFIG, { publicUrl: "https://images.example.org", isConfigured: true });
@@ -36,7 +38,7 @@ test("a saved upload is resized once, reused across sends, and cleaned up with i
   const calls: string[] = [];
   let uploaded: Buffer | undefined;
   mockStorage(t, async ({ constructor, input }) => {
-    calls.push(constructor.name + " " + input.Key);
+    calls.push(constructor.name + " " + (input.Key ?? input.Prefix));
     if (constructor.name === "HeadObjectCommand" && !uploaded) throw { $metadata: { httpStatusCode: 404 } };
     if (constructor.name === "GetObjectCommand") {
       return { Body: { transformToByteArray: async () => original }, ContentLength: original.length };
@@ -58,10 +60,11 @@ test("a saved upload is resized once, reused across sends, and cleaned up with i
   assert.match(cover, /\bwidth="360"/);
   assert.ok(html.includes("Birthday!"));
   assert.equal(theme.themes.default.imageUrl, src);
-  await deleteImageFromR2(src);
+  await deleteImageFromR2("acme", src);
   assert.deepEqual(calls, [
     "HeadObjectCommand " + copy, "GetObjectCommand " + key, "PutObjectCommand " + copy,
     "HeadObjectCommand " + copy, "DeleteObjectCommand " + key, "DeleteObjectCommand " + copy,
+    "ListObjectsV2Command " + copy + "/crops/",
   ]);
 });
 
@@ -139,4 +142,54 @@ test("an Unsplash cover is fetched by id from the Unsplash image host only, and 
   raw = "https://example.com/photo.jpg";
   await assert.rejects(downloadUnsplashPhoto("abc-123", 720), /Unexpected Unsplash image host/);
   assert.equal(requested.filter((url) => url.includes("example.com")).length, 0);
+});
+
+test("birthday uploads use the selected part of a portrait and cache each crop separately", async (t) => {
+  const photo = await sharp({ create: { width: 360, height: 720, channels: 3, background: "red" } })
+    .composite([{ input: { create: { width: 360, height: 360, channels: 3, background: "blue" } }, left: 0, top: 360 }])
+    .png().toBuffer();
+  const uploads = new Map<string, Buffer>();
+  mockStorage(t, async ({ constructor, input }) => {
+    if (constructor.name === "HeadObjectCommand" && !uploads.has(input.Key)) throw { $metadata: { httpStatusCode: 404 } };
+    if (constructor.name === "GetObjectCommand") {
+      return { Body: { transformToByteArray: async () => photo }, ContentLength: photo.length };
+    }
+    if (constructor.name === "PutObjectCommand") uploads.set(input.Key, input.Body);
+    return {};
+  });
+  const prepare = async (y: number, imageScale = 1) => {
+    const custom = { imageUrl: "https://images.example.org/card-images/acme/portrait.png", imagePosition: { x: 0, y }, imageScale };
+    const theme = await prepareBirthdayTheme("acme", "custom", JSON.stringify({ themes: { custom } }));
+    assert.match(theme.imageUrl!, /portrait.png\/crops\/.*\.png$/);
+    assert.ok(renderBirthdayTemplate("custom", { customThemeData: theme }).includes(theme.imageUrl!));
+    const output = uploads.get(new URL(theme.imageUrl!).pathname.slice(1))!;
+    const { width, height } = await sharp(output).metadata();
+    assert.deepEqual([width, height], [720, 360]);
+    return async (x: number, y: number) => [...await sharp(output)
+      .extract({ left: x, top: y, width: 1, height: 1 }).removeAlpha().raw().toBuffer()];
+  };
+  const top = await prepare(270);
+  const bottom = await prepare(-270);
+  assert.deepEqual(await top(360, 180), [255, 0, 0]);
+  assert.deepEqual(await bottom(360, 180), [0, 0, 255]);
+  const fit = await prepare(0, 0.25);
+  assert.deepEqual(await fit(10, 90), [255, 255, 255]);
+  assert.deepEqual(await fit(360, 90), [255, 0, 0]);
+  assert.deepEqual(await fit(360, 270), [0, 0, 255]);
+  await prepare(270);
+  assert.equal(uploads.size, 3);
+});
+
+test("a repositioned preset produces its own email JPEG", async (t) => {
+  let uploaded: Buffer | undefined;
+  mockStorage(t, async ({ constructor, input }) => {
+    if (constructor.name === "HeadObjectCommand") throw { $metadata: { httpStatusCode: 404 } };
+    assert.equal(constructor.name, "PutObjectCommand");
+    uploaded = input.Body;
+    return {};
+  });
+  const theme = await prepareBirthdayTheme("acme", "default", { imageScale: 2, imagePosition: { x: 75, y: -40 } });
+  assert.match(theme.imageUrl!, /birthday-covers\/v1\/cake.jpg\/crops\/.*\.jpg$/);
+  const meta = await sharp(uploaded).metadata();
+  assert.deepEqual([meta.width, meta.height, meta.format], [720, 360, "jpeg"]);
 });

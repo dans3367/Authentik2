@@ -45,6 +45,7 @@ export function cleanNewsletterHtml(html: string, visit?: sanitizeHtml.IOptions[
   const configured = process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_ACCOUNT_ID;
   const bucket = process.env.R2_BUCKET_NAME || "authentik-avatars";
   const hosted = (process.env.R2_PUBLIC_URL || (configured ? `https://${bucket}.r2.cloudflarestorage.com` : "")).replace(/\/$/, "");
+  const legacy = process.env.R2_LEGACY_PUBLIC_URL?.trim().replace(/\/+$/, "");
   return sanitizeHtml(html, {
     ...emailOptions,
     // Only AI output supplies a resolver. Preserve editable placeholders on
@@ -69,6 +70,9 @@ export function cleanNewsletterHtml(html: string, visit?: sanitizeHtml.IOptions[
     onOpenTag(tag, attrs) {
       // Rendered manual blocks can return as editable HTML. Preserve the
       // application's own social icons through that round trip.
+      if (tag === "img" && hosted && legacy && attrs.src?.startsWith(legacy + "/")) {
+        attrs.src = hosted + attrs.src.slice(legacy.length);
+      }
       const artwork = tag === "img" ? trustedArtwork(attrs.src) : undefined;
       const social = tag === "img" && attrs.src?.includes("/images/social/") &&
         platforms.some(platform => attrs.src === newsletterAssetUrl(socialIcon(platform)));

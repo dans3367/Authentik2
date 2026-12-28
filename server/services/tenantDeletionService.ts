@@ -16,6 +16,7 @@
  */
 
 import Stripe from 'stripe';
+import { clearSchedule, releasePlanSchedule } from './planChanges';
 import { eq, and, or, lte, inArray } from 'drizzle-orm';
 import { db } from '../db';
 import {
@@ -23,8 +24,6 @@ import {
   betterAuthUser,
   betterAuthSession,
   subscriptions,
-  shops,
-  masterEmailDesign,
   bouncedEmails,
   campaigns,
   newsletters,
@@ -33,7 +32,7 @@ import {
   convexNewsletterEvents,
   convexNewsletterStats,
 } from '@shared/schema';
-import { deleteR2Prefix, deleteImageFromR2 } from '../config/r2';
+import { purgeTenantImages } from '../config/r2';
 import {
   invalidateUserSecurity,
   invalidateTenantSecurity,
@@ -125,13 +124,15 @@ export async function requestTenantDeletion(
     for (const sub of stripe ? await stripeSubscriptions(tenantId) : []) {
       if (sub.cancelAtPeriodEnd || sub.status === 'canceled') continue;
       try {
+        const current = await stripe!.subscriptions.retrieve(sub.stripeSubscriptionId, { expand: ['schedule'] });
+        await releasePlanSchedule(stripe!, current);
         await stripe!.subscriptions.update(sub.stripeSubscriptionId, {
           cancel_at_period_end: true,
           metadata: { [STRIPE_DELETION_FLAG]: 'true' },
         });
         await db
           .update(subscriptions)
-          .set({ cancelAtPeriodEnd: true, updatedAt: now })
+          .set({ ...clearSchedule, cancelAtPeriodEnd: true, updatedAt: now })
           .where(eq(subscriptions.id, sub.id));
       } catch (err) {
         console.error(
@@ -233,8 +234,9 @@ async function cancelStripeSubscriptionsNow(tenantId: string): Promise<void> {
   for (const sub of await stripeSubscriptions(tenantId)) {
     if (!stripe) throw new Error('Stripe is not configured');
     try {
-      const current = await stripe.subscriptions.retrieve(sub.stripeSubscriptionId);
+      const current = await stripe.subscriptions.retrieve(sub.stripeSubscriptionId, { expand: ['schedule'] });
       if (current.status === 'canceled' || current.status === 'incomplete_expired') continue;
+      await releasePlanSchedule(stripe, current);
       await stripe.subscriptions.cancel(current.id);
     } catch (err: any) {
       if (err?.code !== 'resource_missing') throw err;
@@ -369,21 +371,9 @@ export async function purgeTenant(tenantId: string): Promise<{
       id: betterAuthUser.id,
       email: betterAuthUser.email,
       role: betterAuthUser.role,
-      avatarUrl: betterAuthUser.avatarUrl,
     })
     .from(betterAuthUser)
     .where(eq(betterAuthUser.tenantId, tenantId));
-  const images = [
-    ...(await db
-      .select({ logoUrl: shops.logoUrl, bannerUrl: shops.bannerUrl })
-      .from(shops)
-      .where(eq(shops.tenantId, tenantId))),
-    ...(await db
-      .select({ logoUrl: masterEmailDesign.logoUrl, bannerUrl: masterEmailDesign.bannerUrl })
-      .from(masterEmailDesign)
-      .where(eq(masterEmailDesign.tenantId, tenantId))),
-  ];
-
   try {
     const deleted = await db.transaction(async (tx) => {
       // Lock the row and check again, in case the Owner cancelled a moment ago.
@@ -439,29 +429,9 @@ export async function purgeTenant(tenantId: string): Promise<{
   let r2Deleted = 0;
   let r2Errors = 0;
   try {
-    const urls = [
-      ...images.flatMap((image) => [image.logoUrl, image.bannerUrl]),
-      // Avatars are keyed by user, so the tenant prefixes below miss them.
-      ...tenantUsers.map((user) => user.avatarUrl),
-    ];
-    for (const url of urls) {
-      if (!url) continue;
-      await deleteImageFromR2(url);
-      r2Deleted++;
-    }
-
-    const prefixes = [
-      `card-images/${tenantId}/`,
-      `form-headers/${tenantId}/`,
-      `newsletter-images/${tenantId}/`,
-      `newsletter-logos/${tenantId}/`,
-      `newsletter-assets/${tenantId}/`,
-    ];
-    for (const prefix of prefixes) {
-      const result = await deleteR2Prefix(prefix);
-      r2Deleted += result.deleted;
-      r2Errors += result.errors;
-    }
+    const result = await purgeTenantImages(tenantId, tenantUsers.map(user => user.id));
+    r2Deleted = result.deleted;
+    r2Errors = result.errors;
   } catch (err) {
     console.error(`[TenantDeletion] R2 cleanup error for tenant ${tenantId}:`, err);
     r2Errors++;

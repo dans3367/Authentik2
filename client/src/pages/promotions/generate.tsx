@@ -410,7 +410,7 @@ export default function PromoStudio() {
   const { t } = useTranslation();
   if (isLoading || !hasPermission("newsletters.create")) return <PromotionsShell title={t("navigation.promoStudio")}>
     <p role="status">{isLoading ? "Loading studio…" : error ? "Couldn’t check permissions. Reload to try again."
-      : "You need permission to create newsletters to use AI Promo Studio."}</p>
+      : "You need permission to create newsletters to use Promo Studio."}</p>
   </PromotionsShell>;
   return <Studio key={shopId} shopId={shopId}/>;
 }

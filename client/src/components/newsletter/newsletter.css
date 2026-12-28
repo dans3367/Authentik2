@@ -247,6 +247,57 @@ main.newsletter-shell {
  .newsletter-shell .nl-header .nl-brand{font-size:18px}
 }
 
+/* The app's ink pill, after the v2 marketing pages: logo and menu in one bar, with the tools beside it. */
+.newsletter-shell .nl-with-bar {
+  gap:8px;
+  min-height:54px;
+  margin-block:12px 20px;
+}
+/* An empty first column, as wide as the tools' one, centers the pill. */
+.nl-with-bar>.nl-bar{grid-column:2}
+.nl-with-bar>.nl-tools{grid-column:3}
+.nl-bar {
+  display:flex;
+  align-items:center;
+  gap:clamp(14px,2vw,30px);
+  height:54px;
+  padding:0 10px 0 17px;
+  border-radius:27px;
+  background:#14151c;
+  color:white;
+}
+.dark .nl-bar{box-shadow:0 0 0 1px var(--nl-line)}
+.newsletter-shell .nl-bar :focus-visible{outline-color:#ffc93d}
+.newsletter-shell .nl-bar nav{padding:0;background:none;box-shadow:none}
+.newsletter-shell .nl-bar nav>*{height:36px}
+.newsletter-shell .nl-bar nav .nl-nav-icon{width:36px}
+.newsletter-shell .nl-bar nav .is-current{background:#ffffff14;color:#ffc93d}
+.newsletter-shell .nl-bar nav .is-current:is(:hover,[data-state=open]){background:#ffffff20}
+.nl-bar .nl-mobile{width:44px;height:44px;border-radius:50%}
+.nl-bar .nl-mobile:is(:hover,[aria-expanded=true]){background:#ffffff20}
+.newsletter-shell .nl-with-bar .nl-tools{gap:8px}
+.newsletter-shell .nl-with-bar .nl-tools>button{border:1px solid var(--nl-line)}
+.newsletter-shell .nl-with-bar .nl-tools>button:hover{background:var(--nl-surface)}
+.nl-with-bar .nl-tools>[aria-haspopup=menu]{padding:2px 10px 2px 2px}
+.nl-bar .nl-brand>svg{flex:none;width:auto;height:30px}
+/* Cropped to the Z symbol. Clicking it uncovers the ZIPP lettering. */
+.nl-bar .nl-brand{flex:none;width:40px;height:40px;margin:-5px;padding:5px;border-radius:20px;overflow:hidden}
+.nl-bar .nl-brand[aria-expanded=true]{width:102px}
+@media(prefers-reduced-motion:no-preference){
+ .nl-bar .nl-brand{transition:width .28s cubic-bezier(.2,.8,.2,1)}
+}
+/* Campaign pages have more tools, and hide the account button's arrow. */
+@media(min-width:1101px) and (max-width:1400px){
+ .nd-shell .nl-with-bar .nl-tools>[aria-haspopup=menu]{padding:2px}
+}
+@media(max-width:1100px){
+ .newsletter-shell .nl-with-bar{margin-bottom:0}
+}
+@media(max-width:760px){
+ .newsletter-shell .nl-with-bar{margin-top:8px}
+ .nl-bar{padding:0 8px 0 14px}
+}
+
 /* Mobile navigation */
 .nl-tools .nl-mobile,
 .nl-drawer-head button {

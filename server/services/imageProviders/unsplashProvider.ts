@@ -1,3 +1,4 @@
+import { stockPhoto } from "./stockPhoto";
 import { photoSearchCache } from './photoSearchCache';
 import type { ImageCandidate, StockImageProvider } from './index';
 
@@ -85,7 +86,7 @@ export function newsletterSearchDelay() {
   return limitedKey === accessKey() ? Math.max(0, limitedUntil - Date.now()) : 0;
 }
 
-export async function newsletterPhotoChoices(query: string) {
+export async function newsletterPhotoChoices(query: string, tenantId?: string) {
   const key = accessKey();
   if (!key) throw new UnsplashSearchError('configuration');
   const results = await newsletterSearch(key, query, async () => {
@@ -103,13 +104,19 @@ export async function newsletterPhotoChoices(query: string) {
   return results.flatMap(photo => {
     const item = candidate(photo, query);
     if (!item.attribution.profileUrl?.startsWith('https://unsplash.com/@')) return [];
+    if (!item.url.startsWith('https://images.unsplash.com/') || !/^[\w-]{1,64}$/.test(photo.id)) return [];
+    const copy = tenantId ? stockPhoto(tenantId, 'unsplash', photo.id, item.url) : undefined;
     const profileUrl = new URL(item.attribution.profileUrl);
     profileUrl.searchParams.set('utm_source', 'authentik');
     profileUrl.searchParams.set('utm_medium', 'referral');
     return [{
       ...item,
       attribution: { ...item.attribution, profileUrl: profileUrl.href },
-      prepare: () => registerDownload(photo.links?.download_location),
+      url: copy?.url ?? item.url,
+      async prepare() {
+        await copy?.prepare();
+        registerDownload(photo.links?.download_location);
+      },
     }];
   });
 }
@@ -134,11 +141,13 @@ async function lookupPhoto(id: string) {
 }
 
 // Newsletter drafts use the hosted image, just like AI-selected photos.
-export async function selectNewsletterPhoto(id: string) {
+export async function selectNewsletterPhoto(id: string, tenantId: string) {
   const photo = await lookupPhoto(id);
   if (!photo.urls.regular.startsWith("https://images.unsplash.com/")) throw new Error("Unexpected Unsplash image host");
+  const copy = stockPhoto(tenantId, 'unsplash', id, photo.urls.regular);
+  await copy.prepare();
   registerDownload(photo.links.download_location);
-  return candidate(photo, "");
+  return { ...candidate(photo, ""), url: copy.url };
 }
 
 const MAX_PHOTO_BYTES = 15 * 1024 * 1024;

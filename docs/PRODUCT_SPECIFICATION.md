@@ -128,7 +128,9 @@ Enterprise Plan - $99.99/month
 - **Stripe integration** for secure payment processing
 - **14-day free trial** for all plans
 - **Monthly/yearly billing** with annual discounts
-- **Prorated upgrades/downgrades**
+- **Immediate upgrades** with prorated billing for active paid subscriptions
+- **Downgrades at renewal** with the option to cancel the change before the billing period or trial ends
+- **Data retention** with automatic access restoration up to the upgraded plan’s limits
 - **Invoice generation** and payment history
 - **Failed payment handling** with grace periods
 

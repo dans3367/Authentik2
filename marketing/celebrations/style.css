@@ -1,0 +1,179 @@
+/* Hero: holiday cards pegged to a string across the whole window */
+.hero { overflow: hidden; padding-bottom: clamp(20px, 3vw, 40px); }
+.field { background: linear-gradient(var(--lilac) calc(100% - 130px), white 0); }
+.pitch { margin-bottom: 0; }
+.garland { position: relative; margin-top: clamp(28px, 3vw, 44px); }
+.garland .zippy { right: max(24px, (100% - 1240px) / 2); bottom: calc(100% - 34px); }
+.string { position: absolute; inset: 0 0 auto; width: 100%; height: 72px; overflow: visible; stroke: var(--plum); stroke-width: 3; }
+.string path { vector-effect: non-scaling-stroke; }
+.garland ul { position: relative; display: flex; justify-content: center; gap: clamp(12px, 1.6vw, 26px); width: min(100% - 32px, 1500px); margin: 0 auto; padding: 0; }
+/* Each card hangs from its own point on the curve. */
+.garland li {
+  position: relative;
+  flex: 1;
+  margin-top: var(--drop);
+  padding: 10px 10px 18px;
+  border: 0;
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 14px 30px #3b1f5a26;
+  text-align: center;
+  rotate: var(--lean);
+  transform-origin: 50% 0;
+}
+.garland li:is(:first-child, :last-child) { --drop: 22px; }
+.garland li:is(:nth-child(2), :nth-child(4)) { --drop: 45px; }
+.garland li:nth-child(3) { --drop: 53px; }
+.garland li:nth-child(1) { --lean: 2.5deg; }
+.garland li:nth-child(2) { --lean: -1.5deg; }
+.garland li:nth-child(3) { --lean: 1deg; }
+.garland li:nth-child(4) { --lean: 2deg; }
+.garland li:nth-child(5) { --lean: -2.5deg; }
+.garland li::before {
+  content: '';
+  position: absolute;
+  top: -13px;
+  left: calc(50% - 6px);
+  width: 12px;
+  height: 34px;
+  border-radius: 4px;
+  background: var(--yellow);
+  box-shadow: 0 2px 4px #3b1f5a40;
+}
+.garland li img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+.garland strong { display: block; margin-top: 14px; font-size: clamp(15px, 1.5vw, 22px); letter-spacing: -.03em; line-height: 1.2; }
+
+#kinds { margin-block: clamp(56px, 6vw, 88px) var(--gap); }
+#kinds dd { color: var(--muted); }
+
+/* The year */
+#year { padding-block: var(--gap); background: var(--lilac-pale); }
+.planner {
+  display: grid;
+  grid-template: 'dates side' auto 'add side' 1fr / minmax(0, 7fr) minmax(0, 5fr);
+  gap: 32px clamp(28px, 4vw, 64px);
+}
+.dates { grid-area: dates; }
+.add { grid-area: add; }
+.side { grid-area: side; }
+#summary { font-size: 18px; }
+#cards { margin-top: 18px; }
+#cards li { display: flex; align-items: center; gap: 12px; padding: 0 16px 0 0; border: 0; border-radius: 18px; transition: background .15s; }
+#cards li + li { margin-top: 4px; }
+#cards li:hover { background: #eedcff80; }
+#cards li:has([aria-pressed=true]) { background: var(--lilac); }
+.pick { flex: 1; display: flex; align-items: center; gap: 16px; padding: 10px; border-radius: 18px; }
+.pick strong { display: block; font-size: 18px; letter-spacing: -.02em; line-height: 1.3; overflow-wrap: anywhere; }
+.pick small { font-size: 14px; font-weight: 500; color: #4c4360; }
+.tile {
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 13px;
+  background: white;
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -.03em;
+  line-height: 1.05;
+  text-align: center;
+  box-shadow: inset 0 0 0 1px #e3d3f3;
+}
+.tile small { font-size: 13px; font-weight: 700; letter-spacing: 0; color: var(--plum); }
+.off .tile { background: none; color: #6b6280; }
+.off strong { color: #6b6280; }
+.switch {
+  flex: none;
+  appearance: none;
+  position: relative;
+  width: 52px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: #857a99;
+  cursor: pointer;
+  transition: background .15s;
+}
+/* A larger target than the switch itself */
+.switch::before { content: ''; position: absolute; inset: -8px; }
+.switch::after { content: ''; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: white; transition: translate .15s; }
+.switch:checked { background: var(--plum); }
+.switch:checked::after { translate: 20px 0; }
+
+.add h3 { font-size: 22px; letter-spacing: -.025em; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.chips .chip { background: white; box-shadow: inset 0 0 0 1px #e3d3f3; }
+.chips .chip:hover { background: var(--lilac); }
+.chips .chip[aria-pressed=true] { background: var(--ink); box-shadow: none; }
+#event { display: grid; grid-template-columns: minmax(0, 1fr) 176px auto; gap: 14px; align-items: end; margin-top: 22px; }
+#event label { margin: 0; }
+#event input, #event .pill { min-height: 52px; }
+
+#card { position: sticky; top: 100px; overflow: hidden; border-radius: 24px; background: white; box-shadow: 0 14px 36px #3b1f5a1f; }
+#when { padding: 16px 24px; font-size: 15px; font-weight: 700; color: var(--plum); }
+#card.off #when { color: var(--muted); }
+#card.off :is(img, .words) { opacity: .45; }
+#cover { width: 100%; aspect-ratio: 1.5; object-fit: cover; }
+.words { padding: 26px 28px 30px; overflow-wrap: anywhere; }
+.words h3 { font-size: clamp(24px, 2.3vw, 32px); letter-spacing: -.035em; line-height: 1.12; text-wrap: balance; }
+.words p { margin-top: 12px; }
+.words .from { font-weight: 700; }
+#card .words { min-height: 262px; }
+
+/* Parts of a card */
+#design { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(32px, 6vw, 96px); align-items: center; margin-block: var(--gap); }
+.sample { padding: clamp(20px, 4vw, 56px); border-radius: 32px; background: #ffd9e4; }
+.sample article { overflow: hidden; border-radius: 20px; background: white; box-shadow: 0 14px 36px #5a1f3524; }
+.sample img { width: 100%; }
+.treat { margin: 0 20px 20px; padding: 16px 20px; border-radius: 14px; background: var(--yellow); font-size: 15px; }
+.treat strong { display: block; font-size: 18px; letter-spacing: -.02em; line-height: 1.3; }
+.parts { margin: clamp(24px, 3vw, 40px) 0 0; }
+.parts > div { padding-block: 18px; border-top: 1px solid var(--line); }
+.parts dt { color: var(--ink); font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+.parts dd { margin-top: 4px; max-width: 52ch; font-size: 17px; font-weight: 500; line-height: 1.55; letter-spacing: 0; color: var(--muted); }
+
+/* The cupcake sits at the bottom of its photo, so the note goes above it. */
+#invitation { top: clamp(20px, 4vw, 48px); bottom: auto; }
+
+@media (max-width: 1100px) {
+  #event { grid-template-columns: minmax(0, 1fr) 176px; }
+  #event .pill { justify-self: start; }
+}
+@media (max-width: 860px) {
+  .garland .zippy { width: 170px; }
+  .planner { grid-template: 'dates' 'side' 'add' / minmax(0, 1fr); }
+  #card { position: static; }
+  #card .words { min-height: 0; }
+  #design { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  .garland { margin-top: 56px; }
+  .garland .zippy { width: 132px; right: 4px; bottom: calc(100% - 22px); }
+  /* Three cards fit; the outer two hang half out of view. */
+  .garland ul { width: 150%; margin-left: -25%; gap: 12px; }
+  .garland li { padding: 7px 7px 14px; border-radius: 11px; }
+  .garland strong { margin-top: 10px; font-size: 14px; }
+  h1 { font-size: min(11.4vw, 76px); }
+  h1 br { display: initial; }
+  .pitch .terms { max-width: min(24ch, 100% - 128px); }
+  .reasons { padding-top: 48px; }
+  .sample { margin-inline: -8px; border-radius: 24px; }
+  .words { padding: 22px; }
+}
+@media (max-width: 480px) {
+  #event { grid-template-columns: minmax(0, 1fr); }
+  #cards li { padding-right: 10px; }
+  .pick { gap: 12px; padding: 8px; }
+}
+@media (max-width: 374px) {
+  .pick strong { font-size: 16px; }
+  .tile { width: 48px; height: 48px; font-size: 20px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .garland li { animation: swing 1.6s cubic-bezier(.3, 0, .3, 1) backwards; }
+  .garland li:nth-child(even) { animation-delay: .12s; }
+  @keyframes swing { 0% { transform: rotate(-7deg); } 35% { transform: rotate(4deg); } 65% { transform: rotate(-2deg); } }
+}

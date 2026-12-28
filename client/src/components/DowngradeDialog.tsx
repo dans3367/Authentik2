@@ -7,6 +7,7 @@ import { apiRequest } from "@/lib/queryClient";
 
 interface PlanChange {
   planId: string;
+  expectedEnd?: string;
   billingCycle: 'monthly' | 'yearly';
 }
 
@@ -17,7 +18,6 @@ interface DowngradeCheckResult {
   billing: {
     currentPlan: string;
     targetPlan: string;
-    currentPrice: string;
     newPrice: string;
     effectiveDate: string;
   };
@@ -25,7 +25,7 @@ interface DowngradeCheckResult {
 
 /** Shows what a downgrade locks before `onConfirm` runs. Render `dialog` once in the page. */
 export function useDowngradeDialog(onConfirm: (change: PlanChange) => void) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
@@ -36,7 +36,7 @@ export function useDowngradeDialog(onConfirm: (change: PlanChange) => void) {
   const requestDowngrade = async (change: PlanChange) => {
     setIsChecking(true);
     try {
-      const response = await apiRequest('POST', '/api/subscription/check-downgrade', { planId: change.planId });
+      const response = await apiRequest('POST', '/api/subscription/check-downgrade', change);
       setPending({ change, check: await response.json() });
       setOpen(true);
     } catch (error: any) {
@@ -111,11 +111,16 @@ export function useDowngradeDialog(onConfirm: (change: PlanChange) => void) {
                   <p className="text-sm text-blue-800 dark:text-blue-200">
                     <strong>{t('profile.subscription.effectiveDateLabel')}</strong>{' '}
                     {t('profile.subscription.effectiveDateNote', {
-                      date: new Date(check.billing.effectiveDate).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }),
-                      currentPrice: check.billing.currentPrice,
-                      newPrice: check.billing.newPrice,
+                      date: new Date(check.billing.effectiveDate).toLocaleString(i18n.language, { dateStyle: 'long', timeStyle: 'short' }),
+                      currentPlan: check.billing.currentPlan,
+                      targetPlan: check.billing.targetPlan,
                     })}
                   </p>
+                  {Number(check.billing.newPrice) > 0 && (
+                    <p className="mt-1 text-sm font-medium">
+                      {check.billing.targetPlan} · ${check.billing.newPrice} {t(pending?.change.billingCycle === 'yearly' ? 'profile.subscription.perYear' : 'profile.subscription.perMonth')}
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -124,6 +129,9 @@ export function useDowngradeDialog(onConfirm: (change: PlanChange) => void) {
                 <p className="text-sm text-green-800 dark:text-green-200">
                   <strong>{t('profile.subscription.dataPreserved')}</strong> {t('profile.subscription.dataPreservedDescription')}
                 </p>
+                {check?.featureLosses.includes('Newsletters') && (
+                  <p className="mt-1 text-sm">{t('profile.subscription.newsletterDrafts')}</p>
+                )}
               </div>
             </div>
           </AlertDialogDescription>
@@ -131,7 +139,7 @@ export function useDowngradeDialog(onConfirm: (change: PlanChange) => void) {
         <AlertDialogFooter>
           <AlertDialogCancel>{t('profile.subscription.cancelDowngrade')}</AlertDialogCancel>
           <AlertDialogAction
-            onClick={() => pending && onConfirm(pending.change)}
+            onClick={() => pending && onConfirm({ ...pending.change, expectedEnd: pending.check.billing.effectiveDate })}
             className="bg-amber-600 hover:bg-amber-700 focus:ring-amber-600"
           >
             {t('profile.subscription.confirmDowngrade')}

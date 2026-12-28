@@ -1,8 +1,9 @@
+import { ImageQuotaError } from '../services/imageStorage';
 import { promoRatios, type PromoFormat } from "../../shared/aiPromo";
 import { contentLanguageName, type ContentLanguage } from "../../shared/contentLanguages";
 import { saveGeneratedImage, type ImageLibraryScope } from "../services/newsletterImageLibrary";
 import sharp from "sharp";
-import { R2_CONFIG } from "../config/r2";
+import { R2_CONFIG, tenantImageUsage } from "../config/r2";
 import { newsletterAiProvider } from "./newsletterAiProvider";
 import { logNewsletterLlmCall } from "./newsletterLlmLog";
 import type { PromoPlan } from "./promoEditPlan";
@@ -103,6 +104,13 @@ export async function generateNewsletterImages(requests: ImageRequest[], scope: 
     return { photos: [], photoIssue: true };
   }
 
+  // Avoid a paid generation when there is already no space. The upload
+  // still reserves the exact encoded size, including across concurrent jobs.
+  if (requests.length) {
+    signal?.throwIfAborted();
+    const { usedBytes, limitBytes } = await tenantImageUsage(scope.tenantId);
+    if (limitBytes !== null && usedBytes >= limitBytes) throw new ImageQuotaError(usedBytes, limitBytes);
+  }
   let unchanged = false;
   async function generate({ slot, query, ad, promo }: ImageRequest, owner: ImageLibraryScope) {
     const model = provider.modelId(promo ? promoImageModel : process.env.NEWSLETTER_IMAGE_MODEL?.trim() || promoImageModel);
@@ -176,6 +184,7 @@ No lettering, prices, buttons, watermarks or additional products. The name and p
     } catch (error) {
       signal?.throwIfAborted();
       if (error instanceof Error) status = error.name;
+      if (error instanceof ImageQuotaError) throw error;
     } finally {
       logNewsletterLlmCall(promo?.revision ? "Promo Studio edit" : promo ? "AI Promo" : "Editor v3 image", {
         gateway: provider.name, model, status, costUsd, durationMs: Math.round(performance.now() - startedAt),

@@ -86,32 +86,38 @@ shop_limit_events {
 
 ## Subscription Plans
 
-### Default Plans
+### Tenant image storage
+
+Each tenant shares one quota across users and shops. Light and Basic include 5 GB, Plus includes 25 GB and Pro includes 100 GB. One GB is 1,000,000,000 bytes. Active, unexpired `tenant_limits.max_storage_gb` overrides take precedence. Accounts without an accessible plan use the 5 GB Free allowance.
+
+Apply [migration 063](../migrations/063_tenant_image_storage.sql) before deploying the server and workers. Set the R2 credentials and bucket in [env.example](../env.example) and grant object listing, reading, writing and deletion. Set `R2_PUBLIC_URL` to the HTTPS origin of the [bucket’s custom domain](https://developers.cloudflare.com/r2/buckets/public-buckets/). When changing domains, set `R2_LEGACY_PUBLIC_URL` to the previous origin of the same bucket. Keep old links available for previously sent emails. Confirm permission to self-host Unsplash images before rollout. The standard [Unsplash API guidelines](https://help.unsplash.com/en/articles/2511245-unsplash-api-guidelines) require hotlinking.
+
+The billing page reads `GET /api/subscription/image-storage` for the signed-in tenant. The response includes `usedBytes`, `limitBytes`, `remainingBytes` and `objectCount`. The first request or write inventories existing tenant prefixes and legacy avatars belonging to current users. Later requests reconcile with R2 after a day, after an uncertain storage operation, or after a five-minute reservation timeout. Active reservations delay reconciliation and count toward usage. Use the application for writes so quota checks run before upload.
+
+Each stored object counts once, including AI output, selected stock photos, newsletter copies, logos, avatars, form pictures, card images and custom crops. Shared built-in artwork and historical shared stock files have no individual tenant owner. Removing an image reference from a design leaves the stored bytes in place until the object is deleted. Overwrites charge only growth. Exceeding the limit returns HTTP 413 with `IMAGE_STORAGE_LIMIT`. Downgrades preserve earlier files and allow deletion and smaller replacements.
+
+### Historical plan examples
 
 #### Basic Plan
 - **Price**: $29.99/month, $299.99/year
 - **Shop Limit**: 5 shops
 - **User Limit**: 10 users
-- **Storage**: 10GB
 - **Support**: Email support
 - **Features**:
   - Up to 5 shops
   - Up to 10 users
   - Basic email support
-  - 10GB storage
   - Standard analytics
 
 #### Professional Plan
 - **Price**: $79.99/month, $799.99/year
 - **Shop Limit**: 10 shops
 - **User Limit**: 25 users
-- **Storage**: 50GB
 - **Support**: Priority email support
 - **Features**:
   - Up to 10 shops
   - Up to 25 users
   - Priority email support
-  - 50GB storage
   - Advanced analytics
   - Custom branding
 
@@ -119,13 +125,11 @@ shop_limit_events {
 - **Price**: $199.99/month, $1999.99/year
 - **Shop Limit**: 20 shops
 - **User Limit**: Unlimited
-- **Storage**: 200GB
 - **Support**: Dedicated support
 - **Features**:
   - Up to 20 shops
   - Unlimited users
   - Dedicated support
-  - 200GB storage
   - Premium analytics
   - Custom integrations
   - White-label options
@@ -454,7 +458,7 @@ JWT_SECRET=your-jwt-secret
 
 1. **Usage-Based Billing**: Metered pricing for API calls
 2. **Feature Flags**: Granular feature control per plan
-3. **Multi-Resource Limits**: Beyond shops (projects, users, storage)
+3. **Multi-Resource Limits**: Beyond shops (projects, users)
 4. **Self-Service Upgrades**: Customer-initiated plan changes
 5. **Usage Alerts**: Proactive notifications for approaching limits
 

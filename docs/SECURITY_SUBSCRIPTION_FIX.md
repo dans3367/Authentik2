@@ -98,24 +98,24 @@ POST /api/subscription/upgrade-subscription
 }
 ```
 
-### Test Case 2: Pro to Free Downgrade (Should Work Immediately)
+### Test Case 2 — Pro to Light at renewal
 
-```bash
-# Request
+Preview the impact with `POST /api/subscription/check-downgrade`. Send the selected plan ID and billing cycle. Pass the returned `billing.effectiveDate` as `expectedEnd` when confirming so a stale dialog cannot authorize an immediate upgrade.
+
+```http
 POST /api/subscription/upgrade-subscription
-{
-  "planId": "free-plan-id",
-  "billingCycle": "monthly"
-}
+Content-Type: application/json
 
-# Expected Response
 {
-  "message": "Successfully downgraded to Free",
-  "plan": "Free",
-  "suspendedShops": 5,
-  "suspendedUsers": 3
+  "planId": "light-plan-id",
+  "billingCycle": "monthly",
+  "expectedEnd": "2030-08-14T12:30:00.000Z"
 }
 ```
+
+The response should include `scheduled: true` and the same `effectiveDate`. Verify that Pro, its users, shops and scheduled newsletters remain unchanged. Use `POST /api/subscription/cancel-plan-change` to undo the request before renewal.
+
+At renewal, check that Light is active, the pending change is cleared and excess resources are locked. Scheduled newsletters become drafts with their previous dates. Upgrading should restore access within the new limits. Users deactivated by an administrator stay inactive and old newsletter jobs stay canceled.
 
 ### Test Case 3: New User Selecting Paid Plan (Should Require Payment)
 
@@ -156,36 +156,20 @@ const handleUpgrade = async (planId: string, billingCycle: string) => {
     // Redirect to Stripe Checkout
     window.location.href = data.checkoutUrl;
   } else {
-    // Immediate activation (downgrade or free plan)
-    toast.success(data.message);
+    // A scheduled downgrade keeps the current plan until the effective date.
+    toast.success(data.scheduled ? 'Plan change scheduled' : data.message);
     refetchSubscription();
   }
 };
 ```
 
-## Webhook Verification
+## Webhook verification
 
-Ensure the Stripe webhook handler properly activates subscriptions:
+`POST /api/subscription/webhook` verifies the Stripe signature. Subscribe to `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_succeeded` and `invoice.payment_failed`. Checkout verifies the customer and price before activation. Subscription and invoice events fetch the current Stripe subscription under the tenant lock.
 
-**File**: `server/routes/webhookRoutes.ts`
+A paid downgrade uses a Stripe schedule. If Free is offered, its transition uses cancellation at period end. The app’s billing portal is limited to invoices and payment methods. Stripe-managed plans change through workspace Billing. Admin grants use the local subscription period.
 
-```typescript
-case 'checkout.session.completed': {
-  const session = event.data.object;
-  const { tenantId, planId, billingCycle } = session.metadata;
-
-  // Activate subscription after successful payment
-  await db.insert(subscriptions).values({
-    tenantId,
-    planId,
-    stripeSubscriptionId: session.subscription,
-    stripeCustomerId: session.customer,
-    status: 'active',
-    // ... other fields
-  });
-  break;
-}
-```
+For missed events and manual grants, the scheduled job checks due plans every minute. In production configure Redis or set `RUN_SCHEDULED_JOBS=true` on one worker. Billing reads also reconcile elapsed periods.
 
 ## Additional Security Recommendations
 
@@ -207,8 +191,9 @@ If issues arise, the previous behavior can be restored by:
 ## Related Files
 
 - `server/routes/subscriptionRoutes.ts` - Main fix location
-- `server/routes/webhookRoutes.ts` - Webhook handler for activation
-- `client/src/pages/subscription-settings.tsx` - Frontend integration needed
+- `server/services/planChanges.ts` - Scheduling and reconciliation
+- `server/services/planResources.ts` - Access suspension and restoration
+- `client/src/pages/company-subscription.tsx` and `client/src/pages/subscribe.tsx` - Billing screens
 - `shared/schema.ts` - Subscription schema definitions
 
 ## Questions or Issues?

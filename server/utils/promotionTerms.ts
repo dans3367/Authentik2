@@ -1,3 +1,5 @@
+import type { CardOffer } from '@shared/cardEmail';
+import { readCodes } from '@shared/formPromotion.server';
 import type { Promotion } from '@shared/schema';
 import { renderDesignedPromotion, type EmailOffer } from '@shared/promotionEmail.server';
 import { replaceEmailPlaceholders, type EmailContactInfo } from './emailPlaceholders';
@@ -18,9 +20,22 @@ export function promotionTermsUrl(promotion: Pick<Promotion, 'id' | 'termsConten
   return tenantSlug && hasPromotionTerms(promotion) ? getPromotionTermsUrl(tenantSlug, promotion.id) : null;
 }
 
+type SavedOffer = EmailOffer & Pick<Promotion, 'id' | 'termsContent'>;
+
+export function birthdayCardOffer(promotion: SavedOffer | null | undefined, tenantSlug?: string | null): CardOffer | undefined {
+  if (!promotion) return;
+  const { title, description, type, content, metadata, validTo } = promotion;
+  const codes = readCodes(promotion.promotionalCodes);
+  return {
+    title, description, type, content, metadata, validTo,
+    code: codes.length === 1 ? codes[0] : undefined,
+    termsUrl: promotionTermsUrl(promotion, tenantSlug),
+  };
+}
+
 /** A personalized offer in its chosen design, or undefined when it is classic. */
 export function designedPromotionEmail(
-  promotion: (EmailOffer & Pick<Promotion, 'id' | 'termsContent'>) | null | undefined,
+  promotion: SavedOffer | null | undefined,
   tenantSlug: string | null | undefined,
   contact: EmailContactInfo,
   companyName: string,

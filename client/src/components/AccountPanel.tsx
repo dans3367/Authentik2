@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { AuthIllustration } from "./AuthIllustration";
-import { ZippLogo } from "./ZippLogo";
+import { ZippWideLogo } from "./ZippLogo";
 import type { StateTone } from "./TaskyStandalone";
 import "./newsletter/newsletter.css";
 import "./tasky-forms.css";
@@ -32,7 +32,7 @@ export function AccountPanel({
         aria-labelledby="account-title"
       >
         <header>
-          <ZippLogo symbol="line" />
+          <ZippWideLogo />
           <AuthIllustration />
         </header>
         <div className="account-copy">

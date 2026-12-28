@@ -105,9 +105,9 @@ export function planFormHeader(
     theme: supportsPhoto ? JSON.stringify(next) : theme,
     async apply() {
       if (supportsPhoto && image) {
-        await uploadToR2(key, image, 'image/webp', 'public, no-cache');
+        await uploadToR2(tenantId, key, image, 'image/webp', 'public, no-cache');
       } else if ((previousBackground || previousHeader) && (!previous || image === null)) {
-        await deleteFromR2(key);
+        await deleteFromR2(tenantId, key);
       }
     },
   };

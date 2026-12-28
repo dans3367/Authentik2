@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Newsletters for dentists | ZIPP</title>
+  <meta name="description" content="Keep in touch with patients between checkups. Send newsletters with tips for healthy teeth, answers to common questions and the best times to book.">
+  <meta name="theme-color" content="#effffb">
+  <link rel="icon" href="../assets/logo.png">
+  <link rel="preload" href="../assets/jakarta_extrabold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./main.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-8-8 8 8-8 8"/></symbol>
+    <symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m3 6 9 6 9-6"/></symbol>
+    <symbol id="cake" viewBox="0 0 24 24"><path d="M6 10V7m6 3V7m6 3V7M6 2l-.6 1.4a.7.7 0 1 0 1.2 0L6 2Zm6 0-.6 1.4a.7.7 0 1 0 1.2 0L12 2Zm6 0-.6 1.4a.7.7 0 1 0 1.2 0L18 2ZM3 19v-6q0-3 3-3h12q3 0 3 3v6M3 15q2.25 2.5 4.5 0t4.5 0 4.5 0 4.5 0"/><rect x="1.5" y="19" width="21" height="3" rx="1"/></symbol>
+    <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="17" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/></symbol>
+    <symbol id="form" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="19" rx="2"/><path d="M9 1.5h6v4H9zM8 11h8m-8 5h5"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="sparkles" viewBox="0 0 24 24"><path d="M9.94 15.5a2 2 0 0 0-1.44-1.44l-6.13-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.13a.5.5 0 0 1 .96 0l1.58 6.13a2 2 0 0 0 1.44 1.44l6.13 1.58a.5.5 0 0 1 0 .96l-6.13 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.13a.5.5 0 0 1-.96 0zM20 3v4m2-2h-4"/></symbol>
+    <symbol id="tooth" viewBox="0 0 24 24"><path d="M12 5.5C9.5 3.5 6.5 3 5 5c-2 2.5-.5 6 .5 8.5C6.3 15.7 6.2 21 8.2 21c2.3 0 1.3-6 3.8-6s1.5 6 3.8 6c2 0 1.9-5.3 2.7-7.5C19.5 11 21 7.5 19 5c-1.5-2-4.5-1.5-7 .5Z"/></symbol>
+  </svg>
+  <header class="bar">
+    <a class="brand" href="../"><!-- bar-logo --></a>
+    <button class="menu" type="button" aria-label="Menu" aria-controls="navigation" aria-expanded="false">
+      <svg class="menu-open" aria-hidden="true"><use href="#menu"/></svg><svg class="menu-close" aria-hidden="true"><use href="#close"/></svg>
+    </button>
+    <nav id="navigation" aria-label="Main">
+      <details class="group">
+        <summary>Products</summary>
+        <div>
+          <a href="../#tour"><svg aria-hidden="true"><use href="#mail"/></svg>Newsletters</a>
+          <a href="../birthdays/"><svg aria-hidden="true"><use href="#cake"/></svg>Birthdays</a>
+          <a href="../celebrations/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18v4H3zm2 4v9h14v-9M12 8v13M12 8C7 8 6 3 9 3q3 0 3 5 0-5 3-5c3 0 2 5-3 5Z"/></svg>Celebrations</a>
+          <a href="../?show=appointments#tour"><svg aria-hidden="true"><use href="#calendar"/></svg>Appointments</a>
+          <a href="../forms/"><svg aria-hidden="true"><use href="#form"/></svg>Forms</a>
+          <a href="../promos/"><svg aria-hidden="true"><use href="#sparkles"/></svg>Promos</a>
+        </div>
+      </details>
+      <details class="group">
+        <summary>Who it’s for</summary>
+        <div>
+          <a href="../real-estate/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 9.5V21h14V9.5M10 21v-6h4v6"/></svg>Real estate</a>
+          <a href="../restaurants/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 2v7a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6a2 2 0 0 0 2 2h3Zm0 0v7"/></svg>Restaurants</a>
+          <a href="../schools/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 7V2h5l-1.5 1.5L17 5h-5M3 21V11h4l5-4 5 4h4v10zM10 21v-5h4v5M6.5 15v1m11-1v1"/></svg>Schools</a>
+          <a href="../universities/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 9.5 12 5l10 4.5L12 14zM6 11.5V16c0 4 12 4 12 0v-4.5M22 9.5V16"/></svg>Universities</a>
+          <a href="./" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5.5C9.5 3.5 6.5 3 5 5c-2 2.5-.5 6 .5 8.5C6.3 15.7 6.2 21 8.2 21c2.3 0 1.3-6 3.8-6s1.5 6 3.8 6c2 0 1.9-5.3 2.7-7.5C19.5 11 21 7.5 19 5c-1.5-2-4.5-1.5-7 .5Z"/></svg>Dentists</a>
+        </div>
+      </details>
+      <a href="../support/">Support</a>
+      <a href="../#pricing">Pricing</a>
+      <a class="nav-signin" href="/auth">Sign in</a>
+    </nav>
+    <div class="account">
+      <a class="signin" href="/auth">Sign in</a>
+      <a class="pill" href="/auth#register">Start free</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="field">
+      <section class="wrap hero" aria-labelledby="headline">
+        <div class="pitch">
+          <div class="eyebrow"><svg aria-hidden="true"><use href="#tooth"/></svg>For dentists</div>
+          <h1 id="headline">More than <br><span>a reminder.<svg aria-hidden="true" viewBox="0 0 400 20" preserveAspectRatio="none"><path d="M3 14Q146 -8 392 9Q404 10 396 15Q185 6 6 20Q-3 19 3 14Z"/></svg></span></h1>
+          <p>Most emails from the dentist are about the next appointment. Send one patients want to read, with tips for healthy teeth and the best times to book.</p>
+          <div class="actions">
+            <a class="pill" href="/auth#register">Start free trial <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+            <a class="play" href="#questions"><svg aria-hidden="true"><use href="#mail"/></svg>Read some samples</a>
+          </div>
+          <p class="terms">Free for 7 days. Plans with newsletters start at $20 a month.</p>
+        </div>
+        <div class="scene">
+          <button class="mouth tf-minty-molar" type="button"><span class="art"></span><span class="hint">Brush the tooth</span></button>
+          <div class="notice">
+            <svg aria-hidden="true"><use href="#mail"/></svg>
+            <div><strong>Are you brushing too hard?</strong>From Fern Street Dental</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section id="questions" class="wrap" aria-labelledby="questions-title">
+      <div class="intro">
+        <h2 id="questions-title">Answer what patients always ask</h2>
+        <p>You explain the same things from the chair every day. Each answer can be a newsletter. Pick a question to read a sample.</p>
+      </div>
+      <div class="reader">
+        <div class="topics" role="group" aria-label="Preview a newsletter">
+          <button type="button" aria-pressed="true" aria-controls="brushing-letter"><strong>“Am I brushing too hard?”</strong><span>What a worn-out toothbrush is telling you.</span></button>
+          <button type="button" aria-pressed="false" aria-controls="oranges-letter"><strong>“Should I brush after orange juice?”</strong><span>Why it helps to wait.</span></button>
+          <button type="button" aria-pressed="false" aria-controls="child-letter"><strong>“When should my child first come in?”</strong><span>Sooner than most parents expect.</span></button>
+          <button type="button" aria-pressed="false" aria-controls="visit-letter"><strong>“What happens at a checkup?”</strong><span>Take the mystery out of the chair.</span></button>
+        </div>
+        <div class="inbox" aria-live="polite" aria-atomic="true">
+          <article class="letter" id="brushing-letter">
+            <p class="sender">Fern Street Dental</p>
+            <img src="../assets/dentists/brushing.webp" alt="A cartoon tooth smiling between a toothbrush and a tube of toothpaste" width="1000" height="433" loading="lazy">
+            <h3>“Am I brushing too hard?”</h3>
+            <p>Look at your toothbrush. If the bristles bend outward before it’s three months old, you’re probably pressing too hard.</p>
+            <p>Try a soft brush, tilted toward your gums. Two minutes of short, gentle strokes will do more than scrubbing.</p>
+            <span class="action">See our brushing guide</span>
+          </article>
+          <article class="letter" id="oranges-letter" hidden>
+            <p class="sender">Fern Street Dental</p>
+            <img src="../assets/dentists/oranges.webp" alt="Two oranges on a branch with green leaves" width="1000" height="930" loading="lazy">
+            <h3>“Should I brush after orange juice?”</h3>
+            <p>Give it an hour. Acid softens the surface of your teeth for a while, and brushing too soon can wear it away.</p>
+            <p>Rinse with water in the meantime. It’s the same after lemon, soda or sour candy.</p>
+            <span class="action">More everyday tips</span>
+          </article>
+          <article class="letter" id="child-letter" hidden>
+            <p class="sender">Fern Street Dental</p>
+            <img src="../assets/dentists/teddy.webp" alt="A brown teddy bear with a black bow tie" width="1000" height="1150" loading="lazy">
+            <h3>“When should my child first come in?”</h3>
+            <p>When the first tooth comes through, and by their first birthday at the latest. The visit is short, and mostly for getting to know us.</p>
+            <p>Bring a favorite toy along. We’ll count its teeth first.</p>
+            <span class="action">Book a first visit</span>
+          </article>
+          <article class="letter" id="visit-letter" hidden>
+            <p class="sender">Fern Street Dental</p>
+            <img src="../assets/dentists/visit.webp" alt="A dentist points at an X-ray on a screen while a patient looks on from the chair" width="960" height="720" loading="lazy">
+            <h3>“What happens at a checkup?”</h3>
+            <p>We look at your teeth and gums, clean them, and take X-rays if we need them. Then we go through what we found together.</p>
+            <p>Nervous? Tell us when you arrive. We’ll go slowly, and you can ask us to stop at any point.</p>
+            <span class="action">Meet the team</span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="booking" aria-labelledby="booking-title">
+      <div class="wrap">
+        <div class="intro">
+          <h2 id="booking-title">Tell patients when to book</h2>
+          <p>Everyone asks for the same few times. Point patients to the open ones and they’ll get in sooner. Answer four questions to write the tip.</p>
+        </div>
+        <div class="planner">
+          <form id="times">
+            <label>Times that fill up first
+              <select name="busy">
+                <option value="0">Mornings</option><option value="1">Lunchtime</option><option value="2" selected>Late afternoons</option><option value="3">Saturdays</option>
+              </select>
+            </label>
+            <label>Times that stay open
+              <select name="quiet">
+                <option value="0" selected>Mornings</option><option value="1">Lunchtime</option><option value="2">Late afternoons</option><option value="3">Saturdays</option>
+              </select>
+            </label>
+            <fieldset class="question">
+              <legend>What’s coming up?</legend>
+              <div class="choices">
+                <label><input type="radio" name="season" value="benefits" checked><span>End of the year</span></label>
+                <label><input type="radio" name="season" value="school"><span>School break</span></label>
+                <label><input type="radio" name="season" value="none"><span>Nothing special</span></label>
+              </div>
+            </fieldset>
+            <fieldset class="question">
+              <legend>How much notice do you need to cancel?</legend>
+              <div class="choices">
+                <label><input type="radio" name="notice" value="one" checked><span>1 day</span></label>
+                <label><input type="radio" name="notice" value="two"><span>2 days</span></label>
+              </div>
+            </fieldset>
+            <p class="aside">Sample only. Nothing you choose here is saved or sent.</p>
+          </form>
+          <div class="draft">
+            <article class="letter" aria-label="Sample newsletter">
+              <p class="sender">Fern Street Dental</p>
+              <img src="../assets/dentists/plant.webp" alt="A small green plant in a mint-colored pot" width="1000" height="666" loading="lazy">
+              <div id="tip" aria-live="polite"></div>
+              <span class="action">Book a checkup</span>
+            </article>
+            <div class="copy">
+              <button class="pill" id="copy" type="button">Copy the text</button>
+              <p role="status"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="year" class="wrap" aria-labelledby="year-title">
+      <div class="intro">
+        <h2 id="year-title">Good reasons to write</h2>
+        <p>The year gives you a few topics for free. Fill the months between with questions from patients.</p>
+      </div>
+      <ol class="moments">
+        <li><span>February</span><h3>Children’s teeth</h3><p>It’s National Children’s Dental Health Month in the US. Share a brushing game for reluctant four-year-olds.</p></li>
+        <li><span>May</span><h3>Mouthguards</h3><p>Summer sports are about to start. Explain who needs one and how a good fit feels.</p></li>
+        <li><span>October</span><h3>Halloween candy</h3><p>Tell parents which treats stick to teeth the longest, and what to do after the last one.</p></li>
+        <li><span>November</span><h3>Unused benefits</h3><p>Many dental plans reset in January. Say which weeks still have room before then.</p></li>
+      </ol>
+    </section>
+
+    <section id="setup" aria-labelledby="setup-title">
+      <div class="wrap">
+        <h2 id="setup-title">From front desk to inbox</h2>
+        <dl class="extras">
+          <div><dt>Invite patients to join</dt><dd>Make a signup form that asks for a name and an email. Print its QR code for the front desk, or link to it from your website.</dd></div>
+          <div><dt>Write the newsletter</dt><dd>Start from the dental theme and add your photos. If you’re stuck, ask ZIPP for ideas.</dd></div>
+          <div><dt>Choose who gets it</dt><dd>Send it to everyone who signed up, or use a simple tag such as “families”. Then schedule it.</dd></div>
+        </dl>
+        <p class="private"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/></svg><span><strong>Keep health details out.</strong> ZIPP is for newsletters, not patient records. Leave conditions, treatments and insurance out of your contacts, tags, forms and emails.</span></p>
+      </div>
+    </section>
+
+    <section id="faq" class="wrap" aria-labelledby="faq-title">
+      <h2 id="faq-title">Questions from dentists</h2>
+      <div>
+        <details><summary>Can we import our patient list?</summary>
+          <p>Check your privacy rules first. In the US, HIPAA can cover even a list of patients’ names and email addresses. Ask your privacy adviser what you need in place before you share one with ZIPP or any other email service. A signup form lets patients choose to join instead. <a href="../support/">Ask us a question</a></p></details>
+        <details><summary>How often should we write to patients?</summary>
+          <p>Once a month is a good start, and every other month is fine too. You can see how many people opened each newsletter and what they clicked, which tells you what to write about next.</p></details>
+        <details><summary>Can patients book from the newsletter?</summary>
+          <p>Yes. Add a button that links to the booking page you use now. ZIPP has booking pages too, and each dentist or hygienist needs their own ZIPP user to have one. Basic includes one user, Plus three and Pro 20.</p></details>
+        <details><summary>Do we have to write everything ourselves?</summary>
+          <p>No. ZIPP can suggest topics and draft the newsletter from a short description. Have a dentist check any health advice before you send it.</p></details>
+        <details><summary>Can it go out in Spanish?</summary>
+          <p>Yes. Save Spanish as a contact’s language and AI translates the newsletter for them as it’s sent. You may not see the translation first, so ask a person to translate anything about treatment.</p></details>
+        <details><summary>Which plan do we need?</summary>
+          <p>Basic or higher. Each person you write to counts as one email, so a monthly newsletter to 100 patients fits Basic at $20 a month. Plus covers 500 emails a month and Pro covers 1,000. With a longer list, you could write to part of it each month. <a href="../#pricing">Compare plans</a></p></details>
+      </div>
+    </section>
+  </main>
+
+  <div class="lilac closing">
+    <section class="wrap invite" aria-labelledby="closing-title">
+      <div>
+        <h2 id="closing-title">What did a patient ask you today?</h2>
+        <p>Write down the answer. That’s your first newsletter.</p>
+        <a class="pill" href="/auth#register">Start free trial <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <img src="../assets/zippy.webp" alt="" width="720" height="720" loading="lazy">
+    </section>
+  </div>
+  <!-- footer ../ -->
+</body>
+</html>

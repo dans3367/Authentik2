@@ -1,9 +1,12 @@
 // Layouts an offer can use in emails, newsletters and forms. Everything is
 // inline-styled and table-based, because email clients drop stylesheets.
-export const PROMOTION_TEMPLATES = ['classic', 'boutique', 'coupon', 'spotlight'] as const;
+export const PROMOTION_TEMPLATES = ['simple', 'classic', 'boutique', 'coupon', 'spotlight'] as const;
 export type PromotionTemplate = typeof PROMOTION_TEMPLATES[number];
 type StyledTemplate = Exclude<PromotionTemplate, 'classic'>;
 
+/** Preselected when someone creates an offer. */
+export const NEW_PROMOTION_TEMPLATE: PromotionTemplate = 'simple';
+/** Saved newsletters without a stored style rely on this, so changing it restyles them. */
 export const DEFAULT_PROMOTION_TEMPLATE: PromotionTemplate = 'boutique';
 export const DEFAULT_PROMOTION_ACCENT = '#c98f1b';
 
@@ -186,6 +189,18 @@ function footer(content: PromotionTemplateContent, color: string, line: string) 
 type Palette = ReturnType<typeof promotionPalette>;
 
 const LAYOUTS: Record<StyledTemplate, (content: PromotionTemplateContent, palette: Palette) => string> = {
+  // The birthday card's look: a plain white panel, a bold title and the text under it.
+  simple(content, c) {
+    const { title, description, contentHtml, code } = content;
+    return `<div style="padding:26px 28px 28px;border-radius:20px;background-color:${c.codeBackground};text-align:left;">`
+      + heading(title, `font-family:${SANS};font-weight:700;letter-spacing:-0.9px;color:${c.heading};`, fitTitle(title, [27, 25, 22]), 1.2, '0')
+      + paragraph(description, `font-size:16px;line-height:1.56;color:${c.heading};`, '12px 0 0')
+      + `<div style="margin:12px 0 0;font-family:${SANS};font-size:16px;line-height:1.56;color:${c.heading};">${contentHtml}</div>`
+      + (code && `<p style="margin:18px 0 0;padding:0;"><span style="display:inline-block;padding:9px 14px;border:1px solid ${c.accent};border-radius:8px;font-family:${MONO};font-size:18px;line-height:1.3;font-weight:700;letter-spacing:2px;color:${c.heading};">${code}</span></p>`)
+      + footer(content, c.body, c.line)
+      + '</div>';
+  },
+
   boutique(content, c) {
     const { title, description, contentHtml, code } = content;
     return `<div style="padding:36px 24px 28px;border:1px solid ${c.line};background-color:${c.tint};text-align:center;">`

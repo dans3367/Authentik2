@@ -1,3 +1,4 @@
+import { mockImageAccounting } from "./mockImageAccounting";
 // Run against a local dev UI with TEST_SIGNUP_DATABASE_URL and --test-force-exit
 // (the login router starts background cleanup timers). All API traffic is isolated.
 import assert from "node:assert/strict";
@@ -78,6 +79,7 @@ test("registration, verification, sign-in, onboarding and separate styled newsle
   const description = "Coffee roasting and classes";
   let logoUrl = "";
   let logo: Buffer | undefined;
+  mockImageAccounting(t);
   t.mock.method(r2Client, "send", async ({ input }: any) => {
     assert.ok(input.Key.startsWith(`newsletter-logos/${tenant}/`));
     assert.equal(input.ContentType, "image/png");

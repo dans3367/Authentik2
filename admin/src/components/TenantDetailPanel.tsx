@@ -400,6 +400,7 @@ function BillingTab({ data, tenantId, onRefresh }: { data: any; tenantId: string
     setSchedIsYearly(scheduledUpgrade?.isYearly || false);
   }, [activeSubscription?.planId, activeSubscription?.isYearly, scheduledUpgrade?.planId, scheduledUpgrade?.isYearly]);
 
+  const stripeManaged = activeSubscription?.stripeSubscriptionId?.startsWith('sub_');
   const currentPlanId = activeSubscription?.planId;
   const isDirty = selectedPlanId && (selectedPlanId !== currentPlanId || isYearly !== (activeSubscription?.isYearly || false));
   const selectedPlan = allPlans.find((p) => p.id === selectedPlanId);
@@ -413,7 +414,12 @@ function BillingTab({ data, tenantId, onRefresh }: { data: any; tenantId: string
     setSaving(true);
     setSaveMsg(null);
     try {
-      const { resourcesSynced } = await api.changePlan(tenantId, selectedPlanId, isYearly);
+      const { resourcesSynced, scheduled, effectiveDate } = await api.changePlan(tenantId, selectedPlanId, isYearly);
+      if (scheduled) {
+        toast.success(`Change to ${selectedPlan?.displayName} scheduled for ${fmtDate(effectiveDate)}`);
+        onRefresh();
+        return;
+      }
       if (!resourcesSynced) {
         // No refresh: it would mark the form as saved and block the retry
         setSaveMsg({ type: 'error', text: 'Plan saved, but users and shops were not locked or restored to match. Save again to retry.' });
@@ -434,11 +440,11 @@ function BillingTab({ data, tenantId, onRefresh }: { data: any; tenantId: string
     setSchedMsg(null);
     try {
       await api.scheduleUpgrade(tenantId, schedPlanId, schedIsYearly);
-      setSchedMsg({ type: 'success', text: `Upgrade to ${schedSelectedPlan?.displayName} scheduled` });
-      toast.success(`Upgrade to ${schedSelectedPlan?.displayName} scheduled for period end`);
+      setSchedMsg({ type: 'success', text: `Change to ${schedSelectedPlan?.displayName} scheduled` });
+      toast.success(`Change to ${schedSelectedPlan?.displayName} scheduled for period end`);
       onRefresh();
     } catch (err: any) {
-      setSchedMsg({ type: 'error', text: err.message || 'Failed to schedule upgrade' });
+      setSchedMsg({ type: 'error', text: err.message || 'Failed to schedule plan change' });
     } finally {
       setScheduling(false);
     }
@@ -449,8 +455,8 @@ function BillingTab({ data, tenantId, onRefresh }: { data: any; tenantId: string
     setSchedMsg(null);
     try {
       await api.cancelScheduledUpgrade(tenantId);
-      setSchedMsg({ type: 'success', text: 'Scheduled upgrade cancelled' });
-      toast.success('Scheduled upgrade cancelled');
+      setSchedMsg({ type: 'success', text: 'Scheduled change cancelled' });
+      toast.success('Scheduled change cancelled');
       onRefresh();
     } catch (err: any) {
       setSchedMsg({ type: 'error', text: err.message || 'Failed to cancel' });
@@ -461,6 +467,9 @@ function BillingTab({ data, tenantId, onRefresh }: { data: any; tenantId: string
 
   return (
     <div className="tab-content">
+      {stripeManaged ? (
+        <Card>Manage this Stripe subscription in the workspace Billing page. The current plan stays active until any scheduled change takes effect.</Card>
+      ) : <>
       {/* Plan selector */}
       <SectionLabel>Change Plan</SectionLabel>
       {allPlans.length === 0 ? (
@@ -569,13 +578,13 @@ function BillingTab({ data, tenantId, onRefresh }: { data: any; tenantId: string
         )}
       </div>
 
-      {/* ── Scheduled Upgrade at Period End ── */}
-      {activeSubscription && (
+      </>}
+      {activeSubscription && (!stripeManaged || hasScheduled) && (
         <>
           <SectionLabel>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <CalendarClock style={{ width: 12, height: 12, color: C.amber }} />
-              Upgrade When Current Plan Expires
+              Plan change at period end
             </span>
           </SectionLabel>
 
@@ -597,8 +606,8 @@ function BillingTab({ data, tenantId, onRefresh }: { data: any; tenantId: string
                 </div>
                 <button
                   onClick={handleCancelScheduled}
-                  disabled={cancelling}
-                  title="Cancel scheduled upgrade"
+                  disabled={stripeManaged || cancelling}
+                  title="Cancel scheduled plan change"
                   style={{
                     display: 'flex', alignItems: 'center', gap: 5,
                     background: 'rgba(248,113,113,0.1)', border: `1px solid rgba(248,113,113,0.25)`,
@@ -636,13 +645,13 @@ function BillingTab({ data, tenantId, onRefresh }: { data: any; tenantId: string
           )}
 
           {/* Plan selector for scheduling */}
-          {allPlans.length > 0 && (
+          {!stripeManaged && allPlans.length > 0 && (
             <div style={{
               background: C.surface, border: `1px solid ${C.border}`,
               borderRadius: 10, padding: '14px 16px', marginBottom: 12,
             }}>
               <div style={{ fontFamily: F.body, fontSize: 12, color: C.dim, marginBottom: 10 }}>
-                Select the plan this tenant should be upgraded to when the current billing period ends
+                Select the plan that takes effect when the current billing period ends
                 {activeSubscription.currentPeriodEnd && (
                   <span style={{ color: C.amber, fontWeight: 600 }}>
                     {' '}({fmtDate(activeSubscription.currentPeriodEnd)})
@@ -742,7 +751,7 @@ function BillingTab({ data, tenantId, onRefresh }: { data: any; tenantId: string
                 >
                   {scheduling && <Loader2 style={{ width: 13, height: 13 }} className="animate-spin" />}
                   <CalendarClock style={{ width: 13, height: 13 }} />
-                  {hasScheduled ? 'Update Scheduled Upgrade' : 'Schedule Upgrade'}
+                  {hasScheduled ? 'Update scheduled change' : 'Schedule plan change'}
                 </button>
                 {schedMsg && (
                   <span style={{

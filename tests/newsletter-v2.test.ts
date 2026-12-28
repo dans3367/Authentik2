@@ -1,3 +1,4 @@
+import { mockImageAccounting } from "./mockImageAccounting";
 import assert from "node:assert/strict";
 import test from "node:test";
 import sharp from "sharp";
@@ -297,6 +298,7 @@ test("unfilled photo plans survive copy edits and distinguish missing configurat
 });
 
 function configurePixabay(t: test.TestContext, key: string) {
+  mockImageAccounting(t);
   const original = { ...R2_CONFIG };
   const vars = {
     UNSPLASH_ACCESS_KEY: key, VITE_PIXABAY_KEY: "pixabay-" + key, R2_PUBLIC_URL: "https://stock.example.org",
@@ -350,21 +352,21 @@ test("V2 uses Pixabay on Unsplash quota errors, publishes distinct photos once a
     }
     return new Response(jpeg, { headers: { "Content-Type": "image/jpeg" } });
   });
-  const run = () => resolveNewsletterPhotos({ current: sample, requests });
+  const run = () => resolveNewsletterPhotos({ current: sample, requests }, "tenant");
   const first = await run();
   assert.ok(!("photosUnavailable" in first));
   const photos = first.letter.photos!;
-  assert.deepEqual(photos.map(p => p.src), [2, 3].map(id => "https://stock.example.org/newsletter-stock/pixabay/" + id + ".jpg"));
+  assert.deepEqual(photos.map(p => p.src), [2, 3].map(id => "https://stock.example.org/newsletter-stock/tenant/pixabay/" + id + ".jpg"));
   assert.equal(stored.size, 2);
-  assert.equal((await sharp(stored.get("newsletter-stock/pixabay/2.jpg")).metadata()).format, "jpeg");
+  assert.equal((await sharp(stored.get("newsletter-stock/tenant/pixabay/2.jpg")).metadata()).format, "jpeg");
   assert.deepEqual(await run(), first);
-  assert.deepEqual(await resolveNewsletterPhotos({ current: first, requests }), first);
+  assert.deepEqual(await resolveNewsletterPhotos({ current: first, requests }, "tenant"), first);
   assert.deepEqual(calls, ["api.unsplash.com/search/photos", "pixabay.com/api/", "pixabay.com/get/2.jpg", "pixabay.com/get/3.jpg"]);
   const doc = readEditorDocument(JSON.stringify({ ...first.letter, editor: "v2" }));
   assert.ok(doc?.editor === "v2");
   for (const theme of newsletterThemes) {
     const html = await renderNewsletterV2({ ...doc, theme });
-    assert.match(html, /newsletter-stock\/pixabay\/2\.jpg/);
+    assert.match(html, /newsletter-stock\/tenant\/pixabay\/2\.jpg/);
     assert.doesNotMatch(html, /Photo by|>Studio<|>Pixabay<|pixabay\.com\//);
     assert.doesNotMatch(html, /fallback-test|pixabay\.com\/get|unsplash/i);
   }
@@ -397,12 +399,12 @@ test("a mixed draft keeps Unsplash first and uses cached Pixabay results during 
     }] });
   });
   const requests = [{ slot: 0, query: "clay pots" }, { slot: 1, query: "red clay" }];
-  const draft = await resolveNewsletterPhotos({ current: sample, requests });
+  const draft = await resolveNewsletterPhotos({ current: sample, requests }, "tenant");
   assert.ok(!("photosUnavailable" in draft));
-  assert.deepEqual(await resolveNewsletterPhotos({ current: sample, requests }), draft);
+  assert.deepEqual(await resolveNewsletterPhotos({ current: sample, requests }, "tenant"), draft);
   for (const theme of newsletterThemes) {
     const html = await renderNewsletterV2({ ...draft.letter, editor: "v2", theme });
-    assert.match(html, /photo-abc.*44\.jpg/s);
+    assert.match(html, /tenant\/unsplash\/abc\.jpg.*44\.jpg/s);
     assert.doesNotMatch(html, /Photo by|>Studio<|>Artist<|>Unsplash<|>Pixabay<|href="https:\/\/(?:unsplash|pixabay)\.com/);
   }
   assert.deepEqual(calls, ["api.unsplash.com clay pots", "api.unsplash.com red clay", "pixabay.com red clay"]);
@@ -420,7 +422,7 @@ test("Pixabay only runs for rate limits and preserves the prior photo when publi
   });
   t.mock.method(r2Client, "send", async () => { throw new Error("private storage details"); });
   for (status of [200, 401, 403, 502, 429]) {
-    const result = await resolveNewsletterPhotos({ current, requests: [{ slot: 0, query: "clay " + status }] });
+    const result = await resolveNewsletterPhotos({ current, requests: [{ slot: 0, query: "clay " + status }] }, "tenant");
     assert.deepEqual(result.letter.photos, current.letter.photos);
     assert.ok("photoIssue" in result);
     assert.equal(pixabayCalls, status === 429 ? 1 : 0);

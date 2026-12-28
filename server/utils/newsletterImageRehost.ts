@@ -1,3 +1,4 @@
+import { ImageQuotaError } from '../services/imageStorage';
 import { uploadToR2, R2_CONFIG, extractR2KeyFromUrl } from '../config/r2';
 import crypto from 'crypto';
 
@@ -20,7 +21,7 @@ const MIME_TO_EXT: Record<string, string> = {
  */
 function isR2Url(url: string): boolean {
   if (!url) return false;
-  return extractR2KeyFromUrl(url) !== null || url.startsWith(R2_CONFIG.publicUrl);
+  return extractR2KeyFromUrl(url) !== null;
 }
 
 /**
@@ -95,7 +96,7 @@ async function rehostImage(
   const hash = crypto.createHash('sha256').update(buffer).digest('hex').slice(0, 12);
   const key = `newsletter-assets/${tenantId}/${newsletterId}/${hash}.${ext}`;
 
-  return uploadToR2(key, buffer, contentType);
+  return uploadToR2(tenantId, key, buffer, contentType);
 }
 
 /**
@@ -148,6 +149,10 @@ export async function rehostNewsletterImages(
     return { html, rehosted: 0, skipped: 0, failed: 0 };
   }
 
+  // Keep already-hosted images on the current domain without making new copies.
+  if (R2_CONFIG.legacyPublicUrl) {
+    html = html.replaceAll(R2_CONFIG.legacyPublicUrl + '/', R2_CONFIG.publicUrl + '/');
+  }
   const imageUrls = extractImageUrls(html);
   let rehosted = 0;
   let skipped = 0;
@@ -200,11 +205,13 @@ export async function rehostNewsletterImages(
           urlToR2.set(url, r2Url);
           rehosted++;
         } catch (uploadErr: any) {
+          if (uploadErr instanceof ImageQuotaError) throw uploadErr;
           console.warn(`[ImageRehost] Failed to upload ${url} to R2:`, uploadErr.message);
           failed++;
         }
       })
     );
+    for (const result of results) if (result.status === "rejected") throw result.reason;
   }
 
   // Replace URLs in the HTML

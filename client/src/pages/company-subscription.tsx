@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import type { SubscriptionPlan, UserSubscriptionResponse } from "@shared/schema";
 import { useTranslation } from "react-i18next";
-import { includedShops } from "@shared/planFeatures";
+import { includedShops, isDowngrade } from "@shared/planFeatures";
 import { SubscriptionRenewal } from "@/components/SubscriptionRenewal";
 import { BillingIllustration } from "@/components/tasky-illustrations";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -46,6 +46,36 @@ function PlanLimits({ plan }: { plan: SubscriptionPlan }) {
         <li><Folder aria-hidden />{t("profile.subscription.maxProjects", { count: plan.maxProjects })}</li>
       )}
     </ul>
+  );
+}
+
+function ImageStorageUsage({ subscriptionId, planId }: { subscriptionId: string; planId: string }) {
+  const { t, i18n } = useTranslation();
+  const { data, isError } = useQuery<{ usedBytes: number; limitBytes: number | null }>({
+    queryKey: ["/api/subscription/image-storage", subscriptionId, planId],
+    queryFn: async () => (await apiRequest("GET", "/api/subscription/image-storage")).json(),
+    retry: 1,
+    staleTime: 0,
+    refetchOnMount: "always",
+  });
+  if (!data) return isError ? <p>{t("profile.subscription.storageUnavailable")}</p> : null;
+  const { usedBytes, limitBytes } = data;
+  const scale = usedBytes >= 1e9 ? 1e9 : usedBytes >= 1e6 ? 1e6 : usedBytes >= 1e3 ? 1e3 : 1;
+  const used = (usedBytes / scale).toLocaleString(i18n.language, { maximumFractionDigits: 2 });
+  const unit = scale === 1e9 ? "GB" : scale === 1e6 ? "MB" : scale === 1e3 ? "KB" : "B";
+  const label = t("profile.subscription.imageStorage");
+  const full = limitBytes !== null && usedBytes >= limitBytes;
+  return (
+    <div className="grid gap-2 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-2 font-semibold"><HardDrive size={16} aria-hidden />{label}</span>
+        <span>{used} {unit} / {limitBytes === null ? t("profile.subscription.unlimited") : `${limitBytes / 1e9} GB`}</span>
+      </div>
+      {limitBytes !== null && limitBytes > 0 && (
+        <progress aria-label={label} className="w-full h-2" max={limitBytes} value={Math.min(usedBytes, limitBytes)} />
+      )}
+      {full && <p role="status">{t("profile.subscription.storageFull")}</p>}
+    </div>
   );
 }
 
@@ -111,6 +141,7 @@ const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, i
             )}
           </div>
         </div>
+        <ImageStorageUsage subscriptionId={subscription.id} planId={currentPlan.id} />
         {trialEnd && daysLeft > 0 && (
           <div className="sb-note">
             <Sparkles size={18} aria-hidden />
@@ -122,7 +153,7 @@ const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, i
             </p>
           </div>
         )}
-        {canManage && subscription.canManageRenewal && (
+        {canManage && (subscription.canManageRenewal || subscription.scheduledChange) && (
           <div className="sb-renewal"><SubscriptionRenewal subscription={subscription} /></div>
         )}
       </section>
@@ -146,6 +177,8 @@ const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, i
             const samePlan = plan.id === currentPlan.id;
             const monthly = Number(plan.price);
             const isCurrent = samePlan && (monthly === 0 || Boolean(subscription.isYearly) === yearly);
+            const scheduled = subscription.scheduledChange;
+            const isScheduled = scheduled?.planId === plan.id && (monthly === 0 || scheduled.isYearly === yearly);
             const trial = subscription.trialEligible && monthly > 0 && plan.trialDays;
             const isSelected = plan.id === selectedPlan;
             const downgrade = isDowngrade(currentPlan, plan);
@@ -194,11 +227,13 @@ const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, i
                   type="button"
                   aria-current={isCurrent || undefined}
                   className={`nl-btn sb-plan-action${plan.isPopular && !isCurrent ? " nl-primary" : ""}`}
-                  disabled={isCurrent || unavailable || isUpgrading || isCheckingDowngrade || !canManage}
+                  disabled={isCurrent || !!scheduled || !!subscription.cancelAtPeriodEnd || unavailable || isUpgrading || isCheckingDowngrade || !canManage}
                   onClick={() => onUpgrade(plan.id, billingCycle)}
                 >
                   {isCurrent ? (
                     <><CircleCheck size={17} aria-hidden />{t("profile.subscription.currentPlanButton")}</>
+                  ) : isScheduled ? (
+                    t('profile.subscription.scheduled')
                   ) : unavailable ? (
                     t("profile.subscription.monthlyOnly")
                   ) : busy ? (
@@ -209,7 +244,7 @@ const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, i
                     t(yearly ? "profile.subscription.switchYearly" : "profile.subscription.switchMonthly")
                   ) : (
                     <>
-                      {t(monthly < Number(currentPlan.price) ? "profile.subscription.downgrade" : "profile.subscription.upgrade", { plan: name })}
+                      {t(downgrade ? "profile.subscription.downgrade" : "profile.subscription.upgrade", { plan: name })}
                       <ArrowRight size={16} aria-hidden />
                     </>
                   )}
@@ -237,11 +272,6 @@ const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, i
   );
 };
 
-function isDowngrade(current: SubscriptionPlan, target: SubscriptionPlan) {
-  return Number(target.price) < Number(current.price) ||
-    (target.featureSet === "light" && current.featureSet === "full");
-}
-
 export function CompanySubscription() {
   const { t } = useTranslation();
   const { toast } = useToast();
@@ -263,14 +293,19 @@ export function CompanySubscription() {
 
   // Upgrade subscription mutation — uses Stripe Checkout redirect
   const upgradeSubscriptionMutation = useMutation({
-    mutationFn: async ({ planId, billingCycle }: { planId: string; billingCycle: 'monthly' | 'yearly' }) => {
-      const response = await apiRequest('POST', '/api/subscription/upgrade-subscription', { planId, billingCycle });
+    mutationFn: async (change: { planId: string; billingCycle: 'monthly' | 'yearly'; expectedEnd?: string }) => {
+      const response = await apiRequest('POST', '/api/subscription/upgrade-subscription', change);
       return response.json();
     },
     onSuccess: (data: any) => {
       if (data.requiresPayment && data.checkoutUrl) {
         // Redirect to Stripe Checkout hosted page
         window.location.href = data.checkoutUrl;
+        return;
+      }
+      if (data.scheduled) {
+        toast({ title: t('profile.subscription.changeScheduled') });
+        queryClient.invalidateQueries({ queryKey: ['/api/subscription/my-subscription'] });
         return;
       }
       toast({

@@ -342,7 +342,7 @@ export async function generateNewsletterV3(input: Request & { language?: Content
           stream({ draft: { ...draft, html: newsletterBody.parse(withPhotos(ready)) }, update: { slot, src: photo?.src } });
         },
       })
-    : await resolvePhotoSlots(requests, [], progress?.signal);
+    : await resolvePhotoSlots(requests, [], progress?.signal, input.imageLibrary?.tenantId);
   progress?.signal.throwIfAborted();
   return { ...result, html: newsletterBody.parse(withPhotos(photos)), photosUnavailable: skippedAd || !!photoIssue };
 }

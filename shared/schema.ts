@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, boolean, decimal, integer, uuid, uniqueIndex, index, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, bigint, primaryKey, text, varchar, timestamp, boolean, decimal, integer, uuid, uniqueIndex, index, jsonb } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -186,6 +186,22 @@ export const shops = pgTable("shops", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
+
+export const tenantImageInventory = pgTable("tenant_image_inventory", {
+  tenantId: varchar("tenant_id").primaryKey().references(() => tenants.id, { onDelete: "cascade" }),
+  scannedAt: timestamp("scanned_at", { withTimezone: true }),
+});
+
+export const tenantImageObjects = pgTable("tenant_image_objects", {
+  tenantId: varchar("tenant_id").notNull().references(() => tenantImageInventory.tenantId, { onDelete: "cascade" }),
+  objectKey: text("object_key").notNull(),
+  bytes: bigint("bytes", { mode: "number" }).notNull(),
+  reservation: varchar("reservation"),
+  reservedAt: timestamp("reserved_at", { withTimezone: true }),
+}, table => [
+  primaryKey({ columns: [table.tenantId, table.objectKey] }),
+  index("tenant_image_reservations").on(table.tenantId, table.reservedAt).where(sql`${table.reservedAt} IS NOT NULL`),
+]);
 
 // Subscription plans table
 export const subscriptionPlans = pgTable("subscription_plans", {
@@ -1251,6 +1267,13 @@ export interface UserSubscriptionResponse {
     plan: SubscriptionPlan;
     trialEligible: boolean;
     canManageRenewal: boolean;
+    scheduledChange: {
+      planId: string;
+      displayName: string;
+      isYearly: boolean;
+      price: string | null;
+      effectiveDate: string;
+    } | null;
   }) | null;
 }
 

@@ -13,7 +13,7 @@ import {
   onboardingCacheKey,
   subscriptionCacheKey,
 } from "@/lib/protectedFlagCache";
-import { ZippLogo } from "@/components/ZippLogo";
+import { ZippWideLogo } from "@/components/ZippLogo";
 import "@/components/newsletter/newsletter.css";
 import "@/components/tasky-forms.css";
 import "./select-plan.css";
@@ -388,7 +388,7 @@ export default function SelectPlanPage() {
 function SpHeader({ onLogout }: { onLogout?: () => void }) {
   return (
     <header className="sp-header nl-width">
-      <ZippLogo symbol="line" className="h-auto w-28" />
+      <ZippWideLogo className="h-auto w-28" />
       {onLogout && (
         <button type="button" className="nl-btn sp-logout" onClick={onLogout} data-testid="button-logout">
           <LogOut className="h-4 w-4" />

@@ -1,3 +1,4 @@
+import { ImageQuotaError } from '../services/imageStorage';
 import { parseAppearance } from '@shared/form-themes/appearance';
 import { formPromotions, publicFormData } from '../../shared/formPromotion.server.js';
 import { companyBranding } from '../services/companyLogos';
@@ -525,7 +526,7 @@ formsRoutes.post("/", authenticateToken, requireTenant, requirePermission('forms
     }).catch(async error => {
       // A failed commit after the upload must not leave an abandoned header.
       if (uploaded) {
-        await deleteFromR2(formHeaderKey(req.user.tenantId, id))
+        await deleteFromR2(req.user.tenantId, formHeaderKey(req.user.tenantId, id))
           .catch(err => console.error('Form header cleanup failed:', err));
       }
       throw error;
@@ -533,6 +534,7 @@ formsRoutes.post("/", authenticateToken, requireTenant, requirePermission('forms
 
     res.status(201).json(newForm);
   } catch (error) {
+    if (error instanceof ImageQuotaError) return error.respond(res);
     if (error instanceof FormHeaderError) return res.status(error.status).json({ message: error.message });
     console.error('Create form error:', error);
     res.status(500).json({ message: 'Failed to create form' });
@@ -615,6 +617,7 @@ formsRoutes.put("/:id", authenticateToken, requireTenant, requirePermission('for
     if (!updatedForm) return res.status(404).json({ message: 'Form not found' });
     res.json(updatedForm);
   } catch (error) {
+    if (error instanceof ImageQuotaError) return error.respond(res);
     if (error instanceof FormHeaderError) return res.status(error.status).json({ message: error.message });
     console.error('Update form error:', error);
     res.status(500).json({ message: 'Failed to update form' });

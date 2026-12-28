@@ -1,7 +1,11 @@
+import { CARD_COVER_WIDTH } from "./cardCover";
 import xss from "xss";
-import { cardEmailTemplate } from "./cardEmail.generated";
+import { birthdayEmailTemplate, cardEmailTemplate } from "./cardEmail.generated";
+import { readPromotionDesign } from "./promotionTemplates";
+import { renderPromotionEmailWrapper } from "./promotionTypeTheme";
 
 export const BACKGROUND_PRESETS = [
+  { id: "blush", label: "Blush", style: "#ffd9e4" },
   { id: "purple-haze", label: "Purple Haze", style: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)" },
   { id: "sunset-glow", label: "Sunset Glow", style: "linear-gradient(135deg, #f093fb 0%, #f5576c 100%)" },
   { id: "ocean-breeze", label: "Ocean Breeze", style: "linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)" },
@@ -10,11 +14,25 @@ export const BACKGROUND_PRESETS = [
   { id: "black", label: "Black", style: "#1a1a2e" },
 ] as const;
 
+// Birthday cards use this frame until the business picks another one.
+export const defaultBirthdayBackground = "blush";
+
+// The designs every account starts with. Published covers are cached by filename,
+// so give replacement artwork a new name.
 export const defaultThemeImages = {
   default: "/images/birthday/cake.jpg",
-  confetti: "/images/birthday/confetti.jpg",
-  balloons: "/images/birthday/balloons.jpg",
+  confetti: "/images/birthday/confetti-party.jpg",
+  balloons: "/images/birthday/balloon-sky.jpg",
+  flowers: "/images/birthday/flowers.jpg",
+  papercut: "/images/birthday/papercut.jpg",
+  starlight: "/images/birthday/starlight.jpg",
 };
+
+// Saved designs may still point to these covers, which have been replaced.
+const replacedCovers = new Map([
+  ["/images/birthday/confetti.jpg", defaultThemeImages.confetti],
+  ["/images/birthday/balloons.jpg", defaultThemeImages.balloons],
+]);
 
 export const defaultBirthdayMessage = "We hope you have a wonderful day and a year full of happy moments. We're glad to celebrate with you!";
 
@@ -28,7 +46,7 @@ export function birthdayArtwork(template: string, imageUrl?: string | null) {
   if (/^https?:\/\/(?:images(?:-plus)?\.unsplash\.com|picsum\.photos)\//i.test(imageUrl)) {
     return preset || defaultThemeImages.default;
   }
-  return imageUrl;
+  return replacedCovers.get(imageUrl) ?? imageUrl;
 }
 
 export function birthdaySignature(signature?: string, business?: string) {
@@ -62,6 +80,17 @@ export function resolveCardBackground(
   return presets.find((p) => p.id === selected)?.style;
 }
 
+export interface CardOffer {
+  title: string;
+  description?: string | null;
+  type: string;
+  content: string;
+  metadata?: string | null;
+  validTo?: Date | string | null;
+  code?: string;
+  termsUrl?: string | null;
+}
+
 export interface CardEmail {
   birthday?: boolean;
   firstName?: string;
@@ -78,6 +107,7 @@ export interface CardEmail {
   phone?: string;
   address?: string;
   officeHours?: string;
+  offer?: CardOffer;
   promotionTitle?: string;
   promotionDescription?: string;
   promotionContent?: string;
@@ -93,7 +123,7 @@ function escape(value: string) {
     .replace(/'/g, "&#39;");
 }
 
-export function processPlaceholders(content: string, data: Partial<CardEmail>) {
+function personalize(content: string, data: Partial<CardEmail>, encode: (value: string) => string) {
   const [firstName, ...rest] = (data.recipientName || "").trim().split(/\s+/);
   const values: Record<string, string | undefined> = {
     firstname: data.firstName ?? firstName,
@@ -112,8 +142,12 @@ export function processPlaceholders(content: string, data: Partial<CardEmail>) {
   }
   return content.replace(/\{\{\s*([a-z_]+)\s*\}\}/gi, (token, name: string) => {
     const key = name.replace(/_/g, "").toLowerCase();
-    return Object.hasOwn(values, key) ? escape(values[key] || "") : token;
+    return Object.hasOwn(values, key) ? encode(values[key] || "") : token;
   });
+}
+
+export function processPlaceholders(content: string, data: Partial<CardEmail>) {
+  return personalize(content, data, escape);
 }
 
 function webUrl(value?: string | null) {
@@ -127,7 +161,7 @@ function webUrl(value?: string | null) {
   return "";
 }
 
-export const CARD_COVER_WIDTH = 360;
+export { CARD_COVER_WIDTH };
 export const CARD_COVER_PIXELS = CARD_COVER_WIDTH * 2;
 export const CARD_COVER_QUALITY = 72;
 
@@ -151,7 +185,7 @@ export function cardCoverUrl(value?: string | null) {
 
 // Accept the editor's formatting, but never let pasted dimensions force a
 // message or a promotion wider than the containing table on a phone.
-function richText(content: string, data: CardEmail) {
+function richText(content: string, data: Partial<CardEmail>) {
   const safe = xss(processPlaceholders(content, data), {
     whiteList: {
       p: ["align", "style"],
@@ -210,7 +244,23 @@ function richText(content: string, data: CardEmail) {
     .replace(/<pre>/gi, '<pre style="white-space:pre-wrap;word-break:break-all;">');
 }
 
-// The designer and send routes share the same precompiled MJML. Choose blocks
+// Sanitize the editable copy before applying the library layout. Running the
+// whole template through richText would strip its typography and sizing.
+export function renderCardOffer(offer: CardOffer, data: Partial<CardEmail>) {
+  const text = (value: string) => personalize(value, data, (part) => part);
+  return renderPromotionEmailWrapper({
+    type: offer.type,
+    title: text(offer.title),
+    description: offer.description && text(offer.description),
+    contentHtml: richText(offer.content, data),
+    code: offer.code,
+    design: readPromotionDesign(offer.metadata),
+    validTo: offer.validTo,
+    termsUrl: escape(webUrl(offer.termsUrl)),
+  });
+}
+
+// The designer and send routes share the same precompiled MJML templates. Choose blocks
 // before filling slots in one pass, so user content is never template syntax.
 export function renderCardEmail(data: CardEmail): string {
   const background = resolveCardBackground(BACKGROUND_PRESETS, data.backgroundGradient) || "#f1eff9";
@@ -218,10 +268,10 @@ export function renderCardEmail(data: CardEmail): string {
   const unsubscribe = webUrl(data.unsubscribeUrl);
   const copy = data.birthday ? birthdayCopy(data.title, data.message) : data;
   const blocks: Record<string, boolean> = {
-    holidayCover: !!cover && !data.birthday,
-    birthdayCover: !!cover && !!data.birthday,
-    promotion: !!data.promotionContent,
-    unsubscribe: !!data.promotionContent && !!unsubscribe,
+    cover: !!cover,
+    offer: !!data.offer,
+    promotion: !data.offer && !!data.promotionContent,
+    unsubscribe: !!(data.offer || data.promotionContent) && !!unsubscribe,
   };
   const fields: Record<string, string> = {
     BACKGROUND: background,
@@ -230,16 +280,17 @@ export function renderCardEmail(data: CardEmail): string {
     TITLE: processPlaceholders(escape(copy.title), data),
     MESSAGE: richText(copy.message, data),
     SIGNATURE: processPlaceholders(escape(data.signature || data.senderName || "The Team"), data),
+    OFFER: data.offer ? renderCardOffer(data.offer, data) : "",
     PROMOTION: data.promotionContent
       ? [
-          data.promotionTitle && `<h2 style="font-size:18px;line-height:24px;margin:0 0 8px;">${richText(data.promotionTitle, data)}</h2>`,
+          data.promotionTitle && `<h2 style="font-size:18px;line-height:24px;margin:0 0 4px;">${richText(data.promotionTitle, data)}</h2>`,
           data.promotionDescription && `<div style="margin-bottom:10px;">${richText(data.promotionDescription, data)}</div>`,
           richText(data.promotionContent, data),
         ].join("")
       : "",
     UNSUBSCRIBE: escape(unsubscribe),
   };
-  return cardEmailTemplate
+  return (data.birthday ? birthdayEmailTemplate : cardEmailTemplate)
     .replace(/<!-- if (\w+) -->([\s\S]*?)<!-- endif -->/g, (_, block, html) => blocks[block] ? html : "")
     .replace(/__([A-Z]+)__/g, (_, field) => fields[field]);
 }

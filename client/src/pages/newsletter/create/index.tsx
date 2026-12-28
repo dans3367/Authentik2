@@ -28,7 +28,6 @@ import { useDefaultNewsletterTheme } from "@/hooks/useDefaultNewsletterTheme";
 import { useCampaign } from "@/hooks/useCampaign";
 import { useLanguage } from "@/hooks/useLanguage";
 import phoneMockup from "@assets/phone_14.svg";
-import logo from "@assets/logo.png";
 import { ZippSymbol } from "@/components/ZippLogo";
 import "@/components/newsletter/newsletter.css";
 import "@/components/tasky-forms.css";
@@ -842,9 +841,7 @@ export default function NewsletterCreatePage() {
   const topBar = (actions?: React.ReactNode) => (
     <header className="nc-top">
       <div className="nc-crumb">
-        {isPromotion && editorType === "v1"
-          ? <ZippSymbol symbol="line" className="nc-symbol" />
-          : <span className="nc-mark" aria-hidden style={{ maskImage: `url(${logo})`, WebkitMaskImage: `url(${logo})` }} />}
+        <ZippSymbol className="nc-symbol" />
         <span className="nc-section">{t("newsletter.create.newsletterSection", "Newsletters")}</span>
         <span className="nc-sep" aria-hidden>/</span>
         <strong data-testid="text-editor-title" title={title}>

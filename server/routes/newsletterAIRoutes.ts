@@ -1,3 +1,4 @@
+import { ImageQuotaError } from '../services/imageStorage';
 import { startDrafts } from './starterDrafts';
 import { Router } from 'express';
 import multer from 'multer';
@@ -115,12 +116,13 @@ router.post('/editor-v3/ideas', authenticateToken, requireTenant, requirePermiss
   }
 });
 
-router.post('/editor-v2/photos', authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req, res) => {
+router.post('/editor-v2/photos', authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req: ShopFilteredRequest, res) => {
   const input = photoRetrySchema.safeParse(req.body);
   if (!input.success) return res.status(400).json({ message: "Check the draft and photo searches." });
   try {
-    res.json(await resolveNewsletterPhotos(input.data));
-  } catch {
+    res.json(await resolveNewsletterPhotos(input.data, req.user!.tenantId));
+  } catch (error) {
+    if (error instanceof ImageQuotaError) return error.respond(res);
     res.status(502).json({ message: "Couldn’t retrieve photos. Try again later." });
   }
 });
@@ -150,7 +152,8 @@ function registerDraftEditor<T>(
       if (!context) return fail(400, "Check the selected shop.");
       const draft = await generate({
         ...input.data, language: context.language,
-        ...(version === "v3" && { imageLibrary: imageLibraryScope(req), businessType: context.company?.businessType?.trim() || undefined }),
+        imageLibrary: imageLibraryScope(req),
+        ...(version === "v3" && { businessType: context.company?.businessType?.trim() || undefined }),
       }, ai.model, ai.apiKey, streaming ? {
         signal: controller.signal,
         images(images) {
@@ -168,6 +171,7 @@ function registerDraftEditor<T>(
       else res.json(draft);
     } catch (error) {
       if (controller.signal.aborted) return;
+      if (error instanceof ImageQuotaError) return fail(413, error.message);
       if (error instanceof NewsletterProviderError) {
         return fail(error.status, error.message);
       }
@@ -241,6 +245,7 @@ router.post(['/editor-v1/promo', '/promo'], authenticateToken, requireTenant, re
       res.json({ src: photos[0].src });
     } catch (error) {
       if (signal.aborted) return;
+      if (error instanceof ImageQuotaError) return error.respond(res);
       if (revision && error instanceof Error && error.name === "NoSuchKey") {
         return res.status(404).json({ message: "Image unavailable. Choose another image from your library." });
       }

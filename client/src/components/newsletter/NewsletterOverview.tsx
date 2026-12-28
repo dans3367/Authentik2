@@ -181,7 +181,8 @@ export function NewsletterOverview({
     { icon: History, label: t("newsletter.detail.updated"), value: stamp(n.updatedAt, false) },
     n.sentAt
       ? { icon: Send, label: t("newsletter.view.sent"), value: stamp(n.sentAt) }
-      : { icon: CalendarClock, label: t("newsletter.view.scheduled"), value: stamp(n.scheduledAt) },
+      : { icon: CalendarClock, label: t(n.status === "draft" && n.scheduledAt
+          ? "newsletter.view.previousSchedule" : "newsletter.view.scheduled"), value: stamp(n.scheduledAt) },
     {
       icon: UsersRound,
       label: t("newsletter.view.targeting"),

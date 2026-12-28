@@ -4,6 +4,7 @@ import "./config";
 import express, { type Request, Response, NextFunction } from "express";
 import type { Server } from "http";
 import { registerRoutes } from "./routes";
+import { reconcileDuePlans } from "./routes/subscriptionRoutes";
 import { setupVite, serveStatic, log } from "./vite";
 import { initializeDatabase } from "./init-db";
 import {
@@ -248,6 +249,7 @@ app.use((req, res, next) => {
   const port = parseInt(process.env.PORT || "5002", 10);
   const localStripe = new AbortController();
   let archiveSync: NodeJS.Timeout | undefined;
+  let planSync: NodeJS.Timeout | undefined;
   let deliverySync: NodeJS.Timeout | undefined;
   server.listen(port, "0.0.0.0", () => {
     log(`Server is running on http://localhost:${port} (API + Frontend)`);
@@ -260,6 +262,7 @@ app.use((req, res, next) => {
     startAppointmentAutoReminderWorker();
     startTenantPurgeWorker();
     startYearlyContactWorker();
+    planSync = runScheduledJob("subscription-plan-changes", 60_000, reconcileDuePlans);
     let syncing = false;
     deliverySync = runScheduledJob("email-delivery-sync", 60_000, async () => {
       if (syncing) return;
@@ -283,6 +286,7 @@ app.use((req, res, next) => {
     stopAppointmentAutoReminderWorker();
     stopTenantPurgeWorker();
     stopYearlyContactWorker();
+    clearInterval(planSync);
     clearInterval(deliverySync);
     clearInterval(archiveSync);
     stopInitialSetupWorker();

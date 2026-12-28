@@ -1,3 +1,4 @@
+import { mockImageAccounting } from "./mockImageAccounting";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import sharp from 'sharp';
@@ -9,6 +10,7 @@ const modern = JSON.stringify({ id: 'modern', name: 'Modern' });
 const key = 'form-headers/tenant/form.webp';
 
 function mockStorage(t: test.TestContext) {
+  mockImageAccounting(t);
   const original = { ...R2_CONFIG };
   t.after(() => { Object.assign(R2_CONFIG, original); });
   Object.assign(R2_CONFIG, { publicUrl: 'https://images.example.org', isConfigured: true });

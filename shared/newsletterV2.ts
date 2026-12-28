@@ -20,11 +20,13 @@ export const photoSchema = photoRequestSchema.extend({
     ),
   }),
 }).refine(({ src, credit }) => {
-  if (credit.profileUrl.startsWith("https://unsplash.com/")) return src.startsWith("https://images.unsplash.com/");
-  // Only accept published stock copies. The server pins the public origin on
-  // generation, save and render, without exposing the storage config to Vite.
-  const match = /^https:\/\/[\w.-]+(\/newsletter-stock\/pixabay\/\d+\.jpg)$/.exec(src);
-  return !!match && (typeof window !== "undefined" || src === process.env.R2_PUBLIC_URL?.replace(/\/$/, "") + match[1]);
+  const unsplash = credit.profileUrl.startsWith("https://unsplash.com/");
+  // Previously saved Unsplash links and shared Pixabay files remain readable.
+  if (unsplash && src.startsWith("https://images.unsplash.com/")) return true;
+  const match = /^https:\/\/[\w.-]+(\/newsletter-stock\/(?:[\w-]+\/)?pixabay\/\d+\.jpg|\/newsletter-stock\/[\w-]+\/unsplash\/[\w-]{1,64}\.jpg)$/.exec(src);
+  if (!match || match[1].includes("/unsplash/") !== unsplash) return false;
+  return typeof window !== "undefined" || [process.env.R2_PUBLIC_URL, process.env.R2_LEGACY_PUBLIC_URL]
+    .some(origin => origin && src === origin.trim().replace(/\/+$/, "") + match[1]);
 });
 export type NewsletterPhoto = z.infer<typeof photoSchema>;
 

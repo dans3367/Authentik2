@@ -3,11 +3,13 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { R2_CONFIG, r2Client } from "../server/config/r2";
-import { cardEmailText, renderCardEmail, BACKGROUND_PRESETS } from "../shared/cardEmail";
+import { birthdayCardOffer } from "../server/utils/promotionTerms";
+import { PROMOTION_TEMPLATES, writePromotionDesign } from "../shared/promotionTemplates";
+import { renderCardOffer, birthdayArtwork, cardEmailText, defaultThemeImages, renderCardEmail, BACKGROUND_PRESETS } from "../shared/cardEmail";
 import { birthdayRecipient, prepareBirthdayTheme, renderBirthdayTemplate } from "../server/utils/birthdayCardEmail";
 import { birthdayCardSubject, replaceEmailPlaceholders } from "../server/utils/emailPlaceholders";
 
-test("the shared template matches the strictly validated MJML source", () => {
+test("the shared templates match their strictly validated MJML sources", () => {
   execFileSync(process.execPath, [fileURLToPath(new URL("../scripts/build-card-email.mjs", import.meta.url)), "--check"]);
 });
 
@@ -56,26 +58,34 @@ test("birthday themes render a fluid document with a fixed Outlook wrapper and r
   t.after(() => { Object.assign(R2_CONFIG, original); });
   Object.assign(R2_CONFIG, { publicUrl: "https://images.example.org", isConfigured: true });
   t.mock.method(r2Client, "send", async () => ({}));
-  for (const theme of ["default", "confetti", "balloons"]) {
+  for (const [theme, path] of Object.entries(defaultThemeImages)) {
     const customThemeData = await prepareBirthdayTheme("acme", theme, {});
     const html = renderBirthdayTemplate(theme, { recipientName: "Jules", brandName: "Acme", customThemeData });
     assert.match(html, /name="viewport" content="width=device-width/);
-    assert.match(html, /\[if mso \| IE\]><table[^>]*width="392"/);
-    assert.match(html, /class="frame"[^>]*max-width:392px[^>]*>\s*<table[^>]*table-layout:\s*fixed[^>]*width="100%"/);
-    assert.match(html, /<td[^>]*padding:\s*16px;/);
+    assert.match(html, /\[if mso \| IE\]><table[^>]*width="440"/);
+    assert.match(html, /class="frame"[^>]*max-width:440px[^>]*>\s*<table[^>]*table-layout:\s*fixed[^>]*width="100%"/);
+    assert.match(html, /<td[^>]*padding:\s*40px;/);
+    assert.match(html, /bgcolor="#ffd9e4"/);
     assert.match(html, /class="[^"]*paper"[^>]*>\s*<table[^>]*table-layout:\s*fixed[^>]*width="100%"/);
     assert.match(html, /class="cover"[^>]*padding:0;/);
     const cover = html.match(/<img\b[^>]*>/)?.[0] || "";
-    assert.ok(cover.includes(`src="https://images.example.org/birthday-covers/v1/${theme === "default" ? "cake" : theme}.jpg"`));
+    assert.ok(cover.includes(`src="https://images.example.org/birthday-covers/v1/${path.split("/").pop()}"`));
     assert.match(cover, /\bwidth="360"/);
-    assert.match(cover, /border-radius:\s*0 0 14px 14px/);
+    assert.match(cover, /border-radius:\s*20px 20px 0 0/);
     assert.doesNotMatch(html, /unsplash|picsum/);
-    assert.match(html, /<h1[^>]*>Happy Birthday, Jules![\s\S]*We hope[\s\S]*Acme[\s\S]*<img/);
+    assert.match(html, /<img[\s\S]*<h1[^>]*>Happy Birthday, Jules![\s\S]*We hope[\s\S]*Acme/);
     assert.match(cover, /width:\s*100%/);
-    assert.match(cover, /max-width:\s*360px/);
     assert.match(cover, /height:\s*auto/);
     assert.doesNotMatch(html, /background-image:\s*url|display:\s*(grid|flex)|<script|<iframe/);
     assert.match(html, /Happy Birthday, Jules!/);
+  }
+});
+
+test("designs saved with a replaced cover use its new artwork", () => {
+  for (const theme of ["confetti", "balloons"] as const) {
+    const old = `/images/birthday/${theme}.jpg`;
+    assert.equal(birthdayArtwork(theme, old), defaultThemeImages[theme]);
+    assert.equal(birthdayArtwork("custom", old), defaultThemeImages[theme]);
   }
 });
 
@@ -88,9 +98,9 @@ test("narrow birthday cards keep long greetings and offers inside the frame with
     unsubscribeToken: "test",
   });
   assert.doesNotMatch(html, /<img|height="100%"/);
-  assert.match(html, /@media only screen and \(max-width:392px\)[\s\S]*?\.frame [^{]*\{\s*padding:10px!important/);
+  assert.match(html, /@media only screen and \(max-width:464px\)[\s\S]*?\.frame [^{]*\{\s*padding:16px!important/);
   assert.match(html, /<h1[^>]*overflow-wrap:\s*anywhere;[^>]*>Happy Birthday, Alexandra!<\/h1>/);
-  assert.match(html, /A birthday treat[\s\S]*Enjoy 20%[\s\S]*Oak &amp; Bloom[\s\S]*Manage preferences/);
+  assert.match(html, /Oak &amp; Bloom[\s\S]*A birthday treat[\s\S]*Enjoy 20%[\s\S]*Manage preferences/);
   assert.equal(html.match(/<table\b/g)?.length, html.match(/<\/table>/g)?.length);
 });
 
@@ -205,5 +215,32 @@ test("missing first names never substitute a username or a surname", () => {
     assert.match(html, /<h1[^>]*>Happy Birthday!<\/h1>/);
     assert.match(html, /<p>Enjoy your day!<\/p>/);
     assert.doesNotMatch(html, /username|Jones|Birthday,/);
+  }
+});
+
+test("birthday emails use the live offer layout once and keep private codes out of the message", () => {
+  const recipient = { recipientName: "Ana Cruz", brandName: "Oak & Bloom" };
+  for (const template of PROMOTION_TEMPLATES) {
+    const saved = {
+      id: "gift", type: "birthday", title: "20% off at {{company_name}}", description: "A gift for {{first_name}}",
+      content: '<p>Enjoy your cake!</p><script>bad()</script><img src="javascript:bad()" onerror="bad()">',
+      promotionalCodes: '["CAKE20"]', termsContent: "One per person", validTo: new Date("2030-06-30T12:00:00Z"),
+      metadata: writePromotionDesign({ template, accent: "#123456", timeZone: "UTC" }),
+    };
+    const offer = birthdayCardOffer(saved, "oak")!;
+    const preview = renderCardOffer(offer, recipient);
+    const email = renderBirthdayTemplate("custom", { ...recipient, offer, unsubscribeToken: "test" });
+    assert.ok(email.includes(preview), template);
+    assert.match(email, /A gift for Ana/);
+    assert.match(email, /Oak &amp; Bloom/);
+    assert.equal(email.match(/CAKE20/g)?.length, 1);
+    assert.match(email, /\/p\/oak\/gift\/terms[\s\S]*Manage preferences/);
+    assert.doesNotMatch(email, /bad\(\)|onerror|javascript:|__OFFER__|<script/);
+    if (template !== "classic") {
+      assert.ok(email.includes('data-promotion-template="' + template + '"'));
+      assert.match(email, /Valid until June 30, 2030/);
+    }
+    const privateCodes = birthdayCardOffer({ ...saved, promotionalCodes: '["PRIVATE1","PRIVATE2"]' }, "oak");
+    assert.doesNotMatch(renderBirthdayTemplate("custom", { ...recipient, offer: privateCodes }), /PRIVATE/);
   }
 });

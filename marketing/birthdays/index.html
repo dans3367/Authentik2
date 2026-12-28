@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Birthdays: automatic birthday cards for your customers | ZIPP</title>
+  <meta name="description" content="Design one birthday card and ZIPP emails it to each customer on their birthday, with their name on it. Ask customers for the date by email, and add a treat for their next visit.">
+  <meta name="theme-color" content="#eedcff">
+  <link rel="icon" href="../assets/logo.png">
+  <link rel="preload" href="../assets/jakarta_extrabold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./main.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-8-8 8 8-8 8"/></symbol>
+    <symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m3 6 9 6 9-6"/></symbol>
+    <symbol id="cake" viewBox="0 0 24 24"><path d="M6 10V7m6 3V7m6 3V7M6 2l-.6 1.4a.7.7 0 1 0 1.2 0L6 2Zm6 0-.6 1.4a.7.7 0 1 0 1.2 0L12 2Zm6 0-.6 1.4a.7.7 0 1 0 1.2 0L18 2ZM3 19v-6q0-3 3-3h12q3 0 3 3v6M3 15q2.25 2.5 4.5 0t4.5 0 4.5 0 4.5 0"/><rect x="1.5" y="19" width="21" height="3" rx="1"/></symbol>
+    <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="17" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/></symbol>
+    <symbol id="form" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="19" rx="2"/><path d="M9 1.5h6v4H9zM8 11h8m-8 5h5"/></symbol>
+    <symbol id="sparkles" viewBox="0 0 24 24"><path d="M9.94 15.5a2 2 0 0 0-1.44-1.44l-6.13-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.13a.5.5 0 0 1 .96 0l1.58 6.13a2 2 0 0 0 1.44 1.44l6.13 1.58a.5.5 0 0 1 0 .96l-6.13 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.13a.5.5 0 0 1-.96 0zM20 3v4m2-2h-4"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="gift" viewBox="0 0 24 24"><path d="M3 8h18v4H3zm2 4v9h14v-9M12 8v13M12 8C7 8 6 3 9 3q3 0 3 5 0-5 3-5c3 0 2 5-3 5Z"/></symbol>
+    <symbol id="tag" viewBox="0 0 24 24"><path d="M12.5 3H21v8.5L11.5 21 3 12.5zM16.5 7.5h.01"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 8v8m-4-4h8"/></symbol>
+  </svg>
+  <header class="bar">
+    <a class="brand" href="../"><!-- bar-logo --></a>
+    <button class="menu" type="button" aria-label="Menu" aria-controls="navigation" aria-expanded="false">
+      <svg class="menu-open" aria-hidden="true"><use href="#menu"/></svg><svg class="menu-close" aria-hidden="true"><use href="#close"/></svg>
+    </button>
+    <nav id="navigation" aria-label="Main">
+      <details class="group">
+        <summary>Products</summary>
+        <div>
+          <a href="../#tour"><svg aria-hidden="true"><use href="#mail"/></svg>Newsletters</a>
+          <a href="./" aria-current="page"><svg aria-hidden="true"><use href="#cake"/></svg>Birthdays</a>
+          <a href="../celebrations/"><svg aria-hidden="true"><use href="#gift"/></svg>Celebrations</a>
+          <a href="../?show=appointments#tour"><svg aria-hidden="true"><use href="#calendar"/></svg>Appointments</a>
+          <a href="../forms/"><svg aria-hidden="true"><use href="#form"/></svg>Forms</a>
+          <a href="../promos/"><svg aria-hidden="true"><use href="#sparkles"/></svg>Promos</a>
+        </div>
+      </details>
+      <details class="group">
+        <summary>Who it’s for</summary>
+        <div>
+          <a href="../real-estate/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 9.5V21h14V9.5M10 21v-6h4v6"/></svg>Real estate</a>
+          <a href="../restaurants/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 2v7a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6a2 2 0 0 0 2 2h3Zm0 0v7"/></svg>Restaurants</a>
+          <a href="../schools/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 7V2h5l-1.5 1.5L17 5h-5M3 21V11h4l5-4 5 4h4v10zM10 21v-5h4v5M6.5 15v1m11-1v1"/></svg>Schools</a>
+          <a href="../universities/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 9.5 12 5l10 4.5L12 14zM6 11.5V16c0 4 12 4 12 0v-4.5M22 9.5V16"/></svg>Universities</a>
+          <a href="../dentists/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5.5C9.5 3.5 6.5 3 5 5c-2 2.5-.5 6 .5 8.5C6.3 15.7 6.2 21 8.2 21c2.3 0 1.3-6 3.8-6s1.5 6 3.8 6c2 0 1.9-5.3 2.7-7.5C19.5 11 21 7.5 19 5c-1.5-2-4.5-1.5-7 .5Z"/></svg>Dentists</a>
+        </div>
+      </details>
+      <a href="../support/">Support</a>
+      <a href="../#pricing">Pricing</a>
+      <a class="nav-signin" href="/auth">Sign in</a>
+    </nav>
+    <div class="account">
+      <a class="signin" href="/auth">Sign in</a>
+      <a class="pill" href="/auth#register">Start free</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="field">
+      <section class="wrap hero" aria-labelledby="headline">
+        <h1 id="headline">Remember every <br>customer’s birthday.</h1>
+        <div class="pitch">
+          <p>Design one birthday card. ZIPP emails it to each customer on their day, with their name on it.</p>
+          <div class="actions">
+            <a class="pill" href="/auth#register">Start free trial <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+            <a class="play" href="#make">Make a sample card</a>
+          </div>
+          <p class="terms">Free for 7 days. Included in every plan.</p>
+        </div>
+        <div class="scene">
+          <picture>
+            <source media="(max-width: 700px)" srcset="../assets/birthdays/card-phone-tall.webp" width="1100" height="1384">
+            <img class="photo" src="../assets/birthdays/card-phone.webp" srcset="../assets/birthdays/card-phone-small.webp 1100w, ../assets/birthdays/card-phone.webp 2048w" sizes="(max-width: 1330px) 92vw, 1240px" alt="A customer smiles at a birthday card from The Bakery on her phone. It reads: Happy Birthday, Mia!" width="2048" height="1152" fetchpriority="high">
+          </picture>
+          <img class="zippy" src="../assets/birthdays/zippy-cake.webp" alt="" width="960" height="960">
+          <div class="notice booked">
+            <svg aria-hidden="true"><use href="#cake"/></svg>
+            <div><strong>Leo’s birthday is next</strong>A card goes out tomorrow</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section id="make" aria-labelledby="make-title">
+      <div class="wrap">
+        <div class="intro">
+          <h2 id="make-title">Make one card for everyone</h2>
+          <p>Pick a design and write your message. ZIPP fills in each customer’s name. This is a sample, so nothing is saved or sent.</p>
+        </div>
+        <div class="maker">
+          <form id="maker">
+            <fieldset>
+              <legend>Design</legend>
+              <div class="designs">
+                <label><input type="radio" name="design" value="cake" checked><img src="../assets/birthdays/cake.webp" alt="" width="1120" height="560"><span>Classic</span></label>
+                <label><input type="radio" name="design" value="confetti"><img src="../assets/birthdays/confetti.webp" alt="" width="1120" height="560"><span>Confetti</span></label>
+                <label><input type="radio" name="design" value="balloons"><img src="../assets/birthdays/balloons.webp" alt="" width="1120" height="560"><span>Balloons</span></label>
+              </div>
+            </fieldset>
+            <div class="person">
+              <label>Customer’s first name <input name="customer" maxlength="30" autocomplete="off" value="Mia"></label>
+              <label>Birthday <input name="birthday" type="date" min="1900-01-01" value="1992-03-09"></label>
+            </div>
+            <label>Your message <textarea name="message" rows="4" maxlength="280">Thank you for making us part of your Saturdays. We hope today is a good one, with plenty of cake.</textarea></label>
+            <label class="toggle"><input class="switch" type="checkbox" role="switch" name="offer" checked><span><strong>Include an offer</strong>Attach one of your saved promotions. Offers come with Basic, Plus and Pro.</span></label>
+          </form>
+          <div class="side">
+            <article id="card" aria-label="Card preview">
+              <p id="when" aria-live="polite"></p>
+              <img id="cover" src="../assets/birthdays/cake.webp" alt="" width="1120" height="560">
+              <div class="words">
+                <h3 id="greeting"></h3>
+                <p id="message"></p>
+                <p class="from">The bakery team</p>
+              </div>
+              <div class="treat" id="offer"><strong>A pastry on us</strong>Show this card at the counter this week.</div>
+            </article>
+          </div>
+        </div>
+        <dl class="extras">
+          <div><dt>Use your own cover</dt><dd>Start from one of the three designs, upload a picture, or search Unsplash for a photo.</dd></div>
+          <div><dt>Send yourself a test</dt><dd>Email the card to yourself or a teammate and see it the way a customer will.</dd></div>
+          <div><dt>See who’s next</dt><dd>Check the birthdays coming up in the next 30 days, and who has a card on the way.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section id="ask" class="wrap" aria-labelledby="ask-title">
+      <div class="request">
+        <article aria-label="Sample birthday request">
+          <p class="to"><b>The bakery</b> to Ava</p>
+          <h3>When’s your birthday?</h3>
+          <p>Hi Ava, we’d love to make your birthday extra special. Share the date with us and we’ll send something your way.</p>
+          <span class="mock">Add my birthday</span>
+        </article>
+        <div class="saved">
+          <svg aria-hidden="true"><use href="#cake"/></svg>
+          <div><strong>Ava added a birthday</strong>October 14</div>
+        </div>
+      </div>
+      <div>
+        <h2 id="ask-title">Don’t know the date? Just ask.</h2>
+        <ol class="steps">
+          <li><strong>Choose who to ask</strong>Select the customers whose birthdays you’re missing and send them all a request.</li>
+          <li><strong>They pick the date</strong>Each customer gets a personal link. There’s no account to create.</li>
+          <li><strong>Their card is set</strong>ZIPP saves the date with their contact details and turns on their birthday emails.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="return-visits" aria-labelledby="return-title">
+      <div class="reunion">
+        <img src="../assets/birthdays/birthday-table.webp" width="1400" height="1762" loading="lazy" alt="Friends share a birthday cake and coffee around a table with a lilac cloth">
+        <div id="invitation" aria-live="polite" aria-atomic="true">
+          <div id="free-note">
+            <strong>Your birthday pastry is waiting</strong>
+            <p>Happy birthday, Mia! Pick out anything from the case this week. It’s on us.</p>
+          </div>
+          <div id="discount-note" hidden>
+            <strong>20% off your birthday cake</strong>
+            <p>Happy birthday, Leo! Order any cake this month and we’ll take 20% off. Candles included.</p>
+          </div>
+          <div id="extra-note" hidden>
+            <strong>Bring a friend to class</strong>
+            <p>Happy birthday, Ava! Book any bread class this month and your guest bakes for free.</p>
+          </div>
+          <div id="wish-note" hidden>
+            <strong>Have a wonderful day, Jo</strong>
+            <p>No coupon, no catch. We’re just glad you’re one of our regulars. Happy birthday!</p>
+          </div>
+        </div>
+      </div>
+      <div class="reasons">
+        <h2 id="return-title">Give them a reason to celebrate with you</h2>
+        <div class="visit-ideas" role="group" aria-label="Preview a birthday treat">
+          <button type="button" aria-pressed="true" aria-controls="free-note">
+            <svg aria-hidden="true"><use href="#gift"/></svg>
+            <span><strong>Something free</strong>A small treat to pick up on their next visit.</span>
+          </button>
+          <button type="button" aria-pressed="false" aria-controls="discount-note">
+            <svg aria-hidden="true"><use href="#tag"/></svg>
+            <span><strong>Money off</strong>A discount on something worth celebrating with.</span>
+          </button>
+          <button type="button" aria-pressed="false" aria-controls="extra-note">
+            <svg aria-hidden="true"><use href="#plus"/></svg>
+            <span><strong>A little extra</strong>An upgrade, or a place for a friend.</span>
+          </button>
+          <button type="button" aria-pressed="false" aria-controls="wish-note">
+            <svg aria-hidden="true"><use href="#mail"/></svg>
+            <span><strong>Just a kind word</strong>A birthday wish, with nothing to redeem.</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="wrap" aria-labelledby="faq-title">
+      <h2 id="faq-title">Common questions</h2>
+      <div>
+        <details><summary>Who gets a birthday card?</summary>
+          <p>Customers with a saved birthday and birthday emails switched on. You can switch them on or off for one customer or many at once. Anyone who has unsubscribed is skipped.</p></details>
+        <details><summary>Can customers add their own birthday?</summary>
+          <p>Yes. Send them a request and they’ll get a personal link to a page where they pick the date. The link works for 30 days.</p></details>
+        <details><summary>Can the offer go out separately?</summary>
+          <p>Yes. Keep it on the card, or send it as its own email shortly after. You can have one birthday offer at a time and change it whenever you like.</p></details>
+        <details><summary>What about holidays and other dates?</summary>
+          <p>Those have their own cards. Send one to all your customers on a holiday, or schedule a yearly email for a date that matters to one person. <a href="../celebrations/">See Celebrations</a></p></details>
+        <details><summary>Which plans include birthday cards?</summary>
+          <p>All of them, starting with Light at $10 a month. Basic, Plus and Pro add saved offers and AI help with your message. <a href="../#pricing">Compare plans</a></p></details>
+      </div>
+    </section>
+  </main>
+
+  <div class="lilac closing">
+    <section class="wrap invite" aria-labelledby="closing-title">
+      <div>
+        <h2 id="closing-title">Someone’s birthday is coming up</h2>
+        <p>Add your customers, pick a design, and switch on birthday emails.</p>
+        <a class="pill" href="/auth#register">Start free trial <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <img src="../assets/birthdays/zippy-present.webp" alt="" width="960" height="960" loading="lazy">
+    </section>
+  </div>
+  <!-- footer ../ -->
+</body>
+</html>

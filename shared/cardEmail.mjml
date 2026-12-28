@@ -32,7 +32,7 @@
   <mj-body width="392px" css-class="gutter">
     <mj-section css-class="frame" padding="16px" background-color="#f1eff9" border-radius="26px">
       <mj-column css-class="paper" background-color="#ffffff" border-radius="14px">
-        <mj-raw><!-- if holidayCover --></mj-raw>
+        <mj-raw><!-- if cover --></mj-raw>
         <mj-image src="__COVER__" border-radius="14px 14px 0 0" />
         <mj-raw><!-- endif --></mj-raw>
         <mj-text padding="24px 24px 12px"><h1 class="greeting">__TITLE__</h1></mj-text>
@@ -48,9 +48,6 @@
         <mj-text padding="0 24px 20px" font-size="13px" line-height="19px">
           Don't want to receive these emails? <a href="__UNSUBSCRIBE__" style="color:#4749aa;text-decoration:underline;">Manage preferences</a>
         </mj-text>
-        <mj-raw><!-- endif --></mj-raw>
-        <mj-raw><!-- if birthdayCover --></mj-raw>
-        <mj-image src="__COVER__" border-radius="0 0 14px 14px" />
         <mj-raw><!-- endif --></mj-raw>
       </mj-column>
     </mj-section>

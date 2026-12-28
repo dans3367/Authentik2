@@ -61,6 +61,7 @@ interface BirthdaySettings {
   senderName: string;
   promotionId?: string | null;
   splitPromotionalEmail?: boolean;
+  disabledHolidays?: string[];
   promotion?: {
     id: string;
     title: string;
@@ -184,10 +185,6 @@ export default function BirthdaysPage() {
 
   // State for real-time preview of all themes (including default themes with customizations)
   const [themePreviewData, setThemePreviewData] = useState<{ [key: string]: CustomThemeData }>({});
-
-  // State for promotion selection
-  const [selectedPromotions, setSelectedPromotions] = useState<string[]>([]);
-  const [splitPromotionalEmail, setSplitPromotionalEmail] = useState<boolean>(false);
 
   // Customer modal state
   const [customerModalOpen, setCustomerModalOpen] = useState(false);
@@ -481,15 +478,11 @@ export default function BirthdaysPage() {
     },
   });
 
-  // Initialize selected promotions when birthday settings are loaded
-  useEffect(() => {
-    if (birthdaySettings?.promotion) {
-      setSelectedPromotions([birthdaySettings.promotion.id]);
-    } else {
-      setSelectedPromotions([]);
-    }
-    setSplitPromotionalEmail(birthdaySettings?.splitPromotionalEmail || false);
-  }, [birthdaySettings?.promotion, birthdaySettings?.splitPromotionalEmail]);
+  // PUT returns the linked ID without the offer details included by GET.
+  const selectedPromotionId = birthdaySettings?.promotionId ?? birthdaySettings?.promotion?.id;
+  const selectedPromotions = selectedPromotionId ? [selectedPromotionId] : [];
+
+  const splitPromotionalEmail = birthdaySettings?.splitPromotionalEmail ?? false;
 
   // Memoized initial data for CardDesignerDialog to prevent re-render loops
   const cardDesignerInitialData = useMemo(() => {
@@ -561,8 +554,7 @@ export default function BirthdaysPage() {
   };
 
   // Handler for promotion selection changes
-  const handlePromotionsChange = (promotionIds: string[]) => {
-    setSelectedPromotions(promotionIds);
+  const handlePromotionsChange = (promotionIds: string[], splitEmail = splitPromotionalEmail) => {
     if (birthdaySettings) {
       const promotionId = promotionIds.length > 0 ? promotionIds[0] : null;
       updateSettingsMutation.mutate({
@@ -574,7 +566,8 @@ export default function BirthdaysPage() {
         senderName: birthdaySettings.senderName || '',
         customThemeData: birthdaySettings.customThemeData,
         promotionId: promotionId,
-        splitPromotionalEmail: splitPromotionalEmail,
+        splitPromotionalEmail: splitEmail,
+        disabledHolidays: birthdaySettings.disabledHolidays,
       });
     }
   };
@@ -2114,9 +2107,7 @@ export default function BirthdaysPage() {
                   <PromotionSelector
                     selectedPromotions={selectedPromotions}
                     onPromotionsChange={handlePromotionsChange}
-                    campaignType="birthday"
                     singleSelection={true}
-                    onPromotionContentInsert={() => { }} // Not needed for birthday emails
                   />
                 </div>
 
@@ -2128,21 +2119,7 @@ export default function BirthdaysPage() {
                         id="splitPromotionalEmail"
                         checked={splitPromotionalEmail}
                         onCheckedChange={(checked) => {
-                          setSplitPromotionalEmail(checked as boolean);
-                          if (birthdaySettings) {
-                            const promotionId = selectedPromotions.length > 0 ? selectedPromotions[0] : null;
-                            updateSettingsMutation.mutate({
-                              id: birthdaySettings.id,
-                              enabled: birthdaySettings.enabled,
-                              emailTemplate: birthdaySettings.emailTemplate || 'default',
-                              segmentFilter: birthdaySettings.segmentFilter || 'all',
-                              customMessage: birthdaySettings.customMessage || '',
-                              senderName: birthdaySettings.senderName || '',
-                              customThemeData: birthdaySettings.customThemeData,
-                              promotionId: promotionId,
-                              splitPromotionalEmail: checked as boolean,
-                            });
-                          }
+                          handlePromotionsChange(selectedPromotions, checked === true);
                         }}
                       />
                       <div className="flex-1">

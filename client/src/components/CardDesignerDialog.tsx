@@ -3,12 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCardDesignerDraft } from "@/hooks/useCardDesignerDraft";
-import { BACKGROUND_PRESETS, birthdayArtwork, CARD_COVER_PIXELS, defaultThemeImages } from "@shared/cardEmail";
+import { BACKGROUND_PRESETS, birthdayArtwork, CARD_COVER_PIXELS, defaultBirthdayBackground, defaultThemeImages } from "@shared/cardEmail";
+import { readPlacement } from "@shared/cardCover";
+import type { BirthdayOfferSettings } from "./BirthdayOfferField";
 import { CardDesignerWorkspace } from "./CardDesignerWorkspace";
 import { UnsplashCoverPicker } from "./UnsplashCoverPicker";
 import { uploadCardImage, validateCardImageFile } from "@/lib/cardImageUpload";
 
 type DesignerData = {
+  birthdayOffer?: BirthdayOfferSettings;
   title: string;
   description?: string;
   message: string;
@@ -45,6 +48,7 @@ interface CardDesignerDialogProps {
   onToggleHoliday?: (holidayId: string) => void;
   customCardActive?: boolean;
   onToggleCustomCardActive?: () => void;
+  birthdayOffer?: BirthdayOfferSettings;
   // Promotion props
   selectedPromotions?: string[];
   onPromotionsChange?: (promotionIds: string[]) => void;
@@ -56,7 +60,11 @@ interface CardDesignerDialogProps {
   hideDescription?: boolean;
 }
 
-export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initialData, onSave, onPreviewChange, onMakeActive, isCurrentlyActive, senderName, customerInfo, businessName, holidayId, isHolidayDisabled, onToggleHoliday, customCardActive, onToggleCustomCardActive, selectedPromotions = [], onPromotionsChange, hidePromotionsTab = false, hideTabs = false, hideDescription = false }: CardDesignerDialogProps) {
+export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initialData, onSave, onPreviewChange, onMakeActive, isCurrentlyActive, senderName, customerInfo, businessName, holidayId, isHolidayDisabled, onToggleHoliday, customCardActive, onToggleCustomCardActive, birthdayOffer, selectedPromotions = [], onPromotionsChange, hidePromotionsTab = false, hideTabs = false, hideDescription = false }: CardDesignerDialogProps) {
+  const [offerDraft, setOfferDraft] = useState<BirthdayOfferSettings>();
+  const offer = birthdayOffer && (offerDraft ?? birthdayOffer);
+  const offerChanged = offer?.promotionId !== birthdayOffer?.promotionId ||
+    offer?.splitPromotionalEmail !== birthdayOffer?.splitPromotionalEmail;
   const [title, setTitle] = useState(initialData?.title ?? "");
   const [description, setDescription] = useState(initialData?.description ?? "");
   const [message, setMessage] = useState(initialData?.message ?? "");
@@ -85,7 +93,7 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
   const [cardName, setCardName] = useState(initialData?.cardName ?? "");
   const [sendDate, setSendDate] = useState(initialData?.sendDate ?? "");
   const [occasionType, setOccasionType] = useState(initialData?.occasionType ?? "");
-  const [backgroundGradient, setBackgroundGradient] = useState(initialData?.backgroundGradient ?? "purple-haze");
+  const [backgroundGradient, setBackgroundGradient] = useState(initialData?.backgroundGradient ?? defaultBirthdayBackground);
   const { t } = useTranslation();
   const [unsplashOpen, setUnsplashOpen] = useState(false);
 
@@ -120,13 +128,14 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
   // Initialize state on open
   useEffect(() => {
     if (!open) return;
+    setOfferDraft(undefined);
     setTitle(initialData?.title ?? "");
     setDescription(initialData?.description ?? "");
     setMessage(initialData?.message ?? "");
     setSignature(initialData?.signature ?? "");
     setCardName(initialData?.cardName ?? "");
     setSendDate(initialData?.sendDate ?? "");
-    setBackgroundGradient(initialData?.backgroundGradient ?? "purple-haze");
+    setBackgroundGradient(initialData?.backgroundGradient ?? defaultBirthdayBackground);
     setOccasionType(initialData?.occasionType ?? "");
 
     const isCustomTheme = initialThemeId === "custom" || initialThemeId?.startsWith("custom-");
@@ -140,8 +149,8 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
     setImageUrl(finalImageUrl);
     setCustomImage(finalCustomImage);
 
-    const finalImagePosition = initialData?.imagePosition ?? { x: 0, y: 0 };
-    const finalImageScale = initialData?.imageScale ?? 1;
+    const { position: finalImagePosition, scale: finalImageScale } =
+      readPlacement(initialData?.imagePosition, initialData?.imageScale);
 
     setImagePosition(finalImagePosition);
     setImageScale(finalImageScale);
@@ -161,7 +170,7 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
       customImage: finalCustomImage,
       imagePosition: finalImagePosition,
       imageScale: finalImageScale,
-      backgroundGradient: initialData?.backgroundGradient ?? "purple-haze",
+      backgroundGradient: initialData?.backgroundGradient ?? defaultBirthdayBackground,
     });
 
     // Reset change tracking
@@ -383,20 +392,6 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
     setImageScale(1);
   };
 
-  // Image manipulation functions
-  const handleZoomIn = () => {
-    setImageScale(prev => Math.min(prev + 0.1, 2)); // Reduced max zoom to prevent excessive blurriness
-  };
-
-  const handleZoomOut = () => {
-    setImageScale(prev => Math.max(prev - 0.1, 0.8)); // Reduced min zoom to maintain quality
-  };
-
-  const handleResetPosition = () => {
-    setImagePosition({ x: 0, y: 0 });
-    setImageScale(1);
-  };
-
   // Reset functionality
   const handleReset = () => {
     const isCustomTheme = initialThemeId === 'custom' || (initialThemeId && initialThemeId.startsWith('custom-'));
@@ -428,6 +423,7 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
   };
 
   const cardData: DesignerData = {
+    birthdayOffer: offer,
     title,
     description,
     message,
@@ -482,10 +478,14 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
           uploading, error: imageError, onError: setImageError,
           onUpload: handlePickImage, onBrowse: () => setUnsplashOpen(true),
           onRemove: handleRemoveImage,
-          onZoomIn: handleZoomIn, onZoomOut: handleZoomOut, onResetPosition: handleResetPosition,
+          onPlacement: ({ position, scale }) => {
+            setImagePosition(position);
+            setImageScale(scale);
+          },
         }}
         background={{ presets: BACKGROUND_PRESETS, selected: backgroundGradient, onSelect: setBackgroundGradient }}
         birthday
+        birthdayOffer={offer && { ...offer, onChange: setOfferDraft }}
         promotions={hideTabs || hidePromotionsTab ? undefined : {
           selected: selectedPromotions, onChange: onPromotionsChange,
         }}
@@ -502,9 +502,9 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
         resetIncludesImage={initialThemeId === 'custom' || !!initialThemeId?.startsWith('custom-')}
         onReset={handleReset}
         open={open}
-        hasUnsavedChanges={hasUnsavedChanges}
+        hasUnsavedChanges={hasUnsavedChanges || offerChanged}
         onClose={() => {
-          if (hasUnsavedChanges && initialValues) {
+          if ((hasUnsavedChanges || offerChanged) && initialValues) {
             restoreDraft();
             onPreviewChange?.({ ...initialValues, hideCover: !initialValues.imageUrl, themeId: initialThemeId });
           }

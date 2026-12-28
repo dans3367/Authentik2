@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { AccountPanel } from "@/components/AccountPanel";
 import { AuthIllustration } from "@/components/AuthIllustration";
 import { GreetingArt } from "@/components/GreetingArt";
-import { ZippLogo } from "@/components/ZippLogo";
+import { ZippWideLogo } from "@/components/ZippLogo";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -335,7 +335,7 @@ export default function AuthPage() {
   return (
     <main className="newsletter-shell auth-page" data-view={currentView}>
       <header className="auth-header">
-        <ZippLogo symbol="line" className="h-auto w-[clamp(106px,10vw,136px)]" />
+        <ZippWideLogo className="h-auto w-[clamp(106px,10vw,136px)]" />
         <AuthIllustration />
       </header>
 

@@ -19,7 +19,7 @@ function prefix({ tenantId, userId, shopId }: ImageLibraryScope) {
 export function saveGeneratedImage(scope: ImageLibraryScope, jpeg: Buffer) {
   // R2 lists keys in ascending order. Reverse the time component for newest first.
   const time = String(Number.MAX_SAFE_INTEGER - Date.now()).padStart(16, "0");
-  return uploadToR2(`${prefix(scope)}${time}-${nanoid()}.jpg`, jpeg, "image/jpeg");
+  return uploadToR2(scope.tenantId, `${prefix(scope)}${time}-${nanoid()}.jpg`, jpeg, "image/jpeg");
 }
 
 const generatedFile = /^\d{16}-[\w-]+\.jpg$/;
@@ -33,7 +33,7 @@ function generatedKey(scope: ImageLibraryScope, name: string) {
 export async function deleteGeneratedImage(scope: ImageLibraryScope, name: string) {
   const key = generatedKey(scope, name);
   if (!key) return false;
-  await deleteFromR2(key);
+  await deleteFromR2(scope.tenantId, key);
   return true;
 }
 

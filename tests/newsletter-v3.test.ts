@@ -1,3 +1,4 @@
+import { mockImageAccounting } from "./mockImageAccounting";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { v3EventSchema, v3GenerationSchema, v3StreamType, type ImageProgress } from "../shared/newsletterV3";
@@ -354,6 +355,13 @@ test("truncation, invented images, and malformed output cannot replace the draft
 });
 
 test("manual Unsplash selections use the hosted image and register the download", async t => {
+  const storage = mockImageStorage(t);
+  const jpeg = await sharp({ create: { width: 32, height: 24, channels: 3, background: "blue" } }).jpeg().toBuffer();
+  storage.mock.mockImplementation(async ({ constructor }: any) => {
+    if (constructor.name === "HeadObjectCommand") throw { $metadata: { httpStatusCode: 404 } };
+    assert.equal(constructor.name, "PutObjectCommand");
+    return {};
+  });
   const key = process.env.UNSPLASH_ACCESS_KEY;
   process.env.UNSPLASH_ACCESS_KEY = "test";
   t.after(() => {
@@ -365,22 +373,25 @@ test("manual Unsplash selections use the hosted image and register the download"
   let regular = "https://images.unsplash.com/photo-1?w=1000";
   t.mock.method(globalThis, "fetch", async (url: string) => {
     requests.push(url);
+    if (url === regular) return new Response(jpeg, { headers: { "content-type": "image/jpeg" } });
     return Response.json({
       id: "photo-1", alt_description: "Bookshop", urls: { regular, small: regular },
       links: { download_location: endpoint + "/download?ixid=123" },
       user: { name: "Ana", links: { html: "https://unsplash.com/@ana" } },
     });
   });
-  await assert.rejects(selectNewsletterPhoto("../other"), /Invalid photo id/);
-  const photo = await selectNewsletterPhoto("photo-1");
-  assert.equal(photo.url, regular);
+  await assert.rejects(selectNewsletterPhoto("../other", "tenant"), /Invalid photo id/);
+  const photo = await selectNewsletterPhoto("photo-1", "tenant");
+  assert.equal(photo.url, "https://assets.example.org/newsletter-stock/tenant/unsplash/photo-1.jpg");
+  assert.equal(storage.mock.calls[1].arguments[0].input.Key, "newsletter-stock/tenant/unsplash/photo-1.jpg");
   assert.equal(photo.alt, "Bookshop");
-  assert.deepEqual(requests, [endpoint, endpoint + "/download?ixid=123"]);
+  assert.deepEqual(requests, [endpoint, regular, endpoint + "/download?ixid=123"]);
   regular = "https://images.unsplash.com.example.org/photo-1";
-  await assert.rejects(selectNewsletterPhoto("photo-1"), /Unexpected Unsplash image host/);
+  await assert.rejects(selectNewsletterPhoto("photo-1", "tenant"), /Unexpected Unsplash image host/);
 });
 
 function mockImageStorage(t: test.TestContext) {
+  mockImageAccounting(t);
   const previous = { isConfigured: R2_CONFIG.isConfigured, publicUrl: R2_CONFIG.publicUrl };
   const env = process.env.R2_PUBLIC_URL;
   process.env.R2_PUBLIC_URL = "https://assets.example.org";

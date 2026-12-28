@@ -1,9 +1,10 @@
+import { ImageQuotaError } from '../services/imageStorage';
 import { Router } from 'express'
 import { nanoid } from 'nanoid'
 import { optimizeImage } from '../lib/imageOptimizer'
 import { authenticateToken, requireTenant, requirePermission } from '../middleware/auth-middleware'
 import { avatarUpload } from '../middleware/upload'
-import { uploadToR2, deleteImageFromR2, extractR2KeyFromUrl, cardEmailImageKey, R2_CONFIG } from '../config/r2'
+import { uploadToR2, deleteImageFromR2, extractR2KeyFromUrl, R2_CONFIG } from '../config/r2'
 import { resizeCardCover } from '../lib/cardEmailImage'
 import { searchUnsplashPhotos } from './unsplashSearch'
 import { downloadUnsplashPhoto, unsplashProvider } from '../services/imageProviders/unsplashProvider'
@@ -49,15 +50,11 @@ cardImageRoutes.post('/unsplash', ...manageImages, async (req: any, res) => {
     const { buffer, photo } = await downloadUnsplashPhoto(photoId, CARD_COVER_PIXELS)
     const cover = await resizeCardCover(buffer, false)
     const key = `card-images/${req.user.tenantId}/${nanoid()}.jpg`
-    const imageUrl = await uploadToR2(key, cover, 'image/jpeg')
-    // The stored file is already the email version: save it as the email
-    // copy too so sends reuse it instead of downloading and resizing again.
-    const emailKey = cardEmailImageKey(key)
-    if (emailKey) await uploadToR2(emailKey, cover, 'image/jpeg')
-
+    const imageUrl = await uploadToR2(req.user.tenantId, key, cover, 'image/jpeg')
     // The previous cover is left in place: the design may be closed without saving.
     res.json({ success: true, url: imageUrl, attribution: photo.attribution })
   } catch (error) {
+    if (error instanceof ImageQuotaError) return error.respond(res);
     console.error('📸 [Card Image Unsplash] Import failed:', error)
     res.status(502).json({ success: false, message: 'Could not add this photo. Please try another.' })
   }
@@ -102,7 +99,7 @@ cardImageRoutes.post('/upload', authenticateToken, requireTenant, requirePermiss
     console.log('📸 [Card Image Upload] Uploading to R2 with key:', fullKey)
 
     // Upload to R2
-    const imageUrl = await uploadToR2(fullKey, cover.buffer, cover.mimetype)
+    const imageUrl = await uploadToR2(req.user.tenantId, fullKey, cover.buffer, cover.mimetype)
     
     console.log('📸 [Card Image Upload] Upload successful:', imageUrl)
 
@@ -112,7 +109,7 @@ cardImageRoutes.post('/upload', authenticateToken, requireTenant, requirePermiss
         console.warn('📸 [Card Image Upload] Blocked cleanup of image not owned by tenant:', oldImageUrl)
       } else {
         console.log('📸 [Card Image Upload] Cleaning up old image:', oldImageUrl)
-        deleteImageFromR2(oldImageUrl).catch(error => {
+        deleteImageFromR2(req.user.tenantId, oldImageUrl).catch(error => {
           console.error('📸 [Card Image Upload] Failed to cleanup old image:', oldImageUrl, error)
         })
       }
@@ -125,6 +122,7 @@ cardImageRoutes.post('/upload', authenticateToken, requireTenant, requirePermiss
     })
 
   } catch (error) {
+    if (error instanceof ImageQuotaError) return error.respond(res);
     console.error('📸 [Card Image Upload] Error:', error)
     res.status(500).json({ 
       success: false, 
@@ -156,7 +154,7 @@ cardImageRoutes.delete('/cleanup', authenticateToken, requireTenant, requirePerm
     console.log('📸 [Card Image Cleanup] Cleaning up image for tenant:', req.user.tenantId, 'URL:', imageUrl)
 
     // Delete from R2
-    await deleteImageFromR2(imageUrl)
+    await deleteImageFromR2(req.user.tenantId, imageUrl)
     
     console.log('📸 [Card Image Cleanup] Cleanup successful:', imageUrl)
 

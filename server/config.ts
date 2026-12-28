@@ -41,6 +41,7 @@ const envSchema = z.object({
   R2_BUCKET_NAME: z.string().default("authentik-avatars"),
   R2_ACCOUNT_ID: z.string().optional(),
   R2_PUBLIC_URL: z.string().optional(),
+  R2_LEGACY_PUBLIC_URL: z.string().optional(),
 
   // Observability
   LOG_LEVEL: z.string().optional(),

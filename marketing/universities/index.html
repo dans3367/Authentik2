@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Newsletters for universities | ZIPP</title>
+  <meta name="description" content="Send university newsletters for campus tours, student events and alumni reunions. See how to tailor one invitation to three different audiences.">
+  <meta name="theme-color" content="#f6f0ff">
+  <link rel="icon" href="../assets/logo.png">
+  <link rel="preload" href="../assets/jakarta_extrabold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./main.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-8-8 8 8-8 8"/></symbol>
+    <symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m3 6 9 6 9-6"/></symbol>
+    <symbol id="cake" viewBox="0 0 24 24"><path d="M6 10V7m6 3V7m6 3V7M6 2l-.6 1.4a.7.7 0 1 0 1.2 0L6 2Zm6 0-.6 1.4a.7.7 0 1 0 1.2 0L12 2Zm6 0-.6 1.4a.7.7 0 1 0 1.2 0L18 2ZM3 19v-6q0-3 3-3h12q3 0 3 3v6M3 15q2.25 2.5 4.5 0t4.5 0 4.5 0 4.5 0"/><rect x="1.5" y="19" width="21" height="3" rx="1"/></symbol>
+    <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="17" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/></symbol>
+    <symbol id="form" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="19" rx="2"/><path d="M9 1.5h6v4H9zM8 11h8m-8 5h5"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="sparkles" viewBox="0 0 24 24"><path d="M9.94 15.5a2 2 0 0 0-1.44-1.44l-6.13-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.13a.5.5 0 0 1 .96 0l1.58 6.13a2 2 0 0 0 1.44 1.44l6.13 1.58a.5.5 0 0 1 0 .96l-6.13 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.13a.5.5 0 0 1-.96 0zM20 3v4m2-2h-4"/></symbol>
+    <symbol id="cap" viewBox="0 0 24 24"><path d="M2 9.5 12 5l10 4.5L12 14zM6 11.5V16c0 4 12 4 12 0v-4.5M22 9.5V16"/></symbol>
+  </svg>
+  <header class="bar">
+    <a class="brand" href="../"><!-- bar-logo --></a>
+    <button class="menu" type="button" aria-label="Menu" aria-controls="navigation" aria-expanded="false">
+      <svg class="menu-open" aria-hidden="true"><use href="#menu"/></svg><svg class="menu-close" aria-hidden="true"><use href="#close"/></svg>
+    </button>
+    <nav id="navigation" aria-label="Main">
+      <details class="group">
+        <summary>Products</summary>
+        <div>
+          <a href="../#tour"><svg aria-hidden="true"><use href="#mail"/></svg>Newsletters</a>
+          <a href="../birthdays/"><svg aria-hidden="true"><use href="#cake"/></svg>Birthdays</a>
+          <a href="../celebrations/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18v4H3zm2 4v9h14v-9M12 8v13M12 8C7 8 6 3 9 3q3 0 3 5 0-5 3-5c3 0 2 5-3 5Z"/></svg>Celebrations</a>
+          <a href="../?show=appointments#tour"><svg aria-hidden="true"><use href="#calendar"/></svg>Appointments</a>
+          <a href="../forms/"><svg aria-hidden="true"><use href="#form"/></svg>Forms</a>
+          <a href="../promos/"><svg aria-hidden="true"><use href="#sparkles"/></svg>Promos</a>
+        </div>
+      </details>
+      <details class="group">
+        <summary>Who it’s for</summary>
+        <div>
+          <a href="../real-estate/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 9.5V21h14V9.5M10 21v-6h4v6"/></svg>Real estate</a>
+          <a href="../restaurants/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 2v7a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6a2 2 0 0 0 2 2h3Zm0 0v7"/></svg>Restaurants</a>
+          <a href="../schools/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 7V2h5l-1.5 1.5L17 5h-5M3 21V11h4l5-4 5 4h4v10zM10 21v-5h4v5M6.5 15v1m11-1v1"/></svg>Schools</a>
+          <a href="./" aria-current="page"><svg aria-hidden="true"><use href="#cap"/></svg>Universities</a>
+          <a href="../dentists/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5.5C9.5 3.5 6.5 3 5 5c-2 2.5-.5 6 .5 8.5C6.3 15.7 6.2 21 8.2 21c2.3 0 1.3-6 3.8-6s1.5 6 3.8 6c2 0 1.9-5.3 2.7-7.5C19.5 11 21 7.5 19 5c-1.5-2-4.5-1.5-7 .5Z"/></svg>Dentists</a>
+        </div>
+      </details>
+      <a href="../support/">Support</a>
+      <a href="../#pricing">Pricing</a>
+      <a class="nav-signin" href="/auth">Sign in</a>
+    </nav>
+    <div class="account">
+      <a class="signin" href="/auth">Sign in</a>
+      <a class="pill" href="/auth#register">Start free</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="field">
+      <section class="wrap hero" aria-labelledby="headline">
+        <div class="pitch">
+          <div class="eyebrow"><svg aria-hidden="true"><use href="#cap"/></svg>For universities</div>
+          <h1 id="headline">Bring campus <br><span>to their inbox.<svg aria-hidden="true" viewBox="0 0 400 20" preserveAspectRatio="none"><path d="M3 14Q146 -8 392 9Q404 10 396 15Q185 6 6 20Q-3 19 3 14Z"/></svg></span></h1>
+          <p>Invite future students to tour the labs, help new students find a club and bring alumni back for reunion weekend. With ZIPP, each group gets its own newsletter.</p>
+          <div class="actions">
+            <a class="pill" href="/auth#register">Start free trial <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+            <a class="play" href="#samples"><svg aria-hidden="true"><use href="#mail"/></svg>Read samples</a>
+          </div>
+          <p class="terms">Free for 7 days. Plans with newsletters start at $20 a month.</p>
+        </div>
+        <div class="scene">
+          <div class="envelope">
+            <div class="invitation">
+              <div class="masthead">Westbridge University</div>
+              <img src="../assets/universities/alumni.png" alt="Graduation caps and diplomas in the air over the campus lawn" width="1200" height="300" fetchpriority="high">
+              <strong>Reunion weekend</strong>
+              <span>June 6–8</span>
+            </div>
+            <div class="pocket"></div>
+            <div class="seal"><svg aria-hidden="true"><use href="#cap"/></svg></div>
+          </div>
+          <svg class="accents" aria-hidden="true" viewBox="0 0 600 500">
+            <path fill="#ffbb17" d="M49 43q3 28 28 31-25 3-28 31-3-28-28-31 25-3 28-31M468 3q2 17 18 19-16 2-18 19-2-17-18-19 16-2 18-19"/>
+            <path stroke="#8856c9" stroke-width="6" d="m551 54 12-24m-1 40 26-11m-25 30 18 5"/>
+          </svg>
+          <img class="zippy" src="../assets/zippy.webp" alt="" width="720" height="720">
+        </div>
+      </section>
+    </div>
+
+    <section id="samples" class="wrap" aria-labelledby="samples-title">
+      <div class="intro">
+        <h2 id="samples-title">One event, three invitations</h2>
+        <p>Westbridge is opening its observatory this Friday night. Pick a group to see what might get them up the hill.</p>
+      </div>
+      <div class="reader">
+        <div class="audiences" role="group" aria-label="Preview a newsletter">
+          <button type="button" aria-pressed="true" aria-controls="tour-letter">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5z"/></svg>
+            <span><strong>Future students</strong>Meet a student guide</span>
+          </button>
+          <button type="button" aria-pressed="false" aria-controls="club-letter">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1m0-15a3.5 3.5 0 0 1 0 7m2 3q4 .5 4 5"/></svg>
+            <span><strong>Current students</strong>Join the astronomy club</span>
+          </button>
+          <button type="button" aria-pressed="false" aria-controls="alumni-letter">
+            <svg aria-hidden="true"><use href="#cap"/></svg>
+            <span><strong>Alumni</strong>Come back for a visit</span>
+          </button>
+        </div>
+        <div class="inbox">
+          <div class="letter">
+            <img src="../assets/universities/observatory.png" alt="Telescopes under the stars at the observatory" width="1200" height="300" loading="lazy">
+            <div aria-live="polite" aria-atomic="true">
+              <article id="tour-letter">
+                <p class="sender">Westbridge Admissions</p>
+                <h3>Take a campus tour after dark</h3>
+                <p>Meet Maya, a second-year physics student, at the library steps this Friday at 7 p.m. She’ll walk you up to the observatory and show you how to point the telescope at the moon.</p>
+                <p>On the way up, ask her what she wishes she’d known before her first semester.</p>
+                <span class="action">Reserve a tour spot</span>
+              </article>
+              <article id="club-letter" hidden>
+                <p class="sender">Westbridge Astronomy Club</p>
+                <h3>Can you find the Sea of Tranquility?</h3>
+                <p>We’ll have a moon map and a telescope ready for you at the observatory this Friday at 7 p.m. Come with a friend or meet a lab partner when you get here.</p>
+                <p>It’s our first club night of the semester. Beginners get the first turn at the eyepiece.</p>
+                <span class="action">Join the club</span>
+              </article>
+              <article id="alumni-letter" hidden>
+                <p class="sender">Westbridge Alumni Association</p>
+                <h3>Remember the climb to the dome?</h3>
+                <p>We’ve restored the brass telescope that generations of Westbridge students learned on. Come take another look this Friday at 7 p.m.</p>
+                <p>Bring a photo from your days on the hill. We’re putting together a wall of memories in the lobby.</p>
+                <span class="action">Save my seat</span>
+              </article>
+            </div>
+          </div>
+          <div class="copy">
+            <button id="copy" class="pill" type="button">Copy the text</button>
+            <p role="status"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="ideas" aria-labelledby="ideas-title">
+      <div class="wrap">
+        <h2 id="ideas-title">What else is happening on campus?</h2>
+        <dl class="extras">
+          <div>
+            <dt><img src="../assets/universities/chess-club.webp" loading="lazy" alt="">Club fair</dt>
+            <dd>Ask three clubs how a newcomer can join. Include the time, room and a name to ask for at the door.</dd>
+          </div>
+          <div>
+            <dt><img src="../assets/schools/library.webp" loading="lazy" alt="">Finals week</dt>
+            <dd>Share the library’s late hours, where to find a quiet floor and how to reserve a study room.</dd>
+          </div>
+          <div>
+            <dt><img src="../assets/universities/stadium-lights.webp" loading="lazy" alt="">Homecoming</dt>
+            <dd>Give returning graduates a meeting spot before kickoff. Add a map for anyone who remembers the old stadium.</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section id="faq" class="wrap" aria-labelledby="faq-title">
+      <h2 id="faq-title">Questions from universities</h2>
+      <div>
+        <details><summary>How do we start a list for our department?</summary>
+          <p>Make a signup form and put its QR code on your welcome slides. If you already have a list of people who signed up, import it from a CSV file. <a href="../forms/">Explore forms</a></p></details>
+        <details><summary>How do we send different versions of an invitation?</summary>
+          <p>Tag contacts by group, such as prospective students, club members or alumni. Write a newsletter for each group, choose its tag and schedule the send. Check for people with more than one tag so they don’t get duplicate invitations.</p></details>
+        <details><summary>Can students book a tour from the newsletter?</summary>
+          <p>Yes. Add a button that links to your campus tour calendar or a ZIPP booking page. <a href="../?show=appointments#tour">See how appointments work</a></p></details>
+        <details><summary>What should we leave out of a newsletter?</summary>
+          <p>Keep grades, financial aid details and other private records in your university’s approved systems. Use your campus alert service for urgent messages.</p></details>
+        <details><summary>Which plan do we need?</summary>
+          <p>Count one email per recipient each time you send. Two newsletters a month to 200 club members use 400 emails. Basic includes 100 emails a month, Plus 500 and Pro 1,000. <a href="../#pricing">Compare plans</a></p></details>
+      </div>
+    </section>
+  </main>
+
+  <div class="lilac closing">
+    <section class="wrap invite" aria-labelledby="closing-title">
+      <div>
+        <h2 id="closing-title">What’s next on your calendar?</h2>
+        <p>Pick an event and invite the people you’d like to see there.</p>
+        <a class="pill" href="/auth#register">Start free trial <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <img src="../assets/zippy.webp" alt="" width="720" height="720" loading="lazy">
+    </section>
+  </div>
+  <!-- footer ../ -->
+</body>
+</html>

@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { newsletterThemes } from "../shared/newsletterV2";
-import { R2_CONFIG } from "../server/config/r2";
+import { R2_CONFIG, r2Client } from "../server/config/r2";
 import { createSetupNewsletter, createSetupForm, starterBriefs, isSetupLogo } from "../server/services/initialSetup";
 import { pickCover, resolveStarterCover } from "../server/utils/newsletterV2";
 import { safeV3Document } from "../server/utils/newsletterHtml";
@@ -203,6 +203,14 @@ test("onboarding generates nothing, concurrent clicks and retries produce four n
   const requests: any[] = [];
   let signupAttempts = 0;
   process.env.UNSPLASH_ACCESS_KEY = "setup-worker-test";
+  process.env.R2_PUBLIC_URL = R2_CONFIG.publicUrl;
+  const configured = R2_CONFIG.isConfigured;
+  R2_CONFIG.isConfigured = true;
+  t.after(() => { R2_CONFIG.isConfigured = configured; });
+  t.mock.method(r2Client, "send", async ({ constructor }: any) => {
+    assert.equal(constructor.name, "HeadObjectCommand");
+    return {};
+  });
   const searches: string[] = [];
   const downloads: string[] = [];
   t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
@@ -270,7 +278,7 @@ test("onboarding generates nothing, concurrent clicks and retries produce four n
   assert.deepEqual(searches, ["coffee beans", "coffee grinder"]);
   assert.equal(new Set(downloads).size, 4);
   assert.equal(downloads.length, 4);
-  assert.deepEqual(newsletters.map(n => n.content.match(/photo-([a-d])\?/)[1]).sort(), ["a", "b", "c", "d"]);
+  assert.deepEqual(newsletters.map(n => n.content.match(/newsletter-stock\/tenant\/unsplash\/([a-d])\.jpg/)[1]).sort(), ["a", "b", "c", "d"]);
   assert.ok(newsletters.every(row => row.tenant_id === "tenant" && row.user_id === "owner" && row.shop_id === "shop"));
   assert.ok(newsletters.every(n => n.status === "draft" && !n.scheduled_at && !n.publish_to_blog));
 

@@ -32,8 +32,6 @@ interface Promotion {
 interface PromotionSelectorProps {
   selectedPromotions: string[];
   onPromotionsChange: (promotionIds: string[]) => void;
-  onPromotionContentInsert?: (content: string) => void;
-  campaignType?: 'newsletter' | 'survey' | 'birthday' | 'announcement' | 'sale' | 'event';
   className?: string;
   singleSelection?: boolean; // New prop to enable single selection mode
 }
@@ -163,8 +161,6 @@ function PromotionPreviewModal({ promotion, isOpen, onClose }: {
 export function PromotionSelector({
   selectedPromotions,
   onPromotionsChange,
-  onPromotionContentInsert,
-  campaignType,
   className,
   singleSelection = false
 }: PromotionSelectorProps) {
@@ -174,8 +170,10 @@ export function PromotionSelector({
   const [searchTerm, setSearchTerm] = useState('');
   const [previewPromotion, setPreviewPromotion] = useState<Promotion | null>(null);
 
-  const { data: promotions, isLoading, error } = useQuery({
+  const { data: promotions = [], isLoading, error } = useQuery<Promotion[]>({
     queryKey: ['/api/promotions', { type: filterType === 'all' ? undefined : filterType, search: searchTerm }],
+    enabled: isDialogOpen,
+    staleTime: 0,
     queryFn: async () => {
       const params = new URLSearchParams();
       if (filterType !== 'all') params.append('type', filterType);
@@ -208,34 +206,14 @@ export function PromotionSelector({
 
   const handlePromotionToggle = (promotionId: string) => {
     if (selectedPromotions.includes(promotionId)) {
-      // Remove the promotion
       onPromotionsChange(selectedPromotions.filter(id => id !== promotionId));
+    } else if (singleSelection) {
+      onPromotionsChange([promotionId]);
+      setIsDialogOpen(false);
     } else {
-      // Add the promotion
-      if (singleSelection) {
-        // In single selection mode, replace the current selection
-        onPromotionsChange([promotionId]);
-      } else {
-        // In multi-selection mode, add to existing selection
-        onPromotionsChange([...selectedPromotions, promotionId]);
-      }
+      onPromotionsChange([...selectedPromotions, promotionId]);
     }
   };
-
-  const handleInsertContent = (promotion: Promotion) => {
-    // Only insert the content, do not auto-attach the promotion
-    if (onPromotionContentInsert) {
-      onPromotionContentInsert(promotion.content);
-    }
-    setIsDialogOpen(false);
-  };
-
-  const filteredPromotions = promotions?.filter((promotion: Promotion) => {
-    if (campaignType && promotion.type !== campaignType && filterType === 'all') {
-      return false; // Auto-filter by campaign type if specified
-    }
-    return true;
-  }) || [];
 
   return (
     <div className={cn("space-y-4", className)}>
@@ -258,6 +236,7 @@ export function PromotionSelector({
                   <Button
                     size="sm"
                     variant="ghost"
+                    aria-label={t('promotionsPage.builder.remove', { title: promotion.title })}
                     onClick={() => handlePromotionToggle(promotion.id)}
                     className="h-auto p-0.5 hover:bg-red-100 dark:hover:bg-red-900/20"
                   >
@@ -331,13 +310,13 @@ export function PromotionSelector({
               <div className="text-center py-8 text-gray-500">
                 {t('birthdays.promotions.selector.failedToLoad')}
               </div>
-            ) : filteredPromotions.length === 0 ? (
+            ) : promotions.length === 0 ? (
               <div className="text-center py-8 text-gray-500">
                 {t('birthdays.promotions.selector.noPromotions')}
               </div>
             ) : (
               <div className="space-y-3">
-                {filteredPromotions.map((promotion: Promotion) => (
+                {promotions.map(promotion => (
                   <div
                     key={promotion.id}
                     onClick={() => handlePromotionToggle(promotion.id)}
@@ -377,13 +356,13 @@ export function PromotionSelector({
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
-                        {onPromotionContentInsert && (
+                        {singleSelection && !selectedPromotions.includes(promotion.id) && (
                           <Button
                             size="sm"
                             variant="secondary"
                             onClick={(e) => {
                               e.stopPropagation();
-                              handleInsertContent(promotion);
+                              handlePromotionToggle(promotion.id);
                             }}
                           >
                             <Plus className="h-4 w-4 mr-1" />

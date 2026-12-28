@@ -23,6 +23,7 @@ import { AudienceSummary, AudienceToolbar } from "@/components/Audience";
 import { PromotionCard, type Promotion } from "@/components/promotions/PromotionCard";
 import { PromotionsShell } from "@/components/promotions/PromotionsShell";
 import { DeviceSwitch } from "@/components/TaskyPage";
+import { useOfferLibrary } from "@/hooks/useOfferLibrary";
 import { useToast } from '@/hooks/use-toast';
 import { useRefreshCooldown } from '@/hooks/useRefreshCooldown';
 import { wrapInEmailPreview } from '@/utils/email-preview-wrapper';
@@ -87,14 +88,7 @@ export default function PromotionsPage() {
   const [type, setType] = useState('all');
   const [tab, setTab] = useState<StatusTab>('all');
 
-  const { data: promotionsData, isLoading, isFetching, error, refetch } = useQuery<{
-    promotions?: Promotion[];
-    tenantSlug?: string | null;
-  }>({
-    // The tabs, search and totals cover the whole library, not only its first page.
-    queryKey: ['/api/promotions', 'library'],
-    queryFn: async ({ signal }) => (await apiRequest('GET', '/api/promotions?limit=1000', undefined, { signal })).json(),
-  });
+  const { data: promotionsData, isLoading, isFetching, error, refetch } = useOfferLibrary();
 
   // Fetch global email design for preview
   const { data: emailDesign } = useQuery<{

@@ -22,7 +22,7 @@ import {
     LogOut,
     Check
 } from 'lucide-react';
-import { ZippLogo } from "@/components/ZippLogo";
+import { ZippWideLogo } from "@/components/ZippLogo";
 import '@/components/newsletter/newsletter.css';
 import '@/components/tasky-forms.css';
 import './onboarding.css';
@@ -235,7 +235,7 @@ export default function OnboardingPage() {
     return (
         <main className="newsletter-shell ob-shell tasky-vars">
             <header className="ob-header nl-width">
-                <ZippLogo symbol="line" className="h-auto w-28" />
+                <ZippWideLogo className="h-auto w-28" />
                 <div className="ob-header-tools">
                     <span className="ob-count" data-testid="text-onboarding-step">Step {step} of {STEPS.length}</span>
                     <button type="button" className="nl-btn ob-logout" onClick={handleLogout} data-testid="button-logout">

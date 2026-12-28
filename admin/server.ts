@@ -1,4 +1,5 @@
 import express from 'express';
+import { isDowngrade, type PlanFeatureSet } from '../shared/planFeatures';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import cookieParser from 'cookie-parser';
@@ -105,6 +106,7 @@ const subscriptionPlans = pgTable('subscription_plans', {
   stripePriceId: text('stripe_price_id').notNull(),
   stripeYearlyPriceId: text('stripe_yearly_price_id'),
   features: text('features').array().notNull(),
+  featureSet: text('feature_set').$type<PlanFeatureSet>().notNull(),
   maxUsers: integer('max_users'),
   maxProjects: integer('max_projects'),
   maxShops: integer('max_shops'),
@@ -1060,7 +1062,7 @@ app.get('/admin-api/tenants/:id/details', authenticateAdmin, async (req, res) =>
           planId: activeSub.downgradeTargetPlanId,
           isYearly: activeSub.scheduledPlanIsYearly ?? false,
           scheduledAt: activeSub.downgradeScheduledAt.toISOString(),
-          effectiveDate: activeSub.currentPeriodEnd.toISOString(),
+          effectiveDate: billingEnd(activeSub).toISOString(),
           plan: scheduledPlan,
         };
       }
@@ -1083,6 +1085,14 @@ app.get('/admin-api/tenants/:id/details', authenticateAdmin, async (req, res) =>
     return res.status(500).json({ error: 'Failed to fetch tenant details' });
   }
 });
+
+// An admin override is a local grant. Never edit only the database side of a
+// Stripe subscription, which would leave the customer's actual bill unchanged.
+const stripeBillingMessage = 'Manage this subscription in the workspace Billing page so Stripe and plan access stay in sync.';
+
+function billingEnd(sub: typeof subscriptions.$inferSelect) {
+  return sub.status === 'trialing' && sub.trialEnd ? sub.trialEnd : sub.currentPeriodEnd;
+}
 
 // --- Change tenant plan ---
 app.post('/admin-api/tenants/:id/change-plan', authenticateAdmin, async (req, res) => {
@@ -1115,7 +1125,17 @@ app.post('/admin-api/tenants/:id/change-plan', authenticateAdmin, async (req, re
       ));
 
     if (existing) {
-      // Update the existing subscription
+      if (existing.stripeSubscriptionId.startsWith('sub_')) {
+        return res.status(409).json({ error: stripeBillingMessage });
+      }
+      const [currentPlan] = await db.select().from(subscriptionPlans).where(eq(subscriptionPlans.id, existing.planId));
+      if (currentPlan && isDowngrade(currentPlan, plan) && billingEnd(existing) > now) {
+        await db.update(subscriptions).set({
+          downgradeTargetPlanId: planId, downgradeScheduledAt: now,
+          scheduledPlanIsYearly: isYearly, updatedAt: now,
+        }).where(eq(subscriptions.id, existing.id));
+        return res.json({ success: true, plan, scheduled: true, effectiveDate: billingEnd(existing) });
+      }
       await db
         .update(subscriptions)
         .set({
@@ -1123,6 +1143,7 @@ app.post('/admin-api/tenants/:id/change-plan', authenticateAdmin, async (req, re
           isYearly,
           status: 'active',
           previousPlanId: existing.planId,
+          downgradeTargetPlanId: null, downgradeScheduledAt: null, scheduledPlanIsYearly: false,
           currentPeriodStart: now,
           currentPeriodEnd: periodEnd,
           updatedAt: now,
@@ -1136,7 +1157,10 @@ app.post('/admin-api/tenants/:id/change-plan', authenticateAdmin, async (req, re
         .where(eq(subscriptions.tenantId, tenantId));
 
       if (anySub) {
-        // Reactivate the existing row
+        if (anySub.stripeSubscriptionId.startsWith('sub_') && !['canceled', 'incomplete_expired'].includes(anySub.status)) {
+          return res.status(409).json({ error: stripeBillingMessage });
+        }
+        // Reactivate the existing row as an admin grant.
         await db
           .update(subscriptions)
           .set({
@@ -1144,6 +1168,8 @@ app.post('/admin-api/tenants/:id/change-plan', authenticateAdmin, async (req, re
             isYearly,
             status: 'active',
             previousPlanId: anySub.planId,
+            stripeSubscriptionId: `admin_override_${tenantId}_${Date.now()}`,
+            downgradeTargetPlanId: null, downgradeScheduledAt: null, scheduledPlanIsYearly: false,
             currentPeriodStart: now,
             currentPeriodEnd: periodEnd,
             cancelAtPeriodEnd: false,
@@ -1234,6 +1260,10 @@ app.post('/admin-api/tenants/:id/schedule-upgrade', authenticateAdmin, async (re
       return res.status(400).json({ error: 'No active subscription found. Use "Save Plan" to assign one first.' });
     }
 
+    if (activeSub.stripeSubscriptionId.startsWith('sub_')) {
+      return res.status(409).json({ error: stripeBillingMessage });
+    }
+
     if (activeSub.planId === planId && activeSub.isYearly === isYearly) {
       return res.status(400).json({ error: 'Scheduled plan is the same as the current plan and billing cycle.' });
     }
@@ -1255,7 +1285,7 @@ app.post('/admin-api/tenants/:id/schedule-upgrade', authenticateAdmin, async (re
         planId,
         isYearly,
         scheduledAt: now.toISOString(),
-        effectiveDate: activeSub.currentPeriodEnd.toISOString(),
+        effectiveDate: billingEnd(activeSub).toISOString(),
         plan,
       },
     });
@@ -1281,8 +1311,12 @@ app.delete('/admin-api/tenants/:id/schedule-upgrade', authenticateAdmin, async (
       return res.status(400).json({ error: 'No active subscription found.' });
     }
 
+    if (activeSub.stripeSubscriptionId.startsWith('sub_')) {
+      return res.status(409).json({ error: stripeBillingMessage });
+    }
+
     if (!activeSub.downgradeTargetPlanId) {
-      return res.status(400).json({ error: 'No scheduled upgrade to cancel.' });
+      return res.status(400).json({ error: 'No scheduled plan change to cancel.' });
     }
 
     await db

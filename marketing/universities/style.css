@@ -1,0 +1,164 @@
+:root {
+  --plum: #6434a2;
+  --lilac: #efe4ff;
+  --lilac-pale: #f8f5ff;
+  --gap: clamp(64px, 7vw, 104px);
+}
+h2 { font-size: clamp(34px, 3.75vw, 52px); line-height: 1.1; }
+.intro { max-width: 800px; gap: 14px; }
+.field { background: linear-gradient(150deg, #f9f5ff 10%, #e8d7ff 73%, #d9e5ff); }
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(28px, 4vw, 60px);
+  align-items: center;
+  padding-block: calc(76px + clamp(48px, 4.5vw, 72px)) clamp(64px, 6vw, 94px);
+}
+.pitch { margin: 0; max-width: none; }
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--plum);
+  font-size: 14px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+}
+.eyebrow svg { width: 23px; height: 23px; }
+h1 { font-size: min(5.85vw, 75px); letter-spacing: -.035em; line-height: 1.09; margin-block: 18px .52em; }
+h1 span { position: relative; white-space: nowrap; color: var(--plum); }
+h1 svg { position: absolute; bottom: -.24em; left: 1%; width: 98%; height: .22em; fill: var(--yellow); stroke: none; }
+.pitch p { max-width: 45ch; color: #423e51; font-size: clamp(17px, 1.45vw, 20px); line-height: 1.6; }
+.actions { gap: 14px; margin-top: 30px; }
+.actions a { gap: 10px; min-height: 54px; padding-inline: 24px; font-size: 16px; }
+.play { background: #ffffff80; border: 1px solid #bfb0d3; border-radius: 99px; text-decoration: none; transition: background .18s; }
+.play:hover { background: white; }
+.pitch .terms { margin-top: 14px; font-size: 14px; color: var(--muted); }
+
+/* The reunion invitation uses the app's Alumni banner and school colors. */
+.scene { container-type: inline-size; aspect-ratio: 6 / 5; }
+.envelope {
+  position: absolute;
+  inset: 7% 11% 5% 7%;
+  transform: rotate(-6deg);
+  filter: drop-shadow(0 3cqw 3.2cqw #44207838);
+}
+.envelope::before {
+  content: '';
+  position: absolute;
+  inset: 3% 0 0;
+  background: #6934a9;
+  clip-path: polygon(0 45%, 50% 0, 100% 45%, 98% 94%, 2% 94%);
+}
+.invitation {
+  position: absolute;
+  inset: 0 5% 16%;
+  border-radius: 2cqw;
+  background: #fffdf8;
+  box-shadow: 0 0 0 1px #784f9621, 0 1cqw 2cqw #44207817;
+  text-align: center;
+  color: #1c2a52;
+}
+.masthead { font: bold 4.5cqw/2.35 Georgia, serif; letter-spacing: -.03em; }
+.invitation strong { display: block; margin: 3.4cqw 0 1.2cqw; color: #7a2546; font: bold 5.6cqw/1.1 Georgia, serif; letter-spacing: -.035em; }
+.invitation span { display: block; font-size: 2.8cqw; font-weight: 800; text-transform: uppercase; letter-spacing: .13em; }
+.pocket {
+  position: absolute;
+  inset: 46.6% 0 0;
+  border-radius: 0 0 2.8cqw 2.8cqw;
+  overflow: hidden;
+  background: linear-gradient(110deg, #b68bfc, #9256e1);
+  clip-path: polygon(0 0, 50% 59%, 100% 0, 100% 100%, 0 100%);
+}
+.pocket::after {
+  content: '';
+  position: absolute;
+  inset: 37% -5% -80%;
+  background: linear-gradient(160deg, #ceacff, #935ce0 65%);
+  border-top: 2px solid #fff5;
+  box-shadow: 0 -1cqw 1.5cqw #54269f33;
+  transform: rotate(45deg) skew(-17deg, -17deg);
+}
+.seal {
+  position: absolute;
+  left: 42%;
+  top: 70%;
+  width: 16%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(150deg, #ffe777, #ffb82c);
+  box-shadow: inset 0 0 0 .7cqw #ffce46, inset 0 0 0 1cqw #c18026, 0 .7cqw 1cqw #58206950;
+}
+.seal svg { width: 60%; height: 60%; color: #743c24; }
+.accents { position: absolute; inset: 0; width: 100%; height: 100%; stroke: none; }
+.zippy { width: 39%; right: -3%; bottom: -5%; filter: drop-shadow(0 12px 9px #44243526); }
+
+/* Audience picker and sample newsletter */
+#samples { margin-block: var(--gap); }
+.reader { display: grid; grid-template-columns: 2fr 3fr; align-items: center; background: var(--lilac-pale); border-radius: 32px; overflow: hidden; }
+.audiences { display: grid; gap: 10px; padding: clamp(20px, 3vw, 46px); }
+.audiences button { display: flex; align-items: center; min-height: 44px; gap: 18px; padding: 20px; border-radius: 18px; font-size: 16px; font-weight: 500; color: var(--muted); }
+.audiences strong { display: block; color: var(--ink); font-size: 20px; letter-spacing: -.02em; }
+.audiences svg { width: 30px; height: 30px; color: var(--plum); }
+.audiences button:hover { background: #ffffffa6; }
+.audiences [aria-pressed=true], .audiences [aria-pressed=true]:hover { background: var(--plum); color: white; }
+.audiences [aria-pressed=true] :is(svg,strong) { color: inherit; }
+.inbox { display: grid; justify-items: center; align-content: center; gap: 24px; padding: clamp(24px, 4vw, 52px); background: var(--lilac); }
+.letter { width: min(100%, 540px); overflow: hidden; border-radius: 22px; background: white; box-shadow: 0 14px 36px #3b1f5a17; }
+.letter article { padding: clamp(22px, 2.6vw, 36px); color: #423e51; }
+.sender { color: var(--plum); font-size: 15px; font-weight: 800; }
+.letter h3 { margin-top: 10px; font-size: clamp(24px, 2.3vw, 30px); color: var(--ink); line-height: 1.2; letter-spacing: -.025em; text-wrap: balance; }
+.letter h3 ~ p { margin-top: 14px; text-wrap: pretty; }
+.action { display: inline-block; margin-top: 20px; padding: 10px 20px; background: #171942; color: white; border-radius: 10px; font-size: 15px; font-weight: 700; }
+.copy { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; width: min(100%, 540px); font-size: 15px; }
+.copy p:empty { display: none; }
+
+#ideas { padding-block: var(--gap); background: var(--lilac-pale); }
+.extras > div { border: 0; padding: 0; }
+.extras img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 22px; margin-bottom: 20px; }
+.extras dt { font-size: 23px; }
+.extras dd { color: var(--muted); }
+#faq summary:hover, #faq details[open] summary { color: var(--plum); }
+.invite img { width: clamp(200px, 25vw, 320px); }
+.invite h2 { max-width: 14em; font-size: clamp(36px, 4.6vw, 62px); line-height: 1.06; }
+
+@media (max-width: 1150px) {
+  .actions a { padding-inline: 18px; font-size: 15px; }
+  .audiences button { gap: 12px; padding: 16px; }
+}
+@media (max-width: 900px) {
+  .hero { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 30px; padding-block: 114px 58px; }
+  .pitch { text-align: center; }
+  .eyebrow, .actions { justify-content: center; }
+  h1 { font-size: min(10.8vw, 70px); }
+  h1 br { display: initial; }
+  .pitch p { margin-inline: auto; }
+  .scene { width: min(100%, 540px); }
+  .reader { grid-template-columns: minmax(0, 1fr); background: var(--lilac); }
+  .audiences { grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 14px 14px 0; }
+  .audiences button { display: block; text-align: center; padding: 12px 6px; font-size: 14px; }
+  .audiences svg { display: none; }
+  .audiences strong { font-size: 16px; }
+}
+@media (max-width: 700px) {
+  .eyebrow { font-size: 12px; gap: 6px; }
+  .pitch p { font-size: 16px; text-wrap: balance; }
+  .pitch .terms { margin-top: 12px; font-size: 13px; }
+  .actions { margin-top: 22px; gap: 10px; }
+  .actions a { padding-inline: 15px; min-height: 48px; font-size: 14px; gap: 7px; }
+  .intro p { font-size: 16px; }
+  .reader { margin-inline: -8px; border-radius: 24px; }
+  .inbox { padding: 12px 12px 20px; gap: 18px; }
+  .audiences { padding: 12px 10px 0; }
+  .audiences button { font-size: 0; border-radius: 14px; }
+  .audiences strong { font-size: 14px; line-height: 1.35; }
+  #faq summary { font-size: 17px; }
+}
+@media (max-width: 379px) {
+  .actions a { padding-inline: 12px; font-size: 13px; }
+  .actions svg { display: none; }
+  .audiences strong { font-size: 12px; }
+}

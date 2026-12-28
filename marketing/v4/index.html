@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Authentik — Turn first-time visitors into regulars</title>
+  <meta name="description" content="Turn first-time visitors into regulars and keep customers coming back with Authentik newsletters, birthday offers, and online booking.">
+  <meta name="theme-color" content="#fffbf6">
+  <link rel="icon" href="./assets/logo.png">
+  <link rel="preload" href="./assets/jakarta_extrabold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./main.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-8-8 8 8-8 8"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m4 8 8 8 8-8"/></symbol>
+    <symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m3 6 9 6 9-6"/></symbol>
+    <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 3a4 4 0 0 1 0 8m2 3a5 5 0 0 1 4 5v2"/></symbol>
+    <symbol id="cake" viewBox="0 0 24 24"><path d="M6 10V7m6 3V7m6 3V7M6 2l-.6 1.4a.7.7 0 1 0 1.2 0L6 2Zm6 0-.6 1.4a.7.7 0 1 0 1.2 0L12 2Zm6 0-.6 1.4a.7.7 0 1 0 1.2 0L18 2ZM3 19v-6q0-3 3-3h12q3 0 3 3v6M3 15q2.25 2.5 4.5 0t4.5 0 4.5 0 4.5 0"/><rect x="1.5" y="19" width="21" height="3" rx="1"/></symbol>
+    <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="17" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+  </svg>
+  <header class="wrap" id="top">
+    <a class="brand" href="#top"><img src="./assets/logo.png" alt="">Authentik</a>
+    <button class="menu" type="button" aria-label="Menu" aria-controls="navigation" aria-expanded="false">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 7h20M2 17h20"/></svg>
+    </button>
+    <nav id="navigation" aria-label="Main">
+      <details name="nav">
+        <summary>Product <svg aria-hidden="true"><use href="#chevron"/></svg></summary>
+        <div class="dropdown">
+          <a href="#tour" data-tab="newsletters"><svg aria-hidden="true"><use href="#mail"/></svg>Newsletters</a>
+          <a href="#tour" data-tab="contacts"><svg aria-hidden="true"><use href="#people"/></svg>Contacts</a>
+          <a href="#tour" data-tab="birthdays"><svg aria-hidden="true"><use href="#cake"/></svg>Birthdays</a>
+          <a href="#tour" data-tab="appointments"><svg aria-hidden="true"><use href="#calendar"/></svg>Appointments</a>
+        </div>
+      </details>
+      <a href="#pricing">Pricing</a>
+      <details name="nav">
+        <summary>Resources <svg aria-hidden="true"><use href="#chevron"/></svg></summary>
+        <div class="dropdown">
+          <a href="#tour" data-tab="newsletters">Product tour</a>
+          <a href="#return-visits">Customer retention</a>
+          <a href="#faq">Common questions</a>
+        </div>
+      </details>
+      <a class="mobile-login" href="/auth">Sign in</a>
+    </nav>
+    <div class="account">
+      <a href="/auth">Sign in</a>
+      <a class="pill" href="/auth#register">Get started <svg class="diagonal" aria-hidden="true"><use href="#arrow"/></svg></a>
+    </div>
+  </header>
+
+  <main>
+    <section class="wrap hero" aria-labelledby="headline">
+      <div class="pitch">
+        <h1 id="headline">Turn first-time<br>visitors into<br><em>regulars.<svg viewBox="0 0 460 44" aria-hidden="true"><path d="M6 36C31 25 86 14 115 12L117 22Q61 28 8 43C1 45-1 39 6 36ZM176 18C261 2 382-8 455 24Q459 27 453 27C366 6 286 11 178 28Q168 27 176 18Z"/></svg></em></h1>
+        <p>Send newsletters, remember birthdays,<br> and manage appointments in one place.</p>
+        <div class="actions">
+          <a class="pill" href="/auth#register">Get started free <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="play" href="#tour" data-tab="newsletters"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path fill="currentColor" stroke="none" d="M12 9.5v13L23 16Z"/></svg>See how it works</a>
+        </div>
+      </div>
+      <div class="scene">
+        <img class="photo" src="./assets/bakery.webp" srcset="./assets/bakery-small.webp 760w, ./assets/bakery.webp 1330w" sizes="(max-width: 760px) 92vw, (max-width: 1536px) 50vw, 760px" alt="A smiling bakery owner behind a counter of fresh pastries" width="1330" height="1182" fetchpriority="high">
+        <div class="notice">
+          <svg class="cake" aria-hidden="true"><use href="#cake"/></svg>
+          <div><strong>Birthday email sent</strong>A free pastry for Mia</div>
+          <svg class="sent" aria-hidden="true"><use href="#check"/></svg>
+        </div>
+        <img class="zippy" src="./assets/zippy.webp" alt="" width="720" height="720">
+        <svg class="stars" viewBox="0 0 52 52" aria-hidden="true"><path d="M17 16Q18 32 34 33Q19 34 17 51Q15 35 0 33Q15 31 17 16M38 1Q39 13 51 14Q39 15 38 27Q37 15 25 14Q37 13 38 1"/></svg>
+      </div>
+    </section>
+
+    <section id="tour" aria-label="Interactive product tour">
+      <div role="tablist" aria-label="Explore features">
+        <button role="tab" id="newsletters" aria-controls="preview" aria-selected="true"><svg aria-hidden="true"><use href="#mail"/></svg>Newsletters</button>
+        <button role="tab" id="contacts" aria-controls="preview" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#people"/></svg>Contacts</button>
+        <button role="tab" id="birthdays" aria-controls="preview" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#cake"/></svg>Birthdays</button>
+        <button role="tab" id="appointments" aria-controls="preview" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#calendar"/></svg>Appointments</button>
+      </div>
+      <div id="preview" role="tabpanel" aria-labelledby="newsletters" tabindex="0">
+        <div class="toolbar">
+          <h2><svg aria-hidden="true"><use href="#mail"/></svg><span>Newsletters</span></h2>
+          <button class="pill" id="compose">+ New newsletter</button>
+        </div>
+        <p id="description"></p>
+        <div id="examples"></div>
+      </div>
+      <p class="caption">Interactive preview with sample data</p>
+    </section>
+
+    <section id="return-visits" class="wrap" aria-labelledby="return-title">
+      <h2 id="return-title">Keep customers <em>coming back.</em></h2>
+      <div class="reunion">
+        <img src="./assets/return-visit.webp" width="1080" height="1080" loading="lazy" alt="The baker smiles as she hands a regular her order">
+        <div id="invitation" aria-live="polite" aria-atomic="true">
+          <svg aria-hidden="true"><use href="#mail"/></svg>
+          <div id="favorite-note">
+            <strong>Your favorite tarts are back</strong>
+            <p>Hi Mia, we’re baking strawberry tarts again this Saturday. Want us to save you one?</p>
+          </div>
+          <div id="birthday-note" hidden>
+            <strong>Happy birthday, Mia!</strong>
+            <p>Pick out a pastry on us this week. Just show this email at the counter.</p>
+          </div>
+          <div id="booking-note" hidden>
+            <strong>Ready to bake again, Mia?</strong>
+            <p>Loved having you in bread class. This time we’re making croissants. Which Saturday works for you?</p>
+          </div>
+        </div>
+      </div>
+      <div class="visit-ideas" role="group" aria-label="Preview a message to a returning customer">
+        <button aria-pressed="true" aria-controls="favorite-note">
+          <svg aria-hidden="true"><use href="#mail"/></svg>
+          <span><strong>Welcome them back</strong>Send regulars you haven’t seen lately a newsletter about a seasonal favorite.</span>
+        </button>
+        <button aria-pressed="false" aria-controls="birthday-note">
+          <svg aria-hidden="true"><use href="#cake"/></svg>
+          <span><strong>Remember their birthday</strong>Set up an automatic birthday email with a treat for their next visit.</span>
+        </button>
+        <button aria-pressed="false" aria-controls="booking-note">
+          <svg aria-hidden="true"><use href="#calendar"/></svg>
+          <span><strong>Make it easy to book again</strong>Send past guests a booking link so they can choose their next class.</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="pricing" class="wrap">
+      <h2>Choose your <em>plan.</em></h2>
+      <div class="plans">
+        <article>
+          <h3>Free</h3><p><strong>$0</strong> / month</p>
+          <ul><li>100 emails a month</li><li>1 user</li><li>Email support</li></ul>
+        </article>
+        <article>
+          <h3>Plus</h3><p><strong>$49</strong> / month</p>
+          <ul><li>500 emails a month</li><li>Up to 3 users and 3 shops</li><li>Priority email support</li></ul>
+        </article>
+        <article>
+          <h3>Pro</h3><p><strong>$79</strong> / month</p>
+          <ul><li>1,000 emails a month</li><li>Up to 20 users and 10 shops</li><li>Dedicated support</li></ul>
+        </article>
+      </div>
+      <a class="pill" href="/auth#register">Get started <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      <p class="caption">Choose a plan after sign-up. All plans require a card for verification.</p>
+    </section>
+
+    <section id="faq" class="wrap">
+      <h2>Common <em>questions.</em></h2>
+      <div>
+        <details><summary>Can I bring my existing contacts?</summary>
+          <p>Yes. Import your contacts from a CSV file, then organize them into lists so each update reaches the right people.</p></details>
+        <details><summary>How do birthday emails work?</summary>
+          <p>Save a customer’s birthday with their contact details. Set up a birthday card with your own message and Authentik can send it automatically each year.</p></details>
+        <details><summary>Can customers book online?</summary>
+          <p>Yes. Share your booking link so customers can choose an available time. Manage upcoming appointments alongside your contacts.</p></details>
+        <details><summary>What does the free plan include?</summary>
+          <p>One person can send up to 100 emails each month with basic email support. The plan costs $0 and requires a card for verification.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <a class="brand" href="#top"><img src="./assets/logo.png" alt="">Authentik</a>
+    <a href="#tour">Product tour</a><a href="#return-visits">Customer retention</a><a href="#pricing">Pricing</a><a href="/auth">Sign in</a>
+  </footer>
+
+  <dialog aria-labelledby="dialog-title">
+    <button class="close" aria-label="Close preview"><svg aria-hidden="true"><use href="#close"/></svg></button>
+    <p class="eyebrow">Authentik preview</p>
+    <h2 id="dialog-title"></h2>
+    <form id="editor">
+      <label>Subject <input required maxlength="80" value="Fresh from the oven this weekend"></label>
+      <label>Message <textarea required rows="4" maxlength="600">We’re baking almond croissants on Saturday. Stop by before noon and we’ll have one waiting for you!</textarea></label>
+      <button class="pill">Preview email <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+    </form>
+    <div id="detail">
+      <p></p>
+      <button id="edit">Edit draft</button>
+      <a class="pill" href="/auth#register">Get started free <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+    </div>
+  </dialog>
+</body>
+</html>

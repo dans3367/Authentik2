@@ -44,6 +44,7 @@
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: 20px;
+  padding-top: 32px;
 }
 .db-welcome:not(:has(.db-zippy)) {
   display: block;
@@ -767,6 +768,7 @@
   .db-welcome {
     grid-template-columns: minmax(0, 1fr) 30%;
     column-gap: 8px;
+    padding-top: 14px;
   }
   .db-greeting {
     grid-column: 1;

@@ -1,5 +1,6 @@
 "use client"
-import { birthdayArtwork, birthdayCopy, defaultBirthdayMessage, defaultThemeImages } from "@shared/cardEmail";
+import { readPlacement } from "@shared/cardCover";
+import { birthdayArtwork, birthdayCopy, defaultBirthdayBackground, defaultBirthdayMessage, defaultThemeImages } from "@shared/cardEmail";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -45,6 +46,7 @@ interface BirthdaySettings {
   senderName: string;
   promotionId?: string | null;
   splitPromotionalEmail?: boolean;
+  disabledHolidays?: string[];
   promotion?: {
     id: string;
     title: string;
@@ -179,10 +181,6 @@ export function BirthdayCardsContent() {
 
   // State for real-time preview of all themes (including default themes with customizations)
   const [themePreviewData, setThemePreviewData] = useState<{ [key: string]: CustomThemeData }>({});
-
-  // State for promotion selection
-  const [selectedPromotions, setSelectedPromotions] = useState<string[]>([]);
-  const [splitPromotionalEmail, setSplitPromotionalEmail] = useState<boolean>(false);
 
   // Custom email test state
   const [customTestEmail, setCustomTestEmail] = useState("");
@@ -404,6 +402,9 @@ export function BirthdayCardsContent() {
 
         return updatedSettings;
       });
+      if (updatedSettings.promotionId && updatedSettings.promotionId !== birthdaySettings?.promotion?.id) {
+        void refetchSettings();
+      }
       console.log('💾 [Birthday Settings] Cache updated');
     },
     onError: (error: any) => {
@@ -509,15 +510,11 @@ export function BirthdayCardsContent() {
     },
   });
 
-  // Initialize selected promotions when birthday settings are loaded
-  useEffect(() => {
-    if (birthdaySettings?.promotion) {
-      setSelectedPromotions([birthdaySettings.promotion.id]);
-    } else {
-      setSelectedPromotions([]);
-    }
-    setSplitPromotionalEmail(birthdaySettings?.splitPromotionalEmail || false);
-  }, [birthdaySettings?.promotion, birthdaySettings?.splitPromotionalEmail]);
+  // PUT returns the linked ID without the offer details included by GET.
+  const selectedPromotionId = birthdaySettings?.promotionId ?? birthdaySettings?.promotion?.id;
+  const selectedPromotions = selectedPromotionId ? [selectedPromotionId] : [];
+
+  const splitPromotionalEmail = birthdaySettings?.splitPromotionalEmail ?? false;
 
   // Memoized initial data for CardDesignerDialog to prevent re-render loops
   const cardDesignerInitialData = useMemo(() => {
@@ -555,7 +552,7 @@ export function BirthdayCardsContent() {
             customImage: Boolean(themeSpecificData.customImage && themeSpecificData.imageUrl),
             imagePosition: themeSpecificData.imagePosition || { x: 0, y: 0 },
             imageScale: themeSpecificData.imageScale || 1,
-            backgroundGradient: themeSpecificData.backgroundGradient || 'purple-haze',
+            backgroundGradient: themeSpecificData.backgroundGradient || defaultBirthdayBackground,
           };
         }
       } catch {
@@ -572,7 +569,7 @@ export function BirthdayCardsContent() {
       customImage: false, // This is key - tells the dialog it's NOT a custom image
       imagePosition: { x: 0, y: 0 },
       imageScale: 1,
-      backgroundGradient: 'purple-haze',
+      backgroundGradient: defaultBirthdayBackground,
     };
   }, [birthdaySettings?.customThemeData, birthdaySettings?.customMessage, designerThemeId]);
 
@@ -592,8 +589,7 @@ export function BirthdayCardsContent() {
   };
 
   // Handler for promotion selection changes
-  const handlePromotionsChange = (promotionIds: string[]) => {
-    setSelectedPromotions(promotionIds);
+  const handlePromotionsChange = (promotionIds: string[], splitEmail = splitPromotionalEmail) => {
     if (birthdaySettings) {
       const promotionId = promotionIds.length > 0 ? promotionIds[0] : null;
       updateSettingsMutation.mutate({
@@ -605,7 +601,8 @@ export function BirthdayCardsContent() {
         senderName: birthdaySettings.senderName || '',
         customThemeData: birthdaySettings.customThemeData,
         promotionId: promotionId,
-        splitPromotionalEmail: splitPromotionalEmail,
+        splitPromotionalEmail: splitEmail,
+        disabledHolidays: birthdaySettings.disabledHolidays,
       });
     }
   };
@@ -858,7 +855,7 @@ export function BirthdayCardsContent() {
         customImage: previewData.customImage || false,
         imagePosition: previewData.imagePosition || { x: 0, y: 0 },
         imageScale: previewData.imageScale || 1,
-        backgroundGradient: previewData.backgroundGradient || 'purple-haze',
+        backgroundGradient: previewData.backgroundGradient || defaultBirthdayBackground,
       };
 
       // Update preview data for the current theme being edited
@@ -1139,6 +1136,7 @@ export function BirthdayCardsContent() {
             title={plainCopy(activeCopy.title, company?.name)}
             message={plainCopy(activeCopy.message, company?.name)}
             image={artworkOf(activeDesign)}
+            placement={readPlacement(activePreview?.imagePosition, activePreview?.imageScale)}
             sending={birthdaySettings?.enabled ?? false}
             status={t("cards.ui.sendingOn")}
             disabled={updateSettingsMutation.isPending}
@@ -1164,6 +1162,7 @@ export function BirthdayCardsContent() {
                       name={t("cards.ui." + design.id)}
                       subtitle={preview?.title || t(blank ? "cards.ui.noDesign" : "cards.ui.greeting")}
                       image={artworkOf(design)}
+                      placement={readPlacement(preview?.imagePosition, preview?.imageScale)}
                       disabled={updateSettingsMutation.isPending}
                       onClick={() => openDesign(design.id)}
                     />
@@ -1192,6 +1191,7 @@ export function BirthdayCardsContent() {
           onPreviewChange={handlePreviewChange}
           initialData={cardDesignerInitialData}
           hideDescription={true}
+          birthdayOffer={isLight ? undefined : { promotionId: selectedPromotionId ?? null, splitPromotionalEmail }}
           onSave={(data) => {
             try {
               localStorage.setItem('birthdayCardDesignerDraft', JSON.stringify(data));
@@ -1207,7 +1207,7 @@ export function BirthdayCardsContent() {
               customImage: (data as any).customImage || false,
               imagePosition: (data as any).imagePosition || { x: 0, y: 0 },
               imageScale: (data as any).imageScale || 1,
-              backgroundGradient: (data as any).backgroundGradient || 'purple-haze',
+              backgroundGradient: (data as any).backgroundGradient || defaultBirthdayBackground,
             };
 
             // Update preview state immediately for instant visual feedback
@@ -1254,6 +1254,7 @@ export function BirthdayCardsContent() {
             updateSettingsMutation.mutate({
               ...birthdaySettings,
               emailTemplate: designerThemeId === 'custom' ? 'custom' : birthdaySettings?.emailTemplate || 'default',
+              ...data.birthdayOffer,
               customMessage: data.message,
               customThemeData: JSON.stringify(updatedThemeData),
             });
@@ -1269,7 +1270,7 @@ export function BirthdayCardsContent() {
               customImage: (data as any).customImage || false,
               imagePosition: (data as any).imagePosition || { x: 0, y: 0 },
               imageScale: (data as any).imageScale || 1,
-              backgroundGradient: (data as any).backgroundGradient || 'purple-haze',
+              backgroundGradient: (data as any).backgroundGradient || defaultBirthdayBackground,
             };
 
             // Update preview state immediately
@@ -1317,6 +1318,7 @@ export function BirthdayCardsContent() {
               enabled: birthdaySettings?.enabled || false,
               emailTemplate: currentThemeId,
               segmentFilter: birthdaySettings?.segmentFilter || 'all',
+              ...data.birthdayOffer,
               customMessage: data.message,
               customThemeData: JSON.stringify(updatedThemeData),
               senderName: birthdaySettings?.senderName || company?.name || 'Your Company',
@@ -1802,9 +1804,7 @@ export function BirthdayCardsContent() {
                   <PromotionSelector
                     selectedPromotions={selectedPromotions}
                     onPromotionsChange={handlePromotionsChange}
-                    campaignType="birthday"
                     singleSelection={true}
-                    onPromotionContentInsert={() => { }} // Not needed for birthday emails
                   />
                 </div>
 
@@ -1822,21 +1822,7 @@ export function BirthdayCardsContent() {
                           checked={splitPromotionalEmail}
                           disabled={updateSettingsMutation.isPending}
                           onCheckedChange={(checked) => {
-                            setSplitPromotionalEmail(checked as boolean);
-                            if (birthdaySettings) {
-                              const promotionId = selectedPromotions.length > 0 ? selectedPromotions[0] : null;
-                              updateSettingsMutation.mutate({
-                                id: birthdaySettings.id,
-                                enabled: birthdaySettings.enabled,
-                                emailTemplate: birthdaySettings.emailTemplate || 'default',
-                                segmentFilter: birthdaySettings.segmentFilter || 'all',
-                                customMessage: birthdaySettings.customMessage || '',
-                                senderName: birthdaySettings.senderName || '',
-                                customThemeData: birthdaySettings.customThemeData,
-                                promotionId: promotionId,
-                                splitPromotionalEmail: checked as boolean,
-                              });
-                            }
+                            handlePromotionsChange(selectedPromotions, checked === true);
                           }}
                         />
                       )}

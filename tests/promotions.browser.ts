@@ -21,6 +21,8 @@ test("create a reusable offer, validate options and insert another promotion", a
       import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
       import { Provider } from "react-redux";
       import { store } from "@/store";
+      import { queryClient } from "@/lib/queryClient";
+      import { BirthdayCardsContent } from "@/components/BirthdayCardsContent";
       import "@/i18n";
       import "@/components/newsletter/newsletter.css";
       import Create from "@/pages/promotions/create";
@@ -32,8 +34,9 @@ test("create a reusable offer, validate options and insert another promotion", a
       window.show = path => {
         history.replaceState(null, "", path);
         root.render(
-        <Provider store={store}><QueryClientProvider client={new QueryClient()}>
-          {path === "/promotions/create" ? <Create /> : path === "/email-compose" ? <Email /> :
+        <Provider store={store}><QueryClientProvider client={path.startsWith("/cards") ? queryClient : new QueryClient()}>
+          {path.startsWith("/cards") ? <BirthdayCardsContent /> :
+            path === "/promotions/create" ? <Create /> : path === "/email-compose" ? <Email /> :
             path === "/promotions/7/edit" ? <Edit /> :
             <Route path="/newsletter/create/:id?"><Newsletter /></Route>}
         </QueryClientProvider></Provider>
@@ -154,7 +157,8 @@ test("create a reusable offer, validate options and insert another promotion", a
   assert.match(await message.innerText(), /Our holiday offer[\s\S]+Bonus gift[\s\S]+BONUS/);
   assert.equal(await message.locator("a").getAttribute("href"), "https://example.com/terms");
   const pick = (name: string) => page.getByRole("radio", { name, exact: true });
-  assert.equal(await pick("Boutique").isChecked(), true);
+  assert.equal(await pick("Simple").isChecked(), true);
+  await page.locator(".pc-body [data-promotion-template=simple]").waitFor();
   await pick("Classic").check();
   assert.equal(await page.locator(".pc-body [data-promotion-template]").count(), 0);
   for (const name of ["Coupon", "Spotlight"]) {
@@ -241,7 +245,7 @@ test("create a reusable offer, validate options and insert another promotion", a
   assert.equal(readNewsletterPromotion(draft.puckData), undefined);
 
   // A designed offer keeps its layout through the email editor, a saved draft and sanitizing.
-  for (const template of ["boutique", "coupon", "spotlight"] as const) {
+  for (const template of ["simple", "boutique", "coupon", "spotlight"] as const) {
     design = { template, accent: "#c98f1b" };
     await show("/promotions/create");
     await show("/email-compose");
@@ -266,6 +270,70 @@ test("create a reusable offer, validate options and insert another promotion", a
     await show("/email-compose");
     await block.getByText("BONUS", { exact: true }).waitFor();
   }
+
+  await t.test("birthday cards can insert a sale offer from All Types and keep it after saving", async () => {
+    const sale = { ...existing, id: "id", title: "Bonus gift", type: "sale", metadata: '{"designTemplate":"coupon"}' };
+    let library = [sale, existing];
+    let settings = {
+      enabled: true, emailTemplate: "default", segmentFilter: "all", customMessage: "",
+      promotionId: existing.id as string | null, splitPromotionalEmail: false, disabledHolidays: ["valentine"],
+    };
+    await page.route("**/api/birthday-settings", route => {
+      if (route.request().method() === "PUT") {
+        settings = route.request().postDataJSON();
+        return route.fulfill({ json: settings });
+      }
+      const promotion = library.find(p => p.id === settings.promotionId);
+      return route.fulfill({ json: { ...settings, promotion } });
+    });
+    await page.route("**/api/promotions/id", route => route.fulfill({ json: sale }));
+    await page.route("**/api/promotions?*", route => {
+      const params = new URL(route.request().url()).searchParams;
+      const promotions = library.filter(p => params.get("isActive") === "true"
+        && (!params.has("type") || params.get("type") === p.type)
+        && p.title.includes(params.get("search") ?? ""));
+      return route.fulfill({ json: { promotions, pagination: { pages: 1 } } });
+    });
+    await show("/cards?type=birthday&tab=promotions");
+    await page.getByRole("button", { name: /Manage Offer/ }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByText("All Types").waitFor();
+    const saleRow = dialog.locator("h4", { hasText: sale.title });
+    await saleRow.waitFor();
+    await dialog.getByRole("combobox").click();
+    await page.getByRole("option", { name: "Birthday" }).click();
+    await dialog.getByText(existing.title).waitFor();
+    assert.equal(await saleRow.count(), 0);
+    await dialog.getByRole("combobox").click();
+    await page.getByRole("option", { name: "All Types" }).click();
+    await saleRow.waitFor();
+    await dialog.getByRole("button", { name: "Insert" }).click();
+    await dialog.waitFor({ state: "hidden" });
+    const remove = page.getByRole("button", { name: /Remove “Bonus gift”/ });
+    await remove.waitFor();
+    assert.equal(settings.promotionId, sale.id);
+    await page.locator("#splitPromotionalEmail").click();
+    await page.locator('#splitPromotionalEmail[data-state="checked"]').waitFor();
+    assert.equal(settings.promotionId, sale.id);
+    assert.equal(settings.splitPromotionalEmail, true);
+    assert.deepEqual(settings.disabledHolidays, ["valentine"]);
+    await remove.click();
+    const addOffer = page.getByRole("button", { name: "Add Offer" });
+    await addOffer.waitFor();
+    assert.equal(settings.promotionId, null);
+
+    // No current selection and no offers tagged Birthday.
+    library = [sale];
+    await addOffer.click();
+    const search = dialog.getByPlaceholder("Search offers...");
+    await search.fill("Missing");
+    await dialog.getByText("No offers found").waitFor();
+    await search.fill("Bonus");
+    await saleRow.click();
+    await remove.waitFor();
+    assert.equal(settings.promotionId, sale.id);
+    assert.equal(settings.splitPromotionalEmail, true);
+  });
 
   await show("/promotions/7/edit");
   const step = (name: string) => page.getByRole("navigation", { name: "Offer steps" }).getByRole("button", { name });

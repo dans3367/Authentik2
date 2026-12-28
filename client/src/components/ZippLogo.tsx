@@ -24,7 +24,6 @@ function circleWordmark(pStyle: keyof typeof pPaths, transform: string) {
 function wideCircle(background: string, ink: string) {
   return {
     viewBox: wideViewBox,
-    symbolViewBox: "0 0 640 640",
     symbol: (
       <g transform={`scale(${640 / 420})`}>
         <circle cx="210" cy="210" r="210" fill={background} />
@@ -40,7 +39,6 @@ const logos = {
   // Drawn heavier than the other logo, so it needs a slightly wider frame.
   line: {
     viewBox: "-4 0 333 96",
-    symbolViewBox: "-4 -4 104 104",
     lettersX: 129,
     lettersWeight: 20,
     symbol: (
@@ -53,7 +51,6 @@ const logos = {
   // The envelope is cut out so the circle works on both light and dark backgrounds.
   circle: {
     viewBox: "-35 -35 1608 490",
-    symbolViewBox: "0 0 420 420",
     symbol: (
       <path
         fillRule="evenodd"
@@ -67,7 +64,6 @@ const logos = {
   // A solid envelope whose top edge, long fold and bottom edge trace a Z.
   message: {
     viewBox: "0 0 325 96",
-    symbolViewBox: "0 0 96 96",
     lettersX: 126.3,
     lettersWeight: 15,
     symbol: (
@@ -99,15 +95,6 @@ export function ZippLogo({ symbol, className, pStyle = "closed" }: {
   );
 }
 
-/** The symbol on its own, for places that already name the page beside it. Decorative. */
-export function ZippSymbol({ symbol, className }: { symbol: keyof typeof logos; className?: string }) {
-  return (
-    <svg viewBox={logos[symbol].symbolViewBox} fill="currentColor" aria-hidden className={className}>
-      {logos[symbol].symbol}
-    </svg>
-  );
-}
-
 /** The yellow bolt symbol, in its own colours whatever the theme. */
 const boltSymbol = (
   <g transform="translate(-0.403 -1.6121) scale(0.403)">
@@ -121,6 +108,15 @@ const boltSymbol = (
     />
   </g>
 );
+
+/** The yellow bolt symbol on its own, for places that already name the page beside it. Decorative. */
+export function ZippSymbol({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 640 640" aria-hidden className={className}>
+      {boltSymbol}
+    </svg>
+  );
+}
 
 /** The yellow bolt symbol with wide lettering. The symbol keeps its own colours; the letters take the surrounding text's. */
 export function ZippWideLogo({ className }: { className?: string }) {

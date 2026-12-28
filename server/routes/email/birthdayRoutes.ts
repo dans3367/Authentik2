@@ -2,10 +2,11 @@ import { deliverySender } from '../../services/senderSettings';
 import { customerBackend } from '@shared/mail/backend';
 import { birthdayCardSender } from '@shared/customerEmailSender';
 import { getCustomerEmailBusiness } from '../../utils/emailBranding';
+import { birthdaySendSettings } from '../../utils/birthdaySendSettings';
 import { birthdayRecipient, prepareBirthdayTheme } from '../../utils/birthdayCardEmail';
 import { birthdayCardSubject } from '../../utils/emailPlaceholders';
-import { designedPromotionEmail } from '../../utils/promotionTerms';
-import { cardEmailText } from '@shared/cardEmail';
+import { birthdayCardOffer } from '../../utils/promotionTerms';
+import { cardEmailText, renderCardOffer } from '@shared/cardEmail';
 import { Router } from 'express';
 import { db } from '../../db';
 import { sql, eq, and } from 'drizzle-orm';
@@ -373,6 +374,11 @@ birthdayRoutes.put("/birthday-settings", authenticateToken, requireTenant, requi
       where: sql`${birthdaySettings.tenantId} = ${req.user.tenantId}`,
     });
 
+    if (promotionId && promotionId !== existingSettings?.promotionId &&
+        !(await storage.getPromotion(promotionId, req.user.tenantId))) {
+      return res.status(400).json({ message: 'Offer not found' });
+    }
+
     // Handle old image cleanup if custom theme data is being updated
     let oldImageUrl: string | null = null;
     if (customThemeData && existingSettings?.customThemeData) {
@@ -446,7 +452,7 @@ birthdayRoutes.put("/birthday-settings", authenticateToken, requireTenant, requi
         if (newImageUrl !== oldImageUrl) {
           console.log('📸 [Birthday Settings] Cleaning up old image:', oldImageUrl);
           // Delete old image asynchronously (don't wait for it to complete)
-          deleteImageFromR2(oldImageUrl).catch(error => {
+          deleteImageFromR2(req.user.tenantId, oldImageUrl).catch(error => {
             console.error('📸 [Birthday Settings] Failed to delete old image:', oldImageUrl, error);
           });
         }
@@ -600,7 +606,7 @@ birthdayRoutes.put("/e-card-settings", authenticateToken, requireTenant, require
         if (newImageUrl !== oldImageUrl) {
           console.log('📸 [E-Card Settings] Cleaning up old image:', oldImageUrl);
           // Delete old image asynchronously (don't wait for it to complete)
-          deleteImageFromR2(oldImageUrl).catch(error => {
+          deleteImageFromR2(req.user.tenantId, oldImageUrl).catch(error => {
             console.error('📸 [E-Card Settings] Failed to delete old image:', oldImageUrl, error);
           });
         }
@@ -1073,12 +1079,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
     console.log(`🎂 [ManualBirthdayCard] Sending birthday cards to ${contactIds.length} contact(s)`);
 
     // Get birthday settings for this tenant with promotion data
-    const settings = await db.query.birthdaySettings.findFirst({
-      where: eq(birthdaySettings.tenantId, tenantId),
-      with: {
-        promotion: true,
-      },
-    });
+    const settings = await birthdaySendSettings(tenantId);
 
     if (!settings) {
       return res.status(404).json({
@@ -1086,9 +1087,6 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
         message: 'Birthday settings not found. Please configure birthday settings first.',
       });
     }
-
-    // A promotion picked on a bigger plan stays saved, but Light sends the card without it
-    if (settings.promotion && await storage.isLightTenant(tenantId)) settings.promotion = null;
 
     // Fetch company information for branding
     const company = await getCustomerEmailBusiness(tenantId);
@@ -1099,6 +1097,8 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
       where: eq(tenants.id, tenantId),
       columns: { slug: true },
     }))?.slug;
+
+    const offer = birthdayCardOffer(settings.promotion, tenantSlug);
 
     // Fetch the selected contacts
     const contacts = await db.query.emailContacts.findMany({
@@ -1181,11 +1181,10 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
 
         // --- SPLIT EMAIL LOGIC PATCH ---
         // Check if split promotional email is enabled
-        const shouldSplitEmail = settings.splitPromotionalEmail && settings.promotion;
 
         console.log(`📧 [ManualBirthdayCard] Split email enabled: ${settings.splitPromotionalEmail}, Has promotion: ${!!settings.promotion}`);
 
-        if (shouldSplitEmail) {
+        if (settings.splitPromotionalEmail && offer) {
           console.log(`✅ [SPLIT FLOW] Sending birthday and promo as SEPARATE emails to ${contact.email}`);
 
           // Send birthday card WITHOUT promotion
@@ -1284,29 +1283,11 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
             console.error(`⚠️ [EmailSends] Failed to log to email_sends table:`, logError);
           }
 
-          // Wait 20 seconds before sending promotional email
-          // Send promotional email separately (queued)
-          // Sanitize promotion fields to prevent XSS/HTML injection
-          const safePromoTitle = sanitizeEmailHtml(settings.promotion?.title || 'Special Birthday Offer!');
-          const safePromoDescription = settings.promotion?.description ? sanitizeEmailHtml(settings.promotion.description) : '';
-          const safePromoContent = sanitizeEmailHtml(settings.promotion?.content || '');
-
-          const promoSubject = sanitizeEmailHtml(settings.promotion?.title || 'Special Birthday Offer!');
-          const htmlPromo = designedPromotionEmail(settings.promotion, tenantSlug, recipient, companyName) ?? `
-            <html>
-              <body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
-                <div style="max-width: 600px; margin: 20px auto; padding: 32px 24px; background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%); border-radius: 8px;">
-                  <h2 style="font-size: 1.5rem; font-weight: bold; margin: 0 0 16px 0; color: #2d3748;">${safePromoTitle}</h2>
-                  ${safePromoDescription ? `<p style="margin: 0 0 20px 0; color: #4a5568; font-size: 1rem; line-height: 1.5;">${safePromoDescription}</p>` : ''}
-                  <div style="color: #2d3748; font-size: 1rem; line-height: 1.6;">${safePromoContent}</div>
-                  <hr style="margin: 32px 0 16px 0; border: none; border-top: 1px solid #e2e8f0;">
-                  <p style="margin: 0; font-size: 0.85rem; color: #a0aec0; text-align: center;">
-                    This is a special birthday promotion for valued subscribers.
-                  </p>
-                </div>
-              </body>
-            </html>
-          `;
+          const promoSubject = sanitizeEmailHtml(offer.title || 'Special Birthday Offer!');
+          const htmlPromo = renderCardOffer(offer, {
+            ...recipient, brandName: companyName, email: contact.email,
+            phone: company.phone ?? undefined, address: company.address ?? undefined,
+          });
 
           console.log(`⏳ [SPLIT FLOW] Queuing promotional email job (20s delay) for ${contact.email}`);
           const queueResult = await enqueuePromotionalEmailJob(
@@ -1353,9 +1334,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
           address: company.address ?? undefined,
           customThemeData: emailTheme,
           senderName: companyName,
-          promotionContent: settings.promotion?.content,
-          promotionTitle: settings.promotion?.title,
-          promotionDescription: settings.promotion?.description || undefined,
+          offer,
           unsubscribeToken,
         });
 

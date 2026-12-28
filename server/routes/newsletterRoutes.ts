@@ -1,3 +1,4 @@
+import { ImageQuotaError } from '../services/imageStorage';
 import { canDispatch, changedMessage, designatedReviewer, eligibleReviewer, newsletterResponseColumns, readForTransition, unchanged } from '../utils/newsletterReview';
 import { starterStatus } from '../workers/InitialSetupWorker';
 import { Router, type RequestHandler } from 'express';
@@ -2252,6 +2253,7 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
           const rehostResult = await rehostNewsletterImages(wrappedTestHtml, req.user.tenantId, newsletter.id);
           wrappedTestHtml = rehostResult.html;
         } catch (rehostErr) {
+          if (rehostErr instanceof ImageQuotaError) throw rehostErr;
           console.warn('[Newsletter] Test send image rehosting failed (non-fatal):', rehostErr);
         }
 
@@ -2271,6 +2273,7 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
           trackingId: testTrackingId,
         });
       } catch (emailError) {
+        if (emailError instanceof ImageQuotaError) return emailError.respond(res);
         console.error('Failed to send test newsletter:', emailError);
         res.status(500).json({ message: 'Failed to send test newsletter' });
       }
@@ -2418,6 +2421,7 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
             console.log(`[Newsletter] Rehosted ${rehostResult.rehosted} image(s) to R2 (${rehostResult.skipped} skipped, ${rehostResult.failed} failed)`);
           }
         } catch (rehostErr) {
+          if (rehostErr instanceof ImageQuotaError) throw rehostErr;
           console.warn('[Newsletter] Image rehosting failed (non-fatal, using original URLs):', rehostErr);
         }
 
@@ -2524,6 +2528,7 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
         });
 
       } catch (triggerError: any) {
+        if (triggerError instanceof ImageQuotaError) throw triggerError;
         console.error(`[Newsletter] Failed to trigger Trigger.dev task:`, triggerError);
 
         // Fallback to direct sending if Trigger.dev is unavailable
@@ -2552,6 +2557,7 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
           const rehostResult = await rehostNewsletterImages(wrappedContent, req.user.tenantId, newsletter.id);
           wrappedContent = rehostResult.html;
         } catch (rehostErr) {
+          if (rehostErr instanceof ImageQuotaError) throw rehostErr;
           console.warn('[Newsletter] Fallback image rehosting failed (non-fatal):', rehostErr);
         }
 
@@ -2748,6 +2754,7 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
         req,
       });
 
+      if (sendError instanceof ImageQuotaError) return sendError.respond(res);
       res.status(500).json({
         message: 'Failed to create temporal workflow for newsletter sending',
         error: sendError instanceof Error ? sendError.message : 'Unknown error'
@@ -2913,6 +2920,7 @@ newsletterRoutes.post("/:id/schedule", authenticateToken, requireTenant, require
         console.log(`[Newsletter] Rehosted ${rehostResult.rehosted} image(s) to R2 for scheduled send`);
       }
     } catch (rehostErr) {
+      if (rehostErr instanceof ImageQuotaError) throw rehostErr;
       console.warn('[Newsletter] Scheduled send image rehosting failed (non-fatal):', rehostErr);
     }
 
@@ -2991,6 +2999,7 @@ newsletterRoutes.post("/:id/schedule", authenticateToken, requireTenant, require
       groupUUID,
     });
   } catch (error) {
+    if (error instanceof ImageQuotaError) return error.respond(res);
     console.error('Schedule newsletter error:', error);
     res.status(500).json({ message: 'Failed to schedule newsletter' });
   }

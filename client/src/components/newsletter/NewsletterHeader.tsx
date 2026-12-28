@@ -7,7 +7,7 @@ import { useSidebar } from "@/components/ui/sidebar";
 import { prefetchOn } from "@/lib/routePrefetch";
 import { useTranslation } from "react-i18next";
 import { AccountMenu } from "@/components/AppSidebar";
-import { ZippLogo, ZippRoundedLogo, ZippWideLogo } from "@/components/ZippLogo";
+import { ZippWideLogo } from "@/components/ZippLogo";
 import {
   NavigationDropdown,
   navigationLinks,
@@ -20,8 +20,10 @@ import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useNewsletterEvents } from "@/hooks/useNewsletterTracking";
 import { useQuery } from "@tanstack/react-query";
-import logo from "@assets/logo.png";
 import "./newsletter.css";
+
+// Kept through logout by clearAuthState, like the theme.
+const LOGO_EXPANDED_KEY = "logoExpanded";
 
 function RecentActivity({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
@@ -145,34 +147,6 @@ function DrawerItems({ items }: { items: NavItem[] }) {
   });
 }
 
-function HeaderBrand() {
-  const [location] = useLocation();
-  const path = location.replace(/\/$/, "");
-  const logoSize = "h-auto w-[clamp(106px,10vw,136px)]";
-  if (path === "" || path === "/dashboard") {
-    return <ZippWideLogo className={logoSize} />;
-  }
-  if (path === "/appointments") {
-    return <ZippLogo symbol="blackCircle" pStyle="open" className={logoSize} />;
-  }
-  if (path === "/forms") {
-    return <ZippLogo symbol="blackCircle" pStyle="closed" className={logoSize} />;
-  }
-  if (path === "/newsletter" || path === "/newsletters") {
-    return <ZippLogo symbol="circle" pStyle="open" className={logoSize} />;
-  }
-  if (path === "/contacts") {
-    return <ZippRoundedLogo className={logoSize} />;
-  }
-
-  return (
-    <>
-      <span style={{ maskImage: `url(${logo})` }} />
-      Authentik
-    </>
-  );
-}
-
 function MobileNavigation({ items }: { items: NavItem[] }) {
   const { t } = useTranslation();
   const { openMobile, setOpenMobile } = useSidebar();
@@ -200,7 +174,7 @@ function MobileNavigation({ items }: { items: NavItem[] }) {
         <Dialog.Content className="nl-drawer" aria-describedby={undefined}>
           <div className="nl-drawer-head">
             <Dialog.Title className="nl-brand">
-              <HeaderBrand />
+              <ZippWideLogo className="h-auto w-[clamp(106px,10vw,136px)]" />
               <span className="sr-only"> {title}</span>
             </Dialog.Title>
             <Dialog.Close aria-label={t("common.close")}>
@@ -228,54 +202,68 @@ export function NewsletterHeader({
   const [promotion, promotionParams] = useRoute("/promotion-campaigns/:id");
   const { primary, utilities } = useAppNavigation(onAddContact);
   const navigation = [...primary, ...utilities];
+  const [showWordmark, setShowWordmark] = useState(() => {
+    try { return localStorage.getItem(LOGO_EXPANDED_KEY) === "true"; } catch { return false; }
+  });
+  const toggleWordmark = () => {
+    setShowWordmark(!showWordmark);
+    try { localStorage.setItem(LOGO_EXPANDED_KEY, String(!showWordmark)); } catch {}
+  };
   return (
-    <header className="nl-header nl-width">
-      <Link className="nl-brand" href="/">
-        <HeaderBrand />
-      </Link>
-      <nav aria-label={t("newsletter.ui.menu")}>
-        {primary.map((item) =>
-          "children" in item ? (
-            <NavigationDropdown key={item.name} group={item}>
-              <button type="button" className={item.active ? "is-current" : undefined}>
+    <header className="nl-header nl-with-bar nl-width">
+      <div className="nl-bar">
+        <button
+          type="button"
+          className="nl-brand"
+          aria-expanded={showWordmark}
+          onClick={toggleWordmark}
+        >
+          <ZippWideLogo />
+        </button>
+        <nav aria-label={t("newsletter.ui.menu")}>
+          {primary.map((item) =>
+            "children" in item ? (
+              <NavigationDropdown key={item.name} group={item}>
+                <button type="button" className={item.active ? "is-current" : undefined}>
+                  <item.icon size={17} />
+                  {item.name}
+                  <ChevronDown size={14} />
+                </button>
+              </NavigationDropdown>
+            ) : (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={item.active ? "is-current" : undefined}
+                aria-current={item.active ? "page" : undefined}
+                {...prefetchOn(item.href)}
+              >
                 <item.icon size={17} />
                 {item.name}
-                <ChevronDown size={14} />
-              </button>
-            </NavigationDropdown>
-          ) : (
+              </Link>
+            ),
+          )}
+          {utilities.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className={item.active ? "is-current" : undefined}
+              title={item.name}
+              aria-label={item.name}
               aria-current={item.active ? "page" : undefined}
+              className={item.active ? "nl-nav-icon is-current" : "nl-nav-icon"}
               {...prefetchOn(item.href)}
             >
-              <item.icon size={17} />
-              {item.name}
+              <item.icon size={19} />
             </Link>
-          ),
-        )}
-        {utilities.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            title={item.name}
-            aria-label={item.name}
-            aria-current={item.active ? "page" : undefined}
-            className={item.active ? "nl-nav-icon is-current" : "nl-nav-icon"}
-            {...prefetchOn(item.href)}
-          >
-            <item.icon size={19} />
-          </Link>
-        ))}
-      </nav>
+          ))}
+        </nav>
+        <MobileNavigation items={navigation} />
+      </div>
       <div className="nl-tools">
         {promotion && <DetailTools id={promotionParams.id} links={navigationLinks(navigation)} />}
         {detail && <DetailTools id={params.id} links={navigationLinks(navigation)} />}
         {themeToggle}
         <AccountMenu />
-        <MobileNavigation items={navigation} />
       </div>
     </header>
   );

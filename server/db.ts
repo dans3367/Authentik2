@@ -12,13 +12,19 @@ if (!process.env.DATABASE_URL) {
 const databaseUrl = process.env.DATABASE_URL!;
 const requiresSSL = databaseUrl.includes('sslmode=require') || databaseUrl.includes('neon.tech');
 
-const pool = postgres(databaseUrl, {
-  ssl: requiresSSL ? 'require' : false,
-  max: 10,
-  idle_timeout: 20,
-  connect_timeout: 10,
-});
+function createPool(max: number) {
+  return postgres(databaseUrl, {
+    ssl: requiresSSL ? 'require' : false,
+    max,
+    idle_timeout: 20,
+    connect_timeout: 10,
+  });
+}
 
+const pool = createPool(10);
+// Forms may already hold an application transaction while writing an image.
+// Reservations must commit independently before the R2 request starts.
+export const imagePool = createPool(4);
 const db = drizzle(pool, { schema });
 
 export { pool, db };

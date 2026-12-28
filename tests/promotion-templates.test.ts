@@ -14,7 +14,7 @@ import { renderDesignedPromotion } from "../shared/promotionEmail.server";
 import { readNewsletterPromotion } from "../server/utils/newsletterPromotion";
 import { designedPromotionEmail } from "../server/utils/promotionTerms";
 
-const STYLED = ["boutique", "coupon", "spotlight"] as const;
+const STYLED = ["simple", "boutique", "coupon", "spotlight"] as const;
 const offer = {
   id: "1", title: "20% off all items in shop", type: "birthday", description: "For our preferred customers",
   content: "<p>{{first_name}}, here is your promotion!</p>", termsContent: "<p>In store only</p>",
@@ -53,6 +53,13 @@ test("every design keeps the whole offer after newsletter sanitizing", () => {
     const styles = (value: string) => [...value.matchAll(/style="([^"]*)"/g)].map(m => m[1].split(";").filter(Boolean).length);
     assert.deepEqual(styles(copy), styles(html), template + " lost styles");
   }
+});
+
+test("the simple design is a solid white panel with the title above its text", () => {
+  const metadata = writePromotionDesign({ template: "simple", accent: "#c98f1b" });
+  const html = renderDesignedPromotion({ ...offer, metadata })!;
+  assert.match(html, /background-color:#ffffff;text-align:left;"><h2[\s\S]*20% off all items[\s\S]*For our preferred customers[\s\S]*here is your promotion!/);
+  assert.deepEqual([...html.matchAll(/background[^:;"]*:([^;"]*)/g)].map(m => m[1]), ["#ffffff"]);
 });
 
 test("titles are escaped and private code lists stay private", () => {

@@ -1,4 +1,4 @@
-import { includedShops } from "@shared/planFeatures";
+import { includedShops, isDowngrade } from "@shared/planFeatures";
 import { SubscriptionRenewal } from "@/components/SubscriptionRenewal";
 import { useState, useEffect, type ReactNode } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -10,7 +10,8 @@ import {
 } from "lucide-react";
 import { AudienceHeader } from "@/components/Audience";
 import { useDowngradeDialog } from "@/components/DowngradeDialog";
-import { apiRequest } from "@/lib/queryClient";
+import { useTranslation } from "react-i18next";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
 import { useRefreshCooldown } from "@/hooks/useRefreshCooldown";
@@ -112,8 +113,8 @@ const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, i
     subscription?.isYearly ? 'yearly' : 'monthly'
   );
 
+  const { t } = useTranslation();
   if (!subscription) return null;
-
   const currentPlan = subscription.plan;
   const isTrialing = subscription.status === 'trialing' && !!subscription.trialEnd;
   const trialEndsAt = subscription.trialEnd ? new Date(subscription.trialEnd) : null;
@@ -172,7 +173,7 @@ const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, i
           <div>
             <span className="ct-icon"><Calendar size={20} /></span>
             <div>
-              <h3>{isFree ? 'Plan' : subscription.cancelAtPeriodEnd ? 'Access ends' : isTrialing ? 'Trial ends' : 'Next billing'}</h3>
+              <h3>{isFree ? 'Plan' : subscription.scheduledChange ? 'Plan changes' : subscription.cancelAtPeriodEnd ? 'Access ends' : isTrialing ? 'Trial ends' : 'Next billing'}</h3>
               <strong>{isFree ? 'Free · No recurring charge' : formatDate(isTrialing && trialEndsAt ? trialEndsAt : currentPeriodEnd)}</strong>
             </div>
           </div>
@@ -233,6 +234,8 @@ const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, i
             const samePlan = plan.id === currentPlan.id;
             const monthly = Number(plan.price);
             const isCurrent = samePlan && (monthly === 0 || Boolean(subscription.isYearly) === yearly);
+            const scheduled = subscription.scheduledChange;
+            const isScheduled = scheduled?.planId === plan.id && (monthly === 0 || scheduled.isYearly === yearly);
             const trial = subscription.trialEligible && monthly > 0 && plan.trialDays;
             const isUpgrade = monthly > Number(currentPlan.price);
             const annual = yearly && plan.yearlyPrice != null ? Number(plan.yearlyPrice) : null;
@@ -279,14 +282,16 @@ const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, i
                   aria-current={isCurrent || undefined}
                   className={`nl-btn sb-plan-action${!isCurrent && (isUpgrade || samePlan) ? ' nl-primary' : ''}`}
                   onClick={() => onUpgrade(plan.id, billingCycle)}
-                  disabled={isCurrent || unavailable || isUpgrading || isCheckingDowngrade}
+                  disabled={isCurrent || !!scheduled || !!subscription.cancelAtPeriodEnd || unavailable || isUpgrading || isCheckingDowngrade}
                 >
                   {isCurrent ? (
                     <><CircleCheck size={18} />Current plan</>
+                  ) : isScheduled ? (
+                    t('profile.subscription.scheduled')
                   ) : unavailable ? (
                     "Unavailable yearly"
                   ) : isUpgrading ? (
-                    <><Loader2 className="h-4 w-4 animate-spin" />Redirecting to checkout...</>
+                    <><Loader2 className="h-4 w-4 animate-spin" />Updating plan…</>
                   ) : !isUpgrade && isCheckingDowngrade ? (
                     <><Loader2 className="h-4 w-4 animate-spin" />Checking...</>
                   ) : trial ? (
@@ -309,6 +314,7 @@ const SubscriptionManagement = ({ subscription, plans, onUpgrade, isUpgrading, i
 };
 
 export default function Subscribe() {
+  const { t } = useTranslation();
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [selectedPlanId, setSelectedPlanId] = useState<string>('');
   const [, setLocation] = useLocation();
@@ -342,7 +348,7 @@ export default function Subscribe() {
   // Stripe Checkout redirect mutation — used for both new signups and upgrades
   // Server creates a Stripe Checkout Session and returns the URL to redirect to
   const upgradeSubscriptionMutation = useMutation({
-    mutationFn: async (data: { planId: string; billingCycle: 'monthly' | 'yearly' }) => {
+    mutationFn: async (data: { planId: string; billingCycle: 'monthly' | 'yearly'; expectedEnd?: string }) => {
       const response = await apiRequest("POST", "/api/subscription/upgrade-subscription", data);
       return response.json();
     },
@@ -353,7 +359,11 @@ export default function Subscribe() {
         return;
       }
 
-      // Plan change that doesn't require payment (e.g. downgrade)
+      if (data.scheduled) {
+        toast({ title: t('profile.subscription.changeScheduled') });
+        queryClient.invalidateQueries({ queryKey: ['/api/subscription/my-subscription'] });
+        return;
+      }
       toast({
         title: "Plan Updated!",
         description: "Your subscription has been successfully updated.",
@@ -431,8 +441,7 @@ export default function Subscribe() {
   const handleUpgrade = (planId: string, billingCycle: 'monthly' | 'yearly') => {
     const target = plans?.find(plan => plan.id === planId);
     const current = userSubscription?.subscription?.plan;
-    if (target && (Number(target.price) < Number(current?.price ?? 0) ||
-        (target.featureSet === 'light' && current?.featureSet === 'full'))) {
+    if (target && current && isDowngrade(current, target)) {
       requestDowngrade({ planId, billingCycle });
       return;
     }

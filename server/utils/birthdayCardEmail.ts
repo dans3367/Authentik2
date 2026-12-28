@@ -1,4 +1,5 @@
-import { birthdayArtwork, birthdaySignature, defaultBirthdayMessage, renderCardEmail, type CardEmail } from "@shared/cardEmail";
+import { readPlacement, type CoverPlacement } from "@shared/cardCover";
+import { birthdayArtwork, birthdaySignature, defaultBirthdayBackground, defaultBirthdayMessage, renderCardEmail, type CardEmail } from "@shared/cardEmail";
 import type { EmailContactInfo } from "./emailPlaceholders";
 
 export function birthdayRecipient(contact: EmailContactInfo, fallback?: EmailContactInfo) {
@@ -15,7 +16,7 @@ type BirthdayOptions = Omit<CardEmail, "title" | "message" | "unsubscribeUrl"> &
   unsubscribeToken?: string;
 };
 
-type SavedTheme = Partial<CardEmail> & { hideCover?: boolean };
+type SavedTheme = Partial<CardEmail> & { hideCover?: boolean; placement?: CoverPlacement };
 
 function readTheme(value: unknown, template: string): SavedTheme {
   try {
@@ -27,6 +28,7 @@ function readTheme(value: unknown, template: string): SavedTheme {
     for (const field of ["title", "message", "signature", "imageUrl", "backgroundGradient"] as const) {
       if (typeof selected[field] === "string") theme[field] = selected[field];
     }
+    theme.placement = readPlacement(selected.imagePosition, selected.imageScale);
     return theme;
   } catch {
     return {};
@@ -40,7 +42,8 @@ export async function prepareBirthdayTheme(tenantId: string, template: string, v
   theme.imageUrl = birthdayArtwork(template, theme.imageUrl);
   if (theme.imageUrl) {
     const { emailCoverUrl } = await import("../lib/cardEmailImage");
-    theme.imageUrl = await emailCoverUrl(theme.imageUrl, tenantId);
+    theme.imageUrl = await emailCoverUrl(theme.imageUrl, tenantId, theme.placement);
+    delete theme.placement;
     if (!theme.imageUrl) theme.hideCover = true;
   }
   return theme;
@@ -60,7 +63,7 @@ export function renderBirthdayTemplate(template: string, params: BirthdayOptions
     message: theme.message || params.message || defaultBirthdayMessage,
     signature: birthdaySignature(theme.signature, params.brandName || params.senderName),
     imageUrl: theme.hideCover ? null : cover,
-    backgroundGradient: theme.backgroundGradient || "purple-haze",
+    backgroundGradient: theme.backgroundGradient || defaultBirthdayBackground,
     unsubscribeUrl,
   });
 }

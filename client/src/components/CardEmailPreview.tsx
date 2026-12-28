@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Expand, Monitor, Smartphone } from "lucide-react";
 import { renderCardEmail, type CardEmail } from "@shared/cardEmail";
+import { isAdjusted, type CoverPlacement } from "@shared/cardCover";
+import { cardCoverStyle } from "@/lib/cardCoverStyle";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 // Scale the desktop viewport itself on phones. Merely shrinking the iframe
 // to fit the dialog would trigger the mobile media query in both modes.
-function EmailViewport({ html, mobile }: { html: string; mobile: boolean }) {
+function EmailViewport({ html, mobile, placement }: { html: string; mobile: boolean; placement?: CoverPlacement }) {
   const { t } = useTranslation();
   const container = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -25,6 +27,19 @@ function EmailViewport({ html, mobile }: { html: string; mobile: boolean }) {
       <iframe
         title={t("ecards.designer.emailPreview")}
         srcDoc={html}
+        onLoad={({ currentTarget }) => {
+          // The send pipeline bakes the crop into a new file. Preview it locally
+          // so adjusting an unsaved card never creates an upload.
+          if (!placement || !isAdjusted(placement)) return;
+          const img = currentTarget.contentDocument?.querySelector<HTMLImageElement>(".cover img");
+          if (!img?.naturalWidth) return;
+          const frame = img.ownerDocument.createElement("div");
+          frame.style.cssText = "position:relative;overflow:hidden;aspect-ratio:2/1;border-radius:20px 20px 0 0";
+          img.replaceWith(frame);
+          frame.append(img);
+          Object.assign(img.style, cardCoverStyle({ width: img.naturalWidth, height: img.naturalHeight }, placement),
+            { borderRadius: "0" });
+        }}
         sandbox="allow-same-origin"
         style={{
           width: viewport,
@@ -36,14 +51,16 @@ function EmailViewport({ html, mobile }: { html: string; mobile: boolean }) {
   );
 }
 
-export function CardEmailPreview({ card }: { card: CardEmail }) {
+export function CardEmailPreview({ card, separateOffer, placement }: { card: CardEmail; separateOffer?: string; placement?: CoverPlacement }) {
   const { t } = useTranslation(undefined, { keyPrefix: "ecards.designer" });
   const [open, setOpen] = useState(false);
+  const [showOffer, setShowOffer] = useState(false);
   const [mobile, setMobile] = useState(false);
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
+        setShowOffer(false);
         if (next) setMobile(window.matchMedia("(max-width: 600px)").matches);
         setOpen(next);
       }}
@@ -58,6 +75,12 @@ export function CardEmailPreview({ card }: { card: CardEmail }) {
         <div className="cd-email-header">
           <DialogTitle>{t("emailPreview")}</DialogTitle>
           <DialogDescription className="sr-only">{t("previewDescription")}</DialogDescription>
+          {separateOffer && (
+            <div role="group" aria-label={t("separateOffer")}>
+              <button aria-pressed={!showOffer} onClick={() => setShowOffer(false)}>{t("birthdayCard")}</button>
+              <button aria-pressed={showOffer} onClick={() => setShowOffer(true)}>{t("followUpOffer")}</button>
+            </div>
+          )}
           <div role="group" aria-label={t("emailPreview")}>
             <button aria-pressed={!mobile} onClick={() => setMobile(false)}>
               <Monitor size={16} />
@@ -77,7 +100,7 @@ export function CardEmailPreview({ card }: { card: CardEmail }) {
             <b>{t("to")}</b> {card.recipientName}
           </div>
         </div>
-        {open && <EmailViewport html={renderCardEmail(card)} mobile={mobile} />}
+        {open && <EmailViewport placement={showOffer ? undefined : placement} html={showOffer && separateOffer ? separateOffer : renderCardEmail(card)} mobile={mobile} />}
       </DialogContent>
     </Dialog>
   );

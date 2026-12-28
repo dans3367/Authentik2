@@ -391,8 +391,8 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
   await loadPage();
   await button("Campaigns").click();
   const items = page.getByRole("menuitem");
-  assert.deepEqual(await items.allTextContents(), ["Newsletters", "Promotional emails", "AI Promo Studio", "Offers", "e-Cards", "Email templates"]);
-  assert.equal(await items.filter({ hasText: "AI Promo Studio" }).getAttribute("href"), "/promotions/generate");
+  assert.deepEqual(await items.allTextContents(), ["Newsletters", "Promotional emails", "Promo Studio", "Offers", "e-Cards", "Email templates"]);
+  assert.equal(await items.filter({ hasText: "Promo Studio" }).getAttribute("href"), "/promotions/generate");
   await page.getByRole("menuitem", { name: "Promotional emails", exact: true }).click();
   await page.getByRole("heading", { name: "Promotional emails", exact: true }).waitFor();
   await page.getByText("Weekend sale", { exact: true }).first().waitFor();
@@ -419,8 +419,8 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
   assert.equal(await button("Generate my first newsletters").count(), 0);
   assert.equal(await page.locator(".nl-summary").count(), 0);
   await t.test("Promo Studio generates with a reference, previews, downloads and reopens a saved image", async () => {
-    await page.getByRole("link", { name: "AI Promo Studio" }).click();
-    await page.getByRole("heading", { name: "AI Promo Studio" }).waitFor();
+    await page.getByRole("link", { name: "Promo Studio" }).click();
+    await page.getByRole("heading", { name: "Promo Studio" }).waitFor();
     assert.ok(await button("Generate promo").isDisabled());
     for (const width of [1360, 320, 390, 960]) {
       await page.setViewportSize({ width, height: 900 });

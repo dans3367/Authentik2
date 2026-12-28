@@ -151,7 +151,7 @@ export async function processSetupJob() {
         if (claimed) await tx.insert(forms).values({ ...owner, ...draft });
       });
     } else {
-      const draft = await createSetupNewsletter(job.brief, profile, ai, logo, keys => reserveCover(job, keys));
+      const draft = await createSetupNewsletter(job.brief, profile, ai, logo, keys => reserveCover(job, keys), tenantId);
       await db.transaction(async tx => {
         const [claimed] = await tx.delete(jobs).where(lease).returning();
         if (!claimed) return;

@@ -32,22 +32,10 @@ main.newsletter-shell.nc-editor {
   margin-right: auto;
   font-size: 14px;
 }
-.nc-mark {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  background: var(--nl-ink);
-  mask-size: contain;
-  mask-repeat: no-repeat;
-  -webkit-mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  margin-right: 4px;
-}
 .nc-symbol {
   flex: none;
-  width: 34px;
-  height: 34px;
-  color: var(--nl-ink);
+  width: 36px;
+  height: 36px;
   margin-right: 4px;
 }
 .nc-section { color: var(--nl-muted); font-weight: 600; white-space: nowrap }

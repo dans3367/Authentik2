@@ -1,3 +1,4 @@
+import { ImageQuotaError } from '../services/imageStorage';
 import type { ContentLanguage } from "@shared/contentLanguages";
 import { promotionCopy, promotionSections } from "./promotionCopy";
 import { editorLanguageInstruction } from "./editorLanguage";
@@ -42,12 +43,12 @@ function photoKey(src: string) {
   return new URL(src).pathname;
 }
 
-async function searchPhotos(query: string) {
+async function searchPhotos(query: string, tenantId?: string) {
   try {
-    return await newsletterPhotoChoices(query);
+    return await newsletterPhotoChoices(query, tenantId);
   } catch (error) {
     if (!(error instanceof UnsplashSearchError) || error.reason !== "rateLimited") throw error;
-    const fallback = await pixabayPhotoChoices(query);
+    const fallback = await pixabayPhotoChoices(query, tenantId);
     if (!fallback) throw error;
     return fallback;
   }
@@ -72,9 +73,9 @@ export function pickCover(keys: string[], used: string[] = []) {
   return available.length ? available[Math.floor(Math.random() * available.length)] : undefined;
 }
 
-export async function resolveStarterCover(queries: string[], reserve: ReserveCover = async keys => pickCover(keys)) {
+export async function resolveStarterCover(queries: string[], reserve: ReserveCover = async keys => pickCover(keys), tenantId?: string) {
   for (const query of new Set(queries)) {
-    const candidates = await searchPhotos(query).catch(() => undefined);
+    const candidates = await searchPhotos(query, tenantId).catch(() => undefined);
     if (!candidates) break;
     const matches = new Map<string, { photo: NewsletterPhoto; candidate: PhotoCandidate }>();
     for (const candidate of candidates) {
@@ -96,17 +97,17 @@ export async function resolveStarterCover(queries: string[], reserve: ReserveCov
   return [];
 }
 
-export async function resolveNewsletterPhotos({ current, requests }: z.infer<typeof photoRetrySchema>) {
+export async function resolveNewsletterPhotos({ current, requests }: z.infer<typeof photoRetrySchema>, tenantId?: string) {
   const { photos: previous = [], ...letter } = current.letter;
   const slots = requests.filter(({ slot }, i, all) =>
     slot <= letter.sections.length && all.findIndex(item => item.slot === slot) === i)
     .map(({ slot, query }) => ({ slot, query }));
-  const { photos, photoIssue } = await resolvePhotoSlots(slots, previous);
+  const { photos, photoIssue } = await resolvePhotoSlots(slots, previous, undefined, tenantId);
   const draft = draftSchema.parse({ ...current, letter: { ...letter, ...(photos.length && { photos }) } });
   return photoIssue ? { ...draft, photosUnavailable: true, photoIssue } : draft;
 }
 
-export async function resolvePhotoSlots(slots: PhotoIssue["requests"], previous: NewsletterPhoto[] = [], signal?: AbortSignal) {
+export async function resolvePhotoSlots(slots: PhotoIssue["requests"], previous: NewsletterPhoto[] = [], signal?: AbortSignal, tenantId?: string) {
   const used = new Set(previous.map(photo => photoKey(photo.src)));
   // Reserve exact matches before reusing a photo moved to a different section.
   const movable = previous.filter(photo => !slots.some(s => s.slot === photo.slot && s.query === photo.query));
@@ -116,7 +117,7 @@ export async function resolvePhotoSlots(slots: PhotoIssue["requests"], previous:
       ?? (moved >= 0 ? movable.splice(moved, 1)[0] : undefined);
     if (existing) return { existing, candidates: [] };
     try {
-      return { candidates: await searchPhotos(query) };
+      return { candidates: await searchPhotos(query, tenantId) };
     } catch (error) {
       return { candidates: [], reason: error instanceof UnsplashSearchError ? error.reason : "unavailable" as const };
     }
@@ -137,7 +138,8 @@ export async function resolvePhotoSlots(slots: PhotoIssue["requests"], previous:
       try {
         await candidate.prepare();
         return { photo };
-      } catch {
+      } catch (error) {
+        if (error instanceof ImageQuotaError) throw error;
         return { photo: prior, reason: "unavailable" as const };
       }
     }
@@ -173,7 +175,7 @@ a direct opening, ${sections} useful sections with distinct headings, and a natu
 Use plain text without HTML, markdown, placeholders, header, footer or unsubscribe text. Do not invent facts,
 offers, names, dates or links.`;
 
-export async function generateNewsletter(input: z.infer<typeof generationSchema> & { language?: ContentLanguage }, model: string, apiKey: string) {
+export async function generateNewsletter(input: z.infer<typeof generationSchema> & { language?: ContentLanguage; imageLibrary?: { tenantId: string } }, model: string, apiKey: string) {
   const theme = input.current?.letter.theme ?? input.theme;
   const promotion = input.promotion ?? input.current?.letter.promotion;
   const priorDesign = input.current?.letter.design;
@@ -273,5 +275,5 @@ If only the subject changes, keep the entire letter identical.`;
     ...(input.current?.letter.theme && { theme: input.current.letter.theme }),
     ...(input.current?.letter.edition && { edition: input.current.letter.edition }),
   } };
-  return resolveNewsletterPhotos({ current: currentDraft, requests: requests ?? current?.letter.photos ?? [] });
+  return resolveNewsletterPhotos({ current: currentDraft, requests: requests ?? current?.letter.photos ?? [] }, input.imageLibrary?.tenantId);
 }

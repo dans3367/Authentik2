@@ -28,7 +28,7 @@ import type { Promotion, UpdatePromotionData } from "@shared/schema";
 import { promotionType, renderPromotionEmailWrapper, type PromotionType } from "@shared/promotionTypeTheme";
 import {
   DEFAULT_PROMOTION_ACCENT,
-  DEFAULT_PROMOTION_TEMPLATE,
+  NEW_PROMOTION_TEMPLATE,
   parsePromotionMetadata,
   readPromotionDesign,
   writePromotionDesign,
@@ -92,7 +92,7 @@ function initialValues(promotion?: SavedPromotion) {
     type: promotion ? promotionType(promotion.type) : ("sale" as PromotionType),
     design: promotion
       ? readPromotionDesign(promotion.metadata)
-      : ({ template: DEFAULT_PROMOTION_TEMPLATE, accent: DEFAULT_PROMOTION_ACCENT } as PromotionDesign),
+      : ({ template: NEW_PROMOTION_TEMPLATE, accent: DEFAULT_PROMOTION_ACCENT } as PromotionDesign),
     codeText: formatCodesForDisplay(promotion?.promotionalCodes ?? []),
     validFrom: dateInput(promotion?.validFrom),
     validTo: dateInput(promotion?.validTo),

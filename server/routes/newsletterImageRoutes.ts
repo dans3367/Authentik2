@@ -1,3 +1,4 @@
+import { ImageQuotaError } from '../services/imageStorage';
 import { Router } from 'express'
 import { nanoid } from 'nanoid'
 import sharp from 'sharp'
@@ -53,15 +54,16 @@ newsletterImageRoutes.get('/generated/:name/download', ...choosePhoto, async (re
 })
 
 newsletterImageRoutes.get('/unsplash/search', ...choosePhoto, searchUnsplashPhotos)
-newsletterImageRoutes.post('/unsplash', ...choosePhoto, async (req, res) => {
+newsletterImageRoutes.post('/unsplash', ...choosePhoto, async (req: ShopFilteredRequest, res) => {
   const id = req.body?.photoId
   if (typeof id !== 'string' || !/^[\w-]{1,64}$/.test(id)) {
     return res.status(400).json({ message: 'Choose an Unsplash photo.' })
   }
   try {
-    const { url, alt } = await selectNewsletterPhoto(id)
+    const { url, alt } = await selectNewsletterPhoto(id, req.user!.tenantId)
     res.json({ url, alt: alt.trim().slice(0, 500) })
-  } catch {
+  } catch (error) {
+    if (error instanceof ImageQuotaError) return error.respond(res);
     res.status(502).json({ message: 'Could not load this photo. Try another image.' })
   }
 })
@@ -84,10 +86,11 @@ newsletterImageRoutes.post(
       const fileName = `${nanoid()}.${fileExtension}`
       const fullKey = `newsletter-images/${req.user.tenantId}/${fileName}`
 
-      const imageUrl = await uploadToR2(fullKey, file.buffer, file.mimetype)
+      const imageUrl = await uploadToR2(req.user.tenantId, fullKey, file.buffer, file.mimetype)
 
       res.json({ success: true, url: imageUrl })
     } catch (error) {
+      if (error instanceof ImageQuotaError) return error.respond(res);
       console.error('[Newsletter Image Upload] Error:', error)
       res.status(500).json({ success: false, message: 'Failed to upload image' })
     }
@@ -121,10 +124,11 @@ newsletterImageRoutes.post(
       const fileName = `${nanoid()}.png`
       const fullKey = `newsletter-logos/${req.user.tenantId}/${fileName}`
 
-      const imageUrl = await uploadToR2(fullKey, resizedBuffer, 'image/png')
+      const imageUrl = await uploadToR2(req.user.tenantId, fullKey, resizedBuffer, 'image/png')
 
       res.json({ success: true, url: imageUrl })
     } catch (error) {
+      if (error instanceof ImageQuotaError) return error.respond(res);
       console.error('[Newsletter Logo Upload] Error:', error)
       res.status(500).json({ success: false, message: 'Failed to upload logo' })
     }

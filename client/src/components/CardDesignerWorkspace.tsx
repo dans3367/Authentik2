@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ComponentProps, type Ref } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentProps, type Ref, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
 import {
@@ -19,8 +19,7 @@ import {
   Smile,
   Trash2,
   Upload,
-  ZoomIn,
-  ZoomOut,
+  Crop,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -37,8 +36,11 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { PromotionSelector } from "@/components/PromotionSelector";
 import RichTextEditor from "@/components/LazyRichTextEditor";
+import { BirthdayOfferField, useBirthdayOffers, type BirthdayOfferControl } from "./BirthdayOfferField";
+import { BirthdayCoverEditor } from "./BirthdayCoverEditor";
+import type { CoverPlacement } from "@shared/cardCover";
 import { CardEmailPreview } from "./CardEmailPreview";
-import { birthdayCopy, birthdaySignature, defaultBirthdayMessage, isCustomBackground, resolveCardBackground } from "@shared/cardEmail";
+import { type CardEmail, type CardOffer, renderCardOffer, birthdayCopy, birthdaySignature, defaultBirthdayMessage, isCustomBackground, resolveCardBackground } from "@shared/cardEmail";
 import { sanitizeHtmlForPreview } from "@/utils/sanitize-html";
 import "../pages/cards.css";
 import "./card-designer.css";
@@ -75,15 +77,14 @@ interface WorkspaceProps {
     onUpload: () => void;
     onBrowse: () => void;
     onRemove: () => void;
-    onZoomIn?: () => void;
-    onZoomOut?: () => void;
-    onResetPosition?: () => void;
+    onPlacement?: (placement: CoverPlacement) => void;
   };
   background?: {
     presets: readonly { id: string; label: string; style: string }[];
     selected: string;
     onSelect: (id: string) => void;
   };
+  birthdayOffer?: BirthdayOfferControl;
   promotions?: { selected: string[]; onChange?: (ids: string[]) => void };
   activation?: { active: boolean; loading?: boolean; onToggle: () => void; holiday?: boolean };
   onMakeActive?: () => void;
@@ -216,26 +217,38 @@ function CustomColorSwatch({ selected, onSelect }: { selected: string; onSelect:
   );
 }
 
-function ImageControls({ image }: Pick<WorkspaceProps, "image">) {
+function ImageControls({ image, onAdjust }: Pick<WorkspaceProps, "image"> & { onAdjust: () => void }) {
   const { t } = useTranslation(undefined, { keyPrefix: "ecards.designer" });
   return (
     <div className="cd-image-tools">
-      <div className="cd-thumbnail">
-        {image.uploading ? (
-          <Loader2 className="animate-spin" />
-        ) : image.url && !image.error ? (
+      {image.url && image.onPlacement && !image.uploading && !image.error ? (
+        <button className="cd-thumbnail" type="button" onClick={onAdjust} title={t("adjustImage")} aria-label={t("adjustImage")}>
           <img alt="" src={image.url} />
-        ) : (
-          <ImagePlus />
-        )}
-      </div>
+          <Crop />
+        </button>
+      ) : (
+        <div className="cd-thumbnail">
+          {image.uploading ? (
+            <Loader2 className="animate-spin" />
+          ) : image.url && !image.error ? (
+            <img alt="" src={image.url} />
+          ) : (
+            <ImagePlus />
+          )}
+        </div>
+      )}
       <Button variant="outline" disabled={image.uploading} onClick={image.onUpload}>
         <Upload /> {image.uploading ? t("uploading") : t("upload")}
       </Button>
       <Button variant="outline" disabled={image.uploading} onClick={image.onBrowse} title={t("browseUnsplash")}>
         <Search /> Unsplash
       </Button>
-      {image.url && (
+      {image.url && (image.onPlacement ? (
+        <Button variant="ghost" size="icon" aria-label={t("removeImage")} title={t("removeImage")}
+          disabled={image.uploading} onClick={image.onRemove}>
+          <Trash2 />
+        </Button>
+      ) : (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" aria-label={t("imageOptions")} disabled={image.uploading}>
@@ -243,37 +256,19 @@ function ImageControls({ image }: Pick<WorkspaceProps, "image">) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {image.onZoomIn && (
-              <>
-                <DropdownMenuItem onSelect={image.onZoomIn} disabled={image.error || image.scale >= 2}>
-                  <ZoomIn className="mr-2 size-4" />
-                  {t("zoomIn")}
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={image.onZoomOut} disabled={image.error || image.scale <= 0.8}>
-                  <ZoomOut className="mr-2 size-4" />
-                  {t("zoomOut")}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onSelect={image.onResetPosition}
-                  disabled={image.error || (image.scale === 1 && !image.position.x && !image.position.y)}
-                >
-                  <RotateCcw className="mr-2 size-4" />
-                  {t("resetPosition")}
-                </DropdownMenuItem>
-              </>
-            )}
             <DropdownMenuItem className="text-red-600" onSelect={image.onRemove}>
               <Trash2 className="mr-2 size-4" />
               {t("removeImage")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-      )}
+      ))}
     </div>
   );
 }
 
 function CardPreview({
+  coverButton,
   title,
   description,
   image,
@@ -282,7 +277,9 @@ function CardPreview({
   signature,
   senderName,
   birthday,
-}: WorkspaceProps) {
+  birthdayOffer,
+  offer,
+}: WorkspaceProps & { offer?: CardOffer; coverButton: RefObject<HTMLButtonElement | null> }) {
   const { t } = useTranslation();
   const copy = birthday
     ? birthdayCopy(title || "Happy Birthday, {{first_name}}!", editor.value || defaultBirthdayMessage)
@@ -295,6 +292,37 @@ function CardPreview({
     (birthday ? copy.title.replace(/\{\{first_name\}\}/gi, () => editor.customerInfo?.firstName || "Alex") : title) ||
     editor.defaultTitle ||
     (birthday ? t("cards.ui.greeting") : t("ecards.designer.greetingPrompt"));
+  const separate = birthdayOffer?.splitPromotionalEmail;
+  const card: CardEmail = {
+    birthday,
+    title: copy.title || greeting,
+    firstName: editor.customerInfo?.firstName,
+    lastName: editor.customerInfo?.lastName,
+    message: copy.message || t("ecards.designer.messagePrompt"),
+    imageUrl: image.url?.startsWith("/") && !image.url.startsWith("//")
+      ? window.location.origin + image.url
+      : image.url,
+    backgroundGradient: background?.selected,
+    signature: signOff,
+    recipientName,
+    senderName,
+    brandName: editor.businessName || senderName,
+    email: "alex@example.com",
+    offer: separate ? undefined : offer,
+  };
+  const offerHtml = offer && renderCardOffer(offer, card);
+  const offerRef = useRef<HTMLDivElement>(null);
+  const offerId = birthdayOffer?.promotionId;
+  const previous = useRef({ offerId, separate });
+  useEffect(() => {
+    if (previous.current.offerId !== offerId || previous.current.separate !== separate) {
+      offerRef.current?.scrollIntoView({ block: "nearest" });
+      previous.current = { offerId, separate };
+    }
+  }, [offerId, separate]);
+  const offerPreview = offerHtml && (
+    <div className="cd-offer-preview" ref={offerRef} inert dangerouslySetInnerHTML={{ __html: offerHtml }} />
+  );
   return (
     <section className="cd-preview" aria-label={t("ecards.designer.livePreview")}>
       <div className="cd-preview-bar">
@@ -302,65 +330,65 @@ function CardPreview({
           <span className="cd-live-dot" />
           {t("ecards.designer.livePreview")}
         </span>
-        <CardEmailPreview card={{
-          birthday,
-          title: copy.title || greeting,
-          firstName: editor.customerInfo?.firstName,
-          lastName: editor.customerInfo?.lastName,
-          message: copy.message || t("ecards.designer.messagePrompt"),
-          imageUrl: image.url?.startsWith("/") && !image.url.startsWith("//")
-            ? window.location.origin + image.url
-            : image.url,
-          backgroundGradient: background?.selected,
-          signature: signOff,
-          recipientName,
-          senderName,
-          brandName: editor.businessName || senderName,
-          email: "alex@example.com",
-        }} />
+        <CardEmailPreview card={card} placement={image.onPlacement ? image : undefined} separateOffer={separate ? offerHtml : undefined} />
       </div>
-      <div className="cd-stage" data-birthday={birthday}>
-        <div className="cd-frame" data-framed={!!frame} style={{ background: frame }}>
-          <div className="cd-paper">
-            <div className="cd-cover">
-              {image.uploading ? (
-                <span role="status">
-                  <Loader2 className="animate-spin" />
-                  {t("ecards.designer.uploading")}
-                </span>
-              ) : image.url && image.error ? (
-                <span>
-                  <ImageOff />
-                  {t("ecards.designer.imageLoadFailed")}
-                  <button onClick={() => image.onError(false)}>{t("ecards.designer.retry")}</button>
-                </span>
-              ) : image.url ? (
-                <img
-                  src={image.url}
-                  alt={t("ecards.designer.cover")}
-                  onError={() => image.onError(true)}
-                  style={{
-                    transform: `translate(${image.position.x}px, ${image.position.y}px) scale(${image.scale})`,
-                  }}
-                />
+      <div className="cd-preview-scroll">
+        <div className="cd-stage" data-birthday={birthday}>
+          <div className="cd-frame" data-framed={!!frame} style={{ background: frame }}>
+            <div className="cd-paper">
+              {image.url && image.onPlacement && !image.error && !image.uploading ? (
+                <BirthdayCoverEditor key={image.url} src={image.url} buttonRef={coverButton}
+                  placement={{ position: image.position, scale: image.scale }}
+                  onChange={image.onPlacement} onError={() => image.onError(true)} />
               ) : (
-                <button onClick={image.onUpload}>
-                  <ImagePlus />
-                  {t("ecards.designer.addImage")}
-                </button>
+                <div className="cd-cover">
+                  {image.uploading ? (
+                    <span role="status">
+                      <Loader2 className="animate-spin" />
+                      {t("ecards.designer.uploading")}
+                    </span>
+                  ) : image.url && image.error ? (
+                    <span>
+                      <ImageOff />
+                      {t("ecards.designer.imageLoadFailed")}
+                      <button onClick={() => image.onError(false)}>{t("ecards.designer.retry")}</button>
+                    </span>
+                  ) : image.url ? (
+                    <img
+                      src={image.url}
+                      alt={t("ecards.designer.cover")}
+                      onError={() => image.onError(true)}
+                      style={{
+                        transform: `translate(${image.position.x}px, ${image.position.y}px) scale(${image.scale})`,
+                      }}
+                    />
+                  ) : (
+                    <button onClick={image.onUpload}>
+                      <ImagePlus />
+                      {t("ecards.designer.addImage")}
+                    </button>
+                  )}
+                </div>
               )}
-            </div>
-            <div className="cd-copy">
-              <h3>{greeting}</h3>
-              {description && <p>{description}</p>}
-              {html && html !== "<p></p>" ? (
-                <div className="cd-message" inert dangerouslySetInnerHTML={{ __html: html }} />
-              ) : (
-                <p className="cd-placeholder">{t("ecards.designer.messagePrompt")}</p>
-              )}
-              {(signOff || senderName) && <div className="cd-signature">{signOff || senderName}</div>}
+              <div className="cd-copy">
+                <h3>{greeting}</h3>
+                {description && <p>{description}</p>}
+                {html && html !== "<p></p>" ? (
+                  <div className="cd-message" inert dangerouslySetInnerHTML={{ __html: html }} />
+                ) : (
+                  <p className="cd-placeholder">{t("ecards.designer.messagePrompt")}</p>
+                )}
+                {(signOff || senderName) && <div className="cd-signature">{signOff || senderName}</div>}
+              </div>
+              {!separate && offerPreview}
             </div>
           </div>
+          {separate && offerPreview && (
+            <div className="cd-follow-up">
+              <strong>{t("ecards.designer.followUpOffer")}</strong>
+              {offerPreview}
+            </div>
+          )}
         </div>
       </div>
     </section>
@@ -382,6 +410,11 @@ export function CardDesignerWorkspace(props: WorkspaceProps) {
       <DialogContent
         className="gc-dialog cd-workspace"
         dir="ltr"
+        onEscapeKeyDown={(event) => {
+          if (event.target instanceof Element && event.target.closest('.cd-placement[data-editing="true"]')) {
+            event.preventDefault();
+          }
+        }}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
@@ -417,10 +450,12 @@ function CardDesignerContent(props: WorkspaceProps) {
   const { t } = useTranslation(undefined, { keyPrefix: "ecards.designer" });
   const { image, background, promotions, activation, emojiCount } = props;
   const { t: translate } = useTranslation();
+  const library = useBirthdayOffers(props.birthdayOffer);
   const [mobilePreview, setMobilePreview] = useState(false);
   const [tab, setTab] = useState("design");
   const [showErrors, setShowErrors] = useState(false);
   const fields = useRef<HTMLElement>(null);
+  const coverButton = useRef<HTMLButtonElement>(null);
   const save = () => {
     const { schedule } = props;
     if (schedule && (!schedule.cardName.trim() || !schedule.occasionType.trim() || !schedule.sendDate)) {
@@ -535,9 +570,17 @@ function CardDesignerContent(props: WorkspaceProps) {
                 </p>
               )}
             </div>
+            {props.birthdayOffer && <BirthdayOfferField control={props.birthdayOffer} library={library} />}
             <div>
               <div className="cd-row">{t("cover")}</div>
-              <ImageControls image={image} />
+              <ImageControls image={image} onAdjust={() => {
+                setMobilePreview(true);
+                requestAnimationFrame(() => {
+                  coverButton.current?.click();
+                  coverButton.current?.focus();
+                  coverButton.current?.scrollIntoView({ block: "nearest" });
+                });
+              }} />
             </div>
             {background && (
               <div className="cd-background" role="group" aria-label={t("background")}>
@@ -553,7 +596,7 @@ function CardDesignerContent(props: WorkspaceProps) {
                       onClick={() => background.onSelect(preset.id)}
                     >
                       {background.selected === preset.id && (
-                        <Check size={16} strokeWidth={3} color={preset.id === "white" ? "black" : "white"} />
+                        <Check size={16} strokeWidth={3} color={["white", "blush"].includes(preset.id) ? "black" : "white"} />
                       )}
                     </button>
                   ))}
@@ -562,7 +605,7 @@ function CardDesignerContent(props: WorkspaceProps) {
               </div>
             )}
           </section>
-          <CardPreview {...props} />
+          <CardPreview {...props} coverButton={coverButton} offer={library.offer} />
         </TabsContent>
         {promotions && (
           <TabsContent value="promotions" className="cd-promotions">
@@ -573,7 +616,6 @@ function CardDesignerContent(props: WorkspaceProps) {
               <PromotionSelector
                 selectedPromotions={promotions.selected}
                 onPromotionsChange={promotions.onChange}
-                campaignType="birthday"
               />
             ) : (
               t("promotionNotAvailable")

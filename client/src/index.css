@@ -271,22 +271,24 @@
     border-color: var(--border);
   }
 
-  /* Fix scrollbars in dark mode */
-  .dark ::-webkit-scrollbar {
+  /* Fix scrollbars in dark mode. The page's own scrollbar stays native
+     (color-scheme darkens it): a custom width here would shift the whole layout
+     on every theme switch. :where() keeps the specificity unchanged. */
+  .dark :where(:not(body))::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
 
-  .dark ::-webkit-scrollbar-track {
+  .dark :where(:not(body))::-webkit-scrollbar-track {
     background: var(--muted);
   }
 
-  .dark ::-webkit-scrollbar-thumb {
+  .dark :where(:not(body))::-webkit-scrollbar-thumb {
     background: var(--muted-foreground);
     border-radius: 4px;
   }
 
-  .dark ::-webkit-scrollbar-thumb:hover {
+  .dark :where(:not(body))::-webkit-scrollbar-thumb:hover {
     background: var(--accent-foreground);
   }
 
@@ -474,3 +476,17 @@
   background: hsl(var(--muted-foreground) / 0.5);
 }
 
+/* Light/dark crossfade, started by toggleTheme in ThemeContext. Elements' own
+   color transitions are off while it runs, so everything fades together. */
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
+.theme-switching::view-transition-old(root),
+.theme-switching::view-transition-new(root) {
+  animation-duration: 300ms;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}

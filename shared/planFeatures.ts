@@ -58,3 +58,11 @@ export function lightPlanPageBlock(url: string): Feature | null {
 
 /** Shops to show for a plan: a limit of 0 still includes the account's main shop. */
 export const includedShops = (maxShops: number | null) => maxShops === null ? null : Math.max(maxShops, 1);
+
+// Compare tiers on the same monthly basis even when the billing interval changes.
+// A legacy Free customer starting a paid plan still needs Checkout.
+type Tier = { price: string; featureSet: PlanFeatureSet };
+export function isDowngrade(current: Tier, target: Tier) {
+  return Number(current.price) > 0 && (Number(target.price) < Number(current.price) ||
+    (current.featureSet === 'full' && target.featureSet === 'light'));
+}

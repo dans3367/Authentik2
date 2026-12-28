@@ -3,12 +3,13 @@ import { deliverySender } from '../../services/senderSettings';
 import type { Provider } from '@shared/mail/types';
 import { birthdayCardSender } from '@shared/customerEmailSender';
 import { getCustomerEmailBusiness } from '../../utils/emailBranding';
+import { birthdaySendSettings } from '../../utils/birthdaySendSettings';
 import { birthdayRecipient, prepareBirthdayTheme } from '../../utils/birthdayCardEmail';
-import { cardEmailText } from '@shared/cardEmail';
+import { cardEmailText, renderCardOffer } from '@shared/cardEmail';
 import { Router } from 'express';
 import { db } from '../../db';
 import { sql, eq, and, or, isNull, inArray } from 'drizzle-orm';
-import { emailContacts, emailLists, bouncedEmails, contactListMemberships, contactTagAssignments, contactTags, emailActivity, tenants, emailSends, emailContent, companies, masterEmailDesign, triggerTasks, birthdaySettings, unsubscribeTokens, shops, yearlyContactEmails } from '@shared/schema';
+import { emailContacts, emailLists, bouncedEmails, contactListMemberships, contactTagAssignments, contactTags, emailActivity, tenants, emailSends, emailContent, companies, masterEmailDesign, triggerTasks, unsubscribeTokens, shops, yearlyContactEmails } from '@shared/schema';
 import { authenticateToken, requireTenant, requirePermission, requestPermissions } from '../../middleware/auth-middleware';
 import { requireTrustedOrigin } from '../../middleware/trusted-origin';
 import { sanitizeString, sanitizeEmail, escapeLikePattern } from '../../utils/sanitization';
@@ -21,7 +22,7 @@ import { fromZonedTime } from 'date-fns-tz';
 import { wrapNewsletterContent } from '../../utils/newsletterEmailWrapper';
 import { emailMessageBody } from '@shared/emailFrame';
 import { birthdayCardSubject, replaceEmailPlaceholders } from '../../utils/emailPlaceholders';
-import { appendPromotionTermsLink, designedPromotionEmail } from '../../utils/promotionTerms';
+import { birthdayCardOffer } from '../../utils/promotionTerms';
 import { sanitizeEmailHtml, maskEmail, renderBirthdayTemplate, enqueuePromotionalEmailJob } from './emailUtils';
 import { resolveShopId } from '../../utils/defaultShop';
 import {
@@ -1271,10 +1272,7 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
     console.log(`[AutoBirthday] DOB match for ${contact.email} (${isToday ? 'today' : 'yesterday'}) — sending birthday card`);
 
     // Get birthday settings for this tenant
-    const settings = await db.query.birthdaySettings.findFirst({
-      where: eq(birthdaySettings.tenantId, tenantId),
-      with: { promotion: true },
-    });
+    const settings = await birthdaySendSettings(tenantId);
 
     if (!settings || !settings.enabled) {
       console.log(`[AutoBirthday] Birthday settings not found or disabled for tenant ${tenantId}`);
@@ -1315,7 +1313,6 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
     }
 
     const { enhancedEmailService } = await import('../../emailService');
-    const shouldSplitEmail = settings.splitPromotionalEmail && settings.promotion;
     const emailTheme = await prepareBirthdayTheme(tenantId, settings.emailTemplate || 'default', settings.customThemeData);
 
     // Resolve tenant slug once for the Terms & Conditions link on promotional content
@@ -1343,7 +1340,8 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
       unsubscribeToken: unsubscribeToken || 'none',
     };
 
-    if (shouldSplitEmail) {
+    const offer = birthdayCardOffer(settings.promotion, tenantSlug);
+    if (settings.splitPromotionalEmail && offer) {
       // SPLIT FLOW: birthday card without promo, then promo email after 20s delay
       const htmlBirthday = renderBirthdayTemplate(settings.emailTemplate || "default", {
         ...recipient,
@@ -1389,21 +1387,11 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
       }
 
       // Queue promotional email with 20s delay
-      const safePromoTitle = sanitizeEmailHtml(settings.promotion?.title || 'Special Birthday Offer!');
-      const safePromoDescription = settings.promotion?.description ? sanitizeEmailHtml(settings.promotion.description) : '';
-      const rawPromoContent = sanitizeEmailHtml(settings.promotion?.content || '');
-      const safePromoContent = appendPromotionTermsLink(rawPromoContent, settings.promotion || null, tenantSlug);
-
-      const htmlPromo = designedPromotionEmail(settings.promotion, tenantSlug, recipient, companyName) ?? `
-        <html><body style="margin:0;padding:0;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;">
-          <div style="max-width:600px;margin:20px auto;padding:32px 24px;background:linear-gradient(135deg,#f7fafc 0%,#edf2f7 100%);border-radius:8px;">
-            <h2 style="font-size:1.5rem;font-weight:bold;margin:0 0 16px;color:#2d3748;">${safePromoTitle}</h2>
-            ${safePromoDescription ? `<p style="margin:0 0 20px;color:#4a5568;font-size:1rem;line-height:1.5;">${safePromoDescription}</p>` : ''}
-            <div style="color:#2d3748;font-size:1rem;line-height:1.6;">${safePromoContent}</div>
-            <hr style="margin:32px 0 16px;border:none;border-top:1px solid #e2e8f0;">
-            <p style="margin:0;font-size:0.85rem;color:#a0aec0;text-align:center;">This is a special birthday promotion for valued subscribers.</p>
-          </div>
-        </body></html>`;
+      const safePromoTitle = sanitizeEmailHtml(offer.title || 'Special Birthday Offer!');
+      const htmlPromo = renderCardOffer(offer, {
+        ...recipient, brandName: companyName, email: contact.email,
+        phone: company.phone ?? undefined, address: company.address ?? undefined,
+      });
 
       await enqueuePromotionalEmailJob({
         tenantId, contactId: contact.id, recipientEmail: contact.email, recipientName,
@@ -1414,9 +1402,6 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
       console.log(`[AutoBirthday] Split flow complete for ${contact.email} — birthday card sent, promo queued`);
     } else {
       // COMBINED FLOW: birthday card with promo embedded
-      const combinedPromoContent = settings.promotion?.content
-        ? appendPromotionTermsLink(settings.promotion.content, settings.promotion, tenantSlug)
-        : settings.promotion?.content;
       const htmlContent = renderBirthdayTemplate(settings.emailTemplate || "default", {
         ...recipient,
         message: settings.customMessage || undefined,
@@ -1426,9 +1411,7 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
         address: company.address ?? undefined,
         customThemeData: emailTheme,
         senderName: companyName,
-        promotionContent: combinedPromoContent,
-        promotionTitle: settings.promotion?.title,
-        promotionDescription: settings.promotion?.description || undefined,
+        offer,
         unsubscribeToken,
       });
 

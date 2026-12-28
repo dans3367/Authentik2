@@ -62,7 +62,7 @@ const copySchema = draftSchema.omit({ letter: true }).extend({
 });
 
 export async function createSetupNewsletter(input: unknown, profile: Profile, ai: Model, logo?: string,
-  reserveCover?: ReserveCover) {
+  reserveCover?: ReserveCover, tenantId?: string) {
   const { prompt, theme } = newsletterBrief.parse(input);
   const { title, subject, letter, cover, alternateCover } = await generate("Starter newsletter", copySchema,
     `Write one concise customer newsletter. ${prompt}
@@ -73,7 +73,7 @@ For alternateCover, suggest a different subject or perspective from the same ind
 Use 2-5 English words per stock photo search. Exclude names, locations and private information.`,
     profile, ai, logo);
   const queries = [cover, alternateCover].filter((term): term is string => !!term);
-  const photos = await resolveStarterCover(queries, reserveCover);
+  const photos = await resolveStarterCover(queries, reserveCover, tenantId);
   const edition = theme === "spectrum" || theme === "folio"
     ? { publisher: profile.name, date: new Date().toISOString().slice(0, 10) } : undefined;
   const html = await renderNewsletterV2({ ...letter, theme, edition, photos, action: null, editor: "v2" });

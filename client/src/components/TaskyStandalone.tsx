@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ZippLogo } from "@/components/ZippLogo";
+import { ZippWideLogo } from "@/components/ZippLogo";
 import "@/components/newsletter/newsletter.css";
 import "@/components/tasky-forms.css";
 import "./tasky-standalone.css";
@@ -19,7 +19,7 @@ export function StandaloneShell({ actions, children, className = "", hideBrand =
   return (
     <main className={`newsletter-shell tasky-vars ts-shell ${className}`.trim()}>
       {!hideBrand && <header className="ts-header nl-width">
-        <ZippLogo symbol="line" className="h-auto w-28" />
+        <ZippWideLogo className="h-auto w-28" />
         {actions && <div className="ts-header-actions">{actions}</div>}
       </header>}
       <div className="ts-body">{children}</div>

@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 5176 --strictPort",
-    "test": "node check.mjs",
+    "test": "node check.mjs && node i18n/check.mjs",
     "build": "vite build",
     "preview": "vite preview"
   }

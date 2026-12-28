@@ -2,6 +2,7 @@ import { and, eq, gt, inArray, isNull, or } from 'drizzle-orm';
 import { betterAuthUser, shops, subscriptions, tenantLimits, tenants, type SubscriptionPlan } from '@shared/schema';
 import type { db } from '../db';
 import { invalidateTenantPlanCache, invalidateUserSecurity } from '../utils/userSecurityCache';
+import { cancelNewsletterRuns, pauseNewsletters } from './lightPlan';
 import { hasAccess } from './stripeCheckout';
 
 // Changing plans never deletes anything. Users and shops beyond the plan's limits
@@ -83,6 +84,7 @@ export interface PlanSyncResult {
   restoredShops: number;
   restoredUsers: number;
   changedUserIds: string[];
+  pausedRunIds: string[];
   /** The tenant is now on a plan without newsletters */
   light: boolean;
 }
@@ -99,7 +101,7 @@ export async function syncPlanResources(
 ): Promise<PlanSyncResult> {
   await lockTenant(tx, tenantId);
   const result: PlanSyncResult = {
-    suspendedShops: 0, suspendedUsers: 0, restoredShops: 0, restoredUsers: 0, changedUserIds: [], light: false,
+    suspendedShops: 0, suspendedUsers: 0, restoredShops: 0, restoredUsers: 0, changedUserIds: [], pausedRunIds: [], light: false,
   };
   const subscription = await tx.query.subscriptions.findFirst({
     where: eq(subscriptions.tenantId, tenantId), with: { plan: true },
@@ -107,6 +109,7 @@ export async function syncPlanResources(
   if (!subscription?.plan || !hasAccess(subscription)) return result;
 
   result.light = subscription.plan.featureSet === 'light';
+  if (result.light && !restoreOnly) result.pausedRunIds = await pauseNewsletters(tx, tenantId);
 
   const changes = await planResourceChanges(tx, tenantId, subscription.plan);
   const now = new Date();
@@ -141,9 +144,8 @@ export async function syncPlanResources(
 export function planSyncCommitted(tenantId: string, result: PlanSyncResult) {
   invalidateTenantPlanCache(tenantId);
   for (const id of result.changedUserIds) invalidateUserSecurity(id, 'status_change', { tenantId });
-  if (result.light) {
-    import('./lightPlan')
-      .then(({ unscheduleNewsletters }) => unscheduleNewsletters(tenantId))
-      .catch(error => console.error('[Light plan] Could not unschedule newsletters:', error));
+  if (result.pausedRunIds.length) {
+    cancelNewsletterRuns(result.pausedRunIds)
+      .catch(error => console.error('[Light plan] Could not cancel newsletter runs:', error));
   }
 }

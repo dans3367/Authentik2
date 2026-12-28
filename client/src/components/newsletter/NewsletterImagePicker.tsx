@@ -72,10 +72,12 @@ export function NewsletterImagePicker({ src, onClose, onPick, gallery = false, s
         attribution: photo?.attribution,
       });
       if (error) setError(error);
-    } catch {
-      if (!controller.signal.aborted) setError(photo
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      const message = (error as { data?: { message?: string } }).data?.message;
+      setError(message || (photo
         ? "Couldn’t load this photo. Try again or choose another."
-        : "Couldn’t upload this image. Check your connection and try again.");
+        : "Couldn’t upload this image. Check your connection and try again."));
     } finally {
       request.current = null;
       setAdding(null);

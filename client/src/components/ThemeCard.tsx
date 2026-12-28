@@ -1,10 +1,13 @@
 import { useState } from "react";
+import type { CoverPlacement } from "@shared/cardCover";
+import { cardCoverStyle } from "@/lib/cardCoverStyle";
 import {
   ArrowUpRight,
   Check,
   CakeSlice,
   Clover,
   Egg,
+  Flower2,
   Heart,
   Mail,
   PartyPopper,
@@ -47,6 +50,9 @@ export function CardsOverview({ items }: { items: SummaryItem[] }) {
 const art: Record<string, [LucideIcon, string]> = {
   default: [CakeSlice, "#ffd274"],
   confetti: [PartyPopper, "#ff92ba"],
+  flowers: [Flower2, "#ffbca2"],
+  papercut: [CakeSlice, "#70d2a5"],
+  starlight: [Sparkles, "#ffda74"],
   "romantic-roses": [Heart, "#ff92ba"],
   "shamrock-charm": [Clover, "#70d2a5"],
   "midnight-sparkles": [Sparkles, "#ffda74"],
@@ -98,12 +104,15 @@ function Illustration({ design }: { design?: string }) {
   );
 }
 
-export function CardArtwork({ src, design }: { src?: string | null; design?: string }) {
+export function CardArtwork({ src, design, placement }: { src?: string | null; design?: string; placement?: CoverPlacement }) {
+  const [source, setSource] = useState<{ width: number; height: number }>();
   const [failed, setFailed] = useState<string>();
   return (
-    <span className="gc-art">
+    <span className="gc-art" style={placement && src ? { aspectRatio: "2 / 1", background: "white" } : undefined}>
       {src && src !== failed ? (
-        <img loading="lazy" src={src} alt="" onError={() => setFailed(src)} />
+        <img loading="lazy" src={src} alt="" onError={() => setFailed(src)}
+          onLoad={placement && (({ currentTarget }) => setSource({ width: currentTarget.naturalWidth, height: currentTarget.naturalHeight }))}
+          style={source && placement ? cardCoverStyle(source, placement) : undefined} />
       ) : (
         <Illustration design={design} />
       )}
@@ -116,14 +125,15 @@ interface ThemeCardProps {
   name: string;
   subtitle: string;
   image?: string | null;
+  placement?: CoverPlacement;
   disabled?: boolean;
   onClick: () => void;
 }
 
-export function ThemeCard({ design, name, subtitle, image, disabled, onClick }: ThemeCardProps) {
+export function ThemeCard({ design, name, subtitle, image, placement, disabled, onClick }: ThemeCardProps) {
   return (
     <button type="button" disabled={disabled} className="gc-design" onClick={onClick}>
-      <CardArtwork design={design} src={image} />
+      <CardArtwork design={design} src={image} placement={placement} />
       <span className="gc-caption">
         <span>
           <strong>{name}</strong>
@@ -146,6 +156,7 @@ interface FeaturedCardProps {
   title: string;
   message: string;
   image?: string | null;
+  placement?: CoverPlacement;
   sending: boolean;
   /** Shown while automatic sending is on. */
   status: string;
@@ -164,6 +175,7 @@ export function FeaturedCard({
   title,
   message,
   image,
+  placement,
   sending,
   status,
   disabled,
@@ -174,7 +186,7 @@ export function FeaturedCard({
   const { t } = useTranslation();
   return (
     <section className="gc-feature" aria-label={badge}>
-      <CardArtwork design={design} src={image} />
+      <CardArtwork design={design} src={image} placement={placement} />
       <div className="gc-feature-body">
         <div className="gc-feature-name">
           <span className="gc-active">

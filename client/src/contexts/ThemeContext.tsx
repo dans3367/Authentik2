@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useLocation } from 'wouter';
 
 type Theme = 'light' | 'dark';
@@ -32,7 +33,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // alone, so it applies again everywhere else.
   const theme = location.replace(/\/$/, '') === '/auth' ? 'light' : savedTheme;
 
-  useEffect(() => {
+  // Layout effect, so the class is already on <html> when flushSync returns and
+  // the view transition in toggleTheme captures the new theme.
+  useLayoutEffect(() => {
     const root = document.documentElement;
     
     // Remove both classes first
@@ -46,8 +49,37 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('theme', savedTheme);
   }, [savedTheme]);
 
+  const activeTransition = useRef<ViewTransition | null>(null);
+
   const toggleTheme = () => {
-    setTheme((prevTheme) => (prevTheme === 'light' ? 'dark' : 'light'));
+    const switchTheme = () =>
+      setTheme((prevTheme) => (prevTheme === 'light' ? 'dark' : 'light'));
+
+    // Switch instantly where a crossfade is unsupported or unwanted
+    if (
+      !document.startViewTransition ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      switchTheme();
+      return;
+    }
+
+    // Crossfade the whole page (styles in index.css under .theme-switching)
+    const root = document.documentElement;
+    const transition = document.startViewTransition(() => {
+      root.classList.add('theme-switching');
+      flushSync(switchTheme);
+    });
+    activeTransition.current = transition;
+
+    // Rejects when the fade is skipped, e.g. by a second click. The theme still changes.
+    transition.ready.catch(() => {});
+    transition.finished.finally(() => {
+      if (activeTransition.current === transition) {
+        activeTransition.current = null;
+        root.classList.remove('theme-switching');
+      }
+    });
   };
 
   // Method to set theme from user preference (forces update from backend)

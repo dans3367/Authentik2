@@ -3,7 +3,7 @@ import type { Subscription } from '@shared/schema';
 const DAY = 24 * 60 * 60 * 1000;
 
 /** Counted from the original date each time, so Jan 31 goes to Feb 28 and then back to Mar 31. */
-function addMonths(date: Date, months: number): Date {
+export function addMonths(date: Date, months: number): Date {
   const result = new Date(date);
   result.setUTCDate(1);
   result.setUTCMonth(result.getUTCMonth() + months);

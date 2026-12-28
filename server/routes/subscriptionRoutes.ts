@@ -1,10 +1,12 @@
+import { tenantImageUsage } from '../config/r2';
 import { checkoutOrigin, checkoutParams, hasAccess, matchesPlan, stripeId, subscriptionState, trialEligible } from '../services/stripeCheckout';
-import { LIGHT_PLAN_LOSSES } from '@shared/planFeatures';
-import { lockTenant, planResourceChanges, planSyncCommitted, syncPlanResources, type PlanSyncResult } from '../services/planResources';
+import { isDowngrade, LIGHT_PLAN_LOSSES } from '@shared/planFeatures';
+import { planResourceChanges, planSyncCommitted, syncPlanResources, type PlanSyncResult } from '../services/planResources';
+import { changePlan, changeRenewal, clearSchedule, lockedSubscription, periodEnd, PlanChangeError, reconcilePlan } from '../services/planChanges';
 import { Router, type Response } from 'express';
 import crypto from 'crypto';
 import { db } from '../db';
-import { sql, eq, or, and } from 'drizzle-orm';
+import { sql, eq, or, and, lte, isNotNull } from 'drizzle-orm';
 import { betterAuthUser, subscriptionPlans, companies, subscriptions, tenants, shops, type SubscriptionPlan } from '@shared/schema';
 import { authenticateToken, requireTenant, requirePermission, requireVerifiedEmail } from '../middleware/auth-middleware';
 import { storage } from '../storage';
@@ -145,15 +147,19 @@ async function provisionTenantForUser(tx: Transaction, userId: string): Promise<
 const secret = process.env.STRIPE_SECRET_KEY;
 const stripe = secret ? new Stripe(secret) : null;
 let sandboxVerified = false;
+async function verifyStripeAccount() {
+  if (!stripe || !secret?.startsWith('sk_test_') || sandboxVerified) return;
+  const expected = process.env.STRIPE_SANDBOX_ACCOUNT_ID;
+  if (!expected || (await stripe.accounts.retrieve()).id !== expected) {
+    throw new Error('Stripe sandbox account mismatch');
+  }
+  sandboxVerified = true;
+}
+
 subscriptionRoutes.use(async (req, res, next) => {
-  if (!stripe || !secret?.startsWith('sk_test_') || sandboxVerified ||
-      (req.method !== 'POST' && req.path !== '/check-subscription')) return next();
+  if (req.method !== 'POST' && !['/check-subscription', '/my-subscription'].includes(req.path)) return next();
   try {
-    const expected = process.env.STRIPE_SANDBOX_ACCOUNT_ID;
-    if (!expected || (await stripe.accounts.retrieve()).id !== expected) {
-      return res.status(503).json({ message: 'Stripe sandbox account mismatch' });
-    }
-    sandboxVerified = true;
+    await verifyStripeAccount();
     next();
   } catch {
     res.status(503).json({ message: 'Unable to verify the Stripe sandbox' });
@@ -172,6 +178,16 @@ subscriptionRoutes.get("/plans", async (req, res) => {
   } catch (error) {
     console.error('Get subscription plans error:', error);
     res.status(500).json({ message: 'Failed to get subscription plans' });
+  }
+});
+
+subscriptionRoutes.get("/image-storage", authenticateToken, requireTenant, async (req: any, res) => {
+  try {
+    const usage = await tenantImageUsage(req.user.tenantId);
+    res.set("Cache-Control", "private, no-store").json(usage);
+  } catch (error) {
+    console.error("Image storage usage unavailable", error);
+    res.status(503).json({ message: "Image storage usage is unavailable." });
   }
 });
 
@@ -251,12 +267,9 @@ subscriptionRoutes.get("/my-subscription", authenticateToken, requireTenant, req
       return res.status(404).json({ message: 'Company not found' });
     }
 
-    // Get subscription separately by tenantId
-    const subscription = await db.query.subscriptions.findFirst({
-      where: eq(subscriptions.tenantId, tenantId),
-      with: {
-        plan: true,
-      },
+    const subscription = await currentSubscriptionForBilling(tenantId);
+    const pending = subscription?.downgradeTargetPlanId && await db.query.subscriptionPlans.findFirst({
+      where: eq(subscriptionPlans.id, subscription.downgradeTargetPlanId),
     });
 
     const response = {
@@ -270,6 +283,12 @@ subscriptionRoutes.get("/my-subscription", authenticateToken, requireTenant, req
         planId: subscription.planId,
         plan: subscription.plan || null,
         isYearly: subscription.isYearly || false,
+        scheduledChange: pending ? {
+          planId: pending.id, displayName: pending.displayName,
+          isYearly: !!subscription.scheduledPlanIsYearly,
+          price: subscription.scheduledPlanIsYearly ? pending.yearlyPrice : pending.price,
+          effectiveDate: periodEnd(subscription),
+        } : null,
         // stripeCustomerId and stripeSubscriptionId intentionally omitted — sensitive
         currentPeriodStart: subscription.currentPeriodStart,
         currentPeriodEnd: subscription.currentPeriodEnd,
@@ -295,6 +314,7 @@ class CheckoutError extends Error {
 }
 
 function checkoutFailure(res: Response, error: unknown) {
+  if (error instanceof PlanChangeError) return res.status(409).json({ message: error.message });
   if (error instanceof CheckoutError) return res.status(error.status).json({ message: error.message });
   console.error('Stripe checkout failed', error instanceof Error ? error.name : 'Unknown error');
   return res.status(502).json({ message: 'Could not reach billing. Please try again.' });
@@ -336,6 +356,9 @@ async function startCheckout(req: any, res: Response) {
       });
       if (Number(plan.price) > 0 && !(billingCycle === 'yearly' ? plan.stripeYearlyPriceId : plan.stripePriceId)) {
         throw new CheckoutError(503, 'Billing prices are not configured');
+      }
+      if (current?.downgradeTargetPlanId || (current && hasAccess(current) && isDowngrade(current.plan, plan))) {
+        throw new CheckoutError(409, 'Manage your scheduled plan in Billing.');
       }
       const upgrade = current && hasAccess(current) && !current.stripeSubscriptionId.startsWith('sub_') &&
         Number(plan.price) > 0 && (Number(current.plan.price) === 0 || req.path === '/upgrade-subscription');
@@ -405,7 +428,18 @@ subscriptionRoutes.post('/create-portal-session', authenticateToken, requireTena
     if (!stripe) return res.status(503).json({ message: 'Billing is not configured' });
     const sub = await storage.getTenantSubscription(req.user.tenantId);
     if (!sub?.stripeCustomerId.startsWith('cus_')) return res.status(404).json({ message: 'No billing account' });
+    // Keep plan changes in the app so the portal cannot bypass period-end downgrades.
+    const configs = await stripe.billingPortal.configurations.list({ active: true, limit: 100 });
+    const portal = configs.data.find(c => !c.features.subscription_update.enabled &&
+      !c.features.subscription_cancel.enabled && c.features.payment_method_update.enabled &&
+      c.features.invoice_history.enabled && (c.is_default || c.metadata?.zendwise === 'payments')) ??
+      await stripe.billingPortal.configurations.create({
+        metadata: { zendwise: 'payments' },
+        features: { payment_method_update: { enabled: true }, invoice_history: { enabled: true },
+          subscription_update: { enabled: false }, subscription_cancel: { enabled: false } },
+      }, { idempotencyKey: 'zendwise-payments-portal-v1' });
     const session = await stripe.billingPortal.sessions.create({
+      configuration: portal.id,
       customer: sub.stripeCustomerId, return_url: checkoutOrigin() + (hasAccess(sub) ? '/subscribe' : '/select-plan'),
     });
     res.json({ url: session.url });
@@ -414,19 +448,18 @@ subscriptionRoutes.post('/create-portal-session', authenticateToken, requireTena
   }
 });
 
-subscriptionRoutes.post(['/cancel', '/reactivate'], authenticateToken, requireTenant, manageBilling, async (req: any, res) => {
+subscriptionRoutes.post(['/cancel', '/reactivate', '/cancel-plan-change'], authenticateToken, requireTenant, manageBilling, async (req: any, res) => {
   try {
-    if (!stripe) return res.status(503).json({ message: 'Billing is not configured' });
     const tenantId = req.user.tenantId;
-    const sub = await storage.getTenantSubscription(tenantId);
-    if (!sub?.stripeSubscriptionId.startsWith('sub_')) return res.status(404).json({ message: 'No recurring subscription' });
-    const updated = await stripe.subscriptions.update(sub.stripeSubscriptionId, {
-      cancel_at_period_end: req.path === '/cancel',
+    const result = await db.transaction(async tx => {
+      const current = await lockedSubscription(tx, tenantId);
+      if (!current) throw new CheckoutError(404, 'No subscription');
+      const path = req.path.toLowerCase().replace(/\/$/, '');
+      return changeRenewal(tx, stripe, current, path === '/cancel-plan-change' ? 'undo'
+        : path === '/cancel' ? 'cancel' : 'reactivate');
     });
-    await db.update(subscriptions).set({ ...subscriptionState(updated), updatedAt: new Date() })
-      .where(and(eq(subscriptions.tenantId, tenantId), eq(subscriptions.stripeSubscriptionId, updated.id)));
     invalidateTenantPlanCache(tenantId);
-    res.json({ cancelAtPeriodEnd: updated.cancel_at_period_end });
+    res.json(result);
   } catch (error) {
     checkoutFailure(res, error);
   }
@@ -439,8 +472,8 @@ subscriptionRoutes.post("/check-downgrade", authenticateToken, requireTenant, re
       return res.status(401).json({ message: 'Authentication required' });
     }
 
-    const { planId } = req.body;
-    if (!planId) {
+    const { planId, billingCycle = 'monthly' } = req.body;
+    if (typeof planId !== 'string' || !planId) {
       return res.status(400).json({ message: 'Plan ID is required' });
     }
 
@@ -451,15 +484,18 @@ subscriptionRoutes.post("/check-downgrade", authenticateToken, requireTenant, re
       where: eq(subscriptionPlans.id, planId),
     });
 
-    if (!targetPlan) {
+    if (!targetPlan?.isActive) {
       return res.status(404).json({ message: 'Plan not found' });
     }
 
+    const currentSubscription = await currentSubscriptionForBilling(tenantId);
+    if (!currentSubscription || !hasAccess(currentSubscription) || !isDowngrade(currentSubscription.plan, targetPlan)) {
+      return res.status(409).json({ message: 'Plan changed. Please refresh.' });
+    }
     // Same planner as the plan change itself, so the preview matches what happens
-    const [changes, emailLimits, currentSubscription] = await Promise.all([
+    const [changes, emailLimits] = await Promise.all([
       planResourceChanges(db, tenantId, targetPlan),
       storage.checkEmailLimits(tenantId),
-      storage.getTenantSubscription(tenantId),
     ]);
     const currentPlan = currentSubscription?.plan;
 
@@ -499,9 +535,9 @@ subscriptionRoutes.post("/check-downgrade", authenticateToken, requireTenant, re
     const billing = {
       currentPlan: currentPlan?.displayName || 'No Plan',
       targetPlan: targetPlan.displayName,
-      currentPrice: currentPlan?.price || '0.00',
-      newPrice: targetPlan.price,
-      effectiveDate: new Date().toISOString(),
+      currentPrice: currentSubscription.isYearly ? currentPlan.yearlyPrice : currentPlan.price,
+      newPrice: billingCycle === 'yearly' ? targetPlan.yearlyPrice : targetPlan.price,
+      effectiveDate: periodEnd(currentSubscription).toISOString(),
     };
 
     res.json({
@@ -525,7 +561,7 @@ subscriptionRoutes.post("/upgrade-subscription", authenticateToken, requireVerif
     }
 
     const { planId, billingCycle = 'monthly' } = req.body;
-    if (!planId) {
+    if (typeof planId !== 'string' || !planId) {
       return res.status(400).json({ message: 'Plan ID is required' });
     }
 
@@ -536,94 +572,29 @@ subscriptionRoutes.post("/upgrade-subscription", authenticateToken, requireVerif
 
     const tenantId = req.user.tenantId;
 
-    // Get company details
-    const company = await db.query.companies.findFirst({
-      where: eq(companies.tenantId, tenantId),
-    });
-
-    // Get the target plan
-    const targetPlan = await db.query.subscriptionPlans.findFirst({
-      where: eq(subscriptionPlans.id, planId),
-    });
-
-    if (!targetPlan?.isActive) return res.status(404).json({ message: 'Plan unavailable' });
-    const existingSubscription = await db.query.subscriptions.findFirst({
-      where: eq(subscriptions.tenantId, tenantId), with: { plan: true },
-    });
-    const currentPlan = existingSubscription?.plan;
-    const isYearly = billingCycle === 'yearly';
-    const isDowngradeToFree = Number(targetPlan.price) === 0;
-    const isDowngrade = Number(targetPlan.price) < Number(currentPlan?.price || 0);
-    if (!existingSubscription || !hasAccess(existingSubscription) ||
-        (!isDowngradeToFree && !existingSubscription.stripeSubscriptionId.startsWith('sub_'))) {
-      return startCheckout(req, res);
-    }
-    if (currentPlan?.id === targetPlan.id && (isDowngradeToFree || existingSubscription.isYearly === isYearly)) {
-      return res.status(409).json({ message: 'Already subscribed to this plan' });
-    }
-
-    // Keep one Stripe subscription and its original trial deadline across plan changes.
-    let updated: Stripe.Subscription | undefined;
-    if (existingSubscription.stripeSubscriptionId.startsWith('sub_')) {
-      if (!stripe) return res.status(503).json({ message: 'Billing is not configured' });
-      const sub = await stripe.subscriptions.retrieve(existingSubscription.stripeSubscriptionId);
-      if (!hasAccess(subscriptionState(sub)) || stripeId(sub.customer) !== existingSubscription.stripeCustomerId) {
-        return res.status(409).json({ message: 'Please refresh your billing details' });
+    const result = await db.transaction(async tx => {
+      const current = await lockedSubscription(tx, tenantId);
+      const target = await tx.query.subscriptionPlans.findFirst({ where: eq(subscriptionPlans.id, planId) });
+      if (!target?.isActive) throw new CheckoutError(404, 'Plan unavailable');
+      // A stale downgrade confirmation must never become an immediate, billable upgrade.
+      if (req.body.expectedEnd !== undefined && (!current || !hasAccess(current) ||
+          !isDowngrade(current.plan, target) || periodEnd(current).toISOString() !== req.body.expectedEnd)) {
+        throw new PlanChangeError('Your subscription changed. Refresh and review the plan again.');
       }
-      if (isDowngradeToFree) {
-        // A Free downgrade takes effect immediately, including during a trial.
-        await stripe.subscriptions.cancel(sub.id);
-      } else {
-        const price = isYearly ? targetPlan.stripeYearlyPriceId : targetPlan.stripePriceId;
-        if (!price) return res.status(400).json({ message: 'Price unavailable' });
-        updated = await stripe.subscriptions.update(sub.id, {
-          items: [{ id: sub.items.data[0].id, price }],
-          metadata: { planId, billingCycle: isYearly ? 'yearly' : 'monthly', tenantId },
-          payment_behavior: 'error_if_incomplete',
-          proration_behavior: sub.status === 'trialing' ? 'none' : 'always_invoice',
-        });
+      if (!current || !hasAccess(current) ||
+          (!current.stripeSubscriptionId.startsWith('sub_') && !isDowngrade(current.plan, target))) {
+        return null;
       }
-    }
-    const state = updated ? subscriptionState(updated) : {
-      status: 'active', stripeSubscriptionId: 'free_returning_' + crypto.randomUUID(),
-      cancelAtPeriodEnd: false, canceledAt: null, isYearly: false,
-      currentPeriodStart: new Date(), currentPeriodEnd: new Date(Date.now() + 30 * 86400000),
-      // Retain the trial history when a former paying customer returns to Free.
-      trialStart: existingSubscription.trialStart,
-      trialEnd: existingSubscription.trialEnd,
-    };
-
-    // The plan and what it locks or restores change together or not at all.
-    const changedAt = new Date();
-    const resources = await db.transaction(async tx => {
-      await lockTenant(tx, tenantId);
-      await tx.update(subscriptions)
-        .set({
-          planId: targetPlan.id,
-          previousPlanId: existingSubscription.planId,
-          ...state,
-          downgradeTargetPlanId: null,
-          downgradeScheduledAt: null,
-          updatedAt: changedAt,
-        })
-        .where(and(eq(subscriptions.id, existingSubscription.id), eq(subscriptions.tenantId, tenantId)));
-      return syncPlanResources(tx, tenantId);
+      return changePlan(tx, stripe, current, target, billingCycle === 'yearly');
     });
-    planSyncCommitted(tenantId, resources);
-
-    await logPlanChange(tenantId, currentPlan, targetPlan, resources);
-    await notifyPlanChange({
-      owner: req.user, companyName: company?.name, oldPlan: currentPlan, newPlan: targetPlan,
-      isYearly, effectiveDate: changedAt, periodEnd: state.currentPeriodEnd, resources,
-    });
-
-    const { changedUserIds, ...counts } = resources;
-    res.json({
-      message: `Successfully ${isDowngrade ? 'downgraded' : 'upgraded'} to ${targetPlan.displayName}`,
-      plan: targetPlan.displayName,
-      ...counts,
-    });
+    if (!result) return startCheckout(req, res);
+    invalidateTenantPlanCache(tenantId);
+    if (result.scheduled) return res.json(result);
+    await planChanged(result.changed);
+    const { changedUserIds, pausedRunIds, ...counts } = result.changed.resources;
+    res.json({ message: 'Subscription updated', plan: result.changed.plan.displayName, ...counts });
   } catch (error) {
+    if (error instanceof CheckoutError || error instanceof PlanChangeError) return checkoutFailure(res, error);
     if (error instanceof Stripe.errors.StripeCardError) {
       return res.status(402).json({ message: 'Payment failed. Update your payment method and try again.' });
     }
@@ -649,24 +620,11 @@ subscriptionRoutes.get("/check-subscription", authenticateToken, async (req: any
       });
     }
 
-    let subscription = await db.query.subscriptions.findFirst({
-      where: eq(subscriptions.tenantId, tenantId), with: { plan: true },
-    });
-    // Reconcile elapsed periods or a payment retry if a webhook was delayed.
-    if (stripe && subscription?.stripeSubscriptionId.startsWith('sub_') &&
-        ((subscription.status === 'trialing' && !hasAccess(subscription)) ||
-         (subscription.status === 'active' && subscription.currentPeriodEnd <= new Date()) ||
-         subscription.status === 'past_due')) {
-      await handleSubscriptionUpdated({ id: subscription.stripeSubscriptionId });
-      subscription = await db.query.subscriptions.findFirst({
-        where: eq(subscriptions.tenantId, tenantId), with: { plan: true },
-      });
-    }
-
+    const subscription = await currentSubscriptionForBilling(tenantId);
     res.json({
       hasSubscription: hasAccess(subscription),
       accessUntil: subscription?.status === 'trialing' ? subscription.trialEnd
-        : subscription?.cancelAtPeriodEnd ? subscription.currentPeriodEnd : null,
+        : subscription?.cancelAtPeriodEnd || subscription?.downgradeTargetPlanId ? subscription.currentPeriodEnd : null,
       trialEligible: trialEligible(subscription),
       status: subscription?.status || null,
     });
@@ -749,7 +707,7 @@ async function fulfillCheckout(session: Stripe.Checkout.Session) {
     }
     const values = {
       tenantId, userId, planId, stripeSubscriptionId, stripeCustomerId, updatedAt: now,
-      previousPlanId: existingSub?.planId ?? null,
+      ...clearSchedule, previousPlanId: existingSub?.planId ?? null,
       ...(verified ? subscriptionState(verified) : {
         status: 'active', currentPeriodStart: now, currentPeriodEnd: periodEnd, isYearly,
         cancelAtPeriodEnd: false, canceledAt: null,
@@ -850,10 +808,8 @@ subscriptionRoutes.post("/webhook", async (req: any, res) => {
         }
         break;
       case 'customer.subscription.updated':
-        await handleSubscriptionUpdated(event.data.object);
-        break;
       case 'customer.subscription.deleted':
-        await handleSubscriptionDeleted(event.data.object);
+        await reconcileSubscription(event.data.object.id);
         break;
       case 'invoice.payment_succeeded':
         await handlePaymentSucceeded(event.data.object);
@@ -876,117 +832,100 @@ subscriptionRoutes.post("/webhook", async (req: any, res) => {
   }
 });
 
-async function handleSubscriptionUpdated(event: Pick<Stripe.Subscription, 'id'>) {
-  try {
-    const dbSubscription = await db.query.subscriptions.findFirst({
-      where: eq(subscriptions.stripeSubscriptionId, event.id),
-    });
-    if (!dbSubscription || !stripe) return;
-    const previousStatus = dbSubscription.status;
-    // Fetch current state so a delayed trial event cannot reverse a renewal.
-    const stripeSubscription = await stripe.subscriptions.retrieve(event.id);
-    const priceId = stripeSubscription.items.data[0]?.price.id;
-    const matchingPlan = priceId && await db.query.subscriptionPlans.findFirst({
-      where: or(eq(subscriptionPlans.stripePriceId, priceId), eq(subscriptionPlans.stripeYearlyPriceId, priceId)),
-    });
-    const newPlan = matchingPlan && matchingPlan.id !== dbSubscription.planId ? matchingPlan : undefined;
-    const updateData = {
-      ...subscriptionState(stripeSubscription), updatedAt: new Date(),
-      ...(newPlan ? { previousPlanId: dbSubscription.planId, planId: newPlan.id } : {}),
-    };
-    const { tenantId } = dbSubscription;
-    const resources = await db.transaction(async tx => {
-      await lockTenant(tx, tenantId);
-      await tx.update(subscriptions).set(updateData)
-        .where(eq(subscriptions.stripeSubscriptionId, stripeSubscription.id));
-      // Plans can also change in the Stripe portal or dashboard.
-      return newPlan ? syncPlanResources(tx, tenantId) : null;
-    });
-    invalidateTenantPlanCache(tenantId);
-    if (newPlan && resources) {
-      planSyncCommitted(tenantId, resources);
-      const oldPlan = await db.query.subscriptionPlans.findFirst({ where: eq(subscriptionPlans.id, dbSubscription.planId) });
-      await logPlanChange(tenantId, oldPlan, newPlan, resources);
-    }
-
-    // Send subscription updated notification (only for meaningful status changes)
-    if (previousStatus !== stripeSubscription.status || updateData.cancelAtPeriodEnd !== dbSubscription.cancelAtPeriodEnd) {
-      try {
-        const plan = await db.query.subscriptionPlans.findFirst({ where: eq(subscriptionPlans.id, updateData.planId || dbSubscription.planId) });
-        const owner = await db.query.betterAuthUser.findFirst({
-          where: and(eq(betterAuthUser.id, dbSubscription.userId), eq(betterAuthUser.tenantId, dbSubscription.tenantId)),
-        });
-        if (owner?.email && plan) {
-          const { sendSubscriptionEventNotificationTask } = await import('../../src/trigger/subscriptionEventNotification');
-          await sendSubscriptionEventNotificationTask.trigger({
-            eventType: 'subscription_updated',
-            ownerEmail: owner.email,
-            ownerName: owner.firstName ? `${owner.firstName} ${owner.lastName || ''}`.trim() : null,
-            planName: plan.displayName,
-            planPrice: dbSubscription.isYearly && plan.yearlyPrice ? plan.yearlyPrice : plan.price,
-            billingCycle: dbSubscription.isYearly ? 'yearly' : 'monthly',
-            previousStatus,
-            newStatus: stripeSubscription.status,
-            cancelAtPeriodEnd: stripeSubscription.cancel_at_period_end || false,
-            periodEnd: updateData.currentPeriodEnd.toISOString(),
-          });
-          console.log('📧 [Webhook] Subscription updated notification triggered for', owner.email);
-        }
-      } catch (notifyError) {
-        console.error('Failed to trigger subscription updated notification:', notifyError);
-      }
-    }
-  } catch (error) {
-    console.error('Error handling subscription updated:', error);
-    throw error;
-  }
+async function planChanged(change: NonNullable<Awaited<ReturnType<typeof reconcilePlan>>>) {
+  const { subscription, oldPlan, plan, effectiveDate, resources } = change;
+  const { tenantId, userId } = subscription;
+  planSyncCommitted(tenantId, resources);
+  if (plan.id === oldPlan.id) return;
+  await logPlanChange(tenantId, oldPlan, plan, resources);
+  const owner = await db.query.betterAuthUser.findFirst({
+    where: and(eq(betterAuthUser.id, userId), eq(betterAuthUser.tenantId, tenantId)),
+  });
+  if (owner) await notifyPlanChange({
+    owner, oldPlan, newPlan: plan, isYearly: !!subscription.isYearly,
+    effectiveDate, periodEnd: subscription.currentPeriodEnd, resources,
+  });
 }
 
-async function handleSubscriptionDeleted(stripeSubscription: Stripe.Subscription) {
-  try {
-    const dbSubscription = await db.query.subscriptions.findFirst({
-      where: eq(subscriptions.stripeSubscriptionId, stripeSubscription.id),
+async function reconcileSubscription(id: string) {
+  const found = await db.query.subscriptions.findFirst({
+    where: eq(subscriptions.stripeSubscriptionId, id), columns: { tenantId: true },
+  });
+  if (!found) return;
+  const { tenantId } = found;
+  const result = await db.transaction(async tx => {
+    const previous = await lockedSubscription(tx, tenantId);
+    // Checkout may have replaced a canceled subscription while this event waited.
+    if (previous?.stripeSubscriptionId !== id) return;
+    const change = await reconcilePlan(tx, stripe, previous);
+    const current = await tx.query.subscriptions.findFirst({
+      where: eq(subscriptions.id, previous.id), with: { plan: true },
     });
-
-    if (!dbSubscription) {
-      console.error('Subscription not found in database:', stripeSubscription.id);
-      return;
-    }
-
-    await db.update(subscriptions)
-      .set({
-        status: 'canceled', cancelAtPeriodEnd: false,
-        updatedAt: new Date(),
-      })
-      .where(eq(subscriptions.stripeSubscriptionId, stripeSubscription.id));
-    invalidateTenantPlanCache(dbSubscription.tenantId);
-
-    // Send cancellation notification
+    return { previous, current, change };
+  });
+  if (!result?.current) return;
+  const { previous, current, change } = result;
+  invalidateTenantPlanCache(tenantId);
+  if (change) await planChanged(change);
+  if (!current.downgradeTargetPlanId && current.stripeSubscriptionId === id &&
+      (previous.status !== current.status || previous.cancelAtPeriodEnd !== current.cancelAtPeriodEnd)) {
     try {
-      const plan = await db.query.subscriptionPlans.findFirst({ where: eq(subscriptionPlans.id, dbSubscription.planId) });
       const owner = await db.query.betterAuthUser.findFirst({
-        where: and(eq(betterAuthUser.id, dbSubscription.userId), eq(betterAuthUser.tenantId, dbSubscription.tenantId)),
+        where: and(eq(betterAuthUser.id, current.userId), eq(betterAuthUser.tenantId, tenantId)),
       });
-      if (owner?.email && plan) {
+      if (owner?.email) {
         const { sendSubscriptionEventNotificationTask } = await import('../../src/trigger/subscriptionEventNotification');
         await sendSubscriptionEventNotificationTask.trigger({
-          eventType: 'subscription_cancelled',
+          eventType: current.status === 'canceled' ? 'subscription_cancelled' : 'subscription_updated',
           ownerEmail: owner.email,
           ownerName: owner.firstName ? `${owner.firstName} ${owner.lastName || ''}`.trim() : null,
-          planName: plan.displayName,
-          planPrice: dbSubscription.isYearly && plan.yearlyPrice ? plan.yearlyPrice : plan.price,
-          billingCycle: dbSubscription.isYearly ? 'yearly' : 'monthly',
-          cancelAtPeriodEnd: dbSubscription.cancelAtPeriodEnd || false,
-          periodEnd: dbSubscription.currentPeriodEnd ? dbSubscription.currentPeriodEnd.toISOString() : undefined,
+          planName: current.plan.displayName,
+          planPrice: current.isYearly && current.plan.yearlyPrice ? current.plan.yearlyPrice : current.plan.price,
+          billingCycle: current.isYearly ? 'yearly' : 'monthly',
+          previousStatus: previous.status, newStatus: current.status,
+          cancelAtPeriodEnd: !!current.cancelAtPeriodEnd, periodEnd: current.currentPeriodEnd.toISOString(),
         });
-        console.log('📧 [Webhook] Subscription cancelled notification triggered for', owner.email);
       }
-    } catch (notifyError) {
-      console.error('Failed to trigger subscription cancelled notification:', notifyError);
+    } catch (error) {
+      console.error('Failed to send subscription notification:', error);
     }
-  } catch (error) {
-    console.error('Error handling subscription deleted:', error);
-    throw error;
+  }
+  return current;
+}
+
+async function currentSubscriptionForBilling(tenantId: string) {
+  const sub = await db.query.subscriptions.findFirst({
+    where: eq(subscriptions.tenantId, tenantId), with: { plan: true },
+  });
+  if (!sub) return;
+  const elapsed = periodEnd(sub).getTime() <= Date.now();
+  const stripeManaged = stripe && sub.stripeSubscriptionId.startsWith('sub_');
+  if ((elapsed && sub.downgradeTargetPlanId) ||
+      (stripeManaged && (sub.status === 'past_due' || (elapsed && ['active', 'trialing'].includes(sub.status))))) {
+    const refreshed = await reconcileSubscription(sub.stripeSubscriptionId);
+    // Another caller may already have switched the Stripe ID to a local Free plan.
+    return refreshed ?? db.query.subscriptions.findFirst({
+      where: eq(subscriptions.tenantId, tenantId), with: { plan: true },
+    });
+  }
+  return sub;
+}
+
+// Backstop missed webhooks and process manually managed subscriptions even
+// when nobody signs in at renewal. The tenant lock also serializes other workers.
+export async function reconcileDuePlans() {
+  const now = new Date();
+  const due = await db.select({ id: subscriptions.stripeSubscriptionId }).from(subscriptions)
+    .where(and(isNotNull(subscriptions.downgradeTargetPlanId),
+      or(lte(subscriptions.currentPeriodEnd, now),
+        and(eq(subscriptions.status, 'trialing'), lte(subscriptions.trialEnd, now)))));
+  for (const { id } of due) {
+    try {
+      if (id.startsWith('sub_')) await verifyStripeAccount();
+      await reconcileSubscription(id);
+    } catch (error) {
+      console.error('Scheduled plan reconciliation failed:', error);
+    }
   }
 }
 
@@ -994,20 +933,13 @@ async function handlePaymentSucceeded(invoice: any) {
   try {
     const id = stripeId(invoice.parent?.subscription_details?.subscription ?? invoice.subscription);
     if (!stripe || !id) return;
-    const dbSubscription = await db.query.subscriptions.findFirst({
-      where: eq(subscriptions.stripeSubscriptionId, id),
-    });
-    if (!dbSubscription) return;
-    const stripeSub = await stripe.subscriptions.retrieve(id);
-    const state = subscriptionState(stripeSub);
-    await db.update(subscriptions).set({ ...state, updatedAt: new Date() })
-      .where(eq(subscriptions.stripeSubscriptionId, id));
-    invalidateTenantPlanCache(dbSubscription.tenantId);
-    if (state.status !== 'active' || !invoice.amount_paid) return;
+    const dbSubscription = await reconcileSubscription(id);
+    if (!dbSubscription || dbSubscription.stripeSubscriptionId !== id) return;
+    if (dbSubscription.status !== 'active' || !invoice.amount_paid) return;
 
     // Send payment success notification
     try {
-      const plan = await db.query.subscriptionPlans.findFirst({ where: eq(subscriptionPlans.id, dbSubscription.planId) });
+      const plan = dbSubscription.plan;
       const owner = await db.query.betterAuthUser.findFirst({
         where: and(eq(betterAuthUser.id, dbSubscription.userId), eq(betterAuthUser.tenantId, dbSubscription.tenantId)),
       });
@@ -1022,7 +954,7 @@ async function handlePaymentSucceeded(invoice: any) {
           billingCycle: dbSubscription.isYearly ? 'yearly' : 'monthly',
           invoiceAmount: invoice.amount_paid ? (invoice.amount_paid / 100).toFixed(2) : undefined,
           invoiceUrl: invoice.hosted_invoice_url || undefined,
-          periodEnd: state.currentPeriodEnd.toISOString(),
+          periodEnd: dbSubscription.currentPeriodEnd.toISOString(),
         });
         console.log('📧 [Webhook] Payment success notification triggered for', owner.email);
       }
@@ -1039,20 +971,13 @@ async function handlePaymentFailed(invoice: any) {
   try {
     const id = stripeId(invoice.parent?.subscription_details?.subscription ?? invoice.subscription);
     if (!stripe || !id) return;
-    const dbSubscription = await db.query.subscriptions.findFirst({
-      where: eq(subscriptions.stripeSubscriptionId, id),
-    });
-    if (!dbSubscription) return;
-    const stripeSub = await stripe.subscriptions.retrieve(id);
-    const state = subscriptionState(stripeSub);
-    await db.update(subscriptions).set({ ...state, updatedAt: new Date() })
-      .where(eq(subscriptions.stripeSubscriptionId, id));
-    invalidateTenantPlanCache(dbSubscription.tenantId);
-    if (state.status !== 'past_due' && state.status !== 'unpaid') return;
+    const dbSubscription = await reconcileSubscription(id);
+    if (!dbSubscription || dbSubscription.stripeSubscriptionId !== id) return;
+    if (dbSubscription.status !== 'past_due' && dbSubscription.status !== 'unpaid') return;
 
     // Send payment failed notification
     try {
-      const plan = await db.query.subscriptionPlans.findFirst({ where: eq(subscriptionPlans.id, dbSubscription.planId) });
+      const plan = dbSubscription.plan;
       const owner = await db.query.betterAuthUser.findFirst({
         where: and(eq(betterAuthUser.id, dbSubscription.userId), eq(betterAuthUser.tenantId, dbSubscription.tenantId)),
       });
@@ -1066,7 +991,7 @@ async function handlePaymentFailed(invoice: any) {
           planPrice: dbSubscription.isYearly && plan.yearlyPrice ? plan.yearlyPrice : plan.price,
           billingCycle: dbSubscription.isYearly ? 'yearly' : 'monthly',
           invoiceAmount: invoice.amount_due ? (invoice.amount_due / 100).toFixed(2) : undefined,
-          periodEnd: state.currentPeriodEnd.toISOString(),
+          periodEnd: dbSubscription.currentPeriodEnd.toISOString(),
         });
         console.log('📧 [Webhook] Payment failed notification triggered for', owner.email);
       }
@@ -1082,13 +1007,14 @@ async function handlePaymentFailed(invoice: any) {
 // ─── Plan Change Notification Helpers ────────────────────────────────────────
 
 const isCheaper = (plan: SubscriptionPlan, than?: SubscriptionPlan | null) =>
-  Number(plan.price) < Number(than?.price || 0);
+  !!than && isDowngrade(than, plan);
 
 /** Audit trail of a plan change. logShopLimitEvent never throws. */
 async function logPlanChange(
   tenantId: string, oldPlan: SubscriptionPlan | null | undefined, newPlan: SubscriptionPlan, resources: PlanSyncResult,
 ) {
   const isDowngrade = isCheaper(newPlan, oldPlan);
+  const { pausedRunIds, ...summary } = resources;
   await storage.logShopLimitEvent(
     tenantId,
     isDowngrade ? 'limit_decreased' : 'limit_increased',
@@ -1098,7 +1024,7 @@ async function logPlanChange(
       eventType: isDowngrade ? 'plan_downgrade' : 'plan_upgrade',
       previousPlan: oldPlan?.displayName,
       newPlan: newPlan.displayName,
-      ...resources,
+      ...summary,
     },
   );
 }
