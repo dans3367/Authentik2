@@ -474,7 +474,15 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
     await button("Show recent image 1").click();
     const newVersion = button("Generate new version");
     assert.ok(await newVersion.isDisabled());
-    await changes.fill("Change only the background to sky blue.");
+    assert.equal(await thumbnail.count(), 0);
+    const refs = ["client/public/images/zippy-clear.webp", "client/public/images/birthday/cake.jpg"];
+    await input.setInputFiles(refs);
+    await input.setInputFiles([...refs, ...refs]);
+    await page.getByText("Choose up to 4 reference images.").waitFor();
+    await input.setInputFiles("client/public/images/newsletter-themes/market.webp");
+    await button("Remove market.webp").click();
+    assert.deepEqual(await page.locator(".promo-reference-number").allTextContents(), ["1", "2"]);
+    await changes.fill("Use the logo from reference 1 and the product from reference 2.");
     await page.getByRole("button", { name: /Square/ }).click();
     for (const width of [320, 1360]) {
       await page.setViewportSize({ width, height: 900 });
@@ -483,14 +491,19 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
     }
     await newVersion.click();
     await page.getByRole("alert").filter({ hasText: "Couldn’t create" }).waitFor();
-    assert.equal(await changes.inputValue(), "Change only the background to sky blue.");
+    assert.match(await changes.inputValue(), /logo from reference 1/);
+    await button("Remove zippy-clear.webp").waitFor();
+    await button("Remove cake.jpg").waitFor();
     assert.equal(await page.getByAltText("Image to edit").getAttribute("src"), promoSrc);
     await newVersion.click();
     await page.getByText("New version saved. You can edit it again.").waitFor();
     assert.match(promoBody, /name="sourceImage"\s+9000000000000000-sample.jpg/);
     assert.match(promoBody, /name="format"\s+square/);
-    assert.match(promoBody, /Change only the background to sky blue/);
-    assert.doesNotMatch(promoBody, /WEEKEND DROP|sneaker.webp|filename=|https:/);
+    assert.match(promoBody, /logo from reference 1/);
+    assert.deepEqual(Array.from(promoBody.matchAll(/name="images"; filename="([^"]+)"/g), match => match[1]),
+      ["zippy-clear.webp", "cake.jpg"]);
+    assert.doesNotMatch(promoBody, /WEEKEND DROP|sneaker.webp/);
+    assert.equal(await page.locator(".ev-promo-reference").count(), 0);
     assert.equal(await page.getByAltText("Image to edit").getAttribute("src"), editedSrc);
     assert.equal(await changes.inputValue(), "");
     await button("Show recent image 2").waitFor();
@@ -503,6 +516,10 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
     const newPromo = button("New promo");
     assert.equal(await button("Start over").count(), 0);
     await button("Edit image").click();
+    await input.setInputFiles(refs);
+    await button("Next design").click();
+    assert.equal(await page.locator(".ev-promo-reference").count(), 0);
+    await button("Previous design").click();
     await changes.fill("Abandon this edit");
     for (const width of [320, 1360]) {
       await page.setViewportSize({ width, height: 900 });
@@ -547,6 +564,7 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
     await newVersion.click();
     await page.getByText("New version saved. You can edit it again.").waitFor();
     assert.match(promoBody, /Make the headline bigger/);
+    assert.doesNotMatch(promoBody, /filename=|https:/);
     await button("Done").click();
     await button("Edit this preview").click();
     await button("Make text clearer").click();

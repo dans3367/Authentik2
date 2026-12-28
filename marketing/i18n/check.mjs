@@ -4,7 +4,7 @@ import { chromium } from 'playwright'
 const base = process.env.PAGE_URL || 'http://localhost:5176/'
 const browser = await chromium.launch()
 const errors = []
-const pages = ['', 'birthdays/', 'celebrations/', 'dentists/', 'forms/', 'promos/', 'real-estate/', 'restaurants/', 'schools/', 'support/', 'universities/']
+const pages = ['', 'birthdays/', 'celebrations/', 'dentists/', 'forms/', 'promos/', 'real-estate/', 'restaurants/', 'salons/', 'schools/', 'support/', 'universities/']
 
 try {
   const page = await browser.newPage({ reducedMotion: 'reduce' })

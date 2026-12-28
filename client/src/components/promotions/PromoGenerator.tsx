@@ -22,7 +22,7 @@ function PhotoStack() {
   </svg>;
 }
 
-function Reference({ file, remove }: { file: File; remove: (error?: string) => void }) {
+function Reference({ file, number, remove }: { file: File; number?: number; remove: (error?: string) => void }) {
   const [preview, setPreview] = useState<{ file: File; url: string }>();
   useEffect(() => {
     const url = URL.createObjectURL(file);
@@ -32,6 +32,7 @@ function Reference({ file, remove }: { file: File; remove: (error?: string) => v
   return <div className="ev-promo-reference">
     {preview?.file === file && <img src={preview.url} alt={file.name}
       onError={() => remove("Couldn’t read “" + file.name + "”. Choose another image.")}/>}
+    {number && <span className="promo-reference-number">{number}</span>}
     <button type="button" aria-label={"Remove " + file.name} onClick={() => remove()}><X size={15}/></button>
   </div>;
 }
@@ -51,7 +52,7 @@ export function usePromoGenerator(shopId?: string) {
     setBusy(false);
   }
 
-  async function generate(format?: PromoFormat, revision?: { src: string; changes: string }) {
+  async function generate(format?: PromoFormat, revision?: { src: string; changes: string; files: File[] }) {
     const prompt = promoDescription.safeParse(revision ? revision.changes : description);
     if (request.current || !prompt.success) return;
     const controller = new AbortController();
@@ -66,9 +67,8 @@ export function usePromoGenerator(shopId?: string) {
         const name = new URL(revision.src).pathname.split("/").pop();
         if (!name || !format) throw new Error("Invalid image selection");
         data.append("sourceImage", name);
-      } else {
-        files.forEach(file => data.append("images", file));
       }
+      (revision ? revision.files : files).forEach(file => data.append("images", file));
       const response = await apiRequest("POST", format ? "/api/newsletters/ai/promo" : "/api/newsletters/ai/editor-v1/promo", data, { shopId, signal: controller.signal });
       const { src } = await response.json();
       if (controller.signal.aborted) return;
@@ -104,18 +104,6 @@ export function usePromoGenerator(shopId?: string) {
 
 export function PromoFields({ generator }: { generator: ReturnType<typeof usePromoGenerator> }) {
   const { description, setDescription, files, setFiles, error, setError } = generator;
-  const [dragging, setDragging] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
-
-  function addFiles(uploads: File[]) {
-    if (files.length + uploads.length > promoImageLimit) return setError(`Choose up to ${promoImageLimit} reference images.`);
-    if (uploads.some(file => !promoImageTypes.includes(file.type) || !file.size || file.size > promoImageBytes)) {
-      return setError("Choose JPEG, PNG or WebP images up to 5 MB each.");
-    }
-    setFiles([...files, ...uploads]);
-    setError("");
-  }
-
   return <>
     <div>
       <div className="ev-promo-label">
@@ -126,34 +114,53 @@ export function PromoFields({ generator }: { generator: ReturnType<typeof usePro
         onChange={e => setDescription(e.target.value)}
         placeholder="Try “20% off our new cold brew this weekend. Show the bottle on ice with a bold headline.”"/>
     </div>
-    <div>
-      <div className="ev-promo-label"><strong>Reference images</strong>
-        <span>{files.length ? `${files.length} of ${promoImageLimit}` : "Optional"}</span>
-      </div>
-      <input hidden multiple type="file" ref={input} accept={promoImageTypes.join(",")} aria-label="Reference images"
-        onChange={event => { addFiles(Array.from(event.target.files ?? [])); event.target.value = ""; }}/>
-      <div className="ev-promo-uploads" data-dragging={dragging} data-empty={!files.length}
-        onDragOver={event => { event.preventDefault(); setDragging(!input.current?.matches(":disabled")); }}
-        onDragLeave={event => { if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setDragging(false); }}
-        onDrop={event => {
-          event.preventDefault();
-          setDragging(false);
-          if (!input.current?.matches(":disabled")) addFiles(Array.from(event.dataTransfer.files));
-        }}>
-        {files.map((file, i) => <Reference key={i} file={file}
-          remove={(message = "") => { setFiles(current => current.filter(item => item !== file)); setError(message); }}/>)}
-        {files.length < promoImageLimit && <button type="button" className="ev-promo-upload" onClick={() => input.current?.click()}>
-          {files.length ? <><ImagePlus size={22}/>Add more</> : <>
-            <PhotoStack/>
-            <span><strong>Upload images</strong> or drag them here
-              <small>Up to {promoImageLimit} JPG, PNG or WebP files · 5 MB each</small>
-            </span>
-          </>}
-        </button>}
-      </div>
-    </div>
+    <PromoReferences files={files} updateFiles={setFiles} setError={setError}/>
     {error && <p role="alert" className="ev-promo-error"><CircleAlert size={17}/>{error}</p>}
   </>;
+}
+
+export function PromoReferences({ files, updateFiles, setError, editing = false }: {
+  files: File[]; updateFiles: (update: (current: File[]) => File[]) => void;
+  setError: (message: string) => void; editing?: boolean;
+}) {
+  const [dragging, setDragging] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+
+  function addFiles(uploads: File[]) {
+    if (files.length + uploads.length > promoImageLimit) return setError(`Choose up to ${promoImageLimit} reference images.`);
+    if (uploads.some(file => !promoImageTypes.includes(file.type) || !file.size || file.size > promoImageBytes)) {
+      return setError("Choose JPEG, PNG or WebP images up to 5 MB each.");
+    }
+    updateFiles(current => [...current, ...uploads]);
+    setError("");
+  }
+
+  return <div>
+    <div className="ev-promo-label"><strong>Reference images</strong>
+      <span>{files.length ? `${files.length} of ${promoImageLimit}` : "Optional"}</span>
+    </div>
+    <input hidden multiple type="file" ref={input} accept={promoImageTypes.join(",")} aria-label="Reference images"
+      onChange={event => { addFiles(Array.from(event.target.files ?? [])); event.target.value = ""; }}/>
+    <div className="ev-promo-uploads" data-dragging={dragging} data-empty={!files.length}
+      onDragOver={event => { event.preventDefault(); setDragging(!input.current?.matches(":disabled")); }}
+      onDragLeave={event => { if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setDragging(false); }}
+      onDrop={event => {
+        event.preventDefault();
+        setDragging(false);
+        if (!input.current?.matches(":disabled")) addFiles(Array.from(event.dataTransfer.files));
+      }}>
+      {files.map((file, i) => <Reference key={i} file={file} number={editing ? i + 1 : undefined}
+        remove={(message = "") => { updateFiles(current => current.filter(item => item !== file)); setError(message); }}/>)}
+      {files.length < promoImageLimit && <button type="button" className="ev-promo-upload" onClick={() => input.current?.click()}>
+        {files.length ? <><ImagePlus size={22}/>Add more</> : <>
+          <PhotoStack/>
+          <span><strong>{editing ? "Upload logos or photos" : "Upload images"}</strong> or drag them here
+            <small>Up to {promoImageLimit} JPG, PNG or WebP files · 5 MB each</small>
+          </span>
+        </>}
+      </button>}
+    </div>
+  </div>;
 }
 
 export function PromoProgress() {

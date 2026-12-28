@@ -13,7 +13,7 @@ import { toV1 } from "../client/src/components/newsletter/editor-v3/toV1";
 import { generateNewsletterV3 } from "../server/utils/newsletterV3";
 import { generateNewsletterImages, promoReference } from "../server/utils/newsletterImages";
 import { planPromoEdit, type PromoPlan } from "../server/utils/promoEditPlan";
-import { newDesign, polishDesign } from "../shared/aiPromo";
+import { newDesign, pictureRequest, polishDesign } from "../shared/aiPromo";
 import { adForImage } from "../server/utils/promotionAd";
 import { selectNewsletterPhoto } from "../server/services/imageProviders/photoSearch";
 import { R2_CONFIG, r2Client } from "../server/config/r2";
@@ -482,6 +482,48 @@ test("V1 and Promo Studio pass references and requested formats to Muse and host
   assert.equal(upload.mock.callCount(), 8);
 });
 
+test("regular images always use Muse, keep the requested format and are not written as ads", async t => {
+  const upload = mockImageStorage(t);
+  const original = process.env;
+  process.env = { ...original, NEWSLETTER_IMAGE_MODEL: "another/image" };
+  t.after(() => { process.env = original; });
+  assert.equal(pictureRequest.safeParse({ description: " a " }).success, false);
+  assert.equal(pictureRequest.safeParse({ description: "A gym", format: "banner" }).success, false);
+  assert.equal(pictureRequest.parse({ description: "A gym" }).format, "landscape");
+  const png = await sharp({ create: { width: 60, height: 40, channels: 3, background: "blue" } }).png().toBuffer();
+  const calls: { url: string; body: any }[] = [];
+  let status = 200;
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    calls.push({ url, body: JSON.parse(String(init.body)) });
+    return status === 200 ? Response.json({ data: [{ b64_json: png.toString("base64") }] }) : new Response(null, { status });
+  });
+  // Longer than a scene from a draft may be.
+  const query = "A guy using the gym. " + "Bright morning light. ".repeat(30).trim();
+  const generate = (format: "landscape" | "square" | "portrait") =>
+    generateNewsletterImages([{ slot: 0, query, picture: { format } }], imageLibrary, "key", {});
+  for (const [provider, model] of [["openrouter", "meta/muse-image-2"], ["vercel", "meta/muse-image-2.0"]]) {
+    process.env.NEWSLETTER_AI_PROVIDER = provider;
+    for (const [format, ratio, size] of [
+      ["landscape", "3:2", "1536x1024"], ["square", "1:1", "1024x1024"], ["portrait", "2:3", "1024x1536"],
+    ] as const) {
+      const { photos } = await generate(format);
+      assert.ok(photos[0].src.startsWith("https://assets.example.org/newsletter-images/tenant/generated/"));
+      const { url, body } = calls.pop()!;
+      assert.ok(url.endsWith("/images/generations"));
+      assert.equal(body.model, model);
+      assert.equal(body.aspect_ratio, provider === "openrouter" ? ratio : undefined);
+      assert.equal(body.size, provider === "vercel" ? size : undefined);
+      assert.match(body.prompt, /not an advertisement/);
+      assert.doesNotMatch(body.prompt, /promotional graphic/);
+      assert.ok(body.prompt.endsWith(query));
+    }
+  }
+  assert.equal(upload.mock.callCount(), 6);
+  status = 500;
+  assert.deepEqual((await generate("square")).photos, []);
+  assert.equal(upload.mock.callCount(), 6);
+});
+
 test("Promo Studio edits a saved graphic through Muse and writes a separate version", async t => {
   const storage = mockImageStorage(t);
   const original = process.env;
@@ -558,7 +600,9 @@ test("Promo Studio plans a new design for broad requests and preserves the origi
   assert.ok(redesign.includes(concept) && redesign.includes("Try a different idea"));
 
   answer = { scope: "detail" };
-  const narrow = await planPromoEdit("Change the headline", image, "square", "es");
+  const uploads = ["data:image/png;base64,AAAA", "data:image/jpeg;base64,BBBB"];
+  const narrow = await planPromoEdit("Change the headline", image, "square", "es", undefined, uploads);
+  assert.deepEqual(body.messages[1].content.slice(1).map((part: any) => part.image_url.url), [image, ...uploads]);
   assert.deepEqual(narrow, answer);
   const edit = await editPrompt("Change the headline", narrow);
   assert.match(edit, /Keep the rest of @Image1 exactly as it is/);
@@ -595,8 +639,8 @@ test("Promo Studio drops unchanged copies and separates product references from 
     body = JSON.parse(String(init.body));
     return Response.json({ data: [{ b64_json: output.toString("base64") }] });
   });
-  const runEdit = (plan: PromoPlan) => generateNewsletterImages([{ slot: 0, query: polishDesign,
-    promo: { revision: true, format: "landscape", references: [image], language: "en", plan } }], imageLibrary, "key", {});
+  const runEdit = (plan: PromoPlan, uploads: string[] = []) => generateNewsletterImages([{ slot: 0, query: polishDesign,
+    promo: { revision: true, format: "landscape", references: [image, ...uploads], language: "en", plan } }], imageLibrary, "key", {});
   const plan: PromoPlan = { scope: "concept", concept: "Put the blue product on the left of the graphic.", productBox: [500, 250, 1000, 750] };
   assert.equal((await runEdit(plan)).unchanged, true);
   const crop = await sharp(Buffer.from(body.input_references[0].image_url.url.split(",")[1], "base64")).metadata();
@@ -614,6 +658,31 @@ test("Promo Studio drops unchanged copies and separates product references from 
   assert.equal(body.input_references, undefined);
   assert.doesNotMatch(body.prompt, /@Image1/);
   assert.equal(storage.mock.callCount(), 3);
+
+  const logo = await promoReference(await sharp({ create: { width: 50, height: 50, channels: 4, background: "transparent" } })
+    .composite([{ input: { create: { width: 20, height: 20, channels: 3, background: "white" } } }]).png().toBuffer());
+  assert.match(logo, /^data:image\/png;base64,/);
+  assert.ok((await sharp(Buffer.from(logo.split(",")[1], "base64")).metadata()).hasAlpha);
+  const uploads = [logo, await promoReference(output)];
+  for (const provider of ["openrouter", "vercel"]) {
+    process.env.NEWSLETTER_AI_PROVIDER = provider;
+    for (const edit of [{ scope: "detail" }, plan, { ...plan, productBox: null }] as const) {
+      assert.equal((await runEdit(edit, uploads)).photos.length, 1);
+      const urls = provider === "vercel" ? body.images.map((item: any) => item.image_url)
+        : body.input_references.map((item: any) => item.image_url.url);
+      assert.deepEqual(urls.slice(-2), uploads);
+      assert.match(body.prompt, /logo is supplied, use it as-is/);
+      if (edit.scope === "concept" && edit.productBox === null) {
+        assert.equal(urls.length, 2);
+        assert.match(body.prompt, /reference 1 = @Image1, reference 2 = @Image2/);
+        assert.doesNotMatch(body.prompt, /Do not reuse the background|@Image3/);
+      } else {
+        assert.equal(urls.length, 3);
+        assert.equal(urls[0] === image, edit.scope === "detail");
+        assert.match(body.prompt, /reference 1 = @Image2, reference 2 = @Image3/);
+      }
+    }
+  }
 });
 
 test("V3 generates and hosts images with the selected newsletter provider and keeps successful slots", async t => {

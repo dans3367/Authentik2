@@ -2,7 +2,7 @@ import { ImageQuotaError } from '../services/imageStorage';
 import { startDrafts } from './starterDrafts';
 import { Router } from 'express';
 import multer from 'multer';
-import { promoDescription, promoFormat, promoImageBytes, promoImageLimit, promoImageTypes } from '@shared/aiPromo';
+import { pictureRequest, promoDescription, promoFormat, promoImageBytes, promoImageLimit, promoImageTypes } from '@shared/aiPromo';
 import { generateNewsletterImages, promoImageModel, promoReference } from '../utils/newsletterImages';
 import { planPromoEdit } from '../utils/promoEditPlan';
 import { v3GenerationSchema, v3StreamType } from '@shared/newsletterV3';
@@ -203,7 +203,7 @@ router.post(['/editor-v1/promo', '/promo'], authenticateToken, requireTenant, re
     const source = req.body?.sourceImage;
     const files = Array.isArray(req.files) ? req.files : [];
     const revision = source !== undefined;
-    if (revision && (typeof source !== "string" || !source || !format.data || files.length)) {
+    if (revision && (typeof source !== "string" || !source || !format.data)) {
       return res.status(400).json({ message: "Choose one saved image to edit." });
     }
     const description = promoDescription.safeParse(req.body?.description);
@@ -232,7 +232,7 @@ router.post(['/editor-v1/promo', '/promo'], authenticateToken, requireTenant, re
         references.push(reference);
       }
       const plan = revision && format.data
-        ? await planPromoEdit(description.data, references[0], format.data, context.language, signal) : undefined;
+        ? await planPromoEdit(description.data, references[0], format.data, context.language, signal, references.slice(1)) : undefined;
       if (signal.aborted) return;
       const { photos, unchanged } = await generateNewsletterImages([{
         slot: 0, query: description.data, promo: { references, language: context.language, format: format.data, revision, plan },
@@ -253,6 +253,30 @@ router.post(['/editor-v1/promo', '/promo'], authenticateToken, requireTenant, re
       res.status(500).json({ message: "Couldn’t create the promo. Try again later." });
     }
   });
+
+// A regular image for the Generated tab. It joins the same library as promos and draft images.
+router.post('/image', authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req: ShopFilteredRequest, res) => {
+  const input = pictureRequest.safeParse(req.body);
+  if (!input.success) return res.status(400).json({ message: "Describe your image in 3 to 2,000 characters." });
+  const ai = newsletterAiConfig(promoImageModel);
+  if (!ai.ready) return res.status(503).json({ message: `Image generation needs ${ai.needs}.` });
+  const controller = new AbortController();
+  const { signal } = controller;
+  res.on("close", () => { if (!res.writableEnded) controller.abort(); });
+  try {
+    const { description, format } = input.data;
+    const { photos } = await generateNewsletterImages([{ slot: 0, query: description, picture: { format } }],
+      imageLibraryScope(req), ai.apiKey, { signal });
+    if (signal.aborted) return;
+    if (!photos.length) return res.status(502).json({ message: "Couldn’t generate the image. Try again or adjust your description." });
+    res.json({ src: photos[0].src });
+  } catch (error) {
+    if (signal.aborted) return;
+    if (error instanceof ImageQuotaError) return error.respond(res);
+    console.error("[Generated image]", error instanceof Error ? error.name : "Unknown error");
+    res.status(500).json({ message: "Couldn’t create the image. Try again later." });
+  }
+});
 
 router.post('/editor-v1', authenticateToken, requireTenant, requirePermission('newsletters.create'), editorAiLimit, async (req: ShopFilteredRequest, res) => {
   const input = z.union([promotionCopyRequest, z.object({

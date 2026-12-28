@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Newsletters for barbers and salons | ZIPP</title>
+  <meta name="description" content="Keep in touch with clients between cuts. Send newsletters with hair and beard tips, news from the shop and a nudge when it’s time to come back.">
+  <meta name="theme-color" content="#f8f4ff">
+  <link rel="icon" href="../assets/logo.png">
+  <link rel="preload" href="../assets/jakarta_extrabold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./main.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-8-8 8 8-8 8"/></symbol>
+    <symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m3 6 9 6 9-6"/></symbol>
+    <symbol id="cake" viewBox="0 0 24 24"><path d="M6 10V7m6 3V7m6 3V7M6 2l-.6 1.4a.7.7 0 1 0 1.2 0L6 2Zm6 0-.6 1.4a.7.7 0 1 0 1.2 0L12 2Zm6 0-.6 1.4a.7.7 0 1 0 1.2 0L18 2ZM3 19v-6q0-3 3-3h12q3 0 3 3v6M3 15q2.25 2.5 4.5 0t4.5 0 4.5 0 4.5 0"/><rect x="1.5" y="19" width="21" height="3" rx="1"/></symbol>
+    <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="17" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/></symbol>
+    <symbol id="form" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="19" rx="2"/><path d="M9 1.5h6v4H9zM8 11h8m-8 5h5"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="sparkles" viewBox="0 0 24 24"><path d="M9.94 15.5a2 2 0 0 0-1.44-1.44l-6.13-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.13a.5.5 0 0 1 .96 0l1.58 6.13a2 2 0 0 0 1.44 1.44l6.13 1.58a.5.5 0 0 1 0 .96l-6.13 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.13a.5.5 0 0 1-.96 0zM20 3v4m2-2h-4"/></symbol>
+    <symbol id="scissors" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></symbol>
+  </svg>
+  <header class="bar">
+    <a class="brand" href="../"><!-- bar-logo --></a>
+    <button class="menu" type="button" aria-label="Menu" aria-controls="navigation" aria-expanded="false">
+      <svg class="menu-open" aria-hidden="true"><use href="#menu"/></svg><svg class="menu-close" aria-hidden="true"><use href="#close"/></svg>
+    </button>
+    <nav id="navigation" aria-label="Main">
+      <details class="group">
+        <summary>Products</summary>
+        <div>
+          <a href="../#tour"><svg aria-hidden="true"><use href="#mail"/></svg>Newsletters</a>
+          <a href="../birthdays/"><svg aria-hidden="true"><use href="#cake"/></svg>Birthdays</a>
+          <a href="../celebrations/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18v4H3zm2 4v9h14v-9M12 8v13M12 8C7 8 6 3 9 3q3 0 3 5 0-5 3-5c3 0 2 5-3 5Z"/></svg>Celebrations</a>
+          <a href="../?show=appointments#tour"><svg aria-hidden="true"><use href="#calendar"/></svg>Appointments</a>
+          <a href="../forms/"><svg aria-hidden="true"><use href="#form"/></svg>Forms</a>
+          <a href="../promos/"><svg aria-hidden="true"><use href="#sparkles"/></svg>Promos</a>
+        </div>
+      </details>
+      <details class="group">
+        <summary>Who it’s for</summary>
+        <div>
+          <a href="../real-estate/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 9.5V21h14V9.5M10 21v-6h4v6"/></svg>Real estate</a>
+          <a href="../restaurants/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 2v7a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6a2 2 0 0 0 2 2h3Zm0 0v7"/></svg>Restaurants</a>
+          <a href="../schools/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 7V2h5l-1.5 1.5L17 5h-5M3 21V11h4l5-4 5 4h4v10zM10 21v-5h4v5M6.5 15v1m11-1v1"/></svg>Schools</a>
+          <a href="../universities/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 9.5 12 5l10 4.5L12 14zM6 11.5V16c0 4 12 4 12 0v-4.5M22 9.5V16"/></svg>Universities</a>
+          <a href="../dentists/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5.5C9.5 3.5 6.5 3 5 5c-2 2.5-.5 6 .5 8.5C6.3 15.7 6.2 21 8.2 21c2.3 0 1.3-6 3.8-6s1.5 6 3.8 6c2 0 1.9-5.3 2.7-7.5C19.5 11 21 7.5 19 5c-1.5-2-4.5-1.5-7 .5Z"/></svg>Dentists</a>
+          <a href="./" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>Barbers and salons</a>
+        </div>
+      </details>
+      <a href="../support/">Support</a>
+      <a href="../#pricing">Pricing</a>
+      <a class="nav-signin" href="/auth">Sign in</a>
+    </nav>
+    <div class="account">
+      <a class="signin" href="/auth">Sign in</a>
+      <a class="pill" href="/auth#register">Start free</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="field">
+      <section class="wrap hero" aria-labelledby="headline">
+        <div class="pitch">
+          <div class="eyebrow"><svg aria-hidden="true"><use href="#scissors"/></svg>For barbers and salons</div>
+          <h1 id="headline">Keep in touch <br><span>between cuts.<svg aria-hidden="true" viewBox="0 0 400 20" preserveAspectRatio="none"><path d="M3 14Q146 -8 392 9Q404 10 396 15Q185 6 6 20Q-3 19 3 14Z"/></svg></span></h1>
+          <p>Send clients a newsletter with tips for looking after their hair at home, news from the shop and a nudge when it’s time to come back.</p>
+          <div class="actions">
+            <a class="pill" href="/auth#register">Start free trial <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+            <a class="play" href="#samples"><svg aria-hidden="true"><use href="#mail"/></svg>Read some samples</a>
+          </div>
+          <p class="terms">Free for 7 days. Plans with newsletters start at $20 a month.</p>
+        </div>
+        <div class="scene">
+          <img class="photo" src="../assets/salons/chairs.webp" alt="Three black leather barber chairs under warm lamps in a brick-walled shop" width="1300" height="864" fetchpriority="high">
+          <img class="zippy" src="../assets/zippy.webp" alt="" width="720" height="720">
+          <div class="notice">
+            <svg aria-hidden="true"><use href="#mail"/></svg>
+            <div><strong>Make your color last</strong>From Copper Comb</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section id="samples" class="wrap" aria-labelledby="samples-title">
+      <div class="intro">
+        <h2 id="samples-title">Send the advice you give in the chair</h2>
+        <p>How to trim a beard, how to wash new color, what to say to get the right cut. It’s easy to forget by the time they get home. Pick a topic to read a sample.</p>
+      </div>
+      <div class="reader">
+        <div class="topics" role="group" aria-label="Preview a newsletter">
+          <button type="button" aria-pressed="true" aria-controls="beard-letter"><strong>Trim your beard at home</strong><span>And know when to put the scissors down.</span></button>
+          <button type="button" aria-pressed="false" aria-controls="color-letter"><strong>Make your color last</strong><span>It starts with the first wash.</span></button>
+          <button type="button" aria-pressed="false" aria-controls="cut-letter"><strong>Ask for the cut you want</strong><span>What to bring, and what to say.</span></button>
+          <button type="button" aria-pressed="false" aria-controls="barber-letter"><strong>Meet our new barber</strong><span>Introduce the person behind the chair.</span></button>
+        </div>
+        <div class="inbox" aria-live="polite" aria-atomic="true">
+          <article class="letter" id="beard-letter">
+            <p class="sender">Copper Comb</p>
+            <img src="../assets/salons/beard.webp" alt="A cartoon lion with a styled mane and a curled mustache at the barber’s" width="1000" height="433" loading="lazy">
+            <button class="lion tf-dapper-mane" type="button"><span class="art"></span><span class="hint">Trim the mane</span></button>
+            <h3>Trim your beard at home</h3>
+            <p>Start with a dry beard. Wet hair hangs longer, so it’s easy to take off more than you meant to.</p>
+            <p>Comb it down, then snip only the strays that stick out. Leave the neckline and cheeks to us if you’re not sure where they should sit.</p>
+            <span class="action">Book a beard trim</span>
+          </article>
+          <article class="letter" id="color-letter" hidden>
+            <p class="sender">Copper Comb</p>
+            <img src="../assets/salons/color.webp" alt="A white pump bottle beside a rolled towel and pink tulips" width="1000" height="667" loading="lazy">
+            <h3>Make your color last</h3>
+            <p>Give new color a couple of days before you wash it. After that, use lukewarm water and a shampoo made for colored hair.</p>
+            <p>Going swimming? Wet your hair under the shower first, so it soaks up less of the pool.</p>
+            <span class="action">See our color guide</span>
+          </article>
+          <article class="letter" id="cut-letter" hidden>
+            <p class="sender">Copper Comb</p>
+            <img src="../assets/salons/salon.webp" alt="A row of styling chairs facing mirrors in a sunlit salon" width="960" height="720" loading="lazy">
+            <h3>Ask for the cut you want</h3>
+            <p>Bring two photos you like and one you don’t. Then show us the length with your fingers, because “just an inch” means something different to everyone.</p>
+            <p>Tell us how long you spend on your hair in the morning, too. We’ll suggest a cut that fits.</p>
+            <span class="action">Book a consultation</span>
+          </article>
+          <article class="letter" id="barber-letter" hidden>
+            <p class="sender">Copper Comb</p>
+            <img src="../assets/salons/chairs.webp" alt="Three black leather barber chairs under warm lamps in a brick-walled shop" width="1300" height="864" loading="lazy">
+            <h3>Meet Theo, our new barber</h3>
+            <p>Theo starts on Tuesday, in the chair by the door. He’s been cutting fades for nine years and gives a very good hot-towel shave.</p>
+            <p>His first week is open for booking. Ask him about the time he trimmed a ship’s captain at sea.</p>
+            <span class="action">Book with Theo</span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="booking" aria-labelledby="booking-title">
+      <div class="wrap">
+        <div class="intro">
+          <h2 id="booking-title">Tell them when to come back</h2>
+          <p>Clients lose track of how long it’s been. Remind them, and point them to the hours you’d like to fill. Answer four questions to write the note.</p>
+        </div>
+        <div class="planner">
+          <form id="visit">
+            <label>Clients who come in for
+              <select name="service">
+                <option value="0" selected>Fades and short cuts</option><option value="1">Longer cuts</option><option value="2">Color</option><option value="3">Beard trims</option>
+              </select>
+            </label>
+            <label>Hours you’d like to fill
+              <select name="quiet">
+                <option value="0" selected>Tuesday mornings</option><option value="1">Weekday lunchtimes</option><option value="2">Wednesday afternoons</option><option value="3">Thursday evenings</option>
+              </select>
+            </label>
+            <fieldset class="question">
+              <legend>How often should they come in?</legend>
+              <div class="choices">
+                <label><input type="radio" name="weeks" value="3" checked><span>3 weeks</span></label>
+                <label><input type="radio" name="weeks" value="6"><span>6 weeks</span></label>
+                <label><input type="radio" name="weeks" value="8"><span>8 weeks</span></label>
+                <label><input type="radio" name="weeks" value="12"><span>12 weeks</span></label>
+              </div>
+            </fieldset>
+            <fieldset class="question">
+              <legend>What’s coming up?</legend>
+              <div class="choices">
+                <label><input type="radio" name="season" value="holidays" checked><span>The holidays</span></label>
+                <label><input type="radio" name="season" value="weddings"><span>Wedding season</span></label>
+                <label><input type="radio" name="season" value="none"><span>Nothing special</span></label>
+              </div>
+            </fieldset>
+            <p class="aside">Sample only. Nothing you choose here is saved or sent.</p>
+          </form>
+          <div class="draft">
+            <article class="letter" aria-label="Sample newsletter">
+              <p class="sender">Copper Comb</p>
+              <img src="../assets/salons/oil.webp" alt="An amber dropper bottle on a wooden stand in soft sunlight" width="960" height="540" loading="lazy">
+              <div id="note" aria-live="polite"></div>
+              <span class="action">Book your next visit</span>
+            </article>
+            <div class="copy">
+              <button class="pill" id="copy" type="button">Copy the text</button>
+              <p role="status"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="year" class="wrap" aria-labelledby="year-title">
+      <div class="intro">
+        <h2 id="year-title">Get ahead of the busy weeks</h2>
+        <p>Some weeks fill up on their own. Write a little before they do, so your regulars get the first pick.</p>
+      </div>
+      <ol class="moments">
+        <li><span>April</span><h3>Proms and weddings</h3><p>Say how far ahead to book a trial, and how many people you can style on the day.</p></li>
+        <li><span>June</span><h3>Pool season</h3><p>Explain why blonde hair can turn green in a pool, and what to do before diving in.</p></li>
+        <li><span>August</span><h3>Back to school</h3><p>Many parents leave it to the last weekend. Open a few extra times and tell them first.</p></li>
+        <li><span>November</span><h3>The December rush</h3><p>Tell clients when your holiday calendar opens and which days tend to go first.</p></li>
+      </ol>
+    </section>
+
+    <section id="setup" aria-labelledby="setup-title">
+      <div class="wrap">
+        <h2 id="setup-title">Start with today’s clients</h2>
+        <dl class="extras">
+          <div><dt>Put a QR code by the mirror</dt><dd>Make a signup form that asks for a name and an email, and print its QR code. Clients can join while their color sets.</dd></div>
+          <div><dt>Write the newsletter</dt><dd>Start from the salon or barbershop theme and add photos of your work. If you’re stuck, ask ZIPP for ideas.</dd></div>
+          <div><dt>Choose who gets it</dt><dd>Send it to everyone, or use a tag such as “color” or “beard” to reach the clients it’s for. Then schedule it.</dd></div>
+        </dl>
+        <p class="private"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><span><strong>Ask before you share a photo.</strong> A great haircut makes a great picture. Check that your client is happy to be in the newsletter before you send it.</span></p>
+      </div>
+    </section>
+
+    <section id="faq" class="wrap" aria-labelledby="faq-title">
+      <h2 id="faq-title">Questions from barbers and salons</h2>
+      <div>
+        <details><summary>Can clients book from the newsletter?</summary>
+          <p>Yes. Add a button that links to the booking page you use now. ZIPP has booking pages too, and each barber or stylist needs their own ZIPP user to have one. Basic includes one user, Plus three and Pro 20.</p></details>
+        <details><summary>Will ZIPP know when each client is due back?</summary>
+          <p>No, newsletters don’t go by the date of a client’s last visit. Tag clients by what they come in for, then schedule a note to each group when it makes sense.</p></details>
+        <details><summary>Can we import our client list?</summary>
+          <p>Yes, from a CSV file. Check whether your booking app can export one. Only add people who’ve agreed to get emails from you.</p></details>
+        <details><summary>What if our stylists rent their chairs?</summary>
+          <p>Each stylist can have their own ZIPP account, with their own clients and newsletters. Agree first on whose list a new client joins, and say so on the signup form.</p></details>
+        <details><summary>Can it go out in Spanish?</summary>
+          <p>Yes. Save Spanish as a contact’s language and AI translates the newsletter for them as it’s sent. You may not see the translation first, so keep the wording simple.</p></details>
+        <details><summary>Which plan do we need?</summary>
+          <p>Basic or higher. Each person you write to counts as one email, so a monthly newsletter to 100 clients fits Basic at $20 a month. Plus covers 500 emails a month and Pro covers 1,000. With a longer list, you could write to part of it each month. <a href="../#pricing">Compare plans</a></p></details>
+      </div>
+    </section>
+  </main>
+
+  <div class="lilac closing">
+    <section class="wrap invite" aria-labelledby="closing-title">
+      <div>
+        <h2 id="closing-title">Who’s in your chair today?</h2>
+        <p>Ask what they struggle with at home. Your answer is the first newsletter.</p>
+        <a class="pill" href="/auth#register">Start free trial <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <img src="../assets/zippy.webp" alt="" width="720" height="720" loading="lazy">
+    </section>
+  </div>
+  <!-- footer ../ -->
+</body>
+</html>

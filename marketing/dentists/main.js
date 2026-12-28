@@ -8,8 +8,6 @@ const $ = selector => document.querySelector(selector)
 const mouth = $('.mouth')
 const art = $('.art')
 art.innerHTML = mintyMolar.replaceAll('__scene__', 'molar')
-const drawing = art.firstElementChild
-drawing.setAttribute('viewBox', '205 0 430 312')
 let brushing
 function brush() {
   clearTimeout(brushing)
@@ -19,7 +17,6 @@ function brush() {
   brushing = setTimeout(() => { delete art.dataset.active }, 4000)
 }
 mouth.onclick = brush
-brush()
 
 /* Sample newsletters */
 const topics = document.querySelectorAll('.topics button')

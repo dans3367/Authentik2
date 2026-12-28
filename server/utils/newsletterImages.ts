@@ -11,16 +11,19 @@ import { renderPromotionAd, type Ad } from "./promotionAd";
 
 export const promoImageModel = "meta/muse-image-2";
 type Promo = { format?: PromoFormat; references: string[]; language: ContentLanguage; revision?: boolean; plan?: PromoPlan };
-export type ImageRequest = { slot: number; query: string; ad?: Ad; promo?: Promo };
+/** `picture` is a regular image the author described, not a promo or a scene from a draft. */
+export type ImageRequest = { slot: number; query: string; ad?: Ad; promo?: Promo; picture?: { format: PromoFormat } };
 
 // Decode uploads before passing them to the provider. Keep metadata and the
 // original files out of both the public library and the email document.
 export async function promoReference(buffer: Buffer) {
   const image = sharp(buffer, { limitInputPixels: 32_000_000 });
-  const { format } = await image.metadata();
+  const { format, hasAlpha } = await image.metadata();
   if (!["jpeg", "png", "webp"].includes(format)) throw new Error("Invalid reference image");
-  const jpeg = await image.rotate().resize(1536, 1536, { fit: "inside", withoutEnlargement: true })
-    .flatten({ background: "white" }).jpeg({ quality: 90 }).toBuffer();
+  image.rotate().resize(1536, 1536, { fit: "inside", withoutEnlargement: true });
+  // White logos on transparent backgrounds disappear when flattened onto white.
+  if (hasAlpha) return "data:image/png;base64," + (await image.png().toBuffer()).toString("base64");
+  const jpeg = await image.jpeg({ quality: 90 }).toBuffer();
   return "data:image/jpeg;base64," + jpeg.toString("base64");
 }
 
@@ -55,11 +58,19 @@ async function unchangedPromo(original: Buffer, output: Buffer, redesign: boolea
   return redesign ? different < 96 * 96 * .04 : different === 0;
 }
 
-function promoPrompt(description: string, { references, language, format, revision, plan }: Promo) {
+function promoPrompt(description: string, { references, language, format, revision, plan }: Promo, hasSource: boolean) {
+  // The UI numbers only uploads. Muse numbers every input, including a source ad or product crop.
+  const uploads = revision ? references.slice(1) : [];
+  const guidance = uploads.length ? [
+    "Author's uploads in order: " + uploads.map((_, i) => `reference ${i + 1} = @Image${i + (hasSource ? 2 : 1)}`).join(", ") + ".",
+    "Use these references as directed. Match uploaded products and branding exactly. If a logo is supplied, use it as-is, including its lettering, proportions and colors. Never invent or redesign a logo. Follow the author’s request first, then prefer the uploads over conflicting details in the ad or design plan.",
+  ] : [];
+
   if (plan?.scope === "concept" && format) return [
     `Design a brand new ${format} (${promoRatios[format]}) promotional graphic from scratch. Return one finished graphic.`,
-    references.length ? "Use @Image1 only for the exact product, logo and branding. Do not reuse the background, layout, product placement, shapes or lettering of @Image1." : "",
+    hasSource ? "Use @Image1 only for the exact product, logo and branding. Do not reuse the background, layout, product placement, shapes or lettering of @Image1." : "",
     `New design: ${plan.concept}`,
+    ...guidance,
     "Keep the product recognizable and the wording, names, prices, dates and codes exact. Never invent offers, claims, terms or extra wording. Keep products and text fully inside the frame.",
     `Keep the original language unless asked to translate. Use ${contentLanguageName(language)} for new copy unless otherwise specified.`,
     `The author's request takes priority over the new design: ${description}`,
@@ -68,6 +79,7 @@ function promoPrompt(description: string, { references, language, format, revisi
   // narrow edits, or requests for a new concept come back nearly unchanged.
   if (revision && format) return [
     `Edit the promotional graphic @Image1. Return one finished ${format} (${promoRatios[format]}) version.`,
+    ...guidance,
     ...(plan?.scope === "detail" ? [
       "Make the requested changes clearly visible and apply nothing else. Keep the rest of @Image1 exactly as it is, including the background, product, colors, layout and lettering. Add no new decoration.",
     ] : [
@@ -87,6 +99,16 @@ function promoPrompt(description: string, { references, language, format, revisi
     `Use short, legible lettering in ${contentLanguageName(language)} with generous margins. Preserve exact requested wording, names, prices, dates and codes. Never invent discounts, terms or claims. No watermarks or email mockups.`,
     `Author's brief: ${description}`,
   ].filter(Boolean).join("\n");
+}
+
+function picturePrompt(description: string, format: PromoFormat) {
+  return [
+    `Create a single ${format} (${promoRatios[format]}) image for a newsletter.`,
+    "Make it a natural, realistic photograph unless the author asks for another style.",
+    "This is a regular image, not an advertisement. Do not add text, prices, offers, buttons, logos, watermarks or borders unless the author asks for them.",
+    "Keep the main subject fully inside the frame.",
+    `Author's description: ${description}`,
+  ].join("\n");
 }
 
 type GeneratedImage = { slot: number; src: string; alt: string };
@@ -112,21 +134,25 @@ export async function generateNewsletterImages(requests: ImageRequest[], scope: 
     if (limitBytes !== null && usedBytes >= limitBytes) throw new ImageQuotaError(usedBytes, limitBytes);
   }
   let unchanged = false;
-  async function generate({ slot, query, ad, promo }: ImageRequest, owner: ImageLibraryScope) {
-    const model = provider.modelId(promo ? promoImageModel : process.env.NEWSLETTER_IMAGE_MODEL?.trim() || promoImageModel);
+  async function generate({ slot, query, ad, promo, picture }: ImageRequest, owner: ImageLibraryScope) {
+    const format = promo?.format ?? picture?.format;
+    const model = provider.modelId(promo || picture ? promoImageModel : process.env.NEWSLETTER_IMAGE_MODEL?.trim() || promoImageModel);
     const startedAt = performance.now();
     let status = "Generation failed";
     let costUsd: number | undefined;
     try {
       signal?.throwIfAborted();
-      if (!query || (!promo && query.length > 400)) {
+      if (!query || (!promo && !picture && query.length > 400)) {
         status = "Invalid image description";
         return;
       }
       const original = promo?.revision && promo.references[0]
         ? Buffer.from(promo.references[0].split(",")[1], "base64") : undefined;
-      const references = original && promo?.plan?.scope === "concept" && promo.plan.productBox !== undefined
-        ? await conceptReferences(original, promo.plan.productBox) : promo?.references;
+      // A redesign can replace or omit the saved ad, but never the author's uploads.
+      const crop = original && promo?.plan?.scope === "concept" && promo.plan.productBox !== undefined
+        ? await conceptReferences(original, promo.plan.productBox) : undefined;
+      const hasSource = !!original && crop?.length !== 0;
+      const references = crop && promo ? [...crop, ...promo.references.slice(1)] : promo?.references;
       signal?.throwIfAborted();
       const timeout = AbortSignal.timeout(120_000);
       const editing = !!references?.length && provider.name === "Vercel AI Gateway";
@@ -136,13 +162,13 @@ export async function generateNewsletterImages(requests: ImageRequest[], scope: 
         signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
         body: JSON.stringify({
           model, n: 1, response_format: "b64_json",
-          ...(promo?.format && (provider.name === "OpenRouter"
-            ? { aspect_ratio: promoRatios[promo.format] }
-            : { size: { landscape: "1536x1024", portrait: "1024x1536", square: "1024x1024" }[promo.format] })),
+          ...(format && (provider.name === "OpenRouter"
+            ? { aspect_ratio: promoRatios[format] }
+            : { size: { landscape: "1536x1024", portrait: "1024x1536", square: "1024x1024" }[format] })),
           ...(references?.length && (editing
             ? { images: references.map(image_url => ({ image_url })) }
             : { input_references: references.map(url => ({ type: "image_url", image_url: { url } })) })),
-          prompt: promo ? promoPrompt(query, { ...promo, references: references ?? [] }) : [
+          prompt: promo ? promoPrompt(query, promo, hasSource) : picture ? picturePrompt(query, picture.format) : [
             ad
               ? `Create a single landscape 4:3 advertising campaign visual. Featured subject (literal name): ${JSON.stringify(ad.name)}.
 Make the exact product type or service the hero. Match the supplied brand, color and details.
@@ -186,7 +212,7 @@ No lettering, prices, buttons, watermarks or additional products. The name and p
       if (error instanceof Error) status = error.name;
       if (error instanceof ImageQuotaError) throw error;
     } finally {
-      logNewsletterLlmCall(promo?.revision ? "Promo Studio edit" : promo ? "AI Promo" : "Editor v3 image", {
+      logNewsletterLlmCall(promo?.revision ? "Promo Studio edit" : promo ? "AI Promo" : picture ? "Generated image" : "Editor v3 image", {
         gateway: provider.name, model, status, costUsd, durationMs: Math.round(performance.now() - startedAt),
       });
     }

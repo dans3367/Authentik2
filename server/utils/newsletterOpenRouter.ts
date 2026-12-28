@@ -29,7 +29,8 @@ function logProviderError(provider: string, status: unknown, model: string, body
 }
 
 type RequestOptions = {
-  maxTokens?: number; timeoutMs?: number; signal?: AbortSignal; reasoningEffort?: "low"; imageUrl?: string; preferSpeed?: boolean;
+  maxTokens?: number; timeoutMs?: number; signal?: AbortSignal; reasoningEffort?: "low"; preferSpeed?: boolean;
+  imageUrl?: string; referenceImages?: string[];
 };
 
 export async function requestNewsletterJson(
@@ -49,7 +50,7 @@ export function requestNewsletterHtml(
 
 async function requestCompletion(
   task: string, system: string, userContent: string, model: string, apiKey: string, format: "html" | "json",
-  { maxTokens = 6000, timeoutMs = 60000, signal, reasoningEffort: effort, preferSpeed, imageUrl }: RequestOptions = {},
+  { maxTokens = 6000, timeoutMs = 60000, signal, reasoningEffort: effort, preferSpeed, imageUrl, referenceImages = [] }: RequestOptions = {},
 ) {
   const provider = newsletterAiProvider();
   const modelId = provider.modelId(model);
@@ -100,7 +101,7 @@ async function requestCompletion(
         { role: "system", content: system },
         { role: "user", content: imageUrl ? [
           { type: "text", text: userContent },
-          { type: "image_url", image_url: { url: imageUrl } },
+          ...[imageUrl, ...referenceImages].map(url => ({ type: "image_url", image_url: { url } })),
         ] : userContent },
       ],
     }),

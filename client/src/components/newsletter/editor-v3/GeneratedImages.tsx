@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import { Check, Images, Loader2 } from "lucide-react";
+import { Check, Expand, Images, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { apiRequest } from "@/lib/queryClient";
 import type { NewsletterImage } from "../NewsletterImagePicker";
+import { CreateImage } from "./CreateImage";
 
 type Entry = { src: string; createdAt?: string };
 export type Placement = "top" | "bottom";
@@ -55,37 +57,58 @@ export function useGeneratedImages(shopId?: string) {
     loadMore: next ? () => setCursor(next) : undefined };
 }
 
-export function GeneratedImages({ shopId, current, insert, onPick }: {
+export function GeneratedImages({ shopId, current, insert, onPick, onBusy }: {
   shopId?: string;
   /** Adds a new image to a draft, so ask where to put it. */
   insert?: boolean;
   current?: string;
+  /** Reports when an image is being created, since unmounting cancels it. */
+  onBusy?: (busy: boolean) => void;
   onPick: (image: NewsletterImage, placement: Placement) => string | void;
 }) {
-  const { images, loading, failed, retryLoad, loadMore } = useGeneratedImages(shopId);
+  const { images, loading, failed, add, retryLoad, loadMore } = useGeneratedImages(shopId);
   const [selected, setSelected] = useState<string>();
   const [placement, setPlacement] = useState<Placement>("top");
   const [alt, setAlt] = useState("");
   const [error, setError] = useState("");
 
+  function select(src: string) {
+    setSelected(src);
+    setAlt("");
+    setError("");
+  }
+
   return <div className="flex min-h-0 flex-col">
     <div className="min-h-0 overflow-y-auto px-5 py-4">
-      {!images.length && !loading && !failed && <div className="mx-auto max-w-sm py-8 text-center">
+      <CreateImage shopId={shopId} onBusy={onBusy} onCreated={src => { add(src); select(src); }}/>
+      {!images.length && !loading && !failed && <div className="mx-auto max-w-sm py-6 text-center">
         <Images className="mx-auto mb-3 text-violet-500" aria-hidden="true"/>
         <p className="font-semibold">No generated images yet</p>
-        <p className="mt-1 text-sm text-muted-foreground">Turn on “Generate images with AI” when you create a newsletter or promotional email. Your images will appear here.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Create your first one with the button above. Images from your AI newsletters and promos also appear here.</p>
       </div>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {images.map(({ src, createdAt }, index) => {
           const date = createdAt && new Date(createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-          return <button type="button" key={src} aria-pressed={selected === src}
-            aria-label={`Generated image ${index + 1}${date ? ", " + date : ""}${src === current ? ", current image" : ""}`}
-            className="relative overflow-hidden rounded-xl border-2 border-transparent bg-muted text-left hover:border-violet-300 aria-pressed:border-violet-600"
-            onClick={() => { setSelected(src); setAlt(""); setError(""); }}>
-            <img className="aspect-[3/2] w-full object-cover" loading="lazy" src={src} alt=""/>
-            <span className="block px-2 py-1 text-xs text-muted-foreground">{src === current ? "Current image" : date}</span>
-            {selected === src && <Check aria-hidden="true" className="absolute right-2 top-2 rounded-full bg-violet-600 p-1 text-white"/>}
-          </button>;
+          return <div key={src} className="relative">
+            <button type="button" aria-pressed={selected === src}
+              aria-label={`Generated image ${index + 1}${date ? ", " + date : ""}${src === current ? ", current image" : ""}`}
+              className="relative block h-full w-full overflow-hidden rounded-xl border-2 border-transparent bg-muted text-left hover:border-violet-300 aria-pressed:border-violet-600"
+              onClick={() => select(src)}>
+              <img className="aspect-[3/2] w-full object-cover" loading="lazy" src={src} alt=""/>
+              <span className="block px-2 py-1 text-xs text-muted-foreground">{src === current ? "Current image" : date}</span>
+              {selected === src && <Check aria-hidden="true" className="absolute right-2 top-2 rounded-full bg-violet-600 p-1 text-white"/>}
+            </button>
+            <Dialog>
+              <DialogTrigger title="Expand image" aria-label={`Expand image ${index + 1}`}
+                className="absolute left-2 top-2 grid size-8 place-items-center rounded-full bg-black/60 text-white hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                <Expand size={15} aria-hidden="true"/>
+              </DialogTrigger>
+              <DialogContent aria-describedby={undefined} className="w-max max-w-[95vw] rounded-2xl p-3 pt-12">
+                <DialogTitle className="sr-only">Larger image</DialogTitle>
+                <img src={src} alt="Larger view of the generated image" className="max-h-[calc(90dvh-4rem)] max-w-full rounded-lg object-contain"/>
+              </DialogContent>
+            </Dialog>
+          </div>;
         })}
       </div>
       {loading ? <p role="status" className="flex items-center justify-center gap-2 py-6 text-sm">

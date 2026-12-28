@@ -15,7 +15,7 @@ async function check(spanish) {
   const home = new URL(spanish ? '../es/' : '../', url)
   const target = new URL('universities/', home)
   const name = spanish ? 'Universidades' : 'Universities'
-  for (const path of ['', 'birthdays/', 'celebrations/', 'dentists/', 'forms/', 'promos/', 'real-estate/', 'restaurants/', 'schools/', 'support/', 'universities/']) {
+  for (const path of ['', 'birthdays/', 'celebrations/', 'dentists/', 'forms/', 'promos/', 'real-estate/', 'restaurants/', 'salons/', 'schools/', 'support/', 'universities/']) {
     await page.goto(new URL(path, home).href)
     for (const area of ['nav', 'footer']) {
       const link = page.locator(area + ' a', { hasText: name })

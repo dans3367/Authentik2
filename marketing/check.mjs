@@ -193,7 +193,7 @@ try {
     checkWordmark('reduce'),
     checkLogo('./', 390),
     checkLogo('./', 1280, 'reduce'),
-    ...['./', 'birthdays/', 'celebrations/', 'dentists/', 'forms/', 'promos/', 'real-estate/', 'restaurants/', 'schools/', 'support/', 'universities/'].map(path => checkLogo(path, 1280)),
+    ...['./', 'birthdays/', 'celebrations/', 'dentists/', 'forms/', 'promos/', 'real-estate/', 'restaurants/', 'salons/', 'schools/', 'support/', 'universities/'].map(path => checkLogo(path, 1280)),
     checkLayout([1536, 430, 360]),
     checkLayout([1280, 1024, 390]),
     checkLayout([768, 760, 320]),

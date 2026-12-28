@@ -27,6 +27,7 @@ export function NewsletterImagePicker({ src, onClose, onPick, gallery = false, s
   const [alt, setAlt] = useState("");
   const [error, setError] = useState("");
   const [adding, setAdding] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
@@ -90,16 +91,16 @@ export function NewsletterImagePicker({ src, onClose, onPick, gallery = false, s
         {src && /^https?:\/\//i.test(src) && <img src={src} alt="" className="h-12 w-16 shrink-0 rounded-lg object-cover"/>}
         <div>
           <DialogTitle>{src ? "Change image" : "Choose image"}</DialogTitle>
-          <DialogDescription>{generated ? "Choose a photo, reuse a generated image or upload your own." : "Search Pexels and Pixabay or upload your own photo."}</DialogDescription>
+          <DialogDescription>{generated ? "Choose a photo, create an image with AI or upload your own." : "Search Pexels and Pixabay or upload your own photo."}</DialogDescription>
         </div>
       </DialogHeader>
       <Tabs defaultValue="stock" className="flex min-h-0 flex-col" onValueChange={() => setError("")}>
         <TabsList aria-label="Image source" className={generated
           ? "mx-3 grid shrink-0 grid-cols-3 [&>button]:px-1 [&>button]:text-xs sm:mx-6 sm:[&>button]:text-sm max-sm:[&_svg]:hidden"
           : "mx-6 grid shrink-0 grid-cols-2"}>
-          <TabsTrigger value="stock" disabled={!!adding} className="gap-2"><ImageIcon size={16}/>Stock photos</TabsTrigger>
-          {generated && <TabsTrigger value="generated" disabled={!!adding}>Generated</TabsTrigger>}
-          <TabsTrigger value="upload" disabled={!!adding} className="gap-2"><Upload size={16}/>Upload</TabsTrigger>
+          <TabsTrigger value="stock" disabled={!!adding || creating} className="gap-2"><ImageIcon size={16}/>Stock photos</TabsTrigger>
+          {generated && <TabsTrigger value="generated" disabled={!!adding || creating}>Generated</TabsTrigger>}
+          <TabsTrigger value="upload" disabled={!!adding || creating} className="gap-2"><Upload size={16}/>Upload</TabsTrigger>
         </TabsList>
         {error && <p role="alert" className="px-6 pt-3 text-sm text-destructive">{error}</p>}
         <TabsContent value="stock" className="mt-0 min-h-0 flex-col data-[state=active]:flex">
@@ -107,7 +108,7 @@ export function NewsletterImagePicker({ src, onClose, onPick, gallery = false, s
             placeholder="Search stock photos" empty="Try a subject like “coffee beans” or “mountain lake”."/>
         </TabsContent>
         {generated && <TabsContent value="generated" className="mt-0 min-h-0 flex-col data-[state=active]:flex">
-          <GeneratedImages key={shopId} shopId={shopId} current={src} onPick={onPick}/>
+          <GeneratedImages key={shopId} shopId={shopId} current={src} onPick={onPick} onBusy={setCreating}/>
         </TabsContent>}
         <TabsContent value="upload" className="space-y-4 overflow-y-auto px-6 pb-6 pt-2">
           <input type="file" hidden ref={input} aria-label="Upload image" accept="image/jpeg,image/png,image/webp"

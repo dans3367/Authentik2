@@ -29,13 +29,13 @@ async function checkLayout(width, path) {
   })
   const stats = await page.evaluate(() => {
     const box = selector => document.querySelector(selector).getBoundingClientRect()
-    const [notice, mouth] = [box('.scene .notice'), box('.mouth')]
+    const [notice, zippy] = [box('.scene .notice'), box('.scene .zippy')]
     const headline = document.querySelector('#headline')
     return {
       overflow: document.documentElement.scrollWidth - innerWidth,
       headline: box('#headline').height <= 2 * parseFloat(getComputedStyle(headline).lineHeight) + 1,
-      notice: notice.left >= 0 && notice.right <= mouth.right,
-      targets: [...document.querySelectorAll('main button, main .choices span, main select')].every(target => target.getBoundingClientRect().height >= 44),
+      notice: notice.left >= 0 && notice.right <= zippy.left,
+      targets: [...document.querySelectorAll('main button:not(.mouth), main .choices span, main select')].every(target => target.getBoundingClientRect().height >= 44),
     }
   })
   if (process.env.SCREENSHOTS) await page.screenshot({ path: `${process.env.SCREENSHOTS}/dentists${path ? '-es' : ''}-${width}.png`, fullPage: true })
@@ -78,6 +78,8 @@ async function checkTip() {
 // The brush has to reach the tooth without leaving the picture, and then stop.
 async function checkBrushing(width) {
   const page = await open(width)
+  assert(await page.locator('#brushing-letter img').isVisible())
+  assert(await page.locator('.mouth').isHidden())
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.locator('.art:not([data-active])').waitFor({ state: 'attached' })
   await page.locator('.mouth').click()
@@ -118,7 +120,7 @@ async function checkNavigation(width) {
 
 try {
   await Promise.all([
-    ...[1536, 1280, 1024, 961, 901, 768, 701, 430, 390, 320].map(width => checkLayout(width)),
+    ...[1536, 1280, 1024, 961, 901, 768, 701, 640, 430, 390, 320].map(width => checkLayout(width)),
     ...[1280, 961, 768, 390, 320].map(width => checkLayout(width, '../es/dentists/')),
     checkTopics(1440),
     checkTopics(390),

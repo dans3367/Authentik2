@@ -6,6 +6,7 @@ import test, { type TestContext } from "node:test";
 import { build } from "esbuild";
 import { chromium } from "playwright";
 import postcss from "postcss";
+import sharp from "sharp";
 import tailwindcss from "tailwindcss";
 import { safeV3Document } from "../server/utils/newsletterHtml";
 
@@ -35,7 +36,7 @@ async function openDraft(t: TestContext, draft?: { title: string; subject: strin
       b.onLoad({ filter: /.*/, namespace: "test" }, () => ({
         contents: `export const apiRequest=async (method,url,data,options)=>{
           const res=await fetch(url,{...options, method,body:data instanceof FormData?data:JSON.stringify(data)});
-          if(!res.ok) throw new Error(res.statusText);
+          if(!res.ok) throw Object.assign(new Error(res.statusText), { data: await res.json().catch(() => undefined) });
           return res;
         };`,
       }));
@@ -392,6 +393,33 @@ test("the generated gallery inserts into a text-only draft, replaces an image an
   mode = "success";
   await dialog.getByRole("button", { name: "Try again" }).click();
   await dialog.getByRole("button", { name: "Show older images" }).click();
+  // Expanding is separate from choosing, and closing it keeps the gallery open.
+  const expand = dialog.getByRole("button", { name: "Expand image 19" });
+  const larger = page.getByRole("dialog", { name: "Larger image" });
+  // As wide as the images the server saves.
+  const size = [1280, 853];
+  await page.route(url(19), async route => route.fulfill({ contentType: "image/png", body: await sharp({
+    create: { width: size[0], height: size[1], channels: 3, background: "teal" } }).png().toBuffer() }));
+  for (const [close, width, height] of [["Escape", 375, 700], ["button", 1024, 800]] as const) {
+    await page.setViewportSize({ width, height });
+    await expand.click();
+    const image = larger.locator("img");
+    await image.waitFor();
+    assert.equal(await image.getAttribute("src"), url(19));
+    await image.evaluate((el: HTMLImageElement) => el.decode());
+    await larger.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
+    const box = (await larger.boundingBox())!;
+    assert.ok(box.x >= 0 && box.x + box.width <= width && box.y >= 0 && box.y + box.height <= height);
+    const shown = (await image.boundingBox())!;
+    assert.ok(shown.width > width * .8, `Image is only ${shown.width}px wide`);
+    assert.ok(Math.abs(shown.width / shown.height - size[0] / size[1]) < .02);
+    if (close === "Escape") await page.keyboard.press("Escape");
+    else await larger.getByRole("button", { name: "Close" }).click();
+    await larger.waitFor({ state: "detached" });
+    assert.ok(await expand.evaluate(el => el === document.activeElement));
+    assert.equal(await dialog.getByRole("button", { name: "Insert image" }).count(), 0);
+  }
+  await page.setViewportSize({ width: 375, height: 700 });
   await dialog.getByRole("button", { name: "Generated image 19" }).click();
   await dialog.getByLabel("Insert position").selectOption("bottom");
   await dialog.getByLabel("Alt text (optional)").fill("Berries & cream");
@@ -415,4 +443,87 @@ test("the generated gallery inserts into a text-only draft, replaces an image an
   await undo.click();
   assert.deepEqual(await read(), draft);
   assert.deepEqual(calls, Array(5).fill("GET /api/newsletter-images/generated"));
+});
+
+test("a described image is created in the Generated tab, selected and added to the draft", async t => {
+  const draft = { title: "Gym", subject: "New classes", html: "<p>Join us</p>" };
+  const page = await openDraft(t, draft);
+  await page.setViewportSize({ width: 375, height: 700 });
+  const dialog = page.getByRole("dialog");
+  const read = () => page.evaluate(() => (window as any).draft);
+  const url = (name: string) => `https://assets.example.org/newsletter-images/shop/generated/${name}.jpg`;
+  const requests: any[] = [];
+  let respond: (() => void) | undefined;
+  let result: { status?: number; json: unknown } = { status: 502, json: { message: "Couldn’t generate the image." } };
+  await page.route("**/api/newsletter-images/generated", route => route.fulfill({ json: { images: [{ src: url("old") }] } }));
+  await page.route("**/api/newsletters/ai/image", async route => {
+    requests.push(route.request().postDataJSON());
+    await new Promise<void>(resolve => { respond = resolve; });
+    await route.fulfill(result).catch(() => {});
+  });
+  const start = dialog.getByRole("button", { name: "Create image with AI", exact: true });
+  const description = dialog.getByLabel("Describe your image");
+  const generate = dialog.getByRole("button", { name: "Generate image", exact: true });
+  const stop = dialog.getByRole("button", { name: "Stop generating" });
+  async function submit() {
+    await Promise.all([page.waitForRequest("**/api/newsletters/ai/image"), generate.click()]);
+    await dialog.getByRole("status").filter({ hasText: "Creating your image" }).waitFor();
+    await page.waitForTimeout(50);
+  }
+
+  await page.getByRole("button", { name: "Generated images", exact: true }).click();
+  await dialog.getByRole("button", { name: "Generated image 1" }).waitFor();
+  assert.equal(await description.count(), 0);
+  await start.click();
+  assert.ok(await description.evaluate(el => el === document.activeElement));
+  assert.ok(await generate.isDisabled());
+  await description.fill("A guy using the gym");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  assert.equal(await description.count(), 0);
+  await start.click();
+  assert.equal(await description.inputValue(), "A guy using the gym");
+  await dialog.getByRole("button", { name: "square" }).click();
+  await submit();
+  assert.ok(await description.isDisabled());
+  respond!();
+  await dialog.getByRole("alert").filter({ hasText: "Couldn’t generate the image." }).waitFor();
+  assert.equal(await description.inputValue(), "A guy using the gym");
+
+  await submit();
+  await stop.click();
+  respond!();
+  await generate.waitFor();
+  await page.waitForTimeout(50);
+  assert.equal(requests.length, 2, "Stopping must not start another generation");
+  assert.equal(await description.inputValue(), "A guy using the gym");
+  assert.equal(await dialog.getByRole("alert").count(), 0);
+
+  result = { json: { src: url("gym") } };
+  await submit();
+  respond!();
+  const created = dialog.getByRole("button", { name: /^Generated image 1,/ });
+  await created.waitFor();
+  assert.equal(await created.getAttribute("aria-pressed"), "true");
+  assert.equal(await created.locator("img").getAttribute("src"), url("gym"));
+  assert.equal(await description.count(), 0);
+  await start.waitFor();
+  assert.deepEqual(requests, Array(3).fill({ description: "A guy using the gym", format: "square" }));
+  assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight));
+  await dialog.getByLabel("Alt text (optional)").fill("Man lifting weights");
+  await dialog.getByRole("button", { name: "Insert image" }).click();
+  await dialog.waitFor({ state: "detached" });
+  assert.ok((await read()).html.includes(url("gym")));
+
+  // Switching tabs would cancel the request, so they stay locked until it finishes.
+  await page.frameLocator("iframe").getByRole("button", { name: "Change image Man lifting weights" }).click();
+  await dialog.getByRole("tab", { name: "Generated" }).click();
+  await start.click();
+  assert.equal(await description.inputValue(), "");
+  await description.fill("A yoga class");
+  await submit();
+  assert.ok(await dialog.getByRole("tab", { name: "Upload" }).isDisabled());
+  await stop.click();
+  await dialog.getByRole("tab", { name: "Upload" }).click();
+  await dialog.getByRole("button", { name: "Choose a file" }).waitFor();
+  assert.equal(requests.length, 4);
 });

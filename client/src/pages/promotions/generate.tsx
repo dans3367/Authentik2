@@ -6,7 +6,7 @@ import { useAppSelector } from "@/store";
 import { usePermissions } from "@/hooks/usePermissions";
 import { apiRequest } from "@/lib/queryClient";
 import { PromotionsShell } from "@/components/promotions/PromotionsShell";
-import { PromoFields, PromoProgress, usePromoGenerator } from "@/components/promotions/PromoGenerator";
+import { PromoFields, PromoProgress, PromoReferences, usePromoGenerator } from "@/components/promotions/PromoGenerator";
 import { useGeneratedImages } from "@/components/newsletter/editor-v3/GeneratedImages";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -24,7 +24,7 @@ const suggestions = [
   ["Simplify background", "Remove distractions from the background so the product stands out."],
 ];
 
-type Edit = { changes: string; format?: PromoFormat; saved?: boolean };
+type Edit = { changes: string; files: File[]; format?: PromoFormat; saved?: boolean };
 
 function EditFields({ src, edit, change }: { src: string; edit: Edit; change: (text: string) => void }) {
   const input = useRef<HTMLTextAreaElement>(null);
@@ -42,7 +42,9 @@ function EditFields({ src, edit, change }: { src: string; edit: Edit; change: (t
     </div>
     <textarea id="promo-changes" ref={input} maxLength={2000} rows={4} value={edit.changes}
       onChange={event => change(event.target.value)}
-      placeholder="Try “Make the background navy and change the headline to ‘Weekend sale’. Keep the shoe and price as they are.”"/>
+      placeholder={!edit.files.length ? "Try “Make the background navy and change the headline to ‘Weekend sale’. Keep the logo and price.”"
+        : edit.files.length === 1 ? "Try “Use the uploaded logo in the top right. Keep the product and price as they are.”"
+        : "Try “Use the logo from reference 1 and the product from reference 2. Keep the price.”"}/>
     <div className="promo-suggestions" role="group" aria-label="Suggested edits">
       {suggestions.map(([label, prompt]) => {
         const previous = prompt === newDesign ? edit.changes.replace(polishDesign, "")
@@ -277,7 +279,7 @@ function Studio({ shopId }: { shopId?: string }) {
   }
 
   function startEdit(src: string, focusBrief = true) {
-    if (!edit || src !== preview) setEdit({ changes: "" });
+    if (!edit || src !== preview) setEdit({ changes: "", files: [] });
     setPreview(src);
     setError("");
     setLibrary(false);
@@ -305,9 +307,9 @@ function Studio({ shopId }: { shopId?: string }) {
 
   async function submit() {
     if (!format) return;
-    const src = await generate(format, edit ? { src: preview, changes: edit.changes } : undefined);
+    const src = await generate(format, edit ? { src: preview, changes: edit.changes, files: edit.files } : undefined);
     if (!src) return;
-    if (edit) setEdit({ changes: "", saved: true });
+    if (edit) setEdit({ changes: "", files: [], saved: true });
     showResult();
     gallery.add(src);
   }
@@ -321,6 +323,8 @@ function Studio({ shopId }: { shopId?: string }) {
               setEdit({ ...edit, changes, saved: false });
               setError("");
             }}/>
+            <PromoReferences editing files={edit.files} setError={setError}
+              updateFiles={update => setEdit(current => current && { ...current, files: update(current.files), saved: false })}/>
             {generator.error && <p role="alert" className="ev-promo-error">{generator.error}</p>}
           </> : <PromoFields generator={generator}/>}
           <div>
@@ -337,7 +341,7 @@ function Studio({ shopId }: { shopId?: string }) {
         <div className="ev-promo-actions">
           {busy ? <button type="button" onClick={stop}>Stop generating</button> : <>
             {edit ? <button type="button" className="promo-reset" onClick={() => { setEdit(null); setError(""); }}>
-              {edit.changes ? "Cancel" : "Done"}
+              {edit.changes || edit.files.length ? "Cancel" : "Done"}
             </button> : !preview && (!empty || format !== "landscape") && <button type="button" className="promo-reset" disabled={adding} onClick={reset}>
               <RotateCcw size={15}/>Start over
             </button>}
