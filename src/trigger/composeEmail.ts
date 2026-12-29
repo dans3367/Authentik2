@@ -56,9 +56,7 @@ export const composeEmailTask = task({
     for (let i = 0; i < job.ids.length; i += 25) {
       const ids = job.ids.slice(i, i + 25);
       const sender = await workerSender(job.tenantId);
-      // A scheduled campaign can outlive the original alias or custom domain.
-      const fallback = process.env.EMAIL_FROM || "admin@zendwise.com";
-      const envelope = { ...job.message, fromEmail: sender.address ?? (fallback.match(/<([^<>]+)>/)?.[1] || fallback) };
+      const envelope = { ...job.message, fromEmail: sender.address, fromName: sender.fromName, replyTo: sender.replyTo };
       const { recipients }: { recipients: Recipient[] } = await post(job, "claim", { ids });
       const results = [];
       for (const recipient of recipients) {

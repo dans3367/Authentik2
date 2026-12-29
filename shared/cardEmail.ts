@@ -1,6 +1,7 @@
 import { needsPhotoReplacement } from "./stockImages";
 import { CARD_COVER_WIDTH } from "./cardCover";
 import xss from "xss";
+import { ageCards, findAgeCard } from "./ageCards";
 import { birthdayEmailTemplate, cardEmailTemplate } from "./cardEmail.generated";
 import { readPromotionDesign } from "./promotionTemplates";
 import { renderPromotionEmailWrapper } from "./promotionTypeTheme";
@@ -29,6 +30,9 @@ export const defaultThemeImages = {
   starlight: "/images/birthday/starlight.jpg",
 };
 
+/** Every cover that ships with the app, including those for age groups. */
+export const bundledCovers: string[] = [...Object.values(defaultThemeImages), ...ageCards.map(({ image }) => image)];
+
 // Saved designs may still point to these covers, which have been replaced.
 const replacedCovers = new Map([
   ["/images/birthday/confetti.jpg", defaultThemeImages.confetti],
@@ -42,7 +46,7 @@ export const defaultBirthdayMessage = "We hope you have a wonderful day and a ye
 export function birthdayArtwork(template: string, imageUrl?: string | null) {
   const preset = Object.hasOwn(defaultThemeImages, template)
     ? defaultThemeImages[template as keyof typeof defaultThemeImages]
-    : undefined;
+    : findAgeCard(template)?.image;
   if (!imageUrl) return template === "custom" ? undefined : preset || defaultThemeImages.default;
   if (needsPhotoReplacement(imageUrl) || /^https?:\/\/picsum\.photos\//i.test(imageUrl)) {
     return preset || defaultThemeImages.default;

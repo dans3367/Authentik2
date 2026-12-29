@@ -1,3 +1,4 @@
+import { useCampaignSender } from "@/hooks/useCampaignSender";
 import { SendNewsletterWizardModal } from "@/components/SendNewsletterWizardModal";
 import { refreshNewsletters, useNewsletterReview } from "@/hooks/useNewsletterReview";
 import { useCampaign } from "@/hooks/useCampaign";
@@ -111,6 +112,7 @@ export default function NewsletterViewPage() {
   const isReviewerFromEmail = urlParams.get('reviewer') === 'true';
 
   // Fetch document changes while a transition is pending.
+  const sender = useCampaignSender(!!id);
   const { data: newsletterData, isLoading } = useQuery<{ newsletter: NewsletterWithUser }>({
     queryKey: ['/api/newsletters', id],
     queryFn: async () => {
@@ -401,7 +403,7 @@ export default function NewsletterViewPage() {
     // Transform the detailed stats data into trajectory format
     const trajectory = {
       emailId: resendId,
-      from: newsletter?.user?.email || 'Unknown',
+      from: sender.from,
       to: emailData.recipientEmail,
       subject: newsletter?.subject || 'Unknown',
       status: emailData.status,
@@ -938,7 +940,7 @@ export default function NewsletterViewPage() {
           )}
           <TabsContent value="content" className="nd-card nd-content">
             <NewsletterPreview {...preview} expand={()=>setExpanded(true)} full/>
-            <p>{t("newsletter.view.from")}: {newsletter.user?.email || emailDesign?.companyName || "—"} · {t("newsletter.view.subject")}: {newsletter.subject}</p>
+            <p>{t("newsletter.view.from")}: {sender.from} · {t("newsletter.view.subject")}: {newsletter.subject}</p>
             <p>{t("newsletter.view.previewNote", "This is a preview of how your newsletter will appear. Actual rendering may vary by email client.")}</p>
           </TabsContent>
 

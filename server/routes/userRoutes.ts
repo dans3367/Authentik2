@@ -1,5 +1,7 @@
 import { Router, type RequestHandler } from 'express';
 import { authenticateToken, requireTenant, requirePermission, requirePlanFeature, canManageRoles, requestPermissions } from '../middleware/auth-middleware';
+import { signupPassword, passwordHint } from '@shared/registration';
+import { replacePassword } from '../utils/passwordChange';
 import { validatePasswordStrength } from '../middleware/security-enhanced';
 import { storage } from '../storage';
 import { db } from '../db';
@@ -745,7 +747,7 @@ export const deleteManagedUser: RequestHandler[] = [authenticateToken, requireTe
 userRoutes.delete("/:userId", ...deleteManagedUser);
 
 // Set password for a user (Manager+)
-// Owner accounts can only have their password set by the same owner
+// Self-service changes require the current password through /api/auth/change-password.
 userRoutes.post("/:userId/set-password", authenticateToken, requireTenant, requirePlanFeature('allowUsersManagement'), requirePermission('users.edit'), async (req: any, res) => {
   try {
     const { userId } = req.params;
@@ -761,6 +763,10 @@ userRoutes.post("/:userId/set-password", authenticateToken, requireTenant, requi
       return res.status(400).json({ message: 'Passwords do not match' });
     }
 
+    if (currentUserId === userId) {
+      return res.status(403).json({ message: 'Change your own password in Profile > Security.' });
+    }
+    if (!signupPassword.safeParse(password).success) return res.status(400).json({ message: passwordHint });
     // Validate password strength using shared validator
     const strengthCheck = validatePasswordStrength(password);
     if (!strengthCheck.valid) {
@@ -779,25 +785,11 @@ userRoutes.post("/:userId/set-password", authenticateToken, requireTenant, requi
       return res.status(404).json({ message: 'User not found' });
     }
 
-    if (currentUserId !== targetUser.id && !await canManageRoles(req, targetUser.role)) {
+    if (!await canManageRoles(req, targetUser.role)) {
       return res.status(403).json({ message: 'Cannot change the password of this user' });
     }
 
-    // Hash new password using Better Auth's native hashing (scrypt)
-    const { hashPassword } = await import('better-auth/crypto');
-    const hashedPassword = await hashPassword(password);
-
-    const changed = await db.transaction(async tx => {
-      const [target] = await tx.select({ id: betterAuthUser.id }).from(betterAuthUser)
-        .where(and(eq(betterAuthUser.id, userId), eq(betterAuthUser.tenantId, tenantId),
-          eq(betterAuthUser.role, targetUser.role))).for('update');
-      if (!target) return false;
-      await tx.execute(
-        sql`UPDATE better_auth_account SET password = ${hashedPassword}, updated_at = NOW() WHERE user_id = ${userId} AND provider_id = 'credential'`
-      );
-      if (currentUserId !== userId) await revokeSessions(tx, userId);
-      return true;
-    });
+    const changed = await replacePassword(targetUser, password, { kind: 'admin', role: targetUser.role });
     if (!changed) return res.status(409).json({ message: 'Membership changed. Refresh and try again.' });
 
     console.log(`✅ [Set Password] Password set for user ${targetUser.email} by ${req.user.email}`);

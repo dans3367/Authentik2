@@ -158,7 +158,7 @@ test("onboarding generates nothing, concurrent clicks and retries produce four n
   });
   await pool`create schema ${pool(schema)}`;
   assert.equal((await pool`select current_schema() as name`)[0].name, schema);
-  for (const table of ["companies", "better_auth_user", "shops", "master_email_design", "blog_design", "forms", "form_responses", "newsletters"]) {
+  for (const table of ["tenants", "companies", "better_auth_user", "shops", "master_email_design", "blog_design", "forms", "form_responses", "newsletters"]) {
     await pool`create table ${pool(table)} (like public.${pool(table)} including defaults including indexes)`;
   }
   await pool.unsafe(await readFile(new URL("../migrations/058_initial_setup_jobs.sql", import.meta.url), "utf8"));
@@ -166,12 +166,28 @@ test("onboarding generates nothing, concurrent clicks and retries produce four n
     values ('owner','tenant','Test','test@example.com',true,now(),now())`;
   await pool`insert into companies (id,tenant_id,owner_id,name) values ('company','tenant','owner',${profile.name})`;
   await pool`insert into shops (id,tenant_id,name,email,phone,is_default) values ('shop','tenant','Test','test@example.com','',true)`;
-  await pool`insert into companies (id,tenant_id,owner_id,name) values ('light','other','owner','Other')`;
+  await pool`insert into better_auth_user (id,tenant_id,name,email,email_verified,created_at,updated_at)
+    values ('agent','other','Ava Lee','ava@example.org',true,now(),now())`;
+  await pool`insert into companies (id,tenant_id,owner_id,name) values ('light','other','agent','Other')`;
   const data = {
+    accountType: "business" as const, companyName: profile.name, replyToEmail: "owner@example.com",
     businessDescription: profile.description, geographicalLocation: profile.region,
     language: profile.language, businessType: profile.businessType,
   };
-  assert.ok(await completeOnboarding("light", "other", data));
+  const { getAccountEmailIdentity } = await import("../server/utils/emailBranding");
+  assert.equal((await getAccountEmailIdentity("other"))?.replyTo, "ava@example.org");
+  const personal = await completeOnboarding("light", "other", {
+    accountType: "individual", profession: "Mechanic", language: "en",
+    geographicalLocation: profile.region, replyToEmail: "bookings@example.org",
+  }, "Ava Lee");
+  assert.equal(personal?.name, "Ava Lee");
+  assert.equal(personal?.profession, "Mechanic");
+  assert.equal(personal?.businessType, null);
+  assert.equal(personal?.businessDescription, null);
+  await pool`update better_auth_user set name='Ava Taylor' where id='agent'`;
+  assert.deepEqual(await getAccountEmailIdentity("other"), {
+    fromName: "Ava Taylor", replyTo: "bookings@example.org", phone: null, address: null,
+  });
   const complete = () => completeOnboarding("company", "tenant", { ...data, logoUrl: logo });
   assert.equal((await Promise.all([complete(), complete()])).filter(Boolean).length, 1);
   assert.equal(await starterStatus("tenant", "newsletter"), null);

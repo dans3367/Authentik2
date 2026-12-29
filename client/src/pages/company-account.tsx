@@ -114,7 +114,7 @@ export function CompanyAccount() {
               <div className="min-w-[12rem] flex-1">
                 <h3 className="text-lg font-semibold text-blue-900 dark:text-blue-200 mb-1">Export company data</h3>
                 <p className="text-sm text-blue-800 dark:text-blue-300">
-                  Download a JSON file containing the company account, contacts, newsletters, forms, templates, and appointments. Recommended before deleting the company account.
+                  Download a JSON file containing the company account, contacts, newsletters, forms, templates, and {t("navigation.reminders").toLocaleLowerCase()}. Recommended before deleting the company account.
                 </p>
               </div>
               <Button

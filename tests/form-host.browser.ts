@@ -276,6 +276,24 @@ test('standalone host renders an offer with the default confirmation and inline 
   await page.getByText('While supplies last.').waitFor();
 });
 
+test('a matched design covers a saved photo on the standalone form', async t => {
+  const { page } = await openHost(t, {
+    title: 'Morning coffee',
+    theme: JSON.stringify({ id: 'morning-roast', backgroundImageUrl: 'https://images.example.org/coffee.webp',
+      customColors: { backgroundDesign: 'theme-dots' } }),
+    formData: { elements: [], settings: {} },
+  });
+  const background = page.locator('.tf-background.tf-morning-roast');
+  await background.waitFor();
+  assert.match(await background.evaluate(el => getComputedStyle(el).backgroundImage), /radial-gradient/);
+  assert.equal(await background.locator('.tf-scene').evaluate(el => getComputedStyle(el).display), 'none');
+  const card = background.locator('.container');
+  const bounds = await card.boundingBox();
+  assert.ok(bounds && Math.abs(bounds.x + bounds.width / 2 - page.viewportSize()!.width / 2) < 1);
+  await page.setViewportSize({ width: 375, height: 760 });
+  assert.equal(await card.evaluate(el => getComputedStyle(el).marginTop), '0px');
+});
+
 test('standalone forms apply appearance to fields and success without replacing animated art', async t => {
   const { page } = await openHost(t, {
     title: 'Feedback',

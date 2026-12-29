@@ -465,6 +465,10 @@ test("V1 and Promo Studio pass references and requested formats to Muse and host
         imageLibrary, "key", {});
       assert.ok(result.photos[0].src.startsWith("https://assets.example.org/newsletter-images/tenant/generated/"));
       assert.equal(result.photos[0].alt, "");
+      const saved = upload.mock.calls.at(-1)!.arguments[0].input;
+      assert.equal(saved.ContentType, "image/png");
+      assert.match(saved.Key, /\.png$/);
+      assert.deepEqual(saved.Body, png);
       const { url, body } = calls.pop()!;
       assert.equal(body.model, provider === "openrouter" ? "meta/muse-image-2" : "meta/muse-image-2.0");
       assert.ok(body.prompt.includes(query) && body.prompt.includes("Spanish"));
@@ -535,7 +539,8 @@ test("Promo Studio edits a saved graphic through Muse and writes a separate vers
   storage.mock.mockImplementation(async () => ({ Body: { transformToByteArray: async () => jpg } }));
   const image = await downloadGeneratedImage(imageLibrary, src.split("/").pop()!);
   assert.equal(storage.mock.calls[1].arguments[0].input.Key, key);
-  const references = ["data:image/jpeg;base64," + image!.toString("base64")];
+  assert.equal(image?.contentType, "image/jpeg");
+  const references = ["data:" + image!.contentType + ";base64," + image!.data.toString("base64")];
   const query = "Make the background blue.";
   const edited = await sharp({ create: { width: 90, height: 60, channels: 3, background: "blue" } }).jpeg().toBuffer();
   const requests: { url: string; body: any }[] = [];
@@ -551,6 +556,7 @@ test("Promo Studio edits a saved graphic through Muse and writes a separate vers
     assert.equal(result.photos.length, 1);
     assert.notEqual(result.photos[0].src, src);
     assert.notEqual(storage.mock.calls.at(-1)!.arguments[0].input.Key, key);
+    assert.deepEqual(storage.mock.calls.at(-1)!.arguments[0].input.Body, edited);
     const { url, body } = requests.pop()!;
     assert.match(body.prompt, /Edit the promotional graphic @Image1/);
     // Without a plan, broad requests must still be free to replace the original design.
@@ -748,8 +754,14 @@ test("V3 generates and hosts images with the selected newsletter provider and ke
       else assert.doesNotMatch(call.body.prompt, /visual direction/);
     }
     const object = upload.mock.calls.at(-1)!.arguments[0].input;
-    assert.match(object.Key, /^newsletter-images\/tenant\/generated\/[a-f0-9]{64}\/[\w-]+\.jpg$/);
-    assert.equal((await sharp(object.Body).metadata()).format, "jpeg");
+    assert.match(object.Key, /^newsletter-images\/tenant\/generated\/[a-f0-9]{64}\/[\w-]+\.(jpg|png)$/);
+    if (setting === "another/image") {
+      assert.equal(object.ContentType, "image/jpeg");
+      assert.equal((await sharp(object.Body).metadata()).format, "jpeg");
+    } else {
+      assert.equal(object.ContentType, "image/png");
+      assert.deepEqual(object.Body, png);
+    }
     assert.equal("photosUnavailable" in draft && draft.photosUnavailable, true);
     assert.ok(draft.html.includes("https://assets.example.org/" + object.Key));
     assert.match(draft.html, /alt="Blue book"/);
@@ -794,11 +806,12 @@ test("V3 generates full ad images with author-supplied names and prices while ke
   assert.doesNotMatch(prompts.join(" "), /shop\.example/);
   assert.equal(upload.mock.callCount(), 2);
   for (const call of upload.mock.calls) {
-    const jpeg = sharp(call.arguments[0].input.Body);
-    const { width, height } = await jpeg.metadata();
+    const composite = sharp(call.arguments[0].input.Body);
+    const { width, height, format } = await composite.metadata();
+    assert.equal(format, "png");
     assert.deepEqual([width, height], [1200, 900]);
     // White lettering is composited even though the provider returned solid blue.
-    const { channels } = await jpeg.stats();
+    const { channels } = await composite.stats();
     assert.ok(channels[0].max > 240);
   }
   assert.equal(result.missingDetails, undefined);
@@ -866,6 +879,27 @@ test("stopping image creation aborts the request and prevents uploads", async t 
   assert.equal(upload.mock.callCount(), 0);
 });
 
+test("Muse WebP originals retain transparency and bytes through the library, and invalid images are rejected", async t => {
+  const storage = mockImageStorage(t);
+  const webp = await sharp({ create: { width: 1600, height: 800, channels: 4, background: "transparent" } }).webp().toBuffer();
+  let output = webp;
+  t.mock.method(globalThis, "fetch", async () => Response.json({ data: [{ b64_json: output.toString("base64") }] }));
+  const generate = () => generateNewsletterImages([{ slot: 0, query: "A bottle", picture: { format: "landscape" } }], imageLibrary, "key", {});
+  const { photos } = await generate();
+  const name = photos[0].src.split("/").pop()!;
+  assert.match(name, /\.webp$/);
+  const saved = storage.mock.calls[0].arguments[0].input;
+  assert.equal(saved.ContentType, "image/webp");
+  assert.deepEqual(saved.Body, webp);
+  output = Buffer.from("not a valid image");
+  assert.deepEqual((await generate()).photos, []);
+  assert.equal(storage.mock.callCount(), 1);
+  storage.mock.mockImplementation(async () => ({ Body: { transformToByteArray: async () => saved.Body } }));
+  const image = await downloadGeneratedImage(imageLibrary, name);
+  assert.deepEqual(image, { data: webp, extension: "webp", contentType: "image/webp" });
+  assert.equal(await deleteGeneratedImage(imageLibrary, name), true);
+});
+
 test("generated downloads accept only library filenames and rebuild the owner path", async t => {
   const storage = mockImageStorage(t);
   const src = await saveGeneratedImage(imageLibrary, Buffer.from("result"));
@@ -875,7 +909,7 @@ test("generated downloads accept only library filenames and rebuild the owner pa
     assert.equal(await downloadGeneratedImage(imageLibrary, invalid), undefined);
   assert.equal(storage.mock.callCount(), 1);
   storage.mock.mockImplementation(async () => ({ Body: { transformToByteArray: async () => Buffer.from("result") } }));
-  assert.equal((await downloadGeneratedImage(imageLibrary, name))?.toString(), "result");
+  assert.equal((await downloadGeneratedImage(imageLibrary, name))?.data.toString(), "result");
   assert.equal(storage.mock.calls.at(-1)!.arguments[0].input.Key, key);
   for (const other of [{ tenantId: "other" }, { userId: "another" }, { shopId: "another" }]) {
     await downloadGeneratedImage({ ...imageLibrary, ...other }, name);
@@ -909,7 +943,7 @@ test("generated image history is newest first, scoped per author, tenant and sho
   const now = t.mock.method(Date, "now", () => 100);
   const old = await saveGeneratedImage(imageLibrary, Buffer.from("old"));
   now.mock.mockImplementation(() => 200);
-  const latest = await saveGeneratedImage(imageLibrary, Buffer.from("new"));
+  const latest = await saveGeneratedImage(imageLibrary, Buffer.from("new"), "png");
   const contents = storage.mock.calls.map(call => call.arguments[0].input.Key).sort()
     .concat(["newsletter-images/tenant/upload.jpg"])
     .map(Key => ({ Key, LastModified: new Date(200) }));

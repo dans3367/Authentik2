@@ -39,7 +39,6 @@ import {
   Plus,
   Save,
   Send,
-  UserRound,
   Users,
   X,
 } from "lucide-react";
@@ -187,18 +186,14 @@ export default function EmailCompose() {
         composeDraft(scope).catch(() => undefined),
       ]);
       const options: ComposeOptions = await response.json();
-      return { options, initial: draft ?? blankDraft(options) };
+      return { options, initial: draft ?? blankDraft() };
     },
     enabled: !!user,
     gcTime: 0,
     refetchOnWindowFocus: "always",
   });
   if (setup.isError && !setup.data && setup.error.message.startsWith("409:")) {
-    return <p role="alert">
-      {setup.error.message.slice(4)}{" "}
-      {(user?.role === "Owner" || user?.role === "Administrator") &&
-        <a className="underline" href="/management?tab=sender">Preview sender settings</a>}
-    </p>;
+    return <p role="alert">{setup.error.message.slice(4)}</p>;
   }
   if (setup.isError && !setup.data)
     return (
@@ -213,7 +208,6 @@ export default function EmailCompose() {
 function Composer({ scope, options, initial }: { scope: string; options: ComposeOptions; initial: ComposeDraft }) {
   const { t, i18n } = useTranslation(undefined, { keyPrefix: "emailCompose" });
   const { toast } = useToast();
-  const { user } = useReduxAuth();
   const subject = useRef<HTMLInputElement>(null);
   const editor = useRef<Editor | null>(null);
   const filePicker = useRef<HTMLInputElement>(null);
@@ -299,8 +293,6 @@ function Composer({ scope, options, initial }: { scope: string; options: Compose
       [...draft.tags, draft.tagsInput].some((tag) => tag.length > 100)
     )
       return error(t("tagLimit"), "tags");
-    if (draft.replyTo.trim() && !composeAddress.safeParse(draft.replyTo).success)
-      return error(t("invalidAddresses"), "reply-to");
     if (test) {
       if (!composeAddress.safeParse(testEmail).success) return error(t("invalidAddresses"), "test-email");
     } else {
@@ -332,8 +324,6 @@ function Composer({ scope, options, initial }: { scope: string; options: Compose
       JSON.stringify({
         subject: draft.subject,
         content: draft.content,
-        fromEmail: options.fromEmail,
-        replyTo: draft.replyTo.trim(),
         tags,
         ...(test
           ? { mode: "test", testEmail }
@@ -362,7 +352,7 @@ function Composer({ scope, options, initial }: { scope: string; options: Compose
         editor.current = null;
         setEditorVersion((version) => version + 1);
         setText("");
-        setDraft(blankDraft(options));
+        setDraft(blankDraft());
         setActiveTab("write");
         await composeDraft(scope, null).catch(() => error(t("clearError")));
       }
@@ -620,6 +610,8 @@ function Composer({ scope, options, initial }: { scope: string; options: Compose
               <h2>{draft.subject || t("subjectPrompt")}</h2>
               <p>
                 {options.fromName} &lt;{options.fromEmail}&gt;
+                <br />
+                {t("replyTo")} · {options.replyTo}
               </p>
               {editor.current && (text.trim() || draft.content.includes("<img")) ? (
                 <div className="ec-rich" dangerouslySetInnerHTML={{ __html: editor.current.getHTML() }} />
@@ -657,44 +649,6 @@ function Composer({ scope, options, initial }: { scope: string; options: Compose
         </Tabs>
 
         <aside>
-          <section className="ec-card ec-settings">
-            <h2>
-              <span className="ec-icon">
-                <UserRound size={20} />
-              </span>
-              {t("settings")}
-            </h2>
-            {(
-              [
-                ["fromName", "from-name"],
-                ["fromEmail", "from-email"],
-                ["replyTo", "reply-to"],
-              ] as const
-            ).map(([key, id]) => (
-              <div key={key}>
-                <label htmlFor={id}>{t(key)}</label>
-                <input
-                  id={id}
-                  type={key === "fromName" ? "text" : "email"}
-                  maxLength={254}
-                  readOnly={key !== "replyTo"}
-                  aria-describedby={key === "fromName" ? "from-name-hint" : undefined}
-                  value={key === "replyTo" ? draft.replyTo : options[key]}
-                  onChange={(e) => key === "replyTo" && setDraft({ ...draft, replyTo: e.target.value })}
-                />
-                {key === "fromEmail" && (user?.role === "Owner" || user?.role === "Administrator") && (
-                  <a className="ec-hint underline" href="/management?tab=sender" target="_blank" rel="noopener noreferrer">
-                    Preview sender settings <ArrowUpRight className="inline" size={13} />
-                  </a>
-                )}
-                {key === "fromName" && (
-                  <small id="from-name-hint" className="ec-hint">
-                    {t("fromNameHint")}
-                  </small>
-                )}
-              </div>
-            ))}
-          </section>
           <section className="ec-card ec-schedule">
             <h2>
               <span className="ec-icon">

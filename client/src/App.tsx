@@ -6,6 +6,8 @@ import { store, persistor } from "@/store";
 import { queryClient } from "@/lib/queryClient";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useCompanyProfile } from "@/hooks/useCompanyProfile";
+import { ScheduleLanguage } from "@/i18n/ScheduleLanguage";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
 import { AppLayout } from "@/components/AppLayout";
 import { LightPlanGate } from "@/components/LightPlanGate";
@@ -250,6 +252,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
             setLocation('/onboarding');
             return;
           } else {
+            queryClient.setQueryData(["/api/company", user?.tenantId ?? userId], company);
             writeCachedFlag(onboardingCacheKey);
           }
         } catch (jsonErr) {
@@ -280,7 +283,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     })();
 
     return () => { cancelled = true; };
-  }, [isAuthenticated, isInitialized, userId, isEmailVerified, isOnSignupFlowPage, setLocation]);
+  }, [isAuthenticated, isInitialized, userId, user?.tenantId, isEmailVerified, isOnSignupFlowPage, setLocation]);
 
   // Determine if we need to gate rendering behind signup checks
   const isFullyAuthenticated = isAuthenticated && isEmailVerified === true && isInitialized;
@@ -297,6 +300,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   // user immediately sees the page structure they're about to interact
   // with. With the parallelised onboarding+subscription check this branch
   // is usually <300 ms on cold loads.
+  const { data: company } = useCompanyProfile(isFullyAuthenticated && !isOnSignupFlowPage && accessChecked);
   if (isFullyAuthenticated && !isOnSignupFlowPage) {
     if (deletionStatus?.pending) {
       return <PendingDeletionPage status={deletionStatus} />;
@@ -315,7 +319,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     }
   }
 
-  return <>{children}</>;
+  return <ScheduleLanguage businessType={company?.businessType}>{children}</ScheduleLanguage>;
 }
 
 function Router() {

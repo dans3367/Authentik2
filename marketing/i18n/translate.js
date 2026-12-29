@@ -30,7 +30,7 @@ export function translate(html, page, messages) {
       if (['src', 'poster', 'srcset'].includes(name) || (node.tagName === 'link' && name === 'href')) {
         attr.value = value.replace(/(?:\.\.\/|\.\/)[^\s,]+/g, url => {
           const path = posix.join('/', page, url).replace('/birthdays/card-phone', '/birthdays/baker-cake')
-          return path.replace(/^\/assets\/(?=promos\/|form-(build|styles))/, '/assets/es/')
+          return path.replace(/^\/assets\/(?=newsletters\/|promos\/|form-(build|styles))/, '/assets/es/')
         })
       }
     }

@@ -39,7 +39,7 @@ before(async () => {
 
 async function openCreatePage(t: TestContext, editor: "v1" | "manual-v2" | "v3", options: { theme?: string | null; loadFails?: boolean; promotion?: boolean; businessType?: string; socialLinks?: Record<string, string> } = {}) {
   const path = options.promotion ? "/promotion-campaigns/create" : "/newsletter/create";
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.TEST_BROWSER_PATH });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1400, height: 950 } });
   page.setDefaultTimeout(5000);
@@ -166,6 +166,67 @@ test("V3 remembers a default theme, uses it for new newsletters and lets one new
   await button("Supper as default").click();
   await page.getByText("Set as default", { exact: true }).waitFor();
   assert.deepEqual(api.saves, [{ theme: "supper" }, { theme: "supper" }, { theme: null }]);
+  assert.deepEqual(errors, []);
+});
+
+test("newsletter and promotion previews show account headers independently of template branding", async t => {
+  for (const promotion of [false, true]) {
+    const { page, open, errors } = await openCreatePage(t, "v1", { promotion });
+    await page.route("**/api/newsletters/sender", route => route.fulfill({ json: {
+      fromName: "Ava Agent", fromEmail: "ava@fly1.zendwise.com", replyTo: "office@example.org",
+    } }));
+    await page.route("**/api/newsletters/editor-v1/render", async route =>
+      route.fulfill({ json: { html: await renderNewsletterV1(route.request().postDataJSON()) } }));
+    await open();
+    await page.getByTestId("button-preview").click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByText("From: Ava Agent <ava@fly1.zendwise.com>").waitFor();
+    await dialog.getByText("Reply to: office@example.org").waitFor();
+    assert.deepEqual(errors, []);
+  }
+});
+
+test("Send Preview accepts the starter button without a URL and keeps it inactive", async t => {
+  const { page, open, errors } = await openCreatePage(t, "v1");
+  await page.route("**/api/me/permissions", route => route.fulfill({ json: { permissions: { "newsletters.send": true } } }));
+  await page.route("**/api/newsletters/editor-v1/render", async route => {
+    const html = await renderNewsletterV1(route.request().postDataJSON());
+    await route.fulfill({ json: { html } });
+  });
+  await page.route("**/api/newsletters/preview-recipients", route => route.fulfill({ json: {
+    recipients: [{ id: "u", name: "Reviewer", email: "reviewer@example.org", type: "user" }],
+  } }));
+  await page.route("**/api/newsletters/send-preview", route => route.fulfill({ json: {} }));
+  await open();
+  const sendPreview = page.getByTestId("button-send-preview");
+  await sendPreview.waitFor();
+  for (const width of [375, 820, 1400]) {
+    await page.setViewportSize({ width, height: 900 });
+    const actions = page.locator(".nc-actions button");
+    assert.deepEqual(await actions.allInnerTexts(), ["Add offer", "Preview", "Send Preview", "Save Draft", "Ready"]);
+    assert.ok(await actions.evaluateAll(buttons => buttons.every(button => {
+      const rect = button.getBoundingClientRect();
+      return rect.left >= 0 && rect.right <= window.innerWidth;
+    })));
+  }
+  await sendPreview.click();
+  const dialog = page.getByRole("dialog");
+  assert.match(await dialog.getByRole("note").innerText(), /Read the story.*Button URL/);
+  await dialog.getByRole("button", { name: /Reviewer/ }).click();
+  const [request] = await Promise.all([
+    page.waitForRequest("**/api/newsletters/send-preview"),
+    dialog.getByRole("button", { name: "Send Preview" }).click(),
+  ]);
+  const { html, to } = request.postDataJSON();
+  assert.deepEqual(to, ["reviewer@example.org"]);
+  assert.match(html, /Read the story/);
+  assert.doesNotMatch(html, /href=/);
+  await dialog.waitFor({ state: "hidden" });
+  await page.getByText("Read the story").click();
+  await page.getByLabel("Button URL").fill("https://example.org/story");
+  await sendPreview.click();
+  await dialog.waitFor();
+  assert.equal(await dialog.getByRole("note").count(), 0);
   assert.deepEqual(errors, []);
 });
 

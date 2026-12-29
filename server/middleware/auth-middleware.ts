@@ -3,6 +3,7 @@ import { db } from '../db';
 import { betterAuthUser, tenants, companies, rolePermissions } from '@shared/schema';
 import { eq, and, sql } from 'drizzle-orm';
 import { auth } from '../auth';
+import { fromNodeHeaders } from 'better-auth/node';
 import { storage } from '../storage';
 import { lightPlanApiBlock } from '@shared/planFeatures';
 import { DEFAULT_ROLE_PERMISSIONS, getAssignableRoles, isRole, resolvePermissions, ROLE_HIERARCHY, type Permission, type Permissions } from '@shared/rolePermissions';
@@ -22,6 +23,7 @@ export interface AuthUser {
 
 export interface AuthRequest extends Request {
   user?: AuthUser;
+  authSessionId?: string;
 }
 
 const placeholderIds = new Set([
@@ -64,7 +66,11 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
   try {
     // Revalidate the signed session and membership on every request. In-process
     // caches cannot see revocations, demotions or deactivations on another worker.
-    const session = await auth.api.getSession({ headers: req.headers as any });
+    // Only /get-session can send the matching refreshed cookie to the client.
+    const session = await auth.api.getSession({
+      headers: fromNodeHeaders(req.headers),
+      query: { disableRefresh: true },
+    });
     if (!session) return res.status(401).json({ message: 'Authentication required' });
     const sessionUser = session.user;
     const member = await getMembership(sessionUser.id);
@@ -107,6 +113,7 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
     };
 
     req.user = authUser;
+    req.authSessionId = session.session.id;
 
     // Pending-deletion gate: if the tenant has been scheduled for deletion,
     // only a narrow whitelist of endpoints is usable (so the Owner can still

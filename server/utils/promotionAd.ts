@@ -36,7 +36,7 @@ async function lettering(value: string, color: string, size: number, width: numb
   return fitted.png().toBuffer({ resolveWithObject: true });
 }
 
-export async function renderPromotionAd(scene: sharp.Sharp, ad: Ad) {
+export async function renderPromotionAd(scene: sharp.Sharp, ad: Ad, format: "jpeg" | "png") {
   const price = ad.price && await lettering(ad.price, "#151722", 74, 360, 112);
   const badgeWidth = price ? price.info.width + 76 : 0;
   const badgeHeight = price ? price.info.height + 56 : 0;
@@ -55,5 +55,6 @@ export async function renderPromotionAd(scene: sharp.Sharp, ad: Ad) {
     { input: title.data, left: 60, top: center - Math.floor(title.info.height / 2) },
   ];
   if (price) layers.push({ input: price.data, left: 1140 - badgeWidth + 38, top: center - Math.floor(price.info.height / 2) });
-  return scene.resize(1200, 900).composite(layers).jpeg({ quality: 90 }).toBuffer();
+  const composed = scene.resize(1200, 900).composite(layers);
+  return format === "png" ? composed.png().toBuffer() : composed.jpeg({ quality: 90 }).toBuffer();
 }

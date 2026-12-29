@@ -28,7 +28,9 @@ export async function workerSender(tenantId: string): Promise<DeliverySender> {
   );
   if (!response.ok) throw new Error("Sender lookup failed (" + response.status + ")");
   const sender = await response.json();
-  if (!sender?.scope || (sender.address !== null && !sender.address)) throw new Error("Invalid sender lookup");
+  if (![sender?.scope, sender?.address, sender?.fromName, sender?.replyTo].every(
+    value => typeof value === "string" && value.trim() && !/[\x00-\x1f\x7f]/.test(value),
+  )) throw new Error("Invalid sender lookup");
   if (sender.scope.startsWith("ses:") && sender.tenantName !== sesTenantName(tenantId))
     throw new Error("Customer sender does not match the requested account");
   return sender;

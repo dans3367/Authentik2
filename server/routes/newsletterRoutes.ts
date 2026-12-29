@@ -1,3 +1,5 @@
+import { getCustomerEmailSender } from '../services/senderSettings';
+import { asyncHandler } from '../utils/asyncHandler';
 import { StockImageError } from '../utils/newsletterImageRehost';
 import { ImageQuotaError } from '../services/imageStorage';
 import { canDispatch, changedMessage, designatedReviewer, eligibleReviewer, newsletterResponseColumns, readForTransition, unchanged } from '../utils/newsletterReview';
@@ -348,6 +350,11 @@ async function getSuppressedNewsletterContacts(newsletter: any, tenantId: string
     return [];
   }
 }
+
+newsletterRoutes.get("/sender", authenticateToken, requireTenant, requirePermission('newsletters.view'), asyncHandler(async (req, res) => {
+  const { fromName, fromEmail, replyTo } = await getCustomerEmailSender(req.user.tenantId);
+  res.set("Cache-Control", "no-store").json({ fromName, fromEmail, replyTo });
+}));
 
 // Get preview recipients (all tenant users: owners, admins, managers, employees)
 newsletterRoutes.get("/preview-recipients", authenticateToken, requireTenant, requirePermission('newsletters.send'), async (req: any, res) => {
@@ -3302,7 +3309,6 @@ newsletterRoutes.post('/:id/send-single', authenticateInternalService, async (re
       to: recipient.email,
       subject: subject,
       html: finalHtml,
-      from: process.env.EMAIL_FROM || 'admin@zendwise.com',
       tags: [
         { name: 'type', value: 'newsletter' },
         { name: 'newsletterId', value: id },
@@ -3321,7 +3327,6 @@ newsletterRoutes.post('/:id/send-single', authenticateInternalService, async (re
         email.html,
         {
           tenantId,
-          from: email.from,
           headers: {
             'List-Unsubscribe': `<${unsubscribeUrl}>`,
             'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'

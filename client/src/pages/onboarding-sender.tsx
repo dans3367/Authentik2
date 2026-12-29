@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, Loader2, Mail } from "lucide-react";
+import { composeAddress } from "@shared/emailCompose";
 import type { SenderSettings } from "@shared/mail/types";
 import { senderIssue } from "@/lib/senderPreview";
 import { SenderFields } from "./sender-fields";
@@ -7,7 +8,13 @@ import { SenderDns } from "./sender-dns";
 import "./management-sender.css";
 
 type SenderAction = "alias" | "setup" | "check" | "activate" | "disconnect";
-type Props = { onBack: () => void; onNext: (summary: string) => void };
+type Props = {
+  fromName: string;
+  replyTo: string;
+  onReplyToChange: (email: string) => void;
+  onBack: () => void;
+  onNext: (summary: string) => void;
+};
 type Availability = { local: string; available: boolean; message?: string };
 
 async function senderRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -17,17 +24,28 @@ async function senderRequest<T>(path: string, options: RequestInit = {}): Promis
   return data;
 }
 
-function reviewLabel(saved?: SenderSettings) {
-  if (!saved) return "Keep current sender";
+function senderAddress(saved: SenderSettings) {
   const current =
     saved.mode === "domain" ? saved.setup?.address : saved.mode === "alias" ? saved.alias : null;
-  const address = current || (saved.provider === "ses" ? "noreply@" + saved.platform : "Zendwise default");
+  return current || (saved.provider === "ses" ? "noreply@" + saved.platform : "Zendwise default");
+}
+
+function reviewLabel(saved: SenderSettings) {
+  const address = senderAddress(saved);
   return saved.mode !== "domain" && saved.setup
     ? address + " · Finish domain setup in Email Sender"
     : address;
 }
 
-export function OnboardingSender({ onBack, onNext }: Props) {
+export function OnboardingSender({ fromName, replyTo, onReplyToChange, onBack, onNext }: Props) {
+  const [replyTouched, setReplyTouched] = useState(false);
+  const validReply = composeAddress.safeParse(replyTo).success;
+  function checkReply() {
+    if (validReply) return true;
+    setReplyTouched(true);
+    document.getElementById("reply-to")?.focus();
+    return false;
+  }
   const [settings, setSettings] = useState<SenderSettings>();
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -51,7 +69,9 @@ export function OnboardingSender({ onBack, onNext }: Props) {
   useEffect(() => {
     const controller = new AbortController();
     setLoadFailed(false);
-    senderRequest<SenderSettings & { suggestion: string }>("/onboarding", { signal: controller.signal })
+    // The new account name isn't persisted until the review step.
+    const base = fromName.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 64);
+    senderRequest<SenderSettings & { suggestion: string }>("/onboarding?base=" + base, { signal: controller.signal })
       .then((data) => {
         if (controller.signal.aborted) return;
         setSettings(data);
@@ -64,7 +84,7 @@ export function OnboardingSender({ onBack, onNext }: Props) {
         if (!controller.signal.aborted) setLoadFailed(true);
       });
     return () => controller.abort();
-  }, [loadAttempt]);
+  }, [loadAttempt, fromName]);
 
   useEffect(() => {
     if (!settings || custom || issue || checked || sameAlias) return;
@@ -98,7 +118,7 @@ export function OnboardingSender({ onBack, onNext }: Props) {
   }
 
   async function submit(action: SenderAction) {
-    if (busy) return;
+    if (busy || (action === "activate" && !checkReply())) return;
     setBusy(action);
     clearFeedback();
     try {
@@ -148,7 +168,7 @@ export function OnboardingSender({ onBack, onNext }: Props) {
       {!settings &&
         (loadFailed ? (
           <div role="alert" className="ob-note">
-            <p>We couldn’t load email settings. You can try again or skip this step.</p>
+            <p>We couldn’t load available addresses. Please try again.</p>
             <button type="button" className="nl-btn" onClick={() => setLoadAttempt(loadAttempt + 1)}>
               Retry
             </button>
@@ -165,11 +185,23 @@ export function OnboardingSender({ onBack, onNext }: Props) {
             onSubmit={(event) => {
               event.preventDefault();
               setTouched(true);
-              if (!canProceed) return;
+              if (!canProceed || !checkReply()) return;
               if (sameAlias) onNext(reviewLabel(settings));
               else void submit(custom ? "setup" : "alias");
             }}
           >
+            <div className="sender-field">
+              <label htmlFor="reply-to">Reply-to email</label>
+              <div className="sender-input" data-invalid={replyTouched && !validReply}>
+                <input id="reply-to" type="email" required autoComplete="email" maxLength={254}
+                  value={replyTo} disabled={!!busy} onChange={event => onReplyToChange(event.target.value)}
+                  onBlur={() => setReplyTouched(true)} aria-invalid={replyTouched && !validReply}
+                  aria-describedby="reply-hint" placeholder="you@example.com" />
+              </div>
+              {replyTouched && !validReply
+                ? <p id="reply-hint" role="alert">Enter a valid email address for replies.</p>
+                : <p id="reply-hint">Use an inbox you check. Customers’ replies will go here.</p>}
+            </div>
             <SenderFields
               custom={custom}
               platform={settings.platform}
@@ -195,10 +227,10 @@ export function OnboardingSender({ onBack, onNext }: Props) {
               <div className="ob-note">
                 <Mail size={18} />
                 <div>
-                  <small>Customers will see</small>
+                  <small>From</small>
                   <br />
                   <strong>
-                    {value}@{settings.platform}
+                    {fromName} &lt;{value}@{settings.platform}&gt;
                   </strong>
                 </div>
               </div>
@@ -230,6 +262,7 @@ export function OnboardingSender({ onBack, onNext }: Props) {
             ))}
           {error && <p role="alert">{error}</p>}
           <p>
+            {settings.mode === "default" && <>The default sender is {senderAddress(settings)}. </>}
             {setup && !active
               ? "You can finish DNS verification later in Management → Email Sender. Your current sender stays in use."
               : "You can change this later in Management → Email Sender. This doesn’t create an inbox."}
@@ -240,14 +273,14 @@ export function OnboardingSender({ onBack, onNext }: Props) {
         <button type="button" className="nl-btn" disabled={!!busy} onClick={onBack} data-testid="button-back">
           <ArrowLeft size={16} /> Back
         </button>
-        {!sameAlias && (
+        {settings && !sameAlias && (
           <button
             type="button"
             className="ob-text-action"
             disabled={!!busy}
-            onClick={() => onNext(reviewLabel(settings))}
+            onClick={() => checkReply() && onNext(reviewLabel(settings))}
           >
-            {showDns ? (active ? "Continue" : "Finish later") : "Skip for now"}
+            {showDns ? (active ? "Continue" : "Finish later") : settings.mode === "default" ? "Use default address" : "Keep current address"}
           </button>
         )}
         {settings && !showDns && (

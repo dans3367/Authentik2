@@ -1,4 +1,4 @@
-import { useAuth, useLogin, useLogout } from "@/hooks/useAuth";
+import { useAuth, useLogout } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { useSelector, useDispatch } from "react-redux";
 import { setError, clearAuth } from "@/store/authSlice";
@@ -17,40 +17,6 @@ export function useReduxAuth() {
     error: auth.error,
     accessToken: null, // Better-auth handles tokens internally
     refetch: auth.refetch, // Expose refetch to refresh session data
-  };
-}
-
-// Login hook - placeholder for better-auth integration
-export function useReduxLogin() {
-  const { toast } = useToast();
-  const loginMutation = useLogin();
-
-  const login = async (credentials: {
-    email: string;
-    password: string;
-    twoFactorToken?: string;
-    rememberMe?: boolean;
-  }) => {
-    try {
-      toast({
-        title: "Info",
-        description: "Authentication system is being updated. Please try again later.",
-      });
-      return null;
-    } catch (error: any) {
-      toast({
-        title: "Login Failed",
-        description: "Authentication system temporarily unavailable.",
-        variant: "destructive",
-      });
-      throw error;
-    }
-  };
-
-  return {
-    login,
-    isLoading: false,
-    error: null,
   };
 }
 

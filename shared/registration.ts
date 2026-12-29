@@ -15,14 +15,18 @@ export const signupPassword = z.string()
   .regex(/[0-9]/, "Add a number.")
   .regex(/[!@#$%^&*(),.?":{}|<>]/, "Add a special character such as !, @ or #.");
 
+export const companyNameSchema = z.string().trim()
+  .min(2, "Company name must be at least 2 characters")
+  .max(maxSignupCompany, `Company name must be ${maxSignupCompany} characters or fewer`)
+  .regex(/^[^\x00-\x1f\x7f]*$/, "Enter your company name on one line");
+
 export const registerSchema = z.object({
   email: z.string().trim().email("Please enter a valid email address"),
   password: signupPassword,
   firstName: z.string().trim().min(1, "First name is required"),
   lastName: z.string().trim().min(1, "Last name is required"),
-  companyName: z.string().trim()
-    .min(2, "Company name must be at least 2 characters")
-    .max(maxSignupCompany, `Company name must be ${maxSignupCompany} characters or fewer`),
+  // Older signup clients may still provide a business name before onboarding.
+  companyName: companyNameSchema.optional(),
   confirmPassword: z.string(),
 }).refine(data => data.password === data.confirmPassword, {
   message: "Passwords don't match",

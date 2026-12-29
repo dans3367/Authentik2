@@ -15,6 +15,9 @@ curl -X POST http://localhost:5002/api/company/complete-onboarding \
   -d '{
     "geographicalLocation": "north-america",
     "language": "en",
+    "accountType": "business",
+    "companyName": "Test Bakery",
+    "replyToEmail": "replies@example.org",
     "businessType": "Donut shop",
     "businessDescription": "This is a test business description with more than 10 characters"
   }' \

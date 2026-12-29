@@ -1,6 +1,4 @@
-import { deliverySender } from '../services/senderSettings';
-import { customerEmailSender } from '@shared/customerEmailSender';
-import { getCustomerEmailBusiness } from '../utils/emailBranding';
+import { deliverySender, getCustomerEmailSender } from '../services/senderSettings';
 import { Router } from 'express';
 import { db } from '../db';
 import { emailActivity, emailSends, emailContent, emailContacts, masterEmailDesign, companies, bouncedEmails } from '@shared/schema';
@@ -107,8 +105,7 @@ router.post(
         }
       }
 
-      const business = await getCustomerEmailBusiness(tenantId);
-      const sender = customerEmailSender('offer', business.name);
+      const sender = await getCustomerEmailSender(tenantId);
       const wrappedHtmlPromo = await wrapNewsletterContent(tenantId, htmlPromo);
 
       // Import email service
@@ -123,6 +120,7 @@ router.post(
           text: wrappedHtmlPromo.replace(/<[^>]*>/g, ''),
           tenantId,
           from: sender.from,
+          replyTo: sender.replyTo,
           metadata: {
             type: 'birthday-promotion',
             contactId,
@@ -174,8 +172,8 @@ router.post(
             tenantId,
             recipientEmail,
             recipientName: recipientName || recipientEmail,
-            senderEmail: promoResult.senderEmail ?? sender.email,
-            senderName: sender.name,
+            senderEmail: promoResult.senderEmail ?? sender.fromEmail,
+            senderName: sender.fromName,
             subject: promoSubject,
             emailType: 'promotional',
             provider: promoResult.providerId || 'resend',
@@ -238,8 +236,8 @@ router.post(
           tenantId,
           recipientEmail,
           recipientName: recipientName || recipientEmail,
-          senderEmail: promoResult.senderEmail ?? sender.email,
-          senderName: sender.name,
+          senderEmail: promoResult.senderEmail ?? sender.fromEmail,
+          senderName: sender.fromName,
           subject: promoSubject,
           emailType: 'promotional',
           provider: promoResult.providerId || 'resend',

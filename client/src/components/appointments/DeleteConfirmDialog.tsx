@@ -28,10 +28,10 @@ export function DeleteConfirmDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-red-600">
             <AlertTriangle className="h-5 w-5" />
-            Delete Appointment
+            {t("reminders.actions.delete")}
           </DialogTitle>
           <DialogDescription>
-            Are you sure you want to delete this appointment? This action cannot be undone.
+            {t("reminders.actions.deleteQuestion")}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">

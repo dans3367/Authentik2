@@ -22,7 +22,8 @@ import { Users as UsersIcon, Gauge, Loader2, RefreshCw, Plus, Search, Filter, Ed
 import { formatDistanceToNow, format } from "date-fns";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { createUserSchema, updateUserSchema, userRoles, nonOwnerRoles, type User, type CreateUserData, type UpdateUserData, type UserRole } from "@shared/schema";
+import { passwordHint, signupPassword } from "@shared/registration";
+import { createUserSchema, updateUserSchema, userRoles, nonOwnerRoles, type User, type CreateUserData, type UpdateUserData, type UserRole } from "@shared/schema.ts";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useTenantPlan } from "@/hooks/useTenantPlan";
@@ -527,6 +528,7 @@ export default function UsersPage() {
   });
 
   const handleOpenSetPassword = (user: User) => {
+    if (user.id === currentUser?.id) return setLocation("/profile?tab=security");
     setSetPasswordUser(user);
     setNewPassword("");
     setConfirmNewPassword("");
@@ -546,10 +548,7 @@ export default function UsersPage() {
     }
   };
 
-  const isPasswordValid = newPassword.length >= 8 &&
-    /[a-z]/.test(newPassword) &&
-    /[A-Z]/.test(newPassword) &&
-    /[0-9]/.test(newPassword);
+  const isPasswordValid = signupPassword.safeParse(newPassword).success;
   const doPasswordsMatch = newPassword === confirmNewPassword && confirmNewPassword.length > 0;
 
   // Filter users based on search and filters
@@ -1948,7 +1947,7 @@ export default function UsersPage() {
                     </div>
                     {newPassword && !isPasswordValid && (
                       <p className="text-xs text-red-500">
-                        Password must be at least 8 characters with uppercase, lowercase, and a number.
+                        {passwordHint}
                       </p>
                     )}
                   </div>

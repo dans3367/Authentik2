@@ -1,5 +1,7 @@
 # Authentik Authentication System with Better Auth Documentation
 
+> Historical reference. See [current browser session behavior and deployment checks](SECURITY.md#better-auth-and-browser-sessions) for the active implementation.
+
 ## Overview
 
 Authentik implements a robust, multi-tenant authentication system using Better Auth, a modern authentication library that provides secure JWT token management with automatic refresh capabilities, device tracking, and comprehensive session management. The system is built with TypeScript across both frontend (React/Redux) and backend (Express.js) components.

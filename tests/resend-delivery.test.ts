@@ -69,11 +69,12 @@ test("Trigger jobs keep replies, attachments, unsubscribe links and distinct ret
     email: `contact${i}@example.org`, id: `contact${i}`, token: `token${i}`, unsubscribeToken: `token${i}`,
   }));
   let rejectBatch = false;
-  let senderAddress: string | null = null;
+  let senderAddress = message.from;
+  let fromName = "Shop";
   t.mock.method(globalThis, "fetch", async (url: string | URL, options: RequestInit) => {
     const endpoint = new URL(url);
     if (endpoint.origin === process.env.API_URL) {
-      if (endpoint.pathname.endsWith("/delivery-sender")) return Response.json({ address: senderAddress, scope: "resend" });
+      if (endpoint.pathname.endsWith("/delivery-sender")) return Response.json({ address: senderAddress, scope: "resend", fromName, replyTo });
       if (endpoint.pathname.endsWith("/claim")) return Response.json({ recipients: recipients.slice(0, 2) });
       if (endpoint.pathname.includes("email-design")) return new Response(null, { status: 404 });
       return Response.json({ allowed: true });
@@ -104,8 +105,11 @@ test("Trigger jobs keep replies, attachments, unsubscribe links and distinct ret
     assert.deepEqual(body.attachments, [{ filename: "note.txt", content: "SGk=", content_type: "text/plain" }]);
   }
 
+  senderAddress = "ava@fly1.zendwise.com";
+  fromName = "Ava Agent";
   await run("request-bday-email", { ...base, tenantName: "Shop", contactEmail: message.to, profileUpdateUrl: "https://example.org/profile" });
-  assert.equal(calls.at(-1)?.body.from, '"Shop" <greetings@zendwise.com>');
+  assert.equal(calls.at(-1)?.body.from, '"Ava Agent" <ava@fly1.zendwise.com>');
+  assert.equal(calls.at(-1)?.body.reply_to, replyTo);
   await run("send-appointment-reminder", {
     ...base, appointmentId: "visit", customerEmail: message.to, reminderId: "reminder", customerId: "customer",
     customerName: "Test", appointmentTitle: "Visit", appointmentDate: "2027-01-02", appointmentTime: "11:00", reminderType: "email",
@@ -113,21 +117,28 @@ test("Trigger jobs keep replies, attachments, unsubscribe links and distinct ret
   assert.equal(calls.at(-1)?.body.tags[0].value, "appointment-reminder");
   await run("send-newsletter-preview", { ...base, ...message, wrappedHtml: message.html });
   assert.equal(calls.at(-1)?.body.subject, "[Preview] Test");
+  assert.equal(calls.at(-1)?.body.from, '"Ava Agent" <ava@fly1.zendwise.com>');
+  assert.equal(calls.at(-1)?.body.reply_to, replyTo);
   const newsletter = { ...base, recipients, subject: "Test", content: message.html, newsletterId: "news",
-    groupUUID: "group", batchNumber: 1, totalBatches: 1, replyTo };
+    groupUUID: "group", batchNumber: 1, totalBatches: 1, from: "stale@example.org", replyTo: "stale@example.org" };
+  const single = await run("send-newsletter-email", { ...newsletter, recipient: recipients[0] });
+  assert.equal(single.success, true);
+  assert.equal(calls.at(-1)?.body.from, '"Ava Agent" <ava@fly1.zendwise.com>');
+  assert.equal(calls.at(-1)?.body.reply_to, replyTo);
   senderAddress = "news@bakery.com";
+  fromName = "Bakery, Inc.";
   const bulk = await run("process-newsletter-batch", newsletter);
   assert.equal(bulk.success, 5);
   assert.equal(bulk.results[4].providerMessageId, "contact4");
   const batch = calls.at(-1)!;
-  assert.equal(batch.body[2].from, senderAddress);
+  assert.equal(batch.body[2].from, '"Bakery, Inc." <news@bakery.com>');
   assert.equal(batch.body[2].reply_to, replyTo);
   assert.match(batch.body[2].headers["List-Unsubscribe"], /token2/);
   rejectBatch = true;
   const failed = await run("process-newsletter-batch", newsletter);
   assert.equal(failed.failed, 5);
   assert.deepEqual(calls.at(-1), batch);
-  assert.equal(calls.length, 8);
+  assert.equal(calls.length, 9);
   for (const call of calls) {
     assert.match(call.url, /^https:\/\/api\.resend\.com\/emails(\/batch)?$/);
     assert.ok(call.key);

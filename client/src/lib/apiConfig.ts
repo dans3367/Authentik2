@@ -4,7 +4,7 @@
  */
 
 // Get the API server port from environment or default
-const API_PORT = import.meta.env.VITE_API_PORT || '5002';
+const API_PORT = import.meta.env?.VITE_API_PORT || '5002';
 
 /**
  * Determines if the current access is via localhost
@@ -15,30 +15,18 @@ export const isLocalhost = (): boolean => {
   return hostname === 'localhost' || hostname === '127.0.0.1';
 };
 
-/**
- * Gets the base URL for the main API server
- * - Uses relative URLs for localhost (Vite proxy handles it)
- * - Uses direct IP:port for external access
- */
+// Prefer the browser origin on deployed domains. Preserve explicit API
+// overrides and the local network development server for IP-based access.
 export const getApiBaseUrl = (): string => {
-  // Use environment variable if explicitly set
-  if (import.meta.env.VITE_BETTER_AUTH_URL) {
-    return import.meta.env.VITE_BETTER_AUTH_URL;
-  }
-  
-  if (typeof window === 'undefined') {
-    return `http://localhost:${API_PORT}`;
-  }
-  
+  const configured = import.meta.env?.VITE_BETTER_AUTH_URL;
+  if (configured) return configured.replace(/\/+$/, '');
+  if (typeof window === 'undefined') return `http://localhost:${API_PORT}`;
   const { hostname, protocol } = window.location;
-  
-  // For localhost, use relative URLs (Vite proxy handles routing)
-  if (hostname === 'localhost' || hostname === '127.0.0.1') {
-    return '';
+  if (isLocalhost()) return '';
+  if (import.meta.env?.VITE_API_PORT || (protocol === 'http:' && /^\d+(\.\d+){3}$/.test(hostname))) {
+    return `${protocol}//${hostname}:${API_PORT}`;
   }
-  
-  // For IP address access, point directly to the API server
-  return `${protocol}//${hostname}:${API_PORT}`;
+  return '';
 };
 
 /**

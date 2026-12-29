@@ -1,9 +1,11 @@
+import { useCampaignSender } from "@/hooks/useCampaignSender";
+import { specificBusinessType } from "@shared/businessTypes";
 import { refreshNewsletters } from "@/hooks/useNewsletterReview";
 import { useCompanyProfile } from "@/hooks/useCompanyProfile";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, lazy, Suspense } from "react";
 // Lazy load editor implementations to avoid loading both bundles
-import { documentSchema, missingContent, template, type NewsletterV1 } from "@shared/newsletterV1";
+import { documentSchema, missingContent, missingDestination, missingPreviewContent, template, type NewsletterV1 } from "@shared/newsletterV1";
 import { v2DocumentSchema, type NewsletterV2 } from "@shared/newsletterV2";
 import { v3DocumentSchema, type NewsletterV3 } from "@shared/newsletterV3";
 const LazyNewsletterStudio = lazy(() => import("@/components/newsletter/editor-v2/NewsletterEditor"));
@@ -54,7 +56,6 @@ function NewsletterEmailClientPreviewDialog({
   previewHtml,
   title,
   subject,
-  senderName,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -63,7 +64,6 @@ function NewsletterEmailClientPreviewDialog({
   previewHtml: string;
   title: string;
   subject: string;
-  senderName: string;
 }) {
   const previewIframeRef = useRef<HTMLIFrameElement>(null);
   const previewResizeObserverRef = useRef<ResizeObserver | null>(null);
@@ -123,7 +123,13 @@ function NewsletterEmailClientPreviewDialog({
   const { itemLabel } = useCampaign();
   const displayTitle = title.trim() || itemLabel;
   const displaySubject = subject.trim() || displayTitle || itemLabel + " preview";
-  const displaySender = senderName.trim() || "Your Business";
+  const sender = useCampaignSender(open);
+  const senderDetails = (
+    <div className="break-words">
+      <div><span className="font-medium text-gray-500">From:</span> {sender.from}</div>
+      {sender.replyTo && <div><span className="font-medium text-gray-500">Reply to:</span> {sender.replyTo}</div>}
+    </div>
+  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -182,7 +188,7 @@ function NewsletterEmailClientPreviewDialog({
               >
                 <div className="h-10 shrink-0 bg-gray-50" />
                 <div className="bg-white px-3 py-2 border-b text-xs text-gray-600 space-y-0.5">
-                  <div><span className="font-medium text-gray-500">From:</span> {displaySender}</div>
+                  {senderDetails}
                   <div><span className="font-medium text-gray-500">To:</span> Subscriber</div>
                   <div><span className="font-medium text-gray-500">Subject:</span> {displaySubject}</div>
                 </div>
@@ -216,7 +222,7 @@ function NewsletterEmailClientPreviewDialog({
                 </div>
               </div>
               <div className="bg-white px-3 py-2 border-b text-xs text-gray-600 space-y-0.5 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-600">
-                <div><span className="font-medium text-gray-500">From:</span> {displaySender}</div>
+                {senderDetails}
                 <div><span className="font-medium text-gray-500">To:</span> Subscriber</div>
                 <div><span className="font-medium text-gray-500">Subject:</span> {displaySubject}</div>
               </div>
@@ -327,7 +333,7 @@ export default function NewsletterCreatePage() {
   const { data: company, isLoading: loadingBusinessType } = useCompanyProfile(
     editorType === "v1" || (editorType === "v3" && !isEditMode && editorDoc.editor !== "v3"),
   );
-  const businessType = company?.businessType?.trim() || null;
+  const businessType = specificBusinessType(company?.businessType);
 
   // Load existing newsletter when editing
   const { data: existingNewsletter, isLoading: isLoadingNewsletter } = useQuery({
@@ -505,7 +511,7 @@ export default function NewsletterCreatePage() {
     const snapshot = documentRef.current;
     try {
       if (send && snapshot.editor === "v1") {
-        const issue = missingContent(snapshot);
+        const issue = missingPreviewContent(snapshot);
         if (issue) throw new Error(issue);
       }
       setRendering(true);
@@ -899,21 +905,21 @@ export default function NewsletterCreatePage() {
             </span>
             <PromotionPicker
               addLabel={isPromotion ? t("promotionCampaign.addTemplate") : undefined}
-              className={attachedPromotion ? "nc-btn nc-green" : "nc-btn"}
+              className={attachedPromotion ? "nc-btn nc-peach" : "nc-btn"}
               current={attachedPromotion}
               onSelect={changePromotion}
               onRemove={() => changePromotion()}
               disabled={isSaving || rendering || writing}
             />
-            <button type="button" className="nc-btn" disabled={rendering || writing} onClick={() => previewDocument(false)} title={t("newsletter.create.preview", "Preview")} data-testid="button-preview">
+            <button type="button" className="nc-btn nc-blue" disabled={rendering || writing} onClick={() => previewDocument(false)} title={t("newsletter.create.preview", "Preview")} data-testid="button-preview">
               <Eye size={15} />
               <span className="nc-label">{t("newsletter.create.preview", "Preview")}</span>
             </button>
-            {hasPermission("newsletters.send") && <button type="button" className={editorType === "v3" ? "nc-btn" : "nc-btn nc-lilac"} disabled={rendering || writing} onClick={() => previewDocument(true)} title={t("newsletter.create.sendPreview", "Send Preview")} data-testid="button-send-preview">
+            {hasPermission("newsletters.send") && <button type="button" className="nc-btn nc-lilac" disabled={rendering || writing} onClick={() => previewDocument(true)} title={t("newsletter.create.sendPreview", "Send Preview")} data-testid="button-send-preview">
               <Mail size={15} />
               <span className="nc-label">{t("newsletter.create.sendPreview", "Send Preview")}</span>
             </button>}
-            <button type="button" className={editorType === "v3" ? "nc-btn" : "nc-btn nc-green"} onClick={handleSaveDraft} disabled={isSaving || writing} title={t("newsletter.create.saveDraft", "Save Draft")} data-testid="button-save-draft">
+            <button type="button" className="nc-btn nc-green" onClick={handleSaveDraft} disabled={isSaving || writing} title={t("newsletter.create.saveDraft", "Save Draft")} data-testid="button-save-draft">
               {isSaving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
               <span className="nc-label">{t("newsletter.create.saveDraft", "Save Draft")}</span>
             </button>
@@ -1009,11 +1015,11 @@ export default function NewsletterCreatePage() {
         previewHtml={emailClientPreviewHtml}
         title={title}
         subject={subject}
-        senderName={emailDesign?.companyName || ""}
       />
       <SendPreviewDialog
         open={previewOpen}
         onOpenChange={setPreviewOpen}
+        linkWarning={previewOpen && editorDoc.editor === "v1" ? missingDestination(editorDoc) : undefined}
         getHtmlContent={getHtmlContent}
         subject={subject || title || itemLabel + " preview"}
         getPuckData={() => serializeDraft(documentRef.current)}

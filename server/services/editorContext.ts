@@ -1,3 +1,4 @@
+import { specificBusinessType } from "@shared/businessTypes";
 import { and, eq, sql } from "drizzle-orm";
 import { companies, shops } from "@shared/schema";
 import { contentLanguageSchema } from "@shared/contentLanguages";
@@ -23,5 +24,6 @@ export async function editorContext(tenantId: string, shopId?: string | null) {
   const shop = available.length === 1 ? available[0] : undefined;
   if (shopId && !shop) return null;
   const language = contentLanguageSchema.catch("en").parse(shop?.language ?? company?.language);
+  if (company) company.businessType = specificBusinessType(company.businessType);
   return { company, shop, language };
 }

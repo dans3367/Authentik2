@@ -71,6 +71,14 @@
     "dashboard": "Go to Dashboard",
     "back": "Go Back"
   },
+  "businessType": {
+    "label": "Business Type",
+    "placeholder": "Search or enter your business type",
+    "browse": "Browse business types",
+    "custom": "Use “{{type}}”",
+    "hint": "We’ll use this to suggest newsletter examples for your business.",
+    "menuPreview": "Your menu will show {{label}}."
+  },
   "navigation": {
     "dashboard": "Dashboard",
     "newsletter": "Newsletters",
@@ -373,6 +381,20 @@
     }
   },
   "cards": {
+    "age": {
+      "title": "Cards by age",
+      "description": "Send a different card to toddlers, kids, teens and older customers.",
+      "everyoneElse": "Everyone else, including customers without a birth date, gets your active card.",
+      "use": "Use this card",
+      "range": "Ages {{min}}–{{max}}",
+      "from": "Ages {{min}} and over",
+      "age-toddlers": "Toddlers",
+      "age-kids": "Kids",
+      "age-teens": "Teens",
+      "age-seniors": "Seniors",
+      "testCard": "Card to send",
+      "activeCard": "Active card"
+    },
     "ui": {
       "automation": "Automatic sending",
       "on": "On",
@@ -859,6 +881,32 @@
       "scheduling": "Scheduling..."
     },
     "actions": {
+      "confirm": "Confirm Appointment",
+      "delete": "Delete Appointment",
+      "deleteQuestion": "Delete this appointment? This action cannot be undone.",
+      "deleted": "Appointment deleted successfully",
+      "deleteFailed": "Failed to delete appointment",
+      "untitled": "Untitled Appointment",
+      "pastDate": "This appointment is in the past. Do you want to continue?",
+      "conflict": "Overbook appointment?",
+      "overbook": "Overbook Appointment",
+      "busy": "{{name}} already has an appointment during this time.",
+      "requested": "New appointment",
+      "existing": "Existing appointment",
+      "shopHelp": "Choose a shop for this appointment.",
+      "providerHelp": "Assign this appointment to a team member.",
+      "future": "Appointment date must be in the future.",
+      "invite": "Invite the customer to reschedule their appointment by email?",
+      "inviteInfo": "The email includes the original appointment details and asks them to choose a new time.",
+      "thanks": "Send a thank-you email after this appointment?",
+      "thanksInfo": "The email includes an appointment summary and a thank-you message from your business.",
+      "remind": "Schedule a reminder for this appointment?",
+      "minutes": "Minutes Before Appointment",
+      "minutesHelp": "Enter the minutes before the appointment (up to 10,080 minutes or 7 days).",
+      "loadFailed": "Failed to load appointments",
+      "empty": "This customer has no appointments yet.",
+      "past": "Past Appointments",
+      "noPast": "No past appointments",
       "sendReminder": "Send Reminder",
       "scheduleReminder": "Schedule Reminder",
       "cancelAppointment": "Cancel Appointment"
@@ -2377,6 +2425,8 @@
       "background": "Page background",
       "designs": {
         "title": "Background designs",
+        "matched": "Matched to {{theme}}",
+        "photo": "Photo",
         "sorbet": "Sorbet",
         "seaside": "Seaside",
         "dots": "Dot grid",
@@ -6795,6 +6845,7 @@
   },
   "userMenu": {
     "manageLogo": "Manage logo in email design",
+    "individualProfile": "Professional profile",
     "companyProfile": "Company profile",
     "profile": "Profile",
     "viewProfile": "My profile",

@@ -1,4 +1,6 @@
 import { BusinessTypeField } from '@/components/BusinessTypeField';
+import { useQueryClient } from "@tanstack/react-query";
+import { useTenantPlan } from "@/hooks/useTenantPlan";
 import { businessTypeSchema } from '@shared/companySchemas';
 import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -45,6 +47,8 @@ const REGIONS = [
 ];
 
 export function OnboardingWizard({ open, onComplete }: OnboardingWizardProps) {
+  const queryClient = useQueryClient();
+  const { isLight } = useTenantPlan();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
@@ -128,6 +132,7 @@ export function OnboardingWizard({ open, onComplete }: OnboardingWizardProps) {
         description: 'Your account setup is complete. Welcome aboard!',
       });
 
+      queryClient.invalidateQueries({ queryKey: ["/api/company"] });
       onComplete();
     } catch (error) {
       console.error('Onboarding error:', error);
@@ -227,6 +232,7 @@ export function OnboardingWizard({ open, onComplete }: OnboardingWizardProps) {
             <div className="space-y-4">
               <div className="space-y-2">
                 <BusinessTypeField
+                  showSchedule={!isLight}
                   value={formData.businessType}
                   onChange={businessType => {
                     setFormData({ ...formData, businessType });

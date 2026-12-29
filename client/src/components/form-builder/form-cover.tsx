@@ -1,15 +1,11 @@
 import { formAppearance } from "@shared/form-themes/appearance";
+import { themeSwatch } from "@shared/form-themes/background-designs";
 import type { CSSProperties } from "react";
 import { formStyleClass, formStyles, isFormStyle, savedFormHeader } from "@shared/form-themes";
 import { libraryTheme } from "./library-theme";
 import { FormHeaderArt, FormBackgroundPhoto } from "@shared/form-themes/header-photo";
 import "@shared/form-themes/styles.css";
 import type { FormElement } from "@/types/form-builder";
-
-const themeSwatches: Record<string, string> = {
-  "brutalist-pop": "linear-gradient(135deg, #ef4444 0%, #b91c1c 100%)",
-  custom: "linear-gradient(135deg, #7c5cff 0%, #5b3df5 60%, #2dd4bf 100%)",
-};
 
 export function parseFields(formData: string): FormElement[] {
   try {
@@ -32,7 +28,7 @@ export function FormCover({ theme, fields }: { theme: string; fields: FormElemen
     <span
       className={`forms-cover-art ${photoClass}`}
       aria-hidden
-      style={{ ...appearance.page, "--swatch": style?.swatch ?? themeSwatches[id] ?? formStyles.minimal.swatch } as CSSProperties}
+      style={{ ...appearance.page, "--swatch": themeSwatch(id) } as CSSProperties}
     >
       <FormBackgroundPhoto photo={background} />
       <span {...appearance.sheet} className={style ? `forms-sheet ${formStyleClass(style.id, icon)}` : "forms-sheet"} data-theme={style?.id}>

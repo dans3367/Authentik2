@@ -1,4 +1,4 @@
-import { customerFromAddress, deliverySender } from "../../services/senderSettings";
+import { getCustomerEmailSender, accountForDelivery } from "../../services/senderSettings";
 import { customerBackend } from "@shared/mail/backend";
 import { createHash, randomUUID } from "node:crypto";
 import { Router } from "express";
@@ -35,7 +35,6 @@ import {
   validateAttachmentContent,
 } from "../../middleware/emailAttachmentUpload";
 import { asyncHandler } from "../../utils/asyncHandler";
-import { getCustomerEmailBusiness } from "../../utils/emailBranding";
 import { resolveShopId } from "../../utils/defaultShop";
 import { composeSubject, renderComposeMessage, type ComposeEnvelope } from "../../utils/composeMessage";
 import { sanitizeEmailHtml } from "./emailUtils";
@@ -43,18 +42,13 @@ import { sanitizeEmailHtml } from "./emailUtils";
 export const composeRoutes = Router();
 composeRoutes.use(authenticateToken, requireTenant, requirePermission("contacts.view"));
 
-function senderAddress() {
-  const from = process.env.EMAIL_FROM || "admin@zendwise.com";
-  return composeAddress.parse(from.match(/<([^<>]+)>/)?.[1] || from);
-}
-
 composeRoutes.get(
   "/",
   asyncHandler(async (req, res) => {
-    const { tenantId, email } = req.user;
+    const { tenantId } = req.user;
     const permissions = await requestPermissions(req);
-    const [business, lists, activeTemplates] = await Promise.all([
-      getCustomerEmailBusiness(tenantId),
+    const [account, lists, activeTemplates] = await Promise.all([
+      getCustomerEmailSender(tenantId),
       permissions["segments.view"] ? db
         .select({ id: emailLists.id, name: emailLists.name })
         .from(emailLists)
@@ -74,9 +68,9 @@ composeRoutes.get(
     res.json({
       lists,
       templates: activeTemplates,
-      fromName: business.name,
-      fromEmail: (await customerFromAddress(tenantId)) ?? senderAddress(),
-      replyTo: email,
+      fromName: account.fromName,
+      fromEmail: account.fromEmail,
+      replyTo: account.replyTo,
     });
   }),
 );
@@ -230,10 +224,7 @@ composeRoutes.post(
     if (!content.replace(/<[^>]*>|&nbsp;/gi, "").trim() && !/<img\b[^>]*\bsrc="https?:\/\//i.test(content)) {
       return res.status(400).json({ message: "Message is empty" });
     }
-    const sender = await deliverySender(tenantId);
-    if (input.fromEmail !== (sender.address ?? senderAddress()))
-      return res.status(400).json({ message: "Refresh the sender address" });
-    const business = await getCustomerEmailBusiness(tenantId);
+    const { account, sender } = await accountForDelivery(tenantId);
     const shop = await db.query.shops.findFirst({
       where: and(eq(shops.tenantId, tenantId), req.shopId ? eq(shops.id, req.shopId) : eq(shops.isDefault, true)),
       columns: { operatingHours: true },
@@ -241,14 +232,10 @@ composeRoutes.post(
     const message: ComposeEnvelope = {
       content,
       subject: input.subject,
-      // The From name is always the registered company name, never client input.
-      fromName: business.name.replace(/[\r\n]+/g, " "),
-      fromEmail: input.fromEmail,
-      replyTo: input.replyTo,
+      ...account,
+      fromEmail: sender.address,
+      companyName: account.fromName,
       tags: input.tags,
-      companyName: business.name,
-      phone: business.phone,
-      address: business.address,
       operatingHours: shop?.operatingHours,
     };
     const isTest = input.mode === "test";

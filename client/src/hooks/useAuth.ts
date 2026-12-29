@@ -1,13 +1,12 @@
-import { useSession, signIn, signOut, signUp, type ExtendedUser } from "@/lib/betterAuthClient";
+import { useSession, signUp, type ExtendedUser } from "@/lib/betterAuthClient";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { getApiBaseUrl } from "@/lib/apiConfig";
+import { buildApiUrl, getApiBaseUrl } from "@/lib/apiConfig";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { clearAllAuthState, clearClientCaches, setIntentionalLogout } from "@/lib/clearAuthState";
 import { maxSignupCompany, passwordHint, type RegisterData } from "@shared/registration";
 import type {
-  LoginCredentials,
   UpdateProfileData,
   ChangePasswordData,
 } from "@shared/schema";
@@ -22,57 +21,6 @@ export function useAuth() {
     hasInitialized: !session.isPending,
     error: session.error,
     refetch: session.refetch,
-  };
-}
-
-export function useLogin() {
-  const { toast } = useToast();
-
-  // Add loading state management
-  const [isPending, setIsPending] = useState(false);
-
-  const mutateAsync = async (credentials: LoginCredentials) => {
-    setIsPending(true);
-    try {
-      const result = await signIn.email({
-        email: credentials.email,
-        password: credentials.password,
-      });
-
-      if (result.error) {
-        throw new Error(result.error.message);
-      }
-
-      toast({
-        title: "Success",
-        description: "Login successful! Welcome back.",
-      });
-
-      return result.data;
-    } catch (error: any) {
-      let message = "Login failed. Please try again.";
-
-      if (error.message.includes("401") || error.message.includes("invalid")) {
-        message = "Invalid email or password. Please check your credentials.";
-      } else if (error.message.includes("verify")) {
-        message = "Please verify your email address before logging in. Check your inbox for the verification email.";
-      }
-
-      toast({
-        title: "Login Failed",
-        description: message,
-        variant: "destructive",
-      });
-
-      throw error;
-    } finally {
-      setIsPending(false);
-    }
-  };
-
-  return {
-    mutateAsync,
-    isPending,
   };
 }
 
@@ -111,7 +59,7 @@ export function useRegister() {
         password: data.password,
         name: `${data.firstName} ${data.lastName}`,
         pendingCompanyName: data.companyName,
-      } as any);
+      });
 
       if (result.error) throw new Error(registrationMessage(result.error));
 
@@ -171,7 +119,7 @@ export function useUpdateMenuPreference() {
     mutateAsync: async (data: { menuExpanded: boolean }) => {
       setIsPending(true);
       try {
-        await fetch('/api/users/profile', {
+        await fetch(buildApiUrl('/api/users/profile'), {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
@@ -193,7 +141,7 @@ export function useUpdateProfile() {
   const mutateAsync = async (data: Partial<UpdateProfileData>) => {
     setIsPending(true);
     try {
-      const response = await fetch('/api/users/profile', {
+      const response = await fetch(buildApiUrl('/api/users/profile'), {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -251,15 +199,17 @@ export function useChangePassword() {
   const mutateAsync = async (data: ChangePasswordData) => {
     setIsPending(true);
     try {
-      // TODO: Implement with better-auth API
-      console.log('Password change requested:', data);
+      const response = await apiRequest("POST", "/api/auth/change-password", {
+        currentPassword: data.currentPassword,
+        newPassword: data.newPassword,
+      });
+      if (!(await response.json()).success) throw new Error("Password change failed.");
 
       toast({
         title: "Password Changed",
-        description: "Your password has been changed successfully.",
+        description: "Your password was changed. Other devices have been signed out.",
       });
 
-      return data;
     } catch (error: any) {
       toast({
         title: "Password Change Failed",
@@ -437,6 +387,8 @@ export function useSetup2FA() {
       }
 
       const data = await response.json();
+      const secret = new URL(data.otpauth).searchParams.get("secret");
+      if (!secret || !data.qrCode) throw new Error("Could not load the authenticator setup.");
 
       toast({
         title: "2FA Setup Initiated",
@@ -444,7 +396,7 @@ export function useSetup2FA() {
       });
 
       return {
-        secret: data.secret,
+        secret,
         qrCode: data.qrCode,
         backupCodes: [] // We'll implement backup codes later
       };

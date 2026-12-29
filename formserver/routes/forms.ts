@@ -10,7 +10,6 @@ import crypto from 'crypto';
 import rateLimit from 'express-rate-limit';
 import { verifyTurnstileToken } from '../utils/turnstile.js';
 import { sendVerifiedEmail } from '../../shared/resendDelivery.js';
-import { customerEmailSender } from '../../shared/customerEmailSender.js';
 import { addEmailUnsubscribe, renderEmailFrame } from '../../shared/emailFrame.js';
 
 const router = express.Router();
@@ -64,12 +63,8 @@ async function sendPromotionEmail(
   responseId: string,
 ) {
   // Wrap promotion content in the tenant's branded email design
-  const [company] = await db.select({ name: companies.name })
-    .from(companies)
-    .where(and(eq(companies.tenantId, formRecord.tenantId), eq(companies.isActive, true)))
-    .limit(1);
-  const sender = customerEmailSender('offer', company?.name || 'Zendwise');
-  let wrappedContent = await wrapInEmailDesign(formRecord.tenantId, renderDesignedPromotion(promotion) ?? promotion.content, sender.name);
+  const sender = await workerSender(formRecord.tenantId);
+  let wrappedContent = await wrapInEmailDesign(formRecord.tenantId, renderDesignedPromotion(promotion) ?? promotion.content, sender.fromName);
 
   // Generate unsubscribe token for the contact
   let unsubscribeUrl: string | undefined;
@@ -112,12 +107,12 @@ async function sendPromotionEmail(
     emailHeaders['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click';
   }
   const { error } = await sendVerifiedEmail({
-    from: sender.from,
+    from: sender.address,
     to: [recipientEmail],
     subject: promotion.title,
     html: wrappedContent,
     headers: emailHeaders,
-  }, `form-promotion/${responseId}`, await workerSender(formRecord.tenantId));
+  }, `form-promotion/${responseId}`, sender);
   if (error) throw new Error(error.message);
 }
 

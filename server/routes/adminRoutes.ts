@@ -1,22 +1,46 @@
 import { Router } from 'express';
 import { db } from '../db';
-import { sql, and, eq, inArray } from 'drizzle-orm';
-import { betterAuthUser, tenants, companies, forms, refreshTokens } from '@shared/schema';
+import { sql, and, eq, inArray, desc, type SQL } from 'drizzle-orm';
+import { betterAuthUser, tenants, companies, forms, betterAuthSession } from '@shared/schema';
 import { authenticateToken, requireTenant, getAssignableRoles, requireRole, requirePermission, requirePlanFeature } from '../middleware/auth-middleware';
 import { updateManagedUser, toggleManagedUser, deleteManagedUser } from './userRoutes';
 import { changeManagedRole } from './roleRoutes';
 
 export const adminRoutes = Router();
 
+// Better Auth sessions belong to a user. Scope every query through their
+// current membership and never serialize the session token.
+const sessionOwner = eq(betterAuthSession.userId, betterAuthUser.id);
+
+function sessionStats(tenantId: string) {
+  return db.select({
+    totalSessions: sql<number>`count(*)::int`,
+    activeSessions: sql<number>`(count(*) filter (where ${betterAuthSession.expiresAt} > now()))::int`,
+    expiredSessions: sql<number>`(count(*) filter (where ${betterAuthSession.expiresAt} <= now()))::int`,
+  }).from(betterAuthSession).innerJoin(betterAuthUser, sessionOwner).where(eq(betterAuthUser.tenantId, tenantId));
+}
+
+async function sessionPage(where: SQL, limit: number, offset: number) {
+  const rows = await db.select({
+    id: betterAuthSession.id, deviceId: betterAuthSession.id,
+    userId: betterAuthSession.userId,
+    userAgent: sql<string | null>`case when ${betterAuthSession.userAgent} like 'Admin Impersonation%'
+      then 'Admin Impersonation' else ${betterAuthSession.userAgent} end`,
+    ipAddress: betterAuthSession.ipAddress, createdAt: betterAuthSession.createdAt,
+    expiresAt: betterAuthSession.expiresAt,
+    user: { id: betterAuthUser.id, email: betterAuthUser.email, role: betterAuthUser.role,
+      firstName: betterAuthUser.firstName, lastName: betterAuthUser.lastName },
+  }).from(betterAuthSession).innerJoin(betterAuthUser, sessionOwner).where(where)
+    .orderBy(desc(betterAuthSession.createdAt)).limit(limit).offset(offset);
+  const [total] = await db.select({ count: sql<number>`count(*)::int` })
+    .from(betterAuthSession).innerJoin(betterAuthUser, sessionOwner).where(where);
+  return { rows, total: total.count };
+}
+
 // Get session statistics
 adminRoutes.get("/sessions/stats", authenticateToken, requireTenant, requirePermission('admin.view_sessions'), requireRole('Administrator'), async (req: any, res) => {
   try {
-    const stats = await db.select({
-      totalSessions: sql<number>`count(*)`,
-      activeSessions: sql<number>`count(*) filter (where expires_at > now())`,
-      expiredSessions: sql<number>`count(*) filter (where expires_at <= now())`,
-    }).from(refreshTokens).where(eq(refreshTokens.tenantId, req.user.tenantId));
-
+    const stats = await sessionStats(req.user.tenantId);
     res.json(stats[0]);
   } catch (error) {
     console.error('Get session stats error:', error);
@@ -31,51 +55,28 @@ adminRoutes.get("/sessions", authenticateToken, requireTenant, requirePermission
     const { page = 1, limit = 50, userId, deviceId, ipAddress } = req.query;
     const offset = (Number(page) - 1) * Number(limit);
 
-    let whereClause = sql`${refreshTokens.tenantId} = ${req.user.tenantId}`;
-    const params: any[] = [];
+    let whereClause = sql`${betterAuthUser.tenantId} = ${req.user.tenantId}`;
 
     if (userId) {
-      whereClause = sql`${whereClause} AND ${refreshTokens.userId} = ${userId}`;
+      whereClause = sql`${whereClause} AND ${betterAuthSession.userId} = ${userId}`;
     }
 
     if (deviceId) {
-      whereClause = sql`${whereClause} AND ${refreshTokens.deviceId} = ${deviceId}`;
+      whereClause = sql`${whereClause} AND ${betterAuthSession.id} = ${deviceId}`;
     }
 
     if (ipAddress) {
-      whereClause = sql`${whereClause} AND ${refreshTokens.ipAddress} = ${ipAddress}`;
+      whereClause = sql`${whereClause} AND ${betterAuthSession.ipAddress} = ${ipAddress}`;
     }
 
-    const refreshTokenSessions = await db.query.refreshTokens.findMany({
-      where: whereClause,
-      columns: { token: false },
-      with: {
-        user: {
-          columns: {
-            id: true,
-            email: true,
-            firstName: true,
-            lastName: true,
-            role: true,
-          },
-        },
-      },
-      orderBy: sql`${refreshTokens.createdAt} DESC`,
-      limit: Number(limit),
-      offset,
-    });
-
-    const totalCount = await db.select({
-      count: sql<number>`count(*)`,
-    }).from(refreshTokens).where(whereClause);
-
+    const { rows, total } = await sessionPage(whereClause, Number(limit), offset);
     res.json({
-      sessions: refreshTokenSessions,
+      sessions: rows,
       pagination: {
         page: Number(page),
         limit: Number(limit),
-        total: totalCount[0].count,
-        pages: Math.ceil(totalCount[0].count / Number(limit)),
+        total,
+        pages: Math.ceil(total / Number(limit)),
       },
     });
   } catch (error) {
@@ -98,10 +99,10 @@ adminRoutes.delete("/sessions", authenticateToken, requireTenant, requirePermiss
     const targets = db.select({ id: betterAuthUser.id }).from(betterAuthUser)
       .where(and(eq(betterAuthUser.tenantId, req.user.tenantId),
         inArray(betterAuthUser.role, getAssignableRoles(req.user.role))));
-    const deletedSession = await db.delete(refreshTokens)
-      .where(and(eq(refreshTokens.id, sessionId), eq(refreshTokens.tenantId, req.user.tenantId),
-        inArray(refreshTokens.userId, targets)))
-      .returning({ id: refreshTokens.id });
+    const deletedSession = await db.delete(betterAuthSession)
+      .where(and(eq(betterAuthSession.id, sessionId),
+        inArray(betterAuthSession.userId, targets)))
+      .returning({ id: betterAuthSession.id });
 
     if (deletedSession.length === 0) {
       return res.status(404).json({ message: 'Session not found' });
@@ -255,7 +256,7 @@ adminRoutes.get("/stats", authenticateToken, requireTenant, requirePermission('a
 
     const [
       userStats,
-      sessionStats,
+      sessions,
       companyStats,
       formStats,
     ] = await Promise.all([
@@ -267,12 +268,7 @@ adminRoutes.get("/stats", authenticateToken, requireTenant, requirePermission('a
         twoFactorUsers: sql<number>`count(*) filter (where two_factor_enabled = true)`,
       }).from(betterAuthUser).where(eq(betterAuthUser.tenantId, tenantId)),
 
-      // Session statistics (tenant-scoped)
-      db.select({
-        totalSessions: sql<number>`count(*)`,
-        activeSessions: sql<number>`count(*) filter (where expires_at > now())`,
-        expiredSessions: sql<number>`count(*) filter (where expires_at <= now())`,
-      }).from(refreshTokens).where(eq(refreshTokens.tenantId, tenantId)),
+      sessionStats(tenantId),
 
       // Company statistics (tenant-scoped)
       db.select({
@@ -289,7 +285,7 @@ adminRoutes.get("/stats", authenticateToken, requireTenant, requirePermission('a
 
     res.json({
       users: userStats[0],
-      sessions: sessionStats[0],
+      sessions: sessions[0],
       companies: companyStats[0],
       forms: formStats[0],
       timestamp: new Date().toISOString(),
@@ -308,49 +304,29 @@ adminRoutes.get("/activity", authenticateToken, requireTenant, requirePermission
 
     // This is a placeholder - you would need to implement an activity log table
     // For now, we'll return session activity as a proxy
-    let whereClause = sql`${refreshTokens.tenantId} = ${req.user.tenantId}`;
+    let whereClause = sql`${betterAuthUser.tenantId} = ${req.user.tenantId}`;
 
     if (userId) {
-      whereClause = sql`${whereClause} AND ${refreshTokens.userId} = ${userId}`;
+      whereClause = sql`${whereClause} AND ${betterAuthSession.userId} = ${userId}`;
     }
 
     if (startDate) {
-      whereClause = sql`${whereClause} AND ${refreshTokens.createdAt} >= ${new Date(startDate as string)}`;
+      whereClause = sql`${whereClause} AND ${betterAuthSession.createdAt} >= ${new Date(startDate as string)}`;
     }
 
     if (endDate) {
-      whereClause = sql`${whereClause} AND ${refreshTokens.createdAt} <= ${new Date(endDate as string)}`;
+      whereClause = sql`${whereClause} AND ${betterAuthSession.createdAt} <= ${new Date(endDate as string)}`;
     }
 
-    const activities = await db.query.refreshTokens.findMany({
-      where: whereClause,
-      with: {
-        user: {
-          columns: {
-            id: true,
-            email: true,
-            firstName: true,
-            lastName: true,
-          },
-        },
-      },
-      orderBy: sql`${refreshTokens.createdAt} DESC`,
-      limit: Number(limit),
-      offset,
-    });
-
-    const totalCount = await db.select({
-      count: sql<number>`count(*)`,
-    }).from(refreshTokens).where(whereClause);
-
+    const { rows, total } = await sessionPage(whereClause, Number(limit), offset);
     res.json({
-      activities: activities.map(activity => ({
+      activities: rows.map(activity => ({
         id: activity.id,
         type: 'session_created',
         userId: activity.userId,
         user: activity.user,
         details: {
-          deviceName: activity.deviceName,
+          deviceName: activity.userAgent,
           ipAddress: activity.ipAddress,
           userAgent: activity.userAgent,
         },
@@ -359,8 +335,8 @@ adminRoutes.get("/activity", authenticateToken, requireTenant, requirePermission
       pagination: {
         page: Number(page),
         limit: Number(limit),
-        total: totalCount[0].count,
-        pages: Math.ceil(totalCount[0].count / Number(limit)),
+        total,
+        pages: Math.ceil(total / Number(limit)),
       },
     });
   } catch (error) {

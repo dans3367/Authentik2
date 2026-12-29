@@ -126,6 +126,17 @@ test('Express role and tenant boundaries with signed Better Auth sessions', {
     return body;
   }
 
+  await t.test('session management follows Better Auth membership and role boundaries', async () => {
+    const target = await member('Employee');
+    const list = JSON.parse(await check(admin, 'GET', '/api/admin/sessions', 200)).sessions;
+    assert.ok(list.every((row: any) => !('token' in row) && row.userId !== outsider.id));
+    const find = (id: string) => list.find((row: any) => row.userId === id).id;
+    await check(admin, 'DELETE', '/api/admin/sessions', 404, { sessionId: find(peer.id) });
+    await check(admin, 'DELETE', '/api/admin/sessions', 404, { sessionId: find(owner.id) });
+    await check(admin, 'DELETE', '/api/admin/sessions', 200, { sessionId: find(target.id) });
+    await check(target, 'GET', '/probe', 401);
+  });
+
   await t.test('invalid, inactive, placeholder and conflicting memberships are denied', async () => {
     await check({ cookie: '' }, 'GET', '/probe', 401);
     for (const actor of [await member('Owner'), await member('User'),

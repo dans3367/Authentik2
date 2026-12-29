@@ -4,11 +4,13 @@ import { completeOnboardingSchema, createCompanySchema, updateCompanySchema } fr
 import { businessExamples, promotionExamples } from "../client/src/components/newsletter/editor-v3/businessExamples";
 
 test("onboarding collects a short business type independently of the legal structure", () => {
-  const fields = { language: "en", geographicalLocation: "north-america", businessDescription: "We bake donuts daily." };
+  const fields = { accountType: "business", companyName: "Test Bakery", replyToEmail: "hello@example.com", language: "en", geographicalLocation: "north-america", businessDescription: "We bake donuts daily." };
   for (const businessType of [undefined, "   ", "a".repeat(101), "test\0shop"]) {
     assert.equal(completeOnboardingSchema.safeParse({ ...fields, businessType }).success, false);
   }
-  const { businessType } = completeOnboardingSchema.parse({ ...fields, businessType: "  Donut shop  " });
+  const result = completeOnboardingSchema.parse({ ...fields, businessType: "  Donut shop  " });
+  assert.ok(result.accountType === "business");
+  const { businessType } = result;
   assert.equal(businessType, "Donut shop");
   const company = { name: "Example", companyType: "LLC", businessType };
   assert.deepEqual(createCompanySchema.parse(company), company);

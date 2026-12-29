@@ -20,7 +20,7 @@ test("a reset link only submits a matching password and offers recovery for expi
     write: false,
     outdir: "out",
     external: ["/fonts/*"],
-    define: { "process.env.NODE_ENV": '"production"' },
+    define: { "import.meta.env": "{}", "process.env.NODE_ENV": '"production"' },
   });
   const browser = await chromium.launch();
   t.after(() => browser.close());

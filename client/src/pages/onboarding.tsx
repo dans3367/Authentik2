@@ -1,8 +1,11 @@
+import { specificBusinessType } from "@shared/businessTypes";
 import { OnboardingSender } from './onboarding-sender';
 import { useTenantPlan } from '@/hooks/useTenantPlan';
 import { LogoUpload, useLogoUpload } from './management-design-logo';
 import { BusinessTypeField } from '@/components/BusinessTypeField';
-import { businessTypeSchema } from '@shared/companySchemas';
+import { businessTypeSchema, completeOnboardingSchema, professionSchema } from '@shared/companySchemas';
+import { companyNameSchema } from '@shared/registration';
+import { Input } from '@/components/ui/input';
 import { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'wouter';
 import { Label } from '@/components/ui/label';
@@ -15,6 +18,7 @@ import {
     Mail,
     Languages,
     Building2,
+    UserRound,
     Sparkles,
     ArrowRight,
     ArrowLeft,
@@ -32,6 +36,10 @@ import { writeCachedFlag, onboardingCacheKey } from '@/lib/protectedFlagCache';
 interface OnboardingData {
     geographicalLocation: string;
     language: string;
+    accountType: 'individual' | 'business' | '';
+    profession: string;
+    companyName: string;
+    replyToEmail: string;
     businessType: string;
     businessDescription: string;
     logoUrl?: string;
@@ -62,7 +70,7 @@ const REGIONS = [
 
 const STEPS = [
     { id: 1, title: 'Location', icon: Globe },
-    { id: 2, title: 'Business', icon: Building2 },
+    { id: 2, title: 'Account', icon: Building2 },
     { id: 3, title: 'Email', icon: Mail },
     { id: 4, title: 'Review', icon: Sparkles },
 ];
@@ -70,6 +78,7 @@ const STEPS = [
 export default function OnboardingPage() {
     const { isLight } = useTenantPlan();
     const [step, setStep] = useState(1);
+    const [ownerName, setOwnerName] = useState("");
     const [senderSummary, setSenderSummary] = useState("");
     const [loading, setLoading] = useState(false);
     const [checkingStatus, setCheckingStatus] = useState(true);
@@ -81,10 +90,16 @@ export default function OnboardingPage() {
     const [formData, setFormData] = useState<OnboardingData>({
         geographicalLocation: '',
         language: '',
+        accountType: '',
+        profession: '',
+        companyName: '',
+        replyToEmail: '',
         businessType: '',
         businessDescription: '',
     });
 
+    const individual = formData.accountType === 'individual';
+    const fromName = individual ? ownerName : formData.companyName.trim();
     const upload = useLogoUpload(logoUrl => setFormData(data => ({ ...data, logoUrl })));
     const [errors, setErrors] = useState<Partial<Record<keyof OnboardingData, string>>>({});
 
@@ -113,9 +128,13 @@ export default function OnboardingPage() {
                 const response = await fetch('/api/company', { credentials: 'include' });
                 if (response.ok) {
                     const company = await response.json();
-                    if (company?.businessType) {
-                        setFormData(data => ({ ...data, businessType: company.businessType }));
-                    }
+                    setOwnerName(company?.ownerName || "");
+                    setFormData(data => ({
+                        ...data,
+                        companyName: company?.name === "My Organization" ? "" : company?.name || "",
+                        businessType: specificBusinessType(company?.businessType) || "",
+                        replyToEmail: company?.replyToEmail || company?.ownerEmail || "",
+                    }));
                     if (company && company.setupCompleted) {
                         cacheOnboardingCompleted();
                         redirectToPlanSelection();
@@ -159,10 +178,19 @@ export default function OnboardingPage() {
 
     const validateStep2 = () => {
         const newErrors: Partial<Record<keyof OnboardingData, string>> = {};
-        const type = businessTypeSchema.safeParse(formData.businessType);
-        if (!type.success) newErrors.businessType = type.error.issues[0].message;
-        if (!formData.businessDescription || formData.businessDescription.trim().length < 10) {
-            newErrors.businessDescription = 'Please provide at least 10 characters';
+        if (!formData.accountType) {
+            newErrors.accountType = 'Choose an account type';
+        } else if (individual) {
+            const profession = professionSchema.safeParse(formData.profession);
+            if (!profession.success) newErrors.profession = profession.error.issues[0].message;
+        } else {
+            const name = companyNameSchema.safeParse(formData.companyName);
+            if (!name.success) newErrors.companyName = name.error.issues[0].message;
+            const type = businessTypeSchema.safeParse(formData.businessType);
+            if (!type.success) newErrors.businessType = type.error.issues[0].message;
+            if (formData.businessDescription.trim().length < 10) {
+                newErrors.businessDescription = 'Please provide at least 10 characters';
+            }
         }
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
@@ -182,7 +210,7 @@ export default function OnboardingPage() {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
-                body: JSON.stringify(formData),
+                body: JSON.stringify(completeOnboardingSchema.parse(formData)),
             });
 
             if (!response.ok) {
@@ -333,55 +361,98 @@ export default function OnboardingPage() {
                     {step === 2 && (
                         <div className="ob-step">
                             <div className="ob-intro">
-                                <h1 ref={headingRef} tabIndex={-1}>Tell us about your <mark>business</mark></h1>
-                                <p>Tell us what you do so we can personalize your account.</p>
+                                <h1 ref={headingRef} tabIndex={-1}>Who is this <mark>account for?</mark></h1>
+                                <p>Customers will see your name or your company’s name on emails.</p>
                             </div>
 
-                            <div className="ob-field">
-                                <BusinessTypeField
-                                    value={formData.businessType}
-                                    onChange={businessType => {
-                                        setFormData({ ...formData, businessType });
-                                        setErrors({ ...errors, businessType: undefined });
-                                    }}
-                                    error={errors.businessType}
-                                />
-                            </div>
+                            <fieldset className="ob-types">
+                                <legend className="sr-only">Account type</legend>
+                                {([
+                                    ['individual', 'Individual', UserRound],
+                                    ['business', 'Business', Building2],
+                                ] as const).map(([type, label, Icon]) => (
+                                    <label key={type}>
+                                        <input type="radio" name="accountType" value={type}
+                                            checked={formData.accountType === type}
+                                            onChange={() => {
+                                                setFormData({ ...formData, accountType: type });
+                                                setErrors({});
+                                            }} />
+                                        <Icon size={20} />
+                                        {label}
+                                    </label>
+                                ))}
+                            </fieldset>
+                            {errors.accountType && <p className="ob-error" role="alert">{errors.accountType}</p>}
 
-                            <div className="ob-field">
-                                <Label htmlFor="description">
-                                    <Building2 className="h-3.5 w-3.5" />
-                                    Business Description
-                                </Label>
-                                <Textarea
-                                    id="description"
-                                    placeholder="Describe your industry, services, products, or what you do..."
-                                    value={formData.businessDescription}
-                                    onChange={(e) => {
-                                        setFormData({ ...formData, businessDescription: e.target.value });
-                                        setErrors({ ...errors, businessDescription: undefined });
-                                    }}
-                                    rows={4}
-                                    className="resize-none"
-                                    aria-invalid={!!errors.businessDescription || undefined}
-                                    data-testid="input-business-description"
-                                />
-                                {errors.businessDescription && <p className="ob-error" role="alert">{errors.businessDescription}</p>}
-                            </div>
-
-                            {!isLight && <div className="ob-field">
-                                <span>Company logo (optional)</span>
-                                <LogoUpload upload={upload} logoUrl={formData.logoUrl} disabled={upload.isPending}
-                                    onRemove={() => setFormData(data => ({ ...data, logoUrl: undefined }))} />
-                                <p className="ob-hint">Your logo appears in email headers. If you generate newsletters, it also helps match your brand colors.</p>
-                            </div>}
-
-                            {language && (
+                            {individual && <>
                                 <div className="ob-note">
-                                    <Languages className="h-4 w-4" />
-                                    <p>Your platform will be in <strong>{language.label}</strong></p>
+                                    <UserRound size={18} />
+                                    <p>Sender name <strong>{ownerName}</strong></p>
                                 </div>
-                            )}
+                                <div className="ob-field">
+                                    <Label htmlFor="profession">Profession</Label>
+                                    <Input id="profession" placeholder="Real estate agent, mechanic…" maxLength={100}
+                                        autoComplete="organization-title" data-testid="input-profession"
+                                        value={formData.profession} aria-invalid={!!errors.profession}
+                                        onChange={e => {
+                                            setFormData({ ...formData, profession: e.target.value });
+                                            setErrors({ ...errors, profession: undefined });
+                                        }} />
+                                    {errors.profession && <p className="ob-error" role="alert">{errors.profession}</p>}
+                                </div>
+                            </>}
+                            {formData.accountType === 'business' && <>
+                                <div className="ob-field">
+                                    <Label htmlFor="companyName">Company name</Label>
+                                    <Input id="companyName" placeholder="Acme Inc." autoComplete="organization"
+                                        value={formData.companyName} data-testid="input-company-name"
+                                        aria-invalid={!!errors.companyName} onChange={e => {
+                                            setFormData({ ...formData, companyName: e.target.value });
+                                            setErrors({ ...errors, companyName: undefined });
+                                        }} />
+                                    {errors.companyName && <p className="ob-error" role="alert">{errors.companyName}</p>}
+                                </div>
+                                <div className="ob-field">
+                                    <BusinessTypeField
+                                        showSchedule={!isLight}
+                                        value={formData.businessType}
+                                        onChange={businessType => {
+                                            setFormData({ ...formData, businessType });
+                                            setErrors({ ...errors, businessType: undefined });
+                                        }}
+                                        error={errors.businessType}
+                                    />
+                                </div>
+
+                                <div className="ob-field">
+                                    <Label htmlFor="description">
+                                        <Building2 className="h-3.5 w-3.5" />
+                                        Business Description
+                                    </Label>
+                                    <Textarea
+                                        id="description"
+                                        placeholder="Describe your industry, services, products, or what you do..."
+                                        value={formData.businessDescription}
+                                        onChange={(e) => {
+                                            setFormData({ ...formData, businessDescription: e.target.value });
+                                            setErrors({ ...errors, businessDescription: undefined });
+                                        }}
+                                        rows={4}
+                                        className="resize-none"
+                                        aria-invalid={!!errors.businessDescription || undefined}
+                                        data-testid="input-business-description"
+                                    />
+                                    {errors.businessDescription && <p className="ob-error" role="alert">{errors.businessDescription}</p>}
+                                </div>
+
+                                {!isLight && <div className="ob-field">
+                                    <span>Company logo (optional)</span>
+                                    <LogoUpload upload={upload} logoUrl={formData.logoUrl} disabled={upload.isPending}
+                                        onRemove={() => setFormData(data => ({ ...data, logoUrl: undefined }))} />
+                                    <p className="ob-hint">Your logo appears in email headers. If you generate newsletters, it also helps match your brand colors.</p>
+                                </div>}
+                            </>}
                         </div>
                     )}
 
@@ -390,12 +461,16 @@ export default function OnboardingPage() {
                         <div className="ob-step">
                             <div className="ob-intro">
                                 <h1 ref={headingRef} tabIndex={-1}>Choose your <mark>sender address</mark></h1>
-                                <p>Customize the address customers see or connect your own domain.</p>
+                                <p>Customers will see <strong>{fromName}</strong> as the sender. Choose where replies should go.</p>
                             </div>
-                            <OnboardingSender onBack={handleBack} onNext={summary => {
-                                setSenderSummary(summary);
-                                setStep(4);
-                            }} />
+                            <OnboardingSender fromName={fromName}
+                                replyTo={formData.replyToEmail}
+                                onReplyToChange={replyToEmail => setFormData(data => ({ ...data, replyToEmail }))}
+                                onBack={handleBack}
+                                onNext={summary => {
+                                    setSenderSummary(summary);
+                                    setStep(4);
+                                }} />
                         </div>
                     )}
 
@@ -411,10 +486,17 @@ export default function OnboardingPage() {
                             <dl className="ob-review">
                                 <ReviewItem tone="blue" icon={<Globe className="h-3.5 w-3.5" />} label="Location" value={<>{region?.emoji} {region?.label}</>} />
                                 <ReviewItem tone="lilac" icon={<Languages className="h-3.5 w-3.5" />} label="Language" value={language?.label || ''} />
-                                <ReviewItem tone="peach" icon={<Building2 className="h-3.5 w-3.5" />} label="Business Type" value={formData.businessType.trim()} />
-                                <ReviewItem tone="peach" icon={<Building2 className="h-3.5 w-3.5" />} label="Business Description" value={formData.businessDescription} />
-                                <ReviewItem tone="lilac" icon={<Mail className="h-3.5 w-3.5" />} label="Outgoing email" value={senderSummary} />
-                                {formData.logoUrl && <ReviewItem tone="blue" icon={<Building2 className="h-3.5 w-3.5" />} label="Company logo"
+                                <ReviewItem tone="peach" icon={individual ? <UserRound size={14} /> : <Building2 size={14} />}
+                                    label={individual ? 'Individual' : 'Business'} value={fromName} />
+                                {individual ? (
+                                    <ReviewItem tone="peach" icon={<UserRound size={14} />} label="Profession" value={formData.profession.trim()} />
+                                ) : <>
+                                    <ReviewItem tone="peach" icon={<Building2 size={14} />} label="Business Type" value={formData.businessType.trim()} />
+                                    <ReviewItem tone="peach" icon={<Building2 size={14} />} label="Business Description" value={formData.businessDescription} />
+                                </>}
+                                <ReviewItem tone="lilac" icon={<Mail size={14} />} label="Outgoing email" value={senderSummary} />
+                                <ReviewItem tone="lilac" icon={<Mail size={14} />} label="Reply-to email" value={formData.replyToEmail.trim()} />
+                                {!individual && formData.logoUrl && <ReviewItem tone="blue" icon={<Building2 className="h-3.5 w-3.5" />} label="Company logo"
                                     value={<img className="ob-logo-preview" src={formData.logoUrl} alt="Company logo" />} />}
                             </dl>
                         </div>

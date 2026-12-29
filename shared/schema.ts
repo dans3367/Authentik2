@@ -3,6 +3,7 @@ import { pgTable, bigint, primaryKey, text, varchar, timestamp, boolean, decimal
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { signupPassword } from "./registration";
 import { contentLanguageSchema, type ContentLanguage } from "./contentLanguages";
 import { DEFAULT_BLOG_TEMPLATE, type BlogTemplate } from "./blogTemplates";
 import { createCompanySchema, updateCompanySchema, completeOnboardingSchema } from "./companySchemas";
@@ -384,7 +385,7 @@ export const verificationTokens = pgTable("verification_tokens", {
 // Temporary 2FA sessions table for managing 2FA verification flow
 export const temp2faSessions = pgTable("temp_2fa_sessions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  sessionToken: text("session_token").notNull().unique(), // Better Auth session token
+  sessionToken: text("session_token").notNull().unique(), // Pending challenge or verified session ID
   userId: text("user_id").notNull().references(() => betterAuthUser.id, { onDelete: 'cascade' }),
   tenantId: varchar("tenant_id").notNull().references(() => tenants.id, { onDelete: 'cascade' }),
   verified: boolean("verified").default(false), // Whether 2FA code has been verified
@@ -515,6 +516,9 @@ export const companies = pgTable("companies", {
   socialLinks: jsonb("social_links").$type<ProfileLinks>(),
   description: text("description"),
   // Onboarding wizard fields
+  accountType: text("account_type", { enum: ["business", "individual"] }).notNull().default("business"),
+  profession: text("profession"),
+  replyToEmail: text("reply_to_email"),
   setupCompleted: boolean("setup_completed").default(false),
   geographicalLocation: text("geographical_location"),
   language: text("language").default('en'), // Language for outgoing communications
@@ -1162,11 +1166,7 @@ export const resendVerificationSchema = z.object({
 
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, "Current password is required"),
-  newPassword: z.string()
-    .min(8, "Password must be at least 8 characters")
-    .regex(/[a-z]/, "Password must contain at least one lowercase letter")
-    .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
-    .regex(/[0-9]/, "Password must contain at least one number"),
+  newPassword: signupPassword,
   confirmPassword: z.string(),
 }).refine((data) => data.newPassword === data.confirmPassword, {
   message: "Passwords don't match",
@@ -1197,15 +1197,11 @@ export const createDeviceSessionSchema = z.object({
 const nonOwnerRoles = ['Administrator', 'Manager', 'Employee'] as const;
 export { nonOwnerRoles };
 export const createUserSchema = z.object({
-  email: z.string().email("Please enter a valid email address"),
+  email: z.string().trim().toLowerCase().email("Please enter a valid email address"),
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
   role: z.enum(nonOwnerRoles).default('Employee'),
-  password: z.string()
-    .min(8, "Password must be at least 8 characters")
-    .regex(/[a-z]/, "Password must contain at least one lowercase letter")
-    .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
-    .regex(/[0-9]/, "Password must contain at least one number"),
+  password: signupPassword,
   confirmPassword: z.string(),
   emailVerified: z.boolean().default(true),
 }).refine((data) => data.password === data.confirmPassword, {
@@ -2155,6 +2151,7 @@ export const birthdaySettings = pgTable("birthday_settings", {
   promotionId: varchar("promotion_id").references(() => promotions.id, { onDelete: 'set null' }), // Optional promotion to include in birthday emails
   splitPromotionalEmail: boolean("split_promotional_email").default(false), // Send promotion as separate email for better deliverability
   disabledHolidays: text("disabled_holidays").array(), // Array of disabled holiday IDs (e.g., ['valentine', 'stpatrick'])
+  ageCardGroups: text("age_card_groups").array().notNull().default(sql`'{}'::text[]`), // Age groups with their own card (see shared/ageCards.ts)
   senderName: text("sender_name").default(''), // Sender name for birthday emails
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),

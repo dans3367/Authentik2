@@ -37,6 +37,16 @@ companyRoutes.get("/", authenticateToken, requireTenant, async (req: any, res) =
       tenantId: company.tenantId,
     });
 
+    if (!company.setupCompleted && company.ownerId === req.user.id) {
+      return res.json({ ...company, ownerName: req.user.name, ownerEmail: req.user.email });
+    }
+    if (company.accountType === 'individual') {
+      const owner = await db.query.betterAuthUser.findFirst({
+        columns: { name: true },
+        where: sql`${betterAuthUser.id} = ${company.ownerId} AND ${betterAuthUser.tenantId} = ${company.tenantId}`,
+      });
+      if (owner?.name.trim()) company.name = owner.name.trim();
+    }
     res.json(company);
   } catch (error) {
     console.error('❌ [GET /api/company] Error:', error);
@@ -138,7 +148,9 @@ companyRoutes.patch("/", authenticateToken, requireTenant, requirePermission('se
       updatedAt: new Date(),
     };
 
-    if (name !== undefined) {
+    const individual = company.accountType === 'individual';
+    if (individual && validatedData.profession !== undefined) updateData.profession = validatedData.profession;
+    if (!individual && name !== undefined) {
       const sanitizedName = sanitizeString(name) ?? name.trim();
 
       // Check if new name is already taken by another company
@@ -169,11 +181,11 @@ companyRoutes.patch("/", authenticateToken, requireTenant, requirePermission('se
       updateData.address = address ? sanitizeString(address) : null;
     }
 
-    if (companyType !== undefined) {
+    if (!individual && companyType !== undefined) {
       updateData.companyType = companyType ? sanitizeString(companyType) : null;
     }
 
-    if (businessType !== undefined) {
+    if (!individual && businessType !== undefined) {
       updateData.businessType = businessType || null;
     }
 
@@ -314,7 +326,7 @@ companyRoutes.post("/complete-onboarding", authenticateToken, requireTenant, req
   try {
     const input = completeOnboardingSchema.safeParse(req.body);
     if (!input.success) {
-      return res.status(400).json({ message: 'Validation failed', errors: input.error.issues });
+      return res.status(400).json({ message: input.error.issues[0].message, errors: input.error.issues });
     }
 
     const { tenantId, id } = req.user;
@@ -322,14 +334,19 @@ companyRoutes.post("/complete-onboarding", authenticateToken, requireTenant, req
       where: sql`${companies.tenantId} = ${tenantId}`,
     });
     if (!company) return res.status(404).json({ message: 'Company not found' });
-    if (input.data.logoUrl && (company.ownerId !== id || await storage.isLightTenant(tenantId))) {
+    if (company.ownerId !== id) return res.status(403).json({ message: 'Only the account owner can complete setup.' });
+    if (input.data.accountType === 'individual' && !sanitizeString(req.user.name)) {
+      return res.status(400).json({ message: 'Add your full name to your profile before completing setup.' });
+    }
+    const logoUrl = input.data.accountType === 'business' ? input.data.logoUrl : undefined;
+    if (logoUrl && await storage.isLightTenant(tenantId)) {
       return res.status(403).json({ message: 'Logo upload is unavailable for this account.' });
     }
-    if (input.data.logoUrl && !isSetupLogo(input.data.logoUrl, tenantId)) {
+    if (logoUrl && !isSetupLogo(logoUrl, tenantId)) {
       return res.status(400).json({ message: 'Choose a logo uploaded for this company.' });
     }
 
-    const updated = await completeOnboarding(company.id, tenantId, input.data);
+    const updated = await completeOnboarding(company.id, tenantId, input.data, req.user.name);
     if (!updated) return res.status(400).json({ message: 'Onboarding already completed' });
 
     res.json({ message: 'Onboarding completed successfully', company: updated });

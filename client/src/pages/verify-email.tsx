@@ -1,3 +1,4 @@
+import { buildApiUrl } from "@/lib/apiConfig";
 import { useEffect, useState, useCallback, type FormEvent } from "react";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -47,7 +48,7 @@ export default function VerifyEmailPage() {
     }
     setToken(t);
 
-    fetch(`/api/auth/verify-email?token=${encodeURIComponent(t)}`)
+    fetch(buildApiUrl(`/api/auth/verify-email?token=${encodeURIComponent(t)}`))
       .then(async (response) => {
         const data = await response.json().catch(() => ({}));
         if (response.ok && data?.tokenValid) {
@@ -68,7 +69,7 @@ export default function VerifyEmailPage() {
     if (!token || isVerifying) return;
     setIsVerifying(true);
     try {
-      const response = await fetch("/api/auth/verify-email", {
+      const response = await fetch(buildApiUrl("/api/auth/verify-email"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token }),
@@ -128,7 +129,7 @@ export default function VerifyEmailPage() {
     setIsResending(true);
 
     try {
-      const response = await fetch("/api/auth/resend-verification", {
+      const response = await fetch(buildApiUrl("/api/auth/resend-verification"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

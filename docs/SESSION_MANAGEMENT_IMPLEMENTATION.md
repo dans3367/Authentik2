@@ -1,5 +1,7 @@
 # Session Management Implementation with Better Auth
 
+> Historical reference. See [current browser session behavior and deployment checks](SECURITY.md#better-auth-and-browser-sessions) for the active implementation.
+
 ## 🎯 Problem Solved
 You reported seeing 46 active sessions with some really old ones, and needed a proper solution to manage Better Auth sessions and remove expired/inactive ones from the database.
 

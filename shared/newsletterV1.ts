@@ -291,6 +291,11 @@ export function offerStyle(p: Props) {
 }
 
 export function missingContent(doc: NewsletterV1) {
+  return missingPreviewContent(doc) ?? missingDestination(doc);
+}
+
+// Test emails can show unfinished links. All other content checks still apply.
+export function missingPreviewContent(doc: NewsletterV1) {
   for (const { type, props } of Object.values(doc.elements)) {
     if (type === "AiPromo" && !props.src) return "Generate an image for each AI Promo block or remove the unused block.";
     if (type === "Offer" && !props.offer && !props.text?.trim()) {
@@ -308,15 +313,25 @@ export function missingContent(doc: NewsletterV1) {
     return type === "Image" || type === "AiPromo" ? props.src : props.text?.trim() || props.detail?.trim();
   })) return "Add content before sending.";
   for (const { type, props } of Object.values(doc.elements)) {
+    if (type === "Product" && props.productTheme && !props.text?.trim()) return "Give each product a name.";
+    if (type === "ProductGrid" && props.products?.some(item => !item.text?.trim())) return "Give all three products a name.";
+    if (type === "Button" && !props.text?.trim()) return "Add a label to each button.";
+    if (type === "Image" && !props.src) return "Choose an image for each image block.";
+  }
+}
+
+export function missingDestination(doc: NewsletterV1) {
+  for (const { type, props } of Object.values(doc.elements)) {
     // A template's buttons have no destination until the author sets one.
     // Saving a draft strips empty href attributes but keeps the editable anchor.
     if (type === "Design" && props.html?.match(/<a\b[^>]*>/gi)?.some(tag =>
       !/\shref=["'](?:https?:\/\/|mailto:|tel:)[^"'\s]+["']/i.test(tag))) {
       return "Set a Link URL for each link and button in the design, or remove it.";
     }
-    if (type === "Product" && props.productTheme && !props.text?.trim()) return "Give each product a name.";
-    if (type === "ProductGrid" && props.products?.some(item => !item.text?.trim())) return "Give all three products a name.";
-    if (type === "Button" && (!props.href || !props.text?.trim())) return "Add a label and destination to each button.";
-    if (type === "Image" && !props.src) return "Choose an image for each image block.";
+    if (type === "Button" && !props.href) {
+      const label = props.text?.trim() ?? "";
+      const name = label.length > 60 ? label.slice(0, 60) + "…" : label;
+      return `“${name}” has no destination. Select the button and set Button URL in Properties.`;
+    }
   }
 }

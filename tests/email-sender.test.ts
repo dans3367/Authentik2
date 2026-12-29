@@ -46,7 +46,7 @@ test("migration, tenant isolation, domain ownership, activation and revocation",
   const { db } = await import("../server/db");
   for (const method of ["select", "insert", "update", "transaction"] as const)
     t.mock.method(db, method, pg[method].bind(pg));
-  const { updateSender, getSender, deliverySender, senderAction, suggestAlias, aliasAvailability } =
+  const { updateSender, getSender, deliveryRoute, senderAction, suggestAlias, aliasAvailability } =
     await import("../server/services/senderSettings");
   const update = (body: object, id = "alice") => updateSender(id, senderAction.parse(body));
   await memory.exec(`
@@ -68,7 +68,7 @@ test("migration, tenant isolation, domain ownership, activation and revocation",
   assert.equal(await suggestAlias("bob"), "a".repeat(64));
   await memory.exec("UPDATE companies SET name = 'パン店' WHERE tenant_id = 'bob'");
   assert.equal(await suggestAlias("bob"), "business");
-  assert.equal((await deliverySender("bob")).address, null);
+  assert.equal((await deliveryRoute("bob")).address, null);
   for (const local of [
     "admin",
     "Dan",
@@ -148,21 +148,21 @@ test("migration, tenant isolation, domain ownership, activation and revocation",
   status = "verified";
   assert.equal((await update({ action: "activate" })).mode, "domain");
   assert.equal(created, 1);
-  assert.equal((await deliverySender("alice")).address, draft.address);
-  assert.equal((await deliverySender("bob")).address, null);
+  assert.equal((await deliveryRoute("alice")).address, draft.address);
+  assert.equal((await deliveryRoute("bob")).address, null);
   process.env.CUSTOMER_EMAIL_PROVIDER = "ses";
   process.env.AWS_SES_CUSTOMER_REGION = "us-west-2";
-  await assert.rejects(deliverySender("alice"), /Reconnect/);
+  await assert.rejects(deliveryRoute("alice"), /Reconnect/);
   process.env.CUSTOMER_EMAIL_PROVIDER = "resend";
   owner = bob.records[0].value;
   await assert.rejects(update({ action: "activate" }, "bob"), /already in use/);
   // Expire a previously approved domain. The send itself must notice lost ownership.
   await memory.exec("UPDATE email_senders SET setup = setup - 'checkedAt' WHERE tenant_id = 'alice'");
-  await assert.rejects(deliverySender("alice"), /sending domain/);
+  await assert.rejects(deliveryRoute("alice"), /sending domain/);
   assert.equal((await getSender("alice")).setup?.ready, false);
   await update({ action: "disconnect" });
   assert.equal((await getSender("alice")).setup, null);
-  assert.equal((await deliverySender("alice")).address, null);
+  assert.equal((await deliveryRoute("alice")).address, null);
   assert.equal((await update({ action: "activate" }, "bob")).mode, "domain");
   // Disconnect during a provider lookup must win over the pending check.
   const inspect = resend.inspect;
@@ -206,7 +206,7 @@ test("DNS distinguishes missing, unavailable, duplicate SPF and conflicting retu
   );
 });
 
-test("worker lookup is signed, rejects failure and sender overrides preserve the original envelope", async (t) => {
+test("signed worker lookup overrides stale account headers and rejects forged headers", async (t) => {
   const original = process.env;
   process.env = {
     ...original,
@@ -219,6 +219,7 @@ test("worker lookup is signed, rejects failure and sender overrides preserve the
   });
   const { verifyInternalSignature } = await import("../server/middleware/internal-service-auth");
   let ok = true;
+  let replyTo = "staff@example.org";
   t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
     const headers = new Headers(init.headers);
     assert.equal(url.pathname, "/api/internal/delivery-sender");
@@ -231,7 +232,7 @@ test("worker lookup is signed, rejects failure and sender overrides preserve the
       ),
     );
     return ok
-      ? Response.json({ scope: "resend", address: "news@bakery.com" })
+      ? Response.json({ scope: "resend", address: "news@bakery.com", fromName: "Bakery, Inc.", replyTo })
       : new Response("", { status: 503 });
   });
   const sender = await workerSender("alice");
@@ -240,13 +241,19 @@ test("worker lookup is signed, rejects failure and sender overrides preserve the
     assert.equal(payload.replyTo, message.replyTo);
     return { data: { id: "message-id" }, error: null };
   });
-  await sendVerifiedEmail(message, "key", sender);
+  await sendVerifiedEmail({ ...message, from: "forged@example.org", replyTo: "wrong@example.org" }, "key", sender);
+  await assert.rejects(
+    sendVerifiedEmail({ ...message, headers: { "RePlY-To": "fake@bakery.com" } }, "key", sender),
+    /header/,
+  );
   await assert.rejects(sendVerifiedEmail(message, "key", { ...sender, scope: "ses:us-west-2" }), /mismatch/);
   await assert.rejects(sendVerifiedEmail({ ...message, from: "other-shop@zendwise.com" }), /approved/);
   await assert.rejects(
     sendVerifiedEmail({ ...message, headers: { From: "fake@bakery.com" } }, "key", sender),
     /header/,
   );
+  replyTo = "";
+  await assert.rejects(workerSender("alice"), /Invalid sender lookup/);
   ok = false;
   await assert.rejects(workerSender("alice"), /503/);
 });
@@ -311,9 +318,11 @@ test("SES creates an Easy DKIM identity, requires custom MAIL FROM and retains p
     attachments: [{ filename: "note.txt", content: "SGk=" }],
     headers: { "List-Unsubscribe": "<https://example.org>" },
   };
-  const results = await sendVerifiedBatch([mail, mail], "batch", {
+  const results = await sendVerifiedBatch([{ ...mail, from: "admin@zendwise.com", replyTo: "bad@example.org" }, mail], "batch", {
     scope: backend.scope,
     tenantName: "zw-test",
+    fromName: "Bakery, Inc.",
+    replyTo: "staff@example.org",
     address: "news@bakery.com",
   });
   assert.deepEqual(results, [{ id: "ses-id" }, { id: "", error: "rejected" }]);
@@ -326,6 +335,8 @@ test("SES creates an Easy DKIM identity, requires custom MAIL FROM and retains p
     sendVerifiedEmail(mail, "uncertain", {
       scope: backend.scope,
       tenantName: "zw-test",
+      fromName: "Bakery, Inc.",
+      replyTo: "staff@example.org",
       address: "news@bakery.com",
     }),
     { name: "UncertainSesDelivery" },
@@ -366,7 +377,14 @@ test("SES customer onboarding keeps product mail separate, enforces tenant isola
   const { db } = await import("../server/db");
   for (const method of ["select", "insert", "update", "transaction"] as const)
     t.mock.method(db, method, pg[method].bind(pg));
-  const { updateSender, getSender, deliverySender } = await import("../server/services/senderSettings");
+  await memory.exec(`
+    CREATE TABLE better_auth_user (id text, tenant_id text, name text, email text);
+    INSERT INTO better_auth_user VALUES ('a','one','Sam Owner','sam@example.org'), ('b','two','Ava Agent','ava@example.org');
+    CREATE TABLE companies (tenant_id text, owner_id text, name text, account_type text, reply_to_email text, phone text, address text);
+    INSERT INTO companies VALUES ('one','a','Bakery, Inc.','business','staff@example.org',null,null),
+      ('two','b','Old name','individual','inbox@example.org',null,null);
+  `);
+  const { updateSender, getSender, deliverySender, getCustomerEmailSender } = await import("../server/services/senderSettings");
   const { sesTenantName } = await import("../shared/mail/sesTenants");
   const bindings = new Map<string, Set<string>>();
   const disabled = new Set<string>();
@@ -416,6 +434,10 @@ test("SES customer onboarding keeps product mail separate, enforces tenant isola
           EmailTags.filter((t: any) => t.Name === "zw_tenant"),
           [{ Name: "zw_tenant", Value: TenantName }],
         );
+        if (TenantName === sesTenantName("two")) {
+          assert.equal(FromEmailAddress, '"Ava Agent" <noreply@fly1.zendwise.com>');
+          assert.deepEqual(command.input.ReplyToAddresses, ["inbox@example.org"]);
+        }
         sent.push(TenantName);
         return { MessageId: "ses-id" };
       default:
@@ -431,6 +453,11 @@ test("SES customer onboarding keeps product mail separate, enforces tenant isola
   await assert.rejects(updateSender("two", alias), /already in use/);
   const one = await deliverySender("one");
   const two = await deliverySender("two");
+  assert.equal(one.fromName, "Bakery, Inc.");
+  assert.equal(one.replyTo, "staff@example.org");
+  assert.equal(two.fromName, "Ava Agent");
+  assert.equal(two.replyTo, "inbox@example.org");
+  assert.equal((await getCustomerEmailSender("one")).from, '"Bakery, Inc." <' + one.address + '>');
   assert.equal(one.address, "bakeryshop.store1@fly1.zendwise.com");
   assert.equal(two.address, "noreply@fly1.zendwise.com");
   assert.equal(one.tenantName, sesTenantName("one"));

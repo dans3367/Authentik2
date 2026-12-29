@@ -33,7 +33,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useReduxAuth } from "@/hooks/useReduxAuth";
 import type { Company, CreateCompanyData, UpdateCompanyData } from "@shared/schema";
-import { businessTypeLimit, createCompanySchema, updateCompanySchema } from "@shared/companySchemas";
+import { BusinessTypeField } from "@/components/BusinessTypeField";
+import { createCompanySchema, updateCompanySchema } from "@shared/companySchemas";
 import { platforms, platformNames, profileLinks, socialIcon } from "@shared/socialLinks";
 
 import { useCompanyProfile } from "@/hooks/useCompanyProfile";
@@ -55,6 +56,7 @@ export default function CompanyPage() {
   const [, navigate] = useLocation();
   const [params] = useSearchParams();
   const { data: company, isLoading, isError, refetch } = useCompanyProfile();
+  const individual = company?.accountType === "individual";
   const { plan, isLight } = useTenantPlan();
   const { permissions, isLoading: loadingPermissions } = usePermissions();
   const canEdit = permissions["settings.edit"] === true && (user?.role === "Owner" || user?.role === "Administrator");
@@ -101,7 +103,7 @@ export default function CompanyPage() {
       setIsEditing(false);
       toast({
         title: "Success",
-        description: "Company information updated successfully.",
+        description: "Account information updated successfully.",
       });
     },
     onError: (error: any) => {
@@ -139,6 +141,7 @@ export default function CompanyPage() {
     if (company && isEditing) {
       form.reset({
         name: company.name,
+        ...(company.accountType === "individual" && { profession: company.profession ?? "" }),
         address: company.address || "",
         companyType: company.companyType || "",
         businessType: company.businessType || "",
@@ -186,9 +189,9 @@ export default function CompanyPage() {
   if (isEditing) {
     return (
       <TaskyPage
-        title={company ? "Edit company" : "Add company"}
+        title={individual ? "Edit account" : company ? "Edit company" : "Add company"}
         illustration={illustration}
-        intro={company ? "Update your company details" : "Set up your company profile"}
+        intro={individual ? "Update your professional details" : company ? "Update your company details" : "Set up your company profile"}
         className="tasky-form company-page"
       >
           <Card>
@@ -196,67 +199,83 @@ export default function CompanyPage() {
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <FormField
-                      control={form.control}
-                      name="name"
-                      render={({ field }) => (
-                        <FormItem className="md:col-span-2">
-                          <FormLabel>Company Name</FormLabel>
-                          <FormControl>
-                            <Input placeholder="Enter company name" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="businessType"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Business Type</FormLabel>
-                          <FormControl>
-                            <Input placeholder="e.g. Donut shop" maxLength={businessTypeLimit} {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="companyType"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Legal Structure</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value || ""}>
+                    {individual ? (
+                      <FormField
+                        control={form.control}
+                        name="profession"
+                        render={({ field }) => (
+                          <FormItem className="md:col-span-2">
+                            <FormLabel>Profession</FormLabel>
+                            <FormControl><Input maxLength={100} {...field} /></FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    ) : <>
+                      <FormField
+                        control={form.control}
+                        name="name"
+                        render={({ field }) => (
+                          <FormItem className="md:col-span-2">
+                            <FormLabel>Company Name</FormLabel>
                             <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select type" />
-                              </SelectTrigger>
+                              <Input placeholder="Enter company name" {...field} />
                             </FormControl>
-                            <SelectContent>
-                              {companyTypes.map((type) => (
-                                <SelectItem key={type} value={type}>
-                                  {type}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="businessType"
+                        render={({ field, fieldState }) => (
+                          <FormItem>
+                            <BusinessTypeField
+                              value={field.value ?? ""}
+                              onChange={field.onChange}
+                              error={fieldState.error?.message}
+                              required={false}
+                              showSchedule={!isLight}
+                            />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="companyType"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Legal Structure</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value || ""}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select type" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {companyTypes.map((type) => (
+                                  <SelectItem key={type} value={type}>
+                                    {type}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </>}
 
                     <FormField
                       control={form.control}
                       name="companyEmail"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Company Email</FormLabel>
+                          <FormLabel>{individual ? "Contact email" : "Company Email"}</FormLabel>
                           <FormControl>
-                            <Input type="email" placeholder="company@example.com" {...field} />
+                            <Input type="email" placeholder="contact@example.com" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -306,7 +325,7 @@ export default function CompanyPage() {
                         <FormLabel>Address</FormLabel>
                         <FormControl>
                           <Textarea
-                            placeholder="Enter company address"
+                            placeholder="Enter address"
                             className="resize-none"
                             rows={3}
                             {...field}
@@ -325,7 +344,7 @@ export default function CompanyPage() {
                         <FormLabel>Description</FormLabel>
                         <FormControl>
                           <Textarea
-                            placeholder="Enter company description"
+                            placeholder={individual ? "Describe your work" : "Enter company description"}
                             className="resize-none"
                             rows={4}
                             {...field}
@@ -373,7 +392,7 @@ export default function CompanyPage() {
                       <Save className="mr-2 h-4 w-4" />
                       {createCompanyMutation.isPending || updateCompanyMutation.isPending
                         ? "Saving..."
-                        : "Save Company Information"}
+                        : individual ? "Save Account Information" : "Save Company Information"}
                     </Button>
                   </div>
                 </form>
@@ -386,7 +405,7 @@ export default function CompanyPage() {
 
   return (
     <TaskyPage
-      title={t("userMenu.companyProfile")}
+      title={t(individual ? "userMenu.individualProfile" : "userMenu.companyProfile")}
       illustration={illustration}
       className="company-page"
       actions={
@@ -402,7 +421,7 @@ export default function CompanyPage() {
         <Tabs value={activeTab} onValueChange={changeTab} className="space-y-8">
           {(canViewBilling || canDeleteAccount) && (
             <TabsList className="flex flex-wrap justify-start">
-              <TabsTrigger value="company">{t("userMenu.company")}</TabsTrigger>
+              <TabsTrigger value="company">{individual ? "Individual" : t("userMenu.company")}</TabsTrigger>
               {canViewBilling && <TabsTrigger value="subscription">{t("userMenu.billing")}</TabsTrigger>}
               {canDeleteAccount && <TabsTrigger value="danger" className="text-red-600">{t("profile.tabs.danger")}</TabsTrigger>}
             </TabsList>
@@ -429,7 +448,7 @@ export default function CompanyPage() {
                 )}
               </div>
             ) : (
-              <CompanyDetails company={company} planName={plan?.name} isLight={isLight} canEditLogo={permissions["emails.manage_design"] === true} />
+              <CompanyDetails company={company} planName={plan?.name} isLight={isLight} canEditLogo={!individual && permissions["emails.manage_design"] === true} />
             )}
           </TabsContent>
         </Tabs>
@@ -448,6 +467,7 @@ function CompanyDetails({ company, planName, canEditLogo, isLight }: { isLight: 
         <div>
           <h2 id="company-name">{company.name}</h2>
           <div className="cp-badges">
+            {company.profession && <span className="break-all">{company.profession}</span>}
             {company.businessType && <span className="break-all">{company.businessType}</span>}
             {company.companyType && <span>{company.companyType}</span>}
             <span className="cp-status" data-active={company.isActive}>
@@ -526,6 +546,10 @@ function CompanyDetails({ company, planName, canEditLogo, isLight }: { isLight: 
             Account Info
           </h3>
           <dl>
+            <div>
+              <dt>Account type</dt>
+              <dd>{company.accountType === "individual" ? "Individual" : "Business"}</dd>
+            </div>
             <div>
               <dt>Created</dt>
               <dd>{company.createdAt ? new Date(company.createdAt).toLocaleDateString(undefined, { dateStyle: "long" }) : "Unknown"}</dd>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCardDesignerDraft } from "@/hooks/useCardDesignerDraft";
 import { BACKGROUND_PRESETS, birthdayArtwork, CARD_COVER_PIXELS, defaultBirthdayBackground, defaultThemeImages } from "@shared/cardEmail";
+import { findAgeCard } from "@shared/ageCards";
 import { readPlacement } from "@shared/cardCover";
 import type { BirthdayOfferSettings } from "./BirthdayOfferField";
 import { CardDesignerWorkspace } from "./CardDesignerWorkspace";
@@ -142,7 +143,7 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
     const finalCustomImage = Boolean(isCustomTheme || (initialData?.customImage && initialData.imageUrl));
     const defaultImage = initialThemeId && Object.hasOwn(defaultThemeImages, initialThemeId)
       ? defaultThemeImages[initialThemeId as keyof typeof defaultThemeImages]
-      : null;
+      : findAgeCard(initialThemeId)?.image;
     const selectedImage = finalCustomImage ? initialData?.imageUrl : defaultImage;
     const finalImageUrl = initialData?.hideCover || !selectedImage ? null :
       birthdayArtwork(initialThemeId || "default", selectedImage) ?? null;

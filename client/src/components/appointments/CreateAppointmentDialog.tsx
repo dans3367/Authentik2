@@ -480,14 +480,13 @@ export function CreateAppointmentDialog({
               Past Date Warning
             </DialogTitle>
             <DialogDescription>
-              You are scheduling an appointment for a date in the past. Are you
-              sure you want to continue?
+              {t("reminders.actions.pastDate")}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="bg-amber-50 dark:bg-amber-900/20 p-4 rounded-lg border border-amber-200 dark:border-amber-800">
               <p className="font-medium">
-                {pendingCreateRef.current?.data.title || "Untitled Appointment"}
+                {pendingCreateRef.current?.data.title || t("reminders.actions.untitled")}
               </p>
               <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
                 Scheduled for:{" "}
@@ -533,10 +532,10 @@ export function CreateAppointmentDialog({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
               <AlertTriangle className="h-5 w-5" />
-              Overbook appointment?
+              {t("reminders.actions.conflict")}
             </DialogTitle>
             <DialogDescription>
-              {providerName} already has an appointment during this time. You can still save it as an overbooked appointment.
+              {t("reminders.actions.busy", { name: providerName })}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
@@ -544,10 +543,10 @@ export function CreateAppointmentDialog({
               <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-900/60 dark:bg-amber-950/30">
                 <div>
                   <p className="text-sm font-medium text-amber-900 dark:text-amber-100">
-                    New appointment
+                    {t("reminders.actions.requested")}
                   </p>
                   <p className="font-medium">
-                    {String(pendingOverbookRef.current?.appointmentData.title || "Untitled Appointment")}
+                    {String(pendingOverbookRef.current?.appointmentData.title || t("reminders.actions.untitled"))}
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {requestedCustomer ? getCustomerName(requestedCustomer) : "Selected customer"} ·{" "}
@@ -556,7 +555,7 @@ export function CreateAppointmentDialog({
                 </div>
                 <div>
                   <p className="text-sm font-medium text-amber-900 dark:text-amber-100">
-                    Existing appointment
+                    {t("reminders.actions.existing")}
                   </p>
                   <p className="font-medium">{primaryConflict.conflictingTitle}</p>
                   <p className="text-sm text-muted-foreground">
@@ -585,7 +584,7 @@ export function CreateAppointmentDialog({
                 onClick={confirmOverbookAppointment}
                 disabled={createAppointmentMutation.isPending}
               >
-                {createAppointmentMutation.isPending ? "Saving..." : "Overbook Appointment"}
+                {createAppointmentMutation.isPending ? "Saving..." : t("reminders.actions.overbook")}
               </Button>
             </div>
           </div>

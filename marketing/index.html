@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ZIPP — Turn first-time visitors into regulars</title>
-  <meta name="description" content="Turn first-time visitors into regulars and keep customers coming back with ZIPP newsletters, birthday offers, and online booking.">
+  <meta name="description" content="Newsletters, birthday and holiday cards, online booking, forms and promos. ZIPP gives small businesses one place to keep customers coming back.">
   <meta name="theme-color" content="#eedcff">
   <link rel="icon" href="./assets/logo.png">
   <link rel="preload" href="./assets/jakarta_extrabold.ttf" as="font" type="font/ttf" crossorigin>
@@ -33,7 +33,7 @@
       <details class="group">
         <summary>Products</summary>
         <div>
-          <a href="#tour" data-tab="newsletters"><svg aria-hidden="true"><use href="#mail"/></svg>Newsletters</a>
+          <a href="./newsletters/"><svg aria-hidden="true"><use href="#mail"/></svg>Newsletters</a>
           <a href="./birthdays/"><svg aria-hidden="true"><use href="#cake"/></svg>Birthdays</a>
           <a href="./celebrations/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18v4H3zm2 4v9h14v-9M12 8v13M12 8C7 8 6 3 9 3q3 0 3 5 0-5 3-5c3 0 2 5-3 5Z"/></svg>Celebrations</a>
           <a href="#tour" data-tab="appointments"><svg aria-hidden="true"><use href="#calendar"/></svg>Appointments</a>
@@ -67,10 +67,10 @@
     <section class="wrap hero" aria-labelledby="headline">
       <h1 id="headline">Turn first-time visitors <br>into regulars.</h1>
       <div class="pitch">
-        <p>Send newsletters, remember birthdays, and manage appointments in one place.</p>
+        <p>Newsletters, birthday cards, booking, forms and promos, all working from one customer list.</p>
         <div class="actions">
           <a class="pill" href="/auth#register">Start free trial <svg aria-hidden="true"><use href="#arrow"/></svg></a>
-          <a class="play" href="#tour" data-tab="newsletters">See how it works</a>
+          <a class="play" href="#products">See what you can do</a>
         </div>
         <p class="terms">Free for 7 days, then from $10 a month.</p>
       </div>
@@ -88,6 +88,72 @@
       </div>
     </section>
     </div>
+
+    <section id="products" class="wrap" aria-labelledby="products-title">
+      <div class="intro">
+        <h2 id="products-title">Six ways to stay in touch</h2>
+        <p>Start with the one you need today. The rest are there when you want them.</p>
+      </div>
+      <div class="products">
+        <a class="product for-newsletters" href="./newsletters/">
+          <div>
+            <h3>Newsletters <svg aria-hidden="true"><use href="#arrow"/></svg></h3>
+            <p>Say what’s new and AI drafts it. Pick from more than 300 themes, send it to the right list and see who read it.</p>
+          </div>
+          <div class="show">
+            <img src="./assets/newsletters/shop-slice.webp" alt="" width="600" height="890" loading="lazy">
+            <img src="./assets/newsletters/shop-petal.webp" alt="" width="600" height="964" loading="lazy">
+            <img src="./assets/newsletters/shop-sundae.webp" alt="" width="600" height="931" loading="lazy">
+          </div>
+        </a>
+        <a class="product for-birthdays" href="./birthdays/">
+          <div>
+            <h3>Birthdays <svg aria-hidden="true"><use href="#arrow"/></svg></h3>
+            <p>Design one card. ZIPP sends it to each customer on their day, with their name on it.</p>
+          </div>
+          <div class="show"><img src="./assets/birthdays/confetti.webp" alt="" width="1120" height="560" loading="lazy"></div>
+        </a>
+        <a class="product for-appointments" href="#tour" data-tab="appointments">
+          <div>
+            <h3>Appointments <svg aria-hidden="true"><use href="#arrow"/></svg></h3>
+            <p>Share a link and let customers choose an open time. See your day at a glance.</p>
+          </div>
+          <div class="show">
+            <span>9:00</span><span class="taken">9:30</span><span class="taken">10:00</span><span>10:30</span><span class="chosen">11:00</span><span>11:30</span><span class="taken">12:00</span><span>12:30</span>
+          </div>
+        </a>
+        <a class="product for-forms" href="./forms/">
+          <div>
+            <h3>Forms <svg aria-hidden="true"><use href="#arrow"/></svg></h3>
+            <p>Take orders, ask for feedback or grow your list, with a link, a QR code or your own website.</p>
+          </div>
+          <div class="show"><img src="./assets/form-styles-tall.webp" alt="" width="1080" height="1440" loading="lazy"></div>
+        </a>
+        <a class="product for-promos" href="./promos/">
+          <div>
+            <h3>Promos <svg aria-hidden="true"><use href="#arrow"/></svg></h3>
+            <p>Describe your offer and AI designs the picture for your email, your socials or your window.</p>
+          </div>
+          <div class="show"><img src="./assets/promos/burger-square.webp" alt="" width="1080" height="1080" loading="lazy"></div>
+        </a>
+        <a class="product for-celebrations" href="./celebrations/">
+          <div>
+            <h3>Celebrations <svg aria-hidden="true"><use href="#arrow"/></svg></h3>
+            <p>Send holiday cards to everyone, or mark a date that matters to one customer.</p>
+          </div>
+          <div class="show">
+            <img src="./assets/celebrations/garland/new-year.webp" alt="" width="720" height="720" loading="lazy">
+            <img src="./assets/celebrations/garland/easter.webp" alt="" width="720" height="720" loading="lazy">
+            <img src="./assets/celebrations/garland/christmas.webp" alt="" width="720" height="720" loading="lazy">
+          </div>
+        </a>
+      </div>
+      <dl class="extras">
+        <div><dt>One customer list</dt><dd>Import your contacts from a CSV file or collect them with a form. Tag them to write only to the people it’s for.</dd></div>
+        <div><dt>Help with the words</dt><dd>Ask AI for a draft, a new idea or a friendlier version. You have the last word on everything.</dd></div>
+        <div><dt>Room for your team</dt><dd>Add people and shops as you grow, and decide what each person can see and send.</dd></div>
+      </dl>
+    </section>
 
     <section id="tour" class="wrap" aria-labelledby="tour-title">
       <div class="intro">
@@ -159,6 +225,21 @@
           </button>
         </div>
       </div>
+    </section>
+
+    <section id="who" class="wrap" aria-labelledby="who-title">
+      <div class="intro">
+        <h2 id="who-title">Made for places people come back to</h2>
+        <p>See what to send, when to send it and what to say for your kind of business.</p>
+      </div>
+      <ul class="places">
+        <li><a href="./restaurants/"><img src="./assets/restaurants/table.webp" alt="" width="1300" height="867" loading="lazy"><h3>Restaurants</h3><p>Cooking tips, seasonal menus and the best times to book a table</p></a></li>
+        <li><a href="./salons/"><img src="./assets/salons/chairs.webp" alt="" width="1300" height="864" loading="lazy"><h3>Barbers and salons</h3><p>Hair and beard advice, and a nudge when it’s time for a trim</p></a></li>
+        <li><a href="./dentists/"><img src="./assets/dentists/visit.webp" alt="" width="960" height="720" loading="lazy"><h3>Dentists</h3><p>Healthy habits, answers to common questions and quieter hours</p></a></li>
+        <li><a href="./real-estate/"><img src="./assets/real-estate/home.webp" alt="" width="1067" height="1067" loading="lazy"><h3>Real estate</h3><p>A yearly note that keeps you in mind for the next move</p></a></li>
+        <li><a href="./schools/"><img src="./assets/schools/paint.webp" alt="" width="1300" height="863" loading="lazy"><h3>Schools</h3><p>Ways for families to help at home, and when to meet the teacher</p></a></li>
+        <li><a href="./universities/"><img src="./assets/universities/chess-club.webp" alt="" width="1600" height="1067" loading="lazy"><h3>Universities</h3><p>Campus invitations for applicants, students and alumni</p></a></li>
+      </ul>
     </section>
 
     <section id="pricing" class="wrap" aria-labelledby="pricing-title">
@@ -244,8 +325,8 @@
   <div class="lilac closing">
     <section class="wrap invite" aria-labelledby="closing-title">
       <div>
-        <h2 id="closing-title">Write your first newsletter</h2>
-        <p>Bring your contacts, pick a list, and tell them what’s new.</p>
+        <h2 id="closing-title">Bring them back this week</h2>
+        <p>Add your customers, choose where to start, and say hello.</p>
         <a class="pill" href="/auth#register">Start free trial <svg aria-hidden="true"><use href="#arrow"/></svg></a>
       </div>
       <img src="./assets/zippy-painter.webp" alt="" width="720" height="720" loading="lazy">

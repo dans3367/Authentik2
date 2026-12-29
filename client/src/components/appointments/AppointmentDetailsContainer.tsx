@@ -501,12 +501,10 @@ export function AppointmentDetailsContainer({
             </AlertDialogTitle>
             <AlertDialogDescription className="space-y-2">
               <span className="block">
-                Would you like to send a friendly email to the customer inviting them to
-                reschedule their appointment?
+                {t("reminders.actions.invite")}
               </span>
               <span className="block text-sm text-muted-foreground">
-                The email will include the original appointment details and encourage
-                them to book a new time.
+                {t("reminders.actions.inviteInfo")}
               </span>
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -544,12 +542,10 @@ export function AppointmentDetailsContainer({
             </AlertDialogTitle>
             <AlertDialogDescription className="space-y-2">
               <span className="block">
-                Would you like to send a thank-you email to the customer for completing
-                their appointment?
+                {t("reminders.actions.thanks")}
               </span>
               <span className="block text-sm text-muted-foreground">
-                The email will include the appointment summary and a warm thank-you
-                message from your business.
+                {t("reminders.actions.thanksInfo")}
               </span>
             </AlertDialogDescription>
           </AlertDialogHeader>

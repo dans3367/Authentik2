@@ -267,6 +267,50 @@
 .gc-designs {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+.gc-ages {
+  margin-bottom: 42px;
+}
+.gc-ages .gc-heading {
+  flex-wrap: nowrap;
+}
+.gc-ages [role="switch"] {
+  flex: none;
+  background: var(--nl-muted);
+}
+.gc-ages [role="switch"][aria-checked="true"] {
+  background: var(--nl-ink);
+}
+.gc-ages [role="switch"] span {
+  background: var(--nl-panel);
+}
+.gc-age .gc-design {
+  width: 100%;
+}
+.gc-age .gc-art {
+  aspect-ratio: 2 / 1;
+}
+.gc-age[data-off] .gc-art {
+  opacity: 0.45;
+}
+.gc-age-use {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 17px 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+.gc-ages-note {
+  margin-top: 18px;
+  color: var(--nl-muted);
+  font-size: 13px;
+}
+.gc-test-card {
+  display: grid;
+  gap: 8px;
+  max-width: 320px;
+}
 .gc-design:nth-child(2n) {
   --tint: var(--yellow);
 }

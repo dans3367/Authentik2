@@ -2,12 +2,11 @@ import { customerBackend } from '@shared/mail/backend';
 import crypto from 'crypto';
 import { and, asc, eq, lte } from 'drizzle-orm';
 import { cardEmailText } from '@shared/cardEmail';
-import { customerEmailSender } from '@shared/customerEmailSender';
 import { emailContacts, emailContent, emailSends, unsubscribeTokens, yearlyContactEmails } from '@shared/schema';
 import { db } from '../db';
 import { triggerScheduleContactEmail } from '../lib/trigger';
 import { storage } from '../storage';
-import { getCustomerEmailBusiness } from '../utils/emailBranding';
+import { getCustomerEmailSender } from './senderSettings';
 import { replaceEmailPlaceholders } from '../utils/emailPlaceholders';
 import { wrapNewsletterContent } from '../utils/newsletterEmailWrapper';
 import { addEmailUnsubscribe, emailMessageBody } from '@shared/emailFrame';
@@ -76,15 +75,14 @@ async function sendYearlyContact(row: YearlyEmail, now: Date) {
 
   const trackingId = crypto.randomUUID();
   try {
-    const business = await getCustomerEmailBusiness(row.tenantId);
-    const sender = customerEmailSender('greeting', business.name);
+    const sender = await getCustomerEmailSender(row.tenantId);
     const token = crypto.randomBytes(24).toString('base64url');
     await db.insert(unsubscribeTokens).values({ tenantId: row.tenantId, contactId: contact.id, token });
     const unsubscribeUrl = `${process.env.APP_URL || 'http://localhost:5002'}/api/email/unsubscribe?token=${token}&type=customer_engagement`;
 
-    const subject = replaceEmailPlaceholders(row.subject, contact, business.name, false);
+    const subject = replaceEmailPlaceholders(row.subject, contact, sender.fromName, false);
     const html = addEmailUnsubscribe(
-      await wrapNewsletterContent(row.tenantId, emailMessageBody(replaceEmailPlaceholders(row.html, contact, business.name))),
+      await wrapNewsletterContent(row.tenantId, emailMessageBody(replaceEmailPlaceholders(row.html, contact, sender.fromName))),
       unsubscribeUrl,
     );
     const text = cardEmailText(html);
@@ -95,8 +93,8 @@ async function sendYearlyContact(row: YearlyEmail, now: Date) {
       tenantId: row.tenantId,
       recipientEmail: contact.email,
       recipientName: [contact.firstName, contact.lastName].filter(Boolean).join(' ') || null,
-      senderEmail: sender.email,
-      senderName: sender.name,
+      senderEmail: sender.fromEmail,
+      senderName: sender.fromName,
       subject,
       emailType: 'yearly_contact',
       provider: customerBackend().name,
@@ -112,6 +110,7 @@ async function sendYearlyContact(row: YearlyEmail, now: Date) {
       html,
       text,
       from: sender.from,
+      replyTo: sender.replyTo,
       scheduledForUTC: now.toISOString(),
       timezone: row.timezone,
       contactId: contact.id,

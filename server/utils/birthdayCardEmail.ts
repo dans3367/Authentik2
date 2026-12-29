@@ -1,5 +1,6 @@
 import { readPlacement, type CoverPlacement } from "@shared/cardCover";
 import { birthdayArtwork, birthdaySignature, defaultBirthdayBackground, defaultBirthdayMessage, renderCardEmail, type CardEmail } from "@shared/cardEmail";
+import { findAgeCard } from "@shared/ageCards";
 import type { EmailContactInfo } from "./emailPlaceholders";
 
 export function birthdayRecipient(contact: EmailContactInfo, fallback?: EmailContactInfo) {
@@ -35,9 +36,20 @@ function readTheme(value: unknown, template: string): SavedTheme {
   }
 }
 
+// Settings saved before designs were stored by template hold a single custom card.
+// It must not replace the design of an age group.
+function hasThemes(value: unknown) {
+  try {
+    const parsed = typeof value === "string" ? JSON.parse(value) : value;
+    return !!parsed?.themes;
+  } catch {
+    return false;
+  }
+}
+
 // Resolve the selected artwork once per send, even for a batch of contacts.
 export async function prepareBirthdayTheme(tenantId: string, template: string, value: unknown): Promise<SavedTheme> {
-  const theme = readTheme(value, template);
+  const theme = findAgeCard(template) && !hasThemes(value) ? {} : readTheme(value, template);
   if (theme.hideCover) return theme;
   theme.imageUrl = birthdayArtwork(template, theme.imageUrl);
   if (theme.imageUrl) {
@@ -52,6 +64,7 @@ export async function prepareBirthdayTheme(tenantId: string, template: string, v
 export function renderBirthdayTemplate(template: string, params: BirthdayOptions): string {
   const theme = readTheme(params.customThemeData, template);
   const cover = birthdayArtwork(template, theme.imageUrl);
+  const ageCard = findAgeCard(template);
   const base = (process.env.APP_URL || "http://localhost:5002").replace(/\/$/, "");
   const unsubscribeUrl = params.unsubscribeToken
     ? `${base}/api/email/unsubscribe?token=${encodeURIComponent(params.unsubscribeToken)}&type=customer_engagement`
@@ -60,10 +73,10 @@ export function renderBirthdayTemplate(template: string, params: BirthdayOptions
     ...params,
     birthday: true,
     title: theme.title || "Happy Birthday, {{first_name}}!",
-    message: theme.message || params.message || defaultBirthdayMessage,
+    message: theme.message || ageCard?.message || params.message || defaultBirthdayMessage,
     signature: birthdaySignature(theme.signature, params.brandName || params.senderName),
     imageUrl: theme.hideCover ? null : cover,
-    backgroundGradient: theme.backgroundGradient || defaultBirthdayBackground,
+    backgroundGradient: theme.backgroundGradient || ageCard?.background || defaultBirthdayBackground,
     unsubscribeUrl,
   });
 }

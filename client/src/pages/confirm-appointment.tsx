@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { CalendarIllustration } from "@/components/appointments/CalendarIllustration";
 import "@/components/newsletter/newsletter.css";
 import "@/components/audience.css";
@@ -37,6 +38,7 @@ interface AppointmentData {
 }
 
 export default function ConfirmAppointmentPage() {
+  const { t } = useTranslation();
   const [, params] = useRoute("/confirm-appointment/:id");
   const [appointment, setAppointment] = useState<AppointmentData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -64,13 +66,13 @@ export default function ConfirmAppointmentPage() {
       const response = await fetch(`/api/appointments/${appointmentId}?token=${token}`);
       
       if (!response.ok) {
-        throw new Error('Appointment not found or invalid token');
+        throw new Error('This link is invalid or has expired.');
       }
       
       const data = await response.json();
       setAppointment(data.appointment);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load appointment');
+      setError(err instanceof Error ? err.message : 'Could not load the details.');
     } finally {
       setLoading(false);
     }
@@ -90,7 +92,7 @@ export default function ConfirmAppointmentPage() {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to confirm appointment');
+        throw new Error('Could not confirm. Please try again.');
       }
 
       setConfirmed(true);
@@ -98,7 +100,7 @@ export default function ConfirmAppointmentPage() {
         setAppointment({ ...appointment, status: 'confirmed' });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to confirm appointment');
+      setError(err instanceof Error ? err.message : 'Could not confirm. Please try again.');
     } finally {
       setConfirming(false);
     }
@@ -134,7 +136,7 @@ export default function ConfirmAppointmentPage() {
         <Card className="w-full max-w-md">
           <CardContent className="p-8 text-center">
             <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-blue-600" />
-            <p className="text-muted-foreground">Loading appointment details...</p>
+            <p className="text-muted-foreground">Loading details...</p>
           </CardContent>
         </Card>
       </main>
@@ -164,9 +166,9 @@ export default function ConfirmAppointmentPage() {
         <Card className="w-full max-w-md">
           <CardContent className="p-8 text-center">
             <AlertTriangle className="h-16 w-16 text-yellow-500 mx-auto mb-4" />
-            <h2 className="text-xl font-semibold text-foreground mb-2">Appointment Not Found</h2>
+            <h2 className="text-xl font-semibold text-foreground mb-2">Link Unavailable</h2>
             <p className="text-muted-foreground mb-6">
-              The appointment you're looking for could not be found.
+              The requested details could not be found.
             </p>
             <Button onClick={() => window.close()} variant="outline">
               Close
@@ -184,10 +186,10 @@ export default function ConfirmAppointmentPage() {
           {/* Header */}
           <div className="text-center mb-8">
             <h1 className="text-3xl font-bold text-foreground mb-2">
-              Appointment Confirmation <CalendarIllustration />
+              {t("reminders.actions.confirm")} <CalendarIllustration />
             </h1>
             <p className="text-muted-foreground">
-              {appointment.status === "confirmed" ? "Your appointment is confirmed." : "Please review and confirm your appointment details."}
+              {appointment.status === "confirmed" ? "You’re confirmed." : "Please review and confirm the details below."}
             </p>
           </div>
 
@@ -199,10 +201,10 @@ export default function ConfirmAppointmentPage() {
                   <CheckCircle className="h-6 w-6 text-green-600 dark:text-green-300" />
                   <div>
                     <h3 className="font-semibold text-green-800 dark:text-green-200">
-                      Appointment Confirmed!
+                      Confirmed!
                     </h3>
                     <p className="text-green-700 dark:text-green-200">
-                      Thank you for confirming your appointment. You will receive a confirmation email shortly.
+                      Thank you for confirming. You will receive a confirmation email shortly.
                     </p>
                   </div>
                 </div>
@@ -216,7 +218,7 @@ export default function ConfirmAppointmentPage() {
               <div className="flex flex-wrap gap-3 items-center justify-between">
                 <CardTitle className="flex items-center gap-2 text-xl font-extrabold">
                   <Calendar className="h-5 w-5" />
-                  Appointment Details
+                  {t("reminders.details.title")}
                 </CardTitle>
                 <Badge className="ap-confirm-status" data-status={appointment.status}>
                   {appointment.status.charAt(0).toUpperCase() + appointment.status.slice(1)}
@@ -305,7 +307,7 @@ export default function ConfirmAppointmentPage() {
                 ) : (
                   <>
                     <CheckCircle className="h-4 w-4 mr-2" />
-                    Confirm Appointment
+                    {t("reminders.actions.confirm")}
                   </>
                 )}
               </Button>

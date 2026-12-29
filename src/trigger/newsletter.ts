@@ -70,18 +70,16 @@ async function sendBulkEmails(opts: {
   recipients: NewsletterRecipient[];
   subject: string;
   content: string;
-  from: string;
-  replyTo?: string;
   newsletterId: string;
   groupUUID: string;
   tenantId: string;
   reactionsEnabled?: boolean;
   baseUrl?: string;
 }): Promise<BulkSendResult[]> {
-  const { recipients, subject, content, from: fromEmail, replyTo, newsletterId, groupUUID, tenantId, reactionsEnabled, baseUrl } = opts;
+  const { recipients, subject, content, newsletterId, groupUUID, tenantId, reactionsEnabled, baseUrl } = opts;
 
   // Build Resend batch payload (max 100 per call)
-  const batchPayload = recipients.map((r, index) => {
+  const buildMessage = (r: NewsletterRecipient, index: number, from: string) => {
     const emailTrackingId = `${opts.batchId}-${index}`;
     // Substitute per-recipient template variables
     let recipientHtml = substituteVariables(content, r);
@@ -101,12 +99,11 @@ async function sendBulkEmails(opts: {
       : undefined;
     
     return {
-      from: fromEmail,
+      from,
       to: r.email,
       subject,
       html: recipientHtml,
       text: content.replace(/<[^>]*>/g, ""),
-      replyTo,
       headers: unsubscribeUrl ? {
         'List-Unsubscribe': `<${unsubscribeUrl}>`,
         'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
@@ -120,10 +117,12 @@ async function sendBulkEmails(opts: {
         { name: "trackingId", value: emailTrackingId },
       ],
     };
-  });
+  };
 
   try {
-    const ids = await sendVerifiedBatch(batchPayload, opts.batchId, await workerSender(tenantId));
+    const sender = await workerSender(tenantId);
+    const batchPayload = recipients.map((recipient, index) => buildMessage(recipient, index, sender.address));
+    const ids = await sendVerifiedBatch(batchPayload, opts.batchId, sender);
     return recipients.map((recipient, index) => ({
       recipientEmail: recipient.email,
       recipientId: recipient.id,
@@ -218,8 +217,6 @@ const newsletterJobSchema = z.object({
   batchSize: z.number().int().positive().default(25),
   totalForTracking: z.number().int().nonnegative().optional(),
   priority: z.enum(["low", "normal", "high"]).default("normal"),
-  from: z.string().optional(),
-  replyTo: z.string().optional(),
   scheduledFor: z.string().optional(),
   reactionsEnabled: z.boolean().default(true),
   baseUrl: z.string().optional(),
@@ -332,8 +329,6 @@ export const sendNewsletterEmailTask = task({
     recipient: NewsletterRecipient;
     subject: string;
     content: string;
-    from?: string;
-    replyTo?: string;
   }, { ctx }) => {
     const { recipient, subject, content, newsletterId, groupUUID, tenantId, userId } = payload;
 
@@ -344,15 +339,14 @@ export const sendNewsletterEmailTask = task({
 
     try {
       const emailTrackingId = ctx.run.id;
-      const fromEmail = payload.from || process.env.EMAIL_FROM || "admin@zendwise.com";
 
+      const sender = await workerSender(tenantId);
       const { data: emailData, error: sendError } = await sendVerifiedEmail({
-        from: fromEmail,
+        from: sender.address,
         to: recipient.email,
         subject,
         html: content,
         text: content.replace(/<[^>]*>/g, ""),
-        replyTo: payload.replyTo,
         tags: [
           { name: "type", value: "newsletter" },
           { name: "newsletterId", value: newsletterId },
@@ -361,7 +355,7 @@ export const sendNewsletterEmailTask = task({
           { name: "recipientId", value: recipient.id },
           { name: "trackingId", value: emailTrackingId },
         ],
-      }, emailTrackingId, await workerSender(tenantId));
+      }, emailTrackingId, sender);
 
       if (sendError) {
         logger.error("Failed to send newsletter email", { error: sendError });
@@ -416,8 +410,6 @@ export const processNewsletterBatchTask = task({
     content: string;
     batchNumber: number;
     totalBatches: number;
-    from?: string;
-    replyTo?: string;
     reactionsEnabled?: boolean;
     baseUrl?: string;
   }, { ctx }) => {
@@ -433,7 +425,6 @@ export const processNewsletterBatchTask = task({
     metadata.set("recipientCount", recipients.length);
 
     const results: { success: boolean; email: string; error?: string; providerMessageId?: string }[] = [];
-    const fromEmail = payload.from || process.env.EMAIL_FROM || "admin@zendwise.com";
 
     if (recipients.length >= BULK_THRESHOLD) {
       // ── BULK SEND: use the configured provider ──
@@ -448,8 +439,6 @@ export const processNewsletterBatchTask = task({
           recipients: chunk,
           subject: payload.subject,
           content: payload.content,
-          from: fromEmail,
-          replyTo: payload.replyTo,
           newsletterId: payload.newsletterId,
           groupUUID: payload.groupUUID,
           tenantId: payload.tenantId,
@@ -479,13 +468,13 @@ export const processNewsletterBatchTask = task({
             recipientHtml = injectReactionBar(recipientHtml, payload.baseUrl, payload.newsletterId, recipient.id);
           }
 
+          const sender = await workerSender(payload.tenantId);
           const { data: emailData, error: sendError } = await sendVerifiedEmail({
-            from: fromEmail,
+            from: sender.address,
             to: recipient.email,
             subject: payload.subject,
             html: recipientHtml,
             text: payload.content.replace(/<[^>]*>/g, ""),
-            replyTo: payload.replyTo,
             tags: [
               { name: "type", value: "newsletter" },
               { name: "newsletterId", value: payload.newsletterId },
@@ -494,7 +483,7 @@ export const processNewsletterBatchTask = task({
               { name: "recipientId", value: recipient.id },
               { name: "trackingId", value: emailTrackingId },
             ],
-          }, emailTrackingId, await workerSender(payload.tenantId));
+          }, emailTrackingId, sender);
 
           if (sendError) {
             results.push({ success: false, email: recipient.email, error: sendError.message || String(sendError) });
@@ -627,7 +616,6 @@ export const sendNewsletterTask = task({
       const batch = batches[i];
       const tracked: TrackedRecipient[] = [];
       const batchNumber = i + 1;
-      const fromEmail = data.from || process.env.EMAIL_FROM || "admin@zendwise.com";
 
       logger.info(`Processing batch ${batchNumber}/${batches.length}`, {
         recipientCount: batch.length,
@@ -669,8 +657,6 @@ export const sendNewsletterTask = task({
               recipients: chunk,
               subject: resolved.subject,
               content: resolved.content,
-              from: fromEmail,
-              replyTo: data.replyTo,
               newsletterId: data.newsletterId,
               groupUUID: data.groupUUID,
               tenantId: data.tenantId,
@@ -727,13 +713,13 @@ export const sendNewsletterTask = task({
               recipientHtml = injectUnsubscribeLink(recipientHtml, unsubscribeUrl);
             }
 
+            const sender = await workerSender(data.tenantId);
             const { data: emailData, error: sendError } = await sendVerifiedEmail({
-              from: fromEmail,
+              from: sender.address,
               to: recipient.email,
               subject: resolved.subject,
               html: recipientHtml,
               text: resolved.content.replace(/<[^>]*>/g, ""),
-              replyTo: data.replyTo,
               headers: unsubscribeUrl ? {
                 'List-Unsubscribe': `<${unsubscribeUrl}>`,
                 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
@@ -746,7 +732,7 @@ export const sendNewsletterTask = task({
                 { name: "recipientId", value: recipient.id },
                 { name: "trackingId", value: emailTrackingId },
               ],
-            }, emailTrackingId, await workerSender(data.tenantId));
+            }, emailTrackingId, sender);
 
             if (sendError) throw new Error(sendError.message || String(sendError));
             totalSent++;

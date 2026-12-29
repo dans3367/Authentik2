@@ -126,12 +126,12 @@ export const scheduleContactEmailTask = task({
 
     const sender = await workerSender(data.tenantId);
     const { data: emailData, error } = await sendVerifiedEmail({
-      from: data.from || process.env.EMAIL_FROM || "admin@zendwise.com",
+      from: sender.address,
       to: data.to,
       subject: data.subject,
       html: data.html,
       text: data.text,
-      replyTo: data.replyTo,
+      replyTo: sender.replyTo,
       tags: [
         { name: "type", value: "scheduled-b2c" },
         { name: "contactId", value: data.contactId },

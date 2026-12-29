@@ -9,12 +9,13 @@ import HttpBackend from 'i18next-http-backend';
 // cached by the browser (Cache-Control / 304).
 // English is the source of truth and is bundled from client/src/locales/en (the
 // static import below) — it is NOT served from /locales/en. Every OTHER language
-// lives in client/public/locales/{lng}/translation.json and is fetched on demand.
+// lives in client/public/locales/{lng}/{ns}.json and is fetched on demand.
 // Make English edits in src/locales/en, not public/locales.
+import enBookings from '../locales/en/bookings.json';
 import enTranslations from '../locales/en/translation.json';
 
 i18n
-  // Load non-bundled languages from /locales/{lng}/translation.json
+  // Load non-bundled languages from /locales/{lng}/{ns}.json
   .use(HttpBackend)
   // Detect user language
   .use(LanguageDetector)
@@ -24,7 +25,7 @@ i18n
   .init({
     // English is bundled; all others are lazy-loaded via HttpBackend
     resources: {
-      en: { translation: enTranslations },
+      en: { translation: enTranslations, bookings: enBookings },
     },
     partialBundledLanguages: true,
 
@@ -49,7 +50,7 @@ i18n
     // Where HttpBackend fetches non-bundled translations from.
     // Vite copies client/public/ to the build output automatically.
     backend: {
-      loadPath: '/locales/{{lng}}/translation.json',
+      loadPath: '/locales/{{lng}}/{{ns}}.json',
     },
 
     interpolation: {
@@ -58,7 +59,8 @@ i18n
 
     // Separate namespaces for different sections
     defaultNS: 'translation',
-    ns: ['translation'],
+    ns: ['translation', 'bookings'],
+    fallbackNS: 'translation',
 
     // React integration options
     react: {

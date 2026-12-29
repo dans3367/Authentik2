@@ -387,9 +387,7 @@ export function AppointmentFormDialog({
                   label={t('reminders.appointments.shop', { defaultValue: 'Shop' })}
                   required
                   error={errors.shopId}
-                  help={t('reminders.appointments.shopHelp', {
-                    defaultValue: 'You have "All Shops" selected — pick which shop this appointment belongs to.',
-                  })}
+                  help={t("reminders.actions.shopHelp")}
                 >
                   <Select
                     value={appointmentData.shopId ?? ""}
@@ -427,7 +425,7 @@ export function AppointmentFormDialog({
                 id="new-appointment-provider"
                 value={appointmentData.providerId}
                 providers={providers}
-                help={t('reminders.appointments.providerHelp', { defaultValue: 'Assign this appointment to a team member.' })}
+                help={t("reminders.actions.providerHelp")}
                 onChange={(providerId) => setAppointmentData(prev => ({ ...prev, providerId }))}
               />
             </div>

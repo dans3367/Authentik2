@@ -153,7 +153,7 @@ test("sender dashboard uses account settings, shows real check results and gates
   await load();
   assert.equal(await local.inputValue(), "bakeryshop.store1");
   await page.getByRole("radio", { name: /Your domain/ }).check();
-  const address = page.getByLabel("Business email address");
+  const address = page.getByLabel("Sender email address");
   await address.fill("news@bakery.com");
   await button("Set up domain").click();
   await button("Copy host _zendwise.bakery.com").click();

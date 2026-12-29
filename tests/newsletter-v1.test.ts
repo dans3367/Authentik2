@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  blockTypes, documentSchema, insertBlock, missingContent, moveBlock, removeBlock, template, updateBlock,
+  blockTypes, documentSchema, insertBlock, missingContent, missingPreviewContent, moveBlock, removeBlock, template, updateBlock,
 } from "../shared/newsletterV1";
 import { promotionSnapshot } from "../shared/promotionEmail.server";
 import { PROMOTION_TEMPLATES } from "../shared/promotionTemplates";
@@ -60,6 +60,23 @@ test("email components escape text, preserve inline emphasis, columns, images, a
   const rewritten = updateBlock(doc, paragraph, { text: "Goodbye" });
   assert.equal(rewritten.elements[paragraph].props.rich, undefined);
   assert.doesNotMatch(await renderNewsletterV1(rewritten), /<strong>Hello/);
+});
+
+test("test emails allow unfinished destinations while Ready still requires them", async () => {
+  const doc = template();
+  const button = doc.order.find(key => doc.elements[key].type === "Button")!;
+  assert.equal(missingPreviewContent(doc), undefined);
+  assert.match(missingContent(doc)!, /Read the story.*Button URL/);
+  assert.match(missingPreviewContent(updateBlock(doc, button, { text: " " }))!, /label/);
+  assert.match(missingPreviewContent(insertBlock(doc, "Image"))!, /image/);
+  assert.match(missingPreviewContent(template("Blank"))!, /content/);
+  assert.equal(missingContent(updateBlock(doc, button, { href: "https://example.org" })), undefined);
+  assert.throws(() => documentSchema.parse(updateBlock(doc, button, { href: "javascript:alert(1)" })));
+
+  const design = insertBlock(template("Blank"), "Design", { html: '<div><a href="">Details</a></div>' });
+  assert.equal(missingPreviewContent(design), undefined);
+  assert.match(missingContent(design)!, /Link URL/);
+  assert.doesNotMatch(await renderNewsletterV1(design), /href=/);
 });
 
 test("AI Promo requires a finished image and works as a standalone linked email", async () => {

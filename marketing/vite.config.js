@@ -6,7 +6,7 @@ import messages from './i18n/es.json' with { type: 'json' }
 
 const file = path => fileURLToPath(new URL(path, import.meta.url))
 const read = path => fs.readFileSync(file(path), 'utf8')
-const pages = ['', 'birthdays/', 'celebrations/', 'dentists/', 'forms/', 'promos/', 'real-estate/', 'restaurants/', 'salons/', 'schools/', 'support/', 'universities/']
+const pages = ['', 'birthdays/', 'celebrations/', 'dentists/', 'forms/', 'newsletters/', 'promos/', 'real-estate/', 'restaurants/', 'salons/', 'schools/', 'support/', 'universities/']
 const routes = [...pages, ...pages.map(page => 'es/' + page), 'v3/', 'v4/']
 
 // Keep bookmarks to the promoted design working, including tour tabs and anchors.

@@ -117,6 +117,7 @@ export function AccountMenu() {
   const { t } = useTranslation();
 
   const { permissions } = usePermissions();
+  const { data: company } = useCompanyProfile();
   const photo = usePersonalPhoto(user?.avatarUrl);
 
   const handleLogout = async () => {
@@ -162,9 +163,11 @@ export function AccountMenu() {
         </DropdownMenuItem>
 
         <DropdownMenuSeparator className="mx-2 my-1.5 bg-[var(--nl-line)]" />
-        <CompanyIdentity />
+        <CompanyIdentity name={company?.name || t("userMenu.company")} />
         <DropdownMenuItem onSelect={() => setLocation("/company")} className={menuItem}>
-          <Building2 /> {t("userMenu.companyProfile")}
+          {company?.accountType === "individual"
+            ? <><User /> {t("userMenu.individualProfile")}</>
+            : <><Building2 /> {t("userMenu.companyProfile")}</>}
         </DropdownMenuItem>
         {(user.role === "Owner" || user.role === "Administrator") && (
           <DropdownMenuItem onSelect={() => setLocation("/management?tab=sender")} className={menuItem}>
@@ -188,11 +191,8 @@ export function AccountMenu() {
 
 const menuItem = "cursor-pointer gap-3 rounded-lg px-3 py-2.5 font-medium";
 
-function CompanyIdentity() {
-  const { t } = useTranslation();
-  const { data: company } = useCompanyProfile();
+function CompanyIdentity({ name }: { name: string }) {
   const { plan } = useTenantPlan();
-  const name = company?.name || t("userMenu.company");
   return (
     <div className="flex items-center gap-3 px-3 py-3">
       <CompanyLogo name={name} />

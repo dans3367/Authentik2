@@ -1,15 +1,12 @@
 import { customerBackend } from '@shared/mail/backend';
-import { deliverySender } from '../../services/senderSettings';
+import { deliverySender, getCustomerEmailSender } from '../../services/senderSettings';
 import type { Provider } from '@shared/mail/types';
-import { birthdayCardSender } from '@shared/customerEmailSender';
-import { getCustomerEmailBusiness } from '../../utils/emailBranding';
 import { birthdaySendSettings } from '../../utils/birthdaySendSettings';
-import { birthdayRecipient, prepareBirthdayTheme } from '../../utils/birthdayCardEmail';
-import { cardEmailText, renderCardOffer } from '@shared/cardEmail';
+import { birthdayCardMailer } from '../../services/birthdayCards';
 import { Router } from 'express';
 import { db } from '../../db';
 import { sql, eq, and, or, isNull, inArray } from 'drizzle-orm';
-import { emailContacts, emailLists, bouncedEmails, contactListMemberships, contactTagAssignments, contactTags, emailActivity, tenants, emailSends, emailContent, companies, masterEmailDesign, triggerTasks, unsubscribeTokens, shops, yearlyContactEmails } from '@shared/schema';
+import { emailContacts, emailLists, bouncedEmails, contactListMemberships, contactTagAssignments, contactTags, emailActivity, emailSends, emailContent, triggerTasks, shops, yearlyContactEmails } from '@shared/schema';
 import { authenticateToken, requireTenant, requirePermission, requestPermissions } from '../../middleware/auth-middleware';
 import { requireTrustedOrigin } from '../../middleware/trusted-origin';
 import { sanitizeString, sanitizeEmail, escapeLikePattern } from '../../utils/sanitization';
@@ -21,9 +18,8 @@ import { emailAttachmentUpload, validateAttachmentSize, validateAttachmentConten
 import { fromZonedTime } from 'date-fns-tz';
 import { wrapNewsletterContent } from '../../utils/newsletterEmailWrapper';
 import { emailMessageBody } from '@shared/emailFrame';
-import { birthdayCardSubject, replaceEmailPlaceholders } from '../../utils/emailPlaceholders';
-import { birthdayCardOffer } from '../../utils/promotionTerms';
-import { sanitizeEmailHtml, maskEmail, renderBirthdayTemplate, enqueuePromotionalEmailJob } from './emailUtils';
+import { replaceEmailPlaceholders } from '../../utils/emailPlaceholders';
+import { sanitizeEmailHtml, maskEmail } from './emailUtils';
 import { resolveShopId } from '../../utils/defaultShop';
 import {
   trackEmailBatch,
@@ -563,6 +559,7 @@ contactRoutes.put("/email-contacts/:id/scheduled/:queueId", authenticateToken, r
 
     // 6. Create tracking records
     try {
+      const sender = await getCustomerEmailSender(tenantId);
       await db.insert(emailSends).values({
         id: emailTrackingId,
         tenantId,
@@ -570,7 +567,8 @@ contactRoutes.put("/email-contacts/:id/scheduled/:queueId", authenticateToken, r
         recipientName: contact.firstName && contact.lastName
           ? `${contact.firstName} ${contact.lastName}`
           : contact.firstName || contact.lastName || null,
-        senderEmail: 'admin@zendwise.com',
+        senderEmail: sender.fromEmail,
+        senderName: sender.fromName,
         subject: sanitizeString(newSubject) || 'No Subject',
         emailType: 'scheduled',
         provider: customerBackend().name,
@@ -1279,11 +1277,6 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
       return;
     }
 
-    // Fetch company info for branding
-    const company = await getCustomerEmailBusiness(tenantId);
-    const companyName = company.name;
-    const cardSender = birthdayCardSender(companyName, settings.splitPromotionalEmail ? null : settings.promotion?.content);
-
     // Skip if contact is suppressed/bounced/unsubscribed or opted out
     if (['suppressed', 'bounced', 'unsubscribed'].includes(contact.status)) {
       console.log(`[AutoBirthday] Skipping ${contact.email} — status: ${contact.status}`);
@@ -1294,172 +1287,8 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
       return;
     }
 
-    const recipient = birthdayRecipient(contact);
-    const { recipientName } = recipient;
-    const birthdaySubject = birthdayCardSubject(recipient.firstName);
-
-    // Generate unsubscribe token
-    let unsubscribeToken: string | undefined;
-    try {
-      const token = crypto.randomBytes(24).toString('base64url');
-      const created = await db.insert(unsubscribeTokens).values({
-        tenantId,
-        contactId: contact.id,
-        token,
-      }).returning();
-      unsubscribeToken = created[0]?.token;
-    } catch (error) {
-      console.warn(`[AutoBirthday] Error generating unsubscribe token:`, error);
-    }
-
-    const { enhancedEmailService } = await import('../../emailService');
-    const emailTheme = await prepareBirthdayTheme(tenantId, settings.emailTemplate || 'default', settings.customThemeData);
-
-    // Resolve tenant slug once for the Terms & Conditions link on promotional content
-    const tenantRow = await db.query.tenants.findFirst({
-      where: eq(tenants.id, tenantId),
-      columns: { slug: true },
-    });
-    const tenantSlug = tenantRow?.slug || '';
-
-    const unsubUrl = unsubscribeToken
-      ? `${process.env.APP_URL || 'http://localhost:5002'}/api/email/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}&type=customer_engagement`
-      : undefined;
-
-    const emailHeaders = unsubUrl ? {
-      'List-Unsubscribe': `<${unsubUrl}>`,
-      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
-    } : undefined;
-
-    const emailMetadata = {
-      type: 'birthday-card',
-      contactId: contact.id,
-      tenantId,
-      auto: true,
-      tags: ['birthday', 'auto', `tenant-${tenantId}`],
-      unsubscribeToken: unsubscribeToken || 'none',
-    };
-
-    const offer = birthdayCardOffer(settings.promotion, tenantSlug);
-    if (settings.splitPromotionalEmail && offer) {
-      // SPLIT FLOW: birthday card without promo, then promo email after 20s delay
-      const htmlBirthday = renderBirthdayTemplate(settings.emailTemplate || "default", {
-        ...recipient,
-        message: settings.customMessage || undefined,
-        brandName: companyName,
-        email: contact.email,
-        phone: company.phone ?? undefined,
-        address: company.address ?? undefined,
-        customThemeData: emailTheme,
-        senderName: companyName,
-        unsubscribeToken,
-      });
-
-      const birthdayResult = await enhancedEmailService.sendCustomEmail(
-        contact.email,
-        birthdaySubject,
-        htmlBirthday,
-        { tenantId, text: cardEmailText(htmlBirthday), from: cardSender.from, headers: emailHeaders, metadata: emailMetadata }
-      );
-
-      if (!birthdayResult.success) throw new Error(birthdayResult.error || 'Birthday delivery failed');
-
-      // Log birthday card
-      try {
-        const emailSendId = crypto.randomUUID();
-        await db.insert(emailActivity).values({
-          tenantId, contactId: contact.id, activityType: 'sent',
-          activityData: JSON.stringify({ type: 'birthday-card', auto: true, split: true, subject: birthdaySubject, recipient: contact.email, from: cardSender.from }),
-          occurredAt: new Date(),
-        });
-        await db.insert(emailSends).values({
-          id: emailSendId, tenantId, recipientEmail: contact.email, recipientName, senderEmail: birthdayResult.senderEmail ?? cardSender.email, senderName: cardSender.name,
-          subject: birthdaySubject, emailType: 'birthday_card', provider: customerBackend().name,
-          providerMessageId: typeof birthdayResult === 'string' ? birthdayResult : birthdayResult?.messageId,
-          status: 'sent', contactId: contact.id, sentAt: new Date(),
-        });
-        await db.insert(emailContent).values({
-          emailSendId, htmlContent: htmlBirthday, textContent: cardEmailText(htmlBirthday),
-          metadata: JSON.stringify({ split: true, auto: true, birthdayCard: true, promotional: false }),
-        });
-      } catch (logError) {
-        console.error(`[AutoBirthday] Failed to log birthday card:`, logError);
-      }
-
-      // Queue promotional email with 20s delay
-      const safePromoTitle = sanitizeEmailHtml(offer.title || 'Special Birthday Offer!');
-      const htmlPromo = renderCardOffer(offer, {
-        ...recipient, brandName: companyName, email: contact.email,
-        phone: company.phone ?? undefined, address: company.address ?? undefined,
-      });
-
-      await enqueuePromotionalEmailJob({
-        tenantId, contactId: contact.id, recipientEmail: contact.email, recipientName,
-        senderName: cardSender.name, promoSubject: safePromoTitle, htmlPromo,
-        unsubscribeToken, promotionId: settings.promotion?.id || null, manual: false,
-      }, 20000);
-
-      console.log(`[AutoBirthday] Split flow complete for ${contact.email} — birthday card sent, promo queued`);
-    } else {
-      // COMBINED FLOW: birthday card with promo embedded
-      const htmlContent = renderBirthdayTemplate(settings.emailTemplate || "default", {
-        ...recipient,
-        message: settings.customMessage || undefined,
-        brandName: companyName,
-        email: contact.email,
-        phone: company.phone ?? undefined,
-        address: company.address ?? undefined,
-        customThemeData: emailTheme,
-        senderName: companyName,
-        offer,
-        unsubscribeToken,
-      });
-
-      const result = await enhancedEmailService.sendCustomEmail(
-        contact.email,
-        birthdaySubject,
-        htmlContent,
-        { tenantId, text: cardEmailText(htmlContent), from: cardSender.from, headers: emailHeaders, metadata: emailMetadata }
-      );
-
-      if (!result.success) throw new Error(result.error || 'Birthday delivery failed');
-
-      // Log combined card
-      try {
-        const emailSendId = crypto.randomUUID();
-        await db.insert(emailActivity).values({
-          tenantId, contactId: contact.id, activityType: 'sent',
-          activityData: JSON.stringify({ type: 'birthday-card', auto: true, subject: birthdaySubject, recipient: contact.email, from: cardSender.from }),
-          occurredAt: new Date(),
-        });
-        await db.insert(emailSends).values({
-          id: emailSendId, tenantId, recipientEmail: contact.email, recipientName, senderEmail: result.senderEmail ?? cardSender.email, senderName: cardSender.name,
-          subject: birthdaySubject, emailType: 'birthday_card', provider: customerBackend().name,
-          providerMessageId: typeof result === 'string' ? result : result?.messageId,
-          status: 'sent', contactId: contact.id, promotionId: settings.promotion?.id || null, sentAt: new Date(),
-        });
-        await db.insert(emailContent).values({
-          emailSendId, htmlContent: htmlContent, textContent: cardEmailText(htmlContent),
-          metadata: JSON.stringify({ split: false, auto: true, birthdayCard: true, promotional: !!settings.promotion }),
-        });
-      } catch (logError) {
-        console.error(`[AutoBirthday] Failed to log birthday card:`, logError);
-      }
-
-      console.log(`[AutoBirthday] Combined flow complete for ${contact.email} — birthday card sent`);
-    }
-
-    // Update contact metrics
-    try {
-      await db.update(emailContacts)
-        .set({ emailsSent: sql`${emailContacts.emailsSent} + 1`, lastActivity: new Date(), updatedAt: new Date() })
-        .where(and(
-          eq(emailContacts.id, contact.id),
-          eq(emailContacts.tenantId, tenantId)
-        ));
-    } catch (err) {
-      console.error(`[AutoBirthday] Failed to update contact metrics:`, err);
-    }
+    const send = await birthdayCardMailer(tenantId, settings);
+    await send(contact, (isToday ? today : yesterday).getFullYear());
   } catch (error) {
     console.error(`[AutoBirthday] Failed to auto-send birthday card:`, error);
   }
@@ -2023,19 +1852,8 @@ contactRoutes.post("/email-contacts/:id/schedule", authenticateToken, requireTen
 
     await storage.validateEmailSending(tenantId, 1);
 
-    // Get company info for footer label (no fallback if missing)
-    const company = await db.query.companies.findFirst({
-      where: eq(companies.tenantId, tenantId),
-    });
-    const companyName = (company?.name || '').trim();
-
-    // Get master email design settings
-    const emailDesign = await db.query.masterEmailDesign.findFirst({
-      where: sql`${masterEmailDesign.tenantId} = ${tenantId}`,
-    });
-    console.log('📅 [ScheduleEmail] Master email design found:', emailDesign ? 'yes' : 'no (using defaults)');
-
-    const displayCompanyName = emailDesign?.companyName || companyName;
+    const sender = await getCustomerEmailSender(tenantId);
+    const companyName = sender.fromName;
 
     // Replace template placeholders (e.g. {{first_name}}, {{company_name}}) with actual contact data
     const resolvedHtml = replaceEmailPlaceholders(html, contact, companyName);
@@ -2083,8 +1901,8 @@ contactRoutes.post("/email-contacts/:id/schedule", authenticateToken, requireTen
           recipientName: contact.firstName && contact.lastName
             ? `${contact.firstName} ${contact.lastName}`
             : contact.firstName || contact.lastName || null,
-          senderEmail: 'admin@zendwise.com',
-          senderName: displayCompanyName || null,
+          senderEmail: sender.fromEmail,
+          senderName: sender.fromName,
           subject: sanitizeString(resolvedSubject) || 'No Subject',
           emailType: 'scheduled',
           provider: customerBackend().name,
@@ -2348,24 +2166,9 @@ contactRoutes.post("/email-contacts/:id/send-email", authenticateToken, requireT
       }
     }
 
-    // Get tenant info for from email
-    const tenant = await db.query.tenants.findFirst({
-      where: eq(tenants.id, tenantId),
-    });
-
-    // Get company info for footer label (no fallback if missing)
-    const company = await db.query.companies.findFirst({
-      where: eq(companies.tenantId, tenantId),
-    });
-    const companyName = (company?.name || '').trim();
-
-    // Get master email design settings (for display name metadata/logging)
-    const emailDesign = await db.query.masterEmailDesign.findFirst({
-      where: sql`${masterEmailDesign.tenantId} = ${tenantId}`,
-    });
-    const displayCompanyName = (emailDesign?.companyName || companyName || '').trim();
-
     const sender = await deliverySender(tenantId);
+    const companyName = sender.fromName;
+
     const successfulSends: Array<{
       contact: typeof contacts[number];
       emailActivityId: string | null;
@@ -2389,8 +2192,8 @@ contactRoutes.post("/email-contacts/:id/send-email", authenticateToken, requireT
           tenantId: tenantId,
           recipientEmail: recipientEmail,
           recipientName: `${recipientContact.firstName || ''} ${recipientContact.lastName || ''}`.trim() || recipientEmail,
-          senderEmail: sender.address ?? 'admin@zendwise.com', // Default sender or configured one
-	          senderName: displayCompanyName || 'Manager',
+          senderEmail: sender.address,
+	          senderName: sender.fromName,
 	          subject: resolvedSubject,
 	          emailType: 'individual',
 	          provider: customerBackend().name,
@@ -2412,8 +2215,8 @@ contactRoutes.post("/email-contacts/:id/send-email", authenticateToken, requireT
 	              recipientName: ccContact
 	                ? `${ccContact.firstName || ''} ${ccContact.lastName || ''}`.trim() || ccEmail
 	                : ccEmail,
-	              senderEmail: sender.address ?? 'admin@zendwise.com',
-	              senderName: displayCompanyName || 'Manager',
+	              senderEmail: sender.address,
+	              senderName: sender.fromName,
 	              subject: resolvedSubject,
 	              emailType: 'individual',
 	              provider: customerBackend().name,
@@ -2550,7 +2353,7 @@ contactRoutes.post("/email-contacts/:id/send-email", authenticateToken, requireT
 	                provider: providerName,
 	                providerMessageId,
 	                recipientName: `${recipientContact.firstName || ''} ${recipientContact.lastName || ''}`.trim() || undefined,
-	                from: displayCompanyName || 'Manager',
+	                from: sender.fromName,
 	              }),
 	              occurredAt: new Date(),
 	            },
@@ -2568,7 +2371,7 @@ contactRoutes.post("/email-contacts/:id/send-email", authenticateToken, requireT
 	                provider: providerName,
 	                providerMessageId,
 	                recipientName: `${ccContact.firstName || ''} ${ccContact.lastName || ''}`.trim() || undefined,
-	                from: displayCompanyName || 'Manager',
+	                from: sender.fromName,
 	              }),
 	              occurredAt: new Date(),
 	            })),

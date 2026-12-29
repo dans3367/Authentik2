@@ -1,30 +1,4 @@
 import { accountAppName } from "../shared/taskyEmail";
-// ---------------------------------------------------------------------------
-// SECURITY NOTE (session token storage):
-//
-// Better Auth stores the session token's raw value in
-// better_auth_session.token — the same value sent to the browser as the
-// session cookie. A read-only DB compromise therefore yields full session
-// hijack for every active user (no offline cracking required).
-//
-// Switching to a server-side hash (e.g. SHA-256 of the token) would be the
-// ideal mitigation but requires forking Better Auth's session-lookup path,
-// which is out of scope here. To compensate, this codebase MUST:
-//
-//   1. Keep all session cookies HttpOnly + Secure (in prod) + SameSite=Lax
-//      or stricter so the cookie can't be exfiltrated via XSS / cross-site.
-//      (See cookie options on every `res.cookie('better-auth.session_token',
-//      …)` call site.)
-//   2. Encrypt the database at rest, and tightly restrict who/what can run
-//      read-only queries against better_auth_session.
-//   3. Rotate BETTER_AUTH_SECRET on suspicion of leak — doing so invalidates
-//      every existing session because Better Auth signs cookies with this
-//      secret, forcing a global re-login.
-//   4. Prefer mass-revoking sessions via the existing
-//      `db.delete(betterAuthSession).where(eq(userId, …))` paths on any
-//      meaningful security event (password reset, deactivation, email
-//      change, etc.) so the read-only-DB-leak window is short-lived.
-// ---------------------------------------------------------------------------
 import { betterAuth, APIError } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware } from "better-auth/api";
@@ -45,6 +19,8 @@ export function getAuthSecret(): string {
   return secret;
 }
 
+// Sessions are persisted in PostgreSQL. Restrict access to session and
+// credential tables and keep the signing secret separate from the database.
 const authInstance = betterAuth({
   database: drizzleAdapter(db, {
     provider: "pg",
@@ -59,8 +35,7 @@ const authInstance = betterAuth({
     enabled: true,
     minPasswordLength: minSignupPassword,
     maxPasswordLength: maxSignupPassword,
-    // Password reset functionality will be handled by custom implementation
-    // Better Auth hooks will manage tenant synchronization
+    // The application handles password resets and defers provisioning until checkout.
   },
   emailVerification: {
     sendOnSignUp: true,
@@ -144,6 +119,7 @@ const authInstance = betterAuth({
   // Cookie configuration for cross-origin/IP access
   advanced: {
     cookiePrefix: "better-auth",
+    useSecureCookies: cookiesShouldBeSecure(),
     crossSubDomainCookies: {
       enabled: false, // Disable for IP access
     },
@@ -204,6 +180,12 @@ const authInstance = betterAuth({
         required: false,
         input: false, // SECURITY: Prevent client-side modification via /api/auth/update-user
       },
+      twoFactorEnabled: {
+        type: "boolean",
+        defaultValue: false,
+        required: false,
+        input: false,
+      },
       language: {
         type: "string",
         defaultValue: "en",
@@ -224,6 +206,14 @@ const authInstance = betterAuth({
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       const path = ctx.path || "";
+      // Impersonation has an absolute one-hour expiry. A short expiry looks
+      // immediately due for renewal under the normal seven-day rolling policy.
+      if (path === "/get-session" && !ctx.query?.disableRefresh) {
+        const token = await ctx.getSignedCookie(ctx.context.authCookies.sessionToken.name, ctx.context.secret);
+        if (token && token.startsWith("impersonation_")) {
+          return { context: { query: { ...ctx.query, disableRefresh: true } } };
+        }
+      }
       // Enforce password complexity on sign-up (Better Auth only checks length)
       if (path.includes("sign-up") && ctx.body?.password) {
         const password = signupPassword.safeParse(ctx.body.password);
@@ -260,23 +250,6 @@ const authInstance = betterAuth({
     after: createAuthMiddleware(async (ctx) => {
       try {
         const path = ctx.path || "";
-
-        // Post sign-in: update lastLoginAt
-        if (path.includes("sign-in")) {
-          const returned = ctx.context.returned as any;
-          const userId = returned?.user?.id || returned?.body?.user?.id;
-          const email = ctx.body?.email || returned?.user?.email || returned?.body?.user?.email;
-          if (userId) {
-            await db.update(betterAuthUser)
-              .set({ lastLoginAt: new Date(), updatedAt: new Date() })
-              .where(eq(betterAuthUser.id, userId));
-          } else if (email) {
-            await db.update(betterAuthUser)
-              .set({ lastLoginAt: new Date(), updatedAt: new Date() })
-              .where(eq(betterAuthUser.email, email.toLowerCase()));
-          }
-          return;
-        }
 
         // Post sign-up: parse name into firstName/lastName
         if (!path.includes("sign-up")) return;
@@ -325,7 +298,7 @@ const authInstance = betterAuth({
 
         console.log("[Signup Hook] Account created, awaiting verification and checkout");
       } catch (error) {
-        console.error('❌ [Signup Hook] Error in post-signup/signin hook:', error);
+        console.error('❌ [Signup Hook] Error in post-signup hook:', error);
         // Don't throw — auth should still succeed
       }
     }),

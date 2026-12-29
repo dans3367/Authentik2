@@ -11,7 +11,6 @@ import { sql, eq, and, gte, max } from 'drizzle-orm';
 import { forms, formEmbedSettings, formResponses, emailContacts, promotions, unsubscribeTokens, templates, tenants } from '@shared/schema';
 import crypto from 'crypto';
 import { EmailService } from '../emailService';
-import { customerEmailSender } from '@shared/customerEmailSender';
 import { authenticateToken, requireRole, requireTenant, requirePermission, requestPermissions, type AuthRequest } from '../middleware/auth-middleware';
 import { sanitizeString } from '../utils/sanitization';
 import { summarizeAnswers, type ResponseField, type ResponseSummary } from '@shared/formResponses';
@@ -125,7 +124,6 @@ async function sendPromotionEmail(
     wrappedContent,
     {
       tenantId: form.tenantId,
-      from: customerEmailSender('offer', companyName).from,
       text: promotion.description ? replaceEmailPlaceholders(promotion.description, contactInfo, companyName) : undefined,
       headers: unsubscribeUrl ? {
         'List-Unsubscribe': `<${unsubscribeUrl}>`,

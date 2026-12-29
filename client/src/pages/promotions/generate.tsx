@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, ChevronLeft, ChevronRight, Download, Expand, Images, Link2, Loader2, Pencil, Plus, RotateCcw, WandSparkles, X } from "lucide-react";
-import { newDesign, polishDesign, promoDescription, promoFormat, promoRatios, type PromoFormat } from "@shared/aiPromo";
+import { newDesign, polishDesign, promoDescription, promoFormat, promoImageTypes, promoRatios, type PromoFormat } from "@shared/aiPromo";
 import { useAppSelector } from "@/store";
 import { usePermissions } from "@/hooks/usePermissions";
 import { apiRequest } from "@/lib/queryClient";
@@ -171,6 +171,8 @@ function Recent({ gallery, current, disabled, select, remove, openLibrary }: Gal
 }
 
 function ResultActions({ src, shopId, expand }: { src: string; shopId?: string; expand: () => void }) {
+  const name = new URL(src).pathname.split("/").pop()!;
+  const extension = name.split(".").pop()?.toUpperCase();
   const [downloading, setDownloading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
@@ -179,10 +181,9 @@ function ResultActions({ src, shopId, expand }: { src: string; shopId?: string; 
     setDownloading(true);
     setError("");
     try {
-      const name = new URL(src).pathname.split("/").pop()!;
       const res = await apiRequest("GET", "/api/newsletter-images/generated/" + encodeURIComponent(name) + "/download", undefined, { shopId });
       const blob = await res.blob();
-      if (!blob.size || blob.type !== "image/jpeg") throw new Error();
+      if (!blob.size || !promoImageTypes.includes(blob.type)) throw new Error();
       const anchor = document.createElement("a");
       anchor.href = URL.createObjectURL(blob);
       anchor.download = "promo-" + name;
@@ -210,7 +211,7 @@ function ResultActions({ src, shopId, expand }: { src: string; shopId?: string; 
     <button type="button" onClick={expand}><Expand size={16}/>Expand</button>
     <button type="button" className="nl-btn" onClick={copy}>{copied ? <Check size={16}/> : <Link2 size={16}/>}{copied ? "Copied" : "Copy link"}</button>
     <button type="button" className="nl-btn nl-primary" onClick={download} disabled={downloading}>
-      {downloading ? <Loader2 className="animate-spin" size={16}/> : <Download size={16}/>}Download JPG
+      {downloading ? <Loader2 className="animate-spin" size={16}/> : <Download size={16}/>}Download {extension}
     </button>
     {error && <p role="alert" className="ev-promo-error">{error}</p>}
   </div>;

@@ -89,6 +89,8 @@ main.newsletter-shell.nc-editor {
 }
 .nc-editor .nc-btn:not(:disabled):hover { filter: brightness(.95); transform: translateY(-1px) }
 .nc-editor .nc-btn:disabled { opacity: .45; cursor: not-allowed }
+.nc-editor .nc-btn.nc-peach { background: var(--peach); border-color: transparent }
+.nc-editor .nc-btn.nc-blue { background: var(--blue); border-color: transparent }
 .nc-editor .nc-btn.nc-lilac { background: var(--lilac); border-color: transparent }
 .nc-editor .nc-btn.nc-green { background: var(--green); border-color: transparent }
 .nc-editor .nc-btn.nc-primary { background: var(--nl-ink); color: var(--nl-panel); border-color: transparent; padding-inline: 18px }
@@ -126,17 +128,19 @@ main.newsletter-shell.nc-editor {
   color: var(--nl-muted);
 }
 
-/* ── Narrow screens: labels give way to icons ──────────── */
-@media (max-width: 900px) {
-  .nc-editor .nc-label { display: none }
-  .nc-editor .nc-btn.nc-btn { padding-inline: 12px }
+/* Keep the action labels visible, including on phones. */
+@media (max-width: 1150px) {
+  .nc-editor .nc-actions .nc-btn { padding-inline: 10px }
   .nc-section, .nc-sep { display: none }
 }
-@media (max-width: 640px) {
+@media (max-width: 980px) {
   .nc-top { flex-wrap: wrap; padding: 10px 12px; gap: 10px; min-height: 0 }
   .nc-crumb { flex: 1 }
-  .nc-actions { order: 3; flex: 1 1 100%; min-width: 0; justify-content: flex-start; overflow-x: auto; padding-bottom: 2px }
+  .nc-actions { order: 3; flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start }
   .nc-actions .nc-status { margin-right: auto }
+}
+@media (max-width: 640px) {
+  .nc-editor .nc-actions .nc-btn { flex: 1 0 auto; gap: 5px; font-size: 12px }
 }
 @media print {
   .nc-top { display: none }

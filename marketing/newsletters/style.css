@@ -1,0 +1,116 @@
+h1 { font-size: clamp(40px, 7vw, 98px); }
+
+/* Opening: five shops’ newsletters, standing in a rack that hides their feet */
+.field { overflow: clip; background: var(--lilac); }
+.rack { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(10px, 1.4vw, 18px); align-items: start; height: min(22.5vw, 300px); }
+.rack img { width: 100%; border-radius: 16px 16px 0 0; box-shadow: 0 14px 36px #3b1f5a2e; transition: translate .35s cubic-bezier(.2, .9, .3, 1.15); }
+.rack img:nth-child(odd) { margin-top: 32px; }
+.scene .zippy { width: clamp(190px, 23vw, 310px); right: 8px; bottom: calc(100% - 54px); pointer-events: none; }
+
+/* Writing */
+#write { padding-block: var(--gap); }
+.desk { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); overflow: hidden; border-radius: 32px; background: var(--lilac-pale); }
+.ask { align-self: center; padding: clamp(24px, 3.6vw, 52px); }
+.ask h3 { font-size: 16px; }
+.bubble { margin: 12px 0 36px; padding: 22px 26px; border-radius: 24px 24px 24px 6px; background: var(--ink); color: white; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.5; text-wrap: pretty; }
+#edits { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#edits .chip { background: white; box-shadow: inset 0 0 0 1px #d9c5ee; }
+#edits .chip:hover { background: var(--lilac); }
+#edits .chip[aria-pressed=true] { background: var(--plum); box-shadow: none; }
+.aside { margin-top: 20px; max-width: 48ch; color: var(--muted); font-size: 15px; }
+/* The drafts differ in length. The panel fits the longest, so nothing below moves. */
+.desk::after { content: ''; grid-area: 1 / 2; background: var(--lilac); }
+#draft { z-index: 1; grid-area: 1 / 2; place-self: center; width: min(100% - 40px, 460px); min-height: 590px; margin-block: clamp(20px, 3.4vw, 48px); padding: 26px 28px 30px; border-radius: 24px; background: white; box-shadow: 0 14px 36px #3b1f5a1f; }
+.subject { padding-bottom: 16px; border-bottom: 1px solid var(--line); line-height: 1.4; }
+.subject span { display: block; color: var(--muted); font-size: 14px; }
+#draft img { width: 100%; aspect-ratio: 2.1; object-fit: cover; margin-block: 20px; border-radius: 14px; }
+#body h3 { font-size: 26px; letter-spacing: -.03em; line-height: 1.15; text-wrap: balance; }
+#body p { margin-top: 12px; font-size: 16px; text-wrap: pretty; }
+/* Looks like the email’s button, but there’s nowhere for a sample to go. */
+.action { display: inline-block; margin-top: 22px; padding: 11px 22px; border-radius: 10px; background: var(--plum); color: white; font-size: 15px; font-weight: 700; }
+.extras dd { color: var(--muted); }
+
+/* Themes */
+#themes { margin-bottom: var(--gap); }
+.studio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); overflow: hidden; border-radius: 32px; background: var(--plum); }
+#looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 16px; align-content: center; padding: clamp(20px, 3vw, 44px); color: white; }
+#looks button { border-radius: 18px; font-size: 15px; text-align: center; }
+#looks img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: top; border-radius: 14px; transition: box-shadow .15s; }
+#looks span { display: block; margin-top: 10px; }
+#looks button:hover img { box-shadow: 0 0 0 3px #ffffff80; }
+#looks [aria-pressed=true] img, #looks [aria-pressed=true]:hover img { box-shadow: 0 0 0 4px var(--yellow); }
+#looks [aria-pressed=true] span { color: var(--yellow); }
+.studio :focus-visible { outline-color: white; }
+.stage { display: grid; place-items: center; height: clamp(600px, 62vw, 790px); padding: clamp(20px, 3vw, 44px); background: #4a2475; }
+#look { width: auto; max-width: 100%; max-height: 100%; min-height: 0; border-radius: 14px; box-shadow: 0 20px 50px #1d083780; }
+
+/* Audience: one dot for each subscriber */
+#audience { padding-block: var(--gap); background: var(--yellow); }
+#audience .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 clamp(36px, 6vw, 96px); align-items: center; }
+#audience h2 + p { max-width: 46ch; margin-top: 20px; font-size: 18px; }
+#groups { display: grid; gap: 6px; margin: 28px -18px 0; }
+#groups button { padding: 15px 18px; border-radius: 20px; font-size: 16px; font-weight: 500; line-height: 1.45; }
+#groups strong { display: block; font-size: 19px; letter-spacing: -.02em; }
+#groups button:hover { background: #ffffff59; }
+#groups [aria-pressed=true], #groups [aria-pressed=true]:hover { background: white; }
+figure { margin: 0; }
+#crowd { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: clamp(5px, .75vw, 10px); }
+#crowd i { aspect-ratio: 1; border-radius: 50%; background: #14151c1f; scale: .62; transition: scale .3s var(--wait), background .3s var(--wait); }
+#crowd .in { background: var(--ink); scale: 1; }
+figcaption { display: flex; align-items: center; gap: 16px; margin-top: 26px; font-size: 18px; line-height: 1.4; }
+#reach { font-size: clamp(48px, 5vw, 72px); letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+#audience .extras { grid-column: 1 / -1; }
+#audience .extras dd { color: var(--ink); }
+
+/* Results */
+#results { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 96px); align-items: center; margin-top: var(--gap); }
+.lead { max-width: 46ch; margin-top: 20px; color: var(--muted); font-size: 18px; }
+.report { padding: clamp(22px, 3vw, 40px); border: 1px solid #e3d3f3; border-radius: 28px; background: var(--lilac-pale); }
+.report h3 { font-size: clamp(22px, 2.1vw, 28px); letter-spacing: -.03em; line-height: 1.2; }
+.to { margin-top: 4px; font-size: 15px; }
+.rates { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 26px 0 0; }
+.rates dt { font-size: 15px; }
+.rates small { font-size: 16px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+.bar-track { height: 10px; margin-top: 12px; border-radius: 99px; background: linear-gradient(var(--plum) 0 0) 0 / var(--share) 100% no-repeat #e6d6f6; overflow: hidden; }
+.readers { margin-top: 28px; }
+.readers li { display: flex; align-items: center; gap: 14px; padding-block: 13px; }
+.readers li:last-child { padding-bottom: 0; }
+.readers strong { display: block; line-height: 1.3; }
+.readers .avatar { width: 44px; height: 44px; font-size: 15px; }
+
+@media (max-width: 960px) {
+  .desk, .studio, #audience .wrap, #results { grid-template-columns: minmax(0, 1fr); }
+  .desk::after, #draft { grid-area: 2 / 1; }
+  #draft { min-height: 0; }
+  #audience .wrap { row-gap: 40px; }
+  #audience .extras { margin-top: 8px; }
+  #crowd { max-width: 560px; }
+  .stage { height: auto; }
+  #look { width: 100%; max-width: 460px; }
+}
+@media (max-width: 700px) {
+  h1 { font-size: min(9.6vw, 66px); }
+  h1 br { display: initial; }
+  .pitch { margin-bottom: 40px; }
+  .pitch .terms { max-width: 58%; }
+  /* The outer two newsletters run off the edges. */
+  .rack { grid-template-columns: repeat(5, 46vw); justify-content: center; height: 60vw; margin-inline: -20px; }
+  .rack img:nth-child(odd) { margin-top: 24px; }
+  .scene .zippy { width: 34%; right: -8px; bottom: calc(100% - 30px); }
+  .desk, .studio { margin-inline: -8px; border-radius: 24px; }
+  .bubble { margin-bottom: 28px; padding: 18px 20px; }
+  #draft { padding: 22px; }
+  #looks { gap: 16px 10px; }
+  #looks button { font-size: 14px; }
+  #groups { margin-inline: -8px; }
+  #groups button { padding-inline: 14px; }
+  figcaption { font-size: 16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rack img { animation: rise .6s backwards cubic-bezier(.2, .9, .3, 1); }
+  .rack img:nth-child(2), .rack img:nth-child(4) { animation-delay: .08s; }
+  .rack img:nth-child(1), .rack img:nth-child(5) { animation-delay: .16s; }
+  @keyframes rise { from { transform: translateY(80px); opacity: 0; } }
+  .rack img:hover { translate: 0 -14px; }
+  .arriving { animation: pop .26s cubic-bezier(.05, .7, .1, 1); }
+}

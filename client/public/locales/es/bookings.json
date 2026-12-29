@@ -1,0 +1,234 @@
+{
+  "navigation": {
+    "reminders": "Reservas"
+  },
+  "dashboard": {
+    "quickActions": {
+      "bookAppointment": "Nueva Reserva"
+    },
+    "highlights": {
+      "appointments": "Reservas"
+    },
+    "appointments": {
+      "events_one": "{{count}} reserva",
+      "events_other": "{{count}} reservas",
+      "noAppointmentsDesc": "No hay reservas para los próximos 7 días",
+      "scheduleNew": "Programar Nueva Reserva",
+      "detailsTitle": "Detalles de la Reserva",
+      "detailsDescription": "Ver información de la reserva",
+      "title": "Próximas reservas"
+    },
+    "comingUp": {
+      "nothing": "No hay reservas en los próximos 7 días ni correos programados",
+      "tabs": {
+        "appointments": "Reservas"
+      }
+    },
+    "summary": {
+      "appointments_one": "{{count}} reserva",
+      "appointments_other": "{{count}} reservas"
+    }
+  },
+  "reminders": {
+    "pageTitle": "Reservas",
+    "pageSubtitle": "Programa y administra reservas con tus clientes",
+    "title": "Administra Tus Reservas",
+    "subtitle": "Programa reservas y mantén informados a tus clientes. Reduce las ausencias con confirmaciones automáticas de reservas.",
+    "tabs": {
+      "appointments": "Reservas"
+    },
+    "availability": {
+      "settings": {
+        "linkDescription": "Cualquiera con este enlace puede ver tus horarios disponibles y hacer una reserva."
+      },
+      "rules": {
+        "slotLength": "Duración de la reserva (minutos)"
+      }
+    },
+    "appointments": {
+      "newAppointment": "Nueva Reserva",
+      "createAppointment": "Crear Reserva",
+      "titlePlaceholder": "Título de la reserva",
+      "noAppointments": "No se encontraron reservas",
+      "createFirst": "Crea tu primera reserva para comenzar",
+      "searchPlaceholder": "Buscar reservas...",
+      "noUpcoming": "No hay reservas próximas",
+      "scheduleDescription": "Programa una nueva reserva con un cliente.",
+      "editAppointment": "Editar Reserva",
+      "editDescription": "Edita los detalles de la reserva y actualiza la información.",
+      "notesPlaceholder": "Notas adicionales sobre la reserva"
+    },
+    "overview": {
+      "total": "Total de Reservas"
+    },
+    "reminderHistory": {
+      "noRemindersDescription": "Crea reservas y envía recordatorios para verlos aquí",
+      "appointment": "Reserva"
+    },
+    "scheduleReminder": {
+      "5mBefore": "5 minutos antes de la reserva",
+      "30mBefore": "30 minutos antes de la reserva",
+      "1hBefore": "1 hora antes de la reserva",
+      "5hBefore": "5 horas antes de la reserva",
+      "10hBefore": "10 horas antes de la reserva",
+      "24hBefore": "24 horas antes de la reserva",
+      "customTime": "Tiempo personalizado antes de la reserva",
+      "customMinutesHelp": "Ingresa cuántos minutos antes de la reserva enviar el recordatorio (máx. 1 semana = 10080 minutos)"
+    },
+    "actions": {
+      "confirm": "Confirmar reserva",
+      "delete": "Eliminar reserva",
+      "deleteQuestion": "¿Eliminar esta reserva? Esta acción no se puede deshacer.",
+      "deleted": "Reserva eliminada correctamente",
+      "deleteFailed": "No se pudo eliminar la reserva",
+      "untitled": "Reserva sin título",
+      "pastDate": "Esta reserva está en el pasado. ¿Quieres continuar?",
+      "conflict": "¿Permitir reservas simultáneas?",
+      "overbook": "Permitir reservas simultáneas",
+      "busy": "{{name}} ya tiene una reserva a esta hora.",
+      "requested": "Nueva reserva",
+      "existing": "Reserva existente",
+      "shopHelp": "Elige una tienda para esta reserva.",
+      "providerHelp": "Asigna esta reserva a un miembro del equipo.",
+      "future": "La fecha de la reserva debe ser futura.",
+      "invite": "¿Enviar al cliente una invitación para reprogramar su reserva por correo?",
+      "inviteInfo": "El correo incluye los detalles de la reserva original y pide al cliente que elija otra hora.",
+      "thanks": "¿Enviar un correo de agradecimiento después de esta reserva?",
+      "thanksInfo": "El correo incluye un resumen de la reserva y un mensaje de agradecimiento de tu empresa.",
+      "remind": "¿Programar un recordatorio para esta reserva?",
+      "minutes": "Minutos antes de la reserva",
+      "minutesHelp": "Indica los minutos antes de la reserva (máximo 10 080 minutos o 7 días).",
+      "loadFailed": "No se pudieron cargar las reservas",
+      "empty": "Este cliente aún no tiene reservas.",
+      "past": "Reservas anteriores",
+      "noPast": "No hay reservas anteriores",
+      "cancelAppointment": "Cancelar Reserva"
+    },
+    "settings": {
+      "enableAutomaticDescription": "Enviar recordatorios automáticamente según el horario de la reserva",
+      "emailTemplatePlaceholder": "Hola {customer_name}, este es un recordatorio sobre tu reserva el {appointment_date} a las {appointment_time}. Por favor confirma respondiendo a este correo."
+    },
+    "toasts": {
+      "appointmentCreated": "Reserva creada exitosamente",
+      "appointmentCreateError": "Error al crear la reserva",
+      "appointmentUpdated": "Reserva actualizada exitosamente",
+      "appointmentUpdateError": "Error al actualizar la reserva",
+      "appointmentCancelled": "Reserva cancelada exitosamente",
+      "appointmentCancelError": "Error al cancelar la reserva",
+      "remindersSent": "Recordatorios enviados para {{count}} reserva(s)",
+      "selectAppointments": "Por favor selecciona reservas para enviar recordatorios"
+    },
+    "cancelConfirm": {
+      "title": "Cancelar Reserva",
+      "description": "¿Estás seguro de que quieres cancelar esta reserva? Esta acción no se puede deshacer.",
+      "keep": "Mantener Reserva",
+      "confirmCancel": "Cancelar Reserva"
+    },
+    "table": {
+      "appointment": "Reserva"
+    },
+    "details": {
+      "title": "Detalles de la Reserva",
+      "viewDescription": "Ver información completa de la reserva",
+      "appointmentDetails": "Detalles de la Reserva",
+      "appointmentId": "ID de Reserva",
+      "appointmentNotes": "Notas de la Reserva",
+      "editAppointment": "Editar Reserva",
+      "createNewAppointment": "Crear Nueva Reserva"
+    },
+    "board": {
+      "totalAppointments": "Total de Reservas",
+      "allAppointments": "Todas las Reservas",
+      "appointmentsList": "Lista de reservas",
+      "noMatch": "Ninguna reserva coincide con esta vista.",
+      "calendar": {
+        "title": "Calendario de reservas",
+        "appointmentSingular": "{{count}} reserva",
+        "appointmentPlural": "{{count}} reservas",
+        "noAppointments": "No hay reservas programadas para este día.",
+        "addEvent": "Agregar reserva"
+      }
+    },
+    "nextUp": {
+      "noUpcoming": "No hay reservas próximas en las próximas {{hours}} horas.",
+      "appointmentCountAbbr": "RESERVA",
+      "appointmentCountAbbrPlural": "RESERVAS",
+      "viewDetailsFor": "Ver detalles de la reserva de {{name}}"
+    }
+  },
+  "emailContacts": {
+    "empty": {
+      "firstHint": "Agrega tu primer contacto para empezar a enviar correos y agendar reservas."
+    }
+  },
+  "formBuilder": {
+    "iconPicker": {
+      "names": {
+        "calendar-clock": "Reserva"
+      }
+    }
+  },
+  "templatesPage": {
+    "createTemplatePage": {
+      "presets": {
+        "appointmentThankYou": "Gracias por tu Reserva",
+        "appointmentThankYouDesc": "Enviar después de una reserva completada para agradecer al cliente",
+        "appointmentReminder": "Recordatorio de Reserva",
+        "appointmentReminderDesc": "Recuerda a los clientes sobre una próxima reserva"
+      },
+      "presetContent": {
+        "appointment-reminder": {
+          "subjectLine": "Recordatorio: Tu próxima reserva",
+          "body": "<p>Hola {{first_name}},</p><p>Este es un recordatorio amistoso sobre tu próxima reserva con nosotros.</p><p>Si necesitas reprogramar o tienes alguna pregunta, contáctanos al {{phone}} o responde a este correo.</p><p>¡Esperamos verte pronto!</p><p>Saludos,<br/>{{company_name}}</p>"
+        }
+      }
+    }
+  },
+  "management": {
+    "accountUsage": {
+      "appointments": "Reservas"
+    },
+    "rolesPermissions": {
+      "categories": {
+        "appointments": {
+          "label": "Reservas",
+          "description": "Programación y gestión de reservas"
+        }
+      },
+      "permissions": {
+        "appointments.view": {
+          "label": "Ver Reservas",
+          "description": "Ver calendario de reservas"
+        },
+        "appointments.create": {
+          "label": "Crear Reservas",
+          "description": "Programar nuevas reservas"
+        },
+        "appointments.edit": {
+          "label": "Editar Reservas",
+          "description": "Modificar detalles de reservas"
+        },
+        "appointments.delete": {
+          "label": "Eliminar Reservas",
+          "description": "Cancelar y eliminar reservas"
+        },
+        "appointments.manage_reminders": {
+          "description": "Configurar recordatorios de reservas"
+        },
+        "appointments.manage_notes": {
+          "description": "Agregar y editar notas de reservas"
+        }
+      }
+    },
+    "activityLogs": {
+      "entities": {
+        "appointment": "Reserva"
+      }
+    }
+  },
+  "contactDrawer": {
+    "tabs": {
+      "appointments": "Reservas"
+    }
+  }
+}

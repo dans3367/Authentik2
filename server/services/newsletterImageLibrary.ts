@@ -16,13 +16,14 @@ function prefix({ tenantId, userId, shopId }: ImageLibraryScope) {
   return `newsletter-images/${tenantId}/generated/${owner}/`;
 }
 
-export function saveGeneratedImage(scope: ImageLibraryScope, jpeg: Buffer) {
+export function saveGeneratedImage(scope: ImageLibraryScope, image: Buffer, format: "jpeg" | "png" | "webp" = "jpeg") {
   // R2 lists keys in ascending order. Reverse the time component for newest first.
   const time = String(Number.MAX_SAFE_INTEGER - Date.now()).padStart(16, "0");
-  return uploadToR2(scope.tenantId, `${prefix(scope)}${time}-${nanoid()}.jpg`, jpeg, "image/jpeg");
+  const extension = format === "jpeg" ? "jpg" : format;
+  return uploadToR2(scope.tenantId, `${prefix(scope)}${time}-${nanoid()}.${extension}`, image, `image/${format}`);
 }
 
-const generatedFile = /^\d{16}-[\w-]+\.jpg$/;
+const generatedFile = /^\d{16}-[\w-]+\.(jpg|png|webp)$/;
 
 // The client supplies only a filename. Always rebuild the owner path from the session.
 function generatedKey(scope: ImageLibraryScope, name: string) {
@@ -43,7 +44,13 @@ export async function downloadGeneratedImage(scope: ImageLibraryScope, name: str
   const { Body } = await r2Client.send(new GetObjectCommand({
     Bucket: R2_CONFIG.bucketName, Key: key,
   }));
-  if (Body) return Buffer.from(await Body.transformToByteArray());
+  if (!Body) return;
+  const extension = name.split(".").pop()!;
+  return {
+    data: Buffer.from(await Body.transformToByteArray()),
+    extension,
+    contentType: extension === "jpg" ? "image/jpeg" : `image/${extension}`,
+  };
 }
 
 export async function listGeneratedImages(scope: ImageLibraryScope, cursor?: string) {

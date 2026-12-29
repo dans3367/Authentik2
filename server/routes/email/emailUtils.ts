@@ -1,5 +1,4 @@
-import { customerEmailSender } from '@shared/customerEmailSender';
-import { getCustomerEmailBusiness } from '../../utils/emailBranding';
+import { getCustomerEmailSender } from '../../services/senderSettings';
 import xss from 'xss';
 import crypto from 'crypto';
 import { db } from '../../db';
@@ -220,8 +219,7 @@ export async function enqueuePromotionalEmailJob(
 export async function sendPromotionalEmailJob(payload: PromotionalEmailJobPayload): Promise<void> {
   const { enhancedEmailService } = await import('../../emailService');
 
-  const business = await getCustomerEmailBusiness(payload.tenantId);
-  const sender = customerEmailSender('offer', business.name);
+  const sender = await getCustomerEmailSender(payload.tenantId);
   const wrappedHtmlPromo = await wrapNewsletterContent(payload.tenantId, payload.htmlPromo);
 
   const promoResult = await enhancedEmailService.sendCustomEmail(
@@ -232,6 +230,7 @@ export async function sendPromotionalEmailJob(payload: PromotionalEmailJobPayloa
       text: wrappedHtmlPromo.replace(/<[^>]*>/g, ''),
       tenantId: payload.tenantId,
       from: sender.from,
+      replyTo: sender.replyTo,
       metadata: {
         type: 'birthday-promotion',
         contactId: payload.contactId,
@@ -280,8 +279,8 @@ export async function sendPromotionalEmailJob(payload: PromotionalEmailJobPayloa
         tenantId: payload.tenantId,
         recipientEmail: payload.recipientEmail,
         recipientName: payload.recipientName,
-        senderEmail: promoResult.senderEmail ?? sender.email,
-        senderName: sender.name,
+        senderEmail: promoResult.senderEmail ?? sender.fromEmail,
+        senderName: sender.fromName,
         subject: payload.promoSubject,
         emailType: 'promotional',
         provider: promoResult.providerId || 'resend',
@@ -335,8 +334,8 @@ export async function sendPromotionalEmailJob(payload: PromotionalEmailJobPayloa
       tenantId: payload.tenantId,
       recipientEmail: payload.recipientEmail,
       recipientName: payload.recipientName,
-      senderEmail: promoResult.senderEmail ?? sender.email,
-      senderName: sender.name,
+      senderEmail: promoResult.senderEmail ?? sender.fromEmail,
+      senderName: sender.fromName,
       subject: payload.promoSubject,
       emailType: 'promotional',
       provider: promoResult.providerId || 'resend',

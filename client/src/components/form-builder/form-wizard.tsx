@@ -83,6 +83,9 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
   });
   function changeBackground(id: string, choice: HeaderChoice) {
     setBackgroundChoices(current => ({ ...current, [id]: choice }));
+    if (selectedTheme?.id === id && selectedTheme.customColors?.backgroundDesign) {
+      customizeThemeColors({ ...selectedTheme.customColors, backgroundDesign: undefined });
+    }
   }
   const [isSaving, setIsSaving] = useState(false);
   const [createdFormData, setCreatedFormData] = useState<{ id: string; title: string } | null>(null);

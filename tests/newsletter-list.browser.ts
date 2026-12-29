@@ -81,7 +81,7 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
     await readFile("client/src/index.css", "utf8"),
     { from: undefined },
   );
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.TEST_BROWSER_PATH });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1440, height: 1150 } });
   page.setDefaultTimeout(5000);
@@ -156,7 +156,7 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
   let emptyLibrary = false;
   const promoName = "9000000000000000-sample.jpg";
   const promoSrc = "https://assets.example.org/" + promoName;
-  const editedSrc = "https://assets.example.org/8999999999999999-revision.jpg";
+  const editedSrc = "https://assets.example.org/8999999999999999-revision.webp";
   const variationSrc = "https://assets.example.org/8999999999999998-variation.jpg";
   let editRequests = 0;
   const deletions: string[] = [];
@@ -182,7 +182,7 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
       images: (editRequests > 1 ? [editedSrc, promoSrc] : [promoSrc])
         .filter(src => !deletions.includes(src.split("/").pop()!)).map(src => ({ src })),
     } });
-    if (route.request().url() === editedSrc) return route.fulfill({ path: "client/public/images/newsletter-themes/market.webp" });
+    if (route.request().url() === editedSrc || path === "/api/newsletter-images/generated/8999999999999999-revision.webp/download") return route.fulfill({ path: "client/public/images/newsletter-themes/market.webp" });
     if (route.request().url() === variationSrc) return route.fulfill({ path: "client/public/images/newsletter-themes/folio.webp" });
     if (route.request().url() === promoSrc || path === "/api/newsletter-images/generated/" + promoName + "/download")
       return route.fulfill({ path: "client/public/images/birthday/cake.jpg", contentType: "image/jpeg" });
@@ -506,6 +506,11 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
     assert.equal(await page.locator(".ev-promo-reference").count(), 0);
     assert.equal(await page.getByAltText("Image to edit").getAttribute("src"), editedSrc);
     assert.equal(await changes.inputValue(), "");
+    const originalDownload = page.waitForEvent("download");
+    await button("Download WEBP").click();
+    const original = await originalDownload;
+    assert.equal(original.suggestedFilename(), "promo-8999999999999999-revision.webp");
+    assert.deepEqual(await readFile(await original.path()), await readFile("client/public/images/newsletter-themes/market.webp"));
     await button("Show recent image 2").waitFor();
     await button("Next design").click();
     assert.equal(await page.getByAltText("Image to edit").getAttribute("src"), promoSrc);
@@ -572,7 +577,7 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
     await page.getByRole("alert").filter({ hasText: "same image" }).waitFor();
     assert.match(await changes.inputValue(), /contrast/);
     assert.equal(await button("Show recent image 3").count(), 0);
-    assert.match(promoBody, /name="sourceImage"\s+8999999999999999-revision.jpg/);
+    assert.match(promoBody, /name="sourceImage"\s+8999999999999999-revision.webp/);
     assert.match(promoBody, /name="format"\s+landscape/);
     await button("Polish design").click();
     await newVersion.click();
@@ -620,7 +625,7 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
     if (process.env.PROMO_SHOTS) await confirmation.screenshot({ path: process.env.PROMO_SHOTS + "/delete-confirm.png" });
     await button("Delete image").click();
     await confirmation.waitFor({ state: "detached" });
-    assert.deepEqual(deletions, [promoName, "8999999999999999-revision.jpg"]);
+    assert.deepEqual(deletions, [promoName, "8999999999999999-revision.webp"]);
     assert.equal(await page.getByLabel("Describe your product or promotion").inputValue(), "Keep this draft");
     assert.equal(await button("Show recent image 1").count(), 0);
     assert.equal(await button("Delete preview image").count(), 0);

@@ -1,0 +1,229 @@
+{
+  "navigation": {
+    "reminders": "Bookings"
+  },
+  "dashboard": {
+    "quickActions": {
+      "bookAppointment": "New Booking"
+    },
+    "highlights": {
+      "appointments": "Bookings"
+    },
+    "appointments": {
+      "title": "Upcoming Bookings",
+      "noAppointmentsDesc": "No bookings for the next 7 days",
+      "scheduleNew": "Schedule New Booking",
+      "detailsTitle": "Booking Details",
+      "detailsDescription": "View booking information"
+    },
+    "comingUp": {
+      "nothing": "No bookings in the next 7 days and no scheduled emails",
+      "tabs": {
+        "appointments": "Bookings"
+      }
+    },
+    "summary": {
+      "appointments_one": "{{count}} booking",
+      "appointments_other": "{{count}} bookings"
+    }
+  },
+  "reminders": {
+    "pageTitle": "Bookings",
+    "pageSubtitle": "Schedule and manage bookings with your customers",
+    "title": "Manage Your Bookings",
+    "subtitle": "Schedule bookings and keep your customers informed. Reduce no-shows with automated booking confirmations.",
+    "tabs": {
+      "appointments": "Bookings"
+    },
+    "availability": {
+      "settings": {
+        "linkDescription": "Anyone with this link can see available times and make a booking."
+      }
+    },
+    "appointments": {
+      "newAppointment": "New Booking",
+      "createAppointment": "Create Booking",
+      "titlePlaceholder": "Booking title",
+      "noAppointments": "No bookings found",
+      "createFirst": "Create your first booking to get started",
+      "searchPlaceholder": "Search bookings...",
+      "noUpcoming": "No upcoming bookings",
+      "scheduleDescription": "Schedule a new booking with a customer.",
+      "editAppointment": "Edit Booking",
+      "editDescription": "Edit booking details and update information.",
+      "notesPlaceholder": "Additional notes about the booking"
+    },
+    "overview": {
+      "total": "Total Bookings"
+    },
+    "reminderHistory": {
+      "noRemindersDescription": "Create bookings and send reminders to see them here",
+      "appointment": "Booking"
+    },
+    "scheduleReminder": {
+      "5mBefore": "5 minutes before booking",
+      "30mBefore": "30 minutes before booking",
+      "1hBefore": "1 hour before booking",
+      "5hBefore": "5 hours before booking",
+      "10hBefore": "10 hours before booking",
+      "customTime": "Custom time before booking",
+      "customMinutesHelp": "Enter how many minutes before the booking to send the reminder (max 1 week = 10080 minutes)"
+    },
+    "actions": {
+      "confirm": "Confirm Booking",
+      "delete": "Delete Booking",
+      "deleteQuestion": "Delete this booking? This action cannot be undone.",
+      "deleted": "Booking deleted successfully",
+      "deleteFailed": "Failed to delete booking",
+      "untitled": "Untitled Booking",
+      "pastDate": "This booking is in the past. Do you want to continue?",
+      "conflict": "Allow overlapping bookings?",
+      "overbook": "Allow Overlap",
+      "busy": "{{name}} already has a booking during this time.",
+      "requested": "New booking",
+      "existing": "Existing booking",
+      "shopHelp": "Choose a shop for this booking.",
+      "providerHelp": "Assign this booking to a team member.",
+      "future": "Booking date must be in the future.",
+      "invite": "Invite the customer to reschedule their booking by email?",
+      "inviteInfo": "The email includes the original booking details and asks them to choose a new time.",
+      "thanks": "Send a thank-you email after this booking?",
+      "thanksInfo": "The email includes a booking summary and a thank-you message from your business.",
+      "remind": "Schedule a reminder for this booking?",
+      "minutes": "Minutes Before Booking",
+      "minutesHelp": "Enter the minutes before the booking (up to 10,080 minutes or 7 days).",
+      "loadFailed": "Failed to load bookings",
+      "empty": "This customer has no bookings yet.",
+      "past": "Past Bookings",
+      "noPast": "No past bookings",
+      "cancelAppointment": "Cancel Booking"
+    },
+    "settings": {
+      "pageSubtitle": "Configure automatic reminders and default messaging for your bookings.",
+      "enableAutomaticDescription": "Automatically send reminders based on booking timing",
+      "emailTemplatePlaceholder": "Hi {customer_name}, this is a reminder about your booking on {appointment_date} at {appointment_time}. Please confirm by replying to this email."
+    },
+    "toasts": {
+      "appointmentCreated": "Booking created successfully",
+      "appointmentCreateError": "Failed to create booking",
+      "appointmentUpdated": "Booking updated successfully",
+      "appointmentUpdateError": "Failed to update booking",
+      "appointmentCancelled": "Booking cancelled successfully",
+      "appointmentCancelError": "Failed to cancel booking",
+      "remindersSent": "Reminders sent for {{count}} booking(s)",
+      "selectAppointments": "Please select bookings to send reminders for"
+    },
+    "cancelConfirm": {
+      "title": "Cancel Booking",
+      "description": "Are you sure you want to cancel this booking? This action cannot be undone.",
+      "keep": "Keep Booking",
+      "confirmCancel": "Cancel Booking"
+    },
+    "table": {
+      "appointment": "Booking"
+    },
+    "details": {
+      "title": "Booking Details",
+      "viewDescription": "View complete booking information",
+      "appointmentDetails": "Booking Details",
+      "appointmentId": "Booking ID",
+      "appointmentNotes": "Booking Notes",
+      "editAppointment": "Edit Booking",
+      "createNewAppointment": "Create New Booking"
+    },
+    "board": {
+      "totalAppointments": "Total Bookings",
+      "allAppointments": "All Bookings",
+      "appointmentsList": "Bookings list",
+      "noMatch": "No bookings match this view.",
+      "calendar": {
+        "title": "Booking calendar",
+        "appointmentSingular": "{{count}} booking",
+        "appointmentPlural": "{{count}} bookings",
+        "noAppointments": "No bookings scheduled for this day.",
+        "addEvent": "Add booking"
+      }
+    },
+    "nextUp": {
+      "noUpcoming": "No upcoming bookings in the next {{hours}} hours.",
+      "appointmentCountAbbr": "BOOKING",
+      "appointmentCountAbbrPlural": "BOOKINGS",
+      "viewDetailsFor": "View booking details for {{name}}"
+    }
+  },
+  "emailContacts": {
+    "empty": {
+      "firstHint": "Add your first contact to start sending emails and taking bookings."
+    }
+  },
+  "formBuilder": {
+    "iconPicker": {
+      "names": {
+        "calendar-clock": "Booking"
+      }
+    }
+  },
+  "templatesPage": {
+    "createTemplatePage": {
+      "presets": {
+        "appointmentThankYou": "Booking Thank You",
+        "appointmentThankYouDesc": "Send after a completed booking to thank the customer",
+        "appointmentReminder": "Booking Reminder",
+        "appointmentReminderDesc": "Remind customers about an upcoming booking"
+      },
+      "presetContent": {
+        "appointment-reminder": {
+          "subjectLine": "Reminder: Your upcoming booking",
+          "body": "<p>Hi {{first_name}},</p><p>This is a friendly reminder about your upcoming booking with us.</p><p>If you need to reschedule or have any questions, please contact us at {{phone}} or reply to this email.</p><p>We look forward to seeing you!</p><p>Best,<br/>{{company_name}}</p>"
+        }
+      }
+    }
+  },
+  "management": {
+    "accountUsage": {
+      "appointments": "Bookings"
+    },
+    "activityLogs": {
+      "entities": {
+        "appointment": "Booking"
+      }
+    },
+    "rolesPermissions": {
+      "categories": {
+        "appointments": {
+          "label": "Bookings",
+          "description": "Booking scheduling and management"
+        }
+      },
+      "permissions": {
+        "appointments.view": {
+          "label": "View Bookings",
+          "description": "View booking calendar"
+        },
+        "appointments.create": {
+          "label": "Create Bookings",
+          "description": "Schedule new bookings"
+        },
+        "appointments.edit": {
+          "label": "Edit Bookings",
+          "description": "Modify booking details"
+        },
+        "appointments.delete": {
+          "label": "Delete Bookings",
+          "description": "Cancel and remove bookings"
+        },
+        "appointments.manage_reminders": {
+          "description": "Configure booking reminders"
+        },
+        "appointments.manage_notes": {
+          "description": "Add and edit booking notes"
+        }
+      }
+    }
+  },
+  "contactDrawer": {
+    "tabs": {
+      "appointments": "Bookings"
+    }
+  }
+}

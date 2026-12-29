@@ -26,7 +26,8 @@ senderRoutes.get(
   asyncHandler(async (req, res) => {
     const tenantId = req.user.tenantId;
     const settings = await getSender(tenantId);
-    const suggestion = settings.alias?.split("@")[0] || (await suggestAlias(tenantId));
+    const base = typeof req.query.base === "string" && /^[a-z0-9]{1,64}$/.test(req.query.base) ? req.query.base : undefined;
+    const suggestion = settings.alias?.split("@")[0] || (await suggestAlias(tenantId, base));
     res.set("Cache-Control", "no-store").json({ ...settings, suggestion });
   }),
 );

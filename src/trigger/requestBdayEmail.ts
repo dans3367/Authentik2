@@ -2,7 +2,6 @@ import { customerBackend } from "../../shared/mail/backend";
 import { workerSender } from "../../shared/mail/workerSender";
 import { task, logger } from "@trigger.dev/sdk/v3";
 import { sendVerifiedEmail } from "../../shared/resendDelivery";
-import { birthdayCardSender } from "../../shared/customerEmailSender";
 import { z } from "zod";
 import { createHmac } from "crypto";
 import { wrapInEmailDesign } from "./emailWrapper";
@@ -34,7 +33,6 @@ const requestBdayEmailPayloadSchema = z.object({
         message: "profileUpdateUrl must be a valid http(s) URL",
       }
     ),
-  fromEmail: z.string().optional(),
 });
 
 export type RequestBdayEmailPayload = z.infer<typeof requestBdayEmailPayloadSchema>;
@@ -159,7 +157,7 @@ export const requestBdayEmailTask = task({
       });
 
       const { data: emailData, error } = await sendVerifiedEmail({
-        from: data.fromEmail || birthdayCardSender(data.tenantName || "Zendwise").from,
+        from: sender.address,
         to: data.contactEmail,
         subject,
         html: htmlContent,

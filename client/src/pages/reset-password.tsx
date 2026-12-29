@@ -1,3 +1,4 @@
+import { buildApiUrl } from "@/lib/apiConfig";
 import { useState, type FormEvent } from "react";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { AccountPanel } from "@/components/AccountPanel";
@@ -20,7 +21,7 @@ export default function ResetPasswordPage() {
     setState("saving");
     setError("");
     try {
-      const response = await fetch("/api/auth/reset-password", {
+      const response = await fetch(buildApiUrl("/api/auth/reset-password"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, password }),

@@ -11,7 +11,7 @@ The application implements multiple layers of security to protect against common
 3. **Rate Limiting** - Protecting against brute force and DoS attacks
 4. **Security Headers** - Helmet.js for comprehensive security headers
 5. **Input Validation** - Express-validator for request validation
-6. **Password Security** - Strong password requirements and bcrypt hashing
+6. **Password Security** - Shared password requirements and Better Auth scrypt hashing
 
 ## Security Middleware Stack
 
@@ -33,7 +33,7 @@ Three levels of rate limiting are configured:
 - **API Rate Limiter**: 300 requests per minute (relaxed for debugging)
 
 **For Development/Debugging:**
-- Set `DISABLE_RATE_LIMITING=true` in your `.env` file to completely disable rate limiting
+- Set `DISABLE_RATE_LIMITING=true` only with `NODE_ENV=development` to disable Express request limits
 - Current limits are 10x higher than production recommendations
 
 ### 3. Input Sanitization
@@ -61,13 +61,12 @@ The sanitization removes:
 ### 5. Password Security
 
 Password requirements enforced:
-- Minimum 8 characters
+- 10 to 128 characters
 - At least one uppercase letter
 - At least one lowercase letter
 - At least one number
 - At least one special character
-- Not in common passwords list
-- Hashed with bcrypt (12 rounds)
+- Better Auth hashes email credentials using scrypt
 
 ### 6. Validation Middleware
 
@@ -99,27 +98,41 @@ The main security configuration is in `server/config/security.ts`:
 }
 ```
 
-## Better-Auth Security Features
+## Better Auth and browser sessions
 
-The application uses Better Auth for comprehensive authentication security:
+Express mounts `POST /api/auth/sign-up/email`, `GET /api/auth/get-session` and
+`POST /api/auth/sign-out` before parsing bodies in `server/routes/betterAuthRoutes.ts`.
+Keep the public list explicit. The app implements email verification, login, TOTP
+and password recovery in `loginRoutes.ts` and `twoFactorRoutes.ts`.
 
-### Authentication Security
-- **Secure Token Management**: Better-auth handles JWT token generation and validation
-- **Session Security**: Automatic session management with secure cookies
-- **CSRF Protection**: Built-in protection against cross-site request forgery
-- **Rate Limiting**: Authentication endpoints protected against brute force attacks
+- Signup starts a session for email verification and checkout. Tenant routes require a valid membership. Checkout verifies the email before provisioning a tenant.
+- Login checks the account lockout and password, then asks for a TOTP code when enabled. A pending challenge expires in ten minutes. Successful verification consumes the challenge and records the session ID for the 24-hour verification check.
+- The browser uses a signed HttpOnly cookie. Better Auth reads the session from PostgreSQL on each authenticated request. The API checks current tenant membership and permissions separately.
+- Remembered sessions last seven days and can renew through `/get-session` after one day. Unremembered logins use a browser-session cookie. Admin impersonation is limited to one hour.
+- A profile password change requires the current password and keeps only that browser signed in. A password reset or admin password replacement signs out every device. Session lists and revocations use `better_auth_session`.
 
-### Session Management
-- **Automatic Cleanup**: Expired and inactive sessions are automatically cleaned up
-- **Device Tracking**: Sessions are tracked per device with user-agent and IP logging
-- **Session Limits**: Configurable maximum sessions per user
-- **Inactivity Timeout**: Sessions expire after configurable periods of inactivity
+### Deployment checks
 
-### Token Security
-- **Access Tokens**: Short-lived tokens (default: 1 hour) for API access
-- **Refresh Tokens**: Long-lived tokens (default: 7 days) for token renewal
-- **Token Rotation**: New tokens issued on refresh to maintain security
-- **Secure Storage**: Tokens stored in httpOnly cookies when possible
+Set `BASE_URL` to the public HTTPS origin, keep `BETTER_AUTH_SECRET` private
+and consistent across workers, and leave secure cookies enabled. For a separate
+frontend, set the API origin in `VITE_BETTER_AUTH_URL` and allow the frontend
+origin in both Better Auth's `TRUSTED_ORIGINS` and Express CORS settings.
+Configure `REDIS_URL` for shared limits and lockouts across workers.
+
+Before deploying 1.7, apply the existing 2FA migrations 048 and 049 if missing.
+The following checks should return no rows. Resolve account conflicts before rollout.
+
+```sql
+SELECT provider_id, account_id, count(*) FROM better_auth_account
+GROUP BY provider_id, account_id HAVING count(*) > 1;
+
+SELECT id FROM better_auth_account
+WHERE provider_id = 'credential' AND account_id <> user_id;
+```
+
+Run `tests/better-auth.test.ts` with `TEST_AUTH_DATABASE_URL` set to a local
+PostgreSQL app database. The test copies table definitions to an isolated schema,
+intercepts email delivery and drops the schema when finished.
 
 ## Usage Examples
 

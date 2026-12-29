@@ -93,8 +93,8 @@ export async function uploadToR2(tenantId: string, key: string, body: Buffer, co
 
 // Only unmodified built-in artwork is shared. Custom crops are tenant files.
 export async function publishBundledCover(key: string, body: Buffer) {
-  if (!R2_CONFIG.isConfigured || !/^birthday-covers\/v1\/[\w-]+\.jpg$/.test(key)) throw new Error('Invalid bundled cover')
-  await put(key, body, 'image/jpeg', 'public, max-age=31536000')
+  if (!R2_CONFIG.isConfigured || !/^birthday-covers\/v1\/[\w-]+\.(?:jpg|gif)$/.test(key)) throw new Error('Invalid bundled cover')
+  await put(key, body, key.endsWith('.gif') ? 'image/gif' : 'image/jpeg', 'public, max-age=31536000')
   return `${R2_CONFIG.publicUrl}/${key}`
 }
 

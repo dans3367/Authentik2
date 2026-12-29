@@ -1,6 +1,4 @@
-import type { ComposeOptions } from "@shared/emailCompose";
-
-export function blankDraft(options: ComposeOptions) {
+export function blankDraft() {
   return {
     to: [] as string[],
     list: "",
@@ -8,7 +6,6 @@ export function blankDraft(options: ComposeOptions) {
     template: "",
     content: "",
     tags: [] as string[],
-    replyTo: options.replyTo,
     scheduled: false,
     scheduleDate: "",
     scheduleTime: "",

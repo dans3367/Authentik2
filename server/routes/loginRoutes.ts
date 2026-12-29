@@ -1,14 +1,15 @@
+import { hashPassword, verifyPassword } from 'better-auth/crypto';
+import { signupPassword, passwordHint } from '@shared/registration';
+import { replacePassword } from '../utils/passwordChange';
 import { accountAppName } from "../../shared/taskyEmail";
 import { Router } from 'express';
 import { db } from '../db';
 import { betterAuthUser, betterAuthSession, betterAuthAccount, betterAuthVerification, temp2faSessions } from '@shared/schema';
 import { eq, and, sql, lt, not } from 'drizzle-orm';
 import { authenticator } from 'otplib';
-import { z } from 'zod';
 import { authenticateToken, requireTenant } from '../middleware/auth-middleware';
 import { getAuthSecret } from '../auth';
 import { issueEmailVerification, readVerificationEmail } from '../utils/emailVerification';
-// bcrypt removed — Better Auth uses scrypt via hashPassword
 import jwt from 'jsonwebtoken';
 import { triggerTransactionalEmail } from '../lib/trigger';
 import { randomBytes, createHash, timingSafeEqual } from 'crypto';
@@ -20,23 +21,10 @@ import { redactEmail } from '../utils/logger';
 import { runScheduledJob } from '../utils/scheduledJobs';
 import { checkCooldown, armCooldown, pruneMemoryCooldowns } from '../utils/sharedCooldown';
 import { cookiesShouldBeSecure } from '../utils/cookieSecurity';
+import { completeLogin, MAX_2FA_ATTEMPTS_PER_TEMP_SESSION, recordSecondFactor, verifiedSessionKey } from '../utils/loginSession';
 import { setSessionCookie } from '../utils/sessionCookie';
 
 const sleepMs = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
-
-// Hard cap on failed TOTP attempts per temp session row. After this many
-// wrong codes we delete the temp 2FA session row so the attacker has to
-// restart the login flow (which re-trips loginRateLimiter + accountLockout).
-// Keeps TOTP brute-force bounded even if the attacker rotates IPs past
-// twoFactorRateLimiter.
-//
-// The counter lives on the row itself (temp_2fa_sessions.attempt_count) and
-// is incremented atomically via UPDATE ... RETURNING. Previously this was an
-// in-process Map with an opportunistic 5000-key cap; an attacker could
-// inflate the map (by spraying /check-2fa-requirement) to evict their own
-// counter and get free retries, and the counter also reset on every
-// process restart / deploy.
-const MAX_2FA_ATTEMPTS_PER_TEMP_SESSION = 5;
 
 // HttpOnly cookie used to carry the temp 2FA session token between
 // /check-2fa-requirement and /verify-2fa. The token is no longer returned in
@@ -83,14 +71,14 @@ function bindingMatches(a: string | null | undefined, b: string | null | undefin
 }
 export const loginRoutes = Router();
 
-// NOTE: an earlier `completeBrowserSignIn(req, res, email, password, …)`
-// helper used to forward the credential check into Better Auth's internal
-// `/sign-in/email` handler so non-2FA users got Better-Auth-issued cookies.
-// It was removed because /check-2fa-requirement now writes the session row
-// directly (matching /verify-2fa and /verify-email). Keeping the helper
-// around invited regressions on the x-forwarded-for header (see fix #7)
-// and made the success path depend on Better Auth's pre-conditions never
-// changing. Direct insertion is simpler and audit-friendly.
+// These browser endpoints use JSON. Reject cross-site form submissions.
+loginRoutes.use((req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  if (req.method === 'POST' && !req.is('application/json')) {
+    return res.status(415).json({ message: 'Expected a JSON request' });
+  }
+  next();
+});
 
 // Cooldown between consecutive resend-verification requests for the same user.
 // Enforced against better_auth_user.last_verification_email_sent so the limit
@@ -115,7 +103,7 @@ loginRoutes.post('/resend-verification', resendVerificationRateLimiter, async (r
   try {
     const { email } = req.body;
 
-    if (!email) {
+    if (!email || typeof email !== 'string') {
       return res.status(400).json({
         message: 'Email address is required'
       });
@@ -221,6 +209,7 @@ loginRoutes.post('/resend-verification', resendVerificationRateLimiter, async (r
 // otherwise gated by RUN_SCHEDULED_JOBS=true).
 runScheduledJob('temp-2fa-cleanup', 5 * 60 * 1000, async () => {
   const now = new Date();
+  await db.delete(betterAuthVerification).where(lt(betterAuthVerification.expiresAt, now));
   const deletedSessions = await db.delete(temp2faSessions)
     .where(lt(temp2faSessions.expiresAt, now))
     .returning({ id: temp2faSessions.id });
@@ -236,7 +225,7 @@ loginRoutes.post('/check-2fa-requirement', loginRateLimiter, async (req, res) =>
   try {
     const { email, password, rememberMe } = req.body;
 
-    if (!email || !password) {
+    if (!email || typeof email !== 'string' || !password || typeof password !== 'string') {
       return res.status(400).json({ message: 'Email and password are required' });
     }
 
@@ -279,33 +268,22 @@ loginRoutes.post('/check-2fa-requirement', loginRateLimiter, async (req, res) =>
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
     };
 
-    // Step 1: Look up user and their credential account directly — no session created
-    const userRecord = await db.query.betterAuthUser.findFirst({
-      where: eq(betterAuthUser.email, normalizedEmail)
-    });
-
-    if (!userRecord) {
+    // Match Better Auth's credential identity and hash work on misses.
+    const [result] = await db.select({ user: betterAuthUser, password: betterAuthAccount.password })
+      .from(betterAuthUser)
+      .innerJoin(betterAuthAccount, and(eq(betterAuthAccount.userId, betterAuthUser.id),
+        eq(betterAuthAccount.providerId, 'credential'), eq(betterAuthAccount.accountId, betterAuthUser.id)))
+      .where(eq(betterAuthUser.email, normalizedEmail)).limit(1);
+    if (!result?.password) {
+      await hashPassword(password);
       return await invalidCredentials();
     }
-
-    // Fetch the credential account that holds the password hash
-    const [credentialAccount] = await db.select()
-      .from(betterAuthAccount)
-      .where(and(
-        eq(betterAuthAccount.userId, userRecord.id),
-        eq(betterAuthAccount.providerId, 'credential')
-      ))
-      .limit(1);
-
-    if (!credentialAccount?.password) {
-      return await invalidCredentials();
-    }
+    const userRecord = result.user;
 
     // Verify password using Better Auth's native scrypt hash — no session side-effects
-    const { verifyPassword } = await import('better-auth/crypto');
     const passwordValid = await verifyPassword({
       password,
-      hash: credentialAccount.password,
+      hash: result.password,
     });
 
     if (!passwordValid) {
@@ -314,7 +292,7 @@ loginRoutes.post('/check-2fa-requirement', loginRateLimiter, async (req, res) =>
 
     // Inactive accounts return the same generic response as bad credentials
     // to avoid leaking account status to a holder of a valid password.
-    if (!userRecord.isActive) {
+    if (!userRecord.isActive || (userRecord.twoFactorEnabled && !userRecord.twoFactorSecret)) {
       return await invalidCredentials();
     }
 
@@ -324,51 +302,10 @@ loginRoutes.post('/check-2fa-requirement', loginRateLimiter, async (req, res) =>
     console.log(`🔍 [2FA Check] Credentials valid for user: ${userRecord.id}`);
 
     // Step 2: Check if user has 2FA enabled
-    if (!userRecord.twoFactorEnabled || !userRecord.twoFactorSecret) {
-      // No 2FA — create the session DIRECTLY (same path as /verify-2fa).
-      //
-      // Previously this called Better Auth's internal /sign-in/email
-      // handler, which:
-      //   * re-runs the password hash check we just performed,
-      //   * runs through Better Auth's own (separate) IP-keyed rate
-      //     limiter — which could be poisoned by a spoofed
-      //     x-forwarded-for header, and
-      //   * silently breaks if Better Auth ever changes pre-conditions
-      //     (e.g. starts demanding email-verified=true).
-      //
-      // Since we have already authenticated the user, just write the
-      // session row ourselves and set the cookie. This is the same
-      // approach already used by /verify-2fa and /verify-email, so the
-      // three success paths now agree.
-      console.log(`✅ [2FA Check] No 2FA required for user ${userRecord.id}, creating session directly`);
-
-      const sessionId = `session_${Date.now()}_${randomBytes(12).toString('base64url')}`;
-      const newSessionToken = `${sessionId}_token_${randomBytes(18).toString('base64url')}`;
-      const sessionExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
-
-      await db.insert(betterAuthSession).values({
-        id: sessionId,
-        userId: userRecord.id,
-        token: newSessionToken,
-        expiresAt: sessionExpiresAt,
-        ipAddress: req.ip || req.socket?.remoteAddress || null,
-        userAgent: req.get('User-Agent') || null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
-
-      // CRITICAL: the cookie value MUST be HMAC-signed in the format
-      // Better Auth expects (`${token}.${base64(HMAC-SHA256(secret,token))}`).
-      // Setting the raw token here produces a cookie that Better Auth's
-      // `/api/auth/get-session` (via `ctx.getSignedCookie`) rejects, leaving
-      // the browser logged-in-by-row but logged-out-by-useSession — the
-      // "user logs in but is not redirected to dashboard" regression.
-      setSessionCookie(res, newSessionToken, { rememberMe: remember });
-
-      await db.update(betterAuthUser)
-        .set({ lastLoginAt: new Date(), updatedAt: new Date() })
-        .where(and(eq(betterAuthUser.id, userRecord.id), eq(betterAuthUser.tenantId, userRecord.tenantId)));
-
+    if (!userRecord.twoFactorEnabled) {
+      const token = await completeLogin(req, userRecord);
+      if (!token) return res.status(401).json({ message: 'Please log in again.' });
+      setSessionCookie(res, token, { rememberMe: remember });
       return res.json({
         success: true,
         requires2FA: false,
@@ -379,37 +316,27 @@ loginRoutes.post('/check-2fa-requirement', loginRateLimiter, async (req, res) =>
     // Step 3: 2FA required — create temporary session (no Better Auth session involved)
     console.log(`🔐 [2FA Check] 2FA required for user ${userRecord.id}`);
 
-    const sessionToken = `temp_${userRecord.id}_${Date.now()}_${randomBytes(16).toString('base64url')}`;
+    const sessionToken = randomBytes(32).toString('base64url');
 
-    // Delete any existing temp 2FA session for this user
-    try {
-      await db.delete(temp2faSessions)
-        .where(and(eq(temp2faSessions.userId, userRecord.id), eq(temp2faSessions.tenantId, userRecord.tenantId)));
-    } catch (deleteError) {
-      console.error('❌ [2FA Check] Failed to delete existing sessions:', deleteError);
-    }
-
-    // Create new temporary 2FA session, bound to the originating client
-    // identity (SHA-256 over `${ip}|${ua}`). /verify-2fa will require the
-    // same binding to redeem the token, so a leaked token cannot be used
-    // from a different device/network.
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
-    const clientBinding = computeClientBinding(req);
-    try {
-      await db.insert(temp2faSessions).values({
-        sessionToken,
-        userId: userRecord.id,
-        tenantId: userRecord.tenantId,
-        clientBinding,
-        expiresAt
+    // Serialize pending challenges with password changes. Do not disturb
+    // completed second-factor checks on other devices.
+    const started = await db.transaction(async tx => {
+      const [current] = await tx.select().from(betterAuthUser).where(and(
+        eq(betterAuthUser.id, userRecord.id), eq(betterAuthUser.tenantId, userRecord.tenantId),
+        eq(betterAuthUser.isActive, true), eq(betterAuthUser.twoFactorEnabled, true),
+      )).for('update');
+      if (!current || current.tokenValidAfter?.getTime() !== userRecord.tokenValidAfter?.getTime() ||
+          current.twoFactorSecret !== userRecord.twoFactorSecret || current.email !== userRecord.email) return false;
+      await tx.delete(temp2faSessions).where(and(eq(temp2faSessions.userId, current.id),
+        eq(temp2faSessions.verified, false)));
+      await tx.insert(temp2faSessions).values({
+        sessionToken, userId: current.id, tenantId: current.tenantId,
+        clientBinding: computeClientBinding(req), createdAt: new Date(),
+        expiresAt: new Date(Date.now() + 10 * 60 * 1000),
       });
-    } catch (insertError) {
-      console.error('❌ [2FA Check] Failed to create temp session:', insertError);
-      return res.status(500).json({
-        success: false,
-        message: 'Failed to create session'
-      });
-    }
+      return true;
+    });
+    if (!started) return res.status(401).json({ message: 'Please log in again.' });
 
     // Carry the temp session token in an HttpOnly, Secure, SameSite=Strict
     // cookie scoped to /api/auth instead of returning it in the JSON body.
@@ -449,7 +376,7 @@ loginRoutes.post('/verify-2fa', twoFactorRateLimiter, async (req: any, res) => {
     // (logs, referer, telemetry, history) this binding is meant to close.
     const tempSessionToken: string | undefined = req.cookies?.[TEMP_2FA_COOKIE_NAME];
 
-    if (!token) {
+    if (!token || typeof token !== 'string') {
       return res.status(400).json({
         message: '2FA token is required'
       });
@@ -465,7 +392,7 @@ loginRoutes.post('/verify-2fa', twoFactorRateLimiter, async (req: any, res) => {
 
     // Step 1: Find the temporary 2FA session
     const tempSession = await db.query.temp2faSessions.findFirst({
-      where: eq(temp2faSessions.sessionToken, tempSessionToken)
+      where: and(eq(temp2faSessions.sessionToken, tempSessionToken), eq(temp2faSessions.verified, false))
     });
 
     if (!tempSession) {
@@ -589,50 +516,10 @@ loginRoutes.post('/verify-2fa', twoFactorRateLimiter, async (req: any, res) => {
       });
     }
 
-    // Step 4: 2FA verification successful — delete temp session and create a
-    // real session directly. Credentials were already verified during
-    // check-2fa-requirement so no re-authentication is needed.
-    await db.delete(temp2faSessions)
-      .where(and(eq(temp2faSessions.id, tempSession.id), eq(temp2faSessions.tenantId, tempSession.tenantId)));
+    const sessionToken = await completeLogin(req, user, tempSession.id);
     clearTempTwoFactorCookie(res);
-
-    // Create session directly (same approach as verify-email). Session row
-    // always lasts 7 days server-side — `rememberMe` only controls whether
-    // the browser cookie is persistent (7-day Max-Age) or session-only
-    // (dropped on browser close).
-    const sessionId = `session_${Date.now()}_${randomBytes(12).toString('base64url')}`;
-    const newSessionToken = `${sessionId}_token_${randomBytes(18).toString('base64url')}`;
-    const sessionExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
-
-    await db.insert(betterAuthSession).values({
-      id: sessionId,
-      userId: user.id,
-      token: newSessionToken,
-      expiresAt: sessionExpiresAt,
-      ipAddress: req.ip || req.connection.remoteAddress || null,
-      userAgent: req.get('User-Agent') || null,
-      createdAt: new Date(),
-      updatedAt: new Date()
-    });
-
-    // CRITICAL: see setSessionCookie() — the cookie value MUST be
-    // HMAC-signed in `${token}.${signature}` form, otherwise Better
-    // Auth's `/api/auth/get-session` refuses it and `useSession()`
-    // reports the user as logged out even though the DB row exists.
-    // Cookie attributes (HttpOnly, SameSite=Lax, Secure, Path=/) match
-    // Better Auth's own defaults; `rememberMe=false` produces a session
-    // cookie (no Max-Age) that drops on browser close.
-    setSessionCookie(res, newSessionToken, { rememberMe: remember });
-
-    console.log('✅ [2FA] Session created directly after verification for user:', user.id);
-
-    // Update last login time
-    await db.update(betterAuthUser)
-      .set({
-        lastLoginAt: new Date(),
-        updatedAt: new Date()
-      })
-      .where(and(eq(betterAuthUser.id, user.id), eq(betterAuthUser.tenantId, user.tenantId)));
+    if (!sessionToken) return res.status(401).json({ message: 'Please log in again.' });
+    setSessionCookie(res, sessionToken, { rememberMe: remember });
 
     // Deliberately do NOT echo the user's email / name back in the response
     // body. The session cookie already authenticates the browser; the
@@ -655,11 +542,7 @@ loginRoutes.post('/verify-2fa', twoFactorRateLimiter, async (req: any, res) => {
   }
 });
 
-// Step-up 2FA verification for an already-authenticated session. The login
-// flow's /verify-2fa deletes the temp row on success, so after normal login
-// there is no row keyed by the Better-Auth session cookie. This endpoint
-// (re)creates that row so protected UI gates (TwoFactorGuard / use2FA) can
-// consult it via /2fa-status.
+// Refresh the second-factor check for this authenticated session.
 loginRoutes.post('/verify-session-2fa', twoFactorRateLimiter, authenticateToken, requireTenant, async (req: any, res) => {
   try {
     const { token } = req.body;
@@ -672,14 +555,6 @@ loginRoutes.post('/verify-session-2fa', twoFactorRateLimiter, authenticateToken,
 
     const userId = req.user.id;
     const tenantId = req.user.tenantId;
-    const sessionToken: string | undefined = req.cookies?.['better-auth.session_token'];
-
-    if (!sessionToken) {
-      return res.status(401).json({
-        message: 'No session found'
-      });
-    }
-
     const user = await db.query.betterAuthUser.findFirst({
       where: and(eq(betterAuthUser.id, userId), eq(betterAuthUser.tenantId, tenantId))
     }).catch(err => {
@@ -708,33 +583,7 @@ loginRoutes.post('/verify-session-2fa', twoFactorRateLimiter, authenticateToken,
       });
     }
 
-    // Mark this browser session as 2FA-verified. We DELETE any stale row for
-    // the same sessionToken first because `sessionToken` is UNIQUE; then
-    // INSERT a fresh row. Leaves any other in-flight login temp rows for the
-    // user untouched (those use a different sessionToken value).
-    const verifiedExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24h
-    try {
-      await db.delete(temp2faSessions)
-        .where(and(
-          eq(temp2faSessions.sessionToken, sessionToken),
-          eq(temp2faSessions.tenantId, tenantId)
-        ));
-
-      await db.insert(temp2faSessions).values({
-        sessionToken,
-        userId: user.id,
-        tenantId,
-        verified: true,
-        expiresAt: verifiedExpiresAt,
-      });
-    } catch (dbError) {
-      console.error('❌ [Session 2FA] Failed to persist verification state:', dbError);
-      return res.status(500).json({ message: 'Failed to record 2FA verification' });
-    }
-
-    await db.update(betterAuthUser)
-      .set({ lastLoginAt: new Date(), updatedAt: new Date() })
-      .where(and(eq(betterAuthUser.id, user.id), eq(betterAuthUser.tenantId, tenantId)));
+    await db.transaction(tx => recordSecondFactor(tx, user, req.authSessionId));
 
     res.json({
       success: true,
@@ -788,26 +637,17 @@ loginRoutes.get('/2fa-status', authenticateToken, requireTenant, async (req: any
 
     console.log(`🔐 [2FA Status] User ${user.id} has 2FA enabled`);
 
-    // Check if current session is 2FA verified
-    const sessionToken = req.cookies?.['better-auth.session_token'];
-    if (!sessionToken) {
-      console.log(`❌ [2FA Status] No session token found for user ${user.id}`);
-      return res.json({
-        requiresTwoFactor: true,
-        twoFactorEnabled: true,
-        verified: false,
-      });
-    }
-
+    const sessionToken = verifiedSessionKey(req.authSessionId);
     // Query database for 2FA verification status
     const verification = await db.query.temp2faSessions.findFirst({
       where: and(
         eq(temp2faSessions.sessionToken, sessionToken),
+        eq(temp2faSessions.userId, userId),
         eq(temp2faSessions.tenantId, tenantId),
         eq(temp2faSessions.verified, true)
       )
     });
-    const isVerified = verification && verification.expiresAt > new Date();
+    const isVerified = !!verification && verification.expiresAt > new Date();
 
     // Deliberately do NOT log any prefix / substring of `sessionToken`.
     // First-N characters still narrow the brute-force search space and let
@@ -931,33 +771,16 @@ loginRoutes.post('/verify-email', verifyEmailRateLimiter, async (req, res) => {
       });
     }
 
-    // Check if user is already verified
+    // Claim the exact link once, even when two requests arrive together.
+    const [verified] = await db.update(betterAuthUser).set({
+      emailVerified: true, emailVerificationToken: null, emailVerificationExpires: null, updatedAt: new Date(),
+    }).where(and(eq(betterAuthUser.id, user.id), eq(betterAuthUser.email, user.email),
+      eq(betterAuthUser.emailVerificationToken, token)))
+      .returning({ id: betterAuthUser.id });
+    if (!verified) return res.status(400).json({ message: 'Verification link has expired or was already used.' });
     if (user.emailVerified) {
-      console.log('ℹ️ [Verify Email] User already verified:', user.id);
-      // Clear the stale token but do not create a new session
-      await db.update(betterAuthUser)
-        .set({
-          emailVerificationToken: null,
-          emailVerificationExpires: null,
-          updatedAt: new Date()
-        })
-        .where(and(eq(betterAuthUser.id, user.id), eq(betterAuthUser.tenantId, user.tenantId)));
-      return res.json({
-        message: 'Email already verified',
-        success: true,
-        alreadyVerified: true
-      });
+      return res.json({ message: 'Email already verified', success: true, alreadyVerified: true });
     } else {
-      // Mark email as verified and clear the single-use token atomically
-      await db.update(betterAuthUser)
-        .set({
-          emailVerified: true,
-          emailVerificationToken: null,
-          emailVerificationExpires: null,
-          updatedAt: new Date()
-        })
-        .where(and(eq(betterAuthUser.id, user.id), eq(betterAuthUser.tenantId, user.tenantId)));
-
       console.log('✅ [Verify Email] Email verified for user:', user.id);
 
       // Dispatch the welcome email — fire-and-forget so a failure here never
@@ -1024,7 +847,7 @@ runScheduledJob('shared-cooldown-prune', 10 * 60 * 1000, async () => {
   pruneMemoryCooldowns();
 });
 
-loginRoutes.post('/change-email-unverified', authenticateToken, requireTenant, async (req: any, res) => {
+loginRoutes.post('/change-email-unverified', authenticateToken, loginRateLimiter, async (req: any, res) => {
   try {
     const userId = req.user?.id;
     const tenantId = req.user?.tenantId;
@@ -1082,14 +905,13 @@ loginRoutes.post('/change-email-unverified', authenticateToken, requireTenant, a
       return res.status(400).json({ message: 'Password verification failed' });
     }
 
-    const { verifyPassword } = await import('better-auth/crypto');
     const passwordValid = await verifyPassword({
       password,
       hash: credentialAccount.password,
     });
 
     if (!passwordValid) {
-      return res.status(401).json({ message: 'Incorrect password' });
+      return res.status(400).json({ message: 'Incorrect password' });
     }
 
     // Only allow if user is NOT yet verified
@@ -1125,37 +947,26 @@ loginRoutes.post('/change-email-unverified', authenticateToken, requireTenant, a
       issueEmailVerification(normalizedEmail, getAuthSecret());
     const verificationSentAt = new Date();
 
-    // Atomically: change the email, clear the verified flag, and rotate the
-    // single-use verification token + expiry + last-sent timestamp.
-    await db.update(betterAuthUser)
-      .set({
+    // This identity-only operation also serves pre-checkout signups.
+    const changed = await db.transaction(async tx => {
+      const [updated] = await tx.update(betterAuthUser).set({
         email: normalizedEmail,
-        emailVerified: false,
         emailVerificationToken: verificationToken,
         emailVerificationExpires: verificationExpiresAt,
         lastVerificationEmailSent: verificationSentAt,
         updatedAt: new Date(),
-      })
-      .where(and(eq(betterAuthUser.id, userId), eq(betterAuthUser.tenantId, tenantId)));
-
-    // Invalidate all existing sessions for this user (except current) to prevent
-    // stale sessions from being used with the old email
-    const currentSessionToken = req.cookies?.['better-auth.session_token'];
-    if (currentSessionToken) {
-      const baseToken = currentSessionToken.indexOf('.') > 0
-        ? currentSessionToken.substring(0, currentSessionToken.indexOf('.'))
-        : currentSessionToken;
-      // Delete all sessions except the current one
-      await db.delete(betterAuthSession)
-        .where(and(
-          eq(betterAuthSession.userId, userId),
-          not(eq(betterAuthSession.token, baseToken))
-        ));
-    } else {
-      // No current session token — invalidate all sessions
-      await db.delete(betterAuthSession)
-        .where(eq(betterAuthSession.userId, userId));
-    }
+      }).where(and(eq(betterAuthUser.id, userId), eq(betterAuthUser.tenantId, tenantId),
+        eq(betterAuthUser.email, user.email), eq(betterAuthUser.emailVerified, false)))
+        .returning({ id: betterAuthUser.id });
+      if (!updated) return false;
+      await tx.delete(betterAuthSession).where(and(
+        eq(betterAuthSession.userId, userId), not(eq(betterAuthSession.id, req.authSessionId))));
+      await tx.delete(temp2faSessions).where(and(eq(temp2faSessions.userId, userId),
+        eq(temp2faSessions.verified, false)));
+      await tx.delete(betterAuthVerification).where(eq(betterAuthVerification.identifier, `password-reset:${userId}`));
+      return true;
+    });
+    if (!changed) return res.status(409).json({ message: 'Email has already changed or been verified.' });
 
     // Dispatch verification email
     let emailSent = false;
@@ -1319,15 +1130,45 @@ loginRoutes.post('/forgot-password', forgotPasswordRateLimiter, async (req, res)
   }
 });
 
+// Keep the current browser signed in, revoke every other session.
+loginRoutes.post('/change-password', authenticateToken, requireTenant, loginRateLimiter, async (req: any, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    if (typeof currentPassword !== 'string' || !currentPassword || !signupPassword.safeParse(newPassword).success) {
+      return res.status(400).json({ message: passwordHint });
+    }
+    const strength = validatePasswordStrength(newPassword);
+    if (!strength.valid) return res.status(400).json({ message: strength.errors[0] });
+    const account = await db.query.betterAuthAccount.findFirst({
+      columns: { password: true },
+      where: and(eq(betterAuthAccount.userId, req.user.id), eq(betterAuthAccount.providerId, 'credential')),
+    });
+    if (!account?.password || !await verifyPassword({ password: currentPassword, hash: account.password })) {
+      return res.status(400).json({ message: 'Incorrect current password.' });
+    }
+    const changed = await replacePassword(req.user, newPassword, {
+      kind: 'profile', previousHash: account.password, sessionId: req.authSessionId,
+    });
+    if (!changed) return res.status(409).json({ message: 'Account changed. Please sign in again.' });
+    invalidateUserSecurity(req.user.id, 'password_reset', { tenantId: req.user.tenantId });
+    res.json({ success: true });
+  } catch {
+    res.status(500).json({ message: 'Could not change your password.' });
+  }
+});
+
 // Reset password - verify token and set new password
 loginRoutes.post('/reset-password', resetPasswordRateLimiter, async (req, res) => {
   try {
     const { token, password } = req.body;
 
-    if (!token || !password) {
+    if (!token || typeof token !== 'string' || typeof password !== 'string' || !password) {
       return res.status(400).json({ message: 'Token and new password are required' });
     }
 
+    if (!signupPassword.safeParse(password).success) {
+      return res.status(400).json({ message: passwordHint, errors: [passwordHint] });
+    }
     // Validate password strength server-side
     const strengthCheck = validatePasswordStrength(password);
     if (!strengthCheck.valid) {
@@ -1376,48 +1217,11 @@ loginRoutes.post('/reset-password', resetPasswordRateLimiter, async (req, res) =
       where: eq(betterAuthUser.id, decoded.sub),
     });
 
-    if (!user) {
-      return res.status(400).json({ message: 'User not found' });
+    if (!user || user.email !== decoded.email || !await replacePassword(user, password, {
+      kind: 'reset', verificationId: storedVerification.id,
+    })) {
+      return res.status(400).json({ message: 'Invalid or expired reset token' });
     }
-
-    // Hash new password using Better Auth's native scrypt hashing
-    const { hashPassword } = await import('better-auth/crypto');
-    const hashedPassword = await hashPassword(password);
-
-    // Delete the used reset token (single-use enforcement)
-    await db.delete(betterAuthVerification)
-      .where(eq(betterAuthVerification.id, storedVerification.id));
-
-    // Update password in the credential account (Better Auth stores password hash here)
-    try {
-      await db.execute(
-        sql`UPDATE better_auth_account SET password = ${hashedPassword} WHERE user_id = ${user.id} AND provider_id = 'credential'`
-      );
-      console.log('✅ [Reset Password] Password updated for user:', user.id);
-    } catch (updateError) {
-      console.error('❌ [Reset Password] Failed to update password:', updateError);
-      return res.status(500).json({ message: 'Failed to update password' });
-    }
-
-    // Invalidate all existing sessions for this user
-    await db.delete(betterAuthSession)
-      .where(eq(betterAuthSession.userId, user.id));
-
-    // Also revoke any in-flight temp 2FA sessions — otherwise an attacker who
-    // passed /check-2fa-requirement with the old password (or who triggered
-    // this reset themselves) could still complete login via /verify-2fa
-    // within the 10-minute temp session window.
-    await db.delete(temp2faSessions)
-      .where(and(eq(temp2faSessions.userId, user.id), eq(temp2faSessions.tenantId, user.tenantId)))
-      .catch(err => console.warn('⚠️ [Reset Password] Failed to delete temp 2FA sessions:', err));
-
-    // Update tokenValidAfter to invalidate any cached tokens
-    await db.update(betterAuthUser)
-      .set({
-        tokenValidAfter: new Date(),
-        updatedAt: new Date(),
-      })
-      .where(and(eq(betterAuthUser.id, user.id), eq(betterAuthUser.tenantId, user.tenantId)));
 
     // Invalidate security cache — password was reset and all sessions revoked
     invalidateUserSecurity(user.id, 'password_reset', {

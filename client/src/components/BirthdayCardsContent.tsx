@@ -1,4 +1,5 @@
 "use client"
+import { ageCards, findAgeCard } from "@shared/ageCards";
 import { readPlacement } from "@shared/cardCover";
 import { birthdayArtwork, birthdayCopy, defaultBirthdayBackground, defaultBirthdayMessage, defaultThemeImages } from "@shared/cardEmail";
 import { useState, useEffect, useCallback, useMemo } from "react";
@@ -34,6 +35,7 @@ import { useTenantPlan } from "@/hooks/useTenantPlan";
 import { CardsOverview, FeaturedCard, ThemeCard } from "@/components/ThemeCard";
 import { plainCopy } from "@/lib/cardCopy";
 import { CardDesignerDialog } from "@/components/CardDesignerDialog";
+import { AgeCards } from "@/components/AgeCards";
 import { PromotionSelector } from "@/components/PromotionSelector";
 
 interface BirthdaySettings {
@@ -47,6 +49,7 @@ interface BirthdaySettings {
   promotionId?: string | null;
   splitPromotionalEmail?: boolean;
   disabledHolidays?: string[];
+  ageCardGroups?: string[];
   promotion?: {
     id: string;
     title: string;
@@ -185,6 +188,7 @@ export function BirthdayCardsContent() {
   // Custom email test state
   const [customTestEmail, setCustomTestEmail] = useState("");
   const [sendingCustomEmail, setSendingCustomEmail] = useState(false);
+  const [testCard, setTestCard] = useState("active");
 
   // Customer modal state
   const [customerModalOpen, setCustomerModalOpen] = useState(false);
@@ -515,6 +519,9 @@ export function BirthdayCardsContent() {
   const selectedPromotions = selectedPromotionId ? [selectedPromotionId] : [];
 
   const splitPromotionalEmail = birthdaySettings?.splitPromotionalEmail ?? false;
+  const ageCardGroups = birthdaySettings?.ageCardGroups ?? [];
+  // A group can be turned off after it was picked for a test.
+  const testTemplate = ageCardGroups.includes(testCard) ? testCard : birthdaySettings?.emailTemplate || 'default';
 
   // Memoized initial data for CardDesignerDialog to prevent re-render loops
   const cardDesignerInitialData = useMemo(() => {
@@ -523,6 +530,9 @@ export function BirthdayCardsContent() {
       const raw = localStorage.getItem('birthdayCardDesignerDraft');
       if (raw) return JSON.parse(raw);
     } catch { }
+
+    const ageCard = findAgeCard(designerThemeId);
+    const savedMessage = ageCard?.message ?? birthdaySettings?.customMessage ?? '';
 
     // Parse existing customThemeData and load theme-specific data
     if (birthdaySettings?.customThemeData) {
@@ -545,14 +555,14 @@ export function BirthdayCardsContent() {
         if (themeSpecificData) {
           return {
             title: themeSpecificData.title || '',
-            message: themeSpecificData.message || birthdaySettings?.customMessage || '',
+            message: themeSpecificData.message || savedMessage,
             signature: themeSpecificData.signature || '',
             imageUrl: themeSpecificData.imageUrl || null,
             hideCover: themeSpecificData.hideCover === true,
             customImage: Boolean(themeSpecificData.customImage && themeSpecificData.imageUrl),
             imagePosition: themeSpecificData.imagePosition || { x: 0, y: 0 },
             imageScale: themeSpecificData.imageScale || 1,
-            backgroundGradient: themeSpecificData.backgroundGradient || defaultBirthdayBackground,
+            backgroundGradient: themeSpecificData.backgroundGradient || ageCard?.background || defaultBirthdayBackground,
           };
         }
       } catch {
@@ -563,13 +573,13 @@ export function BirthdayCardsContent() {
     // Default data if no theme-specific customizations found
     return {
       title: '',
-      message: birthdaySettings?.customMessage || '',
+      message: savedMessage,
       signature: '',
       imageUrl: null, // Let CardDesignerDialog load the default theme image
       customImage: false, // This is key - tells the dialog it's NOT a custom image
       imagePosition: { x: 0, y: 0 },
       imageScale: 1,
-      backgroundGradient: defaultBirthdayBackground,
+      backgroundGradient: ageCard?.background ?? defaultBirthdayBackground,
     };
   }, [birthdaySettings?.customThemeData, birthdaySettings?.customMessage, designerThemeId]);
 
@@ -781,7 +791,7 @@ export function BirthdayCardsContent() {
         userEmail: user.email,
         userFirstName: user.firstName,
         userLastName: user.lastName,
-        emailTemplate: birthdaySettings?.emailTemplate || 'default',
+        emailTemplate: testTemplate,
         customMessage: birthdaySettings?.customMessage || '',
         customThemeData: birthdaySettings?.customThemeData || null,
         senderName: birthdaySettings?.senderName || '',
@@ -951,7 +961,7 @@ export function BirthdayCardsContent() {
     try {
       const requestPayload = {
         userEmail: email,
-        emailTemplate: birthdaySettings?.emailTemplate || 'default',
+        emailTemplate: testTemplate,
         customMessage: birthdaySettings?.customMessage || '',
         customThemeData: birthdaySettings?.customThemeData || null,
         senderName: birthdaySettings?.senderName || '',
@@ -1144,6 +1154,19 @@ export function BirthdayCardsContent() {
             onTest={() => setActiveTab("test")}
             onSettings={() => setActiveTab("settings")}
           />
+          <AgeCards
+            groups={ageCardGroups}
+            pending={updateSettingsMutation.isPending || !birthdaySettings}
+            onChange={(groups) => handleSettingsUpdate("ageCardGroups", groups)}
+            onEdit={openDesign}
+            coverOf={({ id, image }) => {
+              const preview = previewOf(id);
+              return {
+                image: artworkOf({ id, image }),
+                placement: readPlacement(preview?.imagePosition, preview?.imageScale),
+              };
+            }}
+          />
           <section>
             <div className="gc-heading">
               <h2>{t("cards.ui.otherDesigns")}</h2>
@@ -1255,11 +1278,12 @@ export function BirthdayCardsContent() {
               ...birthdaySettings,
               emailTemplate: designerThemeId === 'custom' ? 'custom' : birthdaySettings?.emailTemplate || 'default',
               ...data.birthdayOffer,
-              customMessage: data.message,
+              // The shared message belongs to the active card, not to one age group.
+              customMessage: findAgeCard(currentThemeId) ? birthdaySettings?.customMessage ?? '' : data.message,
               customThemeData: JSON.stringify(updatedThemeData),
             });
           }}
-          onMakeActive={(themeId, data) => {
+          onMakeActive={findAgeCard(designerThemeId) ? undefined : (themeId, data) => {
             // Create theme data for preview updates
             const themeData: CustomThemeData = {
               title: data.title,
@@ -1605,6 +1629,21 @@ export function BirthdayCardsContent() {
         {/* Test Tab */}
         {activeTab === "test" && (
           <div className="gc-tests space-y-6">
+            {ageCardGroups.length > 0 && (
+              <div className="gc-test-card">
+                <Label htmlFor="test-card">{t("cards.age.testCard")}</Label>
+                <Select value={ageCardGroups.includes(testCard) ? testCard : "active"} onValueChange={setTestCard}>
+                  <SelectTrigger id="test-card"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">{t("cards.age.activeCard")}</SelectItem>
+                    {ageCards.filter(({ id }) => ageCardGroups.includes(id)).map(({ id }) => (
+                      <SelectItem key={id} value={id}>{t("cards.age." + id)}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
             {/* Custom Email Section */}
             <Card className="gc-panel">
               <CardHeader className="gc-panel-head">

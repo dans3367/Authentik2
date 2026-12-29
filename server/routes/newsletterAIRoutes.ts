@@ -220,10 +220,10 @@ router.post(['/editor-v1/promo', '/promo'], authenticateToken, requireTenant, re
       const references: string[] = [];
       if (revision) {
         // Resolve the filename within this author's shop. Never fetch a URL from the brief.
-        const jpeg = await downloadGeneratedImage(scope, source);
+        const image = await downloadGeneratedImage(scope, source);
         if (signal.aborted) return;
-        if (!jpeg) return res.status(404).json({ message: "Image unavailable. Choose another image from your library." });
-        references.push("data:image/jpeg;base64," + jpeg.toString("base64"));
+        if (!image) return res.status(404).json({ message: "Image unavailable. Choose another image from your library." });
+        references.push(`data:${image.contentType};base64,` + image.data.toString("base64"));
       }
       for (const file of files) {
         if (signal.aborted) return;

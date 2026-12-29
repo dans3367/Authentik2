@@ -1,8 +1,9 @@
+import { getCustomerEmailSender } from '../../services/senderSettings';
 import { customerBackend } from '@shared/mail/backend';
 import { Router } from 'express';
 import { db } from '../../db';
 import { sql, eq, and } from 'drizzle-orm';
-import { emailContacts, bouncedEmails, emailActivity, tenants, emailSends, emailContent, companies, masterEmailDesign, triggerTasks } from '@shared/schema';
+import { emailContacts, bouncedEmails, emailActivity, emailSends, emailContent, triggerTasks } from '@shared/schema';
 import { authenticateToken, requireTenant, requirePermission, requestPermissions } from '../../middleware/auth-middleware';
 import { requireTrustedOrigin } from '../../middleware/trusted-origin';
 import { sanitizeString } from '../../utils/sanitization';
@@ -230,6 +231,7 @@ emailScheduleRoutes.put("/email-contacts/:id/scheduled/:queueId", authenticateTo
 
   // 6. Create tracking records
   try {
+    const sender = await getCustomerEmailSender(tenantId);
     await db.insert(emailSends).values({
       id: emailTrackingId,
       tenantId,
@@ -237,7 +239,8 @@ emailScheduleRoutes.put("/email-contacts/:id/scheduled/:queueId", authenticateTo
       recipientName: contact.firstName && contact.lastName
         ? `${contact.firstName} ${contact.lastName}`
         : contact.firstName || contact.lastName || null,
-      senderEmail: 'admin@zendwise.com',
+      senderEmail: sender.fromEmail,
+      senderName: sender.fromName,
       subject: sanitizeString(newSubject) || 'No Subject',
       emailType: 'scheduled',
       provider: customerBackend().name,
@@ -516,19 +519,8 @@ emailScheduleRoutes.post("/email-contacts/:id/schedule", authenticateToken, requ
     return res.status(400).json({ message: 'Schedule time must be at least 30 seconds in the future' });
   }
 
-  // Get company info for footer label (no fallback if missing)
-  const company = await db.query.companies.findFirst({
-    where: eq(companies.tenantId, tenantId),
-  });
-  const companyName = (company?.name || '').trim();
-
-  // Get master email design settings
-  const emailDesign = await db.query.masterEmailDesign.findFirst({
-    where: sql`${masterEmailDesign.tenantId} = ${tenantId}`,
-  });
-  console.log('📅 [ScheduleEmail] Master email design found:', emailDesign ? 'yes' : 'no (using defaults)');
-
-  const displayCompanyName = emailDesign?.companyName || companyName;
+  const sender = await getCustomerEmailSender(tenantId);
+  const companyName = sender.fromName;
 
   // Replace template placeholders (e.g. {{first_name}}, {{company_name}}) with actual contact data
   const resolvedHtml = replaceEmailPlaceholders(html, contact, companyName);
@@ -576,8 +568,8 @@ emailScheduleRoutes.post("/email-contacts/:id/schedule", authenticateToken, requ
         recipientName: contact.firstName && contact.lastName
           ? `${contact.firstName} ${contact.lastName}`
           : contact.firstName || contact.lastName || null,
-        senderEmail: 'admin@zendwise.com',
-        senderName: displayCompanyName || null,
+        senderEmail: sender.fromEmail,
+        senderName: sender.fromName,
         subject: sanitizeString(resolvedSubject) || 'No Subject',
         emailType: 'scheduled',
         provider: customerBackend().name,
@@ -755,22 +747,8 @@ emailScheduleRoutes.post("/email-contacts/:id/send-email", authenticateToken, re
     }
   }
 
-  // Get tenant info for from email
-  const tenant = await db.query.tenants.findFirst({
-    where: eq(tenants.id, tenantId),
-  });
-
-  // Get company info for footer label (no fallback if missing)
-  const company = await db.query.companies.findFirst({
-    where: eq(companies.tenantId, tenantId),
-  });
-  const companyName = (company?.name || '').trim();
-
-  // Get master email design settings (for display name metadata/logging)
-  const emailDesign = await db.query.masterEmailDesign.findFirst({
-    where: sql`${masterEmailDesign.tenantId} = ${tenantId}`,
-  });
-  const displayCompanyName = (emailDesign?.companyName || companyName || '').trim();
+  const sender = await getCustomerEmailSender(tenantId);
+  const companyName = sender.fromName;
 
   // Replace template placeholders (e.g. {{first_name}}, {{company_name}}) with actual contact data
   const resolvedContent = replaceEmailPlaceholders(content, contact, companyName);
@@ -823,7 +801,7 @@ emailScheduleRoutes.post("/email-contacts/:id/send-email", authenticateToken, re
           subject: resolvedSubject,
           recipient: contact.email,
           recipientName: `${contact.firstName || ''} ${contact.lastName || ''}`.trim() || undefined,
-          from: displayCompanyName || 'Manager',
+          from: sender.fromName,
         }),
         occurredAt: new Date(),
       }).returning();
@@ -874,8 +852,8 @@ emailScheduleRoutes.post("/email-contacts/:id/send-email", authenticateToken, re
       tenantId: tenantId,
       recipientEmail: contact.email,
       recipientName: `${contact.firstName || ''} ${contact.lastName || ''}`.trim() || contact.email,
-      senderEmail: 'admin@zendwise.com',
-      senderName: displayCompanyName || 'Manager',
+      senderEmail: sender.fromEmail,
+      senderName: sender.fromName,
       subject: resolvedSubject,
       emailType: 'individual',
       provider: customerBackend().name,

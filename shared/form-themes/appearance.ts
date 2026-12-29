@@ -1,5 +1,8 @@
 import type { CSSProperties } from 'react';
 import { isPhotoStyle } from './index';
+import { backgroundDesigns, isBackgroundDesign, isThemeDesign, luminance, themeBackgrounds, type BackgroundDesign } from './background-designs';
+
+export { backgroundDesigns, type BackgroundDesign };
 
 const colors = ['header', 'text', 'background', 'paper', 'button', 'buttonText', 'label', 'inputBackground', 'inputBorder', 'inputText', 'progressBar'] as const;
 const gradients = ['headerGradient', 'textGradient', 'backgroundGradient', 'buttonGradient', 'labelGradient', 'progressBarGradient'] as const;
@@ -16,23 +19,6 @@ const shadows = {
 };
 export const animationRates = { slow: .65, fast: 1.5 };
 const brightness = { dim: '.65', bright: '1.2' };
-
-// Store only the design ID. The picker, library and public forms use the same fills.
-export const backgroundDesigns = {
-  sorbet: 'linear-gradient(135deg, #f5c8da 38%, #fff4df 38% 66%, #c5efda 66%)',
-  seaside: 'linear-gradient(135deg, #c9e2e5 38%, #fff8e7 38% 66%, #f9d2c4 66%)',
-  dots: 'radial-gradient(circle, #afa4df 9%, transparent 11%) center / var(--tf-dot-tile, 20px 20px) #f4f1ff',
-  confetti: [
-    'radial-gradient(circle at 15% 22%, #f4a49a 5%, transparent 6%)',
-    'radial-gradient(circle at 65% 12%, #efc765 4%, transparent 5%)',
-    'radial-gradient(circle at 38% 70%, #83c8bd 5%, transparent 6%)',
-    'radial-gradient(circle at 86% 58%, #adade7 4%, transparent 5%)',
-  ].map(dot => `${dot} center / var(--tf-confetti-tile, 54px 54px)`).join(', ') + ' #fffaf0',
-  sunrise: 'linear-gradient(160deg, #b9aff7, #ffc2cd 48%, #ffe6a7 88%)',
-  lagoon: 'radial-gradient(ellipse at 90% 5%, #d7ffda, transparent 68%), linear-gradient(145deg, #95ece1, #87bcf9 68%, #a39be9)',
-  ripple: 'radial-gradient(ellipse at 0% 100%, #c4d1ff 24%, #dae1ff 24.2% 38%, #ecebff 38.2% 52%, transparent 52.2%), radial-gradient(ellipse at 100% 0%, #f7bdd9 24%, #ffdae4 24.2% 38%, #ffebe8 38.2% 52%, #fff8f2 52.2%)',
-};
-export type BackgroundDesign = keyof typeof backgroundDesigns;
 
 // Missing properties inherit the original theme, including its artwork and dark palette.
 export type CustomColors = Partial<Record<AppearanceColor | typeof gradients[number], string>> & {
@@ -62,7 +48,7 @@ export function parseAppearance(value: unknown): CustomColors | undefined {
     const fill = data[key];
     if (typeof fill === 'string' && fill.length < 200 && gradient.test(fill)) result[key] = fill;
   }
-  if (option(backgroundDesigns, data.backgroundDesign)) {
+  if (isBackgroundDesign(data.backgroundDesign)) {
     result.backgroundDesign = data.backgroundDesign;
     delete result.background;
     delete result.backgroundGradient;
@@ -76,12 +62,7 @@ export function parseAppearance(value: unknown): CustomColors | undefined {
 }
 
 function contrast(color: string) {
-  const hex = color.length === 4 ? color.slice(1).replace(/./g, '$&$&') : color.slice(1);
-  const [r, g, b] = [0, 2, 4].map(i => {
-    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
-  });
-  return .2126 * r + .7152 * g + .0722 * b > .179 ? '#000000' : '#ffffff';
+  return luminance(color) > .179 ? '#000000' : '#ffffff';
 }
 
 /** Scope overrides to one sheet. Two previews on the same page can have different appearances. */
@@ -90,9 +71,16 @@ export function formAppearance(id: string, value?: CustomColors) {
   if (!c) return { page: {} as CSSProperties, sheet: { style: {} as CSSProperties, 'data-appearance': undefined } };
   const photo = isPhotoStyle(id);
   const accent = c.buttonGradient?.match(/#[\da-f]{6}/i)?.[0] || c.button;
-  const page: CSSProperties = photo
-    ? (c.photoBrightness ? { '--tf-photo-filter': `brightness(${brightness[c.photoBrightness]})` } as CSSProperties : {})
-    : { background: c.backgroundDesign ? backgroundDesigns[c.backgroundDesign] : c.backgroundGradient || c.background };
+  const design = c.backgroundDesign;
+  const page: CSSProperties = {};
+  if (isThemeDesign(design)) {
+    page.background = themeBackgrounds(id)[design];
+    if (photo) Object.assign(page, { '--tf-scene-display': 'none', alignContent: 'center' });
+  } else if (!photo) {
+    page.background = design ? backgroundDesigns[design] : c.backgroundGradient || c.background;
+  } else if (c.photoBrightness) {
+    Object.assign(page, { '--tf-photo-filter': `brightness(${brightness[c.photoBrightness]})` });
+  }
   const style = {
     background: c.paper,
     boxShadow: c.containerShadow && shadows[c.containerShadow],

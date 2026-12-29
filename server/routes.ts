@@ -7,7 +7,6 @@ import cookieParser from "cookie-parser";
 import { setSessionCookie } from "./utils/sessionCookie";
 
 // Import route modules
-// Note: authRoutes removed - better-auth handles authentication now
 import { adminRoutes } from "./routes/adminRoutes";
 import { formFrame, formsRoutes } from "./routes/formsRoutes";
 import { formTagsRoutes } from "./routes/formTagsRoutes";
@@ -119,7 +118,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const [session] = await db
         .update(betterAuthSession)
-        .set({ userAgent: sql`replace(${betterAuthSession.userAgent}, ${' ' + noncePattern}, '')` })
+        .set({
+          token: sql`'impersonation_' || ${betterAuthSession.token}`,
+          userAgent: sql`replace(${betterAuthSession.userAgent}, ${' ' + noncePattern}, '')`,
+        })
         .where(and(
           like(betterAuthSession.userAgent, `Admin Impersonation%${noncePattern}`),
           gt(betterAuthSession.createdAt, sixtySecondsAgo),
@@ -254,7 +256,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use("/api/users", userRoutes);
   app.use("/api/roles", roleRoutes);
   app.use("/api/2fa", twoFactorRoutes);
-  app.use("/api/auth", authRateLimiter, loginRoutes);
+  app.use("/api/auth", authRateLimiter, loginRoutes, (_req, res) => {
+    res.status(404).json({ message: "Not found" });
+  });
   app.use("/api/tenant-limits", tenantLimitsRoutes);
 
   // Birthday test endpoint - sends a test birthday card via Trigger.dev + Resend

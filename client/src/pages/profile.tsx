@@ -16,7 +16,7 @@ import { useDashboardLayout } from "@/hooks/useDashboardLayout";
 import { useTranslation } from "react-i18next";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useSetBreadcrumbs } from "@/contexts/PageTitleContext";
-import { updateProfileSchema, changePasswordSchema } from "@shared/schema";
+import { updateProfileSchema, changePasswordSchema } from "@shared/schema.ts";
 import type { UpdateProfileData, ChangePasswordData } from "@shared/schema";
 import { calculatePasswordStrength, getPasswordStrengthText, getPasswordStrengthColor } from "@/lib/authUtils";
 import { AvatarUpload } from "@/components/AvatarUpload";
@@ -226,8 +226,12 @@ function PersonalProfile({ activeTab }: { activeTab: string }) {
   };
 
   const onChangePassword = async (data: ChangePasswordData) => {
-    await changePasswordMutation.mutateAsync(data);
-    passwordForm.reset();
+    try {
+      await changePasswordMutation.mutateAsync(data);
+      passwordForm.reset();
+    } catch {
+      // The mutation displays the error. Keep the form available for correction.
+    }
   };
 
   const onSetup2FA = async () => {

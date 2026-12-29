@@ -1,7 +1,8 @@
 import helmet from "helmet";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import mongoSanitize from "express-mongo-sanitize";
-import { getRedisSync } from "../utils/redisClient";
+import { getRedis } from "../utils/redisClient";
+import { RedisStore } from "rate-limit-redis";
 import xss from "xss";
 import { validationResult, ValidationChain } from "express-validator";
 import { Request, Response, NextFunction } from "express";
@@ -82,40 +83,25 @@ export const helmetMiddleware = helmet({
   hsts: process.env.NODE_ENV === 'production',
 });
 
-// Rate limiting configurations
-//
-// When REDIS_URL is configured we back express-rate-limit with
-// `rate-limit-redis` so counters are shared across workers / pods and
-// survive process restarts. Otherwise we fall back to the default
-// in-memory store, which is partition-per-process and resets on restart
-// (acceptable for local dev, NOT for production at scale).
-//
-// `rate-limit-redis` is loaded lazily via dynamic import, kicked off at
-// module-load but NOT awaited at the top level (which would force the
-// host module to be ES2022+). If the dep is missing we silently fall
-// back to the in-memory store; createRateLimiter() only consults the
-// factory after this has resolved (the early ms of process startup will
-// briefly use memory store, which is acceptable).
-let redisRateLimitStoreFactory: ((prefix: string) => any) | null = null;
-void (async () => {
-  try {
-    // @ts-ignore optional peer dep
-    const mod: any = await import('rate-limit-redis');
-    const RedisStore = mod.default || mod.RedisStore || mod;
-    redisRateLimitStoreFactory = (prefix: string) => {
-      const client = getRedisSync();
-      if (!client) return undefined;
-      return new RedisStore({
-        // ioredis exposes .call() which rate-limit-redis uses for SCRIPT etc.
-        sendCommand: (...args: string[]) => client.call(...args),
-        prefix: `rl:${prefix}:`,
-      });
-    };
-  } catch {
-    // rate-limit-redis not installed — silently fall back to memory store.
-    redisRateLimitStoreFactory = null;
-  }
-})();
+// Limiters are constructed at module load. Await Redis in the command
+// callback so async client initialization cannot silently select MemoryStore.
+function rateLimitStore(prefix: string) {
+  if (!process.env.REDIS_URL) return undefined;
+  const store = new RedisStore({
+    prefix: `rl:${prefix}:`,
+    sendCommand: async (...args: string[]) => {
+      const client = await getRedis();
+      if (!client) throw new Error('Configured rate limit store is unavailable');
+      return client.call(...args);
+    },
+  });
+  // RedisStore starts both loads in the constructor, before any request.
+  // The store retries failed loads on use. Handle startup rejections too.
+  void Promise.all([store.incrementScriptSha, store.getScriptSha]).catch(() => {
+    console.warn('Failed to initialize Redis rate limits for', prefix);
+  });
+  return store;
+}
 
 let rateLimiterCounter = 0;
 export const createRateLimiter = (options: {
@@ -128,12 +114,12 @@ export const createRateLimiter = (options: {
   perUser?: boolean;
 }) => {
   // Allow disabling rate limiting in development
-  if (process.env.DISABLE_RATE_LIMITING === 'true') {
+  if (process.env.NODE_ENV === 'development' && process.env.DISABLE_RATE_LIMITING === 'true') {
     return (req: any, res: any, next: any) => next();
   }
 
   const prefix = options.name || `g${++rateLimiterCounter}`;
-  const store = redisRateLimitStoreFactory ? redisRateLimitStoreFactory(prefix) : undefined;
+  const store = rateLimitStore(prefix);
 
   return rateLimit({
     windowMs: options.windowMs || 15 * 60 * 1000, // 15 minutes default

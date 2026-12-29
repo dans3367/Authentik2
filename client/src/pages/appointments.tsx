@@ -231,12 +231,12 @@ export default function AppointmentsPage() {
       return response.json();
     },
     onSuccess: () => {
-      toast({ title: t('reminders.toasts.success'), description: 'Appointment deleted successfully' });
+      toast({ title: t('reminders.toasts.success'), description: t("reminders.actions.deleted") });
       refetchAppointments();
       refetchReminders();
     },
     onError: (error: any) => {
-      toast({ title: t('reminders.toasts.error'), description: error?.message || 'Failed to delete appointment', variant: "destructive" });
+      toast({ title: t('reminders.toasts.error'), description: error?.message || t("reminders.actions.deleteFailed"), variant: "destructive" });
     },
   });
 
@@ -600,8 +600,8 @@ export default function AppointmentsPage() {
                 <Mail className="h-5 w-5 text-emerald-500" />Send Thank-You Email?
               </AlertDialogTitle>
               <AlertDialogDescription className="space-y-2">
-                <span className="block">Would you like to send a thank-you email to the customer for completing their appointment?</span>
-                <span className="block text-sm text-muted-foreground">The email will include the appointment summary and a warm thank-you message from your business.</span>
+                <span className="block">{t("reminders.actions.thanks")}</span>
+                <span className="block text-sm text-muted-foreground">{t("reminders.actions.thanksInfo")}</span>
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter className="flex-col sm:flex-row gap-2">
@@ -628,20 +628,20 @@ export default function AppointmentsPage() {
             <AlertDialogHeader>
               <AlertDialogTitle className="flex items-center gap-2">
                 <AlertTriangle className="h-5 w-5 text-amber-500" />
-                Overbook appointment?
+                {t("reminders.actions.conflict")}
               </AlertDialogTitle>
               <AlertDialogDescription className="space-y-2">
-                <span className="block">{overbookProviderName} already has an appointment during this time.</span>
+                <span className="block">{t("reminders.actions.busy", { name: overbookProviderName })}</span>
                 {primaryOverbookConflict && (
                   <>
                     <span className="block text-sm text-muted-foreground">
-                      Existing appointment: <span className="font-medium text-foreground">{primaryOverbookConflict.conflictingTitle}</span>
+                      {t("reminders.actions.existing")}: <span className="font-medium text-foreground">{primaryOverbookConflict.conflictingTitle}</span>
                     </span>
                     <span className="block text-sm text-muted-foreground">
                       {primaryOverbookConflict.conflictingCustomerName} · {formatDateTime(primaryOverbookConflict.conflictingStart)}
                     </span>
                     <span className="block text-sm text-muted-foreground">
-                      New appointment: <span className="font-medium text-foreground">{pendingOverbookUpdate?.appointment.title}</span> · {formatDateTime(primaryOverbookConflict.requestedStart)}
+                      {t("reminders.actions.requested")}: <span className="font-medium text-foreground">{pendingOverbookUpdate?.appointment.title}</span> · {formatDateTime(primaryOverbookConflict.requestedStart)}
                     </span>
                   </>
                 )}
@@ -666,7 +666,7 @@ export default function AppointmentsPage() {
                   disabled={updateAppointmentMutation.isPending}
                   className="bg-amber-500 hover:bg-amber-600"
                 >
-                  {updateAppointmentMutation.isPending ? 'Saving...' : 'Overbook Appointment'}
+                  {updateAppointmentMutation.isPending ? 'Saving...' : t("reminders.actions.overbook")}
                 </Button>
               </AlertDialogAction>
             </AlertDialogFooter>

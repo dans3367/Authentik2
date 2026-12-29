@@ -1,3 +1,4 @@
+import { specificBusinessType } from "@shared/businessTypes";
 import { fallbackNewsletterStyle, starterCounts, type StarterKind } from "@shared/starters";
 import { and, eq, isNotNull, isNull, lt, lte, sql } from "drizzle-orm";
 import { ZodError } from "zod";
@@ -131,7 +132,7 @@ export async function processSetupJob() {
     const { tenantId, userId, shopId, name, businessType, description, region } = company;
     const owner = { tenantId, userId, shopId };
     const profile = {
-      name: name.slice(0, 160), businessType, description: description?.slice(0, 2000) ?? null,
+      name: name.slice(0, 160), businessType: specificBusinessType(businessType), description: description?.slice(0, 2000) ?? null,
       region: region?.slice(0, 100) ?? null, language: contentLanguageSchema.catch("en").parse(company.shopLanguage ?? company.language),
     };
     const logo = (isForm ? job.attempts === 1 : job.attempts < maxAttempts)

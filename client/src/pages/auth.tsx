@@ -1,3 +1,4 @@
+import { buildApiUrl } from "@/lib/apiConfig";
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
-import { useLogin, useRegister } from "@/hooks/useAuth";
+import { useRegister } from "@/hooks/useAuth";
 import { loginSchema, forgotPasswordSchema } from "@shared/schema";
 import type { LoginCredentials, ForgotPasswordData } from "@shared/schema";
 import { passwordHint, registerSchema, signupPassword, type RegisterData } from "@shared/registration";
@@ -65,18 +66,16 @@ export default function AuthPage() {
   const [is2FAVerifying, setIs2FAVerifying] = useState(false);
   const [is2FAStatusChecking, setIs2FAStatusChecking] = useState(false);
 
-  const loginMutation = useLogin();
   const registerMutation = useRegister();
   const { toast } = useToast();
 
-  const isLoginLoading = loginMutation.isPending || false;
   const isRegisterLoading = registerMutation.isPending;
 
   const onLoginSubmit = async (data: LoginCredentials) => {
     try {
       setIs2FAStatusChecking(true);
 
-      const check2FAResponse = await fetch("/api/auth/check-2fa-requirement", {
+      const check2FAResponse = await fetch(buildApiUrl("/api/auth/check-2fa-requirement"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -129,7 +128,7 @@ export default function AuthPage() {
 
   const forgotPasswordMutation = {
     mutateAsync: async (data: ForgotPasswordData) => {
-      const response = await fetch("/api/auth/forgot-password", {
+      const response = await fetch(buildApiUrl("/api/auth/forgot-password"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
@@ -167,7 +166,6 @@ export default function AuthPage() {
       firstName: savedRegister.firstName || "",
       lastName: savedRegister.lastName || "",
       confirmPassword: savedRegister.confirmPassword || "",
-      companyName: savedRegister.companyName || "",
     },
   });
 
@@ -234,7 +232,7 @@ export default function AuthPage() {
     twoFactorForm.clearErrors();
 
     try {
-      const response = await fetch("/api/auth/verify-2fa", {
+      const response = await fetch(buildApiUrl("/api/auth/verify-2fa"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -458,9 +456,9 @@ export default function AuthPage() {
             <button
               type="submit"
               className="nl-btn nl-primary w-full"
-              disabled={isLoginLoading || is2FAStatusChecking}
+              disabled={is2FAStatusChecking}
             >
-              {isLoginLoading || is2FAStatusChecking ? (
+              {is2FAStatusChecking ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
                   {is2FAStatusChecking ? "Verifying..." : "Signing in..."}
@@ -510,28 +508,12 @@ export default function AuthPage() {
             </div>
 
             <div>
-              <Label htmlFor="companyName">Company</Label>
-              <Input
-                id="companyName"
-                autoComplete="organization"
-                placeholder="Acme Inc."
-                className="auth-input mt-1.5"
-                {...registerForm.register("companyName")}
-              />
-              {registerForm.formState.errors.companyName && (
-                <p className="mt-1 text-xs text-destructive">
-                  {registerForm.formState.errors.companyName.message}
-                </p>
-              )}
-            </div>
-
-            <div>
               <Label htmlFor="registerEmail">Email</Label>
               <Input
                 id="registerEmail"
                 autoComplete="email"
                 type="email"
-                placeholder="john@company.com"
+                placeholder="john@example.com"
                 className="auth-input mt-1.5"
                 {...registerForm.register("email")}
               />

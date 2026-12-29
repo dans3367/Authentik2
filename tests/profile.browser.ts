@@ -60,6 +60,7 @@ test("team members have personal settings and separate permission-gated company 
     const company = { tenantId: "team", name: "Blue Bakery", companyEmail: "team@example.org", isActive: true };
     const requests: string[] = [];
     const profileEdits: unknown[] = [];
+    let passwordChanges = 0;
     const layout = { cardVisibility: { birthdays: false }, showMascot: undefined as boolean | undefined };
     let failSave = true;
     await page.route("**/*", route => {
@@ -110,6 +111,12 @@ test("team members have personal settings and separate permission-gated company 
         user.avatarUrl = request.method() === "DELETE" ? null : "http://localhost/photo.png";
         return route.fulfill({ json: { success: true, url: user.avatarUrl } });
       }
+      if (pathname === "/api/auth/change-password") {
+        assert.equal(request.method(), "POST");
+        assert.deepEqual(Object.keys(request.postDataJSON()).sort(), ["currentPassword", "newPassword"]);
+        passwordChanges++;
+        return route.fulfill({ json: { success: true } });
+      }
       if (pathname === "/api/users/profile") {
         profileEdits.push(request.postDataJSON());
         Object.assign(user, request.postDataJSON());
@@ -130,6 +137,14 @@ test("team members have personal settings and separate permission-gated company 
     await page.locator("#firstName").waitFor();
     assert.deepEqual((await page.getByRole("tab").allTextContents()).slice(0, 3), ["Profile", "Preferences", "Security"]);
     assert.equal(await page.getByRole("tab").count(), 4);
+    await page.getByRole("tab", { name: "Security" }).click();
+    await page.locator("#currentPassword").fill("Previous1!");
+    await page.locator("#newPassword").fill("Replacement2!");
+    await page.locator("#confirmPassword").fill("Replacement2!");
+    await page.getByRole("button", { name: "Change Password" }).click();
+    await page.waitForFunction(() => document.querySelector<HTMLInputElement>("#currentPassword")?.value === "");
+    assert.equal(passwordChanges, 1);
+    await page.getByRole("tab", { name: "Profile", exact: true }).click();
     await page.getByRole("menu").waitFor({ state: "detached" });
     await menu.click();
     await page.getByRole("menu").getByText("Blue Bakery").waitFor();
@@ -258,6 +273,19 @@ test("team members have personal settings and separate permission-gated company 
       await page.getByRole("heading", { name: "Blue Bakery" }).waitFor();
       assert(!requests.some(r => r.includes("my-subscription") || r.includes("deletion-status")));
       assert.equal(await page.getByRole("tab").count(), 0);
+    }
+    if (owner) {
+      Object.assign(company, { accountType: "individual", name: "Alex Rios", profession: "Mechanic" });
+      await loadPage("/company");
+      await page.locator(".cp-profile").getByText("Mechanic").waitFor();
+      await page.getByRole("button", { name: "Edit Information" }).click();
+      assert.equal(await page.getByLabel("Company Name").count(), 0);
+      assert.equal(await page.getByTestId("input-business-type").count(), 0);
+      await page.getByLabel("Profession", { exact: true }).fill("Real estate agent");
+      await page.getByRole("button", { name: "Save Account Information" }).click();
+      await page.locator(".cp-profile").getByText("Real estate agent").waitFor();
+      await menu.click();
+      await item("Professional profile").waitFor();
     }
     assert.deepEqual(errors, []);
     await page.close();

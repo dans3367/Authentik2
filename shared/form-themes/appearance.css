@@ -44,5 +44,14 @@
   background: var(--tf-custom-progress) !important;
 }
 .tf-photo:is(.tf-background, .forms-cover-art)::before, .tf-photo:is(.tf-background, .forms-cover-art) > .tf-scene {
+  display: var(--tf-scene-display, block);
   filter: var(--tf-photo-filter, none);
+}
+
+/* When a design replaces the photo, reclaim its banner or side column. */
+@container photo style(--tf-scene-display: none) {
+  .tf-background.tf-photo > :is(.container, .tf-editor) {
+    margin: 0 auto !important;
+    width: 100% !important;
+  }
 }

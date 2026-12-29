@@ -54,6 +54,14 @@
     "dashboard": "Ir al panel",
     "back": "Volver"
   },
+  "businessType": {
+    "label": "Tipo de negocio",
+    "placeholder": "Busca o escribe tu tipo de negocio",
+    "browse": "Explorar tipos de negocio",
+    "custom": "Usar “{{type}}”",
+    "hint": "Usaremos este dato para recomendar ejemplos de boletines para tu negocio.",
+    "menuPreview": "En el menú aparecerá {{label}}."
+  },
   "navigation": {
     "dashboard": "Panel de Control",
     "newsletter": "Boletines",
@@ -356,6 +364,20 @@
     }
   },
   "cards": {
+    "age": {
+      "title": "Tarjetas por edad",
+      "description": "Envía una tarjeta distinta a niños pequeños, niños, adolescentes y clientes mayores.",
+      "everyoneElse": "Los demás, incluidos los clientes sin fecha de nacimiento, reciben tu tarjeta activa.",
+      "use": "Usar esta tarjeta",
+      "range": "De {{min}} a {{max}} años",
+      "from": "Desde los {{min}} años",
+      "age-toddlers": "Niños pequeños",
+      "age-kids": "Niños",
+      "age-teens": "Adolescentes",
+      "age-seniors": "Mayores",
+      "testCard": "Tarjeta que se envía",
+      "activeCard": "Tarjeta activa"
+    },
     "ui": {
       "automation": "Envío automático",
       "on": "Activo",
@@ -604,6 +626,32 @@
       "scheduling": "Programando..."
     },
     "actions": {
+      "confirm": "Confirmar cita",
+      "delete": "Eliminar cita",
+      "deleteQuestion": "¿Eliminar esta cita? Esta acción no se puede deshacer.",
+      "deleted": "Cita eliminada correctamente",
+      "deleteFailed": "No se pudo eliminar la cita",
+      "untitled": "Cita sin título",
+      "pastDate": "Esta cita está en el pasado. ¿Quieres continuar?",
+      "conflict": "¿Permitir citas simultáneas?",
+      "overbook": "Permitir citas simultáneas",
+      "busy": "{{name}} ya tiene una cita a esta hora.",
+      "requested": "Nueva cita",
+      "existing": "Cita existente",
+      "shopHelp": "Elige una tienda para esta cita.",
+      "providerHelp": "Asigna esta cita a un miembro del equipo.",
+      "future": "La fecha de la cita debe ser futura.",
+      "invite": "¿Enviar al cliente una invitación para reprogramar su cita por correo?",
+      "inviteInfo": "El correo incluye los detalles de la cita original y pide al cliente que elija otra hora.",
+      "thanks": "¿Enviar un correo de agradecimiento después de esta cita?",
+      "thanksInfo": "El correo incluye un resumen de la cita y un mensaje de agradecimiento de tu empresa.",
+      "remind": "¿Programar un recordatorio para esta cita?",
+      "minutes": "Minutos antes de la cita",
+      "minutesHelp": "Indica los minutos antes de la cita (máximo 10 080 minutos o 7 días).",
+      "loadFailed": "No se pudieron cargar las citas",
+      "empty": "Este cliente aún no tiene citas.",
+      "past": "Citas anteriores",
+      "noPast": "No hay citas anteriores",
       "sendReminder": "Enviar Recordatorio",
       "scheduleReminder": "Programar Recordatorio",
       "cancelAppointment": "Cancelar Cita"
@@ -2259,6 +2307,8 @@
       "background": "Fondo de página",
       "designs": {
         "title": "Diseños de fondo",
+        "matched": "A juego con {{theme}}",
+        "photo": "Foto",
         "sorbet": "Sorbete",
         "seaside": "Costa",
         "dots": "Puntos",
@@ -6648,6 +6698,7 @@
   },
   "userMenu": {
     "manageLogo": "Gestionar logotipo en el diseño de correo",
+    "individualProfile": "Perfil profesional",
     "companyProfile": "Perfil de empresa",
     "profile": "Perfil",
     "viewProfile": "Mi perfil",

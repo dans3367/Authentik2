@@ -1548,6 +1548,19 @@ test('appearance edits are scoped, reversible and shared by the editor and the p
     images.add(image);
   }
   assert.equal(images.size, 7);
+  const matched = dialog.getByRole('group', { name: 'Matched to Fox Post' });
+  const match = (name: string) => matched.getByRole('button', { name: `Fox Post · ${name}`, exact: true });
+  for (const name of ['Sorbet', 'Seaside', 'Dot grid', 'Confetti', 'Sunrise', 'Lagoon', 'Ripple']) {
+    await match(name).click();
+    assert.equal(await match(name).getAttribute('aria-pressed'), 'true');
+    assert.equal(await designs.locator('[aria-pressed=true]').count(), 0);
+    const image = await preview.evaluate(pageImage);
+    assert.match(image, /gradient/);
+    assert.equal(image, await match(name).locator('span').evaluate(pageImage));
+    assert.equal(image, await dialog.locator('.fa-color').first().locator('label').evaluate(pageImage));
+    images.add(image);
+  }
+  assert.equal(images.size, 14);
   await color('Page background').fill('#112233');
   assert.equal(await preview.evaluate(background), 'rgb(17, 34, 51)');
   assert.equal(await designs.locator('[aria-pressed=true]').count(), 0);
@@ -1569,10 +1582,11 @@ test('appearance edits are scoped, reversible and shared by the editor and the p
   await open.click();
   assert.equal(await color('Button').inputValue(), '');
   assert.equal(await design('Theme').getAttribute('aria-pressed'), 'true');
-  await design('Seaside').click();
+  await match('Seaside').click();
   const seaside = await preview.evaluate(pageImage);
   await page.setViewportSize({ width: 375, height: 760 });
   assert.ok(await designs.evaluate(el => el.scrollWidth <= el.clientWidth));
+  assert.ok(await matched.evaluate(el => el.scrollWidth <= el.clientWidth));
   await page.setViewportSize({ width: 1440, height: 960 });
   assert.ok(await dialog.getByRole('switch').isChecked());
   await button('Slow').click();
@@ -1598,7 +1612,7 @@ test('appearance edits are scoped, reversible and shared by the editor and the p
   await verify();
   await button('Save form').click();
   await button('Return to Forms').click();
-  assert.deepEqual(JSON.parse(saves[0].theme).customColors, { backgroundDesign: 'seaside', button: '#123456', inputBackground: '#fedcba', font: 'serif', animationSpeed: 'slow' });
+  assert.deepEqual(JSON.parse(saves[0].theme).customColors, { backgroundDesign: 'theme-seaside', button: '#123456', inputBackground: '#fedcba', font: 'serif', animationSpeed: 'slow' });
   assert.equal(await page.locator('.forms-cover-art:has(.tf-fox-post)').evaluate(pageImage), seaside);
   await button('Preview Sunday post').click();
   await verify();
@@ -1611,7 +1625,7 @@ test('appearance edits are scoped, reversible and shared by the editor and the p
   await verify();
   await open.click();
   assert.equal(await color('Button').inputValue(), '#123456');
-  assert.equal(await design('Seaside').getAttribute('aria-pressed'), 'true');
+  assert.equal(await match('Seaside').getAttribute('aria-pressed'), 'true');
   await design('Dot grid').click();
   assert.equal(await preview.evaluate(el => getComputedStyle(el).backgroundSize), '20px 20px');
   await button('Reset all').click();
@@ -1655,6 +1669,13 @@ test('classic styles can be edited without losing their identity when trying pho
   await button('Customize Appearance').click();
   assert.equal(await dialog.getByLabel('Page background', { exact: true }).count(), 0);
   assert.equal(await dialog.getByRole('group', { name: 'Background designs' }).count(), 0);
+  await button('Alpine Lake · Dot grid').click();
+  const preview = dialog.locator('.tf-background');
+  assert.equal(await preview.evaluate(el => getComputedStyle(el, '::before').display), 'none');
+  assert.equal(await preview.evaluate(el => getComputedStyle(el).backgroundSize), '20px 20px');
+  assert.equal(await button('Dim').count(), 0);
+  await dialog.getByRole('button', { name: 'Photo', exact: true }).click();
+  assert.equal(await preview.evaluate(el => getComputedStyle(el, '::before').display), 'block');
   await button('Dim').click();
   assert.equal(await dialog.locator('.tf-background').evaluate(el => getComputedStyle(el, '::before').filter), 'brightness(0.65)');
   await button('Apply changes').click();

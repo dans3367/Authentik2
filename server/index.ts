@@ -12,17 +12,16 @@ import {
   generalRateLimiter,
   mongoSanitizer,
   sanitizeMiddleware,
-  requestSizeLimiter,
-  signupRateLimiter
+  requestSizeLimiter
 } from "./middleware/security";
-import { auth } from "./auth";
-import { toNodeHandler } from "better-auth/node";
+import { mountBetterAuth } from "./routes/betterAuthRoutes";
 import { serverLogger } from "./logger";
 import { startSessionCleanupWorker, stopSessionCleanupWorker } from "./workers/SessionCleanupWorker";
 import { startAppointmentAutoReminderWorker, stopAppointmentAutoReminderWorker } from "./workers/AppointmentAutoReminderWorker";
 import { startTenantPurgeWorker, stopTenantPurgeWorker } from "./workers/TenantPurgeWorker";
 import { startInitialSetupWorker, stopInitialSetupWorker } from "./workers/InitialSetupWorker";
 import { startYearlyContactWorker, stopYearlyContactWorker } from "./workers/YearlyContactWorker";
+import { startBirthdayCardWorker, stopBirthdayCardWorker } from "./workers/BirthdayCardWorker";
 import { db } from "./db";
 import { runScheduledJob } from "./utils/scheduledJobs";
 import { syncTrackingArchive } from "./services/trackingArchive";
@@ -118,48 +117,7 @@ app.use((req, res, next) => {
   sanitizeMiddleware(req, res, next);
 });
 
-// Better Auth's handler runs before registerRoutes(), so the /api limiters
-// there never see sign-up. Rate-limit it here, ahead of the handler.
-app.post("/api/auth/sign-up/email", signupRateLimiter);
-
-// Better Auth middleware for authentication
-// Note: better-auth uses toNodeHandler for Express integration
-// Only handle standard better-auth routes, exclude our custom routes
-app.all("/api/auth/*", (req, res, next) => {
-  // Skip custom auth routes that should be handled by our custom routes
-  const customRoutes = ['verify-2fa', 'check-2fa-requirement', 'verify-session-2fa', '2fa-status', 'verify-email', 'resend-verification', 'change-email-unverified', 'forgot-password', 'reset-password', 'profile', 'avatar'];
-
-  // SECURITY: Block Better Auth built-in routes that bypass our security controls
-  // (cache invalidation, role hierarchy checks, 2FA, rate limiting, audit logging).
-  // These operations are handled by our custom endpoints instead.
-  // - sign-in/email: bypasses 2FA (check-2fa-requirement handles the login flow
-  //   via a direct auth.handler() call in completeBrowserSignIn)
-  // - update-user: allows setting role/isActive/tenantId (privilege escalation)
-  // - change-password, set-password: bypass rate limiting and audit logging
-  // - change-email, delete-user: bypass our custom flows
-  // - revoke-*: bypass cache invalidation
-  // - request-password-reset: bypass our forgot-password rate limiting
-  // - send-verification-email: unauthenticated mailer that bypasses
-  //   /resend-verification's cooldown and anti-enumeration timing
-  // - verify-password: unused, unthrottled password oracle for any session
-  const blockedRoutes = ['sign-in/email', 'update-user', 'change-password', 'change-email', 'delete-user', 'delete-user/callback', 'revoke-session', 'revoke-sessions', 'revoke-other-sessions', 'set-password', 'request-password-reset', 'send-verification-email', 'verify-password'];
-
-  // Normalize so '/update-user/' or '/Update-User' can't slip past the blocklist
-  // while still being routed by Better Auth.
-  const path = req.path.replace(/^\/api\/auth\//i, '').replace(/\/+$/, '').toLowerCase();
-
-  if (customRoutes.includes(path)) {
-    return next();
-  }
-
-  if (blockedRoutes.includes(path)) {
-    return res.status(404).json({ message: 'Not found' });
-  }
-
-  // Handle with Better Auth
-  const authHandler = toNodeHandler(auth);
-  return authHandler(req, res);
-});
+mountBetterAuth(app);
 
 // Stripe webhook needs raw body for signature verification — must come before express.json()
 app.use('/api/subscription/webhook', express.raw({ type: 'application/json', limit: '1mb' }));
@@ -185,7 +143,7 @@ app.use((req, res, next) => {
     const duration = Date.now() - start;
     if (path.startsWith("/api")) {
       let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse && !path.startsWith('/api/subscription/')) {
+      if (capturedJsonResponse && !/^\/api\/(subscription|auth|2fa|external-token)(\/|$)/i.test(path)) {
         logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
       }
 
@@ -209,7 +167,7 @@ app.use((req, res, next) => {
     process.exit(1);
   }
 
-  // Birthday cards are handled by Trigger.dev tasks (src/trigger/requestBdayEmail.ts)
+  // Birthday requests are sent by Trigger.dev (src/trigger/requestBdayEmail.ts), daily cards by BirthdayCardWorker
 
   // Appointment Reminder Worker - handled by Trigger.dev (src/trigger/reminders.ts)
   serverLogger.info('🚫 Appointment Reminder Worker: handled by Trigger.dev');
@@ -219,7 +177,7 @@ app.use((req, res, next) => {
   serverLogger.info('   🌐 Main Server: localhost:5002 (Authentication & API)');
   serverLogger.info('   📝 Public Forms: Merged into Main Server (/form/:id)');
   serverLogger.info('   🪝 Webhook Server: localhost:3505 (Webhook Handling)');
-  serverLogger.info('   🎂 Birthday Cards: Trigger.dev tasks');
+  serverLogger.info('   🎂 Birthday Cards: daily worker in this server');
   serverLogger.info('');
   serverLogger.info('📊 Email Tracking: email_sends, email_events, email_content tables');
 
@@ -262,6 +220,7 @@ app.use((req, res, next) => {
     startAppointmentAutoReminderWorker();
     startTenantPurgeWorker();
     startYearlyContactWorker();
+    startBirthdayCardWorker();
     planSync = runScheduledJob("subscription-plan-changes", 60_000, reconcileDuePlans);
     let syncing = false;
     deliverySync = runScheduledJob("email-delivery-sync", 60_000, async () => {
@@ -286,6 +245,7 @@ app.use((req, res, next) => {
     stopAppointmentAutoReminderWorker();
     stopTenantPurgeWorker();
     stopYearlyContactWorker();
+    stopBirthdayCardWorker();
     clearInterval(planSync);
     clearInterval(deliverySync);
     clearInterval(archiveSync);

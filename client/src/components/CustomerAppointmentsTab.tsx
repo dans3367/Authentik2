@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import "./appointments/appointment-dialogs.css";
 import { useState, useEffect } from "react";
 import { isPast } from "date-fns";
@@ -90,6 +91,7 @@ interface CustomerAppointmentsTabProps {
 export default function CustomerAppointmentsTab({
     customerId,
 }: CustomerAppointmentsTabProps) {
+    const { t } = useTranslation();
     const { toast } = useToast();
     const queryClient = useQueryClient();
     const { providers } = useAssignableUsers();
@@ -127,13 +129,13 @@ export default function CustomerAppointmentsTab({
             queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
             toast({
                 title: "Success",
-                description: "Appointment updated successfully",
+                description: t("reminders.toasts.appointmentUpdated"),
             });
         },
         onError: (error: any) => {
             toast({
                 title: "Error",
-                description: error.message || "Failed to update appointment",
+                description: error.message || t("reminders.toasts.appointmentUpdateError"),
                 variant: "destructive",
             });
         },
@@ -234,8 +236,8 @@ export default function CustomerAppointmentsTab({
         onSuccess: (data) => {
             queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
             toast({
-                title: "Appointment Created",
-                description: "The appointment has been scheduled successfully.",
+                title: t("reminders.toasts.success"),
+                description: t("reminders.toasts.appointmentCreated"),
             });
             // Transition to reminder step
             const appointmentId = data?.appointment?.id;
@@ -252,7 +254,7 @@ export default function CustomerAppointmentsTab({
         onError: (error: any) => {
             toast({
                 title: "Error",
-                description: error.message || "Failed to create appointment",
+                description: error.message || t("reminders.toasts.appointmentCreateError"),
                 variant: "destructive",
             });
         },
@@ -360,7 +362,7 @@ export default function CustomerAppointmentsTab({
         if (appointmentDate < new Date()) {
             toast({
                 title: "Invalid Date",
-                description: "Appointment date must be in the future.",
+                description: t("reminders.actions.future"),
                 variant: "destructive",
             });
             return;
@@ -599,9 +601,9 @@ export default function CustomerAppointmentsTab({
                 {dialogStep === "form" ? (
                     <>
                         <DialogHeader>
-                            <DialogTitle>New Appointment</DialogTitle>
+                            <DialogTitle>{t("reminders.appointments.newAppointment")}</DialogTitle>
                             <DialogDescription>
-                                Schedule a new appointment for this customer.
+                                {t("reminders.appointments.scheduleDescription")}
                             </DialogDescription>
                         </DialogHeader>
                         <div className="space-y-4 overflow-y-auto flex-1 px-1 py-1">
@@ -655,7 +657,7 @@ export default function CustomerAppointmentsTab({
                                     </SelectContent>
                                 </Select>
                                 <p className="text-xs text-muted-foreground mt-1">
-                                    Assign this appointment to a team member.
+                                    {t("reminders.actions.providerHelp")}
                                 </p>
                             </div>
 
@@ -742,7 +744,7 @@ export default function CustomerAppointmentsTab({
                                 onClick={handleCreateAppointment}
                                 disabled={createAppointmentMutation.isPending}
                             >
-                                {createAppointmentMutation.isPending ? "Creating..." : "Create Appointment"}
+                                {createAppointmentMutation.isPending ? "Creating..." : t("reminders.appointments.createAppointment")}
                             </Button>
                         </div>
                     </>
@@ -754,14 +756,14 @@ export default function CustomerAppointmentsTab({
                                 Set a Reminder
                             </DialogTitle>
                             <DialogDescription>
-                                Would you like to schedule a reminder for this appointment?
+                                {t("reminders.actions.remind")}
                             </DialogDescription>
                         </DialogHeader>
                         <div className="space-y-4 overflow-y-auto flex-1 px-1 py-1">
                             <div className="p-3 rounded-lg bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800">
                                 <div className="flex items-center gap-2 text-sm text-green-700 dark:text-green-400">
                                     <CheckCircle2 className="h-4 w-4" />
-                                    <span className="font-medium">Appointment created successfully!</span>
+                                    <span className="font-medium">{t("reminders.toasts.appointmentCreated")}</span>
                                 </div>
                             </div>
 
@@ -809,7 +811,7 @@ export default function CustomerAppointmentsTab({
 
                             {reminderData.reminderTiming === "custom" && (
                                 <div>
-                                    <Label>Minutes Before Appointment <span className="text-red-500">*</span></Label>
+                                    <Label>{t("reminders.actions.minutes")} <span className="text-red-500">*</span></Label>
                                     <Input
                                         type="number"
                                         min="1"
@@ -824,7 +826,7 @@ export default function CustomerAppointmentsTab({
                                         }
                                     />
                                     <p className="text-xs text-muted-foreground mt-1">
-                                        Enter the number of minutes before the appointment (max 10080 = 7 days)
+                                        {t("reminders.actions.minutesHelp")}
                                     </p>
                                 </div>
                             )}
@@ -900,7 +902,7 @@ export default function CustomerAppointmentsTab({
                 <CardContent className="py-8">
                     <div className="text-center text-gray-500 dark:text-gray-400">
                         <AlertCircle className="w-8 h-8 mx-auto mb-2 text-red-500" />
-                        <p>Failed to load appointments</p>
+                        <p>{t("reminders.actions.loadFailed")}</p>
                     </div>
                 </CardContent>
             </Card>
@@ -914,16 +916,16 @@ export default function CustomerAppointmentsTab({
                     <CardContent className="py-12">
                         <div className="text-center text-gray-500 dark:text-gray-400">
                             <Calendar className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                            <p className="font-medium">No appointments found</p>
+                            <p className="font-medium">{t("reminders.appointments.noAppointments")}</p>
                             <p className="text-sm mt-1">
-                                This customer doesn't have any appointments yet.
+                                {t("reminders.actions.empty")}
                             </p>
                             <Button
                                 className="mt-4"
                                 onClick={() => setCreateDialogOpen(true)}
                             >
                                 <Plus className="w-4 h-4 mr-2" />
-                                New Appointment
+                                {t("reminders.appointments.newAppointment")}
                             </Button>
                         </div>
                     </CardContent>
@@ -942,7 +944,7 @@ export default function CustomerAppointmentsTab({
                         <div className="flex flex-wrap gap-2 items-center justify-between">
                             <CardTitle className="flex items-center gap-2 text-base">
                                 <CalendarClock className="w-4 h-4 text-blue-500" />
-                                Upcoming Appointments
+                                {t("dashboard.appointments.title")}
                                 {upcomingAppointments.length > 0 && (
                                     <Badge variant="secondary" className="ml-1">
                                         {upcomingAppointments.length}
@@ -970,7 +972,7 @@ export default function CustomerAppointmentsTab({
                             </div>
                         ) : (
                             <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">
-                                No upcoming appointments
+                                {t("reminders.appointments.noUpcoming")}
                             </p>
                         )}
                     </CardContent>
@@ -981,7 +983,7 @@ export default function CustomerAppointmentsTab({
                     <CardHeader className="pb-3">
                         <CardTitle className="flex items-center gap-2 text-base">
                             <CalendarCheck className="w-4 h-4 text-gray-500" />
-                            Past Appointments
+                            {t("reminders.actions.past")}
                             {pastAppointments.length > 0 && (
                                 <Badge variant="secondary" className="ml-1">
                                     {pastAppointments.length}
@@ -1035,7 +1037,7 @@ export default function CustomerAppointmentsTab({
                             </>
                         ) : (
                             <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">
-                                No past appointments
+                                {t("reminders.actions.noPast")}
                             </p>
                         )}
                     </CardContent>
@@ -1051,10 +1053,10 @@ export default function CustomerAppointmentsTab({
                                 <SheetHeader className="ap-sheet-heading">
                                     <SheetTitle className="flex items-center gap-2">
                                         <Calendar className="h-5 w-5" />
-                                        Appointment Details
+                                        {t("reminders.details.title")}
                                     </SheetTitle>
                                     <SheetDescription>
-                                        View and manage appointment information
+                                        {t("reminders.details.viewDescription")}
                                     </SheetDescription>
                                 </SheetHeader>
 
@@ -1245,12 +1247,10 @@ export default function CustomerAppointmentsTab({
                         </AlertDialogTitle>
                         <AlertDialogDescription className="space-y-2">
                             <p>
-                                Would you like to send a friendly email to the customer
-                                inviting them to reschedule their appointment?
+                                {t("reminders.actions.invite")}
                             </p>
                             <p className="text-sm text-muted-foreground">
-                                The email will include the original appointment details and
-                                encourage them to book a new time.
+                                {t("reminders.actions.inviteInfo")}
                             </p>
                         </AlertDialogDescription>
                     </AlertDialogHeader>

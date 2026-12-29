@@ -1,5 +1,5 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
-import { authClient } from "./betterAuthClient";
+import { buildApiUrl } from "./apiConfig";
 import { triggerGlobalAuthError } from "@/hooks/useAuthErrorHandler";
 import { store } from "@/store";
 
@@ -52,33 +52,8 @@ export async function apiRequest(
   data?: unknown | undefined,
   options?: { headers?: Record<string, string>; signal?: AbortSignal; shopId?: string },
 ): Promise<Response> {
-  // Determine the base URL dynamically based on access method
-  const getApiBaseURL = () => {
-    // Use environment variable if set
-    if (import.meta.env.VITE_BETTER_AUTH_URL) {
-      return import.meta.env.VITE_BETTER_AUTH_URL;
-    }
-    
-    // In browser, determine based on current location
-    if (typeof window !== 'undefined') {
-      const { hostname, protocol } = window.location;
-      
-      // If accessing via localhost, use relative URLs (Vite proxy handles it)
-      if (hostname === 'localhost' || hostname === '127.0.0.1') {
-        return '';
-      }
-      
-      // If accessing via IP address, point directly to the API server port
-      const apiPort = import.meta.env.VITE_API_PORT || '5002';
-      return `${protocol}//${hostname}:${apiPort}`;
-    }
-    
-    return '';
-  };
-  
-  const baseURL = getApiBaseURL();
-  const fullUrl = url.startsWith('http') ? url : baseURL ? `${baseURL}${url}` : url;
-  
+  const fullUrl = buildApiUrl(url);
+
   try {
     
     // Include selected shop ID header for shop-level filtering
@@ -122,19 +97,8 @@ export const getQueryFn: <T>(options: {
   async ({ queryKey }) => {
     try {
       const url = queryKey.join("/");
-      // Use authClient.$fetch only for better-auth endpoints (/api/auth/*)
-      // Use regular apiRequest for other API endpoints
-      let data;
-      if (url.startsWith("/api/auth/")) {
-        // Better Auth handles session validation automatically
-        // authClient.$fetch returns parsed JSON directly, not a Response object
-        data = await authClient.$fetch(url);
-      } else {
-        // Use apiRequest for regular API endpoints
-        const response = await apiRequest("GET", url);
-        data = await response.json();
-      }
-      return data;
+      const response = await apiRequest("GET", url);
+      return await response.json();
     } catch (error: any) {
       // Handle 401 errors globally through our error handler
       if (error.message?.includes("401") || error.message?.includes("Authentication failed")) {

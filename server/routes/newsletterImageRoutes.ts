@@ -44,9 +44,9 @@ newsletterImageRoutes.delete('/generated/:name', ...choosePhoto, async (req: Sho
 
 newsletterImageRoutes.get('/generated/:name/download', ...choosePhoto, async (req: ShopFilteredRequest, res) => {
   try {
-    const jpeg = await downloadGeneratedImage(imageLibraryScope(req), req.params.name)
-    if (!jpeg) return res.sendStatus(404)
-    res.set('Cache-Control', 'private, no-store').attachment('promo.jpg').type('image/jpeg').send(jpeg)
+    const image = await downloadGeneratedImage(imageLibraryScope(req), req.params.name)
+    if (!image) return res.sendStatus(404)
+    res.set('Cache-Control', 'private, no-store').attachment('promo.' + image.extension).type(image.contentType).send(image.data)
   } catch (error) {
     if (error instanceof Error && error.name === 'NoSuchKey') return res.sendStatus(404)
     res.status(503).json({ message: 'Could not download the image.' })

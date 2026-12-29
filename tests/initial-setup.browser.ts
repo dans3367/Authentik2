@@ -3,7 +3,7 @@ import test from "node:test";
 import { build } from "esbuild";
 import { chromium } from "playwright";
 
-test("onboarding supports sender suggestions, customization, skipping and domain verification on mobile and desktop", async (t) => {
+test("onboarding supports individuals, businesses, custom senders and domain verification on mobile and desktop", async (t) => {
   const { outputFiles } = await build({
     stdin: {
       loader: "tsx",
@@ -37,7 +37,7 @@ test("onboarding supports sender suggestions, customization, skipping and domain
       },
     ],
   });
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.TEST_BROWSER_PATH });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   page.setDefaultTimeout(5000);
@@ -62,7 +62,10 @@ test("onboarding supports sender suggestions, customization, skipping and domain
     const url = new URL(route.request().url());
     if (url.pathname === "/onboarding")
       return route.fulfill({ contentType: "text/html", body: "<!DOCTYPE html><body></body>" });
+    if (url.pathname === "/api/company")
+      return route.fulfill({ json: { name: "My Organization", ownerName: "Ava Lee", ownerEmail: "ava@example.org" } });
     if (url.pathname === "/api/email/sender/onboarding") {
+      assert.equal(url.searchParams.get("base"), sender.suggestion === "avalee" ? "avalee" : "cafesol");
       if (unavailable) return route.fulfill({ status: 503, json: { message: "Unavailable" } });
       return route.fulfill({ json: sender });
     }
@@ -108,12 +111,13 @@ test("onboarding supports sender suggestions, customization, skipping and domain
     return route.fulfill({ json: {} });
   });
   const btn = (name: string) => page.getByRole("button", { name, exact: true });
-  for (const flow of ["suggestion", "edit", "skip", "domain", "unavailable"]) {
+  for (const flow of ["individual", "suggestion", "edit", "default", "domain", "unavailable"]) {
     const plan = flow === "edit" || flow === "domain" ? "full" : "light";
-    sender = { ...initial };
+    const individual = flow === "individual";
+    sender = { ...initial, suggestion: individual ? "avalee" : "cafesol1" };
     writes.length = 0;
     unavailable = flow === "unavailable";
-    await page.setViewportSize({ width: flow === "edit" ? 1280 : flow === "skip" ? 320 : 390, height: 844 });
+    await page.setViewportSize({ width: flow === "edit" ? 1280 : flow === "default" ? 320 : 390, height: 844 });
     await page.goto("http://localhost/onboarding?" + plan);
     await page.addStyleTag({ content: outputFiles.find((f) => f.path.endsWith(".css"))!.text });
     await page.addScriptTag({ content: outputFiles.find((f) => f.path.endsWith(".js"))!.text });
@@ -122,8 +126,18 @@ test("onboarding supports sender suggestions, customization, skipping and domain
     await page.getByTestId("select-language").click();
     await page.getByRole("option", { name: "English" }).click();
     await page.getByTestId("button-continue").click();
+    await page.getByRole("radio", { name: "Business" }).check();
+    await page.getByTestId("input-company-name").fill("Café Sol");
     await page.getByTestId("input-business-type").fill("Coffee shop");
     await page.getByTestId("input-business-description").fill("Coffee roasting and classes");
+    if (individual) {
+      await page.getByRole("radio", { name: "Individual" }).check();
+      await page.getByTestId("button-continue").click();
+      await page.getByRole("alert").filter({ hasText: "Enter your profession" }).waitFor();
+      assert.equal(await page.getByTestId("input-company-name").count(), 0);
+      assert.equal(await page.getByTestId("input-business-type").count(), 0);
+      await page.getByTestId("input-profession").fill("Real estate agent");
+    }
     const file = page.locator('input[type="file"]');
     if (plan === "full") {
       await file.setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: png });
@@ -133,8 +147,21 @@ test("onboarding supports sender suggestions, customization, skipping and domain
     await page.getByText("Step 3 of 4").waitFor({ state: "attached" });
     if (unavailable) {
       await btn("Retry").waitFor();
-      await btn("Skip for now").click();
+      unavailable = false;
+      await btn("Retry").click();
+    }
+    const reply = page.getByLabel("Reply-to email");
+    assert.equal(await reply.inputValue(), "ava@example.org");
+    if (individual) {
+      await reply.fill("bad");
+      await btn("Use this address").click();
+      await page.getByText("Enter a valid email address for replies.").waitFor();
       assert.deepEqual(writes, []);
+      await reply.fill("Inbox@Example.org");
+      await btn("Use this address").click();
+      await page.getByText("avalee@" + platform, { exact: true }).waitFor();
+      await page.getByText("Ava Lee", { exact: true }).waitFor();
+      assert.equal(await page.getByText("Café Sol").count(), 0);
     } else {
       const field = page.getByLabel("Address name");
       assert.equal(await field.inputValue(), "cafesol1");
@@ -148,13 +175,13 @@ test("onboarding supports sender suggestions, customization, skipping and domain
           animations: "disabled",
         });
       }
-      if (flow === "skip") {
-        await btn("Skip for now").click();
+      if (flow === "default") {
+        await btn("Use default address").click();
         await page.getByText("noreply@" + platform, { exact: true }).waitFor();
         assert.deepEqual(writes, []);
       } else if (flow === "domain") {
         await page.getByRole("radio", { name: /Your domain/ }).check();
-        await page.getByLabel("Business email address").fill("news@bakery.com");
+        await page.getByLabel("Sender email address").fill("news@bakery.com");
         await btn("Set up domain").click();
         await page.getByText("_zendwise.bakery.com").waitFor();
         assert.ok(await btn("Use verified domain").isDisabled());
@@ -190,8 +217,12 @@ test("onboarding supports sender suggestions, customization, skipping and domain
     assert.deepEqual((await request).postDataJSON(), {
       geographicalLocation: "north-america",
       language: "en",
-      businessType: "Coffee shop",
-      businessDescription: "Coffee roasting and classes",
+      ...(individual ? {
+        accountType: "individual", profession: "Real estate agent", replyToEmail: "inbox@example.org",
+      } : {
+        accountType: "business", companyName: "Café Sol", replyToEmail: "ava@example.org",
+        businessType: "Coffee shop", businessDescription: "Coffee roasting and classes",
+      }),
       ...(plan === "full" && { logoUrl }),
     });
   }

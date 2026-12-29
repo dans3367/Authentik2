@@ -2,25 +2,15 @@ import { ImageQuotaError } from '../services/imageStorage';
 import { Router } from 'express';
 import { db } from '../db';
 import { betterAuthSession, betterAuthUser, masterEmailDesign, updateProfileSchema } from '@shared/schema';
-import { eq, and, not } from 'drizzle-orm';
+import { eq, and, not, gt } from 'drizzle-orm';
 import { authenticateToken, requireTenant } from '../middleware/auth-middleware';
 import { avatarUpload, handleUploadError } from '../middleware/upload';
 import { uploadToR2, deleteFromR2, extractR2KeyFromUrl, R2_CONFIG } from '../config/r2';
 import { optimizeAvatar } from '../lib/imageOptimizer';
-import { auth } from '../auth';
 import crypto from 'crypto';
 import { invalidateUserSecurity } from '../utils/userSecurityCache';
 
 export const authRoutes = Router();
-
-// Helper function to extract base token from Better Auth session cookie
-// Better Auth cookies have format: token.signature - we need just the token part
-function extractBaseToken(cookieToken: string | undefined): string | undefined {
-  if (!cookieToken) return undefined;
-  // If the token contains a dot, it has a signature suffix - extract just the base token
-  const dotIndex = cookieToken.indexOf('.');
-  return dotIndex > 0 ? cookieToken.substring(0, dotIndex) : cookieToken;
-}
 
 // Get user's own sessions
 authRoutes.get("/user-sessions", authenticateToken, requireTenant, async (req: any, res) => {
@@ -29,48 +19,20 @@ authRoutes.get("/user-sessions", authenticateToken, requireTenant, async (req: a
     const userId = req.user.id;
     console.log('📊 [Sessions] Fetching sessions for user:', userId);
 
-    // Use Better Auth's getSession to reliably identify the current session
-    let currentSessionId: string | null = null;
-    try {
-      const sessionResult = await auth.api.getSession({
-        headers: req.headers as any,
-      });
-      console.log('🔍 [Sessions] getSession result keys:', sessionResult ? Object.keys(sessionResult) : 'null');
-      currentSessionId = sessionResult?.session?.id || null;
-      console.log('🔍 [Sessions] Current session ID from Better Auth:', currentSessionId);
-    } catch (e) {
-      console.warn('⚠️ [Sessions] Could not determine current session via Better Auth API:', e);
-    }
-
-    // Fallback: match session token from cookie if getSession didn't return an ID
-    if (!currentSessionId) {
-      const cookieToken = extractBaseToken(req.cookies?.['better-auth.session_token']);
-      if (cookieToken) {
-        const matchedSession = await db.query.betterAuthSession.findFirst({
-          where: and(
-            eq(betterAuthSession.userId, userId),
-            eq(betterAuthSession.token, cookieToken)
-          ),
-        });
-        if (matchedSession) {
-          currentSessionId = matchedSession.id;
-          console.log('🔍 [Sessions] Current session ID from cookie fallback:', currentSessionId);
-        }
-      }
-    }
-
-    // Get all Better Auth sessions for this user
+    const currentSessionId = req.authSessionId;
+    // Only fetch active session metadata.
     const userSessions = await db.query.betterAuthSession.findMany({
-      where: eq(betterAuthSession.userId, userId),
+      columns: { token: false },
+      where: and(eq(betterAuthSession.userId, userId), gt(betterAuthSession.expiresAt, new Date())),
       orderBy: (sessions: any, { desc }: any) => [desc(sessions.createdAt)],
     });
     
-    console.log(`� [Sessions] Found ${userSessions.length} sessions for user ${userId}`);
+    console.log(`[Sessions] Found ${userSessions.length} sessions for user ${userId}`);
     
     // Format sessions for frontend (adapt Better Auth data structure)
     const sessions = userSessions.map((session: any) => {
       // Parse user agent to get device info
-      const userAgent = session.userAgent || '';
+      const userAgent = session.userAgent?.startsWith('Admin Impersonation') ? 'Admin Impersonation' : session.userAgent || '';
       const isMobile = /mobile|android|iphone|ipad/i.test(userAgent);
       const isTablet = /tablet|ipad/i.test(userAgent);
       const isDesktop = !isMobile && !isTablet;
@@ -117,47 +79,8 @@ authRoutes.delete("/user-sessions", authenticateToken, requireTenant, async (req
       return res.status(400).json({ message: 'Session ID is required' });
     }
 
-    // Find the session and verify ownership
-    const session = await db.query.betterAuthSession.findFirst({
-      where: and(
-        eq(betterAuthSession.id, sessionId),
-        eq(betterAuthSession.userId, userId)
-      ),
-    });
-
-    if (!session) {
-      return res.status(404).json({ message: 'Session not found' });
-    }
-
-    // Prevent deleting current session - use Better Auth's getSession for reliable detection
-    let currentSessionId: string | null = null;
-    try {
-      const sessionResult = await auth.api.getSession({
-        headers: req.headers as any,
-      });
-      currentSessionId = sessionResult?.session?.id || null;
-    } catch (e) {
-      console.warn('⚠️ [Session Delete] Could not determine current session via API:', e);
-    }
-
-    // Fallback: match session token from cookie
-    if (!currentSessionId) {
-      const cookieToken = extractBaseToken(req.cookies?.['better-auth.session_token']);
-      if (cookieToken) {
-        const matchedSession = await db.query.betterAuthSession.findFirst({
-          where: and(
-            eq(betterAuthSession.userId, userId),
-            eq(betterAuthSession.token, cookieToken)
-          ),
-        });
-        currentSessionId = matchedSession?.id || null;
-      }
-    }
-
-    console.log('🔍 [Session Delete] Session to delete:', sessionId);
-    console.log('🔍 [Session Delete] Current session ID:', currentSessionId);
-
-    if (currentSessionId && sessionId === currentSessionId) {
+    const currentSessionId = req.authSessionId;
+    if (sessionId === currentSessionId) {
       console.log('❌ [Session Delete] Prevented deletion of current session');
       return res.status(400).json({ message: 'Cannot delete current session. Use logout instead.' });
     }
@@ -170,8 +93,7 @@ authRoutes.delete("/user-sessions", authenticateToken, requireTenant, async (req
       ))
       .returning({ id: betterAuthSession.id });
 
-    console.log('✅ [Session Delete] Successfully deleted session:', sessionId);
-    console.log('📊 [Session Delete] Rows affected:', deletedSession.length);
+    if (!deletedSession.length) return res.status(404).json({ message: 'Session not found' });
 
     // Invalidate security cache — a session was revoked
     invalidateUserSecurity(userId, 'session_revoked', {
@@ -197,31 +119,7 @@ authRoutes.post("/logout-all", authenticateToken, requireTenant, async (req: any
     // Get the actual user ID from the authenticated session
     const userId = req.user.id;
 
-    // Use Better Auth's getSession for reliable current session detection
-    let currentSessionId: string | null = null;
-    try {
-      const sessionResult = await auth.api.getSession({
-        headers: req.headers as any,
-      });
-      currentSessionId = sessionResult?.session?.id || null;
-    } catch (e) {
-      console.warn('⚠️ [Logout All] Could not determine current session via API:', e);
-    }
-
-    // Fallback: match session token from cookie
-    if (!currentSessionId) {
-      const cookieToken = extractBaseToken(req.cookies?.['better-auth.session_token']);
-      if (cookieToken) {
-        const matchedSession = await db.query.betterAuthSession.findFirst({
-          where: and(
-            eq(betterAuthSession.userId, userId),
-            eq(betterAuthSession.token, cookieToken)
-          ),
-        });
-        currentSessionId = matchedSession?.id || null;
-      }
-    }
-
+    const currentSessionId = req.authSessionId;
     if (!currentSessionId) {
       return res.status(400).json({ message: 'Could not identify current session' });
     }

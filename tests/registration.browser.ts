@@ -10,7 +10,7 @@ import express from "express";
 import { chromium, type Browser } from "playwright";
 import sharp from "sharp";
 import Stripe from "stripe";
-import { toNodeHandler } from "better-auth/node";
+import cookieParser from "cookie-parser";
 import { newsletterThemes } from "../shared/newsletterV2";
 import { tasks } from "@trigger.dev/sdk/v3";
 
@@ -23,6 +23,7 @@ test("registration, verification, sign-in, onboarding and separate styled newsle
   const schema = "registration_" + randomUUID().replaceAll("-", "");
   url.searchParams.set("search_path", schema);
   Object.assign(process.env, {
+    CUSTOMER_EMAIL_PROVIDER: "resend", EMAIL_ALIAS_DOMAIN: "fly1.zendwise.com", RESEND_API_KEY: "mock",
     DATABASE_URL: url.href, NODE_ENV: "development", BASE_URL: origin,
     BETTER_AUTH_SECRET: randomUUID(), NEWSLETTER_AI_PROVIDER: "openrouter",
     VITE_OPEN_ROUTER: "mock", INITIAL_SETUP_MODEL: "anthropic/claude-opus-5.6",
@@ -53,13 +54,14 @@ test("registration, verification, sign-in, onboarding and separate styled newsle
   await pool`create schema ${pool(schema)}`;
   assert.equal((await pool`select current_schema() as name`)[0].name, schema);
   for (const name of ["better_auth_user", "better_auth_session", "better_auth_account", "better_auth_verification",
-    "trigger_tasks", "tenants", "companies", "shops", "master_email_design", "blog_design", "subscriptions",
+    "email_lists", "templates", "email_contacts", "contact_list_memberships", "bounced_emails",
+    "email_senders", "trigger_tasks", "convex_newsletter_stats", "tenants", "companies", "shops", "master_email_design", "blog_design", "subscriptions",
     "subscription_plans", "tenant_limits", "email_sends", "forms", "newsletters", "temp_2fa_sessions",
     "newsletter_reviewer_settings", "newsletter_send_confirmation"]) {
     await pool`create table ${pool(name)} (like public.${pool(name)} including defaults including indexes)`;
   }
   await pool.unsafe(await readFile(new URL("../migrations/058_initial_setup_jobs.sql", import.meta.url), "utf8"));
-  const { auth } = await import("../server/auth");
+  const { mountBetterAuth } = await import("../server/routes/betterAuthRoutes");
   const { loginRoutes } = await import("../server/routes/loginRoutes");
   const { companyRoutes } = await import("../server/routes/companyRoutes");
   const { userRoutes } = await import("../server/routes/userRoutes");
@@ -72,7 +74,7 @@ test("registration, verification, sign-in, onboarding and separate styled newsle
   const { startInitialSetupWorker, stopInitialSetupWorker } = await import("../server/workers/InitialSetupWorker");
   stopWorker = stopInitialSetupWorker;
   const { subscriptionRoutes } = await import("../server/routes/subscriptionRoutes");
-  const { signupRateLimiter, mongoSanitizer, sanitizeMiddleware, generalRateLimiter } = await import("../server/middleware/security");
+  const { mongoSanitizer, sanitizeMiddleware, generalRateLimiter } = await import("../server/middleware/security");
 
   const company = "Cedar Coffee";
   let tenant: string;
@@ -122,16 +124,21 @@ test("registration, verification, sign-in, onboarding and separate styled newsle
     return Response.json({ choices: [{ message: { content: JSON.stringify(data) } }] });
   });
   app.use(generalRateLimiter, mongoSanitizer, sanitizeMiddleware);
-  app.post("/api/auth/sign-up/email", signupRateLimiter);
-  app.all(["/api/auth/sign-up/email", "/api/auth/get-session", "/api/auth/sign-out"], toNodeHandler(auth));
-  app.use(express.json());
+  mountBetterAuth(app);
+  app.use(express.json(), cookieParser());
   app.use("/api/auth", loginRoutes);
   app.use("/api/company", companyRoutes);
+  const { senderRoutes } = await import("../server/routes/email/senderRoutes");
+  app.use("/api/email/sender", senderRoutes);
+  const { composeRoutes } = await import("../server/routes/email/composeRoutes");
+  const { resend } = await import("../shared/mail/resend");
+  const delivery = t.mock.method(resend, "send", async () => ({ data: { id: randomUUID() }, error: null }));
+  app.use("/api/email-compose", filterByShop, composeRoutes);
   app.use("/api/newsletter-images", newsletterImageRoutes);
   app.use("/api/forms", filterByShop, formsRoutes);
   app.use("/api/newsletters/ai", filterByShop, newsletterAIRoutes);
   app.use("/api/newsletters", filterByShop, newsletterRoutes);
-  app.get("/api/me/permissions", (_, res) => res.json({ permissions: { "newsletters.create": true, "newsletters.view": true, "forms.view": true, "forms.create": true } }));
+  app.get("/api/me/permissions", (_, res) => res.json({ permissions: { "contacts.view": true, "emails.send": true, "contacts.edit": true, "newsletters.create": true, "newsletters.view": true, "forms.view": true, "forms.create": true } }));
   app.get("/api/users/shop-preference", (_, res) => res.json({ shopId: null }));
   app.use("/api/users", userRoutes);
   app.get("/api/shops", async (_, res) => res.json({ shops: await pool`select id, name from shops` }));
@@ -188,7 +195,7 @@ test("registration, verification, sign-in, onboarding and separate styled newsle
   });
   const register = async (enteredPassword: string) => {
     await page.goto(origin + "/auth#register", { waitUntil: "domcontentloaded" });
-    for (const [id, value] of Object.entries({ firstName: "Example", lastName: "Owner", companyName: company,
+    for (const [id, value] of Object.entries({ firstName: "Example", lastName: "Owner",
       registerEmail: email, registerPassword: enteredPassword, confirmPassword: enteredPassword })) {
       await page.locator("#" + id).fill(value);
     }
@@ -247,9 +254,9 @@ test("registration, verification, sign-in, onboarding and separate styled newsle
   await page.getByTestId("button-agree-checkout").click();
   assert.equal((await confirmation).status(), 200);
   const [workspace] = await pool`select tenant_id,name from companies`;
-  assert.equal(workspace.name, company);
+  assert.equal(workspace.name, "My Organization");
   tenant = workspace.tenant_id;
-  assert.equal((await pool`select name from shops where tenant_id=${tenant} and is_default`)[0].name, company);
+  assert.equal((await pool`select name from shops where tenant_id=${tenant} and is_default`)[0].name, workspace.name);
   assert.deepEqual(mail, ["verification", "welcome", "send-new-signup-notification"]);
   assert.equal(requests.length, 0);
   t.diagnostic("Checkout provisioned the company and default shop before generation.");
@@ -258,6 +265,8 @@ test("registration, verification, sign-in, onboarding and separate styled newsle
   await page.getByTestId("select-language").click();
   await page.getByRole("option", { name: "English" }).click();
   await page.getByTestId("button-continue").click();
+  await page.getByRole("radio", { name: "Business" }).check();
+  await page.getByTestId("input-company-name").fill(company);
   await page.getByTestId("input-business-type").fill("Coffee shop");
   await page.getByTestId("input-business-description").fill(description);
   const png = await sharp({ create: { width: 480, height: 480, channels: 3, background: "#453121" } }).png().toBuffer();
@@ -266,11 +275,21 @@ test("registration, verification, sign-in, onboarding and separate styled newsle
   assert.ok(logo);
   assert.equal((await sharp(logo).metadata()).height, 320);
   await page.getByTestId("button-continue").click();
+  const reply = page.getByLabel("Reply-to email");
+  assert.equal(await reply.inputValue(), email);
+  await reply.fill("staff@example.org");
+  assert.equal(await page.getByLabel("Address name").inputValue(), "cedarcoffee");
+  await page.getByRole("button", { name: "Use this address" }).click();
   await page.getByAltText("Company logo").waitFor();
   startInitialSetupWorker();
   const complete = page.waitForResponse("**/api/company/complete-onboarding");
   await page.getByTestId("button-complete-setup").click();
   assert.equal((await complete).status(), 200);
+  const [accountProfile] = await pool`select name, account_type, reply_to_email from companies where tenant_id=${tenant}`;
+  assert.equal(accountProfile.name, company);
+  assert.equal(accountProfile.account_type, "business");
+  assert.equal(accountProfile.reply_to_email, "staff@example.org");
+  assert.equal((await pool`select name from shops where tenant_id=${tenant} and is_default`)[0].name, company);
   assert.equal((await pool`select id from initial_setup_jobs`).length, 0);
   await page.goto(origin + "/newsletter", { waitUntil: "domcontentloaded" });
   const start = page.getByRole("button", { name: "Generate my first newsletters" });
@@ -399,6 +418,28 @@ test("registration, verification, sign-in, onboarding and separate styled newsle
   assert.equal(signup.elements[0].label, "Your email");
   assert.ok(forms.every(row => !row.is_active && JSON.parse(row.theme).id === "nature"));
   assert.equal((await pool`select id from newsletters`).length, 4);
+  await page.goto(origin + "/email-compose", { waitUntil: "domcontentloaded" });
+  await page.locator("#subject").fill("Hours this week");
+  await page.locator("#content[contenteditable]").fill("Open daily.");
+  assert.equal(await page.locator("#from-email, #from-name, #reply-to, .ec-settings").count(), 0);
+  await page.getByRole("tab", { name: "Preview" }).click();
+  const headers = await page.locator(".ec-preview article > p").innerText();
+  assert.match(headers, /Cedar Coffee <cedarcoffee@fly1\.zendwise\.com>/);
+  assert.match(headers, /staff@example.org/);
+  await page.getByRole("tab", { name: "Test", exact: true }).click();
+  await page.locator("#test-email").fill("recipient@example.org");
+  const testSend = page.waitForResponse("**/api/email-compose/send");
+  await page.getByRole("button", { name: "Send test", exact: true }).click();
+  assert.equal((await testSend).status(), 200);
+  assert.equal(delivery.mock.callCount(), 1);
+  const [outgoing] = delivery.mock.calls[0].arguments;
+  assert.equal(outgoing.from, '"Cedar Coffee" <cedarcoffee@fly1.zendwise.com>');
+  assert.equal(outgoing.replyTo, "staff@example.org");
+  const campaignSender = await page.evaluate(async () => (await fetch("/api/newsletters/sender")).json());
+  assert.deepEqual(campaignSender, {
+    fromName: company, fromEmail: "cedarcoffee@fly1.zendwise.com", replyTo: "staff@example.org",
+  });
+  t.diagnostic("Campaign settings, Compose preview and intercepted delivery match the account sender and reply address.");
   assert.deepEqual(failures, []);
   t.diagnostic("Tasky reported separate progress and completion for four newsletters and three unpublished forms.");
 });

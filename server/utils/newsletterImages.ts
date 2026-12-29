@@ -10,6 +10,8 @@ import type { PromoPlan } from "./promoEditPlan";
 import { renderPromotionAd, type Ad } from "./promotionAd";
 
 export const promoImageModel = "meta/muse-image-2";
+// Temporary quality test. Set to false to restore the previous resize and JPEG settings.
+const keepMuseOriginals = true;
 type Promo = { format?: PromoFormat; references: string[]; language: ContentLanguage; revision?: boolean; plan?: PromoPlan };
 /** `picture` is a regular image the author described, not a promo or a scene from a draft. */
 export type ImageRequest = { slot: number; query: string; ad?: Ad; promo?: Promo; picture?: { format: PromoFormat } };
@@ -200,11 +202,23 @@ No lettering, prices, buttons, watermarks or additional products. The name and p
         status = "Unchanged promo";
         return;
       }
-      const scene = sharp(output, { limitInputPixels: 16_000_000 }).rotate();
-      const jpeg = ad ? await renderPromotionAd(scene, ad)
-        : await scene.resize({ width: 1280, withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
+      const scene = sharp(output, { limitInputPixels: 16_000_000 });
+      const preserve = keepMuseOriginals && (model === promoImageModel || model === "meta/muse-image-2.0");
+      let image = output;
+      let imageFormat: "jpeg" | "png" | "webp" = "jpeg";
+      if (ad) {
+        // Product ads still need the author's exact name and price overlaid.
+        imageFormat = preserve ? "png" : "jpeg";
+        image = await renderPromotionAd(scene.rotate(), ad, imageFormat);
+      } else if (preserve) {
+        const { format } = await scene.metadata();
+        if (format !== "jpeg" && format !== "png" && format !== "webp") throw new Error("Invalid Muse image");
+        imageFormat = format;
+      } else {
+        image = await scene.rotate().resize({ width: 1280, withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
+      }
       signal?.throwIfAborted();
-      const src = await saveGeneratedImage(owner, jpeg);
+      const src = await saveGeneratedImage(owner, image, imageFormat);
       status = "ok";
       return { slot, src, alt: promo ? "" : ad ? [ad.name, ad.price].filter(Boolean).join(" — ") : query };
     } catch (error) {

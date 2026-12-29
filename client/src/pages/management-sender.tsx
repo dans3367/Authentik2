@@ -35,7 +35,7 @@ function InboxPreview({ name, address }: { name: string; address: string }) {
         <p>Thanks for being part of our community! We have something special for you.</p>
       </div>
       <p>
-        Customers see your business name and From address. Replies go to the Reply-To address when one is set.
+        Customers see your sender name and From address. Replies go to your reply-to address.
       </p>
     </aside>
   );
@@ -45,7 +45,7 @@ export default function ManagementSender() {
   const { user } = useAuth();
   const { data: company } = useCompanyProfile();
   if (!user?.tenantId || !user.id) return null;
-  return <SenderLoader key={user.tenantId} name={company?.name?.trim() || "Your business"} />;
+  return <SenderLoader key={user.tenantId} name={company?.name?.trim() || "Your sender name"} />;
 }
 
 const endpoint = "/api/email/sender";
@@ -154,7 +154,7 @@ function SenderEditor({ initial, name }: { initial: SenderSettings; name: string
       <header className="sender-heading">
         <div>
           <h2>Outgoing email</h2>
-          <p>Choose the address customers see when your business sends email.</p>
+          <p>Choose the address customers see when you send email.</p>
         </div>
       </header>
       {saved.paused && <p role="alert">Customer email is paused. Contact support for a sending review.</p>}

@@ -204,7 +204,7 @@ export function AppointmentCard({
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onConfirm(); }}>
                   <CheckCircle className="h-4 w-4 mr-2" />
-                  Confirm Appointment
+                  {t("reminders.actions.confirm")}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onSendReminder(); }}>

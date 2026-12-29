@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useParams, useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -80,6 +81,7 @@ interface EmailList {
 }
 
 export default function CustomerViewPage() {
+  const { t } = useTranslation();
   const { id } = useParams();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
@@ -431,7 +433,7 @@ export default function CustomerViewPage() {
       <Tabs defaultValue="profile" className="cu-tabs">
         <TabsList>
           <TabsTrigger value="profile">Profile</TabsTrigger>
-          <TabsTrigger value="appointments">Appointments</TabsTrigger>
+          <TabsTrigger value="appointments">{t("contactDrawer.tabs.appointments")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile">

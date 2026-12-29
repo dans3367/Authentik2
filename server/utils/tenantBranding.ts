@@ -1,3 +1,4 @@
+import { usesBookings } from '@shared/businessTypes';
 import { eq } from 'drizzle-orm';
 import { db } from '../db';
 import { companies, masterEmailDesign, blogDesign } from '@shared/schema';
@@ -29,6 +30,7 @@ export async function getBrandingForTenant(tenantId: string, tenantName: string)
   }
 
   return {
+    usesBookings: usesBookings(company?.businessType),
     templateId: resolveBlogTemplate(blogDesignRow?.templateId),
     companyName: designRow?.companyName || company?.name || tenantName,
     headerMode: designRow?.headerMode || 'logo',

@@ -1,5 +1,5 @@
 import { sendVerifiedEmail } from "../../shared/resendDelivery";
-import { customerEmailSender } from "../../shared/customerEmailSender";
+import { formatEmailSender } from "../../shared/customerEmailSender";
 
 interface AccountEmail {
   senderName: string;
@@ -13,7 +13,7 @@ interface AccountEmail {
 // Account messages always use the platform identity.
 export async function sendAccountEmail(runId: string, { senderName, ...message }: AccountEmail) {
   const { data, error } = await sendVerifiedEmail(
-    { ...message, from: customerEmailSender("account", senderName).from },
+    { ...message, from: formatEmailSender(senderName, "noreply@zendwise.com").from },
     `account-email/${runId}`,
   );
   if (error) throw new Error(error.message);

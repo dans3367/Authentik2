@@ -22,7 +22,8 @@
  */
 
 import { Response, NextFunction } from 'express';
-import { and, eq } from 'drizzle-orm';
+import { verifiedSessionKey } from '../utils/loginSession';
+import { and, eq, gt } from 'drizzle-orm';
 import { db } from '../db';
 import { betterAuthUser, temp2faSessions } from '@shared/schema';
 import type { AuthRequest } from './auth-middleware';
@@ -43,12 +44,11 @@ export function require2FAFresh(maxAgeMs: number = FIFTEEN_MINUTES_MS) {
       const user = await db.query.betterAuthUser.findFirst({
         where: eq(betterAuthUser.id, req.user.id),
       });
-      if (!user || !user.twoFactorEnabled || !user.twoFactorSecret) {
+      if (user && !user.twoFactorEnabled) {
         return next();
       }
 
-      const sessionToken: string | undefined = (req as any).cookies?.['better-auth.session_token'];
-      if (!sessionToken) {
+      if (!user?.twoFactorSecret || !req.authSessionId) {
         return res.status(401).json({
           message: 'Re-verify 2FA to perform this action.',
           code: 'TWO_FACTOR_REVERIFICATION_REQUIRED',
@@ -57,7 +57,10 @@ export function require2FAFresh(maxAgeMs: number = FIFTEEN_MINUTES_MS) {
 
       const verifiedRow = await db.query.temp2faSessions.findFirst({
         where: and(
-          eq(temp2faSessions.sessionToken, sessionToken),
+          eq(temp2faSessions.sessionToken, verifiedSessionKey(req.authSessionId)),
+          eq(temp2faSessions.userId, req.user.id),
+          eq(temp2faSessions.tenantId, req.user.tenantId),
+          gt(temp2faSessions.expiresAt, new Date()),
           eq(temp2faSessions.verified, true),
         ),
       });

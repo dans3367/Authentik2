@@ -65,7 +65,7 @@ export const sendNewsletterPreviewTask = task({
     const finalHtml = injectPreviewBanner(wrappedHtml);
     const previewSubject = `[Preview] ${data.subject}`;
     const textContent = data.html.replace(/<[^>]*>/g, "");
-    const fromEmail = process.env.EMAIL_FROM || "admin@zendwise.com";
+    const sender = await workerSender(data.tenantId);
     const emailTrackingId = ctx.run.id;
     const tags = [
       { name: "type", value: "newsletter-preview" },
@@ -74,13 +74,13 @@ export const sendNewsletterPreviewTask = task({
     ];
 
     const { data: emailData, error } = await sendVerifiedEmail({
-      from: fromEmail,
+      from: sender.address,
       to: data.to,
       subject: previewSubject,
       html: finalHtml,
       text: textContent,
       tags,
-    }, emailTrackingId, await workerSender(data.tenantId));
+    }, emailTrackingId, sender);
     if (error) return { success: false, to: data.to, error: error.message };
     return {
       success: true,

@@ -78,16 +78,15 @@ test("campaigns reject bad recipients and header injection", () => {
   for (const override of [
     { to: ["only@"] },
     { subject: "new\r\nBcc: example@example.org" },
-    { replyTo: "bad" },
     { scheduledFor: "tomorrow" },
   ]) {
     assert.ok(!submissionSchema.safeParse({ ...input, ...override }).success);
   }
 });
 
-test("submissions cannot choose the From name", () => {
+test("submissions cannot override account sender or reply-to settings", () => {
   const payload = submissionSchema.parse({ ...message, fromName: "X <fake@host.com>", mode: "test", testEmail: "a@b.com" });
-  assert.equal("fromName" in payload, false);
+  for (const key of ["fromName", "fromEmail", "replyTo"]) assert.equal(key in payload, false);
 });
 
 test("business fields, legacy names and untrusted placeholder text render once", () => {
@@ -104,4 +103,24 @@ test("business fields, legacy names and untrusted placeholder text render once",
   );
   assert.equal(result.subject, "Hello $& {{company_name}}");
   assert.ok(result.html.includes("555-2222 1 &lt;Main&gt; Mon 09:00–17:00 test@example.com A &amp; B"));
+});
+
+test("onboarding validates the selected account fields and requires a reply inbox", async () => {
+  const { completeOnboardingSchema } = await import("../shared/companySchemas");
+  const base = { geographicalLocation: "north-america", language: "en", replyToEmail: "OWNER@example.org" };
+  const individual = { ...base, accountType: "individual", profession: " Mechanic " };
+  const business = { ...base, accountType: "business", companyName: "Lee Garage", businessType: "Auto repair",
+    businessDescription: "We repair cars and trucks." };
+  assert.deepEqual(completeOnboardingSchema.parse({ ...business, ...individual, logoUrl: "https://example.org" }), {
+    ...individual, profession: "Mechanic", replyToEmail: "owner@example.org",
+  });
+  assert.deepEqual(completeOnboardingSchema.parse({ ...individual, ...business }), {
+    ...business, replyToEmail: "owner@example.org",
+  });
+  for (const input of [base, { ...individual, profession: " " }, { ...business, companyName: "" },
+    { ...business, businessType: "" }, { ...business, businessDescription: "" },
+    { ...individual, replyToEmail: "bad" }, { ...business, replyToEmail: undefined },
+    { ...individual, replyToEmail: "a@example.org\r\nBcc: x@example.org" }]) {
+    assert.equal(completeOnboardingSchema.safeParse(input).success, false);
+  }
 });

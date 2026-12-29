@@ -26,7 +26,8 @@ export type SenderSettings = {
   provider: Provider;
   paused?: boolean;
 };
-export type DeliverySender = { address: string | null; scope: string; tenantName?: string };
+export type DeliveryRoute = { address: string | null; scope: string; tenantName?: string };
+export type DeliverySender = DeliveryRoute & { address: string; fromName: string; replyTo: string };
 
 export type Mail = {
   from: string;

@@ -7,7 +7,10 @@ import { companies, emailSenders } from "../../shared/schema";
 import { sesTenantName, SendingPaused } from "../../shared/mail/sesTenants";
 import { aliasDomain as platform, customerBackend } from "../../shared/mail/backend";
 import { checkDomain } from "../../shared/mail/dns";
-import type { DeliverySender, DomainSetup, SenderSettings } from "../../shared/mail/types";
+import { getAccountEmailIdentity } from "../utils/emailBranding";
+import { formatEmailSender } from "../../shared/customerEmailSender";
+import { composeAddress } from "../../shared/emailCompose";
+import type { DeliveryRoute, DeliverySender, DomainSetup, SenderSettings } from "../../shared/mail/types";
 
 export class SenderError extends Error {
   constructor(
@@ -100,14 +103,14 @@ export async function aliasAvailability(tenantId: string, local: string) {
   }
 }
 
-export async function suggestAlias(tenantId: string) {
-  const [company] = await db
+export async function suggestAlias(tenantId: string, preferredBase?: string) {
+  const [company] = preferredBase ? [] : await db
     .select({ name: companies.name })
     .from(companies)
     .where(eq(companies.tenantId, tenantId))
     .limit(1);
   const base =
-    company?.name
+    preferredBase || company?.name
       .normalize("NFKD")
       .toLowerCase()
       .replace(/[^a-z0-9]/g, "") || "business";
@@ -285,7 +288,7 @@ export async function customerFromAddress(tenantId: string) {
 }
 
 const refreshing = new Map<string, Promise<SenderSettings>>();
-export async function deliverySender(tenantId: string): Promise<DeliverySender> {
+export async function deliveryRoute(tenantId: string): Promise<DeliveryRoute> {
   if (!tenantId) throw new SenderError("Missing tenant");
   const backend = customerBackend();
   const { scope } = backend;
@@ -331,4 +334,40 @@ export async function deliverySender(tenantId: string): Promise<DeliverySender> 
     return { address: state.alias, ...routing };
   }
   return { address: tenantName ? "noreply@" + platform() : null, ...routing };
+}
+
+function defaultFromAddress() {
+  const from = process.env.EMAIL_FROM || "admin@zendwise.com";
+  return composeAddress.parse(from.match(/<([^<>]+)>/)?.[1] || from);
+}
+
+async function requireIdentity(tenantId: string) {
+  const account = await getAccountEmailIdentity(tenantId);
+  if (!account?.fromName) throw new SenderError("Finish account setup before sending email.", 409);
+  return account;
+}
+
+// Read-only snapshot for previews, card content and pending history. Delivery
+// rechecks the active domain, provider and account after any scheduled wait.
+export async function getCustomerEmailSender(tenantId: string) {
+  const account = await requireIdentity(tenantId);
+  const email = (await customerFromAddress(tenantId)) ?? defaultFromAddress();
+  return { ...account, ...formatEmailSender(account.fromName, email) };
+}
+
+// Keep personal details used to render the message out of the worker response.
+export async function accountForDelivery(tenantId: string) {
+  const account = await requireIdentity(tenantId);
+  const route = await deliveryRoute(tenantId);
+  const sender: DeliverySender = {
+    ...route,
+    address: route.address ?? defaultFromAddress(),
+    fromName: account.fromName,
+    replyTo: account.replyTo,
+  };
+  return { account, sender };
+}
+
+export async function deliverySender(tenantId: string) {
+  return (await accountForDelivery(tenantId)).sender;
 }

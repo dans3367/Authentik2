@@ -86,7 +86,8 @@ async function checkInteractions(width) {
   await current('Appointments')
   await page.keyboard.press('ArrowRight')
   assert.equal(await page.locator('[aria-selected=true]').innerText(), 'Newsletters')
-  await current('Newsletters')
+  // Newsletters has its own page, so no link in the menu stands for this tab.
+  assert.equal(await page.locator('nav [aria-current]').count(), 0)
   for (const tab of ['contacts', 'birthdays', 'appointments', 'newsletters']) {
     await page.locator('#' + tab).click()
     assert.equal(await page.locator('#preview').getAttribute('aria-labelledby'), tab)
@@ -129,7 +130,14 @@ async function checkInteractions(width) {
   await page.locator('#faq summary').first().click()
   assert(await page.locator('#faq p').first().isVisible())
   await page.locator('.play').click()
+  assert.equal(new URL(page.url()).hash, '#products')
+  assert.deepEqual(await page.locator('.product h3').allInnerTexts(), ['Newsletters', 'Birthdays', 'Appointments', 'Forms', 'Promos', 'Celebrations'])
+  await page.locator('.for-appointments').click()
   assert.equal(new URL(page.url()).hash, '#tour')
+  assert.equal(await page.locator('[aria-selected=true]').innerText(), 'Appointments')
+  const pages = await page.locator('a.product[href^="./"], .places a').evaluateAll(links => links.map(link => link.href))
+  assert.equal(pages.length, 11)
+  for (const link of pages) assert.equal((await page.request.get(link)).status(), 200, link)
   await page.getByRole('link', { name: 'Back to top' }).click()
   await page.waitForFunction(() => scrollY === 0)
 }
@@ -182,7 +190,10 @@ async function checkWordmark(reducedMotion) {
   await page.waitForTimeout(600)
   if (reducedMotion === 'reduce') return assert.deepEqual(await colors(), rest)
   assert((await colors()).warm > 500, 'Dots warm near the pointer')
-  await page.mouse.move(box.x + 10, box.y - 500)
+  // The dots follow the pointer anywhere in the footer, so leave it altogether.
+  const footer = await page.locator('footer').boundingBox()
+  assert(footer.y > 20, 'Room above the footer')
+  await page.mouse.move(box.x + 10, footer.y - 20)
   await page.waitForTimeout(2500)
   assert.deepEqual(await colors(), rest, 'Dots return home')
 }
@@ -193,7 +204,7 @@ try {
     checkWordmark('reduce'),
     checkLogo('./', 390),
     checkLogo('./', 1280, 'reduce'),
-    ...['./', 'birthdays/', 'celebrations/', 'dentists/', 'forms/', 'promos/', 'real-estate/', 'restaurants/', 'salons/', 'schools/', 'support/', 'universities/'].map(path => checkLogo(path, 1280)),
+    ...['./', 'birthdays/', 'celebrations/', 'dentists/', 'forms/', 'newsletters/', 'promos/', 'real-estate/', 'restaurants/', 'salons/', 'schools/', 'support/', 'universities/'].map(path => checkLogo(path, 1280)),
     checkLayout([1536, 430, 360]),
     checkLayout([1280, 1024, 390]),
     checkLayout([768, 760, 320]),

@@ -52,7 +52,7 @@ export function SenderFields({
         </div>
       </fieldset>
       <div className="sender-field">
-        <label htmlFor="sender-address">{custom ? "Business email address" : "Address name"}</label>
+        <label htmlFor="sender-address">{custom ? "Sender email address" : "Address name"}</label>
         <div className="sender-input" data-invalid={!!error}>
           <input
             id="sender-address"

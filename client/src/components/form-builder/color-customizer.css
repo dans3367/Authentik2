@@ -24,6 +24,7 @@
 .fa-panel, .fa-preview { overflow-y: auto; overscroll-behavior: contain; }
 .fa-panel { padding: 10px 18px 18px; font-size: 13px; font-weight: 500; }
 .fa-designs { margin: 6px 0; min-width: 0; }
+.fa-designs + .fa-designs { margin-top: 16px; }
 .fa-designs legend { font-weight: 600; margin-bottom: 10px; }
 .fa-designs > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .fa-designs button { border-radius: 9px; font-size: 12px; color: var(--muted-foreground); }

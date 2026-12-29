@@ -45,8 +45,6 @@ export const composeMessageSchema = z.object({
     .max(500)
     .regex(/^[^\r\n]+$/),
   content: z.string().max(500000),
-  fromEmail: composeAddress,
-  replyTo: z.union([composeAddress, z.literal("")]),
   tags: z.array(z.string().trim().min(1).max(100)).max(50),
 });
 

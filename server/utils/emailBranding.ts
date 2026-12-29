@@ -1,3 +1,4 @@
+import { composeAddress } from "@shared/emailCompose";
 import { and, eq } from "drizzle-orm";
 import { db } from "../db";
 import { companies, tenants, betterAuthUser } from "@shared/schema";
@@ -6,18 +7,27 @@ const APP_FALLBACK_NAME = process.env.APP_NAME || "SaaS Platform";
 
 const tenantNameCache = new Map<string, string>();
 
-// Read the current business name at send time. A card's editable signature is
-// independent of the identity in the From header.
-export async function getCustomerEmailBusiness(tenantId: string) {
-  const company = await db.query.companies.findFirst({
-    where: and(eq(companies.tenantId, tenantId), eq(companies.isActive, true)),
-    columns: { name: true, phone: true, address: true },
-  });
-  const name = company?.name.trim() || (await db.query.tenants.findFirst({
-    where: eq(tenants.id, tenantId),
-    columns: { name: true },
-  }))?.name.trim() || "Zendwise";
-  return { name, phone: company?.phone, address: company?.address };
+// Customer mail belongs to the account, even when a team member sends it.
+export async function getAccountEmailIdentity(tenantId: string) {
+  const [account] = await db.select({
+    type: companies.accountType,
+    name: companies.name,
+    ownerName: betterAuthUser.name,
+    ownerEmail: betterAuthUser.email,
+    replyTo: companies.replyToEmail,
+    phone: companies.phone,
+    address: companies.address,
+  }).from(companies).innerJoin(betterAuthUser, and(
+    eq(betterAuthUser.id, companies.ownerId), eq(betterAuthUser.tenantId, companies.tenantId),
+  )).where(eq(companies.tenantId, tenantId)).limit(1);
+  if (!account) return null;
+  const name = account.type === "individual" ? account.ownerName.trim() || account.name : account.name;
+  return {
+    fromName: name.replace(/[\x00-\x1f\x7f]+/g, " ").trim(),
+    replyTo: composeAddress.parse(account.replyTo || account.ownerEmail),
+    phone: account.phone,
+    address: account.address,
+  };
 }
 
 export async function getTenantDisplayName(tenantId?: string | null): Promise<string> {

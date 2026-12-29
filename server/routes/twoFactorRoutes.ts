@@ -1,42 +1,21 @@
 import { Router } from 'express';
+import { symmetricEncrypt, symmetricDecrypt } from 'better-auth/crypto';
+import { getAuthSecret } from '../auth';
 import { authenticateToken, requireTenant, requirePermission } from '../middleware/auth-middleware';
 import { db } from '../db';
-import { betterAuthUser } from '@shared/schema';
-import { eq, and } from 'drizzle-orm';
+import { recordSecondFactor } from '../utils/loginSession';
+import { twoFactorRateLimiter } from '../middleware/security';
+import { betterAuthUser, betterAuthSession, betterAuthVerification, temp2faSessions } from '@shared/schema';
+import { eq, and, ne, sql, gt, exists } from 'drizzle-orm';
 import { authenticator } from 'otplib';
 import * as qrcode from 'qrcode';
 import { invalidateUserSecurity } from '../utils/userSecurityCache';
 
 export const twoFactorRoutes = Router();
 
-// Server-side store for pending 2FA secrets (keyed by userId, auto-expires)
-const pending2FASecrets = new Map<string, { secret: string; expiresAt: number }>();
-const PENDING_2FA_TTL_MS = 10 * 60 * 1000; // 10 minutes
-
-function storePending2FASecret(userId: string, secret: string) {
-  // Clean up expired entries (cap at 1000)
-  if (pending2FASecrets.size > 1000) {
-    const now = Date.now();
-    Array.from(pending2FASecrets.entries()).forEach(([key, val]) => {
-      if (val.expiresAt < now) pending2FASecrets.delete(key);
-    });
-  }
-  pending2FASecrets.set(userId, { secret, expiresAt: Date.now() + PENDING_2FA_TTL_MS });
-}
-
-function getPending2FASecret(userId: string): string | null {
-  const entry = pending2FASecrets.get(userId);
-  if (!entry) return null;
-  if (entry.expiresAt < Date.now()) {
-    pending2FASecrets.delete(userId);
-    return null;
-  }
-  return entry.secret;
-}
-
-function clearPending2FASecret(userId: string) {
-  pending2FASecrets.delete(userId);
-}
+// Bind enrollment to the initiating session. The verification table lets a
+// different worker handle the confirmation without accepting a client secret.
+const setupKey = (sessionId: string) => `totp-setup:${sessionId}`;
 
 // Helper function to get user from betterAuthUser table
 export async function getUser(userId: string, tenantId: string) {
@@ -82,8 +61,16 @@ twoFactorRoutes.post('/setup', authenticateToken, requireTenant, requirePermissi
     const qrCodeDataURL = await qrcode.toDataURL(otpauth);
 
     // Store secret server-side until user verifies and enables 2FA
-    storePending2FASecret(userId, secret);
+    const now = new Date();
+    const setup = {
+      id: setupKey(req.authSessionId), identifier: `totp-setup:${userId}`,
+      value: await symmetricEncrypt({ key: getAuthSecret(), data: secret }),
+      expiresAt: new Date(now.getTime() + 10 * 60 * 1000), createdAt: now, updatedAt: now,
+    };
+    await db.insert(betterAuthVerification).values(setup)
+      .onConflictDoUpdate({ target: betterAuthVerification.id, set: setup });
 
+    res.set('Cache-Control', 'no-store');
     res.json({
       qrCode: qrCodeDataURL,
       otpauth,
@@ -95,19 +82,23 @@ twoFactorRoutes.post('/setup', authenticateToken, requireTenant, requirePermissi
 });
 
 // Enable 2FA - Verify token and enable
-twoFactorRoutes.post('/enable', authenticateToken, requireTenant, requirePermission('settings.manage_2fa'), async (req: any, res) => {
+twoFactorRoutes.post('/enable', authenticateToken, twoFactorRateLimiter, requireTenant, requirePermission('settings.manage_2fa'), async (req: any, res) => {
   try {
     const userId = req.user.id;
     const tenantId = req.user.tenantId;
     const { token } = req.body;
 
-    if (!token) {
+    if (typeof token !== 'string' || !token) {
       return res.status(400).json({ message: 'Verification token is required' });
     }
 
     // Retrieve the pending secret from server-side storage (NOT from client)
-    const secret = getPending2FASecret(userId);
-    if (!secret) {
+    const setup = await db.query.betterAuthVerification.findFirst({
+      where: and(eq(betterAuthVerification.id, setupKey(req.authSessionId)),
+        eq(betterAuthVerification.identifier, `totp-setup:${userId}`),
+        gt(betterAuthVerification.expiresAt, new Date())),
+    });
+    if (!setup) {
       return res.status(400).json({ message: '2FA setup has expired or was not initiated. Please start setup again.' });
     }
 
@@ -122,51 +113,35 @@ twoFactorRoutes.post('/enable', authenticateToken, requireTenant, requirePermiss
 
     // Check if 2FA is already enabled
     if (user.twoFactorEnabled) {
-      clearPending2FASecret(userId);
       return res.status(400).json({ message: '2FA is already enabled' });
     }
 
     // Verify the token with the server-stored secret
+    const secret = await symmetricDecrypt({ key: getAuthSecret(), data: setup.value });
     const isValid = authenticator.verify({ token, secret });
 
     if (!isValid) {
       return res.status(400).json({ message: 'Invalid verification code' });
     }
 
-    // Enable 2FA by storing the secret
-    console.log(`🔐 [2FA Enable] Updating 2FA for user ID: ${userId}, tenant: ${tenantId}, actual user ID: ${user.id}`);
-    
-    const updateResult = await db.update(betterAuthUser)
-      .set({
-        twoFactorEnabled: true,
-        twoFactorSecret: secret,
-        updatedAt: new Date(),
-      })
-      .where(and(
-        eq(betterAuthUser.id, user.id),
-        eq(betterAuthUser.tenantId, tenantId)
-      )); // Use the actual user ID from the fetched record, not the auth token
-
-    console.log(`📊 [2FA Enable] Update result:`, updateResult);
-    console.log(`✅ [2FA Enable] Rows affected: ${updateResult.count}`);
-
-    if (updateResult.count === 0) {
-      console.error(`❌ [2FA Enable] No rows updated! User ID ${user.id} not found in update`);
-      return res.status(500).json({ message: 'Failed to enable 2FA - user record not updated' });
-    }
-
-    // Verify the update worked by fetching the user again
-    const updatedUser = await db.query.betterAuthUser.findFirst({
-      where: and(
-        eq(betterAuthUser.id, user.id),
-        eq(betterAuthUser.tenantId, tenantId)
-      )
+    const enabled = await db.transaction(async tx => {
+      const [updated] = await tx.update(betterAuthUser)
+        .set({ twoFactorEnabled: true, twoFactorSecret: secret, updatedAt: new Date() })
+        .where(and(eq(betterAuthUser.id, user.id), eq(betterAuthUser.tenantId, tenantId),
+          sql`${betterAuthUser.twoFactorEnabled} is not true`,
+          exists(tx.select({ id: betterAuthVerification.id }).from(betterAuthVerification)
+            .where(and(eq(betterAuthVerification.id, setup.id), eq(betterAuthVerification.value, setup.value),
+              gt(betterAuthVerification.expiresAt, new Date()))))))
+        .returning({ id: betterAuthUser.id });
+      if (!updated) return false;
+      await tx.delete(betterAuthVerification).where(eq(betterAuthVerification.identifier, setup.identifier));
+      await tx.delete(betterAuthSession).where(and(eq(betterAuthSession.userId, user.id),
+        ne(betterAuthSession.id, req.authSessionId)));
+      await tx.delete(temp2faSessions).where(eq(temp2faSessions.userId, user.id));
+      await recordSecondFactor(tx, user, req.authSessionId);
+      return true;
     });
-
-    console.log(`🔍 [2FA Enable] Verification - Updated user 2FA status: ${updatedUser?.twoFactorEnabled}, has secret: ${!!updatedUser?.twoFactorSecret}`);
-
-    // Clear the pending secret now that 2FA is enabled
-    clearPending2FASecret(userId);
+    if (!enabled) return res.status(409).json({ message: '2FA settings changed. Reload and try again.' });
 
     // Invalidate security cache after 2FA change
     invalidateUserSecurity(userId, '2fa_change', {
@@ -176,19 +151,19 @@ twoFactorRoutes.post('/enable', authenticateToken, requireTenant, requirePermiss
 
     res.json({ message: '2FA enabled successfully' });
   } catch (error) {
-    console.error('2FA enable error:', error);
+    console.error('2FA enable failed');
     res.status(500).json({ message: 'Failed to enable 2FA' });
   }
 });
 
 // Disable 2FA - Require current token for verification
-twoFactorRoutes.post('/disable', authenticateToken, requireTenant, requirePermission('settings.manage_2fa'), async (req: any, res) => {
+twoFactorRoutes.post('/disable', authenticateToken, twoFactorRateLimiter, requireTenant, requirePermission('settings.manage_2fa'), async (req: any, res) => {
   try {
     const userId = req.user.id;
     const tenantId = req.user.tenantId;
     const { token } = req.body;
 
-    if (!token) {
+    if (typeof token !== 'string' || !token) {
       return res.status(400).json({ message: 'Verification token is required' });
     }
 
@@ -216,17 +191,17 @@ twoFactorRoutes.post('/disable', authenticateToken, requireTenant, requirePermis
       return res.status(400).json({ message: 'Invalid verification code' });
     }
 
-    // Disable 2FA
-    await db.update(betterAuthUser)
-      .set({
-        twoFactorEnabled: false,
-        twoFactorSecret: null,
-        updatedAt: new Date(),
-      })
-      .where(and(
-        eq(betterAuthUser.id, userId),
-        eq(betterAuthUser.tenantId, tenantId)
-      ));
+    const disabled = await db.transaction(async tx => {
+      const [updated] = await tx.update(betterAuthUser)
+        .set({ twoFactorEnabled: false, twoFactorSecret: null, updatedAt: new Date() })
+        .where(and(eq(betterAuthUser.id, userId), eq(betterAuthUser.tenantId, tenantId),
+          eq(betterAuthUser.twoFactorSecret, user.twoFactorSecret!)))
+        .returning({ id: betterAuthUser.id });
+      if (!updated) return false;
+      await tx.delete(temp2faSessions).where(eq(temp2faSessions.userId, userId));
+      return true;
+    });
+    if (!disabled) return res.status(409).json({ message: '2FA settings changed. Reload and try again.' });
 
     // Invalidate security cache after 2FA change
     invalidateUserSecurity(userId, '2fa_change', {
@@ -242,13 +217,13 @@ twoFactorRoutes.post('/disable', authenticateToken, requireTenant, requirePermis
 });
 
 // Verify 2FA token (for login or other verification)
-twoFactorRoutes.post('/verify', authenticateToken, requireTenant, async (req: any, res) => {
+twoFactorRoutes.post('/verify', authenticateToken, twoFactorRateLimiter, requireTenant, async (req: any, res) => {
   try {
     const userId = req.user.id;
     const tenantId = req.user.tenantId;
     const { token } = req.body;
 
-    if (!token) {
+    if (typeof token !== 'string' || !token) {
       return res.status(400).json({ message: 'Verification token is required' });
     }
 

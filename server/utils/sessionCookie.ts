@@ -1,31 +1,11 @@
-// ---------------------------------------------------------------------------
-// Session cookie signing helper.
-//
-// Better Auth signs the `better-auth.session_token` cookie with the format:
-//
-//     ${rawToken}.${HMAC-SHA256(secret, rawToken).base64}
-//
-// and its `/api/auth/get-session` endpoint rejects any cookie that lacks a
-// valid signature (the cookie is read via `ctx.getSignedCookie(...)` which
-// returns `null` when the dotted signature is missing or doesn't verify).
-//
-// That means routes that manually persist a session row and call
-// `res.cookie('better-auth.session_token', token, ...)` with the RAW token
-// produce a cookie that Better Auth's session lookup refuses, so the
-// browser ends up holding a session cookie that `useSession()` reports as
-// "not logged in" — the symptom that surfaced as: "user logs in but is
-// not redirected to dashboard".
-//
-// This module centralises the signing so every site that issues a session
-// cookie (login completion, 2FA verification, impersonation callback)
-// agrees on the format Better Auth expects.
-// ---------------------------------------------------------------------------
 import { createHmac } from 'crypto';
 import type { Response } from 'express';
-import { getAuthSecret } from '../auth';
-import { cookiesShouldBeSecure } from './cookieSecurity';
+import { getCookies } from 'better-auth/cookies';
+import { auth, getAuthSecret } from '../auth';
 
-export const SESSION_COOKIE_NAME = 'better-auth.session_token';
+const { sessionToken, dontRememberToken } = getCookies(auth.options);
+export const SESSION_COOKIE_NAME = sessionToken.name;
+export const SESSION_LIFETIME_MS = sessionToken.attributes.maxAge! * 1000;
 
 /**
  * Compute Better Auth's signed-cookie value for a session token.
@@ -71,17 +51,20 @@ export function setSessionCookie(
   rawToken: string,
   { rememberMe = false, maxAgeMs }: SetSessionCookieOptions = {},
 ): void {
-  const signedValue = signSessionToken(rawToken);
-  const opts: Record<string, any> = {
+  // Express expects milliseconds, while Better Auth stores seconds.
+  const options = {
     httpOnly: true,
-    secure: cookiesShouldBeSecure(),
-    sameSite: 'lax',
+    secure: sessionToken.attributes.secure,
+    sameSite: 'lax' as const,
     path: '/',
   };
-  if (typeof maxAgeMs === 'number') {
-    opts.maxAge = maxAgeMs;
-  } else if (rememberMe) {
-    opts.maxAge = 7 * 24 * 60 * 60 * 1000; // 7 days
+  const maxAge = maxAgeMs ?? (rememberMe ? SESSION_LIFETIME_MS : undefined);
+  res.cookie(SESSION_COOKIE_NAME, signSessionToken(rawToken), { ...options, maxAge });
+
+  // Otherwise /get-session can turn a browser-only login into a persistent one.
+  if (rememberMe) {
+    res.clearCookie(dontRememberToken.name, options);
+  } else {
+    res.cookie(dontRememberToken.name, signSessionToken('true'), options);
   }
-  res.cookie(SESSION_COOKIE_NAME, signedValue, opts);
 }

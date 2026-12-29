@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } 
 import { Switch } from '@/components/ui/switch';
 import { isPhotoStyle, type HeaderPhoto } from '@shared/form-themes';
 import { backgroundDesigns, fonts, formAppearance, type AppearanceColor, type BackgroundDesign, type CustomColors } from '@shared/form-themes/appearance';
+import { isThemeDesign, themeBackgrounds } from '@shared/form-themes/background-designs';
 import { FormBackgroundPhoto } from '@shared/form-themes/header-photo';
 import type { FormTheme } from '@/types/form-builder';
 import { getThemeGradientPresets, type GradientPreset } from '@/utils/theme-gradient-presets';
@@ -30,7 +31,7 @@ interface Props {
 }
 
 const tabs = { colors: Palette, fields: TextCursorInput, style: SlidersHorizontal };
-const designOptions = Object.keys(backgroundDesigns) as BackgroundDesign[];
+const designOptions = Object.keys(backgroundDesigns) as (keyof typeof backgroundDesigns)[];
 const solids = ['#151515', '#475569', '#ffffff', '#fff4dd', '#de4257', '#ea781e', '#11865c', '#2563eb', '#7c3aed'];
 const gradientKeys = {
   button: 'buttonGradient', header: 'headerGradient', background: 'backgroundGradient',
@@ -65,28 +66,43 @@ function sampleColors(page: HTMLElement) {
   };
 }
 
-function BackgroundDesigns({ draft, onChange }: {
+function BackgroundDesigns({ theme, draft, onChange }: {
+  theme: FormTheme;
   draft: CustomColors;
   onChange: (design?: BackgroundDesign) => void;
 }) {
   const { t } = useTranslation(undefined, { keyPrefix: 'formBuilder.appearance' });
+  const photo = isPhotoStyle(theme.id);
+  const fills = { ...backgroundDesigns, ...themeBackgrounds(theme.id) };
   const selected = draft.background || draft.backgroundGradient ? null : draft.backgroundDesign;
+  const tile = (design: BackgroundDesign | undefined, label: string) => (
+    <button key={design ?? 'default'} type="button" aria-pressed={selected === design}
+      aria-label={isThemeDesign(design) ? `${theme.name} · ${label}` : undefined}
+      onClick={() => onChange(design)}>
+      <span style={{ background: design && fills[design] }}>
+        {!design && <RotateCcw size={16} aria-hidden />}
+        {design && selected === design && <Check className="fa-design-check" size={21} strokeWidth={3} aria-hidden />}
+      </span>
+      {label}
+    </button>
+  );
   return (
-    <fieldset className="fa-designs">
-      <legend>{t('designs.title')}</legend>
-      <div>
-        {[undefined, ...designOptions].map(design => (
-          <button key={design ?? 'default'} type="button" aria-pressed={selected === design}
-            onClick={() => onChange(design)}>
-            <span style={{ background: design && backgroundDesigns[design] }}>
-              {!design && <RotateCcw size={16} aria-hidden />}
-              {design && selected === design && <Check className="fa-design-check" size={21} strokeWidth={3} aria-hidden />}
-            </span>
-            {design ? t(`designs.${design}`) : t('default')}
-          </button>
-        ))}
-      </div>
-    </fieldset>
+    <>
+      {!photo && <fieldset className="fa-designs">
+        <legend>{t('designs.title')}</legend>
+        <div>
+          {tile(undefined, t('default'))}
+          {designOptions.map(key => tile(key, t(`designs.${key}`)))}
+        </div>
+      </fieldset>}
+      <fieldset className="fa-designs">
+        <legend>{t('designs.matched', { theme: theme.name })}</legend>
+        <div>
+          {photo && tile(undefined, t('designs.photo'))}
+          {designOptions.map(key => tile(`theme-${key}`, t(`designs.${key}`)))}
+        </div>
+      </fieldset>
+    </>
   );
 }
 
@@ -114,12 +130,12 @@ function ColorRow({ name, inherited, value, gradient, design, presets, update }:
         <button type="button" aria-label={t('presets', { label })} title={t('presets', { label })}
           aria-expanded={expanded} onClick={() => setExpanded(!expanded)}><Blend size={16} /></button>
         <div className="fa-value" data-invalid={invalid}>
-          <label style={{ background: design ? backgroundDesigns[design] : gradient || current || inherited }}>
+          <label style={{ background: gradient || current || inherited }}>
             <input type="color" aria-label={t('pick', { label })} value={current || fallback}
               onChange={event => update(event.target.value)} />
           </label>
           <input aria-label={label} type="text" spellCheck={false} maxLength={7}
-            placeholder={design ? t(`designs.${design}`) : gradient ? t('gradient') : t('default')} aria-invalid={invalid}
+            placeholder={design ? t(`designs.${design.replace(/^theme-/, '')}`) : gradient ? t('gradient') : t('default')} aria-invalid={invalid}
             value={editing ?? current ?? ''}
             onChange={event => {
               const next = event.target.value;
@@ -195,8 +211,9 @@ function AppearanceEditor({ theme, playback, title, description, showProgress, h
   const row = (name: AppearanceColor) => {
     const key = name in gradientKeys ? gradientKeys[name as keyof typeof gradientKeys] : undefined;
     const group = name === 'background' ? 'background' : name === 'button' || name === 'progressBar' ? 'primary' : 'secondary';
-    return <ColorRow key={name} name={name} value={draft[name]} inherited={swatches[name]}
-      design={name === 'background' ? draft.backgroundDesign : undefined}
+    const design = name === 'background' ? draft.backgroundDesign : undefined;
+    return <ColorRow key={name} name={name} value={draft[name]} design={design}
+      inherited={design ? String(appearance.page.background) : swatches[name]}
       gradient={key && draft[key]} presets={key && presets[group]}
       update={(color, gradient) => {
         if (name === 'background') return setBackground(undefined, color, gradient);
@@ -243,16 +260,14 @@ function AppearanceEditor({ theme, playback, title, description, showProgress, h
           </div>
           <div key={tab} className="fa-panel">
             {tab === 'colors' && <>
-              {!photo && <>
-                <BackgroundDesigns draft={draft} onChange={setBackground} />
-                {row('background')}
-              </>}
+              <BackgroundDesigns theme={theme} draft={draft} onChange={setBackground} />
+              {!photo && row('background')}
               {animated && <label className="fa-play">
                 <span>{styleText('animationAutoplay')}<small>{styleText('animationCompletion')}</small></span>
                 <Switch checked={autoPlay} onCheckedChange={setAutoPlay} aria-label={styleText('animationAutoplay')} />
               </label>}
               {animated && choices('animationSpeed', ['slow', 'fast'])}
-              {photo && choices('photoBrightness', ['dim', 'bright'])}
+              {photo && !appearance.page.background && choices('photoBrightness', ['dim', 'bright'])}
               {row('paper')}
               {row('header')}
               {row('text')}

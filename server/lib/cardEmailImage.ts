@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
 import { CARD_COVER_WIDTH, coverLayout, defaultPlacement, isAdjusted, type CoverPlacement } from "@shared/cardCover";
-import { CARD_COVER_PIXELS, CARD_COVER_QUALITY, defaultThemeImages } from "@shared/cardEmail";
+import { CARD_COVER_PIXELS, CARD_COVER_QUALITY, bundledCovers } from "@shared/cardEmail";
 import { cardEmailImageKey, extractR2KeyFromUrl, R2_CONFIG, r2Client, publishBundledCover, uploadToR2 } from "../config/r2";
 
 export async function resizeCardCover(input: Buffer, png: boolean) {
@@ -19,8 +19,8 @@ export async function resizeCardCover(input: Buffer, png: boolean) {
 
 // Crop before resizing so even a very tall portrait only needs a small
 // output buffer. Fit mode pads the unused space with the card's paper color.
-async function cropCover(input: Buffer, placement: CoverPlacement, png: boolean) {
-  const image = sharp(input, { limitInputPixels: 50_000_000 }).autoOrient();
+async function cropCover(input: Buffer, placement: CoverPlacement, png: boolean, page = 0) {
+  const image = sharp(input, { limitInputPixels: 50_000_000, page }).autoOrient();
   const source = (await image.metadata()).autoOrient;
   const layout = coverLayout(source, placement);
   const density = CARD_COVER_PIXELS / CARD_COVER_WIDTH;
@@ -38,6 +38,14 @@ async function cropCover(input: Buffer, placement: CoverPlacement, png: boolean)
     .extend({ left: x.before, right: x.after, top: y.before, bottom: y.after, background: "white" });
   return png ? image.png({ palette: true }).toBuffer()
     : image.jpeg({ quality: CARD_COVER_QUALITY, mozjpeg: true }).toBuffer();
+}
+
+// Crop every frame the same way so an adjusted cover keeps moving.
+async function cropAnimation(input: Buffer, placement: CoverPlacement) {
+  const { pages = 1, delay } = await sharp(input).metadata();
+  const frames = [];
+  for (let page = 0; page < pages; page++) frames.push(await cropCover(input, placement, true, page));
+  return sharp(frames, { join: { animated: true } }).gif({ delay, loop: 0, dither: 0 }).toBuffer();
 }
 
 async function readUpload(key: string) {
@@ -61,6 +69,9 @@ async function prepareCopy(tenantId: string, key: string, emailKey: string, bund
   const original = bundled ? await readFile(join(root, key)) : await readUpload(key);
   const png = /\.png$/i.test(emailKey);
   if (isAdjusted(placement)) {
+    if (emailKey.endsWith(".gif")) {
+      return uploadToR2(tenantId, emailKey, await cropAnimation(original, placement), "image/gif");
+    }
     const cropped = await cropCover(original, placement, png);
     return uploadToR2(tenantId, emailKey, cropped, png ? "image/png" : "image/jpeg");
   }
@@ -74,7 +85,7 @@ const pending = new Map<string, Promise<string>>();
 
 export async function emailCoverUrl(src: string, tenantId: string, placement = defaultPlacement): Promise<string> {
   // Never fetch designer-supplied URLs. Only read bundled files and this tenant's uploads.
-  const bundled = Object.values(defaultThemeImages).includes(src);
+  const bundled = bundledCovers.includes(src);
   const app = process.env.APP_URL;
   const fallback = bundled ? (app?.startsWith("https://") ? new URL(src, app).href : "") : src;
   if (!R2_CONFIG.isConfigured) return fallback;
@@ -87,7 +98,7 @@ export async function emailCoverUrl(src: string, tenantId: string, placement = d
   if (isAdjusted(placement)) {
     const id = createHash("sha256").update(JSON.stringify(placement)).digest("hex").slice(0, 24);
     if (bundled) emailKey = `card-images/${tenantId}/${emailKey}`;
-    emailKey += `/crops/${id}.${emailKey.endsWith(".png") ? "png" : "jpg"}`;
+    emailKey += `/crops/${id}.${/\.(png|gif)$/.exec(emailKey)?.[1] ?? "jpg"}`;
   }
   const existing = pending.get(emailKey);
   if (existing) return existing;

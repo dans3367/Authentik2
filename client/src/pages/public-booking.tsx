@@ -28,6 +28,7 @@ interface SlotsByDate {
   slots: BookableSlot[];
 }
 interface Branding {
+  usesBookings: boolean;
   companyName: string;
   logoUrl: string | null;
   primaryColor: string;
@@ -101,7 +102,7 @@ function downloadIcs(ev: CalendarEvent) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `appointment-${ev.uid}.ics`;
+  a.download = `event-${ev.uid}.ics`;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -235,7 +236,7 @@ export default function PublicBookingPage() {
     const start = new Date(success.startUtc);
     const event: CalendarEvent = {
       uid: success.id,
-      title: `Appointment with ${success.providerName}`,
+      title: `${data.branding.usesBookings ? "Booking" : "Appointment"} with ${success.providerName}`,
       description: note.trim() || undefined,
       start,
       end: new Date(start.getTime() + success.durationMinutes * 60_000),

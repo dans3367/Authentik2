@@ -1,3 +1,4 @@
+import { buildApiUrl } from "@/lib/apiConfig";
 import { useState, useEffect } from 'react';
 import { useAuth } from './useAuth';
 
@@ -36,7 +37,7 @@ export function use2FA(): TwoFactorStatus & {
     try {
       setStatus(prev => ({ ...prev, loading: true, error: null }));
 
-      const response = await fetch('/api/auth/2fa-status', {
+      const response = await fetch(buildApiUrl('/api/auth/2fa-status'), {
         method: 'GET',
         credentials: 'include',
       });
@@ -74,7 +75,7 @@ export function use2FA(): TwoFactorStatus & {
     try {
       setStatus(prev => ({ ...prev, loading: true, error: null }));
 
-      const response = await fetch('/api/auth/verify-session-2fa', {
+      const response = await fetch(buildApiUrl('/api/auth/verify-session-2fa'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
