@@ -171,7 +171,7 @@ const refreshKeys: Record<Exclude<ManagementTab, "bulk-import" | "sender">, Set<
   users: userQueries,
   shops: shopQueries,
   tags: new Set(["/api/contact-tags"]),
-  design: new Set(["/api/master-email-design", "/api/blog-design"]),
+  design: new Set(["/api/master-email-design", "/api/blog-design", "/api/blog-design/address"]),
   "review-and-send": new Set([
     "/api/newsletters/reviewer-settings",
     "/api/newsletters/send-confirmation-settings",

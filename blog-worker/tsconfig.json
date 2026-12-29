@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "include": ["worker.tsx"],
+  "compilerOptions": { "incremental": false, "tsBuildInfoFile": "./dist/check.tsbuildinfo" }
+}

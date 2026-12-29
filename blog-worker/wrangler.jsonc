@@ -1,0 +1,13 @@
+{
+  "name": "zippmail-blogs",
+  "main": "dist/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "*.zippmail.net/*", "zone_name": "zippmail.net" }],
+  "build": { "command": "node build.mjs" },
+  "no_bundle": true,
+  "assets": { "directory": "./dist/assets" },
+  // Set BLOG_API_ORIGIN via Wrangler once the production backend exists.
+  "keep_vars": true
+}

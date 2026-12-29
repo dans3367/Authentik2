@@ -2,7 +2,7 @@ import { accountAppName } from "../shared/taskyEmail";
 import { mailBackend } from '../shared/mail/backend';
 import { sendVerifiedEmail } from '../shared/resendDelivery';
 import { EnhancedEmailService } from './providers/enhancedEmailService';
-import { approvalEmailHtml, verificationEmailHtml, verificationEmailText, welcomeEmailHtml, welcomeEmailText } from '../shared/accountEmails';
+import { approvalEmail, verificationEmail, welcomeEmail } from '../shared/accountEmails';
 
 // Initialize enhanced email service
 const enhancedEmailService = new EnhancedEmailService();
@@ -33,8 +33,7 @@ export class EmailService {
         from: this.fromEmail,
         to: [email],
         subject: `Welcome to ${this.appName} - Please verify your email`,
-        text: verificationEmailText(displayName, verificationUrl, this.appName),
-        html: verificationEmailHtml(displayName, verificationUrl, this.appName),
+        ...verificationEmail(displayName, verificationUrl, this.appName),
       });
 
       if (error) {
@@ -65,7 +64,7 @@ export class EmailService {
         from: this.fromEmail,
         to: [email],
         subject: finalSubject,
-        html: approvalEmailHtml(approveUrl, this.appName, finalSubject, emailData?.content),
+        ...approvalEmail(approveUrl, this.appName, finalSubject, emailData?.content),
       });
 
       if (error) {
@@ -97,8 +96,7 @@ export class EmailService {
         from: this.fromEmail,
         to: [email],
         subject: `Welcome to ${this.appName}! Your account is now verified`,
-        text: welcomeEmailText(displayName, this.baseUrl, this.appName),
-        html: welcomeEmailHtml(displayName, this.baseUrl, this.appName),
+        ...welcomeEmail(displayName, this.baseUrl, this.appName),
       });
 
       if (error) {

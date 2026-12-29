@@ -40,7 +40,7 @@ export type Mail = {
   text?: string;
   tags?: { name: string; value: string }[];
   headers?: Record<string, string>;
-  attachments?: { filename: string; content: string | Buffer; contentType?: string }[];
+  attachments?: { filename: string; content: string | Buffer; contentType?: string; contentId?: string }[];
 };
 export type DeliveryResult =
   | { data: { id: string }; error: null }

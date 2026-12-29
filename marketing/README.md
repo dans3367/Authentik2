@@ -38,6 +38,17 @@ This directory builds separately from the application. It uses Vite and Playwrig
 
 When serving both sites from one origin, route `/forms` and `/birthdays` to the signed-in app and their trailing-slash paths to marketing. A separate app origin avoids that overlap.
 
+## Publishing to getzipp.net
+
+From the repository root, use an authenticated Wrangler CLI to publish the public site. Only `marketing/dist/` is uploaded. The Worker serves the apex domain and leaves `/auth` for the application.
+
+```sh
+cd marketing
+npm run build && npx wrangler deploy
+```
+
+Sign-in and registration will return 404 until the app serves `/auth` or the site is rebuilt with `APP_ORIGIN` set to the app's origin.
+
 The product tour uses fictional samples. Drafts stay in the current page and disappear on reload. The monthly plan details in `index.html` are a snapshot of the public `/api/subscription/plans` response. Review them when prices or limits change.
 
 The logo, Zippy, and Plus Jakarta Sans are from the application. Both bakery images are AI-generated illustrations of a fictional business. The font license ships in `public/`.

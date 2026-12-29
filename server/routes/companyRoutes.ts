@@ -9,6 +9,10 @@ import { sanitizeString } from '../utils/sanitization';
 import { deleteManagedUser } from './userRoutes';
 import { changeManagedRole } from './roleRoutes';
 import { storage } from '../storage';
+import { blogSubdomainSchema, blogTakenMessage } from '@shared/blogAddress';
+import rateLimit from 'express-rate-limit';
+import { asyncHandler } from '../utils/asyncHandler';
+import { isBlogNameConflict } from '../services/blogAddress';
 import { completeOnboarding } from '../services/completeOnboarding';
 import { companyBranding, saveCompanyLogos } from '../services/companyLogos';
 import { isSetupLogo } from '../services/initialSetup';
@@ -321,6 +325,19 @@ companyRoutes.get("/users", authenticateToken, requireTenant, requirePlanFeature
 companyRoutes.patch('/users/:userId/role', ...changeManagedRole);
 companyRoutes.delete('/users/:userId', ...deleteManagedUser);
 
+companyRoutes.get("/blog-availability", authenticateToken, requireTenant, requireRole("Owner"),
+  rateLimit({ windowMs: 60_000, limit: 60, keyGenerator: (req: any) => req.user.tenantId }),
+  asyncHandler(async (req, res) => {
+    const name = blogSubdomainSchema.safeParse(req.query.name);
+    if (!name.success) return res.status(400).json({ message: name.error.issues[0].message });
+    const existing = await db.query.tenants.findFirst({
+      columns: { id: true },
+      where: sql`${tenants.blogSubdomain} = ${name.data}`,
+    });
+    res.set("Cache-Control", "no-store").json({ available: !existing });
+  }),
+);
+
 // Complete onboarding wizard
 companyRoutes.post("/complete-onboarding", authenticateToken, requireTenant, requireRole('Owner'), async (req: any, res) => {
   try {
@@ -339,7 +356,14 @@ companyRoutes.post("/complete-onboarding", authenticateToken, requireTenant, req
       return res.status(400).json({ message: 'Add your full name to your profile before completing setup.' });
     }
     const logoUrl = input.data.accountType === 'business' ? input.data.logoUrl : undefined;
-    if (logoUrl && await storage.isLightTenant(tenantId)) {
+    const light = await storage.isLightTenant(tenantId);
+    if (!light && !input.data.blogSubdomain) {
+      return res.status(400).json({ field: 'blogSubdomain', message: 'Choose a blog address.' });
+    }
+    if (light && input.data.blogSubdomain) {
+      return res.status(403).json({ message: 'Newsletters are unavailable for this account.' });
+    }
+    if (logoUrl && light) {
       return res.status(403).json({ message: 'Logo upload is unavailable for this account.' });
     }
     if (logoUrl && !isSetupLogo(logoUrl, tenantId)) {
@@ -351,6 +375,9 @@ companyRoutes.post("/complete-onboarding", authenticateToken, requireTenant, req
 
     res.json({ message: 'Onboarding completed successfully', company: updated });
   } catch (error) {
+    if (isBlogNameConflict(error)) {
+      return res.status(409).json({ field: 'blogSubdomain', message: blogTakenMessage });
+    }
     console.error('❌ [Onboarding] Unexpected error:', error);
     res.status(500).json({
       message: 'Failed to complete onboarding'

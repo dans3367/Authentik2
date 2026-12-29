@@ -221,3 +221,11 @@
   padding: 7px 10px;
   line-height: 1.3;
 }
+
+.blog-settings > .me-settings { margin-top: 16px }
+.blog-address-claim { background: var(--green); border-radius: 18px; padding-bottom: 16px }
+.blog-address-claim > .nl-btn { margin-inline: 16px }
+.blog-address-saved a { text-decoration: underline; text-underline-offset: 3px; font-size: 14px }
+.blog-address-saved a svg { display: inline; vertical-align: middle }
+.blog-address-saved .nl-btn { align-self: flex-start; margin-top: 4px }
+.blog-settings :is(.blog-address-claim, .blog-address-saved) .nl-btn { min-height: 38px; font-size: 13px }

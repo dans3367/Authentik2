@@ -1,0 +1,41 @@
+.blog-address-field, .blog-address-saved {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
+  background: var(--green);
+  border-radius: 18px;
+  color: var(--nl-ink);
+  overflow-wrap: anywhere;
+}
+.blog-address-field label, .blog-address-saved h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.blog-address-field label svg, .blog-address-saved h3 svg { color: #8861e5 }
+.blog-address-field :is(#blog-hint, #blog-status), .blog-address-saved p {
+  margin: 0;
+  font-size: 12.5px;
+  color: color-mix(in srgb, var(--nl-ink) 78%, transparent);
+}
+.blog-address-input { display: flex; align-items: center; position: relative; min-width: 0 }
+.blog-address-input span { position: absolute; right: 14px; color: var(--nl-muted); font: 600 14px system-ui; pointer-events: none }
+.newsletter-shell .blog-address-input input {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 8px 122px 8px 12px;
+  border: 1px solid var(--nl-line);
+  border-radius: 14px;
+  background: var(--nl-panel);
+  color: var(--nl-ink);
+  font-size: 14px;
+}
+.blog-address-field #blog-status { display: flex; align-items: center; gap: 5px; flex-wrap: wrap }
+.blog-address-field #blog-status[data-error="true"] { color: #ae1f23; font-weight: 600 }
+.dark .blog-address-field #blog-status[data-error="true"] { color: #ffaaaa }
+.blog-address-field #blog-status button { text-decoration: underline; font-weight: 700 }

@@ -4,6 +4,9 @@
   padding: clamp(16px, 3vw, 26px);
   --selected: color-mix(in srgb, var(--lilac) 42%, var(--background));
 }
+/* Send Preview Email shares this look in a narrower dialog. */
+.tasky-dialog.send-wizard.send-preview[role="dialog"] { width: min(94vw, 520px) }
+.send-preview .recipient-results { max-height: 264px }
 .send-wizard > button.absolute {
   display: grid;
   place-items: center;

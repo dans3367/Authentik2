@@ -3,8 +3,8 @@ import { task, wait, logger } from "@trigger.dev/sdk/v3";
 import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { createHmac } from "crypto";
 import { z } from "zod";
-import { wrapInEmailDesign } from "./emailWrapper";
-import { reminderEmailBody } from "../../shared/customerEmails";
+import { wrapCustomerEmail } from "./emailWrapper";
+import { reminderEmail } from "../../shared/customerEmails";
 import { DB_RETRY_CONFIG, dbConnectionCatchError } from "./retryStrategy";
 
 /**
@@ -101,14 +101,14 @@ export const sendReminderTask = task({
     }
 
     const subject = `Reminder: ${data.appointmentTitle}`;
-    const html = await generateReminderEmailHtml(data);
+    const content = await generateReminderEmail(data);
 
     try {
       const { data: emailData, error } = await sendVerifiedEmail({
         from: data.from || process.env.EMAIL_FROM || "admin@zendwise.com",
         to: data.customerEmail,
         subject,
-        html,
+        ...content,
         replyTo: data.replyTo,
         tags: [
           { name: "type", value: "appointment-reminder" },
@@ -193,14 +193,14 @@ export const scheduleReminderTask = task({
     }
 
     const subject = `Reminder: ${data.appointmentTitle}`;
-    const html = await generateReminderEmailHtml(data);
+    const content = await generateReminderEmail(data);
 
     try {
       const { data: emailData, error } = await sendVerifiedEmail({
         from: data.from || process.env.EMAIL_FROM || "admin@zendwise.com",
         to: data.customerEmail,
         subject,
-        html,
+        ...content,
         replyTo: data.replyTo,
         tags: [
           { name: "type", value: "appointment-reminder" },
@@ -273,14 +273,14 @@ export const sendBulkRemindersTask = task({
       }
 
       const subject = `Reminder: ${reminder.appointmentTitle}`;
-      const html = await generateReminderEmailHtml(reminder);
+      const content = await generateReminderEmail(reminder);
 
       try {
         const { data: emailData, error } = await sendVerifiedEmail({
           from: reminder.from || process.env.EMAIL_FROM || "admin@zendwise.com",
           to: reminder.customerEmail,
           subject,
-          html,
+          ...content,
           replyTo: reminder.replyTo,
           tags: [
             { name: "type", value: "appointment-reminder" },
@@ -335,14 +335,14 @@ export const sendBulkRemindersTask = task({
 });
 
 /**
- * Generate HTML for reminder email wrapped in the master email design
+ * Build both versions with the same confirmation and decline links
  */
-async function generateReminderEmailHtml(data: ReminderPayload): Promise<string> {
+async function generateReminderEmail(data: ReminderPayload) {
   const baseUrl = process.env.BASE_URL || process.env.API_URL || 'http://localhost:5002';
   const tokenParam = data.confirmationToken ? `?token=${encodeURIComponent(data.confirmationToken)}` : '';
   const appointmentUrl = `${baseUrl}/api/appointments/${data.appointmentId}`;
 
-  return wrapInEmailDesign(data.tenantId, reminderEmailBody({
+  return wrapCustomerEmail(data.tenantId, reminderEmail({
     ...data,
     confirmUrl: `${appointmentUrl}/confirm${tokenParam}`,
     declineUrl: `${appointmentUrl}/decline${tokenParam}`,

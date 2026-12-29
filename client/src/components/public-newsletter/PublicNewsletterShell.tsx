@@ -117,13 +117,14 @@ export function BlogLink({ href, onPreview, ...props }: {
     : <Link href={href} {...props} />;
 }
 
-export function PublicNewsletterShell({ branding, tenant, back, dark, onToggleTheme, onPreviewHome, children }: {
+export function PublicNewsletterShell({ branding, tenant, back, dark, themeHref, onToggleTheme, onPreviewHome, children }: {
   branding: PublicBranding;
   tenant: PublicTenant;
   /** Show the "All newsletters" link back to the archive. */
   back?: boolean;
   dark: boolean;
-  onToggleTheme: () => void;
+  onToggleTheme?: () => void;
+  themeHref?: string;
   onPreviewHome?: () => void;
   children: ReactNode;
 }) {
@@ -134,6 +135,7 @@ export function PublicNewsletterShell({ branding, tenant, back, dark, onToggleTh
   const logo = [dark ? branding.darkLogoUrl : null, branding.logoUrl].find(
     url => url && !failedLogos.includes(url),
   );
+  const ThemeControl = themeHref ? "a" : "button";
   const Shell = onPreviewHome ? "div" : "main";
   const style = {
     "--brand": branding.primaryColor || "#14151c",
@@ -181,8 +183,9 @@ export function PublicNewsletterShell({ branding, tenant, back, dark, onToggleTh
               <b>All newsletters</b>
             </BlogLink>
           )}
-          <button
-            type="button"
+          <ThemeControl
+            href={themeHref}
+            type={themeHref ? undefined : "button"}
             className="nl-btn pn-theme"
             onClick={onToggleTheme}
             aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
@@ -190,7 +193,7 @@ export function PublicNewsletterShell({ branding, tenant, back, dark, onToggleTh
             data-testid="button-toggle-theme"
           >
             {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </button>
+          </ThemeControl>
         </div>
       </header>
 

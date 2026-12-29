@@ -1,7 +1,7 @@
 import { EmailProviderManager } from './providerManager';
 import { EmailProviderConfig } from './config';
 import { EmailMessage, EmailSendResult } from './types';
-import { approvalEmailHtml, verificationEmailHtml, verificationEmailText, welcomeEmailHtml, welcomeEmailText } from '../../shared/accountEmails';
+import { approvalEmail, verificationEmail, welcomeEmail } from '../../shared/accountEmails';
 
 export class EnhancedEmailService {
   private manager: EmailProviderManager;
@@ -31,6 +31,21 @@ export class EnhancedEmailService {
     console.log(`[EnhancedEmailService] ${enabledProviders.length} providers enabled and ready`);
   }
 
+  sendAccountNotification(
+    email: string,
+    subject: string,
+    content: Pick<EmailMessage, 'html' | 'attachments'> & { text: string },
+    metadata: EmailMessage['metadata'],
+  ): Promise<EmailSendResult> {
+    return this.manager.sendEmail({
+      to: [email],
+      from: this.config.fromEmail,
+      subject,
+      ...content,
+      metadata,
+    });
+  }
+
   async sendVerificationEmail(
     email: string, 
     verificationToken: string, 
@@ -39,20 +54,12 @@ export class EnhancedEmailService {
     const verificationUrl = `${this.config.baseUrl}/verify-email?token=${encodeURIComponent(verificationToken)}`;
     const displayName = firstName ? ` ${firstName}` : '';
 
-    const message: EmailMessage = {
-      to: [email],
-      from: this.config.fromEmail,
-      subject: `Welcome to ${this.config.appName} - Please verify your email`,
-      text: verificationEmailText(displayName, verificationUrl, this.config.appName),
-      html: verificationEmailHtml(displayName, verificationUrl, this.config.appName),
-      metadata: {
-        type: 'verification',
-        userId: email,
-        verificationToken
-      }
-    };
-
-    return await this.manager.sendEmail(message);
+    return this.sendAccountNotification(
+      email,
+      `Welcome to ${this.config.appName} - Please verify your email`,
+      verificationEmail(displayName, verificationUrl, this.config.appName),
+      { type: 'verification', userId: email, verificationToken },
+    );
   }
 
   async sendWelcomeEmail(
@@ -61,19 +68,12 @@ export class EnhancedEmailService {
   ): Promise<EmailSendResult> {
     const displayName = firstName ? ` ${firstName}` : '';
 
-    const message: EmailMessage = {
-      to: [email],
-      from: this.config.fromEmail,
-      subject: `Welcome to ${this.config.appName}!`,
-      text: welcomeEmailText(displayName, this.config.baseUrl, this.config.appName),
-      html: welcomeEmailHtml(displayName, this.config.baseUrl, this.config.appName),
-      metadata: {
-        type: 'welcome',
-        userId: email
-      }
-    };
-
-    return await this.manager.sendEmail(message);
+    return this.sendAccountNotification(
+      email,
+      `Welcome to ${this.config.appName}!`,
+      welcomeEmail(displayName, this.config.baseUrl, this.config.appName),
+      { type: 'welcome', userId: email },
+    );
   }
 
   async sendReviewerApprovalEmail(
@@ -84,19 +84,12 @@ export class EnhancedEmailService {
   ): Promise<EmailSendResult> {
     const finalSubject = subject || 'Review required: Email campaign';
 
-    const message: EmailMessage = {
-      to: [email],
-      from: this.config.fromEmail,
-      subject: finalSubject,
-      html: approvalEmailHtml(approveUrl, this.config.appName, finalSubject, emailData?.content),
-      metadata: {
-        type: 'approval',
-        approveUrl,
-        originalSubject: subject
-      }
-    };
-
-    return await this.manager.sendEmail(message);
+    return this.sendAccountNotification(
+      email,
+      finalSubject,
+      approvalEmail(approveUrl, this.config.appName, finalSubject, emailData?.content),
+      { type: 'approval', approveUrl, originalSubject: subject },
+    );
   }
 
   async sendCustomEmail(

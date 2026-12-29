@@ -1,8 +1,12 @@
 import { defineConfig } from "@trigger.dev/sdk/v3";
+import { additionalFiles } from "@trigger.dev/build/extensions/core";
 
 export default defineConfig({
   project: "proj_tpxtofjprdeqrkdsuyms",
   runtime: "node",
+  build: {
+    extensions: [additionalFiles({ files: ["client/public/images/account/*.png"] })],
+  },
   logLevel: "log",
   // The max compute seconds a task is allowed to run. If the task run exceeds this duration, it will be stopped.
   // You can override this on an individual task.

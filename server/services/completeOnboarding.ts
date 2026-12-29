@@ -26,7 +26,7 @@ export async function completeOnboarding(companyId: string, tenantId: string, da
 
     // Checkout creates these before the owner picks an account type and name.
     const identity = { name, updatedAt: new Date() };
-    await tx.update(tenants).set(identity).where(eq(tenants.id, tenantId));
+    await tx.update(tenants).set({ ...identity, blogSubdomain: data.blogSubdomain }).where(eq(tenants.id, tenantId));
     await tx.update(shops).set(identity).where(and(eq(shops.tenantId, tenantId), eq(shops.isDefault, true)));
     await tx.insert(masterEmailDesign).values({ tenantId, companyName: name, logoUrl })
       .onConflictDoUpdate({ target: masterEmailDesign.tenantId, set: { companyName: name, logoUrl, updatedAt: new Date() } });

@@ -111,6 +111,7 @@ export const tenants = pgTable("tenants", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(), // URL-friendly identifier
+  blogSubdomain: text("blog_subdomain").unique("tenants_blog_subdomain_unique"),
   domain: text("domain"), // Custom domain (optional)
   isActive: boolean("is_active").default(true),
   settings: text("settings").default('{}'), // JSON settings
@@ -1331,6 +1332,7 @@ export type CompleteOnboardingData = z.infer<typeof completeOnboardingSchema>;
 
 // Multi-tenancy schemas and types
 export const tenantSchema = createInsertSchema(tenants).omit({
+  blogSubdomain: true,
   id: true,
   createdAt: true,
   updatedAt: true,

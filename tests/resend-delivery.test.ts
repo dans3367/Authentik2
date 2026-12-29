@@ -62,6 +62,8 @@ test("Trigger jobs keep replies, attachments, unsubscribe links and distinct ret
   await import("../src/trigger/requestBdayEmail");
   await import("../src/trigger/scheduleContactEmail");
   await import("../src/trigger/reminders");
+  await import("../src/trigger/appointmentRescheduleEmail");
+  await import("../src/trigger/appointmentThankYouEmail");
   const run = (id: string, payload: unknown) => tasks.get(id)!(payload, { ctx: { run: { id: "run_" + id } } });
 
   const calls: { url: string; body: any; key: string | null }[] = [];
@@ -76,7 +78,9 @@ test("Trigger jobs keep replies, attachments, unsubscribe links and distinct ret
     if (endpoint.origin === process.env.API_URL) {
       if (endpoint.pathname.endsWith("/delivery-sender")) return Response.json({ address: senderAddress, scope: "resend", fromName, replyTo });
       if (endpoint.pathname.endsWith("/claim")) return Response.json({ recipients: recipients.slice(0, 2) });
-      if (endpoint.pathname.includes("email-design")) return new Response(null, { status: 404 });
+      if (endpoint.pathname.includes("email-design")) return Response.json({
+        success: true, design: { companyName: "Garden Studio", logoUrl: "https://example.org/logo.png" },
+      });
       return Response.json({ allowed: true });
     }
     calls.push({ url: endpoint.href, body: JSON.parse(String(options.body)), key: new Headers(options.headers).get("Idempotency-Key") });
@@ -110,11 +114,27 @@ test("Trigger jobs keep replies, attachments, unsubscribe links and distinct ret
   await run("request-bday-email", { ...base, tenantName: "Shop", contactEmail: message.to, profileUpdateUrl: "https://example.org/profile" });
   assert.equal(calls.at(-1)?.body.from, '"Ava Agent" <ava@fly1.zendwise.com>');
   assert.equal(calls.at(-1)?.body.reply_to, replyTo);
-  await run("send-appointment-reminder", {
+  assert.match(calls.at(-1)?.body.text, /https:\/\/example.org\/profile[\s\S]*30 days/);
+  const visit = {
     ...base, appointmentId: "visit", customerEmail: message.to, reminderId: "reminder", customerId: "customer",
     customerName: "Test", appointmentTitle: "Visit", appointmentDate: "2027-01-02", appointmentTime: "11:00", reminderType: "email",
-  });
+  };
+  await run("send-appointment-reminder", { ...visit, confirmationToken: "a&b", content: "Bring ID" });
   assert.equal(calls.at(-1)?.body.tags[0].value, "appointment-reminder");
+  assert.match(calls.at(-1)?.body.text, /Bring ID[\s\S]*confirm\?token=a%26b[\s\S]*decline\?token=a%26b/);
+  await run("send-reschedule-email", { ...visit, status: "cancelled", bookingUrl: "https://example.org/book" });
+  assert.match(calls.at(-1)?.body.text, /cancelled[\s\S]*https:\/\/example.org\/book/);
+  await run("send-reschedule-email", { ...visit, status: "no_show", bookingUrl: "javascript:alert(1)" });
+  assert.match(calls.at(-1)?.body.text, /missed you[\s\S]*contact us/);
+  assert.doesNotMatch(calls.at(-1)?.body.text, /javascript:/);
+  await run("send-thank-you-email", visit);
+  assert.match(calls.at(-1)?.body.text, /thank you for your visit/i);
+  for (const { body } of calls.slice(-5)) {
+    assert.match(body.html, /logo.png" alt="Garden Studio"/);
+    assert.match(body.text, /^Garden Studio/);
+    assert.doesNotMatch(body.html + body.text, /cid:account-|ZIPP/);
+    assert.equal(body.attachments, undefined);
+  }
   await run("send-newsletter-preview", { ...base, ...message, wrappedHtml: message.html });
   assert.equal(calls.at(-1)?.body.subject, "[Preview] Test");
   assert.equal(calls.at(-1)?.body.from, '"Ava Agent" <ava@fly1.zendwise.com>');
@@ -138,7 +158,7 @@ test("Trigger jobs keep replies, attachments, unsubscribe links and distinct ret
   const failed = await run("process-newsletter-batch", newsletter);
   assert.equal(failed.failed, 5);
   assert.deepEqual(calls.at(-1), batch);
-  assert.equal(calls.length, 9);
+  assert.equal(calls.length, 12);
   for (const call of calls) {
     assert.match(call.url, /^https:\/\/api\.resend\.com\/emails(\/batch)?$/);
     assert.ok(call.key);

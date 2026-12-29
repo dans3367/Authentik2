@@ -204,6 +204,8 @@ export interface TaskyEmailOptions extends TaskyPanelOptions {
   appName: string;
   /** Public application URL for the illustrated header. */
   baseUrl?: string;
+  /** CID sources when the sender includes the header artwork inline. */
+  headerImages?: { logo: string; letter: string };
   /** Document <title>. Defaults to the heading. */
   title?: string;
   /** Hidden inbox preview line. */
@@ -240,16 +242,17 @@ function accountHeader(o: TaskyEmailOptions): string {
   const base = process.env.FRONTEND_URL || process.env.BASE_URL || o.baseUrl;
   let assets = "";
   if (base && /^https?:\/\//i.test(base) && URL.canParse(base)) {
-    assets = escapeHtml(new URL("/images/account/", base).href);
+    assets = new URL("/images/account/", base).href;
   }
-  const logo = assets && app === "ZIPP"
-    ? `<img src="${assets}zipp.png" alt="ZIPP" width="124" style="display:block;width:70%;max-width:124px;height:auto;border:0;">`
+  const images = o.headerImages ?? (assets && { logo: `${assets}zipp.png`, letter: `${assets}letter.png` });
+  const logo = images && app === "ZIPP"
+    ? `<img src="${escapeHtml(images.logo)}" alt="ZIPP" width="124" style="display:block;width:70%;max-width:124px;height:auto;border:0;font:800 26px/1.4 ${FONT};color:${TASKY.ink};">`
     : app;
   return `<tr><td class="tk-banner" align="left" bgcolor="${bg}" style="padding:16px 38px;background-color:${bg};border-radius:28px 28px 0 0;">
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="table-layout:fixed;">
       <tr>
         <td valign="middle" style="padding:12px 0;font-family:${FONT};font-weight:800;letter-spacing:-0.04em;font-size:26px;color:${TASKY.ink};overflow-wrap:anywhere;">${logo}</td>
-        ${assets ? `<td width="40%" align="right" valign="middle"><img src="${assets}letter.png" width="166" alt="" style="display:block;width:100%;max-width:166px;height:auto;border:0;"></td>` : ""}
+        ${images ? `<td width="40%" align="right" valign="middle"><img src="${escapeHtml(images.letter)}" width="166" alt="" style="display:block;width:100%;max-width:166px;height:auto;border:0;"></td>` : ""}
       </tr>
     </table>
   </td></tr>`;

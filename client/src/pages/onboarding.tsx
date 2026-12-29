@@ -1,4 +1,6 @@
 import { specificBusinessType } from "@shared/businessTypes";
+import { suggestBlogName } from '@shared/blogAddress';
+import { BlogAddressField, useBlogAddress } from '@/components/BlogAddressField';
 import { OnboardingSender } from './onboarding-sender';
 import { useTenantPlan } from '@/hooks/useTenantPlan';
 import { LogoUpload, useLogoUpload } from './management-design-logo';
@@ -76,7 +78,7 @@ const STEPS = [
 ];
 
 export default function OnboardingPage() {
-    const { isLight } = useTenantPlan();
+    const { isLight, isLoading: planLoading } = useTenantPlan();
     const [step, setStep] = useState(1);
     const [ownerName, setOwnerName] = useState("");
     const [senderSummary, setSenderSummary] = useState("");
@@ -100,6 +102,11 @@ export default function OnboardingPage() {
 
     const individual = formData.accountType === 'individual';
     const fromName = individual ? ownerName : formData.companyName.trim();
+    const [chosenName, setChosenName] = useState<string>();
+    const [conflict, setConflict] = useState<string>();
+    const blogName = chosenName ?? suggestBlogName(fromName);
+    const showBlog = !isLight && !planLoading;
+    const blogCheck = useBlogAddress(blogName, step === 4 && showBlog);
     const upload = useLogoUpload(logoUrl => setFormData(data => ({ ...data, logoUrl })));
     const [errors, setErrors] = useState<Partial<Record<keyof OnboardingData, string>>>({});
 
@@ -210,12 +217,19 @@ export default function OnboardingPage() {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
-                body: JSON.stringify(completeOnboardingSchema.parse(formData)),
+                body: JSON.stringify(completeOnboardingSchema.parse({
+                    ...formData, blogSubdomain: showBlog ? blogName : undefined,
+                })),
             });
 
             if (!response.ok) {
                 const error = await response.json();
                 const errorMessage = error?.message || 'Failed to complete onboarding';
+                if (error.field === 'blogSubdomain') {
+                    setConflict(errorMessage);
+                    document.getElementById('blogSubdomain')?.scrollIntoView({ block: 'center' });
+                    return;
+                }
                 if (errorMessage.toLowerCase().includes('onboarding already completed')) {
                     cacheOnboardingCompleted();
                     toast({ title: 'Already Completed', description: 'Taking you to plan selection...' });
@@ -483,6 +497,11 @@ export default function OnboardingPage() {
                                 <p>Review your details and complete setup.</p>
                             </div>
 
+                            {showBlog && <BlogAddressField hint="Only newsletters you choose to publish will appear here."
+                                name={blogName} disabled={loading}
+                                check={blogCheck} conflict={conflict}
+                                onChange={value => { setChosenName(value); setConflict(undefined); }} />}
+
                             <dl className="ob-review">
                                 <ReviewItem tone="blue" icon={<Globe className="h-3.5 w-3.5" />} label="Location" value={<>{region?.emoji} {region?.label}</>} />
                                 <ReviewItem tone="lilac" icon={<Languages className="h-3.5 w-3.5" />} label="Language" value={language?.label || ''} />
@@ -519,7 +538,8 @@ export default function OnboardingPage() {
                                 <ArrowRight className="h-4 w-4" />
                             </button>
                         ) : (
-                            <button type="button" className="nl-btn nl-primary ob-complete" onClick={handleSubmit} disabled={loading} data-testid="button-complete-setup">
+                            <button type="button" className="nl-btn nl-primary ob-complete" onClick={handleSubmit}
+                                disabled={loading || planLoading || (showBlog && (!blogCheck.available || !!conflict))} data-testid="button-complete-setup">
                                 {loading ? (
                                     <>
                                         <Loader2 className="h-4 w-4 animate-spin" />

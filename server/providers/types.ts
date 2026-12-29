@@ -18,6 +18,7 @@ export interface EmailAttachment {
   filename: string;
   content: Buffer | string;
   contentType: string;
+  contentId?: string;
 }
 
 export interface EmailSendResult {

@@ -2,20 +2,21 @@
  * The platform's own account emails, shared by the Trigger.dev task and the
  * server's direct senders. `displayName` is empty or starts with a space.
  */
+import { renderPlatformEmail } from "./platformEmail";
 import {
   escapeHtml, renderTaskyEmail, taskyButton, taskyCard, taskyDetails, taskyGap, taskyLabel,
-  taskyLinkFallback, taskyNote, taskySteps,
+  taskyLinkFallback, taskyNote, taskySteps, type TaskyEmailOptions,
 } from "./taskyEmail";
 
-export function verificationEmailHtml(displayName: string, verificationUrl: string, appName: string): string {
+function verificationTemplate(displayName: string, verificationUrl: string, appName: string): TaskyEmailOptions {
   const app = escapeHtml(appName);
-  return renderTaskyEmail({
+  return {
     appName,
     baseUrl: verificationUrl,
     title: "Verify your email",
     preheader: `Confirm your ${appName} email address within 24 hours.`,
     tone: "blue",
-    eyebrow: "Account setup",
+    eyebrow: `Welcome to ${appName}`,
     heading: "Verify your email",
     intro: `Hi${escapeHtml(displayName)}, open the link below and select <strong>Verify my email</strong> to finish setting up your ${app} account.`,
     body: [
@@ -26,18 +27,28 @@ export function verificationEmailHtml(displayName: string, verificationUrl: stri
     ].join("\n"),
     signoff: `Welcome aboard,<br><strong style="color:#14151c;">The ${app} Team</strong>`,
     footer: "Didn't create an account? You can safely ignore this email.",
-  });
+  };
+}
+
+export function verificationEmailHtml(displayName: string, verificationUrl: string, appName: string): string {
+  return renderTaskyEmail(verificationTemplate(displayName, verificationUrl, appName));
+}
+
+export function verificationEmail(displayName: string, verificationUrl: string, appName: string) {
+  return renderPlatformEmail(verificationTemplate(displayName, verificationUrl, appName), verificationEmailText(displayName, verificationUrl, appName));
 }
 
 export function verificationEmailText(displayName: string, verificationUrl: string, appName: string): string {
   return [
+    `Welcome to ${appName}`,
+    "",
     `Hi${displayName},`,
     "",
     `Open this link and select “Verify my email” to finish setting up your ${appName} account.`,
     "",
     verificationUrl,
     "",
-    `This link expires in 24 hours.`,
+    `This link expires in 24 hours. If it expires, open it again to request a new link.`,
     "",
     `Didn't create an account? You can safely ignore this email.`,
     "",
@@ -46,9 +57,9 @@ export function verificationEmailText(displayName: string, verificationUrl: stri
   ].join("\n");
 }
 
-export function welcomeEmailHtml(displayName: string, baseUrl: string, appName: string): string {
+function welcomeTemplate(displayName: string, baseUrl: string, appName: string): TaskyEmailOptions {
   const app = escapeHtml(appName);
-  return renderTaskyEmail({
+  return {
     appName,
     baseUrl,
     title: `Welcome to ${appName}`,
@@ -67,7 +78,15 @@ export function welcomeEmailHtml(displayName: string, baseUrl: string, appName: 
     ].join("\n"),
     signoff: `Welcome aboard,<br><strong style="color:#14151c;">The ${app} Team</strong>`,
     footer: `You're receiving this because you just joined ${app}.`,
-  });
+  };
+}
+
+export function welcomeEmailHtml(displayName: string, baseUrl: string, appName: string): string {
+  return renderTaskyEmail(welcomeTemplate(displayName, baseUrl, appName));
+}
+
+export function welcomeEmail(displayName: string, baseUrl: string, appName: string) {
+  return renderPlatformEmail(welcomeTemplate(displayName, baseUrl, appName), welcomeEmailText(displayName, baseUrl, appName));
 }
 
 export function welcomeEmailText(displayName: string, baseUrl: string, appName: string): string {
@@ -90,9 +109,9 @@ export function welcomeEmailText(displayName: string, baseUrl: string, appName: 
   ].join("\n");
 }
 
-export function passwordResetEmailHtml(displayName: string, resetUrl: string, appName: string): string {
+function passwordResetTemplate(displayName: string, resetUrl: string, appName: string): TaskyEmailOptions {
   const app = escapeHtml(appName);
-  return renderTaskyEmail({
+  return {
     appName,
     baseUrl: resetUrl,
     title: "Reset your password",
@@ -109,7 +128,15 @@ export function passwordResetEmailHtml(displayName: string, resetUrl: string, ap
     ].join("\n"),
     signoff: `<strong style="color:#14151c;">The ${app} Team</strong>`,
     footer: "For your security, never share this link with anyone.",
-  });
+  };
+}
+
+export function passwordResetEmailHtml(displayName: string, resetUrl: string, appName: string): string {
+  return renderTaskyEmail(passwordResetTemplate(displayName, resetUrl, appName));
+}
+
+export function passwordResetEmail(displayName: string, resetUrl: string, appName: string) {
+  return renderPlatformEmail(passwordResetTemplate(displayName, resetUrl, appName), passwordResetEmailText(displayName, resetUrl, appName));
 }
 
 export function passwordResetEmailText(displayName: string, resetUrl: string, appName: string): string {
@@ -128,8 +155,8 @@ export function passwordResetEmailText(displayName: string, resetUrl: string, ap
 }
 
 /** `previewHtml` is the campaign's own markup and is inserted as-is. */
-export function approvalEmailHtml(approveUrl: string, appName: string, subject?: string, previewHtml?: string): string {
-  return renderTaskyEmail({
+function approvalTemplate(approveUrl: string, appName: string, subject?: string, previewHtml?: string): TaskyEmailOptions {
+  return {
     appName,
     baseUrl: approveUrl,
     title: "Approval requested",
@@ -137,7 +164,7 @@ export function approvalEmailHtml(approveUrl: string, appName: string, subject?:
     tone: "peach",
     eyebrow: "Approval required",
     heading: "A campaign needs your approval",
-    intro: "It can't be sent until you review and approve it.",
+    intro: `Your ${escapeHtml(appName)} campaign can’t be sent until you review and approve it.`,
     body: [
       subject ? taskyDetails([{ label: "Subject", value: subject }]) : "",
       previewHtml ? taskyCard(`${taskyLabel("Campaign preview")}<div style="max-height:200px;overflow-y:auto;">${previewHtml}</div>`) : "",
@@ -148,5 +175,24 @@ export function approvalEmailHtml(approveUrl: string, appName: string, subject?:
       taskyLinkFallback(approveUrl),
     ].join("\n"),
     footer: "You're receiving this because you're a campaign reviewer for your organization.",
-  });
+  };
+}
+
+export function approvalEmailHtml(approveUrl: string, appName: string, subject?: string, previewHtml?: string): string {
+  return renderTaskyEmail(approvalTemplate(approveUrl, appName, subject, previewHtml));
+}
+
+export function approvalEmail(approveUrl: string, appName: string, subject?: string, previewHtml?: string) {
+  return renderPlatformEmail(approvalTemplate(approveUrl, appName, subject, previewHtml), approvalEmailText(approveUrl, appName, subject));
+}
+
+function approvalEmailText(approveUrl: string, appName: string, subject?: string): string {
+  return [
+    `A campaign needs your approval in ${appName}.`,
+    subject && `Subject: ${subject}`,
+    "Review the campaign before approving it. It cannot be sent until you approve it.",
+    `Approve email: ${approveUrl}`,
+    "This link expires in 7 days.",
+    "You're receiving this because you're a campaign reviewer for your organization.",
+  ].filter(Boolean).join("\n\n");
 }

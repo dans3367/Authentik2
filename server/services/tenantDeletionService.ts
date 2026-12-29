@@ -40,7 +40,7 @@ import {
 } from '../utils/userSecurityCache';
 import { logActivity } from '../utils/activityLogger';
 import { enhancedEmailService } from '../emailService';
-import { escapeHtml, accountAppName, renderTaskyEmail, taskyButton, taskyDetails, taskyNote } from '../../shared/taskyEmail';
+import { deletionRequestedEmail, deletionCancelledEmail, deletionCompletedEmail } from '../../shared/deletionEmails';
 
 const GRACE_PERIOD_DAYS = 30;
 const GRACE_PERIOD_MS = GRACE_PERIOD_DAYS * 24 * 60 * 60 * 1000;
@@ -168,11 +168,11 @@ export async function requestTenantDeletion(
     const owner = tenantUsers.find((u) => u.id === userId) || tenantUsers[0];
     if (owner?.email) {
       try {
-        await enhancedEmailService.sendCustomEmail(
+        await enhancedEmailService.sendAccountNotification(
           owner.email,
           'Your account is scheduled for deletion',
-          buildDeletionRequestedEmailHtml(scheduledPurgeAt),
-          { metadata: { type: 'account_deletion_requested', tenantId } },
+          deletionRequestedEmail(scheduledPurgeAt, GRACE_PERIOD_DAYS),
+          { type: 'account_deletion_requested', tenantId },
         );
       } catch (err) {
         console.error('[TenantDeletion] Failed to send deletion requested email:', err);
@@ -294,11 +294,11 @@ export async function cancelTenantDeletion(tenantId: string): Promise<DeletionSt
         columns: { email: true },
       });
       if (owner?.email) {
-        await enhancedEmailService.sendCustomEmail(
+        await enhancedEmailService.sendAccountNotification(
           owner.email,
           'Your account deletion was cancelled',
-          buildDeletionCancelledEmailHtml(),
-          { metadata: { type: 'account_deletion_cancelled', tenantId } },
+          deletionCancelledEmail(),
+          { type: 'account_deletion_cancelled', tenantId },
         );
       }
     }
@@ -442,11 +442,11 @@ export async function purgeTenant(tenantId: string): Promise<{
     tenantUsers.find((user) => user.role === 'Owner');
   if (owner) {
     try {
-      await enhancedEmailService.sendCustomEmail(
+      await enhancedEmailService.sendAccountNotification(
         owner.email,
         'Your account has been permanently deleted',
-        buildDeletionCompletedEmailHtml(tenant.name || 'your account'),
-        { metadata: { type: 'account_deletion_completed', tenantId } },
+        deletionCompletedEmail(tenant.name || 'your account'),
+        { type: 'account_deletion_completed', tenantId },
       );
     } catch (err) {
       console.error('[TenantDeletion] Failed to send final deletion email:', err);
@@ -458,73 +458,4 @@ export async function purgeTenant(tenantId: string): Promise<{
   );
 
   return { success: true, r2Deleted, r2Errors };
-}
-
-// ─── Email templates ────────────────────────────────────────────────────────
-
-const deletionFooter = 'Didn\u2019t request this? Contact support right away.';
-
-function buildDeletionRequestedEmailHtml(scheduledPurgeAt: Date): string {
-  const dateStr = scheduledPurgeAt.toLocaleDateString('en-US', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
-  const appName = accountAppName();
-  const baseUrl = process.env.BASE_URL || process.env.FRONTEND_URL || 'https://web.zendwise.work';
-  return renderTaskyEmail({
-    appName,
-    baseUrl,
-    title: 'Your account is scheduled for deletion',
-    preheader: `Your account and all its data will be deleted on ${dateStr}. You can still cancel.`,
-    tone: 'pink',
-    eyebrow: 'Deletion scheduled',
-    heading: 'Your account is scheduled for deletion',
-    intro: 'We received a request to delete your account. Your subscription will cancel at the end of the current billing period, and every active session has been signed out.',
-    body: [
-      taskyDetails([{ label: 'Permanent deletion on', value: dateStr }]),
-      taskyNote(
-        'yellow',
-        `Changed your mind? You have ${GRACE_PERIOD_DAYS} days.`,
-        'Sign back in and choose <strong>Cancel deletion</strong>.',
-      ),
-      '<div style="height:8px;line-height:8px;font-size:0;">&nbsp;</div>',
-      taskyButton('Sign in to cancel', `${baseUrl}/auth`),
-    ].join('\n'),
-    signoff: `<strong style="color:#14151c;">The ${escapeHtml(appName)} Team</strong>`,
-    footer: deletionFooter,
-  });
-}
-
-function buildDeletionCancelledEmailHtml(): string {
-  const appName = accountAppName();
-  return renderTaskyEmail({
-    appName,
-    title: 'Your account deletion was cancelled',
-    preheader: 'Good news: your account is fully active again.',
-    tone: 'green',
-    eyebrow: 'Deletion cancelled',
-    heading: 'Welcome back, your account is safe',
-    intro: 'The pending deletion of your account has been cancelled. Everything is fully active again, exactly as you left it.',
-    body: '',
-    signoff: `<strong style="color:#14151c;">The ${escapeHtml(appName)} Team</strong>`,
-    footer: deletionFooter,
-  });
-}
-
-function buildDeletionCompletedEmailHtml(accountName: string): string {
-  const appName = accountAppName();
-  return renderTaskyEmail({
-    appName,
-    title: 'Your account has been permanently deleted',
-    preheader: `${accountName} and all its data have been deleted.`,
-    tone: 'lilac',
-    eyebrow: 'Account deleted',
-    heading: 'Your account has been deleted',
-    intro: `This confirms that <strong style="color:#14151c;">${escapeHtml(accountName)}</strong> and all of its data have been permanently removed from our systems.`,
-    body: '',
-    signoff: `Thank you for being part of ${escapeHtml(appName)}.<br><strong style="color:#14151c;">The ${escapeHtml(appName)} Team</strong>`,
-    footer: deletionFooter,
-  });
 }

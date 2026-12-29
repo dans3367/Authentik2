@@ -1,9 +1,10 @@
+import { renderPlatformEmail } from "../../shared/platformEmail";
 import { task, logger } from "@trigger.dev/sdk/v3";
 import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
 import { EMAIL_RETRY_CONFIG, emailSendCatchError } from "./retryStrategy";
 import {
-  TASKY, TASKY_TONES, escapeHtml, accountAppName, renderTaskyEmail, taskyButton, taskyCard, taskyDetails, taskyLabel, taskyNote,
+  TASKY, TASKY_TONES, escapeHtml, accountAppName, type TaskyEmailOptions, taskyButton, taskyCard, taskyDetails, taskyLabel, taskyNote,
 } from "../../shared/taskyEmail";
 
 // ─── Schema ──────────────────────────────────────────────────────────────────
@@ -96,7 +97,7 @@ export const sendPlanChangeNotificationTask = task({
     const subject = isUpgrade
       ? `${headerIcon} Your plan has been upgraded to ${data.newPlanName}`
       : `${headerIcon} Your plan has been changed to ${data.newPlanName}`;
-    const fullHtml = buildHtml(data, { isUpgrade, displayName, companyName: data.companyName ?? null, effectiveDate, periodEnd, appName, baseURL, per });
+    const template = buildTemplate(data, { isUpgrade, displayName, companyName: data.companyName ?? null, effectiveDate, periodEnd, appName, baseURL, per });
 
     const plainText = buildPlainText(data, displayName, effectiveDate, periodEnd, appName, baseURL);
     const fromEmail = process.env.EMAIL_FROM || "admin@zendwise.com";
@@ -106,8 +107,7 @@ export const sendPlanChangeNotificationTask = task({
         from: fromEmail,
         to: data.ownerEmail,
         subject,
-        html: fullHtml,
-        text: plainText,
+        ...renderPlatformEmail(template, plainText),
         tags: [
           { name: "type", value: "plan-change-notification" },
           { name: "changeType", value: data.changeType },
@@ -160,10 +160,10 @@ function sanitizeTag(value: string): string {
   return value.replace(/[^a-zA-Z0-9_-]/g, "_");
 }
 
-function buildHtml(
+function buildTemplate(
   data: PlanChangeNotificationPayload,
   o: { isUpgrade: boolean; displayName: string; companyName: string | null; effectiveDate: string; periodEnd: string | null; appName: string; baseURL: string; per: string },
-): string {
+): TaskyEmailOptions {
   const tone = o.isUpgrade ? "green" : "peach";
   const toneInk = TASKY_TONES[tone].ink;
   const company = o.companyName ? ` for ${escapeHtml(o.companyName)}` : "";
@@ -213,7 +213,7 @@ function buildHtml(
     resourceNote = taskyNote("yellow", "Resources adjusted", `${items.join(" · ")}. These went over your new plan's limits and are paused until you upgrade again.`);
   }
 
-  return renderTaskyEmail({
+  return {
     baseUrl: o.baseURL,
     appName: o.appName,
     title: o.isUpgrade ? "Plan upgraded" : "Plan changed",
@@ -237,7 +237,7 @@ function buildHtml(
     ].join("\n"),
     signoff: `<strong style="color:${TASKY.ink};">The ${escapeHtml(o.appName)} Team</strong>`,
     footer: `You're receiving this because you own a ${escapeHtml(o.appName)} account.`,
-  });
+  };
 }
 
 function buildPlainText(

@@ -3,8 +3,8 @@ import { task, logger } from "@trigger.dev/sdk/v3";
 import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
 import { createHmac } from "crypto";
-import { wrapInEmailDesign } from "./emailWrapper";
-import { rescheduleEmailBody } from "../../shared/customerEmails";
+import { wrapCustomerEmail } from "./emailWrapper";
+import { rescheduleEmail } from "../../shared/customerEmails";
 import { DB_RETRY_CONFIG, dbConnectionCatchError } from "./retryStrategy";
 
 /**
@@ -120,14 +120,14 @@ export const sendRescheduleEmailTask = task({
         });
 
         const subject = `We'd Love to See You - Reschedule Your Appointment`;
-        const html = await wrapInEmailDesign(data.tenantId, rescheduleEmailBody(data));
+        const content = await wrapCustomerEmail(data.tenantId, rescheduleEmail(data));
 
         try {
             const { data: emailData, error } = await sendVerifiedEmail({
                 from: data.from || process.env.EMAIL_FROM || "admin@zendwise.com",
                 to: data.customerEmail,
                 subject,
-                html,
+                ...content,
                 replyTo: data.replyTo,
                 tags: [
                     { name: "type", value: "reschedule-invitation" },

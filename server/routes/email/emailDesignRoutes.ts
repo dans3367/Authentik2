@@ -2,12 +2,16 @@ import { Router } from 'express';
 import { db } from '../../db';
 import { sql, eq, and } from 'drizzle-orm';
 import { emailContacts, emailActivity, companies, masterEmailDesign, blogDesign, contactCustomFields, contactCustomFieldValues } from '@shared/schema';
-import { authenticateToken, requireTenant, requirePermission } from '../../middleware/auth-middleware';
+import { authenticateToken, requireTenant, requirePermission, requireRole } from '../../middleware/auth-middleware';
 import { authenticateInternalService, InternalServiceRequest } from '../../middleware/internal-service-auth';
 import { sanitizeString } from '../../utils/sanitization';
 import crypto from 'crypto';
 import { allowedActivityTypes } from '../../utils/activityLogger';
 import { BLOG_TEMPLATES, DEFAULT_BLOG_TEMPLATE, isBlogTemplate, resolveBlogTemplate } from '@shared/blogTemplates';
+import { blogSubdomainSchema, blogTakenMessage, suggestBlogName } from '@shared/blogAddress';
+import { claimBlogAddress, getBlogAddress, isBlogNameConflict } from '../../services/blogAddress';
+import { requireTrustedOrigin } from '../../middleware/trusted-origin';
+import { asyncHandler } from '../../utils/asyncHandler';
 import { sendPromotionalEmailJob } from './emailUtils';
 import { ALLOWED_HEADER_MODES, ALLOWED_LOGO_SIZES, ALLOWED_LOGO_ALIGNMENTS, ALLOWED_FONT_FAMILIES, validateDesignColor, validateDesignUrl, sanitizeDesignText, validateSocialLinks } from './emailUtils';
 
@@ -213,6 +217,40 @@ emailDesignRoutes.put("/master-email-design", authenticateToken, requireTenant, 
     res.status(500).json({ message: 'Failed to update master email design' });
   }
 });
+
+// Keep address changes independent from template saves and resets.
+emailDesignRoutes.get("/blog-design/address", authenticateToken, requireTenant, requirePermission("emails.view"),
+  asyncHandler(async (req, res) => {
+    const { tenantId, id, role } = req.user;
+    const account = await getBlogAddress(tenantId, id);
+    if (!account) return res.status(404).json({ message: "Account not found." });
+    const canClaim = !account.blogSubdomain && role === "Owner" && account.owner;
+    res.set("Cache-Control", "no-store").json({
+      blogSubdomain: account.blogSubdomain, canClaim,
+      suggestion: canClaim ? suggestBlogName(account.name) : undefined,
+    });
+  }),
+);
+
+emailDesignRoutes.post("/blog-design/address", authenticateToken, requireTenant, requireRole("Owner"),
+  requirePermission("emails.manage_design"), requireTrustedOrigin,
+  asyncHandler(async (req, res) => {
+    const { tenantId, id } = req.user;
+    const input = blogSubdomainSchema.safeParse(req.body?.blogSubdomain);
+    if (!input.success) return res.status(400).json({ message: input.error.issues[0].message });
+    try {
+      const saved = await claimBlogAddress(tenantId, id, input.data);
+      if (saved) return res.json({ ...saved, canClaim: false });
+      const account = await getBlogAddress(tenantId, id);
+      if (!account?.owner) return res.status(403).json({ message: "Only the account owner can choose a blog address after setup." });
+      if (account.blogSubdomain === input.data) return res.json({ blogSubdomain: input.data, canClaim: false });
+      res.status(409).json({ message: "This account already has a blog address.", alreadySet: true });
+    } catch (error) {
+      if (isBlogNameConflict(error)) return res.status(409).json({ message: blogTakenMessage });
+      throw error;
+    }
+  }),
+);
 
 // Get blog design settings
 emailDesignRoutes.get("/blog-design", authenticateToken, requireTenant, requirePermission('emails.view'), async (req: any, res) => {

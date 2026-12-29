@@ -51,10 +51,14 @@ export function reminderEmailBody(data: Appointment & { content?: string; confir
   });
 }
 
+function appointmentBookingUrl(url?: string) {
+  return url && /^https?:\/\//i.test(url) ? url : null;
+}
+
 export function rescheduleEmailBody(data: Appointment & { status: "cancelled" | "no_show"; bookingUrl?: string }): string {
   const cancelled = data.status === "cancelled";
   // Only http(s) links, so a stored value can't smuggle in javascript:
-  const bookingUrl = data.bookingUrl && /^https?:\/\//i.test(data.bookingUrl) ? data.bookingUrl : null;
+  const bookingUrl = appointmentBookingUrl(data.bookingUrl);
   return taskyCustomerPanel({
     tone: "peach",
     eyebrow: "Reschedule invitation",
@@ -109,4 +113,69 @@ export function birthdayRequestEmailBody(data: { contactName: string; tenantName
     ].join("\n"),
     signoff: `Best regards,<br>${strong(data.tenantName)}`,
   });
+}
+
+// These are the same appointment details and actions as the HTML above.
+// Keep URLs on their own lines so long confirmation tokens remain copyable.
+function appointmentText(data: Appointment) {
+  return [
+    data.appointmentTitle,
+    `${data.appointmentDate} at ${data.appointmentTime}`,
+    data.duration && `Duration: ${data.duration} minutes`,
+    data.location && `Location: ${data.location}`,
+  ].filter(Boolean).join("\n");
+}
+
+export function reminderEmail(data: Parameters<typeof reminderEmailBody>[0]) {
+  return {
+    html: reminderEmailBody(data),
+    text: [
+      `Hi ${data.customerName}, here’s a reminder about your upcoming appointment.`,
+      appointmentText(data),
+      data.content,
+      `Confirm your appointment\n${data.confirmUrl}`,
+      `Decline your appointment\n${data.declineUrl}`,
+      "Contact us if you need to reschedule. If you already confirmed by phone, no action is needed.",
+    ].filter(Boolean).join("\n\n"),
+  };
+}
+
+export function rescheduleEmail(data: Parameters<typeof rescheduleEmailBody>[0]) {
+  const bookingUrl = appointmentBookingUrl(data.bookingUrl);
+  return {
+    html: rescheduleEmailBody(data),
+    text: [
+      `Hi ${data.customerName}, ${data.status === "cancelled"
+        ? "your appointment was cancelled."
+        : "we’re sorry we missed you at your appointment."}`,
+      appointmentText(data),
+      bookingUrl ? `Book a new appointment\n${bookingUrl}` : "Please contact us to schedule a new appointment.",
+      "We look forward to seeing you.",
+    ].join("\n\n"),
+  };
+}
+
+export function thankYouEmail(data: Parameters<typeof thankYouEmailBody>[0]) {
+  return {
+    html: thankYouEmailBody(data),
+    text: [
+      `Hi ${data.customerName}, thank you for your visit!`,
+      appointmentText(data),
+      "How did your visit go? We’d love to hear your feedback.",
+      `Warm regards,\n${data.companyName || "Our Team"}`,
+    ].join("\n\n"),
+  };
+}
+
+export function birthdayRequestEmail(data: Parameters<typeof birthdayRequestEmailBody>[0]) {
+  return {
+    html: birthdayRequestEmailBody(data),
+    text: [
+      `Hi ${data.contactName}, when’s your birthday?`,
+      "Share your birthday for exclusive offers, personalized messages and early access to birthday content.",
+      `Add my birthday\n${data.profileUpdateUrl}`,
+      "This link expires in 30 days. We’ll only use your birthday to send you special offers and birthday wishes.",
+      `Best regards,\n${data.tenantName}`,
+    ].join("\n\n"),
+  };
 }

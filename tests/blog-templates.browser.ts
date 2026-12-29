@@ -71,6 +71,12 @@ test("design, save and read both blog layouts", async (t) => {
     content: "<p>From the editor</p>",
   };
   let issues = [newsletter];
+  let blogSubdomain: string | null = null;
+  await page.addInitScript(`
+    Object.defineProperty(navigator, "clipboard", {
+      value: { async writeText(text) { document.body.dataset.copied = text; } },
+    });
+  `);
   let design: Record<string, unknown> = {
     companyName: tenant.name,
     primaryColor: "#335577",
@@ -83,6 +89,18 @@ test("design, save and read both blog layouts", async (t) => {
   };
   await page.route("**/*", (route) => {
     const path = new URL(route.request().url()).pathname;
+    if (path === "/api/company/blog-availability") {
+      const name = new URL(route.request().url()).searchParams.get("name");
+      return route.fulfill({ json: { available: name !== "taken" } });
+    }
+    if (path === "/api/blog-design/address") {
+      if (route.request().method() === "POST") {
+        const { blogSubdomain: name } = route.request().postDataJSON();
+        if (name === "raced") return route.fulfill({ status: 409, json: { message: "Name just claimed." } });
+        blogSubdomain = name;
+      }
+      return route.fulfill({ json: { blogSubdomain, suggestion: "fern-press", canClaim: !blogSubdomain } });
+    }
     if (path === "/api/blog-design") {
       if (route.request().method() === "PUT") design = route.request().postDataJSON();
       return route.fulfill({ json: design });
@@ -123,7 +141,34 @@ test("design, save and read both blog layouts", async (t) => {
     await page.screenshot({ path: process.env.BLOG_SHOTS + "/" + name + ".png" });
   };
   await open("/");
+  const field = page.getByTestId("input-blog-subdomain");
+  const saveAddress = button(/^Save blog address/);
+  const url = "https://fern-news.zippmail.net";
+  assert.equal(await field.inputValue(), "fern-press");
+  await page.getByText("fern-press.zippmail.net is available").waitFor();
   await snapshot("grid");
+  await field.fill("www");
+  await page.getByText(/This name is reserved/).waitFor();
+  assert.ok(await saveAddress.isDisabled());
+  await field.fill("taken");
+  await page.getByText(/That blog address is taken/).waitFor();
+  assert.ok(await saveAddress.isDisabled());
+  await field.fill("raced");
+  await saveAddress.click();
+  await page.getByText("Name just claimed.").waitFor();
+  await field.fill("Fern-News");
+  await button(/^Journal/).click();
+  await saveAddress.click();
+  const address = page.getByRole("link", { name: url });
+  assert.equal(await address.getAttribute("href"), url);
+  assert.ok(await page.evaluate(() => Object.hasOwn(navigator, "clipboard")));
+  await button(/^Copy URL/).click();
+  assert.equal(await page.locator("body").getAttribute("data-copied"), url);
+  assert.equal(await shell.getAttribute("data-template"), "journal");
+  assert.equal(design.templateId, undefined);
+  await button(/^Reset/).click();
+  assert.equal(await field.count(), 0);
+  assert.ok(await address.isVisible());
   assert.equal(await shell.getAttribute("data-template"), "grid");
   assert.equal(await columns(), 3);
   const cover = page.locator(".pn-issue .pn-cover").first();
@@ -181,7 +226,11 @@ test("design, save and read both blog layouts", async (t) => {
   assert.deepEqual(design.socialLinks, { instagram: "https://example.org/" });
   await open("/");
   assert.equal(await button(/^Journal/).getAttribute("aria-pressed"), "true");
+  await address.waitFor();
   await page.setViewportSize({ width: 375, height: 800 });
+  await snapshot("saved-blog-url");
+  assert.ok(await address.isVisible());
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await button(/^Grid/).click();
   await button(/^Preview$/).click();
   await button(/^Mobile/).click();

@@ -4,8 +4,8 @@ import { task, logger } from "@trigger.dev/sdk/v3";
 import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
 import { createHmac } from "crypto";
-import { wrapInEmailDesign } from "./emailWrapper";
-import { birthdayRequestEmailBody } from "../../shared/customerEmails";
+import { wrapCustomerEmail } from "./emailWrapper";
+import { birthdayRequestEmail } from "../../shared/customerEmails";
 import { DB_RETRY_CONFIG, dbConnectionCatchError } from "./retryStrategy";
 
 // Schema for birthday request email payload
@@ -144,7 +144,7 @@ export const requestBdayEmailTask = task({
 
       const subject = `Help us celebrate your special day!`;
 
-      const htmlContent = await wrapInEmailDesign(data.tenantId, birthdayRequestEmailBody({
+      const content = await wrapCustomerEmail(data.tenantId, birthdayRequestEmail({
         contactName,
         tenantName: data.tenantName || "The Team",
         profileUpdateUrl: data.profileUpdateUrl,
@@ -160,7 +160,7 @@ export const requestBdayEmailTask = task({
         from: sender.address,
         to: data.contactEmail,
         subject,
-        html: htmlContent,
+        ...content,
         tags: [
           { name: "type", value: "birthday_request" },
           { name: "contactId", value: data.contactId },

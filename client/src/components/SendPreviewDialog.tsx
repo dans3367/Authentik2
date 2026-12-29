@@ -1,7 +1,7 @@
 import { useNewsletterReview } from "@/hooks/useNewsletterReview";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Send, Mail, Search, Loader2, User, Users, X, Check, Plus, TriangleAlert } from "lucide-react";
+import { AlertTriangle, AtSign, Check, Loader2, Plus, Search, Send, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,9 +13,17 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { previewSendPermission } from "@shared/previewSendPermission";
+import "./tasky-forms.css";
+import "./newsletter/send-wizard.css";
+
+function initials(name: string) {
+  const words = name.trim().split(/\s+/);
+  return (words[0]?.[0] ?? "") + (words.length > 1 ? words[words.length - 1][0] : "");
+}
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -74,11 +82,7 @@ export function SendPreviewDialog({
     });
   };
 
-  const removeEmail = (email: string) => {
-    setSelectedEmails((prev) => prev.filter((e) => e !== email));
-  };
-
-  const { data, isLoading } = useQuery<{ recipients: PreviewRecipient[] }>({
+  const { data, isLoading, isError, refetch } = useQuery<{ recipients: PreviewRecipient[] }>({
     queryKey: ["/api/newsletters/preview-recipients"],
     queryFn: async () => {
       const res = await apiRequest("GET", "/api/newsletters/preview-recipients");
@@ -106,6 +110,7 @@ export function SendPreviewDialog({
   const filtered = recipients.filter(
     (r) => r.email.toLowerCase().includes(query) || r.name.toLowerCase().includes(query)
   );
+  const outsideRows = outsideEmails.filter((email) => email.toLowerCase().includes(query));
 
   const addTypedEmails = () => {
     const invalid = typedEmails.filter((e) => !EMAIL_PATTERN.test(e));
@@ -180,34 +185,36 @@ export function SendPreviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg sm:max-w-md">
-        <DialogHeader className="pr-6 text-left">
-          <DialogTitle className="flex items-center gap-2">
-            <Mail className="h-5 w-5 shrink-0" />
-            Send Preview Email
-          </DialogTitle>
-          <DialogDescription>
-            {teamOnly ? "Review is required. Previews can only go to active team members."
-              : `Send to up to ${MAX_RECIPIENTS} people.`}
-          </DialogDescription>
-        </DialogHeader>
-
-        {linkWarning && (
-          <div
-            role="note"
-            className="flex min-w-0 gap-2.5 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
-          >
-            <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-            <div className="min-w-0 space-y-0.5 break-words">
-              <p className="font-medium">Links without a URL are inactive in this preview.</p>
-              <p className="opacity-90">{linkWarning}</p>
+      <DialogContent className="tasky-dialog send-wizard send-preview flex max-w-none flex-col gap-4 sm:gap-5">
+        <DialogHeader className="shrink-0 text-left">
+          <div className="flex items-center gap-3 pr-6">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--lilac)]">
+              <Send size={21} />
+            </span>
+            <div className="min-w-0">
+              <DialogTitle>Send Preview Email</DialogTitle>
+              <DialogDescription className="mt-1 text-[13px]">
+                {teamOnly ? "Review is required. Previews can only go to active team members."
+                  : `Send to up to ${MAX_RECIPIENTS} people.`}
+              </DialogDescription>
             </div>
           </div>
-        )}
+        </DialogHeader>
 
-        <div className="min-w-0 space-y-3">
+        {/* The negative margin keeps focus rings from being clipped by the scroll area. */}
+        <div className="-m-1 flex min-h-0 flex-col gap-3 overflow-y-auto p-1 sm:gap-4 [&>*]:shrink-0">
+          {linkWarning && (
+            <div role="note" className="flex gap-2.5 rounded-xl bg-[var(--yellow)] px-4 py-3 text-[13px]">
+              <AlertTriangle className="mt-px shrink-0" size={17} />
+              <div className="min-w-0">
+                <strong className="block">Links without a URL are inactive in this preview.</strong>
+                {linkWarning}
+              </div>
+            </div>
+          )}
+
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="text"
               inputMode="email"
@@ -222,117 +229,102 @@ export function SendPreviewDialog({
                   handleSearchSubmit();
                 }
               }}
-              className="pl-9"
+              className="h-11 rounded-xl border-border pl-10 pr-11 placeholder:text-sm focus-visible:ring-offset-0"
               data-testid="input-preview-recipient"
             />
+            {search && (
+              <button
+                type="button"
+                className="absolute right-1 top-1 grid h-9 w-9 place-items-center rounded-full hover:bg-muted"
+                aria-label="Clear search"
+                onClick={() => setSearch("")}
+              >
+                <X size={16} />
+              </button>
+            )}
           </div>
 
-          <div className="border rounded-md max-h-60 overflow-y-auto">
+          <div className="recipient-results" aria-busy={isLoading}>
             {canAddTyped && (
               <button
                 type="button"
                 onClick={addTypedEmails}
-                className="flex w-full items-center gap-3 border-b px-3 py-2.5 text-left text-sm transition-colors last:border-b-0 hover:bg-accent"
+                className="recipient-row w-full text-left"
                 data-testid="button-add-preview-email"
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-indigo-600 dark:bg-indigo-900 dark:text-indigo-300">
-                  <Plus className="h-4 w-4" />
-                </span>
+                <span className="recipient-icon bg-[var(--green)]"><Plus size={18} /></span>
                 <span className="min-w-0 flex-1 truncate">
-                  Add <span className="font-medium">{typedEmails.join(", ")}</span>
+                  Add <strong>{typedEmails.join(", ")}</strong>
                 </span>
               </button>
             )}
+            {outsideRows.map((email) => (
+              <label className="recipient-row" key={email}>
+                <input type="checkbox" className="sr-only" checked onChange={() => toggleEmail(email)} />
+                <span aria-hidden className="recipient-icon bg-[var(--peach)]"><AtSign size={18} /></span>
+                <span className="min-w-0 flex-1">
+                  <strong className="block truncate" title={email}>{email}</strong>
+                  <span className="block truncate text-xs text-muted-foreground">Outside your team</span>
+                </span>
+                <span className="recipient-mark"><Check size={13} strokeWidth={3} /></span>
+              </label>
+            ))}
             {isLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+              <div className="space-y-3 p-3">
+                {[1, 2].map((i) => <Skeleton key={i} className="h-12 rounded-xl" />)}
               </div>
-            ) : filtered.length === 0 ? (
-              !canAddTyped && (
-                <div className="px-4 py-6 text-center text-sm text-muted-foreground">
-                  {!query
-                    ? "No team members found"
-                    : teamOnly
-                      ? "No matching team members"
-                      : typedEmails.every((e) => selectedEmails.some((s) => s.toLowerCase() === e))
-                        ? "Already added"
-                      : "No matching team members. Type a full email address to add it."}
-                </div>
-              )
-            ) : (
-              filtered.map((r) => {
-                const isSelected = selectedEmails.includes(r.email);
-                return (
-                  <button
-                    key={r.id}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => toggleEmail(r.email)}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-accent transition-colors border-b last:border-b-0 ${
-                      isSelected ? "bg-accent/50" : ""
-                    }`}
+            ) : isError ? (
+              <div className="recipient-message" role="alert">
+                <AlertTriangle size={22} />
+                Could not load your team.
+                <Button variant="outline" size="sm" onClick={() => refetch()}>Try again</Button>
+              </div>
+            ) : filtered.length > 0 ? (
+              filtered.map((r) => (
+                <label className="recipient-row" key={r.id}>
+                  <input
+                    type="checkbox"
+                    className="sr-only"
+                    checked={selectedEmails.includes(r.email)}
+                    onChange={() => toggleEmail(r.email)}
+                  />
+                  <span
+                    aria-hidden
+                    className={`recipient-icon text-xs font-bold uppercase ${r.type === "user" ? "bg-[var(--lilac)]" : "bg-[var(--blue)]"}`}
                   >
-                    <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
-                      r.type === "user" ? "bg-indigo-100 text-indigo-600 dark:bg-indigo-900 dark:text-indigo-300" : "bg-green-100 text-green-600 dark:bg-green-900 dark:text-green-300"
-                    }`}>
-                      {r.type === "user" ? <User className="h-4 w-4" /> : <Users className="h-4 w-4" />}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="font-medium truncate">{r.name}</div>
-                      <div className="text-xs text-muted-foreground truncate">{r.email}</div>
-                    </div>
-                    <div className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors ${
-                      isSelected ? "border-indigo-600 bg-indigo-600 text-white dark:border-indigo-500 dark:bg-indigo-500" : "border-gray-400 dark:border-gray-500"
-                    }`}>
-                      {isSelected && <Check className="h-3.5 w-3.5" />}
-                    </div>
-                  </button>
-                );
-              })
+                    {initials(r.name || r.email)}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <strong className="block truncate">{r.name || r.email}</strong>
+                    {r.name && <span className="block truncate text-xs text-muted-foreground" title={r.email}>{r.email}</span>}
+                  </span>
+                  <span className="recipient-mark"><Check size={13} strokeWidth={3} /></span>
+                </label>
+              ))
+            ) : !canAddTyped && outsideRows.length === 0 && (
+              <div className="recipient-message" role="status">
+                {query ? <Search size={23} /> : <Users size={23} />}
+                <strong>{query ? "No matching team members" : "No team members found"}</strong>
+                {query && !teamOnly && <span>Type a full email address to add it.</span>}
+              </div>
             )}
           </div>
 
-          {selectedEmails.length > 0 && (
-            <div className="space-y-2">
-              <div className="text-sm text-muted-foreground">
-                Sending to {selectedEmails.length} recipient{selectedEmails.length > 1 ? "s" : ""}:
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {selectedEmails.map((email) => (
-                  <span
-                    key={email}
-                    className="inline-flex max-w-full items-center gap-1 rounded-full bg-indigo-100 py-1 pl-2.5 pr-1.5 text-xs font-medium text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200"
-                  >
-                    <span className="truncate">{email}</span>
-                    <button
-                      type="button"
-                      aria-label={`Remove ${email}`}
-                      onClick={() => removeEmail(email)}
-                      className="shrink-0 rounded-full p-0.5 transition-colors hover:bg-indigo-200 dark:hover:bg-indigo-800"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-
           {needsAgreement && (
             <label
-              className="flex items-start gap-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100 cursor-pointer"
+              className="flex cursor-pointer items-start gap-3 rounded-2xl border bg-muted p-4 text-[13px]"
               data-testid="preview-send-permission"
             >
               <Checkbox
                 checked={agreed}
                 onCheckedChange={(value) => setAgreed(value === true)}
-                className="mt-0.5"
+                className="mt-0.5 rounded-[5px] border-foreground bg-background data-[state=checked]:bg-foreground data-[state=checked]:text-background"
                 aria-describedby="preview-send-permission-recipients"
                 data-testid="checkbox-preview-send-permission"
               />
-              <span>
+              <span className="min-w-0">
                 {previewSendPermission.text}
-                <span id="preview-send-permission-recipients" className="mt-1 block text-xs opacity-80 break-all">
+                <span id="preview-send-permission-recipients" className="mt-1 block break-all text-xs text-muted-foreground">
                   {outsideEmails.join(", ")}
                 </span>
               </span>
@@ -340,23 +332,26 @@ export function SendPreviewDialog({
           )}
         </div>
 
-        <DialogFooter className="gap-2 sm:gap-0">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button onClick={handleSend} disabled={selectedEmails.length === 0 || sending || (needsAgreement && !agreed)}>
-            {sending ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Sending...
-              </>
-            ) : (
-              <>
-                <Send className="h-4 w-4" />
-                Send Preview{selectedEmails.length > 1 ? ` (${selectedEmails.length})` : ""}
-              </>
-            )}
-          </Button>
+        <DialogFooter className="shrink-0 flex-col items-center gap-3 border-t pt-4 sm:justify-between">
+          <div role="status" className="flex items-center gap-2 text-[13px] text-muted-foreground">
+            <Users size={16} className="shrink-0" />
+            {selectedEmails.length > 0
+              ? <strong className="text-foreground">{selectedEmails.length} of {MAX_RECIPIENTS} selected</strong>
+              : "No one selected yet"}
+          </div>
+          <div className="flex w-full shrink-0 gap-2 sm:w-auto">
+            <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button
+              className="send-primary flex-1"
+              onClick={handleSend}
+              disabled={selectedEmails.length === 0 || sending || (needsAgreement && !agreed)}
+            >
+              {sending ? <Loader2 className="animate-spin" /> : <Send />}
+              {sending ? "Sending..." : "Send Preview"}
+            </Button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>

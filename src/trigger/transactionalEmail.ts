@@ -4,10 +4,7 @@ import { z } from "zod";
 import { createHash } from "crypto";
 import { EMAIL_RETRY_CONFIG, emailSendCatchError } from "./retryStrategy";
 import { sendAccountEmail } from "./accountEmail";
-import {
-  passwordResetEmailHtml, passwordResetEmailText, verificationEmailHtml, verificationEmailText,
-  welcomeEmailHtml, welcomeEmailText,
-} from "../../shared/accountEmails";
+import { passwordResetEmail, verificationEmail, welcomeEmail } from "../../shared/accountEmails";
 
 function hashEmail(email: string): string {
   return createHash("sha256").update(email.toLowerCase().trim()).digest("hex").slice(0, 16);
@@ -63,8 +60,7 @@ export const sendTransactionalEmailTask = task({
     });
 
     let subject: string;
-    let htmlContent: string;
-    let textContent: string;
+    let content;
 
     switch (data.type) {
       case "verification": {
@@ -75,8 +71,7 @@ export const sendTransactionalEmailTask = task({
         const verificationUrl = `${baseUrl}/verify-email?token=${encodeURIComponent(data.verificationToken)}`;
 
         subject = `Welcome to ${appName} - Please verify your email`;
-        htmlContent = verificationEmailHtml(displayName, verificationUrl, appName);
-        textContent = verificationEmailText(displayName, verificationUrl, appName);
+        content = verificationEmail(displayName, verificationUrl, appName);
 
         logger.info("Verification URL generated", { recipientHash, verificationUrl: verificationUrl.replace(/([?&]token=)[^&]+/, "$1[REDACTED]") });
         break;
@@ -84,8 +79,7 @@ export const sendTransactionalEmailTask = task({
 
       case "welcome": {
         subject = `Welcome to ${appName}! Your account is now verified`;
-        htmlContent = welcomeEmailHtml(displayName, baseUrl, appName);
-        textContent = welcomeEmailText(displayName, baseUrl, appName);
+        content = welcomeEmail(displayName, baseUrl, appName);
         break;
       }
 
@@ -97,8 +91,7 @@ export const sendTransactionalEmailTask = task({
         const resetUrl = `${baseUrl}/reset-password?token=${encodeURIComponent(data.resetToken)}`;
 
         subject = `Reset your ${appName} password`;
-        htmlContent = passwordResetEmailHtml(displayName, resetUrl, appName);
-        textContent = passwordResetEmailText(displayName, resetUrl, appName);
+        content = passwordResetEmail(displayName, resetUrl, appName);
 
         logger.info("Password reset URL generated", { recipientHash, resetUrl: resetUrl.replace(/([?&]token=)[^&]+/, "$1[REDACTED]") });
         break;
@@ -112,8 +105,7 @@ export const sendTransactionalEmailTask = task({
       senderName: appName,
       to: data.recipientEmail,
       subject,
-      html: htmlContent,
-      text: textContent,
+      ...content,
       tags: [{ name: "type", value: `transactional-${data.type}` }],
     });
 

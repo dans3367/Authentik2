@@ -75,29 +75,36 @@ export async function fetchEmailDesign(tenantId: string): Promise<EmailDesign | 
  * @returns Full HTML email string
  */
 export async function wrapInEmailDesign(tenantId: string, bodyContent: string): Promise<string> {
-  const design = await fetchEmailDesign(tenantId);
+  return buildEmailHtml(await customerDesign(tenantId), bodyContent);
+}
 
-  if (!design) {
-    // Fallback: return content wrapped in a minimal clean layout
-    return buildEmailHtml({
-      primaryColor: '#3B82F6',
-      secondaryColor: '#1E40AF',
-      accentColor: '#10B981',
-      fontFamily: 'Arial, sans-serif',
-      headerMode: 'logo',
-      logoUrl: null,
-      logoSize: null,
-      logoAlignment: 'center',
-      bannerUrl: null,
-      showCompanyName: 'true',
-      headerText: null,
-      footerText: '',
-      socialLinks: null,
-      companyName: '',
-    }, bodyContent);
-  }
+/** Use the business's own identity for both versions of customer notifications. */
+export async function wrapCustomerEmail(tenantId: string, content: { html: string; text: string }) {
+  const design = await customerDesign(tenantId);
+  const name = String(design.showCompanyName ?? "true") === "true" && design.companyName;
+  return {
+    html: buildEmailHtml(design, content.html),
+    text: [name, design.headerText, content.text, design.footerText].filter(Boolean).join("\n\n"),
+  };
+}
 
-  return buildEmailHtml(design, bodyContent);
+async function customerDesign(tenantId: string): Promise<EmailDesign> {
+  return (await fetchEmailDesign(tenantId)) ?? {
+    primaryColor: '#3B82F6',
+    secondaryColor: '#1E40AF',
+    accentColor: '#10B981',
+    fontFamily: 'Arial, sans-serif',
+    headerMode: 'logo',
+    logoUrl: null,
+    logoSize: null,
+    logoAlignment: 'center',
+    bannerUrl: null,
+    showCompanyName: 'true',
+    headerText: null,
+    footerText: '',
+    socialLinks: null,
+    companyName: '',
+  };
 }
 
 /**

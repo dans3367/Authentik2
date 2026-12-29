@@ -1,9 +1,10 @@
+import { renderPlatformEmail } from "../../shared/platformEmail";
 import { task, logger } from "@trigger.dev/sdk/v3";
 import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
 import { EMAIL_RETRY_CONFIG, emailSendCatchError } from "./retryStrategy";
 import {
-  TASKY, TASKY_TONES, escapeHtml, accountAppName, renderTaskyEmail, taskyButton, taskyCard, taskyDetails, taskyLabel, taskyNote,
+  TASKY, TASKY_TONES, escapeHtml, accountAppName, type TaskyEmailOptions, taskyButton, taskyCard, taskyDetails, taskyLabel, taskyNote,
   type TaskyTone,
 } from "../../shared/taskyEmail";
 
@@ -55,7 +56,7 @@ export const sendSubscriptionEventNotificationTask = task({
       : null;
 
     const config = getEventConfig(data);
-    const fullHtml = buildHtml(data, config, displayName, appName, baseURL, periodEndFormatted);
+    const template = buildTemplate(data, config, displayName, appName, baseURL, periodEndFormatted);
     const plainText = buildPlainText(data, config, displayName, appName, baseURL, periodEndFormatted);
     const fromEmail = process.env.EMAIL_FROM || "admin@zendwise.com";
 
@@ -64,8 +65,7 @@ export const sendSubscriptionEventNotificationTask = task({
         from: fromEmail,
         to: data.ownerEmail,
         subject: config.subject,
-        html: fullHtml,
-        text: plainText,
+        ...renderPlatformEmail(template, plainText),
         tags: [
           { name: "type", value: "subscription-event" },
           { name: "eventType", value: data.eventType },
@@ -157,14 +157,14 @@ function getEventConfig(data: SubscriptionEventPayload): EventConfig {
 
 // ─── HTML Builder ────────────────────────────────────────────────────────────
 
-function buildHtml(
+function buildTemplate(
   data: SubscriptionEventPayload,
   config: EventConfig,
   displayName: string,
   appName: string,
   baseURL: string,
   periodEnd: string | null,
-): string {
+): TaskyEmailOptions {
   const isPayment = data.eventType === "payment_succeeded" || data.eventType === "payment_failed";
   const toneInk = TASKY_TONES[config.tone].ink;
 
@@ -202,7 +202,7 @@ function buildHtml(
     ? `<p style="margin:16px 0 0 0;text-align:center;font-size:14px;"><a href="${escapeHtml(data.invoiceUrl)}" target="_blank" style="color:${TASKY.ink};font-weight:600;text-decoration:underline;">View invoice</a></p>`
     : "";
 
-  return renderTaskyEmail({
+  return {
     baseUrl: baseURL,
     appName,
     title: config.title,
@@ -221,7 +221,7 @@ function buildHtml(
     ].join("\n"),
     signoff: `<strong style="color:${TASKY.ink};">The ${escapeHtml(appName)} Team</strong>`,
     footer: `You're receiving this because you own a ${escapeHtml(appName)} account.`,
-  });
+  };
 }
 
 // ─── Plain Text Builder ──────────────────────────────────────────────────────

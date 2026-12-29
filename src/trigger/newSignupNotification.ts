@@ -1,9 +1,10 @@
+import { renderPlatformEmail } from "../../shared/platformEmail";
 import { task, logger } from "@trigger.dev/sdk/v3";
 import { z } from "zod";
 import { EMAIL_RETRY_CONFIG, emailSendCatchError } from "./retryStrategy";
 import { sendAccountEmail } from "./accountEmail";
 import {
-  TASKY, TASKY_TONES, escapeHtml, accountAppName, renderTaskyEmail, taskyButton, taskyCard, taskyDetails, taskyLabel,
+  TASKY, TASKY_TONES, escapeHtml, accountAppName, type TaskyEmailOptions, taskyButton, taskyCard, taskyDetails, taskyLabel,
 } from "../../shared/taskyEmail";
 
 // ─── Schema ──────────────────────────────────────────────────────────────────
@@ -59,15 +60,14 @@ export const sendNewSignupNotificationTask = task({
 
     const subject = `🎉 New Signup: ${data.userName} joined ${appName} (${data.planName})`;
 
-    const htmlContent = buildHtml(data, appName, baseUrl, signupDate, adminEmail);
+    const template = buildTemplate(data, appName, baseUrl, signupDate, adminEmail);
     const textContent = buildPlainText(data, appName, baseUrl, signupDate);
 
     const messageId = await sendAccountEmail(ctx.run.id, {
       senderName: `${appName} Notifications`,
       to: adminEmail,
       subject,
-      html: htmlContent,
-      text: textContent,
+      ...renderPlatformEmail(template, textContent),
       tags: [
         { name: "type", value: "admin-new-signup-notification" },
         { name: "plan", value: data.planName.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 256) || "unknown" },
@@ -91,13 +91,13 @@ export const sendNewSignupNotificationTask = task({
 
 // ─── HTML Builder ────────────────────────────────────────────────────────────
 
-function buildHtml(
+function buildTemplate(
   data: NewSignupNotificationPayload,
   appName: string,
   baseUrl: string,
   signupDate: string,
   adminEmail: string,
-): string {
+): TaskyEmailOptions {
   const priceLabel = data.isFreePlan
     ? "Free"
     : `$${data.planPrice}/${data.billingCycle === "yearly" ? "yr" : "mo"}`;
@@ -118,7 +118,7 @@ function buildHtml(
   </tr>
 </table>`;
 
-  return renderTaskyEmail({
+  return {
     baseUrl,
     appName,
     title: "New signup",
@@ -139,7 +139,7 @@ function buildHtml(
       taskyButton("Open admin dashboard", baseUrl),
     ].join("\n"),
     footer: `Sent to ${escapeHtml(adminEmail)} because a new user signed up on ${escapeHtml(appName)}.`,
-  });
+  };
 }
 
 // ─── Plain Text Builder ──────────────────────────────────────────────────────

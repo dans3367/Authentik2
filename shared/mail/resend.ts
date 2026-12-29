@@ -79,7 +79,22 @@ export const resend: MailBackend = {
     await request("/" + id + "/verify", {});
   },
   async send(message, idempotencyKey, apiKey) {
-    const result = await client(apiKey).emails.send(message as CreateEmailOptions, { idempotencyKey });
+    const api = client(apiKey);
+    const { attachments, replyTo, ...fields } = message;
+    // Resend 4.8 serializes inline IDs as inline_content_id. Use the documented
+    // content_id field for embedded images while retaining SDK retries' key.
+    const result = attachments?.some(file => file.contentId)
+      ? await api.post<{ id: string }>("/emails", {
+          ...fields,
+          reply_to: replyTo,
+          attachments: attachments.map(({ filename, content, contentType, contentId }) => ({
+            filename,
+            content: Buffer.isBuffer(content) ? content.toString("base64") : content,
+            content_type: contentType,
+            content_id: contentId,
+          })),
+        }, { idempotencyKey })
+      : await api.emails.send(message as CreateEmailOptions, { idempotencyKey });
     if (!result.error && !result.data?.id) throw new Error("Resend returned no email ID");
     return result;
   },

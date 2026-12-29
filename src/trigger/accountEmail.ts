@@ -1,11 +1,13 @@
 import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { formatEmailSender } from "../../shared/customerEmailSender";
+import type { Mail } from "../../shared/mail/types";
 
 interface AccountEmail {
   senderName: string;
   to: string;
   subject: string;
   html?: string;
+  attachments?: Mail["attachments"];
   text: string;
   tags: { name: string; value: string }[];
 }

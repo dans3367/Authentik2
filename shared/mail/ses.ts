@@ -121,7 +121,8 @@ export function sesBackend(region: string, client: Pick<SESv2Client, "send">): M
             Attachments: message.attachments?.map((file) => ({
               FileName: file.filename,
               ContentType: file.contentType,
-              ContentDisposition: "ATTACHMENT",
+              ContentDisposition: file.contentId ? "INLINE" : "ATTACHMENT",
+              ContentId: file.contentId,
               RawContent:
                 typeof file.content === "string" ? Buffer.from(file.content, "base64") : file.content,
             })),

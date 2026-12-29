@@ -3,8 +3,8 @@ import { task, logger } from "@trigger.dev/sdk/v3";
 import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
 import { createHmac } from "crypto";
-import { wrapInEmailDesign } from "./emailWrapper";
-import { thankYouEmailBody } from "../../shared/customerEmails";
+import { wrapCustomerEmail } from "./emailWrapper";
+import { thankYouEmail } from "../../shared/customerEmails";
 import { DB_RETRY_CONFIG, dbConnectionCatchError } from "./retryStrategy";
 
 /**
@@ -117,14 +117,14 @@ export const sendThankYouEmailTask = task({
         });
 
         const subject = `Thank You for Your Visit${data.companyName ? ` – ${data.companyName}` : ""}`;
-        const html = await wrapInEmailDesign(data.tenantId, thankYouEmailBody(data));
+        const content = await wrapCustomerEmail(data.tenantId, thankYouEmail(data));
 
         try {
             const { data: emailData, error } = await sendVerifiedEmail({
                 from: data.from || process.env.EMAIL_FROM || "admin@zendwise.com",
                 to: data.customerEmail,
                 subject,
-                html,
+                ...content,
                 replyTo: data.replyTo,
                 tags: [
                     { name: "type", value: "thank-you" },

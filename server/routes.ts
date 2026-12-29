@@ -50,7 +50,7 @@ import { roleRoutes } from "./routes/roleRoutes";
 import internalRoutes from "./routes/internalRoutes";
 import { statsRoutes } from "./routes/statsRoutes";
 import { newsletterReactionRoutes } from "./routes/newsletterReactionRoutes";
-import { publicNewsletterRoutes } from "./routes/publicNewsletterRoutes";
+import { publicBlogRoutes, publicNewsletterRoutes } from "./routes/publicNewsletterRoutes";
 import { publicBookingRoutes } from "./routes/publicBookingRoutes";
 import { publicPromotionRoutes } from "./routes/publicPromotionRoutes";
 import { analyticsRoutes } from "./routes/analyticsRoutes";
@@ -150,6 +150,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
   // Public routes (no authentication required)
+  app.use("/api/public/blogs", publicBlogRoutes);
   app.use("/api/public/newsletters", publicNewsletterRoutes); // Public newsletter web viewing (blog format)
   app.use("/api/public/booking", publicBookingRoutes); // Public availability/booking page
   app.use("/api/public/promotions", publicPromotionRoutes); // Public promotion terms page (blog format)

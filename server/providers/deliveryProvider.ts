@@ -50,7 +50,8 @@ export class DeliveryProvider extends EmailProvider {
             attachments: message.attachments.map(att => ({
               filename: att.filename,
               content: Buffer.isBuffer(att.content) ? att.content.toString("base64") : att.content,
-              contentType: att.contentType
+              contentType: att.contentType,
+              contentId: att.contentId,
             }))
           })
         };

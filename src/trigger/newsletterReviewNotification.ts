@@ -1,9 +1,10 @@
+import { renderPlatformEmail } from "../../shared/platformEmail";
 import { task, logger } from "@trigger.dev/sdk/v3";
 import { sendVerifiedEmail } from "../../shared/resendDelivery";
 import { z } from "zod";
 import { EMAIL_RETRY_CONFIG, emailSendCatchError } from "./retryStrategy";
 import {
-  accountAppName, renderTaskyEmail, taskyButton, taskyCode, taskyDetails, taskyLinkFallback,
+  accountAppName, type TaskyEmailOptions, taskyButton, taskyCode, taskyDetails, taskyLinkFallback,
 } from "../../shared/taskyEmail";
 
 // Schema for the review notification payload
@@ -60,13 +61,13 @@ export const sendReviewNotificationTask = task({
     });
 
     const appName = accountAppName();
-    const fullHtml = renderTaskyEmail({
+    const template: TaskyEmailOptions = {
       baseUrl,
       appName,
       title: `${label} review request`,
       preheader: `${data.submitterName} sent "${data.newsletterTitle}" for your approval.`,
       tone: "peach",
-      eyebrow: "Review requested",
+      eyebrow: `${appName} · Review requested`,
       heading: `Hi ${data.reviewerName}, a ${label.toLowerCase()} needs your approval`,
       intro: "It can't be sent until you review and approve it.",
       body: [
@@ -82,7 +83,7 @@ export const sendReviewNotificationTask = task({
         taskyLinkFallback(reviewLink),
       ].join("\n"),
       footer: "You're receiving this because you're a campaign reviewer for your organization.",
-    });
+    };
 
     const fromEmail = process.env.EMAIL_FROM || "admin@zendwise.com";
     const subject = `📋 Review Requested: "${data.newsletterTitle}"`;
@@ -92,8 +93,7 @@ export const sendReviewNotificationTask = task({
         from: fromEmail,
         to: data.reviewerEmail,
         subject,
-        html: fullHtml,
-        text: buildPlainText(data, reviewLink, submittedDate, label),
+        ...renderPlatformEmail(template, buildPlainText(data, reviewLink, submittedDate, label, appName)),
         tags: [
           { name: "type", value: "review-notification" },
           { name: "newsletterId", value: data.newsletterId },
@@ -137,9 +137,10 @@ function buildPlainText(
   reviewLink: string,
   submittedDate: string,
   label: string,
+  appName: string,
 ): string {
   return [
-    `${label.toUpperCase()} REVIEW REQUESTED`,
+    `${appName} · ${label.toUpperCase()} REVIEW REQUESTED`,
     ``,
     `A ${label.toLowerCase()} is waiting for your approval.`,
     ``,

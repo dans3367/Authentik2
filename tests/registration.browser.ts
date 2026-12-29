@@ -128,6 +128,8 @@ test("registration, verification, sign-in, onboarding and separate styled newsle
   app.use(express.json(), cookieParser());
   app.use("/api/auth", loginRoutes);
   app.use("/api/company", companyRoutes);
+  const { emailDesignRoutes } = await import("../server/routes/email/emailDesignRoutes");
+  app.use("/api", emailDesignRoutes);
   const { senderRoutes } = await import("../server/routes/email/senderRoutes");
   app.use("/api/email/sender", senderRoutes);
   const { composeRoutes } = await import("../server/routes/email/composeRoutes");
@@ -281,17 +283,39 @@ test("registration, verification, sign-in, onboarding and separate styled newsle
   assert.equal(await page.getByLabel("Address name").inputValue(), "cedarcoffee");
   await page.getByRole("button", { name: "Use this address" }).click();
   await page.getByAltText("Company logo").waitFor();
+  const blogName = page.getByTestId("input-blog-subdomain");
+  assert.equal(await blogName.inputValue(), "cedar-coffee");
+  await blogName.fill("cedar-roasters");
+  await page.getByText("cedar-roasters.zippmail.net is available").waitFor();
   startInitialSetupWorker();
   const complete = page.waitForResponse("**/api/company/complete-onboarding");
   await page.getByTestId("button-complete-setup").click();
   assert.equal((await complete).status(), 200);
   const [accountProfile] = await pool`select name, account_type, reply_to_email from companies where tenant_id=${tenant}`;
+  assert.equal((await pool`select blog_subdomain from tenants where id=${tenant}`)[0].blog_subdomain, "cedar-roasters");
   assert.equal(accountProfile.name, company);
   assert.equal(accountProfile.account_type, "business");
   assert.equal(accountProfile.reply_to_email, "staff@example.org");
   assert.equal((await pool`select name from shops where tenant_id=${tenant} and is_default`)[0].name, company);
   assert.equal((await pool`select id from initial_setup_jobs`).length, 0);
   await page.goto(origin + "/newsletter", { waitUntil: "domcontentloaded" });
+  const addressRequest = (blogSubdomain?: string) => page.evaluate(async name => {
+    const response = await fetch("/api/blog-design/address", name ? {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ blogSubdomain: name }),
+    } : {});
+    return { status: response.status, body: await response.json() };
+  }, blogSubdomain);
+  assert.equal((await addressRequest()).body.blogSubdomain, "cedar-roasters");
+  assert.equal((await addressRequest("replacement")).status, 409);
+  // Simulate a completed account created before the blog name migration.
+  await pool`update tenants set blog_subdomain = null where id = ${tenant}`;
+  assert.deepEqual((await addressRequest()).body, { blogSubdomain: null, canClaim: true, suggestion: "cedar-coffee" });
+  assert.equal((await addressRequest("www")).status, 400);
+  assert.deepEqual(await addressRequest("Coffee-News"), {
+    status: 200, body: { blogSubdomain: "coffee-news", canClaim: false },
+  });
+  assert.equal((await addressRequest("coffee-news")).status, 200);
+  assert.equal((await addressRequest()).body.blogSubdomain, "coffee-news");
   const start = page.getByRole("button", { name: "Generate my first newsletters" });
   await start.waitFor();
   const preview = async (name: string) => {

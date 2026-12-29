@@ -1,3 +1,4 @@
+import { blogSubdomainSchema } from "./blogAddress";
 import { companyNameSchema } from "./registration";
 import { composeAddress } from "./emailCompose";
 import { z } from "zod";
@@ -36,6 +37,7 @@ export const updateCompanySchema = createCompanySchema.extend({
 });
 
 const onboardingFields = z.object({
+  blogSubdomain: blogSubdomainSchema.optional(), // Light accounts have no newsletters.
   geographicalLocation: z.string().trim().min(1, "Geographical location is required"),
   language: z.string().trim().min(1, "Language is required"),
   replyToEmail: composeAddress,

@@ -64,6 +64,12 @@ test("onboarding supports individuals, businesses, custom senders and domain ver
       return route.fulfill({ contentType: "text/html", body: "<!DOCTYPE html><body></body>" });
     if (url.pathname === "/api/company")
       return route.fulfill({ json: { name: "My Organization", ownerName: "Ava Lee", ownerEmail: "ava@example.org" } });
+    if (url.pathname === "/api/company/blog-availability") {
+      return route.fulfill({ json: { available: url.searchParams.get("name") !== "taken" } });
+    }
+    if (url.pathname === "/api/company/complete-onboarding" && route.request().postDataJSON().blogSubdomain === "raced") {
+      return route.fulfill({ status: 409, json: { field: "blogSubdomain", message: "Another owner just claimed this name." } });
+    }
     if (url.pathname === "/api/email/sender/onboarding") {
       assert.equal(url.searchParams.get("base"), sender.suggestion === "avalee" ? "avalee" : "cafesol");
       if (unavailable) return route.fulfill({ status: 503, json: { message: "Unavailable" } });
@@ -211,7 +217,28 @@ test("onboarding supports individuals, businesses, custom senders and domain ver
       }
     }
     await page.getByText("Step 4 of 4").waitFor({ state: "attached" });
-    if (plan === "full") await page.getByAltText("Company logo").waitFor();
+    const address = page.getByTestId("input-blog-subdomain");
+    if (plan === "full") {
+      await page.getByAltText("Company logo").waitFor();
+      assert.equal(await address.inputValue(), "cafe-sol");
+      await page.getByText("cafe-sol.zippmail.net is available").waitFor();
+      if (flow === "edit") {
+        await address.fill("WWW");
+        await page.getByText(/This name is reserved/).waitFor();
+        await address.fill("taken");
+        await page.getByText(/That blog address is taken/).waitFor();
+        assert.ok(await page.getByTestId("button-complete-setup").isDisabled());
+        await address.fill("raced");
+        await page.getByTestId("button-complete-setup").click();
+        await page.getByText("Another owner just claimed this name.").waitFor();
+        assert.ok(await page.getByTestId("button-complete-setup").isDisabled());
+        await address.fill("CafeSol-1");
+      }
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      if (process.env.BLOG_SCREENSHOT) await page.locator(".blog-address-field").screenshot({
+        path: `/tmp/zw-blog-${flow}.png`, animations: "disabled",
+      });
+    } else assert.equal(await address.count(), 0);
     const request = page.waitForRequest("**/api/company/complete-onboarding");
     await page.getByTestId("button-complete-setup").click();
     assert.deepEqual((await request).postDataJSON(), {
@@ -223,7 +250,7 @@ test("onboarding supports individuals, businesses, custom senders and domain ver
         accountType: "business", companyName: "Café Sol", replyToEmail: "ava@example.org",
         businessType: "Coffee shop", businessDescription: "Coffee roasting and classes",
       }),
-      ...(plan === "full" && { logoUrl }),
+      ...(plan === "full" && { logoUrl, blogSubdomain: flow === "edit" ? "cafesol-1" : "cafe-sol" }),
     });
   }
 });

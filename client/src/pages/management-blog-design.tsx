@@ -36,6 +36,7 @@ import phoneMockup from "@assets/phone_14.svg";
 import { BLOG_TEMPLATES, resolveBlogTemplate, type BlogTemplate } from "@shared/blogTemplates";
 import { GridOrbit, IssueCover, JournalLandscape } from "@/components/public-newsletter/BlogArtwork";
 import { BlogArchive, BlogArticle, type BlogIssue } from "@/components/public-newsletter/BlogPages";
+import { ManagementBlogAddress } from "./management-blog-address";
 import { LogoUpload, useLogoUpload } from "./management-design-logo";
 import { LOGO_HEIGHT } from "@/lib/designLogo";
 import {
@@ -257,6 +258,7 @@ function DesignSettings({
   const banner = draft.headerMode === "banner";
   return (
     <fieldset disabled={disabled} className="blog-settings">
+      <ManagementBlogAddress />
       <Accordion type="single" collapsible defaultValue="template" className="me-settings">
         <DesignSection
           value="template"
