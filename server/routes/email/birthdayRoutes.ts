@@ -1,6 +1,10 @@
+import { preferenceToken, preferenceUrl } from '../../services/emailPreferences';
+import { addEmailUnsubscribe } from '@shared/emailFrame';
+import { acceptsBirthdays } from '@shared/emailPreferences';
 import { deliverySender, getCustomerEmailSender } from '../../services/senderSettings';
 import { customerBackend } from '@shared/mail/backend';
 import { birthdaySendSettings } from '../../utils/birthdaySendSettings';
+import { fetchCustomerHeader } from '../../utils/newsletterEmailWrapper';
 import { birthdayRecipient, prepareBirthdayTheme } from '../../utils/birthdayCardEmail';
 import { birthdayCardSubject } from '../../utils/emailPlaceholders';
 import { birthdayCardOffer } from '../../utils/promotionTerms';
@@ -8,7 +12,7 @@ import { cardEmailText, renderCardOffer } from '@shared/cardEmail';
 import { Router } from 'express';
 import { db } from '../../db';
 import { sql, eq, and } from 'drizzle-orm';
-import { emailContacts, emailLists, bouncedEmails, birthdaySettings, eCardSettings, emailActivity, tenants, emailSends, emailContent, companies, unsubscribeTokens } from '@shared/schema';
+import { emailContacts, emailLists, bouncedEmails, birthdaySettings, eCardSettings, emailActivity, tenants, emailSends, emailContent, companies } from '@shared/schema';
 import { deleteImageFromR2 } from '../../config/r2';
 import { authenticateToken, requireTenant, requirePermission } from '../../middleware/auth-middleware';
 import { authenticateInternalService } from '../../middleware/internal-service-auth';
@@ -44,7 +48,7 @@ birthdayRoutes.patch("/email-contacts/birthday-email/bulk", authenticateToken, r
 
     // Check if any contacts have unsubscribed from birthday emails when enabling
     if (enabled) {
-      const unsubscribedContacts = contacts.filter((c: any) => c.birthdayUnsubscribedAt);
+      const unsubscribedContacts = contacts.filter(c => !acceptsBirthdays(c));
       if (unsubscribedContacts.length > 0) {
         return res.status(403).json({
           message: `Cannot re-enable birthday emails for ${unsubscribedContacts.length} contact(s) who have unsubscribed. These customers must opt-in again through the unsubscribe link.`,
@@ -93,7 +97,7 @@ birthdayRoutes.patch("/email-contacts/:contactId/birthday-email", authenticateTo
     }
 
     // Check if contact has unsubscribed from birthday emails
-    if (enabled && contact.birthdayUnsubscribedAt) {
+    if (enabled && !acceptsBirthdays(contact)) {
       return res.status(403).json({
         message: 'Cannot re-enable birthday emails for a contact who has unsubscribed. The customer must opt-in again through the unsubscribe link.',
         reason: 'unsubscribed'
@@ -657,7 +661,8 @@ birthdayRoutes.post("/birthday-invitation/:contactId", authenticateToken, requir
       return res.status(400).json({ message: 'Contact email is missing' });
     }
 
-    if (contact.status === 'unsubscribed' || contact.status === 'bounced' || contact.status === 'suppressed') {
+    if (!acceptsBirthdays(contact)) return res.status(400).json({ message: 'Contact opted out of birthday emails' });
+    if (contact.status !== 'active') {
       return res.status(400).json({ message: `Contact is ${contact.status}` });
     }
 
@@ -735,6 +740,7 @@ birthdayRoutes.post("/birthday-invitation/:contactId", authenticateToken, requir
       contactLastName: contact.lastName,
       tenantName: sender.fromName,
       profileUpdateUrl,
+      unsubscribeUrl: await preferenceUrl(tenant.id, contact.id, 'birthdays'),
     });
 
     if (result.success) {
@@ -891,6 +897,7 @@ birthdayRoutes.get("/profile-form", async (req: any, res) => {
     }
 
     res.json({
+      branding: await fetchCustomerHeader(tenantId),
       contact: {
         id: contact.id,
         email: contact.email,
@@ -919,9 +926,11 @@ birthdayRoutes.post("/internal/birthday-invitation", authenticateInternalService
 
     const contact = await db.query.emailContacts.findFirst({
       where: and(eq(emailContacts.id, contactId), eq(emailContacts.email, contactEmail)),
-      columns: { tenantId: true },
+      columns: { tenantId: true, status: true, prefBirthdays: true, prefCustomerEngagement: true, birthdayUnsubscribedAt: true },
     });
     if (!contact) return res.status(404).json({ message: 'Contact not found' });
+    if (contact.status !== 'active' || !acceptsBirthdays(contact)) return res.sendStatus(403);
+    const url = await preferenceUrl(contact.tenantId, contactId, 'birthdays');
     const business = await getCustomerEmailSender(contact.tenantId);
 
     // Send the email using the email service
@@ -930,8 +939,9 @@ birthdayRoutes.post("/internal/birthday-invitation", authenticateInternalService
     const result = await enhancedEmailService.sendCustomEmail(
       contactEmail,
       'Help us celebrate your special day!',
-      htmlContent,
+      addEmailUnsubscribe(htmlContent, url),
       {
+        headers: { 'List-Unsubscribe': `<${url}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
         tenantId: contact.tenantId,
         from: business.from,
         replyTo: business.replyTo,
@@ -959,111 +969,11 @@ birthdayRoutes.post("/internal/birthday-invitation", authenticateInternalService
   }
 });
 
-// Birthday unsubscribe page
-birthdayRoutes.get("/api/unsubscribe/birthday", async (req: any, res) => {
-  try {
-    const { token } = req.query;
-
-    if (!token) {
-      return res.status(400).send(`
-        <html>
-          <head><title>Invalid Unsubscribe Link</title></head>
-          <body style="font-family: Arial, sans-serif; text-align: center; padding: 50px;">
-            <h1>Invalid Unsubscribe Link</h1>
-            <p>This unsubscribe link is invalid or has expired.</p>
-          </body>
-        </html>
-      `);
-    }
-
-    // TODO: Validate token and get contact info
-    // For now, show a simple unsubscribe form
-    res.send(`
-      <html>
-        <head>
-          <title>Unsubscribe from Birthday Cards</title>
-          <style>
-            body { font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; }
-            .container { background: #f9f9f9; padding: 30px; border-radius: 8px; text-align: center; }
-            .button { background: #dc3545; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; }
-            .button:hover { background: #c82333; }
-          </style>
-        </head>
-        <body>
-          <div class="container">
-            <h1>🎂 Unsubscribe from Birthday Cards</h1>
-            <p>We're sorry to see you go! You can unsubscribe from receiving birthday card notifications below.</p>
-            <form method="POST" action="/api/api/unsubscribe/birthday">
-              <input type="hidden" name="token" value="${token}" />
-              <button type="submit" class="button">Unsubscribe</button>
-            </form>
-          </div>
-        </body>
-      </html>
-    `);
-  } catch (error) {
-    console.error('Birthday unsubscribe page error:', error);
-    res.status(500).send(`
-      <html>
-        <head><title>Error</title></head>
-        <body style="font-family: Arial, sans-serif; text-align: center; padding: 50px;">
-          <h1>Error</h1>
-          <p>An error occurred while processing your request.</p>
-        </body>
-      </html>
-    `);
-  }
-});
-
-// Process birthday unsubscribe
-birthdayRoutes.post("/api/unsubscribe/birthday", async (req: any, res) => {
-  try {
-    const { token } = req.body;
-
-    if (!token) {
-      return res.status(400).send(`
-        <html>
-          <head><title>Invalid Request</title></head>
-          <body style="font-family: Arial, sans-serif; text-align: center; padding: 50px;">
-            <h1>Invalid Request</h1>
-            <p>Token is required.</p>
-          </body>
-        </html>
-      `);
-    }
-
-    // TODO: Process unsubscribe token and update contact
-    // For now, show success message
-    res.send(`
-      <html>
-        <head>
-          <title>Unsubscribed Successfully</title>
-          <style>
-            body { font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; }
-            .container { background: #d4edda; padding: 30px; border-radius: 8px; text-align: center; }
-          </style>
-        </head>
-        <body>
-          <div class="container">
-            <h1>✅ Successfully Unsubscribed</h1>
-            <p>You have been unsubscribed from birthday card notifications.</p>
-            <p>You can always contact us if you change your mind.</p>
-          </div>
-        </body>
-      </html>
-    `);
-  } catch (error) {
-    console.error('Birthday unsubscribe processing error:', error);
-    res.status(500).send(`
-      <html>
-        <head><title>Error</title></head>
-        <body style="font-family: Arial, sans-serif; text-align: center; padding: 50px;">
-          <h1>Error</h1>
-          <p>An error occurred while processing your unsubscribe request.</p>
-        </body>
-      </html>
-    `);
-  }
+// Older links used a second /api prefix.
+birthdayRoutes.all("/api/unsubscribe/birthday", (req, res) => {
+  const token = req.query.token ?? req.body?.token;
+  if (typeof token !== 'string' || !token) return res.sendStatus(400);
+  res.redirect(303, `/api/email/unsubscribe?token=${encodeURIComponent(token)}&type=birthdays`);
 });
 
 // Send manual birthday cards to selected contacts
@@ -1103,7 +1013,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
       columns: { slug: true },
     }))?.slug;
 
-    const offer = birthdayCardOffer(settings.promotion, tenantSlug);
+    const configuredOffer = birthdayCardOffer(settings.promotion, tenantSlug);
 
     // Fetch the selected contacts
     const contacts = await db.query.emailContacts.findMany({
@@ -1137,7 +1047,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
     for (const contact of contacts) {
       try {
         // Skip suppressed/bounced/unsubscribed contacts
-        if (contact.status === 'suppressed' || contact.status === 'bounced' || contact.status === 'unsubscribed') {
+        if (contact.status !== 'active') {
           const contactName = contact.firstName || contact.lastName
             ? `${contact.firstName || ''} ${contact.lastName || ''}`.trim()
             : contact.email;
@@ -1147,17 +1057,18 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
           continue;
         }
 
-        // Check if contact has opted out of Customer Engagement emails
-        if (contact.prefCustomerEngagement === false) {
+        // Check if contact has opted out of birthday emails
+        if (!acceptsBirthdays(contact)) {
           const contactName = contact.firstName || contact.lastName
             ? `${contact.firstName || ''} ${contact.lastName || ''}`.trim()
             : contact.email;
-          console.log(`🚫 [ManualBirthdayCard] Skipping ${contact.email} - opted out of Customer Engagement`);
+          console.log(`🚫 [ManualBirthdayCard] Skipping ${contact.email} - opted out of birthday emails`);
           skippedOptOut.push(contactName);
-          results.push({ contactId: contact.id, email: contact.email, success: false, error: 'Opted out of Customer Engagement' });
+          results.push({ contactId: contact.id, email: contact.email, success: false, error: 'Opted out of birthday emails' });
           continue;
         }
 
+        const offer = contact.prefMarketing ? configuredOffer : undefined;
         // Prepare recipient name (needed for both split and combined flows)
         const recipient = birthdayRecipient(contact);
         const { recipientName } = recipient;
@@ -1165,37 +1076,9 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
         const template = birthdayTemplateFor(settings, contact);
         const emailTheme = await themeFor(template);
 
-        // Generate or reuse unsubscribe token (needed for both split and combined flows)
-        let unsubscribeToken: string | undefined;
-        try {
-          let existingToken = await db.query.unsubscribeTokens.findFirst({
-            where: and(
-              eq(unsubscribeTokens.tenantId, tenantId),
-              eq(unsubscribeTokens.contactId, contact.id),
-              sql`${unsubscribeTokens.usedAt} IS NULL`
-            ),
-          });
-
-          if (!existingToken) {
-            const token = crypto.randomBytes(24).toString('base64url');
-            const created = await db.insert(unsubscribeTokens).values({
-              tenantId,
-              contactId: contact.id,
-              token,
-            }).returning();
-            existingToken = created[0];
-          }
-
-          unsubscribeToken = existingToken?.token;
-          console.log(`🔗 [ManualBirthdayCard] Generated unsubscribe token for ${contact.email}`);
-        } catch (error) {
-          console.warn(`⚠️ [ManualBirthdayCard] Error generating unsubscribe token for ${contact.email}:`, error);
-        }
-
-        // --- SPLIT EMAIL LOGIC PATCH ---
-        // Check if split promotional email is enabled
-
-        console.log(`📧 [ManualBirthdayCard] Split email enabled: ${settings.splitPromotionalEmail}, Has promotion: ${!!settings.promotion}`);
+        const unsubscribeToken = await preferenceToken(tenantId, contact.id);
+        const unsubscribeUrl = `${process.env.APP_URL || 'http://localhost:5002'}/api/email/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}&type=birthdays`;
+        const headers = { 'List-Unsubscribe': `<${unsubscribeUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' };
 
         if (settings.splitPromotionalEmail && offer) {
           console.log(`✅ [SPLIT FLOW] Sending birthday and promo as SEPARATE emails to ${contact.email}`);
@@ -1214,11 +1097,6 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
             unsubscribeToken,
           });
 
-          // Build unsubscribe URL for List-Unsubscribe header
-          const bdayUnsubUrl = unsubscribeToken
-            ? `${process.env.APP_URL || 'http://localhost:5002'}/api/email/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}&type=customer_engagement`
-            : undefined;
-
           const birthdayResult = await enhancedEmailService.sendCustomEmail(
             contact.email,
             birthdaySubject,
@@ -1228,17 +1106,14 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
               text: cardEmailText(htmlBirthday),
               from: cardSender.from,
               replyTo: cardSender.replyTo,
-              headers: bdayUnsubUrl ? {
-                'List-Unsubscribe': `<${bdayUnsubUrl}>`,
-                'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
-              } : undefined,
+              headers,
               metadata: {
                 type: 'birthday-card',
                 contactId: contact.id,
                 tenantId: tenantId,
                 manual: true,
                 tags: ['birthday', 'manual', `tenant-${tenantId}`],
-                unsubscribeToken: unsubscribeToken || 'none',
+                unsubscribeToken,
               },
             }
           );
@@ -1336,7 +1211,6 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
 
           continue; // Skip to next contact
         }
-        // --- END SPLIT EMAIL LOGIC ---
 
         // Render birthday template
         const htmlContent = renderBirthdayTemplate(template, {
@@ -1352,11 +1226,6 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
           unsubscribeToken,
         });
 
-        // Build unsubscribe URL for List-Unsubscribe header
-        const combinedUnsubUrl = unsubscribeToken
-          ? `${process.env.APP_URL || 'http://localhost:5002'}/api/email/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}&type=customer_engagement`
-          : undefined;
-
         // Send the birthday email
         const result = await enhancedEmailService.sendCustomEmail(
           contact.email,
@@ -1367,17 +1236,14 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
             text: cardEmailText(htmlContent),
             from: cardSender.from,
             replyTo: cardSender.replyTo,
-            headers: combinedUnsubUrl ? {
-              'List-Unsubscribe': `<${combinedUnsubUrl}>`,
-              'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
-            } : undefined,
+            headers,
             metadata: {
               type: 'birthday-card',
               contactId: contact.id,
               tenantId: tenantId,
               manual: true,
               tags: ['birthday', 'manual', `tenant-${tenantId}`],
-              unsubscribeToken: unsubscribeToken || 'none',
+              unsubscribeToken,
             },
           }
         );
@@ -1476,7 +1342,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
               providerMessageId: result.messageId,
               status: 'sent',
               contactId: contact.id,
-              promotionId: settings.promotion?.id || null,
+              promotionId: offer ? settings.promotion?.id || null : null,
               sentAt: new Date(),
             });
 
@@ -1489,7 +1355,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
                 split: false,
                 manual: true,
                 birthdayCard: true,
-                promotional: !!settings.promotion
+                promotional: !!offer
               })
             });
             console.log(`📧 [EmailSends] Logged birthday email to email_sends for ${contact.email}`);
@@ -1529,7 +1395,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
 
     let message = `Birthday cards sent: ${successCount} successful, ${failureCount} failed`;
     if (optOutCount > 0) {
-      message += `. ${optOutCount} contact(s) skipped (opted out of Customer Engagement): ${skippedOptOut.join(', ')}`;
+      message += `. ${optOutCount} contact(s) skipped (opted out of birthday emails): ${skippedOptOut.join(', ')}`;
     }
     if (suppressedCount > 0) {
       message += `. ${suppressedCount} contact(s) skipped (suppressed/bounced/unsubscribed): ${skippedSuppressed.join(', ')}`;

@@ -1,3 +1,5 @@
+import { validateScheduledContactEmail } from "./validateScheduledContactEmail";
+import { addEmailUnsubscribe } from "../../shared/emailFrame";
 import { customerBackend } from "../../shared/mail/backend";
 import { workerSender } from "../../shared/mail/workerSender";
 import { task, logger } from "@trigger.dev/sdk/v3";
@@ -17,6 +19,7 @@ const requestBdayEmailPayloadSchema = z.object({
   contactFirstName: z.string().nullable().optional(),
   contactLastName: z.string().nullable().optional(),
   tenantName: z.string().nullable().optional(),
+  unsubscribeUrl: z.string().url().optional(),
   profileUpdateUrl: z
     .string()
     .url()
@@ -64,7 +67,7 @@ export const requestBdayEmailTask = task({
       };
 
       const sender = await workerSender(data.tenantId);
-      const updateEmailSendStatus = async (update: { providerMessageId: string; status: 'sent' | 'failed' }) => {
+      const updateEmailSendStatus = async (update: { providerMessageId?: string; status: 'sent' | 'failed' | 'suppressed' }) => {
         if (!secret) {
           logger.warn('INTERNAL_SERVICE_SECRET not configured, skipping email_sends reconciliation');
           return;
@@ -138,6 +141,15 @@ export const requestBdayEmailTask = task({
         }
       };
 
+      const validation = await validateScheduledContactEmail({
+        tenantId: data.tenantId, contactId: data.contactId, to: data.contactEmail,
+        emailTrackingId: data.emailTrackingId, category: 'birthdays',
+      });
+      if (!validation.allowed) {
+        await updateEmailSendStatus({ status: 'suppressed' });
+        return { success: false, blocked: true, reason: validation.reason };
+      }
+
       const contactName = data.contactFirstName
         ? `${data.contactFirstName}${data.contactLastName ? ` ${data.contactLastName}` : ""}`
         : "Valued Customer";
@@ -161,6 +173,11 @@ export const requestBdayEmailTask = task({
         to: data.contactEmail,
         subject,
         ...content,
+        ...(data.unsubscribeUrl && {
+          html: addEmailUnsubscribe(content.html, data.unsubscribeUrl),
+          text: content.text + '\n\nUnsubscribe: ' + data.unsubscribeUrl,
+          headers: { 'List-Unsubscribe': `<${data.unsubscribeUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+        }),
         tags: [
           { name: "type", value: "birthday_request" },
           { name: "contactId", value: data.contactId },

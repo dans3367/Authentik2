@@ -1,3 +1,4 @@
+import { ZippFooter } from "@shared/ZippFooter";
 import { CalendarIllustration } from "@/components/appointments/CalendarIllustration";
 import "@/components/newsletter/newsletter.css";
 import "@/components/audience.css";
@@ -387,9 +388,10 @@ export default function PublicBookingPage() {
 function Centered({ children }: { children: React.ReactNode }) {
   return (
     <main className="newsletter-shell ap-public ap-centered">
-      <Card className="w-full max-w-md">
-        <CardContent className="p-8 text-center">{children}</CardContent>
-      </Card>
+      <div className="w-full max-w-md">
+        <Card><CardContent className="p-8 text-center">{children}</CardContent></Card>
+        <ZippFooter />
+      </div>
     </main>
   );
 }
@@ -407,6 +409,7 @@ function Shell({ branding, children }: { branding: Branding; children: React.Rea
             )}
           </div>
           {children}
+          <ZippFooter />
         </div>
       </div>
     </main>

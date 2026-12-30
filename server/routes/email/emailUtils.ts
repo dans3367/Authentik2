@@ -3,7 +3,7 @@ import xss from 'xss';
 import crypto from 'crypto';
 import { db } from '../../db';
 import { emailActivity, emailSends, emailContent } from '@shared/schema';
-import { wrapNewsletterContent } from '../../utils/newsletterEmailWrapper';
+import { prepareBirthdayOffer } from '../../services/emailPreferences';
 import { sanitizeString } from '../../utils/sanitization';
 
 // Sanitize HTML content for emails - allows safe formatting tags, strips scripts and event handlers
@@ -219,15 +219,18 @@ export async function enqueuePromotionalEmailJob(
 export async function sendPromotionalEmailJob(payload: PromotionalEmailJobPayload): Promise<void> {
   const { enhancedEmailService } = await import('../../emailService');
 
+  const message = await prepareBirthdayOffer(payload.tenantId, payload.contactId, payload.recipientEmail, payload.htmlPromo);
+  if (!message) return;
+  const wrappedHtmlPromo = message.html;
   const sender = await getCustomerEmailSender(payload.tenantId);
-  const wrappedHtmlPromo = await wrapNewsletterContent(payload.tenantId, payload.htmlPromo);
 
   const promoResult = await enhancedEmailService.sendCustomEmail(
     payload.recipientEmail,
     payload.promoSubject,
     wrappedHtmlPromo,
     {
-      text: wrappedHtmlPromo.replace(/<[^>]*>/g, ''),
+      text: message.text,
+      headers: message.headers,
       tenantId: payload.tenantId,
       from: sender.from,
       replyTo: sender.replyTo,

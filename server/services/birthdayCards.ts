@@ -1,3 +1,4 @@
+import { acceptsBirthdays } from '@shared/emailPreferences';
 import { customerBackend } from '@shared/mail/backend';
 import { birthdayTemplateFor } from '@shared/ageCards';
 import { cardEmailText, renderCardOffer } from '@shared/cardEmail';
@@ -34,8 +35,7 @@ export function birthdaySendId(contactId: string, year: number) {
 export async function birthdayCardMailer(tenantId: string, settings: Settings) {
   const sender = await getCustomerEmailSender(tenantId);
   const tenant = await db.query.tenants.findFirst({ where: eq(tenants.id, tenantId), columns: { slug: true } });
-  const offer = birthdayCardOffer(settings.promotion, tenant?.slug || '');
-  const split = !!(settings.splitPromotionalEmail && offer);
+  const configuredOffer = birthdayCardOffer(settings.promotion, tenant?.slug || '');
   const themes = new Map<string, ReturnType<typeof prepareBirthdayTheme>>();
   const themeFor = (template: string) => {
     let theme = themes.get(template);
@@ -45,6 +45,9 @@ export async function birthdayCardMailer(tenantId: string, settings: Settings) {
 
   /** Returns false when this birthday's card is already sent, or being sent by another process. */
   return async function send(contact: Contact, year: number): Promise<boolean> {
+    if (contact.status !== 'active' || !acceptsBirthdays(contact)) return false;
+    const offer = contact.prefMarketing ? configuredOffer : undefined;
+    const split = !!(settings.splitPromotionalEmail && offer);
     const id = birthdaySendId(contact.id, year);
     const recipient = birthdayRecipient(contact);
     const subject = birthdayCardSubject(recipient.firstName);
@@ -54,7 +57,7 @@ export async function birthdayCardMailer(tenantId: string, settings: Settings) {
       id, tenantId, recipientEmail: contact.email, recipientName: recipient.recipientName,
       senderEmail: sender.fromEmail, senderName: sender.fromName, subject, emailType: 'birthday_card',
       provider: customerBackend().name, status: 'pending', contactId: contact.id, shopId: contact.shopId,
-      promotionId: split ? null : settings.promotion?.id || null,
+      promotionId: split || !offer ? null : settings.promotion?.id || null,
     }).onConflictDoNothing().returning({ id: emailSends.id });
     if (!claim) {
       // Only retry an attempt that never reached the email provider.
@@ -73,7 +76,7 @@ export async function birthdayCardMailer(tenantId: string, settings: Settings) {
     try {
       unsubscribeToken = crypto.randomBytes(24).toString('base64url');
       await db.insert(unsubscribeTokens).values({ tenantId, contactId: contact.id, token: unsubscribeToken });
-      const unsubscribeUrl = `${process.env.APP_URL || 'http://localhost:5002'}/api/email/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}&type=customer_engagement`;
+      const unsubscribeUrl = `${process.env.APP_URL || 'http://localhost:5002'}/api/email/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}&type=birthdays`;
       const template = birthdayTemplateFor(settings, contact);
       html = renderBirthdayTemplate(template, {
         ...recipient,
@@ -172,7 +175,7 @@ async function sendTenantCards(tenantId: string, now: Date) {
       eq(emailContacts.status, 'active'),
       eq(emailContacts.birthdayEmailEnabled, true),
       isNull(emailContacts.birthdayUnsubscribedAt),
-      eq(emailContacts.prefCustomerEngagement, true),
+      sql`coalesce(${emailContacts.prefBirthdays}, ${emailContacts.prefCustomerEngagement})`,
       inArray(sql`substr(coalesce(nullif(${emailContacts.birthday}, ''), ${emailContacts.dateOfBirth}), 6)`, dates),
       notExists(db.select({ id: emailSends.id }).from(emailSends).where(and(
         eq(emailSends.tenantId, tenantId),

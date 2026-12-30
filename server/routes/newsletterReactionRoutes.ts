@@ -5,7 +5,10 @@
  * Authenticated endpoint for fetching reaction stats on the dashboard.
  */
 
-import { Router } from 'express';
+import type { EmailFrameDesign } from '@shared/emailFrame';
+import { customerPage } from '../utils/customerPage';
+import { fetchCustomerHeader } from '../utils/newsletterEmailWrapper';
+import { Router, type Request, type Response } from 'express';
 import { db } from '../db';
 import { sql, eq, and } from 'drizzle-orm';
 import { createHmac, timingSafeEqual } from 'crypto';
@@ -305,16 +308,20 @@ async function validateReactionRequest(
  * Records the reaction immediately and shows a thank-you page.
  * Preview bots are blocked to prevent false reactions.
  */
-newsletterReactionRoutes.get('/react', async (req, res) => {
-    const { token, type, nid } = req.query;
+newsletterReactionRoutes.get('/react', respondToReaction);
+newsletterReactionRoutes.post('/confirm', respondToReaction); // Legacy links
+
+async function respondToReaction(req: Request, res: Response) {
+    const { token, type, nid } = req.method === 'POST' ? req.body ?? {} : req.query;
     const userAgent = req.headers['user-agent'] || null;
 
     // Block known preview bots early
     if (isPreviewBot(userAgent as string)) {
-        console.log('[Newsletter Reactions] Blocked preview bot on GET:', userAgent);
-        return res.status(403).send(buildReactionPage('error', 'Automated requests are not allowed.'));
+        console.log('[Newsletter Reactions] Blocked preview bot:', userAgent);
+        return res.status(403).send(reactionError('Automated requests are not allowed.'));
     }
 
+    let branding = null;
     try {
         const validation = await validateReactionRequest(
             token as string | undefined,
@@ -323,10 +330,11 @@ newsletterReactionRoutes.get('/react', async (req, res) => {
         );
 
         if (!validation.valid) {
-            return res.status(validation.status).send(buildReactionPage('error', validation.error));
+            return res.status(validation.status).send(reactionError(validation.error));
         }
 
         const { reactionType, newsletterId, reactionToken, tenantId, recipientEmail } = validation.data;
+        branding = await fetchCustomerHeader(tenantId);
         const ipAddress = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.ip || null;
 
         const result = await recordReaction({
@@ -340,7 +348,7 @@ newsletterReactionRoutes.get('/react', async (req, res) => {
         });
 
         if (!result.success) {
-            return res.status(500).send(buildReactionPage('error', 'Something went wrong. Please try again later.'));
+            return res.status(500).send(reactionError('Something went wrong. Please try again later.', branding));
         }
 
         const meta = REACTION_META[reactionType];
@@ -353,81 +361,18 @@ newsletterReactionRoutes.get('/react', async (req, res) => {
             metadata: { reactionType, emoji: meta.emoji, label: meta.label },
         }).catch((e) => console.error('[Newsletter Reactions] Convex publish failed:', e));
 
-        const updatedMsg = result.isUpdate ? ' Your previous reaction has been updated.' : '';
-        return res.send(buildReactionPage(
-            'success',
-            `Thank you for your feedback!${updatedMsg}`,
-            meta.emoji,
-            meta.label,
-        ));
+        return res.send(customerPage({
+            branding,
+            reaction: meta,
+            title: 'Thank you for your feedback!',
+            message: result.isUpdate ? 'Your previous reaction has been updated.' : 'Your reaction has been recorded.',
+            content: '<p class="note">You can safely close this page.</p>',
+        }));
     } catch (error) {
-        console.error('[Newsletter Reactions] Error on GET /react:', error);
-        return res.status(500).send(buildReactionPage('error', 'Something went wrong. Please try again later.'));
+        console.error('[Newsletter Reactions] Error saving response:', error);
+        return res.status(500).send(reactionError('Something went wrong. Please try again later.', branding));
     }
-});
-
-// ── Public: Legacy confirm endpoint (backward compatibility) ────────────────
-
-/**
- * POST /api/newsletter-reactions/confirm
- * 
- * Kept for backward compatibility. Records the reaction the same way as GET /react.
- */
-newsletterReactionRoutes.post('/confirm', async (req, res) => {
-    const { token, type, nid } = req.body;
-    const userAgent = req.headers['user-agent'] || null;
-
-    // Block known preview bots
-    if (isPreviewBot(userAgent as string)) {
-        console.log('[Newsletter Reactions] Blocked preview bot on POST:', userAgent);
-        return res.status(403).send(buildReactionPage('error', 'Automated requests are not allowed.'));
-    }
-
-    try {
-        const validation = await validateReactionRequest(token, type, nid);
-
-        if (!validation.valid) {
-            return res.status(validation.status).send(buildReactionPage('error', validation.error));
-        }
-
-        const { reactionType, newsletterId, reactionToken, tenantId, recipientEmail } = validation.data;
-        const ipAddress = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.ip || null;
-
-        const result = await recordReaction({
-            tenantId,
-            newsletterId,
-            recipientEmail,
-            reactionType,
-            reactionToken,
-            ipAddress,
-            userAgent,
-        });
-
-        if (!result.success) {
-            return res.status(500).send(buildReactionPage('error', 'Something went wrong. Please try again later.'));
-        }
-
-        const meta = REACTION_META[reactionType];
-        trackNewsletterEvent({
-            tenantId,
-            newsletterId,
-            recipientEmail,
-            eventType: 'reacted',
-            metadata: { reactionType, emoji: meta.emoji, label: meta.label },
-        }).catch((e) => console.error('[Newsletter Reactions] Convex publish failed:', e));
-
-        const updatedMsg = result.isUpdate ? ' Your previous reaction has been updated.' : '';
-        return res.send(buildReactionPage(
-            'success',
-            `Thank you for your feedback!${updatedMsg}`,
-            meta.emoji,
-            meta.label,
-        ));
-    } catch (error) {
-        console.error('[Newsletter Reactions] Error on POST /confirm:', error);
-        return res.status(500).send(buildReactionPage('error', 'Something went wrong. Please try again later.'));
-    }
-});
+}
 
 // ── Authenticated: Get reaction stats for a newsletter ─────────────────────
 
@@ -573,106 +518,6 @@ newsletterReactionRoutes.put('/:newsletterId/toggle', authenticateToken, require
     }
 });
 
-// ── HTML Page Builders ─────────────────────────────────────────────────────
-
-function escapeHtml(str: string): string {
-    return str
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-}
-
-function buildReactionPage(
-    status: 'success' | 'error',
-    message: string,
-    emoji?: string,
-    label?: string,
-): string {
-    const isSuccess = status === 'success';
-    const bgGradient = isSuccess
-        ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
-        : 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)';
-
-    return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${isSuccess ? 'Thank You!' : 'Oops!'}</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
-      background: ${bgGradient};
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-    .card {
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(20px);
-      border-radius: 24px;
-      padding: 48px 40px;
-      max-width: 440px;
-      width: 100%;
-      text-align: center;
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-      animation: fadeUp 0.6s ease-out;
-    }
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(30px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .emoji {
-      font-size: 72px;
-      margin-bottom: 20px;
-      animation: bounceIn 0.8s ease-out 0.3s both;
-    }
-    @keyframes bounceIn {
-      0% { opacity: 0; transform: scale(0.3); }
-      50% { opacity: 1; transform: scale(1.1); }
-      70% { transform: scale(0.9); }
-      100% { transform: scale(1); }
-    }
-    .label {
-      font-size: 14px;
-      font-weight: 600;
-      color: #7c3aed;
-      text-transform: uppercase;
-      letter-spacing: 2px;
-      margin-bottom: 12px;
-    }
-    h1 {
-      font-size: 24px;
-      font-weight: 700;
-      color: #1e293b;
-      margin-bottom: 12px;
-      line-height: 1.3;
-    }
-    p {
-      font-size: 16px;
-      color: #64748b;
-      line-height: 1.6;
-    }
-    .close-note {
-      margin-top: 24px;
-      font-size: 13px;
-      color: #94a3b8;
-    }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <div class="emoji">${isSuccess ? (emoji || '🎉') : '😕'}</div>
-    ${isSuccess && label ? `<div class="label">${label}</div>` : ''}
-    <h1>${isSuccess ? 'Thank You!' : 'Something Went Wrong'}</h1>
-    <p>${message}</p>
-    <p class="close-note">You can safely close this page.</p>
-  </div>
-</body>
-</html>`;
+function reactionError(message: string, branding?: EmailFrameDesign | null) {
+    return customerPage({ title: 'Unable to record your reaction', message, branding });
 }

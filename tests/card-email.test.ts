@@ -165,9 +165,9 @@ test("plain text retains promotion links and unsubscribe URLs without CSS or Out
   const text = cardEmailText(renderBirthdayTemplate("default", data));
   assert.match(text, /Hello Jules Jones/);
   assert.match(text, /Claim gift \(https:\/\/example.org\/gift\)/);
-  assert.match(text, /token=a%2Bb&type=customer_engagement/);
+  assert.match(text, /token=a%2Bb&type=birthdays/);
   assert.doesNotMatch(text, /<[^>]+>|@media|mso|PixelsPerInch/);
-  assert.doesNotMatch(
+  assert.match(
     renderBirthdayTemplate("default", { ...data, promotionContent: undefined }),
     /Manage preferences/,
   );

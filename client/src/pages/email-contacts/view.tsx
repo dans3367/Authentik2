@@ -1,3 +1,4 @@
+import { acceptsBirthdays } from '@shared/emailPreferences';
 import type { ReactNode } from "react";
 import { useParams, useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -62,6 +63,8 @@ interface Contact {
   // Email preferences (segmented unsubscribe)
   prefMarketing?: boolean;
   prefCustomerEngagement?: boolean;
+  prefBirthdays?: boolean | null;
+  birthdayUnsubscribedAt?: string | null;
   prefNewsletters?: boolean;
   prefSurveysForms?: boolean;
   addedByUserId?: string | null;
@@ -376,7 +379,8 @@ export default function ViewContact() {
   const filledCustomFields = customFields.filter((cf: any) => cf.value !== null && cf.value !== '');
   const preferences = [
     { label: 'Marketing', value: contact.prefMarketing, desc: 'Promotions & offers' },
-    { label: 'Customer Engagement', value: contact.prefCustomerEngagement, desc: 'Birthday & loyalty' },
+    { label: 'Birthdays', value: contact.status !== 'unsubscribed' && acceptsBirthdays(contact), desc: 'Birthday cards & invitations' },
+    { label: 'Personal messages', value: contact.prefCustomerEngagement, desc: 'Annual check-ins & loyalty' },
     { label: 'Newsletters', value: contact.prefNewsletters, desc: 'Updates & digests' },
     { label: 'Surveys & Forms', value: contact.prefSurveysForms, desc: 'Feedback requests' },
   ];

@@ -1,3 +1,4 @@
+import { fetchCustomerHeader } from '../utils/newsletterEmailWrapper';
 import { Router, Request, Response } from 'express';
 import { and, eq, desc, asc, like, ilike, gte, lte, isNull, isNotNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -1348,7 +1349,7 @@ async function handlePublicAppointmentView(req: Request, res: Response) {
       return res.status(404).json({ error: 'Appointment not found or invalid token' });
     }
 
-    res.json({ appointment: appointment[0] });
+    res.json({ appointment: appointment[0], branding: await fetchCustomerHeader((req as any).user.tenantId) });
   } catch (error) {
     console.error('Failed to fetch appointment for confirmation:', error);
     res.status(500).json({ error: 'Failed to fetch appointment' });

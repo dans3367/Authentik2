@@ -464,6 +464,10 @@ export const schedulePromotionalEmailTask = task({
       }
 
       const result = await response.json();
+      if (result.blocked) {
+        logger.info("Promotional email skipped", { contactId: data.contactId, reason: result.reason });
+        return result;
+      }
       logger.info("Promotional email sent successfully via internal API", {
         contactId: data.contactId,
         recipientEmail: data.recipientEmail,

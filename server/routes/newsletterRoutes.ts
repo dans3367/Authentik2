@@ -1,3 +1,4 @@
+import { campaignRecipients } from '../services/campaignRecipients';
 import { getCustomerEmailSender } from '../services/senderSettings';
 import { asyncHandler } from '../utils/asyncHandler';
 import { StockImageError } from '../utils/newsletterImageRehost';
@@ -19,7 +20,7 @@ import { sql, eq, ne, and, like, desc, inArray } from 'drizzle-orm';
 import { authenticateToken, requireTenant, requireRole, requirePermission, requestPermissions, getEffectivePermissions, getMembership, validTenantId } from '../middleware/auth-middleware';
 import { createRateLimiter } from '../middleware/security';
 import { authenticateInternalService } from '../middleware/internal-service-auth';
-import { createNewsletterSchema, updateNewsletterSchema, insertNewsletterSchema, convexNewsletterStats, newsletters, newsletterTaskStatus, newsletterReviewerSettings, newsletterSendConfirmation, betterAuthUser, betterAuthAccount, emailContacts, contactTagAssignments, bouncedEmails, unsubscribeTokens, masterEmailDesign, companies, activityLogs } from '@shared/schema';
+import { createNewsletterSchema, updateNewsletterSchema, insertNewsletterSchema, convexNewsletterStats, newsletters, newsletterTaskStatus, newsletterReviewerSettings, newsletterSendConfirmation, betterAuthUser, betterAuthAccount, emailContacts, contactTagAssignments, bouncedEmails, masterEmailDesign, companies, activityLogs } from '@shared/schema';
 import { sanitizeString } from '../utils/sanitization';
 import { moderateContent } from '@shared/contentModeration';
 import { previewSendPermission } from '@shared/previewSendPermission';
@@ -2322,7 +2323,8 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
       const suppressedMap = await getSuppressionMap(req.user.tenantId);
 
       const dedupedRecipients = Array.from(new Map(recipients.map((r: any) => [String(r.email).toLowerCase().trim(), r])).values());
-      const allowedRecipients = dedupedRecipients.filter((r: any) => !suppressedMap.has(String(r.email).toLowerCase().trim()) && acceptsCampaign(newsletter.emailType, r));
+      const attached = !!readNewsletterPromotion(newsletter.puckData ?? undefined);
+      const allowedRecipients = dedupedRecipients.filter((r: any) => !suppressedMap.has(String(r.email).toLowerCase().trim()) && acceptsCampaign(newsletter.emailType, r, attached));
       const blockedRecipients = dedupedRecipients.filter((r: any) => suppressedMap.has(String(r.email).toLowerCase().trim()));
 
       if (blockedRecipients.length > 0) {
@@ -2434,33 +2436,15 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
           console.warn('[Newsletter] Image rehosting failed (non-fatal, using original URLs):', rehostErr);
         }
 
-        // Generate unsubscribe tokens for all recipients (include preferredLanguage)
-        const recipientsWithTokens = await Promise.all(
-          allowedRecipients.map(async (contact: { id: string; email: string; firstName?: string; lastName?: string; phoneNumber?: string; address?: string; preferredLanguage?: string | null }) => {
-            let unsub = await db.query.unsubscribeTokens.findFirst({
-              where: and(eq(unsubscribeTokens.tenantId, req.user.tenantId), eq(unsubscribeTokens.contactId, contact.id), sql`${unsubscribeTokens.usedAt} IS NULL`),
-            });
-            if (!unsub) {
-              const token = crypto.randomBytes(24).toString('base64url');
-              const created = await db.insert(unsubscribeTokens).values({ tenantId: req.user.tenantId, contactId: contact.id, token }).returning();
-              unsub = created[0];
-            }
-            return {
-              id: contact.id,
-              email: contact.email,
-              firstName: contact.firstName || '',
-              lastName: contact.lastName || '',
-              phoneNumber: contact.phoneNumber || '',
-              address: contact.address || '',
-              unsubscribeToken: unsub.token,
-              preferredLanguage: contact.preferredLanguage || 'en',
-            };
-          })
-        );
+        // The delivery worker retrieves links after checking current preferences.
+        const deliveryRecipients = allowedRecipients.map(contact => ({
+          id: contact.id, email: contact.email, firstName: contact.firstName || '', lastName: contact.lastName || '',
+          phoneNumber: contact.phoneNumber || '', address: contact.address || '', preferredLanguage: contact.preferredLanguage || 'en',
+        }));
 
         // Pre-translate newsletter content for recipients with non-source languages
         const sourceLanguage = req.user.language || 'en'; // Use the sender's profile language preference
-        const recipientLanguages = recipientsWithTokens.map(r => r.preferredLanguage);
+        const recipientLanguages = deliveryRecipients.map(r => r.preferredLanguage);
         let translatedContents: Record<string, { subject: string; content: string }> | undefined;
 
         try {
@@ -2500,7 +2484,7 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
           groupUUID,
           subject: newsletter.subject,
           content: wrappedContent,
-          recipients: recipientsWithTokens,
+          recipients: deliveryRecipients,
           batchSize: 25, totalForTracking,
           priority: 'normal' as const,
           reactionsEnabled: newsletter.reactionsEnabled ?? true,
@@ -2542,20 +2526,6 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
 
         // Fallback to direct sending if Trigger.dev is unavailable
         console.log(`[Newsletter] Falling back to direct email sending`);
-
-        // Generate or reuse unsubscribe tokens per recipient (single-use, long-lived until used)
-        const tokenMap = new Map<string, string>();
-        for (const r of allowedRecipients) {
-          let unsub = await db.query.unsubscribeTokens.findFirst({
-            where: and(eq(unsubscribeTokens.tenantId, req.user.tenantId), eq(unsubscribeTokens.contactId, r.id), sql`${unsubscribeTokens.usedAt} IS NULL`),
-          });
-          if (!unsub) {
-            const token = crypto.randomBytes(24).toString('base64url');
-            const created = await db.insert(unsubscribeTokens).values({ tenantId: req.user.tenantId, contactId: r.id, token }).returning();
-            unsub = created[0];
-          }
-          tokenMap.set(r.id, unsub.token);
-        }
 
         // Wrap newsletter content in the branded email design template
         let wrappedContent = await wrapNewsletterContent(req.user.tenantId, newsletter.content, extractPuckColorOverrides(newsletter.puckData));
@@ -2603,10 +2573,15 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
           return content.replace('</body>', `${injection}\n</body>`);
         };
 
-        // Prepare emails for batch sending (inject reaction buttons + unsubscribe link inside body)
-        const emails = allowedRecipients.map((contact: { id: string; email: string; firstName?: string; lastName?: string; phoneNumber?: string; address?: string; preferredLanguage?: string | null }) => {
-          const token = tokenMap.get(contact.id)!;
-          const unsubscribeUrl = `${req.protocol}://${req.get('host')}/api/email/unsubscribe?token=${encodeURIComponent(token)}&type=newsletters`;
+        // Recheck current preferences after translation, including in the direct fallback.
+        const links = new Map<string, { token: string; type: string }>();
+        for (let i = 0; i < allowedRecipients.length; i += 100) {
+          const eligible = await campaignRecipients(req.user.tenantId, id, allowedRecipients.slice(i, i + 100));
+          for (const row of eligible) links.set(row.id, row);
+        }
+        const emails = allowedRecipients.filter(contact => links.has(contact.id)).map(contact => {
+          const { token, type } = links.get(contact.id)!;
+          const unsubscribeUrl = `${req.protocol}://${req.get('host')}/api/email/unsubscribe?token=${encodeURIComponent(token)}&type=${type}`;
           const emailTrackingId = crypto.randomUUID();
 
           // Resolve translated content for this recipient's preferred language
@@ -2623,7 +2598,7 @@ newsletterRoutes.post("/:id/send", authenticateToken, requireTenant, requirePerm
           // Build unsubscribe block
           const unsubscribeBlock = `<div style="padding: 16px 24px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center;">
               <p style="margin: 0; font-size: 12px; color: #94a3b8;">
-                <a href="${unsubscribeUrl}" style="color: #64748b; text-decoration: underline;">Unsubscribe</a>
+                <a href="${unsubscribeUrl}" style="color: #64748b; text-decoration: underline;">Manage email preferences or unsubscribe</a>
               </p>
             </div>`;
 
@@ -2863,7 +2838,8 @@ newsletterRoutes.post("/:id/schedule", authenticateToken, requireTenant, require
     const suppressedMap = await getSuppressionMap(req.user.tenantId);
 
     const dedupedRecipients = Array.from(new Map(recipients.map((r: any) => [String(r.email).toLowerCase().trim(), r])).values());
-    const allowedRecipients = dedupedRecipients.filter((r: any) => !suppressedMap.has(String(r.email).toLowerCase().trim()) && acceptsCampaign(newsletter.emailType, r));
+    const attached = !!readNewsletterPromotion(newsletter.puckData ?? undefined);
+    const allowedRecipients = dedupedRecipients.filter((r: any) => !suppressedMap.has(String(r.email).toLowerCase().trim()) && acceptsCampaign(newsletter.emailType, r, attached));
     const blockedRecipients = dedupedRecipients.filter((r: any) => suppressedMap.has(String(r.email).toLowerCase().trim()));
 
     if (recipients.length === 0) {
@@ -3072,6 +3048,17 @@ newsletterRoutes.post("/:id/cancel-schedule", authenticateToken, requireTenant, 
   }
 });
 
+const deliveryBatch = z.object({
+  action: z.literal('campaign-recipients'), tenantId: z.string().min(1), newsletterId: z.string().min(1),
+  recipients: z.array(z.object({ id: z.string().min(1), email: z.string().email() })).min(1).max(100),
+});
+
+newsletterRoutes.post('/internal/:id/recipients', authenticateInternalService, asyncHandler(async (req, res) => {
+  const { tenantId, newsletterId, recipients } = deliveryBatch.parse(req.body);
+  if (newsletterId !== req.params.id) return res.sendStatus(400);
+  res.set('Cache-Control', 'no-store').json({ recipients: await campaignRecipients(tenantId, newsletterId, recipients) });
+}));
+
 // Trigger.dev calls this after the delay. A cancelled or replaced job must
 // never deliver an old payload, even if remote cancellation was unsuccessful.
 newsletterRoutes.post('/internal/:id/claim-schedule', authenticateInternalService, async (req, res) => {
@@ -3252,19 +3239,9 @@ newsletterRoutes.post('/:id/send-single', authenticateInternalService, async (re
       console.error('[Newsletter] Suppression check failed, proceeding cautiously:', suppressionError);
     }
 
-    // Prepare the email message
-    // Generate or reuse unsubscribe token (single-use, long-lived until used)
-    let unsub = await db.query.unsubscribeTokens.findFirst({
-      where: and(eq(unsubscribeTokens.tenantId, tenantId), eq(unsubscribeTokens.contactId, recipient.id), sql`${unsubscribeTokens.usedAt} IS NULL`),
-    });
-    if (!unsub) {
-      const token = crypto.randomBytes(24).toString('base64url');
-      const created = await db.insert(unsubscribeTokens).values({ tenantId, contactId: recipient.id, token }).returning();
-      unsub = created[0];
-    }
-    const unsubscribeUrl = `${req.protocol}://${req.get('host')}/api/email/unsubscribe?token=${encodeURIComponent(unsub.token)}&type=newsletters`;
-
-    // Check if reactions are enabled for this newsletter
+    const [eligible] = await campaignRecipients(tenantId, id, [recipient]);
+    if (!eligible) return res.json({ success: true, blocked: true, reason: 'contact_preferences' });
+    const unsubscribeUrl = `${req.protocol}://${req.get('host')}/api/email/unsubscribe?token=${encodeURIComponent(eligible.token)}&type=${eligible.type}`;
     const singleNewsletter = await db.query.newsletters.findFirst({
       where: and(eq(newsletters.id, id), eq(newsletters.tenantId, tenantId)),
       columns: { reactionsEnabled: true, puckData: true },
@@ -3294,7 +3271,7 @@ newsletterRoutes.post('/:id/send-single', authenticateInternalService, async (re
     // Build unsubscribe block
     const unsubscribeBlock = `<div style="padding: 16px 24px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center;">
         <p style="margin: 0; font-size: 12px; color: #94a3b8;">
-          <a href="${unsubscribeUrl}" style="color: #64748b; text-decoration: underline;">Unsubscribe</a>
+          <a href="${unsubscribeUrl}" style="color: #64748b; text-decoration: underline;">Manage email preferences or unsubscribe</a>
         </p>
       </div>`;
 

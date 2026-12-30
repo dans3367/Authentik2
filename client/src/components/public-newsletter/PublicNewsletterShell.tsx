@@ -1,3 +1,4 @@
+import { ZippFooter } from "@shared/ZippFooter";
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "wouter";
 import { ArrowLeft, Moon, Sun } from "lucide-react";
@@ -9,7 +10,7 @@ import "./public-newsletter.css";
 /**
  * Shared pieces of a shop's public newsletter site (/n/:tenantSlug and its issues).
  * The pages wear the shop's own branding (name, logo, banner, colour, font) on the
- * Tasky layout; Authentik itself stays out of sight.
+ * Tasky layout with a small Zipp credit after the publication footer.
  */
 
 export interface PublicBranding {
@@ -227,6 +228,7 @@ function PublicFooter({ branding, name }: { branding: PublicBranding; name: stri
       )}
       {/* A name like "Juniper & Co." already ends the sentence. */}
       <p>{branding.footerText || `© ${new Date().getFullYear()} ${name.replace(/\.+$/, "")}. All rights reserved.`}</p>
+      <ZippFooter inline />
     </footer>
   );
 }

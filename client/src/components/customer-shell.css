@@ -1,0 +1,39 @@
+.up-page .ts-body {
+  justify-content: center;
+  padding: clamp(18px, 4vh, 44px) 16px;
+}
+
+.up-card {
+  width: min(100%, 510px);
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--nl-panel);
+  box-shadow: 0 30px 60px -36px #3b2a4a55, 0 0 0 1px var(--nl-line);
+}
+.dark .up-card { box-shadow: 0 30px 60px -30px #000a, 0 0 0 1px var(--nl-line) }
+
+.up-company { overflow-wrap: anywhere }
+.up-company img { height: auto }
+.up-company .email-hero-header,
+.up-company .email-hero-header-banner { padding: 20px 24px !important }
+
+.up-card .ts-panel { width: 100%; padding-block: 28px; border-radius: 0; box-shadow: none }
+.up-card .ts-icon { width: 52px; height: 52px; border-radius: 17px; margin-bottom: 14px }
+.up-card .ts-icon svg { width: 25px; height: 25px }
+.up-card .ts-content { margin-top: 20px }
+
+@media (max-width: 560px) {
+  .up-page .ts-body { padding-block: 18px }
+  .up-card { border-radius: 22px }
+  .up-card .ts-panel { padding: 22px 18px }
+  .up-company .email-hero-logo { max-height: 72px !important }
+  .up-company .email-hero-title { font-size: 19px !important }
+}
+
+.up-card dl > div { display: flex; gap: 14px; justify-content: space-between; border-top: 1px solid var(--nl-line); padding-top: 8px }
+.up-card dt { color: var(--nl-muted) }
+.up-card dd { text-align: right; font-weight: 700 }
+@media (max-width: 400px) {
+  .up-card dl > div { display: block }
+  .up-card dd { text-align: left }
+}

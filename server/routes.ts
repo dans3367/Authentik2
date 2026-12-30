@@ -23,6 +23,7 @@ import { filterByShop } from "./middleware/shop-filter";
 
 import { webhookRoutes } from "./routes/webhookRoutes";
 import { devRoutes } from "./routes/devRoutes";
+import { preferencesError } from "./routes/email/preferencesPage";
 import { emailRoutes } from "./routes/emailRoutes";
 import { userRoutes } from "./routes/userRoutes";
 import { authRoutes } from "./routes/authRoutes";
@@ -305,17 +306,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/unsubscribe/birthday", (req: any, res) => {
     const token = req.query.token as string;
     if (!token) {
-      return res.status(400).type('text/html').send('<html><body><h1>Invalid request</h1><p>Missing token.</p></body></html>');
+      return res.status(400).type('text/html').send(preferencesError('Missing or invalid unsubscribe link.'));
     }
-    res.redirect(`/api/email/unsubscribe?token=${encodeURIComponent(token)}&type=customer_engagement`);
+    res.redirect(`/api/email/unsubscribe?token=${encodeURIComponent(token)}&type=birthdays`);
   });
 
   app.get("/api/resubscribe/birthday", (req: any, res) => {
     const token = req.query.token as string;
     if (!token) {
-      return res.status(400).type('text/html').send('<html><body><h1>Invalid request</h1><p>Missing token.</p></body></html>');
+      return res.status(400).type('text/html').send(preferencesError('Missing or invalid unsubscribe link.'));
     }
-    res.redirect(`/api/email/unsubscribe?token=${encodeURIComponent(token)}&type=customer_engagement`);
+    res.redirect(`/api/email/unsubscribe?token=${encodeURIComponent(token)}&type=birthdays`);
   });
 
   // Generate external service token endpoint

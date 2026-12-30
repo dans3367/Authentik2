@@ -34,7 +34,7 @@ function injectBeforeFooter(htmlContent: string, injection: string): string {
     return htmlContent.slice(0, closingMatch) + injection + '\n' + htmlContent.slice(closingMatch);
   }
   // Last resort: insert before </body>
-  return htmlContent.replace('</body>', `${injection}\n</body>`);
+  return htmlContent.includes('</body>') ? htmlContent.replace('</body>', `${injection}\n</body>`) : htmlContent + injection;
 }
 
 /**
@@ -46,19 +46,45 @@ function injectReactionBar(content: string, baseUrl: string, newsletterId: strin
   return injectBeforeFooter(content, reactionHtml);
 }
 
-/**
- * Inject unsubscribe link into the email HTML content.
- */
-function injectUnsubscribeLink(content: string, unsubscribeUrl: string): string {
-  const unsubscribeBlock = `<div style="padding: 20px 24px 24px 24px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-      <p style="margin: 0 0 8px 0; font-size: 12px; line-height: 1.6; color: #64748b;">
-        You&rsquo;re receiving this newsletter because you signed up to hear from us.
-      </p>
-      <p style="margin: 0; font-size: 12px; line-height: 1.6; color: #64748b;">
-        If you&rsquo;d rather not receive these emails, you can <a href="${unsubscribeUrl}" style="color: #475569; text-decoration: underline; font-weight: 500;">unsubscribe</a> at any time.
-      </p>
-    </div>`;
-  return injectBeforeFooter(content, unsubscribeBlock);
+async function eligibleRecipients(tenantId: string, newsletterId: string, recipients: NewsletterRecipient[]) {
+  const secret = process.env.INTERNAL_SERVICE_SECRET;
+  if (!secret) throw new Error("Missing campaign verification configuration");
+  const body = JSON.stringify({
+    action: "campaign-recipients", tenantId, newsletterId,
+    recipients: recipients.map(({ id, email }) => ({ id, email })),
+  });
+  const timestamp = String(Date.now());
+  const url = new URL(`/api/newsletters/internal/${encodeURIComponent(newsletterId)}/recipients`, process.env.API_URL || "http://localhost:5002");
+  const response = await fetch(url, {
+    method: "POST", redirect: "error", body, signal: AbortSignal.timeout(30000),
+    headers: {
+      "content-type": "application/json", "x-internal-service": "trigger.dev",
+      "x-internal-timestamp": timestamp,
+      "x-internal-signature": createHmac("sha256", secret).update(timestamp + "." + body).digest("hex"),
+    },
+  });
+  if (!response.ok) throw new Error(`Campaign preference check failed (${response.status})`);
+  const allowed = z.array(z.object({
+    id: z.string(), email: z.string(), token: z.string().min(1), type: z.enum(["marketing", "newsletters"]),
+  })).parse((await response.json()).recipients);
+  return recipients.flatMap(r => {
+    const match = allowed.find(c => c.id === r.id && c.email.trim().toLowerCase() === r.email.trim().toLowerCase());
+    return match ? [{ ...r, unsubscribeToken: match.token, category: match.type }] : [];
+  });
+}
+
+function campaignMessage(html: string, recipient: NewsletterRecipient, baseUrl?: string) {
+  if (!recipient.unsubscribeToken || !recipient.category) throw new Error("Missing unsubscribe link");
+  const url = new URL("/api/email/unsubscribe", baseUrl || process.env.APP_URL || process.env.API_URL);
+  url.searchParams.set("token", recipient.unsubscribeToken);
+  url.searchParams.set("type", recipient.category);
+  const footer = `<p style="padding:20px;text-align:center;font:13px/1.5 system-ui,sans-serif">
+    <a href="${url.href}" style="color:#475569">Manage email preferences or unsubscribe</a></p>`;
+  return {
+    html: injectBeforeFooter(html, footer),
+    text: html.replace(/<[^>]*>/g, "") + "\n\nManage email preferences or unsubscribe: " + url.href,
+    headers: { "List-Unsubscribe": `<${url.href}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+  };
 }
 
 /**
@@ -87,27 +113,11 @@ async function sendBulkEmails(opts: {
     if (reactionsEnabled && baseUrl) {
       recipientHtml = injectReactionBar(recipientHtml, baseUrl, newsletterId, r.id);
     }
-    // Inject unsubscribe link if token is available
-    if (r.unsubscribeToken && baseUrl) {
-      const unsubscribeUrl = `${baseUrl}/api/email/unsubscribe?token=${encodeURIComponent(r.unsubscribeToken)}&type=newsletters`;
-      recipientHtml = injectUnsubscribeLink(recipientHtml, unsubscribeUrl);
-    }
-    
-    // Build List-Unsubscribe header
-    const unsubscribeUrl = r.unsubscribeToken && baseUrl
-      ? `${baseUrl}/api/email/unsubscribe?token=${encodeURIComponent(r.unsubscribeToken)}&type=newsletters`
-      : undefined;
-    
     return {
       from,
       to: r.email,
       subject,
-      html: recipientHtml,
-      text: content.replace(/<[^>]*>/g, ""),
-      headers: unsubscribeUrl ? {
-        'List-Unsubscribe': `<${unsubscribeUrl}>`,
-        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
-      } : undefined,
+      ...campaignMessage(recipientHtml, r, baseUrl),
       tags: [
         { name: "type", value: "newsletter" },
         { name: "newsletterId", value: newsletterId },
@@ -153,6 +163,7 @@ const recipientSchema = z.object({
   phoneNumber: z.string().optional(),
   address: z.string().optional(),
   unsubscribeToken: z.string().optional(),
+  category: z.enum(["marketing", "newsletters"]).optional(),
   preferredLanguage: z.string().optional(),
 });
 
@@ -327,10 +338,13 @@ export const sendNewsletterEmailTask = task({
     tenantId: string;
     userId: string;
     recipient: NewsletterRecipient;
+    baseUrl?: string;
     subject: string;
     content: string;
   }, { ctx }) => {
-    const { recipient, subject, content, newsletterId, groupUUID, tenantId, userId } = payload;
+    const { subject, content, newsletterId, groupUUID, tenantId } = payload;
+    const [recipient] = await eligibleRecipients(tenantId, newsletterId, [payload.recipient]);
+    if (!recipient) return { success: false, recipientId: payload.recipient.id, email: payload.recipient.email, error: 'Recipient opted out' };
 
     logger.info("Sending newsletter email", {
       newsletterId,
@@ -345,8 +359,7 @@ export const sendNewsletterEmailTask = task({
         from: sender.address,
         to: recipient.email,
         subject,
-        html: content,
-        text: content.replace(/<[^>]*>/g, ""),
+        ...campaignMessage(content, recipient, payload.baseUrl),
         tags: [
           { name: "type", value: "newsletter" },
           { name: "newsletterId", value: newsletterId },
@@ -413,7 +426,8 @@ export const processNewsletterBatchTask = task({
     reactionsEnabled?: boolean;
     baseUrl?: string;
   }, { ctx }) => {
-    const { recipients, batchNumber, totalBatches, newsletterId } = payload;
+    const { batchNumber, totalBatches, newsletterId } = payload;
+    const recipients = await eligibleRecipients(payload.tenantId, newsletterId, payload.recipients);
 
     logger.info(`Processing newsletter batch ${batchNumber}/${totalBatches}`, {
       newsletterId,
@@ -473,8 +487,7 @@ export const processNewsletterBatchTask = task({
             from: sender.address,
             to: recipient.email,
             subject: payload.subject,
-            html: recipientHtml,
-            text: payload.content.replace(/<[^>]*>/g, ""),
+            ...campaignMessage(recipientHtml, recipient, payload.baseUrl),
             tags: [
               { name: "type", value: "newsletter" },
               { name: "newsletterId", value: payload.newsletterId },
@@ -598,7 +611,7 @@ export const sendNewsletterTask = task({
     metadata.set("status", "processing");
 
     // Create batches
-    const batchSize = data.batchSize || 25;
+    const batchSize = Math.min(data.batchSize, 100);
     const batches: NewsletterRecipient[][] = [];
     for (let i = 0; i < validRecipients.length; i += batchSize) {
       batches.push(validRecipients.slice(i, i + batchSize));
@@ -613,8 +626,10 @@ export const sendNewsletterTask = task({
     let bulkIndex = 0;
     // Process batches sequentially
     for (let i = 0; i < batches.length; i++) {
-      const batch = batches[i];
-      const tracked: TrackedRecipient[] = [];
+      const batch = await eligibleRecipients(data.tenantId, data.newsletterId, batches[i]);
+      const tracked: TrackedRecipient[] = batches[i].filter(r => !batch.some(c => c.id === r.id)).map(r => ({
+        recipientEmail: r.email, recipientId: r.id, status: "suppressed", error: "Recipient no longer eligible",
+      }));
       const batchNumber = i + 1;
 
       logger.info(`Processing batch ${batchNumber}/${batches.length}`, {
@@ -706,24 +721,12 @@ export const sendNewsletterTask = task({
             if (data.reactionsEnabled && data.baseUrl) {
               recipientHtml = injectReactionBar(recipientHtml, data.baseUrl, data.newsletterId, recipient.id);
             }
-            const unsubscribeUrl = recipient.unsubscribeToken && data.baseUrl
-              ? `${data.baseUrl}/api/email/unsubscribe?token=${encodeURIComponent(recipient.unsubscribeToken)}&type=newsletters`
-              : undefined;
-            if (unsubscribeUrl) {
-              recipientHtml = injectUnsubscribeLink(recipientHtml, unsubscribeUrl);
-            }
-
             const sender = await workerSender(data.tenantId);
             const { data: emailData, error: sendError } = await sendVerifiedEmail({
               from: sender.address,
               to: recipient.email,
               subject: resolved.subject,
-              html: recipientHtml,
-              text: resolved.content.replace(/<[^>]*>/g, ""),
-              headers: unsubscribeUrl ? {
-                'List-Unsubscribe': `<${unsubscribeUrl}>`,
-                'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
-              } : undefined,
+              ...campaignMessage(recipientHtml, recipient, data.baseUrl),
               tags: [
                 { name: "type", value: "newsletter" },
                 { name: "newsletterId", value: data.newsletterId },

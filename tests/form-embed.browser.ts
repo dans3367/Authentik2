@@ -225,7 +225,15 @@ test("active forms have distinct snippets and share one list of approved website
     const after = await layout();
     assert.ok(after.height < before.height);
     assert.deepEqual(after, { ...before, height: after.height });
-    await page.waitForFunction(height => Number(document.querySelector("iframe")?.height) === Math.ceil(height + 48), after.height);
+    const footer = frame.locator("footer.zipp-footer");
+    await footer.locator('svg[aria-label="ZIPP"]').waitFor();
+    const height = await footer.evaluate(el => {
+      const card = document.querySelector(".tf-sheet")!.getBoundingClientRect();
+      const credit = el.getBoundingClientRect();
+      return { gap: credit.top - card.bottom, total: Math.ceil(credit.bottom + 24) };
+    });
+    assert.ok(height.gap > 0);
+    await page.waitForFunction(total => Number(document.querySelector("iframe")?.height) === total, height.total);
     assert.equal(await frame.locator("form").count(), 0);
     form.theme = "modern";
     await page.setViewportSize({ width: 390, height: 844 });

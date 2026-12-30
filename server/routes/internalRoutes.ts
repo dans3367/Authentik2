@@ -1,3 +1,4 @@
+import { acceptsBirthdays } from '@shared/emailPreferences';
 import { deliverySender, getCustomerEmailSender } from '../services/senderSettings';
 import { Router } from 'express';
 import { db } from '../db';
@@ -5,7 +6,7 @@ import { emailActivity, emailSends, emailContent, emailContacts, masterEmailDesi
 import { authenticateInternalService, InternalServiceRequest } from '../middleware/internal-service-auth';
 import crypto from 'crypto';
 import { sql, eq, and, or, ne } from 'drizzle-orm';
-import { wrapNewsletterContent } from '../utils/newsletterEmailWrapper';
+import { prepareBirthdayOffer } from '../services/emailPreferences';
 import {
   trackEmailBatch,
   buildCampaignId,
@@ -84,29 +85,12 @@ router.post(
         });
       }
 
-      // Also check contact status
-      if (contactId) {
-        const contact = await db.query.emailContacts.findFirst({
-          where: and(
-            eq(emailContacts.id, contactId),
-            eq(emailContacts.tenantId, tenantId)
-          ),
-          columns: { status: true },
-        });
-        if (contact && (contact.status === 'suppressed' || contact.status === 'bounced' || contact.status === 'unsubscribed')) {
-          console.warn(`🚫 [Internal API] Blocked promotional email - contact ${contactId} status: ${contact.status}`);
-          return res.status(200).json({
-            success: false,
-            blocked: true,
-            reason: `contact_${contact.status}`,
-            recipientEmail,
-            contactId,
-          });
-        }
+      const message = await prepareBirthdayOffer(tenantId, contactId, recipientEmail, htmlPromo);
+      if (!message) {
+        return res.json({ success: false, blocked: true, reason: 'contact_preferences', recipientEmail, contactId });
       }
-
       const sender = await getCustomerEmailSender(tenantId);
-      const wrappedHtmlPromo = await wrapNewsletterContent(tenantId, htmlPromo);
+      const wrappedHtmlPromo = message.html;
 
       // Import email service
       const { enhancedEmailService } = await import('../emailService');
@@ -117,7 +101,8 @@ router.post(
         promoSubject,
         wrappedHtmlPromo,
         {
-          text: wrappedHtmlPromo.replace(/<[^>]*>/g, ''),
+          text: message.text,
+          headers: message.headers,
           tenantId,
           from: sender.from,
           replyTo: sender.replyTo,
@@ -428,7 +413,7 @@ router.post(
           eq(emailContacts.id, String(contactId)),
           eq(emailContacts.tenantId, String(tenantId))
         ),
-        columns: { id: true, email: true, status: true },
+        columns: { id: true, email: true, status: true, prefCustomerEngagement: true, prefBirthdays: true, birthdayUnsubscribedAt: true },
       });
 
       if (!contact) {
@@ -455,6 +440,19 @@ router.post(
           reason: `contact_${contact.status}`,
           contactStatus: contact.status,
         });
+      }
+
+      if (req.body.category === 'birthdays' && (contact.status !== 'active' || !acceptsBirthdays(contact))) {
+        return res.json({ success: true, allowed: false, reason: 'birthday_preferences' });
+      }
+      if (!contact.prefCustomerEngagement && req.body.emailTrackingId) {
+        const send = await db.query.emailSends.findFirst({
+          where: and(eq(emailSends.id, req.body.emailTrackingId), eq(emailSends.tenantId, tenantId), eq(emailSends.contactId, contactId)),
+          columns: { emailType: true },
+        });
+        if (send?.emailType === 'yearly_contact') {
+          return res.json({ success: true, allowed: false, reason: 'contact_preferences' });
+        }
       }
 
       const suppressionRecord = await db.query.bouncedEmails.findFirst({

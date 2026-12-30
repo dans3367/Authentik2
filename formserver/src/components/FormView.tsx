@@ -1,3 +1,4 @@
+import { ZippFooter } from '../../../shared/ZippFooter';
 import { formAppearance } from '../../../shared/form-themes/appearance';
 import type { FormPromotion } from '../../../shared/formSuccess';
 import { useFormLogo, type FormBranding, type FormLogoSettings } from '../../../shared/form-themes/form-logo';
@@ -441,11 +442,12 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
 
   if (loading) {
     return (
-      <div className={`min-h-screen flex items-center justify-center ${theme?.background || 'bg-gray-50'}`}>
+      <div className={`min-h-screen flex flex-col items-center justify-center ${theme?.background || 'bg-gray-50'}`}>
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
           <p className="text-gray-600">Loading form...</p>
         </div>
+        <ZippFooter onPhoto />
       </div>
     );
   }
@@ -458,7 +460,7 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
 
   if (error || !form) {
     return (
-      <div className={`min-h-screen flex items-center justify-center ${theme?.background || 'bg-gray-50'}`}>
+      <div className={`min-h-screen flex flex-col items-center justify-center ${theme?.background || 'bg-gray-50'}`}>
         <FormBackgroundPhoto photo={backgroundPhoto} />
         <div className={`w-full max-w-md ${theme?.card || 'bg-white rounded-lg shadow-md border border-gray-300'}`}>
           <div className={theme?.header || 'p-6 border-b border-gray-200'}>
@@ -472,6 +474,7 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
             <p className={theme?.description || 'text-gray-600'}>{error || 'Form not found'}</p>
           </div>
         </div>
+        <ZippFooter onPhoto />
       </div>
     );
   }
@@ -613,6 +616,7 @@ const FormView: React.FC<FormViewProps> = ({ formId }) => {
         )}
 
         <PrivacyStatement className="tf-privacy" />
+        <ZippFooter onPhoto />
       </div>
     </div>
   );

@@ -729,6 +729,7 @@ contactRoutes.get("/email-contacts/:id", authenticateToken, requireTenant, requi
         addedByUserId: true,
         prefMarketing: true,
         prefCustomerEngagement: true,
+        prefBirthdays: true,
         prefNewsletters: true,
         prefSurveysForms: true,
         createdAt: true,
@@ -1282,11 +1283,6 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
       console.log(`[AutoBirthday] Skipping ${contact.email} — status: ${contact.status}`);
       return;
     }
-    if (contact.prefCustomerEngagement === false) {
-      console.log(`[AutoBirthday] Skipping ${contact.email} — opted out of Customer Engagement`);
-      return;
-    }
-
     const send = await birthdayCardMailer(tenantId, settings);
     await send(contact, (isToday ? today : yesterday).getFullYear());
   } catch (error) {
@@ -1408,6 +1404,11 @@ contactRoutes.put("/email-contacts/:id", authenticateToken, requireTenant, requi
       if (req.body[field] !== undefined) {
         updateData[field] = Boolean(req.body[field]);
       }
+    }
+
+    // Decouple the old joint setting without overriding a recipient's birthday opt-out.
+    if (updateData.prefCustomerEngagement !== undefined && contact.prefBirthdays == null) {
+      updateData.prefBirthdays = sql`coalesce(${emailContacts.prefBirthdays}, ${emailContacts.prefCustomerEngagement})`;
     }
 
     // Optional shop assignment

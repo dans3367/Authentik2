@@ -1,3 +1,4 @@
+import { acceptsBirthdays } from '@shared/emailPreferences';
 import { useState, useEffect } from "react";
 import { useLocation, useRoute } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -278,7 +279,7 @@ export default function EditEmailContact() {
       email: data.email,
       firstName: data.firstName || null,
       lastName: data.lastName || null,
-      status: data.status,
+      status: form.getFieldState("status").isDirty ? data.status : undefined,
       tags: selectedTags,
       lists: selectedLists,
       consentGiven: data.consentGiven,
@@ -295,10 +296,10 @@ export default function EditEmailContact() {
       dateOfBirth: data.dateOfBirth ? format(data.dateOfBirth, 'yyyy-MM-dd') : null,
       preferredLanguage: data.preferredLanguage || 'en',
       shopId: data.shopId || null,
-      prefMarketing: data.prefMarketing ?? true,
-      prefCustomerEngagement: data.prefCustomerEngagement ?? true,
-      prefNewsletters: data.prefNewsletters ?? true,
-      prefSurveysForms: data.prefSurveysForms ?? true,
+      prefMarketing: form.getFieldState("prefMarketing").isDirty ? data.prefMarketing : undefined,
+      prefCustomerEngagement: form.getFieldState("prefCustomerEngagement").isDirty ? data.prefCustomerEngagement : undefined,
+      prefNewsletters: form.getFieldState("prefNewsletters").isDirty ? data.prefNewsletters : undefined,
+      prefSurveysForms: form.getFieldState("prefSurveysForms").isDirty ? data.prefSurveysForms : undefined,
     };
 
     // Save custom field values in parallel with contact update
@@ -647,7 +648,7 @@ export default function EditEmailContact() {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {([
                           { name: 'prefMarketing' as const, label: 'Marketing', description: 'Promotions & offers' },
-                          { name: 'prefCustomerEngagement' as const, label: 'Customer Engagement', description: 'Birthday & loyalty' },
+                          { name: 'prefCustomerEngagement' as const, label: 'Personal messages', description: 'Annual check-ins & loyalty' },
                           { name: 'prefNewsletters' as const, label: 'Newsletters', description: 'Updates & digests' },
                           { name: 'prefSurveysForms' as const, label: 'Surveys & Forms', description: 'Feedback requests' },
                         ]).map((pref) => (
@@ -673,6 +674,11 @@ export default function EditEmailContact() {
                         ))}
                       </div>
                     </div>
+
+                    <p className="text-sm text-muted-foreground">
+                      Birthday emails are {contact.status !== 'unsubscribed' && acceptsBirthdays(contact) ? 'allowed' : 'off'}.
+                      The recipient can change this from their email preference link.
+                    </p>
 
                     {/* Shop Assignment */}
                     {shopsList.length > 0 && (

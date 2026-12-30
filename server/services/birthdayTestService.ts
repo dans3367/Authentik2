@@ -12,9 +12,10 @@ import { birthdaySendSettings } from '../utils/birthdaySendSettings';
 import { birthdayRecipient, prepareBirthdayTheme } from '../utils/birthdayCardEmail';
 import { birthdayCardSubject } from '../utils/emailPlaceholders';
 import { db } from '../db';
-import { emailActivity, emailContacts, tenants, unsubscribeTokens } from '@shared/schema';
+import { emailActivity, emailContacts, tenants } from '@shared/schema';
 import { eq, and, sql } from 'drizzle-orm';
-import crypto from 'crypto';
+import { acceptsBirthdays } from '@shared/emailPreferences';
+import { preferenceToken } from './emailPreferences';
 import { tasks } from '@trigger.dev/sdk/v3';
 import { renderBirthdayTemplate, sanitizeEmailHtml } from '../routes/email';
 import { wrapNewsletterContent } from '../utils/newsletterEmailWrapper';
@@ -52,55 +53,6 @@ export interface BirthdayTestResult {
 }
 
 /**
- * Fetches or creates an unsubscribe token for a contact
- */
-async function getOrCreateUnsubscribeToken(
-    tenantId: string,
-    contactEmail: string
-): Promise<{ token?: string; isOptedOut: boolean; contactId?: string; firstName?: string | null; lastName?: string | null }> {
-    try {
-        const contact = await db.query.emailContacts.findFirst({
-            where: and(sql`lower(${emailContacts.email}) = ${contactEmail.toLowerCase()}`, eq(emailContacts.tenantId, tenantId)),
-            columns: { id: true, firstName: true, lastName: true, prefCustomerEngagement: true },
-        });
-
-        if (contact && contact.prefCustomerEngagement === false) {
-            return { isOptedOut: true, contactId: contact.id };
-        }
-
-        if (!contact) {
-            console.log(`⚠️ [Birthday Test] No contact found for ${contactEmail}, skipping unsubscribe token`);
-            return { isOptedOut: false };
-        }
-
-        // Look for existing unused token
-        let existingToken = await db.query.unsubscribeTokens.findFirst({
-            where: and(
-                eq(unsubscribeTokens.tenantId, tenantId),
-                eq(unsubscribeTokens.contactId, contact.id),
-                sql`${unsubscribeTokens.usedAt} IS NULL`
-            ),
-        });
-
-        if (!existingToken) {
-            const token = crypto.randomBytes(24).toString('base64url');
-            const created = await db.insert(unsubscribeTokens).values({
-                tenantId,
-                contactId: contact.id,
-                token,
-            }).returning();
-            existingToken = created[0];
-        }
-
-        console.log(`🔗 [Birthday Test] Generated unsubscribe token for ${contactEmail}`);
-        return { token: existingToken?.token, isOptedOut: false, contactId: contact.id, firstName: contact.firstName, lastName: contact.lastName };
-    } catch (error) {
-        console.warn(`⚠️ [Birthday Test] Error generating unsubscribe token:`, error);
-        return { isOptedOut: false };
-    }
-}
-
-/**
  * Sends test birthday email(s) - either combined or split flow
  */
 export async function sendBirthdayTestEmail(
@@ -125,30 +77,38 @@ export async function sendBirthdayTestEmail(
     const resolvedTemplate = emailTemplate || settings?.emailTemplate || 'default';
     const resolvedMessage = customMessage || settings?.customMessage || undefined;
 
-    const { token: unsubscribeToken, isOptedOut, contactId, firstName, lastName } = await getOrCreateUnsubscribeToken(tenantId, userEmail);
-    const recipient = birthdayRecipient({ firstName: userFirstName, lastName: userLastName }, { firstName, lastName });
+    const contact = await db.query.emailContacts.findFirst({
+        where: and(sql`lower(${emailContacts.email}) = ${userEmail.toLowerCase()}`, eq(emailContacts.tenantId, tenantId)),
+        columns: {
+            id: true, firstName: true, lastName: true, status: true, prefMarketing: true,
+            prefBirthdays: true, birthdayUnsubscribedAt: true, prefCustomerEngagement: true,
+        },
+    });
+    const recipient = birthdayRecipient({ firstName: userFirstName, lastName: userLastName }, contact);
     const subject = birthdayCardSubject(recipient.firstName);
 
-    if (isOptedOut) {
-        console.log(`🚫 [Birthday Test] Contact ${userEmail} has opted out of Customer Engagement emails`);
+    if (contact && (contact.status !== 'active' || !acceptsBirthdays(contact))) {
+        console.log(`🚫 [Birthday Test] Contact ${userEmail} has opted out of birthday emails`);
         return {
             success: false,
-            error: 'This contact has opted out of Customer Engagement emails. The birthday card was not sent.',
+            error: 'This contact has opted out of birthday emails. The birthday card was not sent.',
             errorCode: 'opted_out',
         };
     }
 
+    const contactId = contact?.id;
+    const unsubscribeToken = contactId ? await preferenceToken(tenantId, contactId) : undefined;
     // Build unsubscribe URL for List-Unsubscribe header
     const baseUrl = process.env.APP_URL || 'http://localhost:5002';
     const unsubscribeUrl = unsubscribeToken
-        ? `${baseUrl}/api/email/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}&type=customer_engagement`
+        ? `${baseUrl}/api/email/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}&type=birthdays`
         : undefined;
 
     const resolvedCustomThemeData = await prepareBirthdayTheme(
         tenantId, resolvedTemplate, customThemeData || settings?.customThemeData,
     );
 
-    const offer = settings?.promotion && birthdayCardOffer(settings.promotion, await resolveTenantSlug(tenantId));
+    const offer = contact?.prefMarketing === false ? undefined : settings?.promotion && birthdayCardOffer(settings.promotion, await resolveTenantSlug(tenantId));
     const params = {
         userEmail, subject, recipient, resolvedTemplate, resolvedMessage, resolvedCustomThemeData, sender,
         unsubscribeToken, unsubscribeUrl, contactId,
@@ -225,11 +185,12 @@ async function sendSplitBirthdayEmails(
     console.log(`✅ [Birthday Test SPLIT FLOW] Email 1/2: Birthday card queued, runId: ${birthdayHandle.id}`);
 
     // Email 2: Promotional email queued with 20s delay
+    const promoUrl = unsubscribeUrl?.replace('&type=birthdays', '&type=marketing');
     const promoSubject = sanitizeEmailHtml(offer.title || 'Special Birthday Offer! (Test)');
     const htmlPromo = renderCardOffer(offer, {
         ...recipient, brandName: companyName, email: userEmail,
         phone: sender.phone ?? undefined, address: sender.address ?? undefined,
-    }) + preferencesLink(unsubscribeUrl);
+    }) + preferencesLink(promoUrl);
 
     const wrappedPromoHtml = await wrapNewsletterContent(tenantId, htmlPromo);
 
@@ -240,8 +201,8 @@ async function sendSplitBirthdayEmails(
         html: wrappedPromoHtml,
         from: sender.from,
         replyTo: sender.replyTo,
-        headers: unsubscribeUrl ? {
-            'List-Unsubscribe': `<${unsubscribeUrl}>`,
+        headers: promoUrl ? {
+            'List-Unsubscribe': `<${promoUrl}>`,
             'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
         } : undefined,
         metadata: {

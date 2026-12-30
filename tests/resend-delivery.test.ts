@@ -71,12 +71,20 @@ test("Trigger jobs keep replies, attachments, unsubscribe links and distinct ret
     email: `contact${i}@example.org`, id: `contact${i}`, token: `token${i}`, unsubscribeToken: `token${i}`,
   }));
   let rejectBatch = false;
+  let allowInvitation = false;
   let senderAddress = message.from;
   let fromName = "Shop";
   t.mock.method(globalThis, "fetch", async (url: string | URL, options: RequestInit) => {
     const endpoint = new URL(url);
     if (endpoint.origin === process.env.API_URL) {
       if (endpoint.pathname.endsWith("/delivery-sender")) return Response.json({ address: senderAddress, scope: "resend", fromName, replyTo });
+      if (endpoint.pathname.endsWith("/validate-scheduled-contact-email") && JSON.parse(String(options.body)).category === "birthdays") {
+        return Response.json({ allowed: allowInvitation });
+      }
+      if (endpoint.pathname.endsWith("/recipients")) {
+        const ids = JSON.parse(String(options.body)).recipients.map((r: { id: string }) => r.id);
+        return Response.json({ recipients: recipients.filter(r => ids.includes(r.id)).map(r => ({ ...r, type: "marketing" })) });
+      }
       if (endpoint.pathname.endsWith("/claim")) return Response.json({ recipients: recipients.slice(0, 2) });
       if (endpoint.pathname.includes("email-design")) return Response.json({
         success: true, design: { companyName: "Garden Studio", logoUrl: "https://example.org/logo.png" },
@@ -111,7 +119,14 @@ test("Trigger jobs keep replies, attachments, unsubscribe links and distinct ret
 
   senderAddress = "ava@fly1.zendwise.com";
   fromName = "Ava Agent";
-  await run("request-bday-email", { ...base, tenantName: "Shop", contactEmail: message.to, profileUpdateUrl: "https://example.org/profile" });
+  const invitation = { ...base, tenantName: "Shop", contactEmail: message.to, profileUpdateUrl: "https://example.org/profile",
+    unsubscribeUrl: "https://example.org/api/email/unsubscribe?token=bday&type=birthdays" };
+  assert.equal((await run("request-bday-email", invitation)).blocked, true);
+  assert.equal(calls.length, 3);
+  allowInvitation = true;
+  await run("request-bday-email", invitation);
+  assert.match(calls.at(-1)?.body.html, /type=birthdays/);
+  assert.match(calls.at(-1)?.body.headers["List-Unsubscribe"], /type=birthdays/);
   assert.equal(calls.at(-1)?.body.from, '"Ava Agent" <ava@fly1.zendwise.com>');
   assert.equal(calls.at(-1)?.body.reply_to, replyTo);
   assert.match(calls.at(-1)?.body.text, /https:\/\/example.org\/profile[\s\S]*30 days/);
@@ -143,6 +158,7 @@ test("Trigger jobs keep replies, attachments, unsubscribe links and distinct ret
     groupUUID: "group", batchNumber: 1, totalBatches: 1, from: "stale@example.org", replyTo: "stale@example.org" };
   const single = await run("send-newsletter-email", { ...newsletter, recipient: recipients[0] });
   assert.equal(single.success, true);
+  assert.match(calls.at(-1)?.body.html, /token0&type=marketing/);
   assert.equal(calls.at(-1)?.body.from, '"Ava Agent" <ava@fly1.zendwise.com>');
   assert.equal(calls.at(-1)?.body.reply_to, replyTo);
   senderAddress = "news@bakery.com";
@@ -153,7 +169,7 @@ test("Trigger jobs keep replies, attachments, unsubscribe links and distinct ret
   const batch = calls.at(-1)!;
   assert.equal(batch.body[2].from, '"Bakery, Inc." <news@bakery.com>');
   assert.equal(batch.body[2].reply_to, replyTo);
-  assert.match(batch.body[2].headers["List-Unsubscribe"], /token2/);
+  assert.match(batch.body[2].headers["List-Unsubscribe"], /token2&type=marketing/);
   rejectBatch = true;
   const failed = await run("process-newsletter-batch", newsletter);
   assert.equal(failed.failed, 5);

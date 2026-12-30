@@ -1,3 +1,4 @@
+import { emailCategories } from '@shared/emailPreferences';
 import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -873,21 +874,16 @@ export default function EmailActivityTimeline({ contactId, pageSize = 20, initia
                       <div className="mt-2 p-2.5 bg-indigo-50 dark:bg-indigo-900/10 border border-indigo-100 dark:border-indigo-800/30 rounded-md space-y-1.5">
                         <p className="text-xs font-medium text-indigo-700 dark:text-indigo-300">Channel preferences:</p>
                         <div className="grid grid-cols-2 gap-1">
-                          {[
-                            { key: 'marketing', label: 'Marketing' },
-                            { key: 'customerEngagement', label: 'Customer Engagement' },
-                            { key: 'newsletters', label: 'Newsletters' },
-                            { key: 'surveysForms', label: 'Surveys & Forms' },
-                          ].map((ch) => (
+                          {emailCategories.filter(ch => typeof parsedActivityData.preferences[ch.key] === 'boolean').map((ch) => (
                             <div key={ch.key} className="flex items-center gap-1.5 text-xs">
                               <span className={`inline-block w-2 h-2 rounded-full ${parsedActivityData.preferences[ch.key] ? 'bg-green-500' : 'bg-red-400'}`} />
-                              <span className="text-gray-700 dark:text-gray-300">{ch.label}</span>
+                              <span className="text-gray-700 dark:text-gray-300">{ch.name}</span>
                             </div>
                           ))}
                         </div>
                         {parsedActivityData.unsubscribedFrom?.length > 0 && (
                           <p className="text-xs text-red-600 dark:text-red-400">
-                            Opted out of: {parsedActivityData.unsubscribedFrom.map((c: string) => c.replace(/_/g, ' ')).join(', ')}
+                            Opted out of: {parsedActivityData.unsubscribedFrom.map((c: string) => emailCategories.find(category => category.type === c)?.name ?? c).join(', ')}
                           </p>
                         )}
                         {parsedActivityData.source && (

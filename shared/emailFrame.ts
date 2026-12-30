@@ -169,7 +169,14 @@ function renderSocialLinks(links: EmailFrameDesign["socialLinks"], color: string
   return anchors.length ? `<div style="margin: 0 0 12px; font-size: 13px; line-height: 1.5;">${anchors.join(" ")}</div>` : "";
 }
 
-function renderHeader(design: EmailFrameDesign, name: string): string {
+function visibleCompanyName(design: EmailFrameDesign): string {
+  const showName = String(design.showCompanyName ?? "true") === "true";
+  return showName ? escapeEmailHtml(design.companyName?.trim() || "") : "";
+}
+
+/** The same escaped company header appears on an invitation and its response page. */
+export function renderEmailHeader(design: EmailFrameDesign): string {
+  const name = visibleCompanyName(design);
   const primary = safeEmailColor(design.primaryColor, "#3b82f6");
   const tint = emailTint(primary);
   const text = design.headerText ? escapeEmailHtml(design.headerText) : "";
@@ -220,8 +227,7 @@ function renderHeader(design: EmailFrameDesign, name: string): string {
  * `<!-- Footer -->` comment and the closing `</div></body>`, so keep both.
  */
 export function renderEmailFrame(design: EmailFrameDesign, bodyHtml: string, options: EmailFrameOptions = {}): string {
-  const showName = String(design.showCompanyName ?? "true") === "true";
-  const name = showName ? escapeEmailHtml(design.companyName?.trim() || "") : "";
+  const name = visibleCompanyName(design);
   const canvas = safeEmailColor(options.bodyBackgroundColor, CANVAS);
   const card = safeEmailColor(options.contentBackgroundColor, "#ffffff");
   const footerColor = safeEmailColor(options.footerTextColor, "#5b6478");
@@ -277,7 +283,7 @@ export function renderEmailFrame(design: EmailFrameDesign, bodyHtml: string, opt
     <div class="email-canvas" style="padding: 28px 16px 32px; background-color: ${canvas};">
       <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" align="center" style="width:600px;"><tr><td><![endif]-->
       <div class="email-card" style="max-width: 600px; margin: 0 auto; background-color: ${card}; border-radius: 20px; overflow: hidden;">
-      ${renderHeader(design, name)}
+      ${renderEmailHeader(design)}
       <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse: collapse;">
         <tr>
           <td class="email-content${padding === "0" ? "" : " email-pad"}" style="padding: ${padding}; font-size: 16px; line-height: 1.625; color: #334155; border: none; background-color: ${card}; vertical-align: top;">

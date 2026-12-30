@@ -54,7 +54,7 @@ async function sendYearlyContact(row: YearlyEmail, now: Date) {
     where: and(eq(emailContacts.id, row.contactId), eq(emailContacts.tenantId, row.tenantId)),
   });
   if (!contact) return;
-  if (['unsubscribed', 'bounced', 'suppressed'].includes(contact.status) || contact.prefCustomerEngagement === false) {
+  if (contact.status !== 'active' || contact.prefCustomerEngagement === false) {
     await update({ nextSendAt: nextYear, lastError: 'Skipped: this customer does not receive these emails' });
     return;
   }

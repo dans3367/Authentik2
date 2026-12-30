@@ -58,6 +58,28 @@ export async function fetchNewsletterDesign(tenantId: string): Promise<Newslette
   };
 }
 
+/** Public header fields only. Call after checking the recipient's link. */
+export async function fetchCustomerHeader(tenantId: string) {
+  try {
+    const design = await fetchNewsletterDesign(tenantId);
+    return {
+      companyName: design.displayCompanyName,
+      showCompanyName: design.showCompanyName,
+      headerMode: design.headerMode,
+      headerText: design.headerText,
+      primaryColor: design.primaryColor,
+      logoUrl: design.logoUrl,
+      logoSize: design.logoSize,
+      logoAlignment: design.logoAlignment,
+      bannerUrl: design.bannerUrl,
+    };
+  } catch (error) {
+    // An unavailable logo or design must never block an unsubscribe or response.
+    console.error('Failed to load customer page branding', error);
+    return null;
+  }
+}
+
 // ── Puck data color extraction ───────────────────────────────────────────
 
 /**

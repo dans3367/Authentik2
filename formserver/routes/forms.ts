@@ -69,11 +69,12 @@ async function sendPromotionEmail(
   // Generate unsubscribe token for the contact
   let unsubscribeUrl: string | undefined;
   try {
-    const contactRows = await db.select({ id: emailContacts.id })
+    const contactRows = await db.select({ id: emailContacts.id, status: emailContacts.status, marketing: emailContacts.prefMarketing })
       .from(emailContacts)
-      .where(and(eq(emailContacts.tenantId, formRecord.tenantId), eq(emailContacts.email, recipientEmail)))
+      .where(and(eq(emailContacts.tenantId, formRecord.tenantId), sql`lower(${emailContacts.email}) = ${recipientEmail.toLowerCase()}`))
       .limit(1);
     if (contactRows.length > 0) {
+      if (contactRows[0].status !== 'active' || !contactRows[0].marketing) return;
       const contactId = contactRows[0].id;
       let tokenRows = await db.select({ token: unsubscribeTokens.token })
         .from(unsubscribeTokens)
@@ -98,7 +99,7 @@ async function sendPromotionEmail(
       }
     }
   } catch (tokenErr) {
-    console.warn('[Promotion] Failed to generate unsubscribe token:', tokenErr);
+    throw new Error('Could not check promotion preferences', { cause: tokenErr });
   }
 
   const emailHeaders: Record<string, string> = {};
@@ -338,7 +339,7 @@ router.post('/:id/submit', submitLimiter, validateUuidParam, async (req, res) =>
           .from(emailContacts)
           .where(and(
             eq(emailContacts.tenantId, formRecord.tenantId),
-            eq(emailContacts.email, submittedEmail)
+            sql`lower(${emailContacts.email}) = ${submittedEmail.toLowerCase()}`
           ))
           .limit(1);
         if (existingEmail.length === 0) {
@@ -463,7 +464,7 @@ router.post('/google-signin', googleSignInLimiter, async (req, res) => {
       .where(
         and(
           eq(emailContacts.tenantId, formRecord.tenantId),
-          eq(emailContacts.email, tokenInfo.email)
+          sql`lower(${emailContacts.email}) = ${tokenInfo.email.toLowerCase()}`
         )
       )
       .limit(1);
@@ -511,7 +512,7 @@ router.post('/google-signin', googleSignInLimiter, async (req, res) => {
       source: 'google_signin',
     });
 
-    const [response] = await db.insert(formResponses).values({
+    await db.insert(formResponses).values({
       tenantId: formRecord.tenantId,
       formId,
       responseData,
@@ -528,8 +529,7 @@ router.post('/google-signin', googleSignInLimiter, async (req, res) => {
       .where(eq(forms.id, formId));
 
     const offers = submissionOffers(formRecord);
-    const email = tokenInfo.email;
-    void offers.email(offer => sendPromotionEmail(offer, formRecord, email, response.id));
+    // Google signups above are newsletter-only. Do not claim an email promotion.
 
     res.status(201).json({
       success: true,

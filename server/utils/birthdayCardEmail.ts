@@ -67,7 +67,7 @@ export function renderBirthdayTemplate(template: string, params: BirthdayOptions
   const ageCard = findAgeCard(template);
   const base = (process.env.APP_URL || "http://localhost:5002").replace(/\/$/, "");
   const unsubscribeUrl = params.unsubscribeToken
-    ? `${base}/api/email/unsubscribe?token=${encodeURIComponent(params.unsubscribeToken)}&type=customer_engagement`
+    ? `${base}/api/email/unsubscribe?token=${encodeURIComponent(params.unsubscribeToken)}&type=birthdays`
     : undefined;
   return renderCardEmail({
     ...params,

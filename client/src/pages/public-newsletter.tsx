@@ -1,3 +1,4 @@
+import { ZippFooter } from "@shared/ZippFooter";
 import { useEffect, useState } from "react";
 import { useParams } from "wouter";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -49,6 +50,7 @@ export default function PublicNewsletterHub() {
     return (
       <StandaloneShell hideBrand>
         <StatePanel tone="lilac" icon={<Loader2 className="animate-spin" />} title="Loading newsletters" text="Please wait..." testId="state-loading" />
+        <ZippFooter />
       </StandaloneShell>
     );
   }
@@ -63,6 +65,7 @@ export default function PublicNewsletterHub() {
           text="The newsletter publication you're looking for doesn't exist or is no longer available."
           testId="state-not-found"
         />
+        <ZippFooter />
       </StandaloneShell>
     );
   }

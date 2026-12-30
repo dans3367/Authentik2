@@ -1,24 +1,15 @@
 /* /update-profile: the public "add your birthday" page reached from a birthday
    invitation email. Built on TaskyStandalone (tasky-standalone.css). */
 
-.ts-panel h1 mark {
+.up-card h1 mark {
   padding: 0 4px;
   background: linear-gradient(transparent 60%, var(--pink) 60%);
   color: inherit;
 }
-.dark .ts-panel h1 mark { background: linear-gradient(transparent 60%, #6b2f48 60%) }
+.dark .up-card h1 mark { background: linear-gradient(transparent 60%, #6b2f48 60%) }
 
 .up-reason { display: block; margin-bottom: 6px; color: var(--nl-ink); font-weight: 600 }
 
-.up-hello {
-  margin: 0;
-  padding: 13px 15px;
-  border-radius: 16px;
-  background: var(--nl-surface);
-  color: var(--nl-muted);
-  font-size: 13.5px;
-  line-height: 1.5;
-}
 .up-hello strong { color: var(--nl-ink); overflow-wrap: anywhere }
 
 .up-form { display: flex; flex-direction: column; gap: 14px }
@@ -126,4 +117,5 @@
 
 @media (max-width: 560px) {
   .up-perks ul { grid-template-columns: 1fr }
+  .up-perks li { padding-block: 6px }
 }

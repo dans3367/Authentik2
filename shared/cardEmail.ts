@@ -264,7 +264,7 @@ export function renderCardEmail(data: CardEmail): string {
     cover: !!cover,
     offer: !!data.offer,
     promotion: !data.offer && !!data.promotionContent,
-    unsubscribe: !!(data.offer || data.promotionContent) && !!unsubscribe,
+    unsubscribe: !!unsubscribe,
   };
   const fields: Record<string, string> = {
     BACKGROUND: background,

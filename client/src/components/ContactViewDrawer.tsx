@@ -1,3 +1,4 @@
+import { acceptsBirthdays } from '@shared/emailPreferences';
 import "./appointments/appointment-dialogs.css";
 import { useState, type ReactElement } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -68,6 +69,8 @@ interface Contact {
   consentIpAddress?: string | null;
   prefMarketing?: boolean;
   prefCustomerEngagement?: boolean;
+  prefBirthdays?: boolean | null;
+  birthdayUnsubscribedAt?: string | null;
   prefNewsletters?: boolean;
   prefSurveysForms?: boolean;
   addedByUserId?: string | null;
@@ -654,6 +657,7 @@ function ContactDrawer({
                     <div className="space-y-3">
                       {[
                         { label: t('contactDrawer.preferences.marketing'), value: contact.prefMarketing, field: 'prefMarketing', desc: t('contactDrawer.preferences.marketingDesc') },
+                        { label: t('contactDrawer.preferences.birthdays'), value: contact.status !== 'unsubscribed' && acceptsBirthdays(contact), field: 'prefBirthdays', desc: t('contactDrawer.preferences.birthdaysDesc') },
                         { label: t('contactDrawer.preferences.customerEngagement'), value: contact.prefCustomerEngagement, field: 'prefCustomerEngagement', desc: t('contactDrawer.preferences.customerEngagementDesc') },
                         { label: t('contactDrawer.preferences.newsletters'), value: contact.prefNewsletters, field: 'prefNewsletters', desc: t('contactDrawer.preferences.newslettersDesc') },
                         { label: t('contactDrawer.preferences.surveysForms'), value: contact.prefSurveysForms, field: 'prefSurveysForms', desc: t('contactDrawer.preferences.surveysFormsDesc') },

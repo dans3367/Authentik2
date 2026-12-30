@@ -1,3 +1,4 @@
+import { validateScheduledContactEmail } from "./validateScheduledContactEmail";
 import { customerBackend } from "../../shared/mail/backend";
 import { workerSender } from "../../shared/mail/workerSender";
 import { task, wait, logger, retry } from "@trigger.dev/sdk/v3";
@@ -162,47 +163,6 @@ async function signInternal(body: Record<string, any>, secret: string) {
   const signaturePayload = `${timestamp}.${JSON.stringify(body)}`;
   const signature = createHmac('sha256', secret).update(signaturePayload).digest('hex');
   return { timestamp, signature };
-}
-
-async function validateScheduledContactEmail(data: ScheduleContactEmailPayload): Promise<{
-  allowed: boolean;
-  reason?: string;
-}> {
-  const apiUrl = process.env.API_URL || 'http://localhost:5002';
-  const secret = process.env.INTERNAL_SERVICE_SECRET;
-
-  if (!secret) {
-    throw new Error("INTERNAL_SERVICE_SECRET not configured; refusing to send scheduled contact email without pre-send validation");
-  }
-
-  const body: Record<string, any> = {
-    tenantId: data.tenantId,
-    contactId: data.contactId,
-    recipientEmail: data.to,
-    emailTrackingId: data.emailTrackingId || null,
-  };
-
-  const { timestamp, signature } = await signInternal(body, secret);
-  const response = await fetch(`${apiUrl}/api/internal/validate-scheduled-contact-email`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-internal-service': 'trigger.dev',
-      'x-internal-timestamp': timestamp.toString(),
-      'x-internal-signature': signature,
-    },
-    body: JSON.stringify(body),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Internal API error validating scheduled contact email: ${response.status}`);
-  }
-
-  const result = await response.json() as { allowed?: boolean; reason?: string };
-  return {
-    allowed: result.allowed === true,
-    reason: result.reason,
-  };
 }
 
 type StatusUpdate = {

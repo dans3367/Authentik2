@@ -1,3 +1,4 @@
+import { ZippFooter } from "@shared/ZippFooter";
 import { useEffect } from "react";
 import { Link, useParams } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -53,6 +54,7 @@ export default function PublicPromotionTerms() {
     return (
       <StandaloneShell hideBrand>
         <StatePanel tone="lilac" icon={<Loader2 className="animate-spin" />} title="Loading terms" text="Please wait..." testId="state-loading" />
+        <ZippFooter />
       </StandaloneShell>
     );
   }
@@ -67,6 +69,7 @@ export default function PublicPromotionTerms() {
           text="These terms don't exist or are no longer available."
           testId="state-not-found"
         />
+        <ZippFooter />
       </StandaloneShell>
     );
   }

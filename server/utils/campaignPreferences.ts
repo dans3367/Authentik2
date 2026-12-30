@@ -7,6 +7,8 @@ export function isPromotionEmail(emailType: string | null | undefined) {
 export function acceptsCampaign(
   emailType: string | null,
   contact: { prefMarketing?: boolean | null; prefNewsletters?: boolean | null },
+  hasAttachedPromotion = false,
 ) {
+  if (hasAttachedPromotion && !contact.prefMarketing) return false;
   return isPromotionEmail(emailType) ? contact.prefMarketing === true : contact.prefNewsletters !== false;
 }

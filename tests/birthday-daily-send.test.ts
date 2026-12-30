@@ -74,7 +74,7 @@ beforeEach(async () => {
 
 const add = (id: string, values: Partial<typeof emailContacts.$inferInsert> = {}) => local.insert(emailContacts).values({
   id, tenantId: "acme", email: id + "@example.test", firstName: id, status: "active",
-  birthday: born(30), birthdayEmailEnabled: true, prefCustomerEngagement: true, emailsSent: 0, ...values,
+  birthday: born(30), birthdayEmailEnabled: true, prefCustomerEngagement: true, prefMarketing: true, emailsSent: 0, ...values,
 } as any);
 const recipients = () => sent.map(({ to }) => to.split("@")[0]).sort();
 
@@ -134,6 +134,30 @@ test("a delayed birthday offer uses the current individual sender even with a st
   const [row] = await local.select().from(emailSends);
   assert.equal(row.senderName, "Ava Agent");
   assert.equal(row.senderEmail, "ava@fly1.zendwise.com");
+});
+
+test("birthday cards and their offers respect separate choices, including a delayed offer", async () => {
+  await add("card", { prefBirthdays: true, prefCustomerEngagement: false, prefMarketing: false });
+  await add("no-card", { prefBirthdays: false });
+  await add("both");
+  await local.insert(promotions).values({
+    id: "offer", tenantId: "acme", title: "Special discount", content: "<p>Enjoy a discount</p>",
+    type: "sale", isActive: true, usageCount: 0,
+  });
+  await local.update(birthdaySettings).set({ promotionId: "offer" });
+  await sendDueBirthdayCards(now);
+  assert.deepEqual(recipients(), ["both", "card"]);
+  assert.match(sent.find(m => m.to.startsWith("both@"))!.html, /Special discount/);
+  const plain = sent.find(m => m.to.startsWith("card@"))!.html;
+  assert.doesNotMatch(plain, /Special discount/);
+  assert.match(plain, /type=birthdays/);
+  const { sendPromotionalEmailJob } = await import("../server/routes/email/emailUtils");
+  await local.update(emailContacts).set({ prefMarketing: false }).where(eq(emailContacts.id, "both"));
+  await sendPromotionalEmailJob({
+    tenantId: "acme", contactId: "both", recipientName: "Buyer", recipientEmail: "both@example.test",
+    senderName: "Acme", promoSubject: "Birthday offer", htmlPromo: "<p>Offer</p>",
+  });
+  assert.equal(sent.length, 2);
 });
 
 test("customers who opted out, or never had birthday emails turned on, get nothing", async () => {

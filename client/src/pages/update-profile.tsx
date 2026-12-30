@@ -3,7 +3,9 @@ import { format } from "date-fns";
 import { CalendarIcon, Gift, PartyPopper, Mail, Sparkles, CheckCircle2, Link2Off, Loader2, Cake, ShieldCheck } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { StandaloneShell, StatePanel } from "@/components/TaskyStandalone";
+import { StatePanel } from "@/components/TaskyStandalone";
+import { CustomerShell } from "@/components/CustomerShell";
+import type { EmailFrameDesign } from "@shared/emailFrame";
 import "./update-profile.css";
 
 /**
@@ -29,7 +31,8 @@ interface Contact {
 }
 
 export default function UpdateProfilePage() {
-  const [contact, setContact] = useState<Contact | null>(null);
+  const [profile, setProfile] = useState<{ contact: Contact; branding: EmailFrameDesign | null } | null>(null);
+  const contact = profile?.contact;
   const [birthday, setBirthday] = useState<Date | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -60,7 +63,7 @@ export default function UpdateProfilePage() {
         throw new Error(data.message || 'Failed to load profile information');
       }
 
-      setContact(data.contact);
+      setProfile(data);
       if (data.contact.birthday) {
         // Parse date as local to avoid timezone shifts
         const [year, month, day] = data.contact.birthday.split('-').map(Number);
@@ -122,25 +125,25 @@ export default function UpdateProfilePage() {
 
   if (loading) {
     return (
-      <StandaloneShell>
+      <CustomerShell>
         <StatePanel tone="lilac" icon={<Loader2 className="animate-spin" />} title="Loading your invitation" text="Please wait..." testId="state-loading" />
-      </StandaloneShell>
+      </CustomerShell>
     );
   }
 
   if (error && !contact) {
     return (
-      <StandaloneShell>
+      <CustomerShell>
         <StatePanel tone="pink" icon={<Link2Off />} title="This link doesn't work" testId="state-invalid-link"
           text={<><span className="up-reason" data-testid="text-link-error">{error}</span> Links in birthday invitations expire after a while: ask the sender for a new invitation.</>}
         />
-      </StandaloneShell>
+      </CustomerShell>
     );
   }
 
   if (success) {
     return (
-      <StandaloneShell>
+      <CustomerShell branding={profile?.branding}>
         <StatePanel tone="green" icon={<CheckCircle2 />} title="Birthday added!" testId="state-success"
           text="Thank you! You'll now receive special offers and birthday surprises."
         >
@@ -150,7 +153,7 @@ export default function UpdateProfilePage() {
             <strong>{birthday && format(birthday, "MMMM d, yyyy")}</strong>
           </p>
         </StatePanel>
-      </StandaloneShell>
+      </CustomerShell>
     );
   }
 
@@ -159,20 +162,16 @@ export default function UpdateProfilePage() {
     : contact?.email;
 
   return (
-    <StandaloneShell>
+    <CustomerShell branding={profile?.branding}>
       <StatePanel
         tone="pink"
         icon={<Cake />}
         title={<>Add your <mark>birthday</mark></>}
-        text="Help us celebrate your special day with exclusive offers and surprises!"
+        text={<span className="up-hello" data-testid="text-contact-greeting">
+          Hi <strong>{name}</strong>! We'd love to send you special birthday offers and promotions.
+        </span>}
         testId="state-add-birthday"
       >
-        {contact && (
-          <p className="up-hello" data-testid="text-contact-greeting">
-            Hi <strong>{name}</strong>! We'd love to send you special birthday offers and promotions.
-          </p>
-        )}
-
         <form className="up-form" onSubmit={handleSubmit} noValidate>
           <div className="ts-field">
             <label id="birthday-label" htmlFor="birthday">Your birthday</label>
@@ -236,6 +235,6 @@ export default function UpdateProfilePage() {
           Your privacy is important to us. We'll only use your birthday to send you special offers and birthday wishes.
         </p>
       </StatePanel>
-    </StandaloneShell>
+    </CustomerShell>
   );
 }

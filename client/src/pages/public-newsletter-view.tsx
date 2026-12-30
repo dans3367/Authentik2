@@ -1,3 +1,4 @@
+import { ZippFooter } from "@shared/ZippFooter";
 import { useEffect, useMemo } from "react";
 import { Link, useParams } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -71,6 +72,7 @@ export default function PublicNewsletterView() {
     return (
       <StandaloneShell hideBrand>
         <StatePanel tone="lilac" icon={<Loader2 className="animate-spin" />} title="Loading newsletter" text="Please wait..." testId="state-loading" />
+        <ZippFooter />
       </StandaloneShell>
     );
   }
@@ -91,6 +93,7 @@ export default function PublicNewsletterView() {
             </Link>
           )}
         </StatePanel>
+        <ZippFooter />
       </StandaloneShell>
     );
   }
