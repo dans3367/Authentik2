@@ -1,6 +1,6 @@
 import { readPlacement, type CoverPlacement } from "@shared/cardCover";
 import { birthdayArtwork, birthdaySignature, defaultBirthdayBackground, defaultBirthdayMessage, renderCardEmail, type CardEmail } from "@shared/cardEmail";
-import { findAgeCard } from "@shared/ageCards";
+import { findAgeCard, ageArtwork, type AgeCardColor } from "@shared/ageCards";
 import type { EmailContactInfo } from "./emailPlaceholders";
 
 export function birthdayRecipient(contact: EmailContactInfo, fallback?: EmailContactInfo) {
@@ -48,10 +48,15 @@ function hasThemes(value: unknown) {
 }
 
 // Resolve the selected artwork once per send, even for a batch of contacts.
-export async function prepareBirthdayTheme(tenantId: string, template: string, value: unknown): Promise<SavedTheme> {
+export async function prepareBirthdayTheme(tenantId: string, template: string, value: unknown, color?: AgeCardColor): Promise<SavedTheme> {
   const theme = findAgeCard(template) && !hasThemes(value) ? {} : readTheme(value, template);
   if (theme.hideCover) return theme;
   theme.imageUrl = birthdayArtwork(template, theme.imageUrl);
+  const art = ageArtwork(template, theme.imageUrl, theme.backgroundGradient, color);
+  if (art) {
+    theme.imageUrl = art.image;
+    theme.backgroundGradient = art.background;
+  }
   if (theme.imageUrl) {
     const { emailCoverUrl } = await import("../lib/cardEmailImage");
     theme.imageUrl = await emailCoverUrl(theme.imageUrl, tenantId, theme.placement);

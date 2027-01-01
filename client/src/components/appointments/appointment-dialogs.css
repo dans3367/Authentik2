@@ -56,21 +56,21 @@
   font-size: 13px;
   font-weight: 700;
 }
-:is(.ap-dialog, .ap-sheet, .ap-availability, .ap-link, .ap-public) :is(input:not([cmdk-input]), textarea, button[role="combobox"]) {
+:is(.ap-dialog, .ap-sheet, .ap-availability, .ap-public) :is(input:not([cmdk-input]), textarea, button[role="combobox"]) {
   min-width: 0;
   border-radius: 14px;
   box-shadow: none;
   font-size: 14px;
 }
-:is(.ap-dialog, .ap-sheet, .ap-availability, .ap-link, .ap-public) :is(input:not([cmdk-input]), button[role="combobox"]) {
+:is(.ap-dialog, .ap-sheet, .ap-availability, .ap-public) :is(input:not([cmdk-input]), button[role="combobox"]) {
   height: 44px;
 }
-:is(.ap-dialog, .ap-sheet, .ap-availability, .ap-link, .ap-public) :is(button, input, textarea):focus-visible {
+:is(.ap-dialog, .ap-sheet, .ap-availability, .ap-public) :is(button, input, textarea):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 1px;
   box-shadow: none;
 }
-:is(.ap-dialog, .ap-sheet, .ap-availability, .ap-link, .ap-public) :is(button,a).inline-flex:not([role]) {
+:is(.ap-dialog, .ap-sheet, .ap-availability, .ap-public) :is(button,a).inline-flex:not([role]) {
   border-radius: 24px;
   font-weight: 700;
   font-size: 13px;

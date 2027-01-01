@@ -289,18 +289,6 @@
 .gc-age .gc-art {
   aspect-ratio: 2 / 1;
 }
-.gc-age[data-off] .gc-art {
-  opacity: 0.45;
-}
-.gc-age-use {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 12px 17px 0;
-  font-size: 13px;
-  font-weight: 700;
-}
 .gc-ages-note {
   margin-top: 18px;
   color: var(--nl-muted);
@@ -814,7 +802,7 @@ button.gc-design:hover {
     grid-column: span 2;
     padding-inline: 5px;
   }
-  .gc-tabs button:nth-child(n + 4) {
+  .gc-tabs:not(:has(button:nth-child(6))) button:nth-child(n + 4) {
     grid-column: span 3;
   }
   .gc-types button {

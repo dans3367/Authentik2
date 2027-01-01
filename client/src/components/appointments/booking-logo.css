@@ -1,0 +1,107 @@
+.bk-brand {
+  --logo-height: 60px;
+  --logo-width: 240px;
+  --tile: 52px;
+  --icon: 28px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+.bk-brand[data-size="small"] {
+  --logo-height: 42px;
+  --logo-width: 170px;
+  --tile: 40px;
+  --icon: 22px;
+  font-size: .85em;
+}
+.bk-brand[data-size="large"] {
+  --logo-height: 88px;
+  --logo-width: 330px;
+  --tile: 72px;
+  --icon: 38px;
+  font-size: 1.4em;
+}
+.bk-brand[data-style="icon"] { gap: .5em; }
+.bk-name {
+  min-width: 0;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.bk-icon {
+  display: grid;
+  flex: none;
+}
+.bk-icon svg {
+  width: var(--icon);
+  height: var(--icon);
+}
+/* The banner's own colors, swapped, so the tile stands out on every template. */
+.bk-initials {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--tile);
+  height: var(--tile);
+  border-radius: 27%;
+  background: var(--bt-title, var(--nl-ink));
+  color: var(--bt-banner, var(--nl-panel));
+  font-size: calc(var(--tile) * .4);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0;
+}
+[data-background="color"] :is(.bk-icon, .bk-initials),
+[data-background="color"][data-style="text"] .bk-name {
+  background: var(--logo-bg);
+  color: var(--logo-ink);
+}
+[data-background="color"] .bk-icon {
+  padding: 9px;
+  border-radius: 27%;
+}
+[data-background="color"][data-style="text"] .bk-name {
+  padding: .4em .7em;
+  border-radius: 12px;
+}
+[data-background="transparent"] .bk-initials {
+  background: transparent;
+  color: inherit;
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+/* Sized by height until a wide logo reaches the width limit. */
+.bk-logo {
+  box-sizing: content-box;
+  flex: none;
+  width: min(var(--logo-width), 100%, var(--logo-height) * var(--logo-ratio, 1));
+  height: auto;
+  border-radius: 10px;
+}
+.bk-logo[data-panel] {
+  --pad: 7px;
+  width: min(var(--logo-width), 100%, (var(--logo-height) - 2 * var(--pad)) * var(--logo-ratio, 1));
+  max-width: calc(100% - 2 * var(--pad));
+  padding: var(--pad);
+  background: var(--logo-bg, white);
+}
+[data-size="small"] .bk-logo[data-panel] { --pad: 4px; }
+@media (max-width: 800px) {
+  .bt-page .bk-brand { --logo-height: 48px; }
+  .bt-page .bk-brand[data-size="small"] { --logo-height: 36px; }
+  .bt-page .bk-brand[data-size="large"] {
+    --logo-height: 66px;
+    --logo-width: 260px;
+    --tile: 60px;
+    --icon: 32px;
+  }
+}
+/* The classic page centers the logo above the title, with room for a larger one. */
+.ap-public:not(.bt-page) .bk-brand {
+  --logo-height: 80px;
+  --logo-width: 400px;
+  text-align: center;
+}
+.ap-public:not(.bt-page) .bk-brand[data-size="small"] { --logo-height: 54px; --logo-width: 270px; }
+.ap-public:not(.bt-page) .bk-brand[data-size="large"] { --logo-height: 120px; --logo-width: 560px; }
+.ap-public:not(.bt-page) .bk-brand[data-style="logo"] { flex-direction: column; gap: 8px; }

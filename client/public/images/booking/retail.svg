@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300">
+  <defs>
+    <linearGradient id="glass" x2=".7" y2="1">
+      <stop stop-color="#f3fbff"/><stop offset="1" stop-color="#bfe0fb"/>
+    </linearGradient>
+    <g id="stripe">
+      <path d="M0 92H36V126a18 18 0 0 1-36 0Z"/>
+    </g>
+  </defs>
+  <path d="M0 262V178H46V146H96V190H384V130H430V170H480V262Z" fill="#c4b1fb"/>
+  <!-- Storefront -->
+  <rect x="68" y="42" width="324" height="222" rx="8" fill="#fff"/>
+  <path d="M60 42H400V54H60Z" fill="#4a27ad"/>
+  <rect x="150" y="60" width="160" height="27" rx="13" fill="#5b34c4"/>
+  <circle cx="176" cy="73.500" r="4" fill="#ffd45e"/><circle cx="284" cy="73.500" r="4" fill="#ffd45e"/>
+  <path d="M194 73.500H266" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+  <!-- Left window -->
+  <rect x="86" y="128" width="134" height="112" rx="5" fill="url(#glass)" stroke="#4a27ad" stroke-width="6"/>
+  <path d="M128 232V212M114 234H142" stroke="#4a27ad" stroke-width="4" stroke-linecap="round"/>
+  <path d="M119 156 123 164H133L137 156 143 161 137 180 150 214H106L119 180 113 161Z" fill="#ff7fa8"/>
+  <path d="M118 181H138" stroke="#c9386d" stroke-width="4"/>
+  <path d="M170 210H206V237H170Z" fill="#8e6bf0"/>
+  <path d="M172 210Q171 191 188 191T204 210Z" fill="#ffc83d"/>
+  <path d="M179 199Q188 184 197 199" fill="none" stroke="#a86a00" stroke-width="3.500"/>
+  <!-- Door -->
+  <rect x="236" y="134" width="60" height="128" rx="4" fill="#4a27ad"/>
+  <rect x="244" y="144" width="44" height="88" rx="3" fill="url(#glass)"/>
+  <path d="M266 150 254 164H278Z" fill="none" stroke="#4a27ad" stroke-width="2.500"/>
+  <rect x="249" y="163" width="34" height="17" rx="4" fill="#ff7fa8"/>
+  <path d="M256 171.500H276" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+  <path d="M283 194V214" stroke="#ffc83d" stroke-width="5" stroke-linecap="round"/>
+  <!-- Right window -->
+  <rect x="312" y="128" width="64" height="112" rx="5" fill="url(#glass)" stroke="#4a27ad" stroke-width="6"/>
+  <path d="M316 192H372" stroke="#4a27ad" stroke-width="4"/>
+  <path d="M324 190V170H342V190Z" fill="#35b99b"/><path d="M328 170Q333 160 338 170" fill="none" stroke="#1d8b72" stroke-width="3"/>
+  <circle cx="357" cy="179" r="10" fill="#ffc83d"/>
+  <path d="M322 236V222Q331 226 335 220 342 229 356 230 364 231 364 236Z" fill="#ff7fa8"/>
+  <!-- Awning -->
+  <g fill="#ff7fa8">
+    <use href="#stripe" x="68"/><use href="#stripe" x="140"/><use href="#stripe" x="212"/><use href="#stripe" x="284"/><use href="#stripe" x="356"/>
+  </g>
+  <g fill="#fff6fa">
+    <use href="#stripe" x="104"/><use href="#stripe" x="176"/><use href="#stripe" x="248"/><use href="#stripe" x="320"/>
+  </g>
+  <path d="M68 92H392V99H68Z" fill="#c9386d" opacity=".35"/>
+  <!-- Pavement -->
+  <path d="M0 262H480V300H0Z" fill="#8567e6"/>
+  <path d="M0 262H480V269H0Z" fill="#f1ecff"/>
+  <!-- Shopping bags and planter -->
+  <path d="M50 220H92L96 284H46Z" fill="#ffc83d"/><path d="M60 228V216a11 11 0 0 1 22 0V228" fill="none" stroke="#a86a00" stroke-width="4" stroke-linecap="round"/>
+  <path d="M24 242H56L59 288H21Z" fill="#35b99b"/><path d="M32 249V240a8 8 0 0 1 16 0V249" fill="none" stroke="#14745e" stroke-width="3.500" stroke-linecap="round"/>
+  <path d="M422 250V212" stroke="#5f4a2c" stroke-width="6"/>
+  <circle cx="422" cy="188" r="29" fill="#35b99b"/><circle cx="412" cy="179" r="13" fill="#63d4ba"/>
+  <path d="M400 242H444L438 286H406Z" fill="#fff"/><path d="M396 238H448V249H396Z" fill="#ffd9e6"/>
+</svg>

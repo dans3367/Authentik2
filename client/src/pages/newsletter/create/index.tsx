@@ -1,4 +1,5 @@
 import { useCampaignSender } from "@/hooks/useCampaignSender";
+import { NotificationBell } from "@/components/ui/notification-bell";
 import { specificBusinessType } from "@shared/businessTypes";
 import { refreshNewsletters } from "@/hooks/useNewsletterReview";
 import { useCompanyProfile } from "@/hooks/useCompanyProfile";
@@ -858,6 +859,7 @@ export default function NewsletterCreatePage() {
         </strong>
       </div>
       {actions && <div className="nc-actions">{actions}</div>}
+      <NotificationBell />
       <button type="button" className="nc-close" onClick={closeEditor} title="Close editor" aria-label="Close editor" data-testid="button-close">
         <X size={18} />
       </button>

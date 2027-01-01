@@ -3,6 +3,22 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { build } from "esbuild";
 import { chromium } from "playwright";
+import { BOOKING_TEMPLATES, COLOR_BOOKING_TEMPLATES, ILLUSTRATED_BOOKING_TEMPLATES, suggestedBookingTemplate } from "../shared/bookingTemplates";
+
+test("hair salons get a salon suggestion without changing nail salons or fashion stylists", () => {
+  for (const business of ["Hair salon", "Hair stylist", "Hairdresser", "Barber shop", "Peluquería"]) {
+    assert.equal(suggestedBookingTemplate(business), "salon");
+  }
+  assert.equal(suggestedBookingTemplate("Nail salon"), undefined);
+  assert.equal(suggestedBookingTemplate("Wardrobe stylist"), "fashion");
+});
+
+test("fashion suggestions take priority over general retail", () => {
+  for (const business of ["Clothing boutique", "Fashion designer", "Tailor", "Bridal shop", "Tienda de ropa"]) {
+    assert.equal(suggestedBookingTemplate(business), "fashion");
+  }
+  assert.equal(suggestedBookingTemplate("Retail store"), "retail");
+});
 
 const access = { "users.view": true, "shops.view": true, "billing.view": true, "billing.manage_subscription": true };
 
@@ -15,21 +31,26 @@ test("the management menu groups its pages into categories", async t => {
       import { store } from "@/store";
       import i18n from "@/i18n";
       import { queryClient } from "@/lib/queryClient";
+      import { Route } from "wouter";
+      import Appointments from "@/pages/appointments";
       import Management from "@/pages/management";
       import "@/components/newsletter/newsletter.css";
       window.i18n = i18n;
       createRoot(document.querySelector("main")).render(
-        <Provider store={store}><QueryClientProvider client={queryClient}><Management /></QueryClientProvider></Provider>);
+        <Provider store={store}><QueryClientProvider client={queryClient}>
+          <Route path="/management" component={Management} />
+          <Route path="/appointments" component={Appointments} />
+        </QueryClientProvider></Provider>);
     `, resolveDir: process.cwd(), loader: "tsx" },
     bundle: true, write: false, jsx: "automatic", outdir: "out",
     alias: { "@assets": process.cwd() + "/attached_assets" },
     loader: { ".svg": "empty", ".png": "empty" },
     external: ["/fonts/*", "/images/*"],
     define: { "process.env.NODE_ENV": '"production"', "import.meta.env": "{}" },
-    // The menu is what is tested, so each page is only its own file name.
+    // Keep the booking panels live and stub the other management pages.
     plugins: [{ name: "stub-pages", setup(b) {
       b.onResolve({ filter: /(pages|\.)\/(users|shops(\/.*)?|management-[a-z-]+)$/ }, args =>
-        args.importer.endsWith("pages/management.tsx") ? { path: args.path.split("/pages/").pop()!.replace("./", ""), namespace: "page" } : undefined);
+        args.importer.endsWith("pages/management.tsx") && !args.path.endsWith("management-bookings") ? { path: args.path.split("/pages/").pop()!.replace("./", ""), namespace: "page" } : undefined);
       b.onLoad({ filter: /.*/, namespace: "page" }, args => ({
         loader: "tsx", resolveDir: process.cwd(),
         contents: `export const downloadContactsTemplate = () => {}; export default () => <p data-page>${args.path}</p>;`,
@@ -56,6 +77,7 @@ test("the management menu groups its pages into categories", async t => {
       if (pathname === "/api/me/permissions") return route.fulfill({ json: { permissions } });
       if (pathname === "/api/subscription/tenant-plan") return route.fulfill({ json: { plan: { name: "Plus", featureSet } } });
       if (pathname in api) return route.fulfill({ json: api[pathname] });
+      if (pathname === "/api/company") return route.fulfill({ json: {} });
       return route.fulfill({ status: 500, json: { message: "Not mocked" } });
     });
     await page.goto("http://localhost/management" + query);
@@ -74,13 +96,16 @@ test("the management menu groups its pages into categories", async t => {
   }
 
   await t.test("an owner reaches every page through its category", async () => {
-    const { page, errors, shot, categories, tabs } = await open("");
+    const { page, errors, shot, categories, tabs } = await open("", { api: {
+      "/api/availability/me": { availability: { bookingSlug: "ava", isEnabled: true, isBookable: true } },
+    } });
     await page.getByRole("button", { name: "Users & Shops" }).waitFor();
-    assert.deepEqual(await categories.allInnerTexts(), ["Account", "Users & Shops", "Email", "Contacts"]);
+    assert.deepEqual(await categories.allInnerTexts(), ["Account", "Users & Shops", "Email", "Contacts", "Bookings"]);
     const expected = {
       Account: ["Account Usage", "Activity Logs"],
       "Users & Shops": ["Users", "Shops", "Shop Tags"],
       Email: ["Email & Blog Design", "Email Sender", "Review & Send"],
+      Bookings: ["Booking link", "Page template"],
       Contacts: ["Custom Fields", "Bulk Import"],
     };
     for (const [name, pages] of Object.entries(expected)) {
@@ -94,6 +119,137 @@ test("the management menu groups its pages into categories", async t => {
     assert.equal(new URL(page.url()).search, "?tab=bulk-import");
     const menu = (await page.locator(".mg-menu").boundingBox())!;
     assert.ok(menu.height <= 46, `one slim row, got ${menu.height}px`);
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+
+  await t.test("the signed-in provider can copy their link and see the active template", async () => {
+    const { page, shot, errors } = await open("?tab=bookings", {
+      role: "Employee", permissions: {},
+      api: { "/api/availability/me": { availability: {
+        bookingSlug: "ava", bookingTemplate: "classic", isEnabled: true, isBookable: true,
+      } } },
+    });
+    const link = "http://localhost/book/ava";
+    const field = page.getByRole("textbox", { name: "Your booking link" });
+    assert.equal(await field.inputValue(), link);
+    assert.equal(await page.getByRole("link", { name: "Open" }).getAttribute("href"), link);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "clipboard", { value: { async writeText(value: string) { (window as any).copied = value; } } });
+    });
+    await page.getByRole("button", { name: "Copy link" }).click();
+    assert.equal(await page.evaluate(() => (window as any).copied), link);
+    await shot("booking-link");
+    await page.getByRole("tab", { name: "Page template" }).click();
+    assert.equal(new URL(page.url()).search, "?tab=booking-template");
+    assert.ok(await page.getByRole("radio", { name: "Classic" }).isChecked());
+    assert.equal(await page.getByRole("link", { name: "View booking page" }).getAttribute("href"), link);
+    await shot("booking-template");
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+
+  await t.test("the company type suggests a theme without replacing the provider’s choice", async () => {
+    const data = { availability: { bookingSlug: "ava", bookingTemplate: "classic", isEnabled: true, isBookable: true } };
+    const { page, shot, errors } = await open("?tab=booking-template", { api: {
+      "/api/company": { businessType: "Dentist" }, "/api/availability/me": data,
+      "/api/availability/branding": { companyName: "Fern & Company", logoUrl: null },
+    } });
+    await page.locator("label", { hasText: "Dental office" }).getByText("Suggested").waitFor();
+    assert.ok(await page.getByRole("radio", { name: "Classic" }).isChecked());
+    const saved: unknown[] = [];
+    await page.route("**/api/availability/me", route => {
+      if (route.request().method() === "PUT") {
+        const input = route.request().postDataJSON();
+        saved.push(input);
+        Object.assign(data.availability, input);
+      }
+      return route.fulfill({ json: data });
+    });
+    const designs = BOOKING_TEMPLATES.filter(id => id !== "classic");
+    const colors = page.locator(".mg-color-templates");
+    assert.equal(await colors.getByRole("radio").count(), COLOR_BOOKING_TEMPLATES.length);
+    assert.equal(await colors.locator(".mg-booking-preview :is(img, svg)").count(), 0);
+    await colors.getByRole("radio", { name: "Midnight" }).waitFor();
+    for (const id of [...designs, "classic"]) {
+      const radio = page.locator(`input[name="booking-template"][value="${id}"]`);
+      await radio.click();
+      await page.locator(`input[value="${id}"]:checked:enabled`).waitFor();
+      assert.deepEqual(saved.at(-1), { bookingTemplate: id });
+      if (id === "forest" && process.env.SHOTS) {
+        await page.setViewportSize({ width: 1280, height: 880 });
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await shot("booking-colors");
+      }
+    }
+    assert.equal(saved.length, BOOKING_TEMPLATES.length);
+    assert.equal(await page.locator(".mg-booking-preview img").evaluateAll(images =>
+      images.filter(image => (image as HTMLImageElement).naturalWidth > 0).length), ILLUSTRATED_BOOKING_TEMPLATES.length - 1);
+    await shot("booking-gallery");
+    await page.getByText(/You haven’t uploaded a logo/).waitFor();
+    await page.getByRole("radio", { name: "Initials" }).click();
+    await page.locator('input[value="initials"]:checked:enabled').waitFor();
+    assert.deepEqual(saved.at(-1), { bookingLogoStyle: "initials" });
+    await page.getByText("Large", { exact: true }).click();
+    await page.locator('input[value="large"]:checked:enabled').waitFor();
+    assert.deepEqual(saved.at(-1), { bookingLogoSize: "large" });
+    assert.equal(await page.locator('.bk-preview .bk-brand[data-size="large"]').count(), 1);
+    await page.getByText("Transparent", { exact: true }).click();
+    await page.locator('input[value="transparent"]:checked:enabled').waitFor();
+    assert.deepEqual(saved.at(-1), { bookingLogoBackground: "transparent" });
+    const before = saved.length;
+    await page.locator('input[type="color"]').fill("#ffcc00");
+    await page.locator('.mg-options label[data-selected="true"]').waitFor();
+    assert.deepEqual(saved.slice(before), [{ bookingLogoBackground: "#ffcc00" }]);
+    await page.locator('input[value="university"]').click();
+    await page.locator('.bk-preview .bt-page[data-template="university"]').waitFor();
+    await page.locator(".mg-options").last().scrollIntoViewIfNeeded();
+    await shot("booking-logo");
+    await page.setViewportSize({ width: 375, height: 950 });
+    await page.evaluate(() => (window as any).i18n.changeLanguage("es"));
+    await page.getByText("Despacho de abogados").waitFor();
+    await page.getByRole("radio", { name: "Moda" }).waitFor();
+    await page.getByRole("radio", { name: "Peluquería" }).waitFor();
+    await colors.getByRole("radio", { name: "Medianoche" }).waitFor();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await shot("booking-gallery-mobile");
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+
+  await t.test("a paused page keeps its URL and explains why customers cannot open it", async () => {
+    const { page } = await open("?tab=bookings", { api: {
+      "/api/availability/me": { availability: { bookingSlug: "ava", isEnabled: true, isBookable: false } },
+    } });
+    await page.getByText(/Public booking is off/).waitFor();
+    assert.equal(await page.getByRole("textbox", { name: "Your booking link" }).inputValue(), "http://localhost/book/ava");
+    assert.equal(await page.getByRole("link", { name: "Open" }).count(), 0);
+    await page.close();
+  });
+
+  await t.test("before the first save the booking link leads to availability", async () => {
+    const { page, shot, errors } = await open("?tab=bookings", { width: 375, api: {
+      "/api/availability/me": { availability: {
+        bookingSlug: null, timezone: "America/Chicago", isEnabled: true, isBookable: true,
+        weeklyHours: Array.from({ length: 7 }, (_, day) => ({ day, enabled: false, ranges: [] })),
+        slotLengthMinutes: 30, bufferMinutes: 0, minimumNoticeHours: 24, bookingHorizonDays: 30,
+      }, overrides: [] },
+      "/api/users/assignable": { users: [] },
+      "/api/appointments": { appointments: [] },
+      "/api/email-contacts": { contacts: [] },
+    } });
+    await page.getByText("Save your availability to generate your booking link.").waitFor();
+    assert.equal(await page.getByRole("link", { name: "Manage availability" }).getAttribute("href"), "/appointments?tab=availability");
+    assert.equal(await page.getByRole("button", { name: "Copy link" }).count(), 0);
+    await shot("booking-empty");
+    await page.getByRole("link", { name: "Manage availability" }).click();
+    await page.getByRole("tab", { name: "Availability", selected: true }).waitFor();
+    await page.getByRole("button", { name: "Save Availability" }).waitFor();
+    assert.equal(await page.getByRole("tab", { name: "Settings" }).count(), 0);
+    await shot("booking-availability");
+    await page.getByRole("link", { name: "Booking Settings" }).click();
+    await page.getByText("Save your availability to generate your booking link.").waitFor();
     assert.deepEqual(errors, []);
     await page.close();
   });
@@ -128,7 +284,7 @@ test("the management menu groups its pages into categories", async t => {
       if (language === "es") await page.getByText("Usuarios y tiendas").first().waitFor({ state: "attached" });
       const room = await page.locator(".mg-sections").evaluate(element => element.clientWidth);
       assert.ok(await page.locator(".mg-menu").isVisible(), `the row should show at ${width}px (${room}px of room)`);
-      for (const index of [0, 1, 3, 2]) {
+      for (const index of [0, 1, 3, 4, 2]) {
         await categories.nth(index).click();
         const over = await page.locator(".mg-menu").evaluate(menu => menu.scrollWidth - menu.clientWidth);
         assert.ok(over <= 0, `${language} ${width} category ${index} overflows by ${over}px of ${room}px`);
@@ -146,7 +302,8 @@ test("the management menu groups its pages into categories", async t => {
     await page.waitForFunction(() => document.querySelector(".mg-picker")?.textContent === "Shop Tags");
     await picker.click();
     await page.getByRole("group", { name: "Contacts" }).getByRole("option", { name: "Bulk Import" }).waitFor();
-    assert.equal(await page.getByRole("option").count(), 10);
+    await page.getByRole("group", { name: "Bookings" }).getByRole("option", { name: "Page template" }).waitFor();
+    assert.equal(await page.getByRole("option").count(), 12);
     await shot("menu-phone");
     await page.getByRole("option", { name: "Email Sender" }).click();
     await page.getByText("management-sender").waitFor();

@@ -8,8 +8,9 @@
 import { cardEmailText, renderCardOffer, type CardOffer } from '@shared/cardEmail';
 import { birthdayTestAddress } from '@shared/birthdayTest';
 import { getCustomerEmailSender } from './senderSettings';
-import { birthdaySendSettings } from '../utils/birthdaySendSettings';
-import { birthdayRecipient, prepareBirthdayTheme } from '../utils/birthdayCardEmail';
+import { birthdaySendSettings, birthdayTestOffer, birthdayThemesFor } from '../utils/birthdaySendSettings';
+import { birthdayRecipient } from '../utils/birthdayCardEmail';
+import type { AgeCardColor } from '@shared/ageCards';
 import { birthdayCardSubject } from '../utils/emailPlaceholders';
 import { db } from '../db';
 import { emailActivity, emailContacts, tenants } from '@shared/schema';
@@ -30,6 +31,8 @@ async function resolveTenantSlug(tenantId: string): Promise<string> {
 }
 
 export interface BirthdayTestRequest {
+    colorPreview?: AgeCardColor;
+    toddlerPreview?: AgeCardColor; // Older designer clients
     userEmail: string;
     userFirstName?: string;
     userLastName?: string;
@@ -37,7 +40,7 @@ export interface BirthdayTestRequest {
     customMessage?: string;
     customThemeData?: any;
     senderName?: string;
-    promotionId?: string;
+    promotionId?: string | null;
     splitPromotionalEmail?: boolean;
 }
 
@@ -104,11 +107,13 @@ export async function sendBirthdayTestEmail(
         ? `${baseUrl}/api/email/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}&type=birthdays`
         : undefined;
 
-    const resolvedCustomThemeData = await prepareBirthdayTheme(
-        tenantId, resolvedTemplate, customThemeData || settings?.customThemeData,
-    );
+    const themeFor = birthdayThemesFor(tenantId, customThemeData || settings?.customThemeData);
+    const preview = request.colorPreview ?? (resolvedTemplate === "age-toddlers" ? request.toddlerPreview : undefined);
+    const resolvedCustomThemeData = await themeFor(resolvedTemplate, contactId, preview);
 
-    const offer = contact?.prefMarketing === false ? undefined : settings?.promotion && birthdayCardOffer(settings.promotion, await resolveTenantSlug(tenantId));
+    const promotion = contact?.prefMarketing === false ? null
+        : await birthdayTestOffer(tenantId, request.promotionId, settings?.promotion);
+    const offer = promotion && birthdayCardOffer(promotion, await resolveTenantSlug(tenantId));
     const params = {
         userEmail, subject, recipient, resolvedTemplate, resolvedMessage, resolvedCustomThemeData, sender,
         unsubscribeToken, unsubscribeUrl, contactId,

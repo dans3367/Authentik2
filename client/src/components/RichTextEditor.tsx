@@ -353,7 +353,9 @@ export default function RichTextEditor({ value, onChange, compact, allowPromotio
   useEffect(() => {
     if (!editor || editor.isDestroyed) return;
     if (value !== editor.getHTML()) {
-      editor.commands.setContent(value);
+      // Loading a different card or preset is not an edit. Echoing the editor's
+      // normalized HTML back to the parent marks an untouched draft as changed.
+      editor.commands.setContent(value, { emitUpdate: false });
     }
   }, [value, editor]);
 

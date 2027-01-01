@@ -1,5 +1,6 @@
 import { Router, Response } from 'express';
 import { and, eq, asc, gte, lte, sql } from 'drizzle-orm';
+import { DEFAULT_BOOKING_TEMPLATE } from '@shared/bookingTemplates';
 import { db } from '../db';
 import {
   userAvailability,
@@ -13,6 +14,7 @@ import {
 } from '@shared/schema';
 import { authenticateToken, requireTenant, requirePermission, requestPermissions, getEffectivePermissions } from '../middleware/auth-middleware';
 import { logActivity } from '../utils/activityLogger';
+import { getBrandingForTenant } from '../utils/tenantBranding';
 
 const router = Router();
 
@@ -64,6 +66,10 @@ function serializeAvailability(row: UserAvailability) {
     isBookable: row.isBookable,
     isEnabled: row.isEnabled,
     bookingSlug: row.bookingSlug,
+    bookingTemplate: row.bookingTemplate,
+    bookingLogoStyle: row.bookingLogoStyle,
+    bookingLogoSize: row.bookingLogoSize,
+    bookingLogoBackground: row.bookingLogoBackground,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     isDefault: false,
@@ -86,6 +92,10 @@ function synthesizeDefault(userId: string, timezone: string | null | undefined) 
     isBookable: true,
     isEnabled: true,
     bookingSlug: null,
+    bookingTemplate: DEFAULT_BOOKING_TEMPLATE,
+    bookingLogoStyle: 'logo',
+    bookingLogoSize: 'medium',
+    bookingLogoBackground: 'auto',
     isDefault: true,
   };
 }
@@ -118,6 +128,10 @@ async function getTenantUser(tenantId: string, userId: string) {
 
 function toAvailabilityColumns(data: Record<string, any>) {
   const cols: Record<string, any> = {};
+  if (data.bookingTemplate !== undefined) cols.bookingTemplate = data.bookingTemplate;
+  if (data.bookingLogoStyle !== undefined) cols.bookingLogoStyle = data.bookingLogoStyle;
+  if (data.bookingLogoSize !== undefined) cols.bookingLogoSize = data.bookingLogoSize;
+  if (data.bookingLogoBackground !== undefined) cols.bookingLogoBackground = data.bookingLogoBackground;
   if (data.weeklyHours !== undefined) cols.weeklyHours = JSON.stringify(data.weeklyHours);
   if (data.timezone !== undefined) cols.timezone = data.timezone;
   if (data.slotLengthMinutes !== undefined) cols.slotLengthMinutes = data.slotLengthMinutes;
@@ -182,10 +196,14 @@ async function generateBookingSlug(emailLocalPart: string, userId: string): Prom
 // first-save grabbed the same slug (unique-violation 23505).
 async function upsertAvailabilityRow(
   tenantId: string,
-  targetUserId: string,
+  targetUser: { id: string; email: string; timezone: string | null },
   cols: Record<string, any>,
-  email: string,
 ): Promise<UserAvailability> {
+  const { id: targetUserId, email, timezone } = targetUser;
+  // Picking a design before saving hours must not publish a booking link.
+  const design = ['bookingTemplate', 'bookingLogoStyle', 'bookingLogoSize', 'bookingLogoBackground'];
+  const changed = Object.keys(cols);
+  const designOnly = changed.length > 0 && changed.every(key => design.includes(key));
   const [existing] = await db
     .select({ bookingSlug: userAvailability.bookingSlug })
     .from(userAvailability)
@@ -194,11 +212,11 @@ async function upsertAvailabilityRow(
   const existingSlug = existing?.bookingSlug ?? null;
 
   for (let attempt = 0; attempt < 5; attempt++) {
-    const slug = existingSlug ?? (await generateBookingSlug(email.split('@')[0], targetUserId));
+    const slug = existingSlug ?? (designOnly ? null : await generateBookingSlug(email.split('@')[0], targetUserId));
     try {
       const [row] = await db
         .insert(userAvailability)
-        .values({ tenantId, userId: targetUserId, bookingSlug: slug, ...cols })
+        .values({ tenantId, userId: targetUserId, timezone: timezone || DEFAULT_TIMEZONE, bookingSlug: slug, ...cols })
         .onConflictDoUpdate({
           target: userAvailability.userId,
           set: {
@@ -211,7 +229,7 @@ async function upsertAvailabilityRow(
       return row;
     } catch (err: any) {
       // Only retry when assigning a fresh slug and we lost a race on the unique index.
-      if (existingSlug || err?.code !== '23505') throw err;
+      if (designOnly || existingSlug || err?.code !== '23505') throw err;
     }
   }
   throw new Error('Could not assign a unique booking slug');
@@ -230,7 +248,7 @@ async function upsertAvailability(req: any, res: Response, targetUserId: string)
   }
 
   const cols = toAvailabilityColumns(parsed.data);
-  const row = await upsertAvailabilityRow(tenantId, targetUserId, cols, targetUser.email);
+  const row = await upsertAvailabilityRow(tenantId, targetUser, cols);
 
   await logActivity({
     tenantId,
@@ -270,6 +288,18 @@ router.get('/me', async (req: any, res: Response) => {
   } catch (error: any) {
     console.error('[Availability] GET /me failed:', error);
     return res.status(500).json({ message: 'Failed to load availability' });
+  }
+});
+
+// GET /api/availability/branding — the branding shown on this company's booking pages.
+router.get('/branding', async (req: any, res: Response) => {
+  try {
+    const { companyName, logoUrl, darkLogoUrl, showCompanyName } =
+      await getBrandingForTenant(req.user.tenantId, '');
+    return res.json({ companyName, logoUrl, darkLogoUrl, showCompanyName });
+  } catch (error: any) {
+    console.error('[Availability] GET /branding failed:', error);
+    return res.status(500).json({ message: 'Failed to load branding' });
   }
 });
 

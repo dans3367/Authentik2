@@ -40,6 +40,9 @@ import { BirthdayOfferField, useBirthdayOffers, type BirthdayOfferControl } from
 import { BirthdayCoverEditor } from "./BirthdayCoverEditor";
 import type { CoverPlacement } from "@shared/cardCover";
 import { CardEmailPreview } from "./CardEmailPreview";
+import { AgeDesignLibrary } from "./AgeDesignLibrary";
+import { CardArtwork } from "./ThemeCard";
+import { ageArtwork } from "@shared/ageCards";
 import { type CardEmail, type CardOffer, renderCardOffer, birthdayCopy, birthdaySignature, defaultBirthdayMessage, isCustomBackground, resolveCardBackground } from "@shared/cardEmail";
 import { sanitizeHtmlForPreview } from "@/utils/sanitize-html";
 import "../pages/cards.css";
@@ -92,6 +95,8 @@ interface WorkspaceProps {
   resetIncludesImage: boolean;
   onReset: () => void;
   birthday?: boolean;
+  ageLibrary?: Omit<ComponentProps<typeof AgeDesignLibrary>, "image" | "disabled">;
+  testEmail?: React.ReactNode;
   onClose: () => void;
   onSave: () => void;
 }
@@ -268,6 +273,7 @@ function ImageControls({ image, onAdjust }: Pick<WorkspaceProps, "image"> & { on
 }
 
 function CardPreview({
+  ageLibrary,
   coverButton,
   title,
   description,
@@ -277,6 +283,7 @@ function CardPreview({
   signature,
   senderName,
   birthday,
+  testEmail,
   birthdayOffer,
   offer,
 }: WorkspaceProps & { offer?: CardOffer; coverButton: RefObject<HTMLButtonElement | null> }) {
@@ -310,7 +317,7 @@ function CardPreview({
     email: "alex@example.com",
     offer: separate ? undefined : offer,
   };
-  const offerHtml = offer && renderCardOffer(offer, card);
+  const offerHtml = offer && renderCardOffer(offer, card, separate ? "separate" : "attached");
   const offerRef = useRef<HTMLDivElement>(null);
   const offerId = birthdayOffer?.promotionId;
   const previous = useRef({ offerId, separate });
@@ -330,13 +337,17 @@ function CardPreview({
           <span className="cd-live-dot" />
           {t("ecards.designer.livePreview")}
         </span>
-        <CardEmailPreview card={card} placement={image.onPlacement ? image : undefined} separateOffer={separate ? offerHtml : undefined} />
+        <CardEmailPreview card={card} placement={image.onPlacement ? image : undefined} separateOffer={separate ? offerHtml : undefined}>
+          {testEmail}
+        </CardEmailPreview>
       </div>
       <div className="cd-preview-scroll">
         <div className="cd-stage" data-birthday={birthday}>
           <div className="cd-frame" data-framed={!!frame} style={{ background: frame }}>
             <div className="cd-paper">
-              {image.url && image.onPlacement && !image.error && !image.uploading ? (
+              {ageLibrary?.defaultChoice?.selected ? (
+                image.url && <CardArtwork src={image.url} placement={image} />
+              ) : image.url && image.onPlacement && !image.error && !image.uploading ? (
                 <BirthdayCoverEditor key={image.url} src={image.url} buttonRef={coverButton}
                   placement={{ position: image.position, scale: image.scale }}
                   onChange={image.onPlacement} onError={() => image.onError(true)} />
@@ -449,6 +460,8 @@ export function CardDesignerWorkspace(props: WorkspaceProps) {
 function CardDesignerContent(props: WorkspaceProps) {
   const { t } = useTranslation(undefined, { keyPrefix: "ecards.designer" });
   const { image, background, promotions, activation, emojiCount } = props;
+  const usingDefault = props.ageLibrary?.defaultChoice?.selected;
+  const previewArt = ageArtwork(props.ageLibrary?.group, image.url, background?.selected, props.ageLibrary?.colorPreview);
   const { t: translate } = useTranslation();
   const library = useBirthdayOffers(props.birthdayOffer);
   const [mobilePreview, setMobilePreview] = useState(false);
@@ -525,87 +538,96 @@ function CardDesignerContent(props: WorkspaceProps) {
           data-preview={mobilePreview}
         >
           <section ref={fields} className="cd-fields" aria-label={t("design")}>
-            {props.schedule && <ScheduleFields schedule={props.schedule} showErrors={showErrors} />}
-            <div>
-              <div className="cd-row">
-                <label htmlFor="card-greeting">{t("greeting")}</label>
-                <button className="cd-reset" onClick={props.onReset}>
-                  <RotateCcw size={14} />
-                  {props.resetIncludesImage ? t("resetCard") : t("resetText")}
-                </button>
-              </div>
-              <Input
-                id="card-greeting"
-                ref={props.titleRef}
-                value={props.title}
-                onChange={(e) => props.onTitle(e.target.value)}
-                placeholder={t("addGreeting")}
-              />
-            </div>
-            {props.description !== undefined && (
-              <Input
-                aria-label={t("addDescription")}
-                placeholder={t("addDescription")}
-                value={props.description}
-                onChange={(e) => props.onDescription(e.target.value)}
-              />
+            {props.ageLibrary && (
+              <AgeDesignLibrary {...props.ageLibrary} image={usingDefault ? null : image.url} disabled={image.uploading} />
             )}
-            <div>
-              <div className="cd-row">
-                <span>{t("message")}</span>
-                {emojiCount > 0 && (
-                  <small title={t("emojisDetected", { count: emojiCount })}>
-                    <Smile size={15} />
-                    {emojiCount}
-                  </small>
-                )}
-              </div>
-              <div className="cd-editor">
-                <RichTextEditor {...props.editor} ariaLabel={t("message")} placeholder={t("writeMessage")} />
-              </div>
-              {emojiCount > 1 && (
-                <p role="status" className="cd-warning">
-                  <AlertTriangle size={15} />
-                  {t("emojiWarning")}
-                </p>
-              )}
-            </div>
-            {props.birthdayOffer && <BirthdayOfferField control={props.birthdayOffer} library={library} />}
-            <div>
-              <div className="cd-row">{t("cover")}</div>
-              <ImageControls image={image} onAdjust={() => {
-                setMobilePreview(true);
-                requestAnimationFrame(() => {
-                  coverButton.current?.click();
-                  coverButton.current?.focus();
-                  coverButton.current?.scrollIntoView({ block: "nearest" });
-                });
-              }} />
-            </div>
-            {background && (
-              <div className="cd-background" role="group" aria-label={t("background")}>
-                <span>{t("background")}</span>
+            {!usingDefault && (
+              <>
+                {props.schedule && <ScheduleFields schedule={props.schedule} showErrors={showErrors} />}
                 <div>
-                  {background.presets.map((preset) => (
-                    <button
-                      key={preset.id}
-                      aria-label={preset.label}
-                      title={preset.label}
-                      aria-pressed={background.selected === preset.id}
-                      style={{ background: preset.style }}
-                      onClick={() => background.onSelect(preset.id)}
-                    >
-                      {background.selected === preset.id && (
-                        <Check size={16} strokeWidth={3} color={["white", "blush"].includes(preset.id) ? "black" : "white"} />
-                      )}
+                  <div className="cd-row">
+                    <label htmlFor="card-greeting">{t("greeting")}</label>
+                    <button className="cd-reset" onClick={props.onReset}>
+                      <RotateCcw size={14} />
+                      {props.resetIncludesImage ? t("resetCard") : t("resetText")}
                     </button>
-                  ))}
-                  <CustomColorSwatch selected={background.selected} onSelect={background.onSelect} />
+                  </div>
+                  <Input
+                    id="card-greeting"
+                    ref={props.titleRef}
+                    value={props.title}
+                    onChange={(e) => props.onTitle(e.target.value)}
+                    placeholder={t("addGreeting")}
+                  />
                 </div>
-              </div>
+                {props.description !== undefined && (
+                  <Input
+                    aria-label={t("addDescription")}
+                    placeholder={t("addDescription")}
+                    value={props.description}
+                    onChange={(e) => props.onDescription(e.target.value)}
+                  />
+                )}
+                <div>
+                  <div className="cd-row">
+                    <span>{t("message")}</span>
+                    {emojiCount > 0 && (
+                      <small title={t("emojisDetected", { count: emojiCount })}>
+                        <Smile size={15} />
+                        {emojiCount}
+                      </small>
+                    )}
+                  </div>
+                  <div className="cd-editor">
+                    <RichTextEditor {...props.editor} ariaLabel={t("message")} placeholder={t("writeMessage")} />
+                  </div>
+                  {emojiCount > 1 && (
+                    <p role="status" className="cd-warning">
+                      <AlertTriangle size={15} />
+                      {t("emojiWarning")}
+                    </p>
+                  )}
+                </div>
+                {props.birthdayOffer && <BirthdayOfferField control={props.birthdayOffer} library={library} />}
+                <div>
+                  <div className="cd-row">{t("cover")}</div>
+                  <ImageControls image={image} onAdjust={() => {
+                    setMobilePreview(true);
+                    requestAnimationFrame(() => {
+                      coverButton.current?.click();
+                      coverButton.current?.focus();
+                      coverButton.current?.scrollIntoView({ block: "nearest" });
+                    });
+                  }} />
+                </div>
+                {background && (
+                  <div className="cd-background" role="group" aria-label={t("background")}>
+                    <span>{t("background")}</span>
+                    <div>
+                      {background.presets.map((preset) => (
+                        <button
+                          key={preset.id}
+                          aria-label={preset.label}
+                          title={preset.label}
+                          aria-pressed={background.selected === preset.id}
+                          style={{ background: preset.style }}
+                          onClick={() => background.onSelect(preset.id)}
+                        >
+                          {background.selected === preset.id && (
+                            <Check size={16} strokeWidth={3} color={["white", "blush"].includes(preset.id) ? "black" : "white"} />
+                          )}
+                        </button>
+                      ))}
+                      <CustomColorSwatch selected={background.selected} onSelect={background.onSelect} />
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </section>
-          <CardPreview {...props} coverButton={coverButton} offer={library.offer} />
+          <CardPreview {...props} coverButton={coverButton} offer={library.offer}
+            image={previewArt ? { ...image, url: previewArt.image } : image}
+            background={previewArt && background ? { ...background, selected: previewArt.background } : background} />
         </TabsContent>
         {promotions && (
           <TabsContent value="promotions" className="cd-promotions">

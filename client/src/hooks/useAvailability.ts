@@ -1,3 +1,4 @@
+import type { BookingLogoSize, BookingLogoStyle, BookingTemplate } from "@shared/bookingTemplates";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -31,6 +32,10 @@ export interface AvailabilityData {
   isBookable: boolean;
   isEnabled: boolean;
   bookingSlug: string | null;
+  bookingTemplate: BookingTemplate;
+  bookingLogoStyle: BookingLogoStyle;
+  bookingLogoSize: BookingLogoSize;
+  bookingLogoBackground: string;
   isDefault?: boolean;
 }
 
@@ -49,6 +54,10 @@ interface AvailabilityResponse {
 }
 
 export type UpsertAvailabilityInput = Partial<{
+  bookingTemplate: BookingTemplate;
+  bookingLogoStyle: BookingLogoStyle;
+  bookingLogoSize: BookingLogoSize;
+  bookingLogoBackground: string;
   weeklyHours: DayHours[];
   timezone: string;
   slotLengthMinutes: number;
@@ -104,8 +113,13 @@ export function useAvailability(targetUserId?: string) {
       const res = await apiRequest("PUT", availabilityPath(targetUserId), data);
       return res.json();
     },
-    onSuccess: () => {
-      toast({ title: t("reminders.toasts.success"), description: t("reminders.availability.toasts.saved") });
+    onSuccess: (result: AvailabilityResponse, input) => {
+      queryClient.setQueryData(queryKey, result);
+      toast({
+        title: t("reminders.toasts.success"),
+        description: input.bookingTemplate ? t("management.bookings.saved")
+          : input.bookingLogoStyle || input.bookingLogoSize || input.bookingLogoBackground ? t("management.bookings.logo.saved") : t("reminders.availability.toasts.saved"),
+      });
       invalidate();
     },
     onError: (error: any) => {

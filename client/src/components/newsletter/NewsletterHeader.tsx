@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, useLocation, useRoute } from "wouter";
-import { Bell, ChevronDown, ChevronRight, Menu, Search, X } from "lucide-react";
+import { Activity, ChevronDown, ChevronRight, Menu, Search, X } from "lucide-react";
+import { NotificationBell } from "@/components/ui/notification-bell";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useManagementAccess } from "@/hooks/useManagementAccess";
 import { useSidebar } from "@/components/ui/sidebar";
@@ -96,7 +97,7 @@ function DetailTools({ id, links }: { id: string; links: NavLink[] }) {
       {isSuccess && (
         <Popover>
           <PopoverTrigger className="nd-tool" aria-label={t("newsletter.view.liveTracking.recentEvents")}>
-            <Bell size={20} />
+            <Activity size={20} />
           </PopoverTrigger>
           <PopoverContent align="end" className="rounded-2xl w-80">
             <RecentActivity id={id} />
@@ -262,6 +263,7 @@ export function NewsletterHeader({
       <div className="nl-tools">
         {promotion && <DetailTools id={promotionParams.id} links={navigationLinks(navigation)} />}
         {detail && <DetailTools id={params.id} links={navigationLinks(navigation)} />}
+        <NotificationBell />
         {themeToggle}
         <AccountMenu />
       </div>

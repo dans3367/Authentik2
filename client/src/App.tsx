@@ -377,6 +377,7 @@ function Router() {
     return (
       <Suspense fallback={<PageLoader />}>
         <Switch>
+          <Route path="/book/view/:id" component={PublicBookingPage} />
           <Route path="/book/:slug" component={PublicBookingPage} />
         </Switch>
       </Suspense>

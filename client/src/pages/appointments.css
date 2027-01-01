@@ -291,7 +291,7 @@
   background: var(--nl-surface);
 }
 
-/* Availability and the provider's booking link */
+/* Availability */
 .ap-section-header, .ap-save {
   display: flex;
   align-items: center;
@@ -338,10 +338,6 @@
 }
 .ap-overrides { --ap-tint: var(--peach); }
 .ap-rules { --ap-tint: var(--lilac); }
-.ap-link {
-  --ap-tint: var(--green);
-  margin-top: 20px;
-}
 .ap-rule {
   padding: 16px;
   border-radius: 18px;

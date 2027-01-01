@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Link, useSearchParams } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useTranslation } from 'react-i18next';
 import { AudienceHeader } from "@/components/Audience";
@@ -30,7 +31,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AvailabilityTab, AppointmentSettingsTab } from "@/components/availability";
+import { AvailabilityTab } from "@/components/availability";
 
 // Import extracted components
 import {
@@ -39,7 +40,6 @@ import {
   AppointmentDetailsContainer,
   CreateAppointmentDialog,
   AppointmentsWeekBoard,
-  TabHeaderCard,
 } from "@/components/appointments";
 import type { EditReminderData } from "@/components/appointments";
 import type { NewAppointmentData } from "@/components/appointments";
@@ -64,7 +64,14 @@ export default function AppointmentsPage() {
   const selectedShopId = useAppSelector((state) => state.shop.selectedShopId);
   const { providers } = useAssignableUsers();
 
-  const [activeTab, setActiveTab] = useState<"appointments" | "availability" | "settings">("appointments");
+  const [params, setParams] = useSearchParams();
+  const activeTab = params.get("tab") === "availability" ? "availability" : "appointments";
+  const setActiveTab = (tab: string) => {
+    const next = new URLSearchParams(params);
+    if (tab === "availability") next.set("tab", tab);
+    else next.delete("tab");
+    setParams(next, { replace: true });
+  };
 
   // Modal state
   const [newAppointmentModalOpen, setNewAppointmentModalOpen] = useState(false);
@@ -495,8 +502,12 @@ export default function AppointmentsPage() {
   return (
     <div className="nl-width nl-page ap-page" lang={i18n.language}>
       <AudienceHeader title={t("reminders.pageTitle")} illustration={<CalendarIllustration />}>
-        {activeTab === "appointments" && (
-          <div className="nl-actions">
+        <div className="nl-actions">
+          <Link className="nl-btn" href="/management?tab=bookings">
+            <Settings size={16} />
+            {t("reminders.availability.settings.title")}
+          </Link>
+          {activeTab === "appointments" && (
             <button
               type="button"
               className="nl-btn nl-primary"
@@ -509,15 +520,14 @@ export default function AppointmentsPage() {
               <CalendarPlus size={18} />
               {t("reminders.appointments.newAppointment")}
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </AudienceHeader>
       <div className="ap-workspace">
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="ap-tabs" aria-label={t("reminders.pageTitle")}>
             <TabsTrigger value="appointments"><CalendarDays />{t("reminders.tabs.appointments")}</TabsTrigger>
             <TabsTrigger value="availability"><Clock />{t("reminders.availability.tabLabel")}</TabsTrigger>
-            <TabsTrigger value="settings"><Settings />{t("reminders.tabs.settings")}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="appointments" className="ap-content">
@@ -530,14 +540,6 @@ export default function AppointmentsPage() {
 
           <TabsContent value="availability" className="ap-content">
             <AvailabilityTab />
-          </TabsContent>
-
-          <TabsContent value="settings" className="ap-content">
-            <TabHeaderCard
-              title={t('reminders.availability.settings.title')}
-              subtitle={t('reminders.availability.settings.subtitle')}
-            />
-            <AppointmentSettingsTab />
           </TabsContent>
         </Tabs>
 

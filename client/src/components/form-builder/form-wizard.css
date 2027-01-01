@@ -429,7 +429,7 @@
   .fw-title { flex: 1; gap: 10px; }
   .fw-title h1 { font-size: 17px; }
   .fw-exit { width: 38px; height: 38px; }
-  .fw-actions .nl-btn:first-child:not(:only-child) { display: none; }
+  .fw-actions .nl-btn:has(+ .nl-btn) { display: none; }
   .fw-desk { min-height: 0; padding: 10px; }
   .fw-sheet { padding: 14px 8px 18px; }
 }

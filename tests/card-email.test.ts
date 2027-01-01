@@ -228,9 +228,12 @@ test("birthday emails use the live offer layout once and keep private codes out 
       metadata: writePromotionDesign({ template, accent: "#123456", timeZone: "UTC" }),
     };
     const offer = birthdayCardOffer(saved, "oak")!;
-    const preview = renderCardOffer(offer, recipient);
+    const preview = renderCardOffer(offer, recipient, "attached");
     const email = renderBirthdayTemplate("custom", { ...recipient, offer, unsubscribeToken: "test" });
     assert.ok(email.includes(preview), template);
+    assert.match(preview, /<h2 style="[^"]*font-size:20px;/, template);
+    assert.doesNotMatch(preview, /font-size:(?:[3-9]\d)px/, template);
+    assert.notEqual(preview, renderCardOffer(offer, recipient), template);
     assert.match(email, /A gift for Ana/);
     assert.match(email, /Oak &amp; Bloom/);
     assert.equal(email.match(/CAKE20/g)?.length, 1);

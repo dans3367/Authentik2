@@ -20,7 +20,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useSession } from "@/lib/betterAuthClient";
-import { Gift, Users, Mail, Settings, Trash2, Edit, CheckCircle, XCircle, Eye, Search, UserPlus, CakeIcon, MoreVertical, Download, Palette, Loader2 } from "lucide-react";
+import { CalendarDays, Gift, Users, Mail, Settings, Trash2, Edit, CheckCircle, XCircle, Eye, Search, UserPlus, CakeIcon, MoreVertical, Download, Palette, Loader2 } from "lucide-react";
+import { BirthdayCalendarDialog } from "./BirthdayCalendarDialog";
+import { BirthdayCalendar } from "@/components/BirthdayCalendar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -101,7 +103,7 @@ interface Contact {
   emailsOpened: number;
   birthday?: string | null; // Optional birthday field
   birthdayEmailEnabled?: boolean; // Optional birthday email preference
-  birthdayUnsubscribedAt?: Date | null; // Timestamp when unsubscribed from birthday emails
+  birthdayUnsubscribedAt?: string | null; // ISO timestamp from the contacts API
   birthdayUnsubscribeReason?: string | null; // Reason for unsubscribing from birthday emails
 }
 
@@ -122,6 +124,12 @@ const birthdayDesigns = [
   ...Object.entries(defaultThemeImages).map(([id, image]) => ({ id, image })),
   { id: "custom", image: null },
 ];
+
+const birthdayTabs = ["themes", "calendar", "settings", "customers", "test", "promotions"] as const;
+function birthdayTabFromUrl(): typeof birthdayTabs[number] {
+  const selected = new URLSearchParams(window.location.search).get("tab");
+  return birthdayTabs.find(tab => tab === selected) ?? "themes";
+}
 
 export function BirthdayCardsContent() {
   const shopId = useAppSelector(state => state.shop.selectedShopId);
@@ -158,24 +166,15 @@ export function BirthdayCardsContent() {
 
   const { isLight } = useTenantPlan(); // No promotions on Light
 
-  // Initialize activeTab based on URL parameter or default to "themes"
-  const [selectedTab, setActiveTab] = useState<"themes" | "settings" | "customers" | "test" | "promotions">(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const tab = urlParams.get('tab');
-    if (tab && ['themes', 'settings', 'customers', 'test', 'promotions'].includes(tab)) {
-      return tab as "themes" | "settings" | "customers" | "test" | "promotions";
-    }
-    return "themes";
-  });
+  const [selectedTab, setActiveTab] = useState(birthdayTabFromUrl);
   const activeTab = isLight && selectedTab === "promotions" ? "themes" : selectedTab;
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedContacts, setSelectedContacts] = useState<string[]>([]);
   useEffect(() => setSelectedContacts([]), [shopId]);
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
-  const [birthdayModalOpen, setBirthdayModalOpen] = useState(false);
-  const [birthdayDraft, setBirthdayDraft] = useState<Date | undefined>(undefined);
-  const [birthdayContactId, setBirthdayContactId] = useState<string | null>(null);
+  const [birthdayCustomer, setBirthdayCustomer] = useState<Contact | null>(null);
+  useEffect(() => setBirthdayCustomer(null), [shopId]);
   const [designerOpen, setDesignerOpen] = useState(false);
   const [designerThemeId, setDesignerThemeId] = useState<string | null>(null);
 
@@ -203,13 +202,7 @@ export function BirthdayCardsContent() {
   // Handle browser back/forward button navigation
   useEffect(() => {
     const handlePopState = () => {
-      const urlParams = new URLSearchParams(window.location.search);
-      const tab = urlParams.get('tab');
-      if (tab && ['themes', 'settings', 'customers', 'test', 'promotions'].includes(tab)) {
-        setActiveTab(tab as "themes" | "settings" | "customers" | "test" | "promotions");
-      } else {
-        setActiveTab("themes");
-      }
+      setActiveTab(birthdayTabFromUrl());
       // Reset modal state on browser navigation
       setCustomerModalOpen(false);
       setSelectedCustomer(null);
@@ -683,23 +676,6 @@ export function BirthdayCardsContent() {
     });
   };
 
-  // Mutation: update a contact's birthday
-  const updateContactBirthdayMutation = useMutation({
-    mutationFn: async ({ contactId, birthday }: { contactId: string; birthday: string }) => {
-      return apiRequest('PUT', `/api/email-contacts/${contactId}`, { birthday });
-    },
-    onSuccess: () => {
-      toast({ title: t('birthdays.toasts.birthdayUpdated') });
-      setBirthdayModalOpen(false);
-      setBirthdayDraft(undefined);
-      setBirthdayContactId(null);
-      refetchContacts();
-    },
-    onError: (error: any) => {
-      toast({ title: t('common.error'), description: error?.message || t('birthdays.toasts.birthdayUpdateError'), variant: "destructive" });
-    },
-  });
-
   // Mutation: send birthday invitation email via workflow
   const sendInvitationMutation = useMutation({
     mutationFn: async (contactId: string) => {
@@ -826,14 +802,19 @@ export function BirthdayCardsContent() {
   });
 
   // Show saved artwork for every design, including stores without a custom template.
-  const savedThemes = useMemo<Record<string, CustomThemeData>>(() => {
+  const themeSettings = useMemo<{ themes: Record<string, CustomThemeData>; ageCardsEnabled?: boolean }>(() => {
     try {
       const raw = JSON.parse(birthdaySettings?.customThemeData || "null");
-      return raw?.themes ?? (raw ? { custom: raw } : {});
+      return raw?.themes ? raw : { themes: raw ? { custom: raw } : {} };
     } catch {
-      return {};
+      return { themes: {} };
     }
   }, [birthdaySettings?.customThemeData]);
+
+  const savedThemes = themeSettings.themes;
+  // The delivery list can be empty even while all four groups are visible and using the active card.
+  const ageCardsEnabled = ageCardGroups.length > 0 || themeSettings.ageCardsEnabled === true;
+  const editingAge = findAgeCard(designerThemeId);
 
   useEffect(() => {
     setCustomThemePreview(savedThemes.custom ?? null);
@@ -882,32 +863,6 @@ export function BirthdayCardsContent() {
       console.warn('Error in onPreviewChange:', error);
     }
   }, [designerThemeId]);
-
-  const openBirthdayModal = (contactId: string) => {
-    setBirthdayContactId(contactId);
-
-    // Pre-populate the calendar with existing birthday if available
-    const contact = contacts.find(c => c.id === contactId);
-    if (contact && contact.birthday) {
-      // Parse the date string as a local date (not UTC) to avoid timezone shifts
-      // Format: YYYY-MM-DD
-      const [year, month, day] = contact.birthday.split('-').map(Number);
-      setBirthdayDraft(new Date(year, month - 1, day));
-    } else {
-      setBirthdayDraft(undefined);
-    }
-
-    setBirthdayModalOpen(true);
-  };
-
-  const saveBirthday = () => {
-    if (!birthdayContactId || !birthdayDraft) return;
-    // Format the date in local timezone to avoid timezone shifts
-    const y = birthdayDraft.getFullYear();
-    const m = `${birthdayDraft.getMonth() + 1}`.padStart(2, '0');
-    const d = `${birthdayDraft.getDate()}`.padStart(2, '0');
-    updateContactBirthdayMutation.mutate({ contactId: birthdayContactId, birthday: `${y}-${m}-${d}` });
-  };
 
   const handleSendBirthdayInvitation = (contactId: string) => {
     sendInvitationMutation.mutate(contactId);
@@ -1082,12 +1037,18 @@ export function BirthdayCardsContent() {
     return preview?.hideCover ? undefined : birthdayArtwork(id, preview?.imageUrl || image);
   };
   const activePreview = previewOf(activeDesign.id);
+  const activeCover = {
+    design: activeDesign.id,
+    image: artworkOf(activeDesign),
+    placement: readPlacement(activePreview?.imagePosition, activePreview?.imageScale),
+  };
   const activeCopy = birthdayCopy(
     activePreview?.title || t("cards.ui.greeting"),
     activePreview?.message || birthdaySettings?.customMessage || defaultBirthdayMessage,
   );
   const tabs = [
     { id: "themes", icon: Palette, label: t("cards.ui.templates") },
+    { id: "calendar", icon: CalendarDays, label: t("birthdays.calendar.tab") },
     { id: "settings", icon: Settings, label: t("birthdays.tabs.settings") },
     { id: "customers", icon: Users, label: t("birthdays.tabs.customers") },
     ...(isLight ? [] : [{ id: "promotions", icon: Gift, label: t("birthdays.tabs.promotions") } as const]),
@@ -1137,16 +1098,16 @@ export function BirthdayCardsContent() {
         </div>
       </div>
 
+      {activeTab === "calendar" && <BirthdayCalendar key={shopId} shopId={shopId} />}
+
       {activeTab === "themes" && (
         <>
           <FeaturedCard
             badge={t("ecards.cards.active")}
             label={t("cards.ui." + activeDesign.id)}
-            design={activeDesign.id}
+            {...activeCover}
             title={plainCopy(activeCopy.title, company?.name)}
             message={plainCopy(activeCopy.message, company?.name)}
-            image={artworkOf(activeDesign)}
-            placement={readPlacement(activePreview?.imagePosition, activePreview?.imageScale)}
             sending={birthdaySettings?.enabled ?? false}
             status={t("cards.ui.sendingOn")}
             disabled={updateSettingsMutation.isPending}
@@ -1155,13 +1116,22 @@ export function BirthdayCardsContent() {
             onSettings={() => setActiveTab("settings")}
           />
           <AgeCards
+            enabled={ageCardsEnabled}
             groups={ageCardGroups}
             pending={updateSettingsMutation.isPending || !birthdaySettings}
-            onChange={(groups) => handleSettingsUpdate("ageCardGroups", groups)}
+            onChange={(groups) => updateSettingsMutation.mutate({
+              ...birthdaySettings,
+              ageCardGroups: groups,
+              ...(themeSettings.ageCardsEnabled && {
+                customThemeData: JSON.stringify({ ...themeSettings, ageCardsEnabled: undefined }),
+              }),
+            })}
             onEdit={openDesign}
             coverOf={({ id, image }) => {
+              if (!ageCardGroups.includes(id)) return activeCover;
               const preview = previewOf(id);
               return {
+                design: id,
                 image: artworkOf({ id, image }),
                 placement: readPlacement(preview?.imagePosition, preview?.imageScale),
               };
@@ -1211,6 +1181,30 @@ export function BirthdayCardsContent() {
             }
           }}
           initialThemeId={designerThemeId || undefined}
+          testRecipients={{ users, loading: usersLoading }}
+          ageDefault={ageCardsEnabled && editingAge ? {
+            selected: !ageCardGroups.includes(editingAge.id),
+            card: {
+              ...activePreview,
+              ...activeCopy,
+              themeId: activeDesign.id,
+              imageUrl: activeCover.image ?? null,
+              imagePosition: activeCover.placement.position,
+              imageScale: activeCover.placement.scale,
+              backgroundGradient: activePreview?.backgroundGradient ?? defaultBirthdayBackground,
+            },
+            onSave: () => {
+              if (!ageCardGroups.includes(editingAge.id)) return;
+              const groups = ageCardGroups.filter(id => id !== editingAge.id);
+              updateSettingsMutation.mutate({
+                ...birthdaySettings,
+                ageCardGroups: groups,
+                ...(groups.length === 0 && {
+                  customThemeData: JSON.stringify({ ...themeSettings, ageCardsEnabled: true }),
+                }),
+              });
+            },
+          } : undefined}
           onPreviewChange={handlePreviewChange}
           initialData={cardDesignerInitialData}
           hideDescription={true}
@@ -1239,35 +1233,11 @@ export function BirthdayCardsContent() {
               [designerThemeId || 'default']: themeData
             }));
 
-            // Parse existing customThemeData or create new structure
-            let existingThemeData: Record<string, any> = {};
-            if (birthdaySettings?.customThemeData) {
-              try {
-                const parsed = JSON.parse(birthdaySettings.customThemeData);
-                // Check if it's the new structure (has themes property) or old structure
-                if (parsed.themes) {
-                  existingThemeData = parsed;
-                } else {
-                  // Migrate old structure to new structure
-                  existingThemeData = {
-                    themes: {
-                      custom: parsed // Assume old data was for custom theme
-                    }
-                  };
-                }
-              } catch {
-                existingThemeData = { themes: {} };
-              }
-            } else {
-              existingThemeData = { themes: {} };
-            }
-
-            // Update the specific theme's data
             const currentThemeId = designerThemeId || 'default';
             const updatedThemeData = {
-              ...existingThemeData,
+              ...themeSettings,
               themes: {
-                ...existingThemeData.themes,
+                ...savedThemes,
                 [currentThemeId]: themeData
               }
             };
@@ -1279,11 +1249,14 @@ export function BirthdayCardsContent() {
               emailTemplate: designerThemeId === 'custom' ? 'custom' : birthdaySettings?.emailTemplate || 'default',
               ...data.birthdayOffer,
               // The shared message belongs to the active card, not to one age group.
-              customMessage: findAgeCard(currentThemeId) ? birthdaySettings?.customMessage ?? '' : data.message,
+              customMessage: editingAge ? birthdaySettings?.customMessage ?? '' : data.message,
+              ...(editingAge && {
+                ageCardGroups: ageCards.map(({ id }) => id).filter(id => id === editingAge.id || ageCardGroups.includes(id)),
+              }),
               customThemeData: JSON.stringify(updatedThemeData),
             });
           }}
-          onMakeActive={findAgeCard(designerThemeId) ? undefined : (themeId, data) => {
+          onMakeActive={editingAge ? undefined : (themeId, data) => {
             // Create theme data for preview updates
             const themeData: CustomThemeData = {
               title: data.title,
@@ -1303,35 +1276,11 @@ export function BirthdayCardsContent() {
               [themeId || 'default']: themeData
             }));
 
-            // Parse existing customThemeData or create new structure
-            let existingThemeData: Record<string, any> = {};
-            if (birthdaySettings?.customThemeData) {
-              try {
-                const parsed = JSON.parse(birthdaySettings.customThemeData);
-                // Check if it's the new structure (has themes property) or old structure
-                if (parsed.themes) {
-                  existingThemeData = parsed;
-                } else {
-                  // Migrate old structure to new structure
-                  existingThemeData = {
-                    themes: {
-                      custom: parsed // Assume old data was for custom theme
-                    }
-                  };
-                }
-              } catch {
-                existingThemeData = { themes: {} };
-              }
-            } else {
-              existingThemeData = { themes: {} };
-            }
-
-            // Update the specific theme's data
             const currentThemeId = themeId || 'default';
             const updatedThemeData = {
-              ...existingThemeData,
+              ...themeSettings,
               themes: {
-                ...existingThemeData.themes,
+                ...savedThemes,
                 [currentThemeId]: themeData
               }
             };
@@ -1560,7 +1509,7 @@ export function BirthdayCardsContent() {
                             {contact.birthday ? (
                               <button
                                 type="button"
-                                onClick={() => openBirthdayModal(contact.id)}
+                                onClick={() => setBirthdayCustomer(contact)}
                                 className="flex items-center gap-2 text-left hover:bg-gray-50 dark:hover:bg-gray-800 p-1 rounded transition-colors"
                               >
                                 <CakeIcon className="h-4 w-4 text-pink-500" />
@@ -1574,7 +1523,7 @@ export function BirthdayCardsContent() {
                             ) : (
                               <button
                                 type="button"
-                                onClick={() => openBirthdayModal(contact.id)}
+                                onClick={() => setBirthdayCustomer(contact)}
                                 className="text-gray-400 text-sm underline underline-offset-2 hover:text-gray-600 dark:hover:text-gray-300"
                               >
                                 {t('birthdays.table.notSet')}
@@ -2045,60 +1994,17 @@ export function BirthdayCardsContent() {
           </DialogContent>
         </Dialog>
 
-        {/* Birthday Modal */}
-        <Dialog open={birthdayModalOpen} onOpenChange={setBirthdayModalOpen}>
-          <DialogContent className="gc-dialog max-w-md">
-            <DialogHeader>
-              <DialogTitle>
-                {birthdayContactId && contacts.find(c => c.id === birthdayContactId)?.birthday
-                  ? t('birthdays.modal.editTitle')
-                  : t('birthdays.modal.addTitle')}
-              </DialogTitle>
-              <DialogDescription>
-                {birthdayContactId && contacts.find(c => c.id === birthdayContactId)?.birthday
-                  ? t('birthdays.modal.editDescription')
-                  : t('birthdays.modal.addDescription')}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="birthday-date">Birthday Date</Label>
-                <Input
-                  id="birthday-date"
-                  type="date"
-                  value={birthdayDraft ? (() => {
-                    // Format date in local timezone to avoid timezone shifts
-                    const y = birthdayDraft.getFullYear();
-                    const m = `${birthdayDraft.getMonth() + 1}`.padStart(2, '0');
-                    const d = `${birthdayDraft.getDate()}`.padStart(2, '0');
-                    return `${y}-${m}-${d}`;
-                  })() : ''}
-                  onChange={(e) => {
-                    if (e.target.value) {
-                      // Parse the date string as a local date to avoid timezone shifts
-                      const [year, month, day] = e.target.value.split('-').map(Number);
-                      setBirthdayDraft(new Date(year, month - 1, day));
-                    } else {
-                      setBirthdayDraft(undefined);
-                    }
-                  }}
-                  max={(() => {
-                    // Format today's date in local timezone
-                    const today = new Date();
-                    const y = today.getFullYear();
-                    const m = `${today.getMonth() + 1}`.padStart(2, '0');
-                    const d = `${today.getDate()}`.padStart(2, '0');
-                    return `${y}-${m}-${d}`;
-                  })()}
-                />
-              </div>
-              <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => setBirthdayModalOpen(false)}>{t('birthdays.modal.cancel')}</Button>
-                <Button onClick={saveBirthday} disabled={!birthdayDraft || !birthdayContactId || updateContactBirthdayMutation.isPending}>{t('birthdays.modal.save')}</Button>
-              </div>
-            </div>
-          </DialogContent>
-        </Dialog>
+        {birthdayCustomer && (
+          <BirthdayCalendarDialog
+            contact={birthdayCustomer}
+            date={new Date()}
+            shopId={shopId}
+            canCreate={false}
+            canEdit
+            onClose={() => setBirthdayCustomer(null)}
+            onSaved={() => setBirthdayCustomer(null)}
+          />
+        )}
     </div>
   );
 }

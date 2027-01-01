@@ -4,6 +4,14 @@ import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium } from "playwright";
 import sharp from "sharp";
+import { kidsLoops } from "./kids-cards";
+import { seniorLoops } from "./senior-cards";
+import { teenLoops } from "./teen-cards";
+import { toddlerLoops } from "./toddler-cards";
+import { toddlerCakes } from "./toddler-cakes";
+import { ageAlternates } from "./age-card-colors";
+import { toddlerScenes } from "./toddler-scenes";
+import type { AgeCardColor } from "../shared/ageCards";
 
 // Reuse the vector masters shared with the form gallery.
 const art = (name: string) => readFile(`shared/form-themes/illustrations/${name}.svg`, "utf8");
@@ -94,27 +102,56 @@ const css = `@font-face{font-family:Jakarta;font-weight:800;src:url(${await font
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 640, height: 320 }, deviceScaleFactor: 720 / 640 });
-  for (const [name, scene] of Object.entries(scenes)) {
-    if (only.length && !only.includes(name)) continue;
-    const svg = await art(scene.source);
-    await page.setContent(`<style>${css}</style>${svg}`);
-    const parts = "whole" in scene
-      ? [svg.replace("<svg", '<svg width="640" height="320" preserveAspectRatio="xMidYMid slice"')]
-      : await page.evaluate(() => [...document.querySelector("svg")!.children].map((el) => el.outerHTML));
-    const animated = "animated" in scene;
+  async function render(name: string, draw: (p: number) => string, count: number, delay = DELAY, hold = delay) {
+    const animated = count > 1;
     const frames: Buffer[] = [];
-    for (let i = 0; i < (animated ? FRAMES : 1); i++) {
-      const body = scene.draw(parts, i / FRAMES);
+    for (let i = 0; i < count; i++) {
+      const body = draw(i / count);
       await page.setContent(`<style>${css}</style><svg width="640" height="320" viewBox="0 0 640 320">${body}</svg>`);
       await page.evaluate(() => document.fonts.ready);
       frames.push(await sharp(await page.screenshot()).resize(720, 360, { fit: "fill" }).png().toBuffer());
     }
     const file = join(out, name + (animated ? ".gif" : ".jpg"));
+    const library = /^(toddler|kids|teen|senior)-/.test(name) || /^age-(toddlers|kids)/.test(name);
+    if (library) {
+      await sharp(frames[0]).resize(320, 160).webp({ quality: 90 }).toFile(join(out, name + ".webp"));
+    }
     if (animated) {
       await sharp(frames, { join: { animated: true } })
-        .gif({ delay: frames.map(() => DELAY), loop: 0, effort: 10, colours: 160, dither: 0, interFrameMaxError: 0, reuse: true }).toFile(file);
+        .gif({ delay: frames.map((_, i) => (i ? delay : hold)), loop: 0, effort: 10, colours: 160, dither: 0, interFrameMaxError: library ? 10 : 0, reuse: true }).toFile(file);
     } else await sharp(frames[0]).jpeg({ quality: 84, mozjpeg: true, progressive: true }).toFile(file);
     console.log(file, Math.round((await stat(file)).size / 1024) + " KB");
+  }
+  // Pass toddler-colors, kids-colors, teen-colors or senior-colors to rebuild only the nested color alternatives.
+  const wanted = (name: string) => !only.length || only.includes(name);
+  async function renderDesign(name: string, draw: (p: number, color?: AgeCardColor) => string, frames: number, delay?: number, hold?: number) {
+    const alt = ageAlternates.get(name);
+    if (wanted(name)) await render(name, p => draw(p, alt?.originalColor), frames, delay, hold);
+    const group = name.startsWith("age-") ? name.slice(4).replace(/^(toddler|teen|senior)s$/, "$1") : name.split("-")[0];
+    if (alt && (wanted(alt.name) || only.includes(`${group}-colors`) || only.includes(name))) {
+      await render(alt.name, p => alt.recolor(draw(p, alt.color)), frames, delay, hold);
+    }
+  }
+  for (const [name, scene] of Object.entries(scenes)) {
+    if (!wanted(name) && !ageAlternates.has(name)) continue;
+    const svg = await art(scene.source);
+    await page.setContent(`<style>${css}</style>${svg}`);
+    const parts = "whole" in scene
+      ? [svg.replace("<svg", '<svg width="640" height="320" preserveAspectRatio="xMidYMid slice"')]
+      : await page.evaluate(() => [...document.querySelector("svg")!.children].map((el) => el.outerHTML));
+    await renderDesign(name, p => scene.draw(parts, p), "animated" in scene ? FRAMES : 1);
+  }
+  for (const [id, draw] of Object.entries(toddlerScenes)) {
+    const name = "toddler-" + id;
+    const count = id === "moon" ? 16 : 24;
+    await renderDesign(name, draw, count, 2400 / count);
+  }
+  const libraries = { toddler: { ...toddlerLoops, ...toddlerCakes }, kids: kidsLoops, teen: teenLoops, senior: seniorLoops };
+  for (const [group, loops] of Object.entries(libraries)) {
+    for (const [id, { draw, frames, delay, hold }] of Object.entries(loops)) {
+      const name = `${group}-${id}`;
+      await renderDesign(name, draw, frames, delay, hold);
+    }
   }
 } finally {
   await browser.close();

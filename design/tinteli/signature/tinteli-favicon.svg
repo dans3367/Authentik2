@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="Tinteli">
+  <rect width="1024" height="1024" rx="228" fill="#00432D"/>
+    <path transform="translate(512 512) scale(4.55)" fill="#FF2177" fill-rule="evenodd" d="M-23 -39.837C-39 -100 39 -100 23 -39.84C67.1 -83.77 106.1 -16.23 46 0C106.1 16.23 67.1 83.77 23 39.84C39 100 -39 100 -23 39.84C-67.1 83.77 -106.1 16.23 -46 0C-106.1 -16.23 -67.1 -83.77 -23 -39.84M-21 0a21 21 0 1 0 42 0a21 21 0 1 0 -42 0Z"/>
+</svg>

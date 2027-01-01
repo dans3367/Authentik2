@@ -1,4 +1,6 @@
 import { acceptsBirthdays } from '@shared/emailPreferences';
+import { genderField, type ContactGender } from "@shared/contactGender";
+import { ContactGenderSelect } from "@/components/ContactGenderSelect";
 import { useState, useEffect } from "react";
 import { useLocation, useRoute } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -71,6 +73,7 @@ type EditContactForm = z.infer<typeof editContactSchema>;
 
 // Interface that matches the API expectations
 interface UpdateContactRequest {
+  gender?: ContactGender | null;
   email?: string;
   firstName?: string | null;
   lastName?: string | null;
@@ -110,6 +113,8 @@ export default function EditEmailContact() {
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [selectedLists, setSelectedLists] = useState<string[]>([]);
   const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({});
+  const [gender, setGender] = useState<ContactGender | null>();
+  useEffect(() => setGender(undefined), [contactId]);
 
   useEffect(() => {
     if (!hasRouteContactId) {
@@ -170,7 +175,9 @@ export default function EditEmailContact() {
     enabled: hasRouteContactId && canEditContacts,
   });
 
-  const customFieldDefs: any[] = customFieldsData?.customFields || [];
+  const fields: any[] = customFieldsData?.customFields || [];
+  const genderDefinition = genderField(fields);
+  const customFieldDefs = fields.filter(field => field !== genderDefinition);
 
   const form = useForm<EditContactForm>({
     resolver: zodResolver(editContactSchema),
@@ -254,6 +261,7 @@ export default function EditEmailContact() {
       return response.json();
     },
     onSuccess: () => {
+      if (gender) queryClient.invalidateQueries({ queryKey: ["/api/contact-custom-fields"] });
       toast({
         title: "Contact updated",
         description: "Email contact has been updated successfully.",
@@ -276,6 +284,7 @@ export default function EditEmailContact() {
 
   const onSubmit = async (data: EditContactForm) => {
     const formData: UpdateContactRequest = {
+      gender,
       email: data.email,
       firstName: data.firstName || null,
       lastName: data.lastName || null,
@@ -612,6 +621,11 @@ export default function EditEmailContact() {
                         )}
                       />
                     </div>
+
+                    <ContactGenderSelect
+                      value={gender === undefined ? genderDefinition?.value : gender}
+                      onChange={setGender}
+                    />
 
                     {/* Preferred Language */}
                     <FormField

@@ -47,7 +47,8 @@ async function openForms(t: TestContext) {
       loader: 'tsx', resolveDir: process.cwd(),
     },
     jsx: 'automatic', bundle: true, write: false, outdir: 'out',
-    loader: { '.svg': 'dataurl', '.webp': 'dataurl' }, external: ['/fonts/*', '/images/*'],
+    loader: { '.svg': 'dataurl', '.webp': 'dataurl' },
+    external: ['/fonts/*', '/images/*', '@/components/appointments/AppointmentDetailsContainer'],
     define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' },
     plugins: [{
       name: 'form-fixtures',

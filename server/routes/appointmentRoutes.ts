@@ -1,6 +1,7 @@
 import { fetchCustomerHeader } from '../utils/newsletterEmailWrapper';
+import { appointmentViewPath } from '../utils/appointmentShare';
 import { Router, Request, Response } from 'express';
-import { and, eq, desc, asc, like, ilike, gte, lte, isNull, isNotNull, or, sql } from 'drizzle-orm';
+import { and, eq, desc, asc, like, ilike, gte, lte, isNotNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../db';
 import {
@@ -21,7 +22,9 @@ import { authenticateToken, getEffectivePermissions, requireTenant, requirePermi
 import { logActivity, computeChanges } from '../utils/activityLogger';
 import { randomUUID } from 'crypto';
 import { cancelReminderRun, triggerRescheduleEmail, triggerThankYouEmail } from '../lib/trigger';
-import { getDefaultShopId, resolveShopId } from '../utils/defaultShop';
+import { resolveShopId } from '../utils/defaultShop';
+import { appointmentScope } from '../utils/appointmentScope';
+import { appointmentNotifications } from './appointmentNotifications';
 import {
   acquireProviderScheduleLocks,
   collectProviderOverlapConflicts,
@@ -188,6 +191,7 @@ async function resolveAuthorizedShopId(req: Request, res: Response, tenantId: st
 // Apply authentication to all routes
 router.use(authenticateToken);
 router.use(requireTenant);
+router.use('/notifications', appointmentNotifications);
 
 // GET /api/appointments - List appointments with filters
 router.get('/', requirePermission('appointments.view'), async (req: Request, res: Response) => {
@@ -201,21 +205,7 @@ router.get('/', requirePermission('appointments.view'), async (req: Request, res
     const user = (req as any).user;
     const tenantId = user.tenantId;
 
-    // Build where conditions
-    const conditions = [eq(appointments.tenantId, tenantId)];
-
-    // Shop-level filtering when a specific shop is selected.
-    // Older appointment rows can have a null shop_id; treat those as default-shop
-    // records so historical months still appear when that shop is selected.
-    const requestedShopId = (req as any).shopId as string | null | undefined;
-    if (requestedShopId) {
-      const defaultShopId = await getDefaultShopId(tenantId);
-      conditions.push(
-        defaultShopId === requestedShopId
-          ? or(eq(appointments.shopId, requestedShopId), isNull(appointments.shopId))!
-          : eq(appointments.shopId, requestedShopId)
-      );
-    }
+    const conditions = [await appointmentScope(tenantId, (req as any).shopId)];
 
     if (status && status !== 'all') {
       conditions.push(eq(appointments.status, status as string));
@@ -409,6 +399,9 @@ router.get('/:id', requirePermission('appointments.view'), async (req: Request, 
         id: appointments.id,
         customerId: appointments.customerId,
         userId: appointments.userId,
+        providerId: appointments.providerId,
+        provider: { id: betterAuthUser.id, name: betterAuthUser.name, email: betterAuthUser.email },
+        shop: { id: shops.id, name: shops.name },
         title: appointments.title,
         description: appointments.description,
         appointmentDate: appointments.appointmentDate,
@@ -450,6 +443,8 @@ router.get('/:id', requirePermission('appointments.view'), async (req: Request, 
       })
       .from(appointments)
       .leftJoin(emailContacts, and(eq(appointments.customerId, emailContacts.id), eq(appointments.tenantId, emailContacts.tenantId)))
+      .leftJoin(betterAuthUser, and(eq(appointments.providerId, betterAuthUser.id), eq(appointments.tenantId, betterAuthUser.tenantId)))
+      .leftJoin(shops, and(eq(appointments.shopId, shops.id), eq(appointments.tenantId, shops.tenantId)))
       .where(and(
         eq(appointments.id, id),
         eq(appointments.tenantId, tenantId)
@@ -460,7 +455,10 @@ router.get('/:id', requirePermission('appointments.view'), async (req: Request, 
       return res.status(404).json({ error: 'Appointment not found' });
     }
 
-    res.json({ appointment: appointment[0] });
+    res.set('Cache-Control', 'private, no-store').json({
+      appointment: appointment[0],
+      viewPath: appointmentViewPath({ ...appointment[0], tenantId }),
+    });
   } catch (error) {
     console.error('Failed to fetch appointment:', error);
     res.status(500).json({ error: 'Failed to fetch appointment' });
@@ -1315,13 +1313,14 @@ async function handlePublicAppointmentView(req: Request, res: Response) {
     const { id } = req.params;
     const { token } = req.query;
 
-    if (!token) {
+    if (typeof token !== 'string' || !token) {
       return res.status(400).json({ error: 'Token is required' });
     }
 
     const appointment = await db
       .select({
         id: appointments.id,
+        customerId: appointments.customerId,
         title: appointments.title,
         description: appointments.description,
         appointmentDate: appointments.appointmentDate,
@@ -1341,7 +1340,7 @@ async function handlePublicAppointmentView(req: Request, res: Response) {
       .where(and(
         eq(appointments.id, id),
         eq(appointments.tenantId, (req as any).user.tenantId),
-        eq(appointments.confirmationToken, token as string)
+        eq(appointments.confirmationToken, token)
       ))
       .limit(1);
 
@@ -1349,7 +1348,13 @@ async function handlePublicAppointmentView(req: Request, res: Response) {
       return res.status(404).json({ error: 'Appointment not found or invalid token' });
     }
 
-    res.json({ appointment: appointment[0], branding: await fetchCustomerHeader((req as any).user.tenantId) });
+    const tenantId = (req as any).user.tenantId;
+    const { customerId, ...details } = appointment[0];
+    res.set('Cache-Control', 'private, no-store').json({
+      appointment: details,
+      branding: await fetchCustomerHeader(tenantId),
+      viewPath: appointmentViewPath({ ...details, tenantId, customerId, confirmationToken: token }),
+    });
   } catch (error) {
     console.error('Failed to fetch appointment for confirmation:', error);
     res.status(500).json({ error: 'Failed to fetch appointment' });

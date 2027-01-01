@@ -1,5 +1,7 @@
 // Layouts an offer can use in emails, newsletters and forms. Everything is
 // inline-styled and table-based, because email clients drop stylesheets.
+import type { PromotionTypeTheme } from './promotionTypeTheme';
+
 export const PROMOTION_TEMPLATES = ['simple', 'classic', 'boutique', 'coupon', 'spotlight'] as const;
 export type PromotionTemplate = typeof PROMOTION_TEMPLATES[number];
 type StyledTemplate = Exclude<PromotionTemplate, 'classic'>;
@@ -174,12 +176,12 @@ function fitTitle(title: string, sizes: [number, number, number]) {
   return title.length <= 32 ? sizes[0] : title.length <= 70 ? sizes[1] : sizes[2];
 }
 
-function footer(content: PromotionTemplateContent, color: string, line: string) {
+function footer(content: PromotionTemplateContent, color: string, line: string, compact = false) {
   const { termsUrl, inlineTerms, note } = content;
   const link = termsUrl
     ? `<a href="${termsUrl}" target="_blank" rel="noopener noreferrer" style="color:${color};text-decoration:underline;">${promotionLabels(content.language).terms}</a>`
     : '';
-  const text = paragraph([note, link].filter(Boolean).join(' &middot; '), `font-size:13px;line-height:1.6;color:${color};`, '18px 0 0');
+  const text = paragraph([note, link].filter(Boolean).join(' &middot; '), `font-size:13px;line-height:1.6;color:${color};`, compact ? '10px 0 0' : '18px 0 0');
   const details = inlineTerms
     ? `<details style="margin:18px 0 0;padding:14px 0 0;border-top:1px solid ${line};font-family:${SANS};font-size:14px;line-height:1.55;color:${color};"><summary style="cursor:pointer;font-weight:700;">${inlineTerms.label}</summary><div style="padding-top:10px;text-align:left;">${inlineTerms.html}</div></details>`
     : '';
@@ -187,6 +189,49 @@ function footer(content: PromotionTemplateContent, color: string, line: string) 
 }
 
 type Palette = ReturnType<typeof promotionPalette>;
+
+// Inside a birthday card the offer has about 320px, and sits below a 27px greeting.
+// Keep the design's colors and typography while sizing the copy for that space.
+export function renderCompactPromotion(template: PromotionTemplate, type: string, accent: string,
+  content: PromotionTemplateContent, theme: PromotionTypeTheme) {
+  const c = promotionPalette(accent);
+  const { title, description, contentHtml, code } = content;
+  const panels = {
+    simple: {
+      style: 'padding:16px 8px 0;border-top:1px solid #ebeaf1;',
+      title: c.heading, body: c.heading,
+    },
+    classic: {
+      style: `padding:16px;background-color:${theme.bgStart};background-image:linear-gradient(135deg,${theme.bgStart},${theme.bgEnd});border:1px solid ${theme.border};border-radius:12px;`,
+      title: theme.titleColor, body: theme.bodyColor,
+    },
+    boutique: {
+      style: `padding:16px;text-align:center;background-color:${c.tint};border:1px solid ${c.line};border-radius:12px;`,
+      title: c.heading, body: c.body,
+    },
+    coupon: {
+      style: `padding:14px 16px;background-color:${c.tint};border-left:5px solid ${accent};border-radius:12px;`,
+      title: c.heading, body: c.body,
+    },
+    spotlight: {
+      style: `padding:16px 18px;background-color:${c.dark};border-radius:12px;`,
+      title: c.bright, body: c.onDark,
+    },
+  };
+  const panel = panels[template];
+  const boutique = template === 'boutique';
+  const headline = boutique ? `font-family:${SERIF};` : `font-family:${SANS};font-weight:700;letter-spacing:-0.3px;`;
+  const codeStyle = template === 'spotlight' ? `background-color:${c.bright};color:${c.dark};`
+    : boutique ? `background-color:${c.dark};color:#ffffff;`
+    : `background-color:#ffffff;color:${panel.title};border:1px dashed ${template === 'classic' ? theme.accent : accent};`;
+  return `<div data-promotion-type="${type}" data-promotion-template="${template}" style="overflow-wrap:anywhere;word-wrap:break-word;font-family:${SANS};font-size:14px;line-height:1.5;color:${panel.body};${panel.style}">`
+    + heading(title, `display:block;text-wrap:balance;${headline}color:${panel.title};`, fitTitle(title, [20, 18, 17]), 1.2, '0')
+    + paragraph(description, `font-size:14px;line-height:1.5;color:${panel.body};`, '6px 0 0')
+    + (contentHtml && `<div style="margin-top:6px;">${contentHtml}</div>`)
+    + (code && `<div style="margin-top:10px;"><span style="display:inline-block;max-width:100%;box-sizing:border-box;padding:5px 10px;border-radius:6px;font-family:${MONO};font-size:15px;font-weight:700;letter-spacing:1px;${codeStyle}">${code}</span></div>`)
+    + footer(content, panel.body, c.line, true)
+    + '</div>';
+}
 
 const LAYOUTS: Record<StyledTemplate, (content: PromotionTemplateContent, palette: Palette) => string> = {
   // The birthday card's look: a plain white panel, a bold title and the text under it.

@@ -1,4 +1,5 @@
 import { FormLogoPicker, usePreviewLogo } from './form-logo-picker';
+import { NotificationBell } from '@/components/ui/notification-bell';
 import type { FormLayout, LayoutSettings } from '@shared/formLayout';
 import { WizardOptionsMenu } from './form-layout-switch';
 import { FormHeaderPicker, type HeaderChoice } from './form-header-picker';
@@ -393,6 +394,7 @@ export function FormWizard({ editMode = false, startWithAI = false, initialLayou
           ))}
         </nav>
         <div className="fw-actions">
+          <NotificationBell />
           {!editMode && current > 0 && (
             <button className="nl-btn" disabled={busy} onClick={() => navigate(current - 1)}>
               <ArrowLeft size={16} />

@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { NewsletterHeader } from "@/components/newsletter/NewsletterHeader";
+import { NotificationBell } from "@/components/ui/notification-bell";
 import { AccountMenu, AppSidebar } from "@/components/AppSidebar";
 import { AppFooter } from "@/components/AppFooter";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -21,7 +22,6 @@ import { Button } from "@/components/ui/button";
 import { ShopSelector } from "@/components/ShopSelector";
 import { AddContactDialog } from "@/components/AddContactDialog";
 import {
-  Bell,
   ChevronRight,
   Moon,
   Sun,
@@ -175,17 +175,7 @@ function AppHeader({ section, onAddContact }: { section?: TaskySection; onAddCon
               </>
             )}
 
-            <Button
-              variant="ghost"
-              size="icon"
-              className="relative"
-              title="Notifications"
-              data-testid="button-notifications"
-            >
-              <Bell className="h-5 w-5 text-muted-foreground" />
-              {/* Optional notification badge */}
-              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-destructive ring-2 ring-background" />
-            </Button>
+            {!isMobile && <NotificationBell />}
             {!isMobile && <AccountMenu />}
           </div>
         </header>

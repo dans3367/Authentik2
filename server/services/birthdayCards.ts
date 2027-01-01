@@ -8,9 +8,9 @@ import { and, eq, gte, inArray, isNull, lt, ne, notExists, sql } from 'drizzle-o
 import { db } from '../db';
 import { enqueuePromotionalEmailJob, renderBirthdayTemplate, sanitizeEmailHtml } from '../routes/email/emailUtils';
 import { storage } from '../storage';
-import { birthdayRecipient, prepareBirthdayTheme } from '../utils/birthdayCardEmail';
+import { birthdayRecipient } from '../utils/birthdayCardEmail';
 import { dueBirthdays, validTimezone } from '../utils/birthdayDue';
-import { birthdaySendSettings } from '../utils/birthdaySendSettings';
+import { birthdaySendSettings, birthdayThemesFor } from '../utils/birthdaySendSettings';
 import { getCustomerEmailSender } from './senderSettings';
 import { birthdayCardSubject } from '../utils/emailPlaceholders';
 import { birthdayCardOffer } from '../utils/promotionTerms';
@@ -36,12 +36,7 @@ export async function birthdayCardMailer(tenantId: string, settings: Settings) {
   const sender = await getCustomerEmailSender(tenantId);
   const tenant = await db.query.tenants.findFirst({ where: eq(tenants.id, tenantId), columns: { slug: true } });
   const configuredOffer = birthdayCardOffer(settings.promotion, tenant?.slug || '');
-  const themes = new Map<string, ReturnType<typeof prepareBirthdayTheme>>();
-  const themeFor = (template: string) => {
-    let theme = themes.get(template);
-    if (!theme) themes.set(template, theme = prepareBirthdayTheme(tenantId, template, settings.customThemeData));
-    return theme;
-  };
+  const themeFor = birthdayThemesFor(tenantId, settings.customThemeData);
 
   /** Returns false when this birthday's card is already sent, or being sent by another process. */
   return async function send(contact: Contact, year: number): Promise<boolean> {
@@ -85,7 +80,7 @@ export async function birthdayCardMailer(tenantId: string, settings: Settings) {
         email: contact.email,
         phone: sender.phone ?? undefined,
         address: sender.address ?? undefined,
-        customThemeData: await themeFor(template),
+        customThemeData: await themeFor(template, contact.id),
         senderName: sender.fromName,
         offer: split ? undefined : offer,
         unsubscribeToken,

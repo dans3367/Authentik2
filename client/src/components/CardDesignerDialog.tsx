@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCardDesignerDraft } from "@/hooks/useCardDesignerDraft";
 import { BACKGROUND_PRESETS, birthdayArtwork, CARD_COVER_PIXELS, defaultBirthdayBackground, defaultThemeImages } from "@shared/cardEmail";
-import { findAgeCard } from "@shared/ageCards";
+import { ageDesigns, findAgeCard, ageColors, type AgeDesign, type AgeCardColor } from "@shared/ageCards";
 import { readPlacement } from "@shared/cardCover";
 import type { BirthdayOfferSettings } from "./BirthdayOfferField";
 import { CardDesignerWorkspace } from "./CardDesignerWorkspace";
+import { BirthdayTestEmail, type BirthdayTestRecipients } from "./BirthdayTestEmail";
 import { StockCoverPicker } from "./StockCoverPicker";
 import { uploadCardImage, validateCardImageFile } from "@/lib/cardImageUpload";
 
@@ -30,6 +31,12 @@ type DesignerData = {
 };
 
 interface CardDesignerDialogProps {
+  testRecipients?: BirthdayTestRecipients;
+  ageDefault?: {
+    selected: boolean;
+    card: DesignerData;
+    onSave: () => void;
+  };
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialThemeId?: string;
@@ -61,9 +68,12 @@ interface CardDesignerDialogProps {
   hideDescription?: boolean;
 }
 
-export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initialData, onSave, onPreviewChange, onMakeActive, isCurrentlyActive, senderName, customerInfo, businessName, holidayId, isHolidayDisabled, onToggleHoliday, customCardActive, onToggleCustomCardActive, birthdayOffer, selectedPromotions = [], onPromotionsChange, hidePromotionsTab = false, hideTabs = false, hideDescription = false }: CardDesignerDialogProps) {
+export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initialData, onSave, onPreviewChange, onMakeActive, isCurrentlyActive, senderName, customerInfo, businessName, holidayId, isHolidayDisabled, onToggleHoliday, customCardActive, onToggleCustomCardActive, birthdayOffer, testRecipients, ageDefault, selectedPromotions = [], onPromotionsChange, hidePromotionsTab = false, hideTabs = false, hideDescription = false }: CardDesignerDialogProps) {
+  const [useDefault, setUseDefault] = useState(false);
+  const defaultCard = useDefault ? ageDefault?.card : undefined;
+  const defaultChanged = !!ageDefault && useDefault !== ageDefault.selected;
   const [offerDraft, setOfferDraft] = useState<BirthdayOfferSettings>();
-  const offer = birthdayOffer && (offerDraft ?? birthdayOffer);
+  const offer = birthdayOffer && (defaultCard ? birthdayOffer : offerDraft ?? birthdayOffer);
   const offerChanged = offer?.promotionId !== birthdayOffer?.promotionId ||
     offer?.splitPromotionalEmail !== birthdayOffer?.splitPromotionalEmail;
   const [title, setTitle] = useState(initialData?.title ?? "");
@@ -116,6 +126,7 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
   } | null>(null);
 
   const [imageError, setImageError] = useState(false);
+  const [previewColor, setPreviewColor] = useState<AgeCardColor>();
   const [uploading, setUploading] = useState(false);
 
   // Image position and zoom controls
@@ -129,7 +140,9 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
   // Initialize state on open
   useEffect(() => {
     if (!open) return;
+    setUseDefault(ageDefault?.selected ?? false);
     setOfferDraft(undefined);
+    setPreviewColor(undefined);
     setTitle(initialData?.title ?? "");
     setDescription(initialData?.description ?? "");
     setMessage(initialData?.message ?? "");
@@ -178,7 +191,7 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
     setHasUnsavedChanges(false);
 
 
-  }, [open, initialThemeId, initialData]);
+  }, [open, initialThemeId, initialData, ageDefault?.selected]);
 
   // Emoji count: compute based on plain text extracted from the rich text HTML
   useEffect(() => {
@@ -386,11 +399,28 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
   }, [imageUrl]);
 
   const selectCover = (url: string) => {
+    setPreviewColor(undefined);
     setImageUrl(url);
     setCustomImage(true);
     setImageError(false);
     setImagePosition({ x: 0, y: 0 });
     setImageScale(1);
+  };
+
+  const selectAgeDesign = (next: AgeDesign) => {
+    setUseDefault(false);
+    const original = findAgeCard(initialThemeId);
+    if (!original || next.image === imageUrl) return;
+    const defaults = [original, ...(ageDesigns[original.id] ?? [])];
+    selectCover(next.image);
+    setCustomImage(next.image !== original.image);
+    // Keep custom copy and frame colors when browsing different illustrations.
+    if (defaults.some(item => message === item.message || message === `<p>${item.message}</p>`)) {
+      setMessage(next.message);
+    }
+    if (defaults.some(item => backgroundGradient === item.background)) {
+      setBackgroundGradient(next.background);
+    }
   };
 
   // Reset functionality
@@ -423,6 +453,9 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
     }
   };
 
+  // A color preview never goes into the saved theme, dirty state or local draft.
+  const pair = defaultCard ? undefined : ageColors(initialThemeId, imageUrl);
+  const colorPreview = pair ? previewColor ?? pair.original.color : undefined;
   const cardData: DesignerData = {
     birthdayOffer: offer,
     title,
@@ -441,14 +474,29 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
     backgroundGradient
   };
 
+  const preview = defaultCard ? { ...defaultCard, birthdayOffer } : cardData;
+
   const restoreDraft = useCardDesignerDraft(
     open,
     `birthdayCardDesignerDraft:${initialThemeId || 'default'}`,
     open ? JSON.stringify(cardData) : ""
   );
 
+  const discardEdits = () => {
+    if ((hasUnsavedChanges || offerChanged) && initialValues) {
+      restoreDraft();
+      onPreviewChange?.({ ...initialValues, hideCover: !initialValues.imageUrl, themeId: initialThemeId });
+    }
+  };
+
   const handleSave = () => {
-    onSave?.(cardData);
+    if (useDefault && ageDefault) {
+      // Keep the saved age design intact so it can be selected again.
+      discardEdits();
+      ageDefault.onSave();
+    } else {
+      onSave?.(cardData);
+    }
     setHasUnsavedChanges(false); // Reset change tracking after save
     onOpenChange(false);
   };
@@ -461,21 +509,23 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
           cardName, sendDate, occasionType,
           onName: setCardName, onDate: setSendDate, onOccasion: setOccasionType,
         } : undefined}
-        title={title}
+        title={preview.title}
         titleRef={titleInputRef}
         onTitle={setTitle}
         description={hideTabs && !hideDescription ? description : undefined}
         onDescription={setDescription}
         editor={{
-          value: typeof message === "string" ? message : "",
+          value: typeof preview.message === "string" ? preview.message : "",
           onChange: setMessage,
           customerInfo, businessName, occasionType,
         }}
         emojiCount={emojiCount}
-        signature={signature}
+        signature={preview.signature ?? ""}
         senderName={senderName}
         image={{
-          url: imageUrl, position: imagePosition, scale: imageScale,
+          url: preview.imageUrl ?? null,
+          position: preview.imagePosition ?? imagePosition,
+          scale: preview.imageScale ?? imageScale,
           uploading, error: imageError, onError: setImageError,
           onUpload: handlePickImage, onBrowse: () => setStockOpen(true),
           onRemove: handleRemoveImage,
@@ -484,8 +534,14 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
             setImageScale(scale);
           },
         }}
-        background={{ presets: BACKGROUND_PRESETS, selected: backgroundGradient, onSelect: setBackgroundGradient }}
+        background={{ presets: BACKGROUND_PRESETS, selected: preview.backgroundGradient ?? defaultBirthdayBackground, onSelect: setBackgroundGradient }}
         birthday
+        ageLibrary={initialThemeId && ageDesigns[initialThemeId] ? {
+          group: initialThemeId, onSelect: selectAgeDesign, onPreview: setPreviewColor,
+          colorPreview,
+          defaultChoice: ageDefault && { selected: useDefault, onToggle: () => setUseDefault(!useDefault) },
+        } : undefined}
+        testEmail={testRecipients && <BirthdayTestEmail {...testRecipients} draft={preview} uploading={uploading} colorPreview={colorPreview} />}
         birthdayOffer={offer && { ...offer, onChange: setOfferDraft }}
         promotions={hideTabs || hidePromotionsTab ? undefined : {
           selected: selectedPromotions, onChange: onPromotionsChange,
@@ -503,12 +559,9 @@ export function CardDesignerDialog({ open, onOpenChange, initialThemeId, initial
         resetIncludesImage={initialThemeId === 'custom' || !!initialThemeId?.startsWith('custom-')}
         onReset={handleReset}
         open={open}
-        hasUnsavedChanges={hasUnsavedChanges || offerChanged}
+        hasUnsavedChanges={defaultChanged || hasUnsavedChanges || offerChanged}
         onClose={() => {
-          if ((hasUnsavedChanges || offerChanged) && initialValues) {
-            restoreDraft();
-            onPreviewChange?.({ ...initialValues, hideCover: !initialValues.imageUrl, themeId: initialThemeId });
-          }
+          discardEdits();
           onOpenChange(false);
         }}
         onSave={handleSave}

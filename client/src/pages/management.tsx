@@ -12,7 +12,7 @@ import {
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "wouter";
-import { ArrowUpRight, BookOpen, Contact, Download, Gauge, Mail, RefreshCw, Users } from "lucide-react";
+import { ArrowUpRight, BookOpen, CalendarDays, Contact, Download, Gauge, Mail, RefreshCw, Users } from "lucide-react";
 import { AudienceHeader } from "@/components/Audience";
 import {
   Select,
@@ -42,6 +42,7 @@ import ManagementBlogDesign from "@/pages/management-blog-design";
 import ManagementReviewAndSend from "@/pages/management-review-and-send";
 import ManagementCustomFields from "@/pages/management-custom-fields";
 import ManagementBulkImport, { downloadContactsTemplate } from "@/pages/management-bulk-import";
+import { BookingLinkPanel, BookingTemplatePanel } from "./management-bookings";
 import ManagementActivityLogs from "@/pages/management-activity-logs";
 import "./management-users.css";
 import "./management.css";
@@ -56,6 +57,8 @@ const panels: Record<Exclude<ManagementTab, "account-usage">, ComponentType> = {
   "custom-fields": ManagementCustomFields,
   "bulk-import": ManagementBulkImport,
   "activity-logs": ManagementActivityLogs,
+  bookings: BookingLinkPanel,
+  "booking-template": BookingTemplatePanel,
 };
 
 const tabOrder = Object.keys(managementTabs) as ManagementTab[];
@@ -65,6 +68,7 @@ const categoryIcons: Record<ManagementCategory, typeof Mail> = {
   people: Users,
   email: Mail,
   contacts: Contact,
+  bookings: CalendarDays,
 };
 
 // The Shops tab keeps its new, details and edit pages inside the tab.
@@ -179,6 +183,8 @@ const refreshKeys: Record<Exclude<ManagementTab, "bulk-import" | "sender">, Set<
   ]),
   "custom-fields": new Set(["/api/contact-custom-fields"]),
   "activity-logs": activityQueries,
+  bookings: new Set(["/api/availability"]),
+  "booking-template": new Set(["/api/availability", "/api/availability/branding"]),
 };
 
 function RefreshQueries({ tab, keys }: { tab: string; keys: Set<string> }) {
@@ -208,12 +214,13 @@ export default function ManagementPage() {
   const { t, i18n } = useTranslation();
   const [params, setParams] = useSearchParams();
   const { shopsTab, usersTab, canManagePlan } = useManagementAccess();
-  const { isLight } = useTenantPlan();
+  const { isLight, hasAppointments } = useTenantPlan();
   const { user } = useAuth();
   const visibleTabs = tabOrder.filter((tab) => {
     if (tab === "shops" || tab === "tags") return shopsTab;
     if (tab === "sender") return user?.role === "Owner" || user?.role === "Administrator";
     if (tab === "users") return usersTab;
+    if (managementTabs[tab].category === "bookings") return hasAppointments;
     if (tab === "review-and-send") return !isLight; // Newsletter settings
     return true;
   });

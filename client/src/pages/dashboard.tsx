@@ -220,8 +220,9 @@ function getFormattedDate(locale: string = "en-US"): string {
 export default function Dashboard() {
   const [, setLocation] = useLocation();
   const { user, isLoading } = useReduxAuth();
-  const { isLight, hasAppointments, isLoading: planLoading } = useTenantPlan();
+  const { isLight, hasAppointments: planHasAppointments, isLoading: planLoading } = useTenantPlan();
   const { hasPermission } = usePermissions();
+  const hasAppointments = planHasAppointments && hasPermission("appointments.view");
   const features = { newsletters: !isLight && hasPermission("newsletters.view"), appointments: hasAppointments };
   const cardIds = availableCards(features);
   const { t, i18n } = useTranslation();

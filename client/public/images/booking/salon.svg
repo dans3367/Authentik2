@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300">
+  <defs>
+    <linearGradient id="glass" x2=".85" y2="1">
+      <stop stop-color="#f8f7de"/><stop offset=".54" stop-color="#acd3c3"/><stop offset="1" stop-color="#679e91"/>
+    </linearGradient>
+    <linearGradient id="brass">
+      <stop stop-color="#b9753d"/><stop offset=".34" stop-color="#ffe3a8"/><stop offset=".65" stop-color="#daa166"/><stop offset="1" stop-color="#92502e"/>
+    </linearGradient>
+    <linearGradient id="leather" x2=".2" y2="1">
+      <stop stop-color="#ffa876"/><stop offset="1" stop-color="#ca5b3c"/>
+    </linearGradient>
+    <pattern id="tile" width="108" height="36" patternUnits="userSpaceOnUse" patternTransform="translate(24 0)">
+      <path d="M0 18L54 0 108 18 54 36Z" fill="#a6c0a7"/>
+    </pattern>
+    <clipPath id="mirror"><rect x="155" y="13" width="170" height="201" rx="85"/></clipPath>
+    <path id="spark" d="M0-16Q1-1 12 0 1 1 0 16-1 1-12 0-1-1 0-16" fill="#fff1c5"/>
+    <g id="lamp">
+      <circle r="14" fill="#fbc686" opacity=".15"/>
+      <circle r="8.5" fill="#f7bc7d"/><circle r="6" fill="#fff7cf"/>
+    </g>
+    <g id="pump">
+      <path d="M0 0V-12H14" stroke="#eac084" fill="none" stroke-width="4" stroke-linecap="round"/>
+      <rect x="-7" y="-6" width="14" height="10" rx="2" fill="#101f1b"/>
+      <rect x="-13" y="2" width="26" height="43" rx="6" fill="currentColor"/>
+      <path d="M-13 15H13V32H-13Z" fill="#fff2d8"/>
+      <path d="M-7 21H7M-4 26H4" stroke="#845333" stroke-width="2"/>
+    </g>
+  </defs>
+  <!-- Brass vanity and illuminated mirror -->
+  <path d="M0 244V118Q50 160 108 98T240 48Q319 28 374 91T480 95V244Z" fill="#215246"/>
+  <rect x="155" y="13" width="170" height="201" rx="85" fill="url(#glass)" stroke="url(#brass)" stroke-width="9"/>
+  <g clip-path="url(#mirror)" fill="#fffde9" opacity=".55">
+    <path d="M132 98L243-13H275L132 130ZM132 143L293-18H307L132 157ZM210 195L347 58V88L240 195Z"/>
+  </g>
+  <use href="#spark" x="277" y="52"/><use href="#spark" transform="translate(293 70) scale(.52)"/>
+  <g>
+    <use href="#lamp" x="132" y="70"/><use href="#lamp" x="132" y="103"/><use href="#lamp" x="132" y="136"/>
+    <use href="#lamp" x="348" y="70"/><use href="#lamp" x="348" y="103"/><use href="#lamp" x="348" y="136"/>
+  </g>
+  <path fill="#e8ddbc" d="M0 242H480V300H0Z"/>
+  <path fill="url(#tile)" d="M0 242H480V300H0Z"/>
+  <path fill="#0e302b" d="M0 235H480V243H0Z"/>
+  <path fill="#10362e" d="M68 164H412V230H68Z"/>
+  <path d="M78 174H158V218H78ZM322 174H402V218H322Z" fill="#286050"/>
+  <path d="M108 185H128M352 185H372" stroke="#edbc7c" stroke-width="4" stroke-linecap="round"/>
+  <rect x="58" y="155" width="364" height="11" rx="3" fill="url(#brass)"/>
+  <use href="#pump" x="84" y="110" color="#cb6837"/>
+  <use href="#pump" transform="translate(109 123) scale(.72)" color="#88ac89"/>
+  <!-- Dryer in its holder -->
+  <g transform="translate(405 104) rotate(-12)">
+    <path d="M-7 8H9L14 51Q4 56-1 50Z" fill="#0a2420"/>
+    <path d="M-47-5L-2-20Q27-23 24 1T-3 20L-47 6Z" fill="#e98a57"/>
+    <path d="M-48-7H-41V8H-48ZM-37-8H-33V9H-37Z" fill="#ffe2a6"/>
+    <circle cx="5" r="15" fill="#492c26" stroke="#ffa874" stroke-width="3"/>
+    <path d="M-4-6H14M-6 0H16M-4 6H14" stroke="#ce865c" stroke-width="2"/>
+  </g>
+  <path d="M417 156Q445 225 417 228T418 178" fill="none" stroke="#0d2925" stroke-width="4"/>
+  <!-- Plant and styling chair -->
+  <path d="M43 218Q36 172 4 158 4 198 43 218M44 218Q23 160 44 127 66 168 44 218M44 218Q50 181 86 173 72 210 44 218" fill="#8fb781"/>
+  <path d="M22 211H67L60 260H29Z" fill="#e39162"/>
+  <path d="M19 211H70V220H19Z" fill="#ffc595"/>
+  <ellipse cx="240" cy="282" rx="107" ry="10" fill="#284a40" opacity=".28"/>
+  <ellipse cx="240" cy="278" rx="66" ry="10" fill="#352d24"/>
+  <ellipse cx="240" cy="274" rx="66" ry="9" fill="url(#brass)"/>
+  <rect x="228" y="225" width="24" height="49" rx="4" fill="url(#brass)"/>
+  <rect x="185" y="216" width="110" height="24" rx="10" fill="#402824"/>
+  <rect x="163" y="192" width="154" height="36" rx="15" fill="#813b2e"/>
+  <rect x="163" y="186" width="154" height="31" rx="14" fill="url(#leather)"/>
+  <rect x="230" y="106" width="20" height="27" fill="url(#brass)"/>
+  <rect x="205" y="85" width="70" height="28" rx="12" fill="url(#leather)" stroke="#853e30" stroke-width="3"/>
+  <path d="M173 141Q169 118 194 118H286Q311 118 307 141L299 192Q297 205 283 205H197Q183 205 181 192Z" fill="url(#leather)" stroke="#7a3529" stroke-width="4"/>
+  <path d="M192 135L198 188M208 134L212 189M224 134L226 189M240 134V189M256 134L254 189M272 134L268 189M288 135L282 188" fill="none" stroke="#b45136" stroke-width="4" stroke-linecap="round"/>
+  <path d="M152 175V206Q152 221 169 221H181M328 175V206Q328 221 311 221H299" stroke="url(#brass)" stroke-width="9" fill="none"/>
+  <rect x="137" y="164" width="34" height="18" rx="7" fill="#6c3026"/>
+  <rect x="309" y="164" width="34" height="18" rx="7" fill="#6c3026"/>
+  <path d="M144 167H164M316 167H336" stroke="#faac7d" stroke-width="6" stroke-linecap="round"/>
+  <use href="#spark" x="70" y="64"/><use href="#spark" transform="translate(90 44) scale(.6)"/>
+  <use href="#spark" x="402" y="47"/>
+</svg>

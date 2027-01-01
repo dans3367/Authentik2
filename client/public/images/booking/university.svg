@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300">
+  <defs>
+    <g id="window">
+      <path d="M-9 34V9a9 9 0 0 1 18 0V34Z" fill="#35506b"/>
+      <path d="M0 0V34M-9 16H9" stroke="#f8e6d0" stroke-width="2.5"/>
+    </g>
+    <g id="wing">
+      <path d="M0 154H132V268H0Z" fill="#f6dfc6"/>
+      <path d="M-8 156 14 120H132V156Z" fill="#35506b"/>
+      <path d="M-8 152H132V160H-8Z" fill="#fff3e2"/>
+      <use href="#window" x="24" y="170"/><use href="#window" x="58" y="170"/><use href="#window" x="92" y="170"/>
+      <use href="#window" x="24" y="215"/><use href="#window" x="58" y="215"/><use href="#window" x="92" y="215"/>
+    </g>
+  </defs>
+  <circle cx="240" cy="134" r="122" fill="#f2b34c" opacity=".2"/>
+  <circle cx="240" cy="134" r="86" fill="#f2b34c" opacity=".2"/>
+  <!-- Halls -->
+  <use href="#wing" x="78"/>
+  <use href="#wing" transform="translate(402) scale(-1 1)"/>
+  <!-- Clock tower -->
+  <path d="M240 34V8" stroke="#fff3e2" stroke-width="3"/>
+  <path d="M241 8 265 15 241 23Z" fill="#f2b34c"/>
+  <path d="M200 76 240 26 280 76Z" fill="#35506b"/>
+  <path d="M240 26 280 76H240Z" fill="#274058"/>
+  <path d="M206 76H274V258H206Z" fill="#fff0dd"/>
+  <path d="M252 76H274V258H252Z" fill="#ecd0b2"/>
+  <path d="M198 72H282V82H198ZM202 134H278V142H202Z" fill="#fff8ee"/>
+  <circle cx="240" cy="108" r="19" fill="#fff" stroke="#b98335" stroke-width="5"/>
+  <path d="M240 97V108L248 113" fill="none" stroke="#35506b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <use href="#window" x="226" y="154"/><use href="#window" x="254" y="154"/>
+  <path d="M220 258V226a20 20 0 0 1 40 0V258Z" fill="#7a2039"/>
+  <path d="M240 206V258" stroke="#f6dfc6" stroke-width="2.5"/>
+  <!-- Lawn and path -->
+  <path d="M0 258Q120 246 240 256T480 252V300H0Z" fill="#3f7d5f"/>
+  <path d="M0 282Q130 262 240 278T480 272V300H0Z" fill="#2f6650"/>
+  <path d="M218 264H262L304 300H176Z" fill="#f6dfc6"/>
+  <path d="M210 254H270V260H210ZM202 260H278V267H202Z" fill="#fff8ee"/>
+  <!-- Trees -->
+  <path d="M46 272V196M438 272V190" stroke="#4b2a22" stroke-width="8" stroke-linecap="round"/>
+  <path d="M46 232 62 216M438 228 422 212" stroke="#4b2a22" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="46" cy="184" r="36" fill="#e58a3c"/><circle cx="24" cy="206" r="23" fill="#d6742f"/><circle cx="70" cy="204" r="22" fill="#f2b34c"/>
+  <circle cx="438" cy="174" r="38" fill="#f2b34c"/><circle cx="414" cy="200" r="23" fill="#e58a3c"/><circle cx="462" cy="200" r="24" fill="#d6742f"/>
+  <path d="M102 276H150M110 276V288M142 276V288M330 276H378M338 276V288M370 276V288M102 266H150M330 266H378" stroke="#f6dfc6" stroke-width="5" stroke-linecap="round"/>
+</svg>

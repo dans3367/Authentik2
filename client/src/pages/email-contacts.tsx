@@ -13,12 +13,10 @@ import EmailActivityTimelineModal from "@/components/EmailActivityTimelineModal"
 import SendEmailModal from "@/components/SendEmailModal";
 import { AddContactDialog } from "@/components/AddContactDialog";
 import ContactViewDrawer from "@/components/ContactViewDrawer";
+import { ContactsArt, SubscribersArt, ListsArt, EngagementArt } from "./email-contacts/overview-art";
 import {
-  Users,
   UserPlus,
   UserCheck,
-  Tag,
-  MailOpen,
   Mail,
   Calendar,
   Pencil,
@@ -30,7 +28,6 @@ import {
   Search,
   X,
   Loader2,
-  type LucideIcon,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -77,27 +74,27 @@ function ContactOverview({ stats }: { stats?: ContactStats }) {
   const format = (value: number) => value.toLocaleString(i18n.language);
   const shareOf = (value?: number) => (total > 0 ? Math.round((100 * (value ?? 0)) / total) : 0);
   const inactive = total - (stats?.activeContacts ?? 0);
-  const items: { icon: LucideIcon; label: string; value?: number; share?: number; note?: string }[] = [
+  const items = [
     {
-      icon: Users,
+      art: <ContactsArt />,
       label: t("emailContacts.stats.totalContacts"),
       value: stats?.totalContacts,
       note: t("emailContacts.stats.notActive", { count: inactive, value: format(inactive) }),
     },
     {
-      icon: UserCheck,
+      art: <SubscribersArt />,
       label: t("emailContacts.stats.activeSubscribers"),
       value: stats?.activeContacts,
       share: shareOf(stats?.activeContacts),
     },
     {
-      icon: Tag,
+      art: <ListsArt />,
       label: t("emailContacts.stats.emailLists"),
       value: stats?.totalLists,
       note: t("emailContacts.stats.acrossShops"),
     },
     {
-      icon: MailOpen,
+      art: <EngagementArt />,
       label: t("emailContacts.stats.engaged"),
       value: stats?.engagedContacts,
       share: shareOf(stats?.engagedContacts),
@@ -105,21 +102,17 @@ function ContactOverview({ stats }: { stats?: ContactStats }) {
   ];
   return (
     <div className="nl-summary ct-stats">
-      {items.map(({ icon: Icon, label, value, share, note }) => (
+      {items.map(({ art, label, value, share, note }) => (
         <section key={label}>
           <h3>{label}</h3>
           <strong>{value === undefined ? "—" : format(value)}</strong>
-          {/* The blank keeps the card's height while the numbers load. */}
           <p>
-            {stats ? (note ?? `${share}% ${t("emailContacts.stats.ofTotal")}`) : "\u00a0"}
+            {stats && share !== undefined && (
+              <span className="ct-ring" aria-hidden style={{ "--share": `${share}%` } as CSSProperties} />
+            )}
+            {stats && (note ?? `${share}% ${t("emailContacts.stats.ofTotal")}`)}
           </p>
-          <span
-            className="ct-ring"
-            aria-hidden
-            style={share === undefined ? undefined : ({ "--share": `${share}%` } as CSSProperties)}
-          >
-            <Icon size={20} />
-          </span>
+          {art}
         </section>
       ))}
     </div>

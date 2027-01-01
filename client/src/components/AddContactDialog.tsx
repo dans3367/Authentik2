@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { contactGenders, genderField } from "@shared/contactGender";
+import { ContactGenderSelect } from "./ContactGenderSelect";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -115,6 +117,7 @@ export function AddContactDialog({ open, onOpenChange, onCreated }: AddContactDi
     firstName: z.string().optional(),
     lastName: z.string().optional(),
     dateOfBirth: z.date().nullable().optional(),
+    gender: z.enum(contactGenders).nullable(),
     status: z.enum(['active', 'unsubscribed', 'bounced', 'pending']).default('active'),
     tags: z.array(z.string()).optional(),
     lists: z.array(z.string()).optional(),
@@ -139,6 +142,7 @@ export function AddContactDialog({ open, onOpenChange, onCreated }: AddContactDi
       firstName: "",
       lastName: "",
       dateOfBirth: null,
+      gender: null,
       status: "active",
       tags: [],
       lists: [],
@@ -200,13 +204,16 @@ export function AddContactDialog({ open, onOpenChange, onCreated }: AddContactDi
     },
   });
 
-  const customFieldDefs: any[] = customFieldsData?.fields || [];
+  const fields: any[] = customFieldsData?.fields || [];
+  const genderDefinition = genderField(fields);
+  const customFieldDefs = fields.filter(field => field !== genderDefinition);
 
   // Create contact mutation
   const createContactMutation = useMutation({
     mutationFn: async (data: AddContactForm) => {
       const payload = {
         ...data,
+        gender: data.gender || undefined,
         dateOfBirth: data.dateOfBirth ? format(data.dateOfBirth, 'yyyy-MM-dd') : undefined,
         tags: selectedTags,
         lists: selectedLists,
@@ -245,6 +252,7 @@ export function AddContactDialog({ open, onOpenChange, onCreated }: AddContactDi
       // Invalidate and refetch
       queryClient.invalidateQueries({ queryKey: ['/api/email-contacts'] });
       queryClient.invalidateQueries({ queryKey: ['/api/email-contacts-stats'] });
+      if (variables.gender) queryClient.invalidateQueries({ queryKey: ['/api/contact-custom-fields'] });
 
       // Reset form and close dialog
       form.reset();
@@ -351,7 +359,7 @@ export function AddContactDialog({ open, onOpenChange, onCreated }: AddContactDi
                     control={form.control}
                     name="shopId"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="sm:col-span-2">
                         <FormLabel>{t("emailContacts.newContact.form.shopLabel")} *</FormLabel>
                         {shopsFailed ? (
                           <p role="alert" className="text-sm text-destructive">
@@ -389,7 +397,7 @@ export function AddContactDialog({ open, onOpenChange, onCreated }: AddContactDi
                   control={form.control}
                   name="dateOfBirth"
                   render={({ field }) => (
-                    <FormItem className={!showShop ? "sm:col-span-2" : undefined}>
+                    <FormItem>
                       <FormLabel>{t("emailContacts.newContact.form.birthDateLabel")}</FormLabel>
                       <Popover>
                         <PopoverTrigger asChild>
@@ -417,6 +425,11 @@ export function AddContactDialog({ open, onOpenChange, onCreated }: AddContactDi
                       <FormMessage />
                     </FormItem>
                   )}
+                />
+                <FormField
+                  control={form.control}
+                  name="gender"
+                  render={({ field }) => <ContactGenderSelect value={field.value} onChange={field.onChange} />}
                 />
                 <FormField
                   control={form.control}

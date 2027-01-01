@@ -11,14 +11,17 @@ import {
   betterAuthUser,
   tenants,
   appointments,
+  dashboardNotifications,
   emailContacts,
 } from '@shared/schema';
 import { computeOpenSlots } from '../utils/availabilitySlots';
 import { acquireProviderScheduleLocks, collectProviderOverlapConflicts } from '../utils/appointmentOverlap';
 import { getBrandingForTenant } from '../utils/tenantBranding';
+import { appointmentViewPath, canViewAppointment } from '../utils/appointmentShare';
 import { resolveShopId } from '../utils/defaultShop';
 import { parseWeeklyHours, parseRanges } from './availabilityRoutes';
 import { logActivity } from '../utils/activityLogger';
+import { requestTurnstileVerification } from '../utils/turnstile';
 
 export const publicBookingRoutes = Router();
 
@@ -39,6 +42,10 @@ async function resolveProviderBySlug(slug: string) {
     .select({
       tenantId: userAvailability.tenantId,
       providerId: userAvailability.userId,
+      bookingTemplate: userAvailability.bookingTemplate,
+      logoStyle: userAvailability.bookingLogoStyle,
+      logoSize: userAvailability.bookingLogoSize,
+      logoBackground: userAvailability.bookingLogoBackground,
       timezone: userAvailability.timezone,
       weeklyHours: userAvailability.weeklyHours,
       slotLengthMinutes: userAvailability.slotLengthMinutes,
@@ -92,6 +99,42 @@ async function openSlotsFor(row: NonNullable<Awaited<ReturnType<typeof resolvePr
   });
 }
 
+// Existing appointments remain accessible when the provider stops taking new bookings.
+publicBookingRoutes.get('/view/:id', async (req, res: Response) => {
+  res.set('Cache-Control', 'private, no-store');
+  const unavailable = () => res.status(404).json({ message: 'This appointment is unavailable.' });
+  const token = req.get('X-Appointment-View');
+  if (!token) return unavailable();
+  try {
+    const [row] = await db.select({
+      id: appointments.id, tenantId: appointments.tenantId, customerId: appointments.customerId,
+      confirmationToken: appointments.confirmationToken, appointmentDate: appointments.appointmentDate,
+      duration: appointments.duration, title: appointments.title, location: appointments.location,
+      status: appointments.status, tenantName: tenants.name, active: tenants.isActive,
+      logoStyle: userAvailability.bookingLogoStyle, logoSize: userAvailability.bookingLogoSize,
+      logoBackground: userAvailability.bookingLogoBackground,
+    }).from(appointments)
+      .innerJoin(tenants, eq(appointments.tenantId, tenants.id))
+      .leftJoin(userAvailability, eq(userAvailability.userId, appointments.providerId))
+      .where(eq(appointments.id, req.params.id)).limit(1);
+    if (!row || row.active === false || !canViewAppointment(row, token)) return unavailable();
+    if (await storage.isLightTenant(row.tenantId)) return unavailable();
+
+    const { usesBookings, companyName, logoUrl, darkLogoUrl, showCompanyName, primaryColor } = await getBrandingForTenant(row.tenantId, row.tenantName);
+    return res.json({
+      branding: { usesBookings, companyName, logoUrl, darkLogoUrl, showCompanyName, primaryColor },
+      logo: { style: row.logoStyle ?? 'logo', size: row.logoSize ?? 'medium', background: row.logoBackground ?? 'auto' },
+      appointment: {
+        id: row.id, title: row.title, location: row.location, status: row.status,
+        startUtc: row.appointmentDate.toISOString(), durationMinutes: row.duration ?? 60,
+      },
+    });
+  } catch (error) {
+    console.error('[Public Booking] Failed to load appointment:', error);
+    return res.status(500).json({ message: 'Failed to load appointment.' });
+  }
+});
+
 // GET /api/public/booking/:slug — provider info + branding + open slots. No PII of other customers.
 publicBookingRoutes.get('/:slug', async (req, res: Response) => {
   try {
@@ -105,7 +148,10 @@ publicBookingRoutes.get('/:slug', async (req, res: Response) => {
 
     return res.json({
       provider: { name: row.providerName },
+      bookingTemplate: row.bookingTemplate,
+      logo: { style: row.logoStyle, size: row.logoSize, background: row.logoBackground },
       branding,
+      turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || null,
       rules: { timezone: row.timezone, slotLengthMinutes: row.slotLengthMinutes },
       slotsByDate,
     });
@@ -120,7 +166,18 @@ const publicBookingSchema = z.object({
   name: z.string().trim().min(1).max(120),
   email: z.string().trim().toLowerCase().email().max(254),
   note: z.string().trim().max(1000).optional().nullable(),
+  _turnstile_token: z.string().trim().max(2048).optional(),
 });
+
+function isBookingHost(hostname?: string) {
+  if (!hostname) return false;
+  if (hostname === 'localhost' || hostname === '127.0.0.1') {
+    return process.env.NODE_ENV !== 'production';
+  }
+  return [process.env.BASE_URL, process.env.FRONTEND_URL, process.env.APP_URL].some(
+    origin => origin && URL.canParse(origin) && new URL(origin).hostname === hostname,
+  );
+}
 
 // POST /api/public/booking/:slug — create a pending appointment for the chosen slot.
 publicBookingRoutes.post('/:slug', async (req, res: Response) => {
@@ -133,6 +190,22 @@ publicBookingRoutes.post('/:slug', async (req, res: Response) => {
       return res.status(400).json({ message: 'Invalid booking details', errors: parsed.error.flatten() });
     }
     const { startUtc, name, email, note } = parsed.data;
+
+    // Only a completely unconfigured deployment opts out of booking protection.
+    const { TURNSTILE_SITE_KEY: siteKey, TURNSTILE_SECRET_KEY: secret } = process.env;
+    if (siteKey || secret) {
+      const unavailable = () => res.status(503).json({ message: 'Verification is unavailable. Please try again later.' });
+      const rejected = () => res.status(403).json({ message: 'Please complete verification again and retry your booking.' });
+      if (!siteKey || !secret) return unavailable();
+      if (!parsed.data._turnstile_token) return rejected();
+      const result = await requestTurnstileVerification(secret, parsed.data._turnstile_token, req.ip);
+      if (!result || result['error-codes']?.some(code => code === 'internal-error' || code === 'invalid-input-secret')) {
+        return unavailable();
+      }
+      if (result.success !== true || result.action !== 'public_booking' || !isBookingHost(result.hostname)) {
+        return rejected();
+      }
+    }
 
     // The chosen start must be a currently-open slot (guards forged/expired/late times).
     const slotsByDate = await openSlotsFor(row);
@@ -211,6 +284,12 @@ publicBookingRoutes.post('/:slug', async (req, res: Response) => {
         })
         .returning();
 
+      await tx.insert(dashboardNotifications).values({
+        tenantId: row.tenantId,
+        kind: 'public_booking',
+        appointmentId: appt.id,
+      });
+
       return { taken: false as const, appt };
     });
 
@@ -232,13 +311,14 @@ publicBookingRoutes.post('/:slug', async (req, res: Response) => {
 
     // TODO: trigger a booking-confirmation email (no such Trigger.dev task exists yet).
 
-    return res.status(201).json({
+    return res.set('Cache-Control', 'private, no-store').status(201).json({
       success: true,
       appointment: {
         id: result.appt.id,
         startUtc,
         durationMinutes: row.slotLengthMinutes,
         providerName: row.providerName,
+        viewPath: appointmentViewPath(result.appt),
       },
     });
   } catch (error: any) {

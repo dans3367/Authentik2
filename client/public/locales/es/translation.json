@@ -328,6 +328,20 @@
       "running": "Enviando",
       "noSubject": "Sin asunto"
     },
+    "notifications": {
+      "title": "Notificaciones",
+      "unread_one": "{{count}} notificación sin leer",
+      "unread_other": "{{count}} notificaciones sin leer",
+      "new": "Sin leer",
+      "markAll": "Marcar todas como leídas",
+      "booking": "{{name}} reservó en línea",
+      "empty": "Aún no hay notificaciones",
+      "hint": "Las nuevas reservas de tu sitio web aparecerán aquí.",
+      "loadError": "No se pudieron cargar las notificaciones.",
+      "openError": "No se pudo abrir esta reserva.",
+      "readError": "No se pudieron marcar las notificaciones como leídas.",
+      "retry": "Reintentar"
+    },
     "comingUp": {
       "title": "Próximamente",
       "scheduledEmails": "Correos programados",
@@ -375,6 +389,10 @@
       "age-kids": "Niños",
       "age-teens": "Adolescentes",
       "age-seniors": "Mayores",
+      "designs": {
+        "seniorColorHint": "Puedes ver ambas versiones. El campo Género del cliente determina los colores. Masculino usa la versión para hombres y Femenino la de mujeres. Las demás opciones conservan los colores originales.",
+        "colorHint": "Puedes ver ambas versiones. El campo Género del cliente determina los colores. Masculino usa la versión para niños y Femenino la de niñas. Las demás opciones conservan los colores originales."
+      },
       "testCard": "Tarjeta que se envía",
       "activeCard": "Tarjeta activa"
     },
@@ -865,6 +883,30 @@
   },
   "birthdays": {
     "title": "Gestión de Cumpleaños",
+    "calendar": {
+      "tab": "Calendario",
+      "previous": "Mes anterior",
+      "next": "Mes siguiente",
+      "hint": "Selecciona una fecha para añadir un cumpleaños.",
+      "month": "Cumpleaños de {{month}}",
+      "earlier": "A principios de este mes",
+      "empty": "No hay cumpleaños este mes.",
+      "noMore": "No hay más cumpleaños este mes.",
+      "retry": "No se pudieron cargar los cumpleaños. Reintentar",
+      "new": "Nuevo cliente",
+      "existing": "Cliente existente",
+      "find": "Buscar por nombre o correo",
+      "noMatch": "No se encontraron clientes.",
+      "retrySearch": "No se pudieron cargar los clientes. Reintentar",
+      "change": "Cambiar",
+      "current": "El cumpleaños registrado es el {{date}}.",
+      "monthLabel": "Mes de nacimiento",
+      "day": "Día",
+      "year": "Año",
+      "invalid": "Introduce una fecha de nacimiento válida que no sea futura.",
+      "duplicate": "Ese correo ya está registrado. Busca al cliente en Cliente existente.",
+      "save": "Guardar cumpleaños"
+    },
     "subtitle": "Administra los cumpleaños de clientes y campañas automáticas de cumpleaños",
     "hero": {
       "celebration": "Celebra Su Día",
@@ -4462,7 +4504,8 @@
       "account": "Cuenta",
       "people": "Usuarios y tiendas",
       "email": "Correo",
-      "contacts": "Contactos"
+      "contacts": "Contactos",
+      "bookings": "Reservas"
     },
     "tabs": {
       "accountUsage": "Uso de Cuenta",
@@ -4478,7 +4521,58 @@
       "customFields": "Campos Personalizados",
       "reviewAndSend": "Revisar y enviar",
       "bulkImport": "Importación masiva",
-      "activityLogs": "Registro de actividad"
+      "activityLogs": "Registro de actividad",
+      "bookingLink": "Enlace de reserva",
+      "bookingTemplate": "Plantilla de página"
+    },
+    "bookings": {
+      "paused": "Las reservas públicas están desactivadas. Actívalas en Disponibilidad para que tus clientes puedan usar este enlace.",
+      "manageAvailability": "Gestionar disponibilidad",
+      "templateTitle": "Plantilla de la página de reservas",
+      "templateDescription": "Elige cómo se muestran los horarios disponibles en tu página de reservas.",
+      "suggested": "Sugerida",
+      "colors": "Solo color",
+      "illustrated": "Con ilustraciones",
+      "bookWith": "Reserva con {{provider}}",
+      "chooseTime": "Elige una hora",
+      "templates": {
+        "mint": "Menta",
+        "forest": "Bosque",
+        "apricot": "Albaricoque",
+        "saffron": "Azafrán",
+        "rose": "Rosa",
+        "merlot": "Merlot",
+        "lavender": "Lavanda",
+        "midnight": "Medianoche",
+        "classic": "Clásica",
+        "dental": "Clínica dental",
+        "construction": "Construcción",
+        "law": "Despacho de abogados",
+        "bakery": "Panadería",
+        "university": "Universidad",
+        "retail": "Tienda",
+        "fashion": "Moda",
+        "salon": "Peluquería"
+      },
+      "preview": "Vista previa",
+      "autosave": "Los cambios se guardan y tus clientes los ven al instante.",
+      "viewPage": "Ver página de reservas",
+      "loadError": "No se pudo cargar la configuración de reservas.",
+      "copyManually": "Copia el enlace seleccionado manualmente.",
+      "saved": "Se guardó la plantilla de la página de reservas.",
+      "logo": {
+        "title": "Logotipo en tu página de reservas",
+        "description": "Elige cómo ven los clientes tu empresa en la parte superior de la página.",
+        "style": "Estilo",
+        "size": "Tamaño",
+        "sizes": { "small": "Pequeño", "medium": "Mediano", "large": "Grande" },
+        "background": "Fondo",
+        "backgrounds": { "auto": "Automático", "transparent": "Transparente", "white": "Blanco", "black": "Negro", "custom": "Color personalizado" },
+        "styles": { "logo": "Logotipo y nombre", "logo-only": "Solo el logotipo", "icon": "Icono y nombre", "initials": "Iniciales", "text": "Solo el nombre" },
+        "missing": "No has subido un logotipo, así que los estilos con logotipo muestran por ahora el nombre de tu empresa.",
+        "upload": "Subir un logotipo",
+        "saved": "Logotipo de la página de reservas guardado"
+      }
     },
     "design": {
       "email": "Correo",
@@ -6546,6 +6640,15 @@
         }
       }
     }
+  },
+  "contactGender": {
+    "label": "Género",
+    "empty": "Sin especificar",
+    "Male": "Masculino",
+    "Female": "Femenino",
+    "Non-binary": "No binario",
+    "Other": "Otro",
+    "Prefer not to say": "Prefiero no decirlo"
   },
   "contactDrawer": {
     "loading": "Cargando contacto...",

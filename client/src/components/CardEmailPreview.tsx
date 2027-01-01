@@ -51,7 +51,12 @@ function EmailViewport({ html, mobile, placement }: { html: string; mobile: bool
   );
 }
 
-export function CardEmailPreview({ card, separateOffer, placement }: { card: CardEmail; separateOffer?: string; placement?: CoverPlacement }) {
+export function CardEmailPreview({ card, separateOffer, placement, children }: {
+  card: CardEmail;
+  separateOffer?: string;
+  placement?: CoverPlacement;
+  children?: React.ReactNode;
+}) {
   const { t } = useTranslation(undefined, { keyPrefix: "ecards.designer" });
   const [open, setOpen] = useState(false);
   const [showOffer, setShowOffer] = useState(false);
@@ -71,7 +76,13 @@ export function CardEmailPreview({ card, separateOffer, placement }: { card: Car
           {t("emailPreview")}
         </Button>
       </DialogTrigger>
-      <DialogContent className="gc-dialog cd-email-dialog" dir="ltr">
+      <DialogContent className="gc-dialog cd-email-dialog" dir="ltr"
+        onEscapeKeyDown={(event) => {
+          // Let the recipient field dismiss its suggestions before closing the preview.
+          if (event.target instanceof Element && event.target.matches('[role="combobox"][aria-expanded="true"]')) {
+            event.preventDefault();
+          }
+        }}>
         <div className="cd-email-header">
           <DialogTitle>{t("emailPreview")}</DialogTitle>
           <DialogDescription className="sr-only">{t("previewDescription")}</DialogDescription>
@@ -98,9 +109,11 @@ export function CardEmailPreview({ card, separateOffer, placement }: { card: Car
           </div>
           <div>
             <b>{t("to")}</b> {card.recipientName}
+            {children && <span className="cd-sample">{t("sample")}</span>}
           </div>
         </div>
         {open && <EmailViewport placement={showOffer ? undefined : placement} html={showOffer && separateOffer ? separateOffer : renderCardEmail(card)} mobile={mobile} />}
+        {open && children}
       </DialogContent>
     </Dialog>
   );

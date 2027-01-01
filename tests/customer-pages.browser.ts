@@ -78,8 +78,17 @@ test('customer links keep the sender header and Zipp footer across responses', a
   await check(/not found/, false);
   await page.goto(url + 'confirm?token=link');
   await check(/Appointment confirmed/);
+  const share = page.getByRole('link', { name: 'View appointment & QR code' });
+  const viewPath = await share.getAttribute('href');
+  assert.match(viewPath!, /^\/book\/view\/visit#[\w-]{43}$/);
   await page.reload();
   await check(/Already confirmed/);
+  assert.equal(await share.getAttribute('href'), viewPath);
+  await local.update(schema.appointments).set({ confirmationReceivedAt: new Date(Date.now() - 6 * 60_000) });
+  await page.reload();
+  await check(/Change Window Expired/);
+  assert.equal(await share.getAttribute('href'), viewPath);
+  await local.update(schema.appointments).set({ confirmationReceivedAt: new Date() });
   await page.goto(url + 'decline?token=link');
   await check(/Cancel appointment/);
   assert.equal((await local.select().from(schema.appointments))[0].status, 'confirmed');
@@ -92,6 +101,7 @@ test('customer links keep the sender header and Zipp footer across responses', a
   await local.update(schema.appointments).set({ appointmentDate: new Date(0) });
   assert.equal((await page.goto(url + 'confirm?token=link'))?.status(), 403);
   await check(/Appointment Has Passed/);
+  assert.equal(await share.count(), 0);
 
   await page.setViewportSize({ width: 1024, height: 780 });
   await page.emulateMedia({ colorScheme: 'dark' });

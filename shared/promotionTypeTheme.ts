@@ -1,4 +1,4 @@
-import { promotionEndDate, promotionPalette, type PromotionColors, renderPromotionTemplate, type PromotionDesign } from './promotionTemplates';
+import { promotionEndDate, promotionPalette, type PromotionColors, renderCompactPromotion, renderPromotionTemplate, type PromotionDesign } from './promotionTemplates';
 
 export type PromotionType = 'newsletter' | 'survey' | 'birthday' | 'announcement' | 'sale' | 'event';
 
@@ -47,6 +47,8 @@ export function renderPromotionEmailWrapper(params: {
   code?: string;
   footerNote?: string;
   design?: PromotionDesign;
+  /** An offer embedded below a card's signature. */
+  compact?: boolean;
   /** Only the newer designs show an end date. */
   validTo?: Date | string | null;
 }, colors?: PromotionColors): string {
@@ -55,18 +57,23 @@ export function renderPromotionEmailWrapper(params: {
   const escapeText = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const title = escapeText(params.title);
   const description = params.description && escapeText(params.description);
-  const { design } = params;
-  if (design && design.template !== 'classic') {
-    return renderPromotionTemplate(design.template, promotionType(params.type), colors?.accent ?? design.accent ?? theme.accent, {
+  const type = promotionType(params.type);
+  const { design = { template: 'classic' } } = params;
+  const { template } = design;
+  if (params.compact || template !== 'classic') {
+    const accent = colors?.accent ?? design.accent ?? theme.accent;
+    const content = {
       title,
       description: description || '',
       contentHtml,
       code: params.code ? escapeText(params.code) : '',
-      note: escapeText(footerNote || promotionEndDate(params.validTo, design)),
+      note: escapeText(footerNote || (template === 'classic' ? '' : promotionEndDate(params.validTo, design))),
       termsUrl,
       inlineTerms: params.inlineTerms && { html: params.inlineTerms.html, label: escapeText(params.inlineTerms.label) },
       language: design.language,
-    }, colors);
+    };
+    if (template !== 'classic' && !params.compact) return renderPromotionTemplate(template, type, accent, content, colors);
+    return renderCompactPromotion(template, type, accent, content, theme);
   }
   if (colors) {
     const palette = promotionPalette(colors.accent, colors);
@@ -96,7 +103,6 @@ export function renderPromotionEmailWrapper(params: {
     ? `<p style="margin:0 0 20px;color:${theme.bodyColor};font-size:1rem;line-height:1.5;">${description}</p>`
     : '';
 
-  const type = promotionType(params.type);
   return `<div data-promotion-type="${type}" style="${promotionStyle(type, theme)}">
     <h2 style="font-size:1.5rem;font-weight:700;margin:0 0 16px;color:${theme.titleColor};">${title}</h2>
     ${descBlock}

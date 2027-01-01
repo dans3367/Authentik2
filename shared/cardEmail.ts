@@ -1,7 +1,7 @@
 import { needsPhotoReplacement } from "./stockImages";
 import { CARD_COVER_WIDTH } from "./cardCover";
 import xss from "xss";
-import { ageCards, findAgeCard } from "./ageCards";
+import { ageCards, ageDesigns, allColorPairs, findAgeCard } from "./ageCards";
 import { birthdayEmailTemplate, cardEmailTemplate } from "./cardEmail.generated";
 import { readPromotionDesign } from "./promotionTemplates";
 import { renderPromotionEmailWrapper } from "./promotionTypeTheme";
@@ -31,7 +31,12 @@ export const defaultThemeImages = {
 };
 
 /** Every cover that ships with the app, including those for age groups. */
-export const bundledCovers: string[] = [...Object.values(defaultThemeImages), ...ageCards.map(({ image }) => image)];
+export const bundledCovers: string[] = [
+  ...Object.values(defaultThemeImages),
+  ...ageCards.map(({ image }) => image),
+  ...allColorPairs.map(({ alternate }) => alternate.image),
+  ...Object.values(ageDesigns).flatMap((designs) => designs?.map(({ image }) => image) ?? []),
+];
 
 // Saved designs may still point to these covers, which have been replaced.
 const replacedCovers = new Map([
@@ -239,9 +244,10 @@ function richText(content: string, data: Partial<CardEmail>) {
 
 // Sanitize the editable copy before applying the library layout. Running the
 // whole template through richText would strip its typography and sizing.
-export function renderCardOffer(offer: CardOffer, data: Partial<CardEmail>) {
+export function renderCardOffer(offer: CardOffer, data: Partial<CardEmail>, placement: "attached" | "separate" = "separate") {
   const text = (value: string) => personalize(value, data, (part) => part);
   return renderPromotionEmailWrapper({
+    compact: placement === "attached",
     type: offer.type,
     title: text(offer.title),
     description: offer.description && text(offer.description),
@@ -273,7 +279,7 @@ export function renderCardEmail(data: CardEmail): string {
     TITLE: processPlaceholders(escape(copy.title), data),
     MESSAGE: richText(copy.message, data),
     SIGNATURE: processPlaceholders(escape(data.signature || data.senderName || "The Team"), data),
-    OFFER: data.offer ? renderCardOffer(data.offer, data) : "",
+    OFFER: data.offer ? renderCardOffer(data.offer, data, "attached") : "",
     PROMOTION: data.promotionContent
       ? [
           data.promotionTitle && `<h2 style="font-size:18px;line-height:24px;margin:0 0 4px;">${richText(data.promotionTitle, data)}</h2>`,

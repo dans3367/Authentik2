@@ -43,7 +43,8 @@ test("birthday designer previews, saves and discards cover placement and the sha
     metadata: JSON.stringify({ designTemplate: "coupon", accentColor: "#77ccff" }),
   };
   const promotions = [offer, { ...offer, id: "ended", validTo: "2020-01-01" },
-    { ...offer, id: "gift", title: "Birthday gift", metadata: '{"designTemplate":"spotlight"}' }];
+    { ...offer, id: "gift", title: "20 % OFF ALL ITEMS IN STORE", promotionalCodes: [], termsContent: "",
+      metadata: '{"designTemplate":"spotlight"}' }];
   const portrait = await sharp({ create: { width: 480, height: 600, channels: 3, background: "teal" } }).jpeg().toBuffer();
   let settings = {
     enabled: true, emailTemplate: "custom", customMessage: "", segmentFilter: "all",
@@ -51,6 +52,7 @@ test("birthday designer previews, saves and discards cover placement and the sha
     promotionId: null as string | null, splitPromotionalEmail: false,
   };
   let writes = 0;
+  const previews: any[] = [];
   await page.route("**/*", (route) => {
     const { pathname } = new URL(route.request().url());
     if (pathname === "/portrait.jpg") return route.fulfill({ contentType: "image/jpeg", body: portrait });
@@ -61,6 +63,10 @@ test("birthday designer previews, saves and discards cover placement and the sha
     }
     if (pathname === "/api/promotions") return route.fulfill({ json: { promotions, tenantSlug: "bakeshop" } });
     if (pathname === "/api/company") return route.fulfill({ json: { name: "Oak Bakery" } });
+    if (pathname === "/api/birthday-test") {
+      previews.push(route.request().postDataJSON());
+      return route.fulfill({ json: { success: true, split: previews.at(-1).splitPromotionalEmail } });
+    }
     if (pathname === "/api/birthday-settings") {
       if (route.request().method() === "PUT") {
         writes++;
@@ -139,6 +145,13 @@ test("birthday designer previews, saves and discards cover placement and the sha
   await button("Done").click();
   await button("Email preview").click();
   await frame.locator(".cover img[style*='absolute']").waitFor();
+  const recipient = page.getByRole("combobox", { name: "Test recipient" });
+  await recipient.fill("tester@example.org");
+  await button("Send test email").click();
+  await page.getByText("Test email queued for tester@example.org.").waitFor();
+  assert.equal(previews[0].promotionId, "cake");
+  assert.equal(previews[0].customThemeData.themes.custom.imageScale, 1.1);
+  assert.equal(writes, 0);
   assert.equal(await frame.locator(".cover img").evaluate((img) =>
     Math.round(img.getBoundingClientRect().width / img.parentElement!.getBoundingClientRect().width * 100)), 110);
   await page.keyboard.press("Escape");
@@ -164,13 +177,37 @@ test("birthday designer previews, saves and discards cover placement and the sha
   await page.locator(".gc-design").first().click();
   await live.waitFor();
   await picker.click();
-  await page.getByRole("option", { name: /Birthday gift/ }).click();
+  await page.getByRole("option", { name: /ALL ITEMS IN STORE/ }).click();
+  const spotlight = "[data-promotion-template=spotlight]";
+  const attached = page.locator(".cd-paper " + spotlight);
+  assert.equal(await attached.locator("h2 span").evaluate(el => getComputedStyle(el).fontSize), "20px");
+  assert.ok((await attached.boundingBox())!.height < 125);
+  await button("Email preview").click();
+  await frame.locator(spotlight).waitFor();
+  for (const mode of ["Desktop", "Mobile"]) {
+    await button(mode).click();
+    const width = mode === "Desktop" ? 760 : 375;
+    await page.waitForFunction(w => document.querySelector("iframe")?.clientWidth === w, width);
+    assert.ok(await frame.locator(spotlight).evaluate(el => {
+      const greeting = getComputedStyle(el.ownerDocument.querySelector("h1")!).fontSize;
+      const title = getComputedStyle(el.querySelector("h2 span")!).fontSize;
+      return parseFloat(title) < parseFloat(greeting) && el.clientHeight < 125 && el.scrollWidth <= el.clientWidth;
+    }), mode);
+  }
+  await page.keyboard.press("Escape");
   await page.locator(".cd-offer-split [role=switch]").click();
   await page.locator(".cd-follow-up [data-promotion-template=spotlight]").waitFor();
   assert.equal(await page.locator(".cd-paper [data-promotion-template]").count(), 0);
   await button("Email preview").click();
   await button("Offer email").click();
   await frame.locator("[data-promotion-template=spotlight]").waitFor();
+  assert.equal(await frame.locator("h2 span").evaluate(el => getComputedStyle(el).fontSize), "42px");
+  await recipient.fill("tester@example.org");
+  await button("Send test email").click();
+  await page.getByText("Test card and offer queued for tester@example.org.").waitFor();
+  assert.equal(previews[1].promotionId, "gift");
+  assert.equal(previews[1].splitPromotionalEmail, true);
+  assert.equal(settings.promotionId, "cake");
   await page.keyboard.press("Escape");
   await Promise.all([page.waitForResponse((r) => r.request().method() === "PUT"), button("Make Active").click()]);
   assert.equal(settings.promotionId, "gift");
@@ -204,6 +241,14 @@ test("birthday designer previews, saves and discards cover placement and the sha
   assert.equal((await crop()).width, Math.round(mobile.width));
   await page.locator(".cd-follow-up [data-promotion-template=spotlight]").waitFor();
   assert.ok(await page.locator(".cd-preview-scroll").evaluate((el) => el.scrollWidth <= el.clientWidth));
+  await button("Email preview").click();
+  await recipient.tap();
+  await page.getByText("No matches. Enter a full email address to send a test.").waitFor();
+  const modal = page.locator(".cd-email-dialog");
+  assert.ok(await modal.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  await recipient.fill("tester@example.org");
+  assert.ok(await button("Send test email").isEnabled());
+  await page.keyboard.press("Escape");
   await page.locator(".cd-mobile").click();
   await button("Remove offer").click();
   await save();

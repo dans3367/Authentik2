@@ -237,8 +237,8 @@ img { max-width:100%; height:auto; }
 </tr>
 <!-- if offer -->
 <tr>
-<td align="left" class="offer" style="font-size:0px;padding:0 20px;word-break:break-word;">
-<div style="font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:25px;text-align:left;color:#1b1c29;"><div style="border-top:1px solid #ebeaf1;overflow-wrap:anywhere;">__OFFER__</div></div>
+<td align="left" class="offer" style="font-size:0px;padding:0 20px 20px;word-break:break-word;">
+<div style="font-family:Arial, Helvetica, sans-serif;font-size:16px;line-height:25px;text-align:left;color:#1b1c29;">__OFFER__</div>
 </td>
 </tr>
 <!-- endif --><!-- if promotion -->

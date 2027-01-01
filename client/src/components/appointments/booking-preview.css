@@ -1,0 +1,102 @@
+.bk-preview {
+  overflow: hidden;
+  border: 1px solid var(--nl-line);
+  border-radius: 18px;
+  background: var(--bt-paper, var(--nl-surface));
+}
+.bk-preview .bt-header {
+  position: relative;
+  top: 0;
+  border-radius: 0;
+}
+/* Shrinks the real header, so its proportions match the much wider page. */
+.bk-preview-head { zoom: .66; }
+.bk-preview-head[data-color-only] { zoom: .58; }
+.bk-preview .bt-page .bt-header h1 { margin-top: 30px; }
+.bk-preview .bt-page[data-color-only] .bt-header h1 { margin: 0; }
+.bk-preview .ap-public:not(.bt-page) {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 36px 24px 28px;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.bk-preview .ap-public:not(.bt-page) h1 { margin: 0; }
+.bk-preview .ap-public:not(.bt-page) p { color: var(--nl-muted); }
+
+.bk-preview-body {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  background: white;
+  color: var(--bt-accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+.bk-preview[data-template="classic"] .bk-preview-body {
+  margin: 0 14px 14px;
+  border: 1px solid var(--nl-line);
+  border-radius: 16px;
+  background: var(--nl-panel);
+  color: var(--nl-ink);
+}
+.bk-preview-body > strong {
+  color: var(--bt-heading, var(--bt-title));
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -.035em;
+}
+.bk-preview:is([data-template="law"], [data-template="salon"], [data-template="university"], [data-template="fashion"],
+  [data-template="forest"], [data-template="midnight"], [data-template="merlot"], [data-template="rose"]) .bk-preview-body > strong {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 19px;
+  font-weight: 400;
+}
+.bk-preview:is([data-template="fashion"], [data-template="rose"]) .bk-preview-body > strong { font-style: italic; }
+.bk-preview[data-template="construction"] .bk-preview-body > strong { text-transform: uppercase; }
+.bk-preview-days,
+.bk-preview-times {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.bk-preview-times { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bk-preview-days span {
+  display: grid;
+  justify-items: center;
+  padding: 7px 0;
+  border: 1px solid color-mix(in srgb, var(--bt-accent) 15%, white);
+  border-radius: min(var(--bt-control), 14px);
+  font-size: 11px;
+}
+.bk-preview-days b {
+  font-size: 16px;
+  line-height: 1.2;
+}
+.bk-preview-days [data-selected] {
+  border-color: var(--bt-button);
+  background: var(--bt-button);
+  color: var(--bt-on-button);
+}
+.bk-preview-times span {
+  padding: 8px 4px;
+  border: 1px solid color-mix(in srgb, var(--bt-accent, #3b82f6) 22%, var(--bt-slot, var(--nl-line)));
+  border-radius: var(--bt-control, 18px);
+  background: var(--bt-slot, color-mix(in srgb, #3b82f6 9%, var(--nl-panel)));
+  text-align: center;
+  white-space: nowrap;
+}
+/* Keeps the whole preview in view on a short laptop screen. */
+@media (min-width: 801px) and (max-height: 800px) {
+  .bk-preview-times span:nth-child(n + 4) { display: none; }
+  .bk-preview-head:not([data-color-only]) { zoom: .58; }
+}
+/* The header switches to its phone layout here, so it needs less shrinking. */
+@media (max-width: 800px) {
+  .bk-preview-head,
+  .bk-preview-head[data-color-only] { zoom: .88; }
+  .bk-preview .bt-page .bt-header h1 { margin-top: 22px; }
+}

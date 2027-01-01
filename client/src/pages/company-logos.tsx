@@ -27,7 +27,7 @@ export function CompanyLogos({ tenantId }: { tenantId: string }) {
       await client.cancelQueries({ queryKey: key });
       client.setQueryData(key, logos);
       setChanges({});
-      for (const query of ["/api/master-email-design", "/api/blog-design", "/api/forms/branding", "public-newsletters", "public-newsletter"]) {
+      for (const query of ["/api/master-email-design", "/api/blog-design", "/api/forms/branding", "/api/availability/branding", "public-newsletters", "public-newsletter"]) {
         void client.invalidateQueries({ queryKey: [query] });
       }
       toast({ title: t("saved") });

@@ -5,6 +5,7 @@ import { CalendarCheck, CheckCircle, Link2Off, Loader2 } from "lucide-react";
 import type { EmailFrameDesign } from "@shared/emailFrame";
 import { CustomerShell } from "@/components/CustomerShell";
 import { StatePanel } from "@/components/TaskyStandalone";
+import { AppointmentQRCode } from "@/components/appointments/AppointmentQRCode";
 
 interface AppointmentData {
   id: string;
@@ -26,6 +27,7 @@ export default function ConfirmAppointmentPage() {
   const { t } = useTranslation();
   const [, params] = useRoute("/confirm-appointment/:id");
   const [appointment, setAppointment] = useState<AppointmentData | null>(null);
+  const [viewPath, setViewPath] = useState<string | null>(null);
   const [branding, setBranding] = useState<EmailFrameDesign | null>(null);
   const [loading, setLoading] = useState(true);
   const [confirming, setConfirming] = useState(false);
@@ -61,6 +63,7 @@ export default function ConfirmAppointmentPage() {
       
       const data = await response.json();
       setAppointment(data.appointment);
+      setViewPath(data.viewPath);
       setBranding(data.branding);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load the details.');
@@ -160,6 +163,7 @@ export default function ConfirmAppointmentPage() {
               : <><CheckCircle className="h-4 w-4" />{t("reminders.actions.confirm")}</>}
           </button>
         )}
+        {viewPath && <AppointmentQRCode viewPath={viewPath} />}
         <button className="nl-btn" onClick={() => window.close()}>Close</button>
         <p className="text-center text-xs text-[var(--nl-muted)]">Need to reschedule or have questions? Please contact us directly.</p>
       </StatePanel>

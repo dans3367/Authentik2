@@ -1,6 +1,7 @@
 import { escapeEmailHtml as escape } from '@shared/emailFrame';
 import { fetchCustomerHeader } from '../utils/newsletterEmailWrapper';
 import { customerPage } from '../utils/customerPage';
+import { appointmentViewPath } from '../utils/appointmentShare';
 import { Router, Request, Response } from 'express';
 import { db } from '../db';
 import { appointments, emailContacts } from '@shared/schema';
@@ -111,6 +112,8 @@ const appointmentCss = `
   #count { text-align: right; font-size: 12px; margin-top: 4px }
   #errorMsg:not(:empty) { margin-top: 10px; color: var(--red) }
   button { background: #b22349; color: white }
+  .view-link { display: inline-block; margin-top: 18px; padding: 12px 20px; border-radius: 24px;
+    background: var(--ink); color: var(--panel); font-weight: 700; text-decoration: none }
   @media (max-width: 400px) { dl div { display: block } dd { text-align: left } }
 `;
 
@@ -160,10 +163,12 @@ function appointmentPage(action: 'confirm' | 'decline') {
       }
 
       branding = await fetchCustomerHeader(appointment.tenantId);
+      const viewPath = confirming && appointmentViewPath(appointment);
+      const viewLink = viewPath ? `<a class="view-link" href="${escape(viewPath)}">View appointment &amp; QR code</a>` : '';
       if (lock) {
         return res.status(403).send(customerPage({
-          ...lock, branding, icon: 'locked',
-          content: '<p class="note">Please contact us directly if you need to make changes.</p>',
+          ...lock, branding, icon: 'locked', css: appointmentCss,
+          content: viewLink + '<p class="note">Please contact us directly if you need to make changes.</p>',
         }));
       }
 
@@ -182,7 +187,7 @@ function appointmentPage(action: 'confirm' | 'decline') {
           branding, icon: 'confirmed', css: appointmentCss,
           title: already ? 'Already confirmed' : 'Appointment confirmed!',
           message: already ? `Hi ${name}, your appointment is already confirmed.` : `Thank you, ${name}! We look forward to seeing you.`,
-          content: details + `<p class="note">Please contact us directly if you need to make changes.</p>
+          content: details + viewLink + `<p class="note">Please contact us directly if you need to make changes.</p>
             ${already ? '' : `<p class="note">Recorded on ${new Date().toLocaleString('en-US')}</p>`}`,
         }));
       }

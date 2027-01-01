@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300">
+  <defs>
+    <linearGradient id="silk" x1=".1" y1=".2" x2=".95" y2=".55">
+      <stop stop-color="#a10c3c"/><stop offset=".3" stop-color="#fa3660"/>
+      <stop offset=".6" stop-color="#d10e49"/><stop offset="1" stop-color="#840931"/>
+    </linearGradient>
+    <linearGradient id="satin" x2=".96" y2=".3">
+      <stop stop-color="#ff8492"/><stop offset=".45" stop-color="#f73663"/><stop offset="1" stop-color="#b80f43"/>
+    </linearGradient>
+    <linearGradient id="gold">
+      <stop stop-color="#996036"/><stop offset=".45" stop-color="#f8cf7d"/><stop offset="1" stop-color="#b9763a"/>
+    </linearGradient>
+    <pattern id="quilt" width="18" height="18" patternUnits="userSpaceOnUse">
+      <path d="M0 0L18 18M0 18L18 0" stroke="#754052" fill="none" stroke-width="1.2"/>
+    </pattern>
+    <path id="glint" d="M0-17Q1-1 12 0-1 2 0 17-2 1-12 0-1-1 0-17Z"/>
+  </defs>
+
+  <!-- Arched boutique alcove -->
+  <path fill="#efb0be" d="M0 100Q80 100 80 208H400Q400 100 480 100V300H0Z"/>
+  <path fill="#fff4e9" d="M100 275V150a140 140 0 0 1 280 0v125Z"/>
+  <path fill="none" stroke="#c88771" stroke-width="2" d="M89 266V151a151 151 0 1 1 302 0V266"/>
+  <path fill="#d98a9d" d="M0 257H480V300H0Z"/>
+  <ellipse fill="#9c3657" opacity=".4" cx="233" cy="276" rx="209" ry="13"/>
+
+  <!-- Quilted bag on a display plinth -->
+  <path fill="#ffebde" d="M11 215H132V300H11Z"/>
+  <path fill="#db9f96" d="M97 215H132V300H97Z"/>
+  <path d="M47 176V154a24 24 0 1 1 48 0V176" fill="none" stroke="#38172a" stroke-width="6"/>
+  <path d="M34 163H108L116 215H26Z" fill="#301322"/>
+  <path d="M34 163H108L116 215H26Z" fill="url(#quilt)"/>
+  <path d="M32 180L71 194 110 180" stroke="#ecbd77" stroke-width="2" fill="none"/>
+  <rect x="63" y="187" width="16" height="10" rx="2" fill="url(#gold)"/>
+
+  <!-- Dress form, pearls and a draped evening gown -->
+  <circle cx="238" cy="27" r="7" fill="url(#gold)"/>
+  <path d="M238 31V42" stroke="#a5623b" stroke-width="6"/>
+  <path d="M226 38H250V49Q251 54 272 59L279 69 263 98H212L197 69 204 59Q225 54 226 49Z" fill="#e4b38c"/>
+  <path d="M226 38H242Q239 60 267 61L238 91 204 59Q225 54 226 49Z" fill="#f6d5b5"/>
+  <path d="M225 39H251" stroke="#412033" stroke-width="4" stroke-linecap="round"/>
+  <path d="M219 53Q238 80 257 53" fill="none" stroke="white" stroke-width="5" stroke-dasharray=".5 6" stroke-linecap="round"/>
+  <path d="M200 67Q217 59 238 78 257 59 276 67L259 89 255 115H221L217 89Z" fill="#361326"/>
+  <path d="M209 70L262 86 255 110Z" fill="#5f2a42"/>
+  <path d="M221 114C189 133 172 222 102 254Q144 278 202 276T298 281Q342 288 383 258C305 235 292 133 255 114Z" fill="url(#silk)"/>
+  <path d="M222 115C187 152 195 218 123 262L155 272Q204 222 222 115Z" fill="#850d38"/>
+  <path d="M226 115Q225 192 164 273L193 277Q224 230 226 115Z" fill="url(#satin)"/>
+  <path d="M238 115Q223 213 207 276L242 274Q232 196 238 115Z" fill="#a50a3b"/>
+  <path d="M242 115Q249 243 266 276L297 281Q257 218 242 115Z" fill="url(#satin)"/>
+  <path d="M253 115C279 172 272 233 315 282Q345 281 361 270C295 236 302 158 253 115Z" fill="#6a0b30"/>
+  <path d="M199 64Q221 90 257 103L255 115Q219 100 190 77Z" fill="url(#satin)"/>
+  <path d="M277 64Q255 86 219 104L222 115Q260 101 286 79Z" fill="url(#silk)"/>
+  <path d="M219 108H257V118H219Z" fill="#301322"/>
+  <path d="M255 111Q293 81 294 122L264 117Q295 146 284 171L256 118Z" fill="#48162d"/>
+  <rect x="250" y="106" width="12" height="13" rx="2" fill="url(#gold)"/>
+
+  <!-- Wide-brimmed hat and stacked boxes -->
+  <path fill="#ffe5d6" d="M368 241H467V300H368Z"/>
+  <path fill="#ae234b" d="M363 235H472V247H363Z"/>
+  <path fill="#f6afaf" d="M381 199H453V235H381Z"/>
+  <path fill="#ce5062" d="M377 195H457V205H377Z"/>
+  <path fill="#38172a" d="M411 247H424V300H411Z"/>
+  <g transform="rotate(10 414 181)">
+    <ellipse cx="411" cy="184" rx="63" ry="12" fill="#321424"/>
+    <path fill="#462035" d="M377 184L382 152Q384 140 412 140T443 152L447 184Z"/>
+    <path d="M379 170Q410 176 445 170L447 181Q415 187 377 181Z" fill="#ec456c"/>
+    <path d="M430 176Q447 150 455 168L443 176 457 186Q438 193 430 176" fill="#bb1745"/>
+  </g>
+  <g fill="#b52651">
+    <use href="#glint" x="148" y="110"/><use href="#glint" x="321" y="70"/>
+    <use href="#glint" transform="translate(343 95) scale(.55)"/>
+  </g>
+  <g fill="white">
+    <use href="#glint" x="56" y="76"/><use href="#glint" x="428" y="86"/>
+    <use href="#glint" transform="translate(407 107) scale(.6)"/>
+  </g>
+</svg>

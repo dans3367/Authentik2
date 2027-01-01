@@ -103,7 +103,7 @@
 /* The reserved scrollbar space shows the root's background, so it has to match the shell. */
 html:has(main.newsletter-shell){scrollbar-gutter:stable;background:#fff}
 html.dark:has(main.newsletter-shell){background:#111218}
-main.newsletter-shell,.newsletter-shell>.nl-header,.nl-nav-menu,.nl-account-menu,.nl-date-menu,.nl-drawer {
+main.newsletter-shell,.newsletter-shell>.nl-header,.nl-nav-menu,.nl-account-menu,.notification-menu,.nl-date-menu,.nl-drawer {
   --nl-ink:#14151c;--nl-surface:#f6f7fa;--nl-muted:#5b6075;--nl-line:#e1e3ea;
   --nl-accent:var(--nl-ink);--nl-panel:white;
 }
@@ -116,7 +116,7 @@ main.newsletter-shell {
   background:var(--nl-panel);font:500 14px/1.45 Jakarta,system-ui,sans-serif;letter-spacing:-.018em;
   min-width:0;
 }
-.dark :is(main.newsletter-shell,.newsletter-shell>.nl-header,.nl-nav-menu,.nl-account-menu,.nl-date-menu,.nl-drawer){
+.dark :is(main.newsletter-shell,.newsletter-shell>.nl-header,.nl-nav-menu,.nl-account-menu,.notification-menu,.nl-date-menu,.nl-drawer){
   --nl-ink:#f2f3f7;--nl-muted:#b4b8c8;--nl-surface:#1a1c24;--nl-line:#323644;--nl-panel:#111218;
 }
 .dark main.newsletter-shell{
@@ -147,7 +147,7 @@ main.newsletter-shell {
   border-left:1px solid #ffffff45;
 }
 .nl-header nav [data-state=open] .lucide-chevron-down{transform:rotate(180deg)}
-.dark [data-radix-popper-content-wrapper]:has(> :is(.nl-nav-menu,.nl-account-menu,.nl-date-menu)) {
+.dark [data-radix-popper-content-wrapper]:has(> :is(.nl-nav-menu,.nl-account-menu,.notification-menu,.nl-date-menu)) {
   background:transparent;
   border:0;
 }
@@ -276,7 +276,7 @@ main.newsletter-shell {
 .nl-bar .nl-mobile{width:44px;height:44px;border-radius:50%}
 .nl-bar .nl-mobile:is(:hover,[aria-expanded=true]){background:#ffffff20}
 .newsletter-shell .nl-with-bar .nl-tools{gap:8px}
-.newsletter-shell .nl-with-bar .nl-tools>button{border:1px solid var(--nl-line)}
+.newsletter-shell .nl-with-bar .nl-tools>button{border:1px solid var(--nl-line);border-radius:99px}
 .newsletter-shell .nl-with-bar .nl-tools>button:hover{background:var(--nl-surface)}
 .nl-with-bar .nl-tools>[aria-haspopup=menu]{padding:2px 10px 2px 2px}
 .nl-bar .nl-brand>svg{flex:none;width:auto;height:30px}
@@ -392,6 +392,11 @@ main.newsletter-shell {
 .nl-drawer nav a[aria-current=page] span {background:color-mix(in srgb,currentColor 18%,transparent)}
 @media(max-width:420px){
   .nl-tools [aria-haspopup=menu] .lucide-chevron-down {display:none}
+  .newsletter-shell .nl-with-bar .nl-tools {gap:4px}
+  .nl-with-bar .nl-tools>[aria-haspopup=menu] {padding:2px}
+  .nl-with-bar .nl-bar {gap:6px;padding-inline:10px 4px}
+  .nl-with-bar .nl-brand[aria-expanded=true] {width:88px}
+  .nl-with-bar .nl-brand>svg {height:25px}
   .nl-drawer nav {padding-inline:10px}
   .nl-drawer-children {margin-left:17px;padding-left:5px}
 }

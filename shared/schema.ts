@@ -5,6 +5,7 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { signupPassword } from "./registration";
 import { contentLanguageSchema, type ContentLanguage } from "./contentLanguages";
+import { BOOKING_LOGO_BACKGROUND, BOOKING_LOGO_SIZES, BOOKING_LOGO_STYLES, BOOKING_TEMPLATES, DEFAULT_BOOKING_TEMPLATE, type BookingLogoSize, type BookingLogoStyle, type BookingTemplate } from "./bookingTemplates";
 import { DEFAULT_BLOG_TEMPLATE, type BlogTemplate } from "./blogTemplates";
 import { createCompanySchema, updateCompanySchema, completeOnboardingSchema } from "./companySchemas";
 import type { PlanFeatureSet } from "./planFeatures";
@@ -2584,6 +2585,27 @@ export const appointments = pgTable("appointments", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Store an event once and keep each viewer's read state separate.
+export const dashboardNotifications = pgTable("dashboard_notifications", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  tenantId: varchar("tenant_id").notNull().references(() => tenants.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(),
+  appointmentId: varchar("appointment_id").references(() => appointments.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("dashboard_notifications_feed_idx").on(table.tenantId, table.kind, table.createdAt, table.id),
+  uniqueIndex("dashboard_notifications_appointment_idx").on(table.appointmentId, table.kind),
+]);
+
+export const dashboardNotificationReads = pgTable("dashboard_notification_reads", {
+  notificationId: uuid("notification_id").notNull().references(() => dashboardNotifications.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull().references(() => betterAuthUser.id, { onDelete: "cascade" }),
+  readAt: timestamp("read_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  primaryKey({ columns: [table.notificationId, table.userId] }),
+  index("dashboard_notification_reads_user_idx").on(table.userId),
+]);
+
 // Appointment notes table for storing multiple notes per appointment
 export const appointmentNotes = pgTable("appointment_notes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -2728,6 +2750,10 @@ export const userAvailability = pgTable("user_availability", {
   bookableEndDate: text("bookable_end_date"),
   isBookable: boolean("is_bookable").notNull().default(true), // include in PUBLIC booking
   isEnabled: boolean("is_enabled").notNull().default(true),   // availability feature on for this user
+  bookingTemplate: text("booking_template").$type<BookingTemplate>().notNull().default(DEFAULT_BOOKING_TEMPLATE),
+  bookingLogoStyle: text("booking_logo_style").$type<BookingLogoStyle>().notNull().default("logo"),
+  bookingLogoSize: text("booking_logo_size").$type<BookingLogoSize>().notNull().default("medium"),
+  bookingLogoBackground: text("booking_logo_background").notNull().default("auto"),
   bookingSlug: text("booking_slug"),                          // public short-link (/book/:slug); null until first save
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -2792,6 +2818,10 @@ export const weeklyHoursSchema = z.array(availabilityDaySchema).length(7);
 const availabilityDateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD");
 
 export const upsertUserAvailabilitySchema = z.object({
+  bookingTemplate: z.enum(BOOKING_TEMPLATES).optional(),
+  bookingLogoStyle: z.enum(BOOKING_LOGO_STYLES).optional(),
+  bookingLogoSize: z.enum(BOOKING_LOGO_SIZES).optional(),
+  bookingLogoBackground: z.string().regex(BOOKING_LOGO_BACKGROUND).optional(),
   weeklyHours: weeklyHoursSchema.optional(),
   timezone: z.string().min(1).optional(),
   slotLengthMinutes: z.number().int().min(5).max(480).optional(),

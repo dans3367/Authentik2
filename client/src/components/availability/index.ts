@@ -1,5 +1,4 @@
 export { AvailabilityTab } from "./AvailabilityTab";
-export { AppointmentSettingsTab } from "./AppointmentSettingsTab";
 export { WeeklyHoursEditor } from "./WeeklyHoursEditor";
 export { DateOverridesEditor } from "./DateOverridesEditor";
 export { BookingRulesForm } from "./BookingRulesForm";

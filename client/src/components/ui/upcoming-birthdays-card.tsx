@@ -22,7 +22,7 @@ export function UpcomingBirthdaysCard() {
             <small>{t("dashboard.birthdays.next30Days")}</small>
           </span>
         </h3>
-        <Link className="db-link" href="/birthdays" data-testid="button-view-all-birthdays">
+        <Link className="db-link" href="/cards?type=birthday&tab=calendar" data-testid="button-view-all-birthdays">
           {t("dashboard.comingUp.manage")} <ChevronRight size={14} />
         </Link>
       </div>

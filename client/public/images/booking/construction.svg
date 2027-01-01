@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300">
+  <defs>
+    <pattern id="truss" width="24" height="14" patternUnits="userSpaceOnUse">
+      <path d="M0 14L12 0 24 14" fill="none" stroke="#202725" stroke-width="2"/>
+    </pattern>
+    <pattern id="floors" width="54" height="32" patternUnits="userSpaceOnUse">
+      <path d="M0 0H54V32H0Z" fill="#f69328"/><path d="M0 0H54V6H0ZM0 5H7V32H0Z" fill="#202725"/>
+      <path d="M7 6H54L7 18" fill="#bb6123"/>
+    </pattern>
+    <pattern id="windows" width="14" height="19" patternUnits="userSpaceOnUse">
+      <path fill="#46504a" d="M2 0H11V16H2Z"/>
+    </pattern>
+    <g id="crane" fill="#202725" stroke="#202725">
+      <path d="M-9 280V51L0 0 9 51V280M-9 51L9 76-9 100 9 124-9 148 9 172-9 196 9 220-9 244 9 268" stroke-width="4" fill="none"/>
+      <path d="M-94 42L0 1 102 42M0 1L210 42" stroke-width="2.3" fill="none"/>
+      <path d="M-104 42H235V56H-104Z" fill="url(#truss)" stroke-width="3"/>
+      <path d="M-100 56H-60V81H-100ZM-15 38H14V63H-15Z"/>
+      <path d="M11 56H36V80H11Z" stroke-width="4" fill="#ffdb76"/>
+      <path d="M22 56V79M180 56V112L186 119 192 112V56M186 118V125L152 148H220L186 125" fill="none" stroke-width="2"/>
+      <path d="M175 53H197V61H175ZM180 109H192V117H180ZM135 148H237V158H135Z"/>
+    </g>
+  </defs>
+  <circle cx="327" cy="164" r="114" fill="#ffe79d"/>
+  <path d="M0 189H32V158H77V209H176V135H204V184H218V159H240V231H360V168H424V104H468V127H480V300H0" fill="#ec972a"/>
+  <use href="#crane" transform="translate(452 68) scale(-.54 .54)" opacity=".43"/>
+  <use href="#crane" transform="translate(116 14)"/>
+  <path d="M0 160H90V300H0ZM145 220H235V300H145ZM419 160H480V300H419Z" fill="#202725"/>
+  <path d="M0 167H82V300H0ZM154 228H227V300H154Z" fill="url(#windows)"/>
+  <path d="M240 192H411V300H240Z" fill="url(#floors)"/>
+  <path d="M240 192L210 212V300H240ZM411 192L462 221V300H411Z" fill="#323d39"/>
+  <path d="M243 192V173M270 192V180M324 192V178M378 192V175M405 192V169" stroke="#202725" stroke-width="3"/>
+  <path d="M230 192H420M240 224H420M240 256H420M240 288H420" stroke="#202725" stroke-width="7"/>
+  <path d="M0 295V250H40V227H60V250H126V235H181V264H296V300H0M395 300V271H431V229H480V300" fill="#202725"/>
+  <path d="M16 143H84M15 137H51M355 93H408" stroke="#ffebac" stroke-width="3"/>
+</svg>

@@ -529,7 +529,7 @@
   line-height: 1.4;
   font-weight: 700;
 }
-.ct-add-fields :is(input, textarea, button[role="combobox"], button[aria-haspopup="dialog"]) {
+.ct-add-fields :is(input, textarea, select[name="gender"], button[role="combobox"], button[aria-haspopup="dialog"]) {
   border: 1px solid var(--border);
   min-width: 0;
   min-height: 44px;

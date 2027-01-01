@@ -1,42 +1,64 @@
 .nl-summary.ct-stats section {
+  container-type: inline-size;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-content: start;
-  align-items: center;
-  column-gap: 10px;
-  padding: 19px clamp(16px, 1.6vw, 24px) 20px;
+  grid-template-columns: 1fr minmax(0, auto);
+  column-gap: 5px;
+  align-items: start;
+  padding: 20px clamp(15px, 1.6vw, 24px);
 }
 .ct-stats h3 {
-  grid-column: 1 / 3;
+  letter-spacing: -0.025em;
 }
 .nl-summary.ct-stats strong {
-  margin: 5px 0 2px;
-  font-size: clamp(28px, 2.5vw, 38px);
-  line-height: 1.15;
+  margin: 7px 0 5px;
+  font-size: clamp(30px, 16cqi, 44px);
+  line-height: 1.1;
+  overflow-wrap: break-word;
 }
 .ct-stats p {
-  font-size: 12.5px;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 1.45em;
+  font-size: 13px;
   font-weight: 600;
-  color: color-mix(in srgb, var(--nl-ink) 72%, transparent);
+  color: color-mix(in srgb, var(--nl-ink) 76%, transparent);
 }
-/* The ring fills to the card's share of all contacts. */
 .ct-ring {
-  position: relative;
-  display: grid;
-  place-items: center;
-  grid-area: 2 / 2 / 4 / 3;
-  width: 56px;
-  height: 56px;
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
   border-radius: 50%;
-  background: var(--soft);
+  background: conic-gradient(color-mix(in srgb, var(--line) 80%, var(--nl-ink)) var(--share), var(--soft) 0);
+  mask: radial-gradient(closest-side, transparent 55%, #000 62%);
 }
-.ct-ring[style]::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: conic-gradient(var(--line) var(--share), transparent 0);
-  mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4.5px));
+.ct-stat-art {
+  grid-area: 1 / 2 / 3 / 3;
+  justify-self: end;
+  width: min(26cqi, 74px);
+  min-width: 0;
+  max-width: 100%;
+}
+@container (max-width: 235px) {
+  .ct-stat-art {
+    width: 25cqi;
+  }
+  .ct-stats p {
+    font-size: 12px;
+  }
+}
+@container (max-width: 145px) {
+  .ct-stat-art {
+    width: 30px;
+  }
+}
+@container (max-width: 138px) {
+  .ct-stats h3 {
+    min-height: 2.9em;
+    align-items: start;
+    text-wrap: balance;
+  }
 }
 .ct-person,
 .ct-status,
@@ -616,24 +638,14 @@
 }
 @media (max-width: 560px) {
   .nl-summary.ct-stats section {
-    padding: 13px 14px 14px;
+    padding: 14px;
   }
   .nl-summary.ct-stats strong {
-    margin: 3px 0 1px;
-    font-size: 25px;
+    margin: 5px 0 3px;
+    font-size: 27px;
   }
   .ct-stats p {
     font-size: 11.5px;
-  }
-  .ct-ring {
-    width: 40px;
-    height: 40px;
-  }
-  .ct-ring svg {
-    width: 16px;
-  }
-  .ct-ring[style]::before {
-    mask: radial-gradient(closest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
   }
   .ct-pagination nav > span > span {
     font-size: 10px;

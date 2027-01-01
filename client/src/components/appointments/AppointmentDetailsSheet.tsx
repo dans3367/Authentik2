@@ -1,5 +1,8 @@
 import "./appointment-dialogs.css";
 import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { AppointmentQRCode } from "./AppointmentQRCode";
 import { isPast } from "date-fns";
 import { useTranslation } from 'react-i18next';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -30,9 +33,37 @@ import {
   Building2,
   UserCircle2,
   Download,
+  QrCode,
 } from "lucide-react";
 import { getCustomerName, formatDateTime } from "@/utils/appointment-utils";
 import type { AppointmentWithCustomer, Customer, AppointmentReminder } from "@/utils/appointment-utils";
+
+function AppointmentShare({ id }: { id: string }) {
+  const [open, setOpen] = useState(false);
+  const { data, isLoading, isError } = useQuery<{ viewPath: string | null }>({
+    queryKey: ["appointment-share", id],
+    queryFn: async () => {
+      const response = await apiRequest("GET", `/api/appointments/${encodeURIComponent(id)}`);
+      const { viewPath } = await response.json();
+      return { viewPath };
+    },
+    enabled: open,
+    gcTime: 0,
+    staleTime: 0,
+    retry: false,
+  });
+  return (
+    <div>
+      <Button type="button" variant="outline" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <QrCode /> {open ? "Hide QR code" : "Show QR code"}
+      </Button>
+      {open && (isLoading ? <Loader2 className="mt-3 animate-spin" aria-label="Loading QR code" />
+        : isError ? <p role="alert">Could not load the QR code. Please try again.</p>
+        : data?.viewPath ? <AppointmentQRCode viewPath={data.viewPath} />
+        : <p role="status">Sharing expires 24 hours after the appointment ends.</p>)}
+    </div>
+  );
+}
 
 interface AppointmentNote {
   id: string;
@@ -325,6 +356,8 @@ export function AppointmentDetailsSheet({
                     )}
                   </div>
                 </div>
+
+                <AppointmentShare key={appointment.id} id={appointment.id} />
 
                 {/* Confirmation Status */}
                 <div className="space-y-3 pt-4 border-t">

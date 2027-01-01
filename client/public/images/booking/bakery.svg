@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300">
+  <defs>
+    <linearGradient id="crust" x2=".2" y2="1">
+      <stop stop-color="#eda857"/><stop offset=".6" stop-color="#cf7a35"/><stop offset="1" stop-color="#a9541f"/>
+    </linearGradient>
+    <g id="loaf">
+      <path d="M2 46V24C-8 6 8 0 22 0H58C72 0 88 6 78 24V46Z" fill="url(#crust)"/>
+      <path d="M20 7Q28 14 25 24M37 7Q45 14 42 24M54 7Q62 14 59 24" fill="none" stroke="#ffe0ae" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <g id="croissant">
+      <path d="M0 33C2 11 20 0 39 0S76 11 78 33C79 42 69 42 65 35 59 25 49 22 39 22S19 25 13 35C9 42-1 42 0 33Z" fill="url(#crust)"/>
+      <path d="M13 12 22 26M28 3 32 23M50 3 46 23M65 12 56 26" stroke="#8f4317" stroke-width="3" stroke-linecap="round" opacity=".65"/>
+      <path d="M33 6Q39 4 45 6" fill="none" stroke="#ffe0ae" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g id="baguette">
+      <rect x="-10" width="20" height="132" rx="10" fill="url(#crust)"/>
+      <path d="M-4 22 5 12M-4 44 5 34M-4 66 5 56M-4 88 5 78" stroke="#ffe0ae" stroke-width="5" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <circle cx="226" cy="150" r="138" fill="#fff" opacity=".38"/>
+  <!-- Wall shelf -->
+  <use href="#loaf" x="58" y="66"/>
+  <use href="#croissant" x="150" y="76"/>
+  <use href="#loaf" x="242" y="66"/>
+  <rect x="38" y="112" width="302" height="11" rx="5" fill="#8a4420"/>
+  <path d="M70 123V139L86 123M308 123V139L292 123" fill="#6b3014"/>
+  <!-- Bread basket -->
+  <g transform="translate(372 78) rotate(-9)"><use href="#baguette"/></g>
+  <g transform="translate(432 84) rotate(11)"><use href="#baguette"/></g>
+  <g transform="translate(402 62)"><use href="#baguette"/></g>
+  <path d="M350 158H454L442 222H362Z" fill="#f3c98d"/>
+  <path d="M355 178H450M358 197H446M378 160 384 220M402 160V220M426 160 420 220" stroke="#c98a4b" stroke-width="4"/>
+  <rect x="344" y="151" width="116" height="13" rx="6" fill="#d99a58"/>
+  <!-- Fresh loaf -->
+  <path d="M160 160Q152 153 160 146T160 132M190 156Q182 149 190 142T190 130M220 160Q212 153 220 146T220 132" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".9"/>
+  <path d="M122 210C118 174 154 160 190 160S262 174 258 210Z" fill="url(#crust)"/>
+  <path d="M150 192Q166 172 190 170M174 200Q190 180 214 176M202 203Q216 188 236 186" fill="none" stroke="#ffe9c6" stroke-width="7" stroke-linecap="round"/>
+  <rect x="104" y="207" width="172" height="13" rx="6" fill="#f3c98d"/>
+  <!-- Price card -->
+  <path d="M42 176H88V220H42Z" fill="#fff8ec"/>
+  <path d="M65 212V187M65 199Q55 198 54 189 63 189 65 199ZM65 199Q75 198 76 189 67 189 65 199ZM65 209Q55 208 54 199 63 199 65 209ZM65 209Q75 208 76 199 67 199 65 209Z" fill="#d58a3a" stroke="#d58a3a" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Counter -->
+  <path d="M0 226H480V300H0Z" fill="#a5522a"/>
+  <path d="M24 246H148V300H24ZM178 246H302V300H178ZM332 246H456V300H332Z" fill="#bd6a3a"/>
+  <rect y="219" width="480" height="14" fill="#6b3014"/>
+</svg>

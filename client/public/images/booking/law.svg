@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300">
+  <defs>
+    <linearGradient id="gold" x2=".95" y2=".4">
+      <stop stop-color="#c3995b"/><stop offset=".5" stop-color="#ffe1a4"/><stop offset="1" stop-color="#c99c61"/>
+    </linearGradient>
+    <pattern id="flute" patternUnits="userSpaceOnUse" width="4" height="6">
+      <path d="M0 0V6" stroke="#f0d49a" stroke-width="2.4"/>
+    </pattern>
+    <pattern id="etch" patternUnits="userSpaceOnUse" width="6" height="6">
+      <path d="M0 6L6 0" stroke="#ccb378" stroke-width=".8"/>
+    </pattern>
+    <g id="pillar" stroke="#e3bd7a" fill="#142941" stroke-width="1.5">
+      <rect x="-18" y="142" width="36" height="5" fill="url(#gold)"/>
+      <path d="M-15 148Q-11 160 0 159 11 160 15 148ZM-12 163H12L14 250H-14Z" fill="url(#flute)"/>
+      <path d="M-13 159H13V162H-13ZM-15 251H15V255H-15ZM-18 256H18V262H-18Z"/>
+      <circle cx="-13" cy="152" r="4"/><circle cx="13" cy="152" r="4"/>
+    </g>
+    <g id="wing">
+      <path d="M0 166H102V291H0" fill="#203b53"/>
+      <path d="M0 154L100 130V163H0" fill="#182b41" stroke="#dfbc7c"/>
+      <path d="M0 159H95M0 169H94M0 246H90M0 255H86" stroke="#bc975c"/>
+      <path d="M15 231V193A10 10 0 0 1 35 193V231ZM55 231V193A10 10 0 0 1 75 193V231Z" stroke="#bba372" fill="#142941"/>
+      <path d="M25 183V231M65 183V231M15 198H35M55 198H75" stroke="#bba372"/>
+    </g>
+    <path id="star" d="M0-8L1-1 7 0 1 1 0 8-1 1-7 0-1-1Z" fill="#efce91"/>
+  </defs>
+  <g fill="none" stroke="#c9aa72" opacity=".62">
+    <circle cx="240" cy="188" r="175"/>
+    <circle cx="240" cy="188" r="168" stroke-dasharray="1 5" stroke-width="3"/>
+    <circle cx="240" cy="188" r="150" fill="url(#etch)" opacity=".55"/>
+  </g>
+  <use href="#star" x="57" y="93"/><use href="#star" x="423" y="93"/>
+  <use href="#star" x="240" y="38"/><use href="#star" x="98" y="40"/><use href="#star" x="382" y="40"/>
+  <use href="#wing"/><use href="#wing" transform="translate(480) scale(-1 1)"/>
+  <g fill="#142941" stroke="#e3bd7a">
+    <path d="M87 113H393V264H87Z"/>
+    <path d="M76 110L240 56 404 110V118H76Z" stroke-width="3"/>
+    <path d="M95 111L240 64 385 111Z" fill="url(#etch)"/>
+    <path d="M80 120H400V141H80Z" stroke-width="2"/>
+    <path d="M87 128H393" stroke-dasharray="3 5" stroke-width="8"/>
+    <path d="M81 136H399M99 169H381M99 175H381M99 247H381"/>
+    <path d="M216 260V200Q240 169 264 200V260" fill="url(#etch)"/>
+    <path d="M240 190V260M216 207H264"/>
+    <circle cx="240" cy="92" r="18"/>
+    <path d="M240 78V104M232 104H248M227 86H253M231 86L226 97H236L231 86M249 86L244 97H254L249 86" fill="none" stroke-width="1.5"/>
+  </g>
+  <use href="#pillar" x="105"/><use href="#pillar" x="153"/><use href="#pillar" x="201"/>
+  <use href="#pillar" x="279"/><use href="#pillar" x="327"/><use href="#pillar" x="375"/>
+  <path fill="#142941" d="M0 263H480V300H0Z"/>
+  <path d="M82 264H398M72 271H408M62 278H418M52 285H428M42 292H438M32 299H448" fill="none" stroke="url(#gold)" stroke-width="3"/>
+</svg>

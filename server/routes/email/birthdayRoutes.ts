@@ -3,9 +3,9 @@ import { addEmailUnsubscribe } from '@shared/emailFrame';
 import { acceptsBirthdays } from '@shared/emailPreferences';
 import { deliverySender, getCustomerEmailSender } from '../../services/senderSettings';
 import { customerBackend } from '@shared/mail/backend';
-import { birthdaySendSettings } from '../../utils/birthdaySendSettings';
+import { birthdaySendSettings, birthdayThemesFor } from '../../utils/birthdaySendSettings';
 import { fetchCustomerHeader } from '../../utils/newsletterEmailWrapper';
-import { birthdayRecipient, prepareBirthdayTheme } from '../../utils/birthdayCardEmail';
+import { birthdayRecipient } from '../../utils/birthdayCardEmail';
 import { birthdayCardSubject } from '../../utils/emailPlaceholders';
 import { birthdayCardOffer } from '../../utils/promotionTerms';
 import { cardEmailText, renderCardOffer } from '@shared/cardEmail';
@@ -120,6 +120,33 @@ birthdayRoutes.patch("/email-contacts/:contactId/birthday-email", authenticateTo
   } catch (error) {
     console.error('Update birthday email preference error:', error);
     res.status(500).json({ message: 'Failed to update birthday email preference' });
+  }
+});
+
+// The calendar needs the whole month, independent of contact list pagination.
+birthdayRoutes.get("/birthday-calendar", authenticateToken, requireTenant, requirePermission('birthdays.view'), requirePermission('contacts.view'), async (req: any, res) => {
+  const { month } = req.query;
+  if (typeof month !== 'string' || !/^(0[1-9]|1[0-2])$/.test(month)) {
+    return res.status(400).json({ message: 'Month must be 01 through 12' });
+  }
+  try {
+    // Match the date used by sendDueBirthdayCards, including imported contacts.
+    const birthday = sql<string>`coalesce(nullif(${emailContacts.birthday}, ''), ${emailContacts.dateOfBirth})`;
+    const contacts = await db.select({
+      id: emailContacts.id,
+      firstName: emailContacts.firstName,
+      lastName: emailContacts.lastName,
+      email: emailContacts.email,
+      birthday,
+    }).from(emailContacts).where(and(
+      eq(emailContacts.tenantId, req.user.tenantId),
+      req.shopId ? eq(emailContacts.shopId, req.shopId) : undefined,
+      sql`substr(${birthday}, 6, 2) = ${month}`,
+    )).orderBy(emailContacts.firstName, emailContacts.lastName, emailContacts.email);
+    res.json({ contacts });
+  } catch (error) {
+    console.error('Get birthday calendar error:', error);
+    res.status(500).json({ message: 'Failed to load birthdays' });
   }
 });
 
@@ -1036,12 +1063,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
     const { enhancedEmailService } = await import('../../emailService');
 
     // Contacts may receive different cards by age, so prepare each design once.
-    const emailThemes = new Map<string, ReturnType<typeof prepareBirthdayTheme>>();
-    const themeFor = (template: string) => {
-      let theme = emailThemes.get(template);
-      if (!theme) emailThemes.set(template, theme = prepareBirthdayTheme(tenantId, template, settings.customThemeData));
-      return theme;
-    };
+    const themeFor = birthdayThemesFor(tenantId, settings.customThemeData);
     const skippedOptOut: string[] = [];
     const skippedSuppressed: string[] = [];
     for (const contact of contacts) {
@@ -1074,7 +1096,7 @@ birthdayRoutes.post("/email-contacts/send-birthday-card", authenticateToken, req
         const { recipientName } = recipient;
         const birthdaySubject = birthdayCardSubject(recipient.firstName);
         const template = birthdayTemplateFor(settings, contact);
-        const emailTheme = await themeFor(template);
+        const emailTheme = await themeFor(template, contact.id);
 
         const unsubscribeToken = await preferenceToken(tenantId, contact.id);
         const unsubscribeUrl = `${process.env.APP_URL || 'http://localhost:5002'}/api/email/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}&type=birthdays`;

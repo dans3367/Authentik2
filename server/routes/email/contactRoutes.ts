@@ -1,4 +1,7 @@
 import { customerBackend } from '@shared/mail/backend';
+import { isBirthdayDate } from '@shared/birthdayDate';
+import { isContactGender } from '@shared/contactGender';
+import { saveContactGender } from '../../utils/contactGender';
 import { deliverySender, getCustomerEmailSender } from '../../services/senderSettings';
 import type { Provider } from '@shared/mail/types';
 import { birthdaySendSettings } from '../../utils/birthdaySendSettings';
@@ -127,6 +130,7 @@ contactRoutes.get("/email-contacts", authenticateToken, requireTenant, requirePe
         emailsSent: true,
         emailsOpened: true,
         birthday: true,
+        dateOfBirth: true,
         birthdayEmailEnabled: true,
         birthdayUnsubscribedAt: true,
         consentGiven: true,
@@ -188,6 +192,7 @@ contactRoutes.get("/email-contacts", authenticateToken, requireTenant, requirePe
 
       return {
         ...contactData,
+        birthday: contactData.birthday || contactData.dateOfBirth,
         tags,
         lists,
       };
@@ -856,6 +861,10 @@ contactRoutes.get("/email-contacts/:id/stats", authenticateToken, requireTenant,
 // Create email contact with batch operations
 contactRoutes.post("/email-contacts", authenticateToken, requireTenant, requirePermission('contacts.create'), async (req: any, res) => {
   try {
+    const { gender } = req.body;
+    if (gender != null && !isContactGender(gender)) {
+      return res.status(400).json({ message: 'Invalid gender selection' });
+    }
     const { email, firstName, lastName, tags, lists, status, consentGiven, consentMethod, consentIpAddress, consentUserAgent, address, city, state, zipCode, country, phoneNumber, dateOfBirth, preferredLanguage, shopId: bodyShopId } = req.body;
 
     if (!email) {
@@ -875,13 +884,7 @@ contactRoutes.post("/email-contacts", authenticateToken, requireTenant, requireP
     // Validate dateOfBirth format if provided
     let validatedDateOfBirth = null;
     if (dateOfBirth) {
-      const isValidDob = typeof dateOfBirth === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth);
-      if (!isValidDob) {
-        return res.status(400).json({ message: 'Date of birth must be in YYYY-MM-DD format' });
-      }
-      // Verify it's a valid date
-      const parsedDate = new Date(dateOfBirth);
-      if (isNaN(parsedDate.getTime())) {
+      if (!isBirthdayDate(dateOfBirth)) {
         return res.status(400).json({ message: 'Date of birth is not a valid date' });
       }
       validatedDateOfBirth = dateOfBirth;
@@ -955,6 +958,7 @@ contactRoutes.post("/email-contacts", authenticateToken, requireTenant, requireP
       }).returning();
 
       const contact = newContact[0];
+      if (gender) await saveContactGender(tx, req.user.tenantId, contact.id, gender);
 
       // Batch insert tags if provided
       if (tags && Array.isArray(tags) && tags.length > 0) {
@@ -1004,7 +1008,7 @@ contactRoutes.post("/email-contacts", authenticateToken, requireTenant, requireP
     res.status(201).json(result);
 
     // Auto-send birthday card if DOB matches today or yesterday
-    if (validatedDateOfBirth && result.status === 'active' && permissions['emails.send'] && permissions['birthdays.manage']) {
+    if (req.body.skipAutoBirthdayCard !== true && validatedDateOfBirth && result.status === 'active' && permissions['emails.send'] && permissions['birthdays.manage']) {
       autoSendBirthdayCard(result, req.user.tenantId).catch(err => {
         console.error(`[AutoBirthday] Error auto-sending birthday card:`, err);
       });
@@ -1293,6 +1297,10 @@ async function autoSendBirthdayCard(contact: any, tenantId: string) {
 // Update email contact
 contactRoutes.put("/email-contacts/:id", authenticateToken, requireTenant, requirePermission('contacts.edit'), async (req: any, res) => {
   try {
+    const { gender } = req.body;
+    if (gender != null && !isContactGender(gender)) {
+      return res.status(400).json({ message: 'Invalid gender selection' });
+    }
     const { id } = req.params;
     const { email, firstName, lastName, status, birthday, address, city, state, zipCode, country, phoneNumber, dateOfBirth, preferredLanguage, shopId } = req.body;
 
@@ -1339,16 +1347,6 @@ contactRoutes.put("/email-contacts/:id", authenticateToken, requireTenant, requi
       updateData.status = status;
     }
 
-    // Optional birthday update in YYYY-MM-DD format
-    if (birthday !== undefined) {
-      // Minimal validation: YYYY-MM-DD
-      const isValid = typeof birthday === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(birthday);
-      if (!isValid) {
-        return res.status(400).json({ message: 'Birthday must be in YYYY-MM-DD format' });
-      }
-      updateData.birthday = birthday || null;
-    }
-
     // Optional address fields
     if (address !== undefined) {
       updateData.address = address ? sanitizeString(address) : null;
@@ -1380,21 +1378,16 @@ contactRoutes.put("/email-contacts/:id", authenticateToken, requireTenant, requi
       updateData.preferredLanguage = (preferredLanguage && preferredLanguage in LANGUAGE_NAMES) ? preferredLanguage : 'en';
     }
 
-    // Optional date of birth in YYYY-MM-DD format
-    if (dateOfBirth !== undefined) {
-      if (dateOfBirth) {
-        const isValidDob = typeof dateOfBirth === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth);
-        if (!isValidDob) {
-          return res.status(400).json({ message: 'Date of birth must be in YYYY-MM-DD format' });
-        }
-        // Verify it's a valid date
-        const parsedDate = new Date(dateOfBirth);
-        if (isNaN(parsedDate.getTime())) {
-          return res.status(400).json({ message: 'Date of birth is not a valid date' });
-        }
-        updateData.dateOfBirth = dateOfBirth;
-      } else {
-        updateData.dateOfBirth = null;
+    // Cards edits the birthday, while the customer profile sends dateOfBirth.
+    // Keep both in sync without clearing a legacy birthday on unrelated profile saves.
+    if (birthday !== undefined || dateOfBirth !== undefined) {
+      const birthDate = birthday !== undefined ? birthday : dateOfBirth || null;
+      if ((birthday !== undefined || birthDate !== null) && !isBirthdayDate(birthDate)) {
+        return res.status(400).json({ message: 'Date of birth is not a valid date' });
+      }
+      updateData.dateOfBirth = birthDate;
+      if (birthday !== undefined || (contact.birthday && birthDate !== contact.dateOfBirth)) {
+        updateData.birthday = birthDate;
       }
     }
 
@@ -1428,10 +1421,17 @@ contactRoutes.put("/email-contacts/:id", authenticateToken, requireTenant, requi
       }
     }
 
-    const updatedContact = await db.update(emailContacts)
-      .set(updateData)
-      .where(sql`${emailContacts.id} = ${id} AND ${emailContacts.tenantId} = ${req.user.tenantId}`)
-      .returning();
+    const updatedContact = await db.transaction(async tx => {
+      const rows = await tx.update(emailContacts)
+        .set(updateData)
+        .where(and(eq(emailContacts.id, id), eq(emailContacts.tenantId, req.user.tenantId)))
+        .returning();
+      if (rows.length && gender !== undefined) {
+        await saveContactGender(tx, req.user.tenantId, id, gender);
+      }
+      return rows;
+    });
+    if (!updatedContact.length) return res.status(404).json({ message: 'Contact not found' });
 
     // Compute and log changes
     const changes = computeChanges(contact, updatedContact[0], [

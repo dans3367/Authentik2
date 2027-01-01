@@ -22,10 +22,10 @@ const { betterAuthUser, birthdaySettings, companies, emailSenders, masterEmailDe
 const memory = new PGlite();
 const local = drizzle(memory, { schema });
 const zone = "America/Chicago";
-const year = new Date().getUTCFullYear();
 // 10:00 in Chicago today, so that rows created "now" count as recent.
 const { fromZonedTime, formatInTimeZone } = await import("date-fns-tz");
 const today = formatInTimeZone(new Date(), zone, "yyyy-MM-dd");
+const year = Number(today.slice(0, 4));
 const now = fromZonedTime(`${today}T10:00:00`, zone);
 const shift = (days: number) => new Date(Date.parse(today + "T00:00:00Z") + days * 864e5).toISOString().slice(0, 10);
 const born = (age: number, days = 0) => `${Number(shift(days).slice(0, 4)) - age}${shift(days).slice(4)}`;
@@ -36,7 +36,7 @@ let limit = Infinity;
 let access = true;
 
 before(async () => {
-  for (const table of [betterAuthUser, birthdaySettings, companies, emailSenders, masterEmailDesign, emailActivity, emailContacts, emailContent, emailSends, promotions, tenants, unsubscribeTokens]) {
+  for (const table of [schema.contactCustomFields, schema.contactCustomFieldValues, betterAuthUser, birthdaySettings, companies, emailSenders, masterEmailDesign, emailActivity, emailContacts, emailContent, emailSends, promotions, tenants, unsubscribeTokens]) {
     const columns = Object.values(getTableColumns(table)).map((column) => {
       const fallback = column.name === "id" ? " PRIMARY KEY DEFAULT gen_random_uuid()::text"
         : ["created_at", "updated_at"].includes(column.name) ? " DEFAULT now()"
@@ -63,6 +63,8 @@ before(async () => {
 after(() => memory.close());
 
 beforeEach(async () => {
+  await local.delete(schema.contactCustomFieldValues);
+  await local.delete(schema.contactCustomFields);
   sent = []; failure = undefined; limit = Infinity; access = true;
   for (const table of [betterAuthUser, birthdaySettings, companies, emailSenders, masterEmailDesign, emailActivity, emailContacts, emailContent, emailSends, tenants, unsubscribeTokens]) await local.delete(table);
   await local.insert(tenants).values({ id: "acme", name: "Acme", slug: "acme" });
@@ -160,6 +162,22 @@ test("birthday cards and their offers respect separate choices, including a dela
   assert.equal(sent.length, 2);
 });
 
+test("test emails can replace or remove the saved offer without changing settings", async () => {
+  const { birthdaySendSettings, birthdayTestOffer } = await import("../server/utils/birthdaySendSettings");
+  const offer = { tenantId: "acme", title: "Test gift", content: "Gift", isActive: true, userId: "owner" };
+  await local.insert(promotions).values([
+    { ...offer, id: "saved" }, { ...offer, id: "draft" },
+    { ...offer, id: "inactive", isActive: false }, { ...offer, id: "foreign", tenantId: "other" },
+  ]);
+  await local.update(birthdaySettings).set({ promotionId: "saved" });
+  const saved = (await birthdaySendSettings("acme"))?.promotion;
+  const select = (id?: string | null) => birthdayTestOffer("acme", id, saved);
+  assert.equal((await select())?.id, "saved");
+  assert.equal((await select("draft"))?.id, "draft");
+  for (const id of [null, "inactive", "foreign"]) assert.equal(await select(id), null);
+  assert.equal((await birthdaySendSettings("acme"))?.promotionId, "saved");
+});
+
 test("customers who opted out, or never had birthday emails turned on, get nothing", async () => {
   await add("off", { birthdayEmailEnabled: false }); await add("unset", { birthdayEmailEnabled: null });
   await add("optout", { prefCustomerEngagement: false }); await add("left", { birthdayUnsubscribedAt: new Date() });
@@ -250,6 +268,99 @@ test("age cards are chosen for each customer", async () => {
   assert.match(html("tot"), /Hip hip hooray/);
   assert.match(html("teen"), /level up/);
   for (const name of ["kid", "adult"]) assert.match(html(name), /Our usual message/);
+});
+
+test("one batch uses the right colors across age groups for each contact and falls back without a match", async t => {
+  const previous = process.env.APP_URL;
+  process.env.APP_URL = "https://example.test";
+  t.after(() => { if (previous === undefined) delete process.env.APP_URL; else process.env.APP_URL = previous; });
+  const theme = { imageUrl: "/images/birthday/toddler-dino.gif", backgroundGradient: "#d4f0ce", message: "A special wish" };
+  const kids = { imageUrl: "/images/birthday/kids-unicorn.gif", backgroundGradient: "#ead4ff", message: "A magic wish" };
+  const teens = { imageUrl: "/images/birthday/teen-orbit.gif", backgroundGradient: "#c6ccff", message: "A stellar wish" };
+  const saved = JSON.stringify({ themes: { "age-toddlers": theme, "age-kids": kids, "age-teens": teens } });
+  await local.update(birthdaySettings).set({ ageCardGroups: ["age-toddlers", "age-kids", "age-teens"], customThemeData: saved });
+  await local.insert(schema.contactCustomFields).values([
+    { id: "field", tenantId: "acme", name: "gender", label: "Gender" },
+    { id: "elsewhere", tenantId: "other", name: "gender", label: "Gender" },
+  ]);
+  for (const id of ["first", "second", "unknown", "absent", "foreign"]) await add(id, { birthday: born(3) });
+  await add("boy", { birthday: born(5) });
+  await add("girl", { birthday: born(12) });
+  await add("missing", { birthday: born(8) });
+  await add("teenboy", { birthday: born(13) });
+  await add("teengirl", { birthday: born(17) });
+  await add("teenmissing", { birthday: born(15) });
+  await local.insert(schema.contactCustomFieldValues).values([
+    { tenantId: "acme", fieldId: "field", contactId: "teenboy", value: "M" },
+    { tenantId: "acme", fieldId: "field", contactId: "teengirl", value: "female" },
+    { tenantId: "acme", fieldId: "field", contactId: "boy", value: "Boy" },
+    { tenantId: "acme", fieldId: "field", contactId: "girl", value: "F" },
+    { tenantId: "acme", fieldId: "field", contactId: "first", value: " Girl " },
+    { tenantId: "acme", fieldId: "field", contactId: "second", value: "male" },
+    { tenantId: "acme", fieldId: "field", contactId: "unknown", value: "Other" },
+    { tenantId: "other", fieldId: "elsewhere", contactId: "foreign", value: "female" },
+  ]);
+  await sendDueBirthdayCards(now);
+  assert.equal(sent.length, 11);
+  for (const { to, html } of sent) {
+    if (to.startsWith("teen")) {
+      const alternate = to === "teengirl@example.test";
+      assert.ok(html.includes(alternate ? "teen-orbit-girls.gif" : "teen-orbit.gif"), to);
+      assert.ok(html.includes(alternate ? "#f8cdf1" : "#c6ccff"), to);
+      assert.match(html, /A stellar wish/);
+      continue;
+    }
+    if (["boy@example.test", "girl@example.test", "missing@example.test"].includes(to)) {
+      const blue = to === "boy@example.test";
+      assert.ok(html.includes(blue ? "kids-unicorn-boys.gif" : "kids-unicorn.gif"), to);
+      assert.ok(html.includes(blue ? "#b9eaff" : "#ead4ff"), to);
+      assert.match(html, /A magic wish/);
+      continue;
+    }
+    const alternate = to === "first@example.test";
+    assert.ok(html.includes(alternate ? "toddler-dino-girls.gif" : "toddler-dino.gif"), to);
+    assert.ok(html.includes(alternate ? "#fbd2eb" : "#d4f0ce"), to);
+    assert.match(html, /A special wish/);
+  }
+  const { birthdayThemesFor } = await import("../server/utils/birthdaySendSettings");
+  const select = birthdayThemesFor("acme", saved);
+  assert.match((await select("age-teens", "teenboy", "girls")).imageUrl!, /teen-orbit-girls\.gif$/);
+  assert.match((await select("age-kids", "girl", "boys")).imageUrl!, /kids-unicorn-boys\.gif$/);
+  assert.match((await select("age-toddlers", "first", "boys")).imageUrl!, /toddler-dino\.gif$/);
+  assert.match((await select("age-toddlers", undefined, "girls")).imageUrl!, /toddler-dino-girls\.gif$/);
+});
+
+test("senior birthdays use adult colors from age 60 and keep the original when unspecified", async t => {
+  const previous = process.env.APP_URL;
+  process.env.APP_URL = "https://example.test";
+  t.after(() => { if (previous === undefined) delete process.env.APP_URL; else process.env.APP_URL = previous; });
+  const theme = { imageUrl: "/images/birthday/senior-tea.gif", backgroundGradient: "#f4d4c6", message: "Tea and cake" };
+  const saved = JSON.stringify({ themes: { "age-seniors": theme } });
+  await local.update(birthdaySettings).set({ ageCardGroups: ["age-seniors"], customThemeData: saved });
+  await local.insert(schema.contactCustomFields).values({ id: "gender", tenantId: "acme", name: "gender", label: "Gender" });
+  const contacts = [
+    ["sam", 60, " Man ", true], ["sara", 75, "Woman", false], ["kai", 62, "MALE", true],
+    ["jo", 91, "Female", false], ["pat", 88, null, false], ["alex", 71, "Other", false],
+  ] as const;
+  for (const [id, age, value] of contacts) {
+    await add(id, { birthday: born(age) });
+    if (value) await local.insert(schema.contactCustomFieldValues).values({ tenantId: "acme", fieldId: "gender", contactId: id, value });
+  }
+  await sendDueBirthdayCards(now);
+  assert.equal(sent.length, contacts.length);
+  for (const [id, , , alternate] of contacts) {
+    const html = sent.find(item => item.to === id + "@example.test")!.html;
+    assert.ok(html.includes(alternate ? "senior-tea-men.gif" : "senior-tea.gif"), id);
+    assert.ok(html.includes(alternate ? "#cadfe9" : "#f4d4c6"), id);
+    assert.match(html, /Tea and cake/);
+  }
+  const { birthdayThemesFor } = await import("../server/utils/birthdaySendSettings");
+  const select = birthdayThemesFor("acme", saved);
+  assert.match((await select("age-seniors", "sara", "men")).imageUrl!, /senior-tea-men\.gif$/);
+  assert.match((await select("age-seniors", "sam", "women")).imageUrl!, /senior-tea\.gif$/);
+  const original = birthdayThemesFor("acme", null);
+  assert.match((await original("age-seniors", "sara")).imageUrl!, /age-seniors-women\.jpg$/);
+  assert.match((await original("age-seniors", "pat")).imageUrl!, /age-seniors\.jpg$/);
 });
 
 test("development servers only send when asked to", () => {

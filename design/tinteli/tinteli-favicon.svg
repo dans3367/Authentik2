@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="Tinteli">
+  <rect width="32" height="32" rx="7" fill="#3A0A17"/>
+  <path fill="#FFF4F0" d="M10 4H18V20A2 2 0 0 0 20 22H26V28H20A10 8 0 0 1 10 20Z"/>
+  <path fill="#F2452F" d="M8 10H26V12A4 4 0 0 1 22 16H4V14A4 4 0 0 1 8 10Z"/>
+  <path fill="#B5132B" d="M10 10H18V16H10Z"/>
+</svg>
