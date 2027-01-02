@@ -1,7 +1,7 @@
 import { normalizeBusinessType } from "./businessTypes";
 
 // Stable IDs shared by the provider settings and the public booking page.
-export const ILLUSTRATED_BOOKING_TEMPLATES = ["classic", "dental", "construction", "law", "bakery", "university", "retail", "fashion", "salon"] as const;
+export const ILLUSTRATED_BOOKING_TEMPLATES = ["classic", "dental", "construction", "law", "bakery", "university", "retail", "fashion", "salon", "drift"] as const;
 export const COLOR_BOOKING_TEMPLATES = ["mint", "forest", "apricot", "saffron", "rose", "merlot", "lavender", "midnight"] as const;
 export const BOOKING_TEMPLATES = [...ILLUSTRATED_BOOKING_TEMPLATES, ...COLOR_BOOKING_TEMPLATES] as const;
 export type ColorBookingTemplate = (typeof COLOR_BOOKING_TEMPLATES)[number];
@@ -15,7 +15,7 @@ export function isColorBookingTemplate(id: BookingTemplate): id is ColorBookingT
 // How the company is shown on the booking page.
 export const BOOKING_LOGO_STYLES = ["logo", "logo-only", "icon", "initials", "text"] as const;
 export type BookingLogoStyle = (typeof BOOKING_LOGO_STYLES)[number];
-export const BOOKING_LOGO_SIZES = ["small", "medium", "large"] as const;
+export const BOOKING_LOGO_SIZES = ["small", "medium", "large", "extra-large"] as const;
 export type BookingLogoSize = (typeof BOOKING_LOGO_SIZES)[number];
 /** "auto" adds a background only where the logo needs one. Otherwise "transparent" or #rrggbb. */
 export const BOOKING_LOGO_BACKGROUND = /^(auto|transparent|#[0-9a-f]{6})$/i;

@@ -1,0 +1,6 @@
+@tailwind base;
+
+@font-face { font-family:Jakarta; src:url("../public/fonts/jakarta/jakarta_medium.ttf"); font-weight:500; font-display:swap }
+@font-face { font-family:Jakarta; src:url("../public/fonts/jakarta/jakarta_semibold.ttf"); font-weight:600; font-display:swap }
+@font-face { font-family:Jakarta; src:url("../public/fonts/jakarta/jakarta_bold.ttf"); font-weight:700; font-display:swap }
+@font-face { font-family:Jakarta; src:url("../public/fonts/jakarta/jakarta_extrabold.ttf"); font-weight:800; font-display:swap }

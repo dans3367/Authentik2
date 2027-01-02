@@ -9,7 +9,7 @@ import { birthdayCardMailer } from '../../services/birthdayCards';
 import { Router } from 'express';
 import { db } from '../../db';
 import { sql, eq, and, or, isNull, inArray } from 'drizzle-orm';
-import { emailContacts, emailLists, bouncedEmails, contactListMemberships, contactTagAssignments, contactTags, emailActivity, emailSends, emailContent, triggerTasks, shops, yearlyContactEmails } from '@shared/schema';
+import { emailContacts, emailLists, loyaltyMembers, loyaltyPrograms, bouncedEmails, contactListMemberships, contactTagAssignments, contactTags, emailActivity, emailSends, emailContent, triggerTasks, shops, yearlyContactEmails } from '@shared/schema';
 import { authenticateToken, requireTenant, requirePermission, requestPermissions } from '../../middleware/auth-middleware';
 import { requireTrustedOrigin } from '../../middleware/trusted-origin';
 import { sanitizeString, sanitizeEmail, escapeLikePattern } from '../../utils/sanitization';
@@ -106,6 +106,15 @@ contactRoutes.get("/email-contacts", authenticateToken, requireTenant, requirePe
         return res.status(400).json({ message: `Invalid status. Must be one of: ${allowedStatuses.join(', ')}` });
       }
       whereClause = sql`${whereClause} AND ${emailContacts.status} = ${status}`;
+    }
+
+    // Membership belongs to this business and is independent of a contact's
+    // subscription status, shop or original signup channel.
+    if (req.query.loyalty === 'true') {
+      const memberEmails = db.select({ email: loyaltyMembers.email }).from(loyaltyMembers)
+        .innerJoin(loyaltyPrograms, eq(loyaltyPrograms.id, loyaltyMembers.programId))
+        .where(eq(loyaltyPrograms.tenantId, req.user.tenantId));
+      whereClause = sql`${whereClause} AND ${inArray(sql`lower(trim(${emailContacts.email}))`, memberEmails)}`;
     }
 
     const contactsData = await db.query.emailContacts.findMany({

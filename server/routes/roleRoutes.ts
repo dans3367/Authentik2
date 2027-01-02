@@ -123,6 +123,16 @@ const PERMISSION_CATEGORIES = [
     ],
   },
   {
+    key: 'loyalty',
+    label: 'Loyalty cards',
+    description: 'Digital stamp cards and free items',
+    icon: 'gift',
+    permissions: [
+      { key: 'loyalty.manage', label: 'Manage program', description: 'Design, publish and pause the loyalty card' },
+      { key: 'loyalty.checkout', label: 'Use checkout', description: 'Give stamps and redeem rewards' },
+    ],
+  },
+  {
     key: 'cards',
     label: 'Custom Cards',
     description: 'Custom card design and management',

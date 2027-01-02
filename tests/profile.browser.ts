@@ -16,18 +16,19 @@ test("team members have personal settings and separate permission-gated company 
       import "@/i18n";
       import { queryClient } from "@/lib/queryClient";
       import { PageTitleProvider } from "@/contexts/PageTitleContext";
+      import { ThemeProvider } from "@/contexts/ThemeContext";
       import { AccountMenu } from "@/components/AppSidebar";
       import Profile from "@/pages/profile";
       import Dashboard from "@/pages/dashboard";
       import Company from "@/pages/company";
       import "@/components/newsletter/newsletter.css";
       createRoot(document.querySelector("main")).render(
-        <Provider store={store}><QueryClientProvider client={queryClient}><PageTitleProvider>
+        <Provider store={store}><QueryClientProvider client={queryClient}><ThemeProvider><PageTitleProvider>
           <header className="nl-header nl-width"><div/><div/><div className="nl-tools"><AccountMenu /></div></header>
           <Route path="/profile" component={Profile} />
           <Route path="/company" component={Company} />
           <Route path="/dashboard"><div className="dashboard-home"><Dashboard /></div></Route>
-        </PageTitleProvider></QueryClientProvider></Provider>);
+        </PageTitleProvider></ThemeProvider></QueryClientProvider></Provider>);
     `, resolveDir: process.cwd(), loader: "tsx" },
     bundle: true, write: false, jsx: "automatic", outdir: "out",
     alias: { "@assets": process.cwd() + "/attached_assets" },
@@ -153,6 +154,16 @@ test("team members have personal settings and separate permission-gated company 
     assert.equal(await item("Billing").count(), owner ? 1 : 0);
     assert.equal(await item("Email Sender").count(), owner ? 1 : 0);
     if (process.env.SHOTS) await page.screenshot({ animations: "disabled", path: process.env.SHOTS + "/" + role + "-menu.png" });
+    // The theme switch lives in this menu, and using it keeps the menu open.
+    const darkMode = (checked: boolean) => page.getByRole("menuitemcheckbox", { name: "Dark mode", checked });
+    await darkMode(false).click();
+    await darkMode(true).waitFor();
+    await page.locator("html.dark:not(.theme-switching)").waitFor();
+    if (process.env.SHOTS) await page.screenshot({ animations: "disabled", path: process.env.SHOTS + "/" + role + "-menu-dark.png" });
+    await darkMode(true).click();
+    await darkMode(false).waitFor();
+    await page.locator("html.light:not(.theme-switching)").waitFor();
+    assert.deepEqual(profileEdits.splice(0), [{ theme: "dark" }, { theme: "light" }]);
     await item("Personal settings").click();
     await page.getByRole("tab", { name: "Preferences", selected: true }).waitFor();
     assert.equal(await page.locator('a[href="/management?tab=sender"]').count(), owner ? 1 : 0);

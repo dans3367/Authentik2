@@ -153,6 +153,7 @@ test("verified public booking and read-only appointment QR without a session", a
       ["dental", "Fern Dental Care"], ["construction", "Fern Construction"], ["law", "Fern & Porter LLP"],
       ["bakery", "Fern Bread Co."], ["university", "Fern University"], ["retail", "Fern & Thread"],
       ["fashion", "Atelier Rose"], ["salon", "Willow Hair Studio"],
+      ["drift", "Fern Studio"],
       ...COLOR_BOOKING_TEMPLATES.map(id => [id, "Fern Studio"] as const),
     ] as const) {
       const result = await save(bookingTemplate);
@@ -171,6 +172,22 @@ test("verified public booking and read-only appointment QR without a session", a
         if (isColorBookingTemplate(bookingTemplate)) {
           await header.getByRole("heading", { name: "Book with Ana" }).waitFor();
           assert.equal(await header.locator("img, svg").count(), 0);
+        } else if (bookingTemplate === "drift") {
+          await header.getByRole("heading", { name: "Book a time" }).waitFor();
+          await header.getByText("with Ana").waitFor();
+          const scene = header.locator("svg.sky-drift");
+          const states = () => scene.evaluate(svg => svg.getAnimations({ subtree: true }).map(a => a.playState));
+          const pause = header.getByRole("button", { name: "Pause animation" });
+          assert.ok((await states()).includes("running"));
+          await pause.click();
+          assert.deepEqual([...new Set(await states())], ["paused"]);
+          await header.getByRole("button", { name: "Play animation" }).click();
+          assert.ok((await states()).includes("running"));
+          await page.emulateMedia({ reducedMotion: "reduce" });
+          await pause.waitFor({ state: "hidden" });
+          assert.deepEqual(await states(), []);
+          await page.emulateMedia({ reducedMotion: "no-preference" });
+          await pause.waitFor();
         } else {
           await header.getByText("with Ana").waitFor();
           await header.locator("img.bt-art").evaluate((img: HTMLImageElement) => img.decode());
@@ -178,7 +195,10 @@ test("verified public booking and read-only appointment QR without a session", a
         await page.evaluate(() => document.fonts.ready);
         if (process.env.SHOTS) {
           await page.mouse.move(0, 0);
-          await page.screenshot({ path: `${process.env.SHOTS}/${bookingTemplate}-${width}.png`, animations: "disabled" });
+          await page.screenshot({
+            path: `${process.env.SHOTS}/${bookingTemplate}-${width}.png`,
+            animations: bookingTemplate === "drift" ? "allow" : "disabled",
+          });
         }
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         const days = page.locator(".bt-day");
@@ -252,7 +272,7 @@ test("verified public booking and read-only appointment QR without a session", a
     await brand.locator("svg").waitFor();
     assert.equal(await brand.innerText(), "Fern");
 
-    // The provider can swap the logo for an icon, initials or plain text, in three sizes.
+    // The provider can swap the logo for an icon, initials or plain text, in four sizes.
     assert.equal((await page.request.put("/api/availability/me", { data: { bookingLogoStyle: "neon" } })).status(), 400);
     await local.update(schema.blogDesign).set({ companyName: "Fern & Company", logoUrl: square });
     const style = async (bookingLogoStyle: string, bookingLogoSize: string) => {
@@ -267,11 +287,32 @@ test("verified public booking and read-only appointment QR without a session", a
     assert.deepEqual([await brand.locator("svg").count(), await logo.count()], [1, 0]);
     await style("text", "medium");
     assert.deepEqual([await brand.locator("svg").count(), await logo.count()], [0, 0]);
-    const heights = [await style("initials", "small"), await style("initials", "medium"), await style("initials", "large")];
+    const heights = [await style("initials", "small"), await style("initials", "medium"), await style("initials", "large"), await style("initials", "extra-large")];
     assert.equal(await brand.locator(".bk-initials").innerText(), "FC");
-    assert.ok(heights[0] < heights[1] && heights[1] < heights[2], heights.join());
-    const logos = [await style("logo", "small"), await style("logo", "medium"), await style("logo", "large")];
-    assert.ok(logos[0] < logos[1] && logos[1] < logos[2], logos.join());
+    assert.ok(heights.every((height, i) => i === 0 || height > heights[i - 1]), heights.join());
+    const logos = [await style("logo", "small"), await style("logo", "medium"), await style("logo", "large"), await style("logo", "extra-large")];
+    assert.ok(logos.every((height, i) => i === 0 || height > logos[i - 1]), logos.join());
+    // The file is 100px wide, and on a desktop the largest size still grows past it.
+    const phone = page.viewportSize()!;
+    await page.setViewportSize({ width: 1280, height: 900 });
+    assert.ok((await logo.boundingBox())!.width > 100);
+    await page.setViewportSize(phone);
+    // Management frames this page to preview a design before it is saved. Nobody can book there.
+    await page.evaluate(design => {
+      const frame = document.createElement("iframe");
+      frame.src = "/book/ana";
+      frame.dataset.bookingDesign = JSON.stringify(design);
+      document.body.append(frame);
+    }, { bookingTemplate: "midnight", logo: { style: "initials", size: "small", background: "auto" } });
+    const framed = page.frameLocator("iframe");
+    await framed.locator('.bt-page[data-template="midnight"] .bk-brand[data-style="initials"][data-size="small"]').waitFor();
+    await framed.locator(".ap-slot").first().click();
+    await framed.getByLabel("Your name").fill("Sam");
+    await framed.getByLabel("Email").fill("sam@example.test");
+    assert.ok(await framed.getByRole("button", { name: "Confirm booking" }).isDisabled());
+    await page.goto("/book/ana");
+    await logo.waitFor();
+    assert.equal(await page.locator('[data-template="midnight"]').count(), 0);
     const branding = await (await page.request.get("/api/availability/branding")).json();
     assert.deepEqual(Object.keys(branding).sort(), ["companyName", "darkLogoUrl", "logoUrl", "showCompanyName"]);
     const design = async (data: object) => {

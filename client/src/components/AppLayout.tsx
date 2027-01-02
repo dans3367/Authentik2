@@ -23,8 +23,6 @@ import { ShopSelector } from "@/components/ShopSelector";
 import { AddContactDialog } from "@/components/AddContactDialog";
 import {
   ChevronRight,
-  Moon,
-  Sun,
   UserPlus,
 } from "lucide-react";
 import { Link } from "wouter";
@@ -34,6 +32,7 @@ const pageClass = {
   dashboard: "dashboard-home",
   compose: "compose-home",
   cards: "cards-home",
+  loyalty: "loyalty-home",
   contacts: "contacts-home",
   contactDetail: "contact-detail-home",
   segmentation: "segmentation-home",
@@ -59,46 +58,13 @@ const pageClass = {
 };
 type TaskySection = keyof typeof pageClass;
 
-// Theme toggle button for the header
-function ThemeToggle() {
-  const { theme, toggleTheme } = useTheme();
-
-  const handleToggle = () => {
-    const newTheme = theme === 'light' ? 'dark' : 'light';
-    toggleTheme();
-    // Save preference to user profile silently (no toast, no cache invalidation)
-    fetch('/api/users/profile', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ theme: newTheme }),
-    }).catch(() => {});
-  };
-
-  return (
-    <Button
-      variant="ghost"
-      size="icon"
-      onClick={handleToggle}
-      title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-      data-testid="button-theme-toggle"
-    >
-      {theme === 'light' ? (
-        <Moon className="h-5 w-5 text-muted-foreground" />
-      ) : (
-        <Sun className="h-5 w-5 text-muted-foreground" />
-      )}
-    </Button>
-  );
-}
-
 // Header component that displays breadcrumbs or page title
 function AppHeader({ section, onAddContact }: { section?: TaskySection; onAddContact: () => void }) {
   const { title, subtitle, breadcrumbs } = usePageTitle();
   const { isMobile } = useSidebar();
   const { t } = useLanguage();
   const navigation = (
-    <NewsletterHeader onAddContact={onAddContact} themeToggle={<ThemeToggle />} />
+    <NewsletterHeader onAddContact={onAddContact} />
   );
 
   return (
@@ -161,18 +127,15 @@ function AppHeader({ section, onAddContact }: { section?: TaskySection; onAddCon
             <div className="flex-1 max-md:hidden" />
 
             {!isMobile && (
-              <>
-                <ThemeToggle />
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  title={t("emailContacts.addContact", "Add Contact")}
-                  onClick={onAddContact}
-                  data-testid="button-add-contact"
-                >
-                  <UserPlus className="h-5 w-5 text-muted-foreground" />
-                </Button>
-              </>
+              <Button
+                variant="ghost"
+                size="icon"
+                title={t("emailContacts.addContact", "Add Contact")}
+                onClick={onAddContact}
+                data-testid="button-add-contact"
+              >
+                <UserPlus className="h-5 w-5 text-muted-foreground" />
+              </Button>
             )}
 
             {!isMobile && <NotificationBell />}
@@ -324,6 +287,8 @@ export function AppLayout({ children }: AppLayoutProps) {
     "/live-activity": "dashboard",
     "/email-compose": "compose",
     "/cards": "cards",
+    "/loyalty": "loyalty",
+    "/loyalty/requests": "loyalty",
     "/contacts": "contacts",
     "/segmentation": "segmentation",
     "/forms": "forms",

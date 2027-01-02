@@ -143,7 +143,10 @@ test("the management menu groups its pages into categories", async t => {
     await page.getByRole("tab", { name: "Page template" }).click();
     assert.equal(new URL(page.url()).search, "?tab=booking-template");
     assert.ok(await page.getByRole("radio", { name: "Classic" }).isChecked());
-    assert.equal(await page.getByRole("link", { name: "View booking page" }).getAttribute("href"), link);
+    await page.getByRole("button", { name: "Full preview" }).click();
+    assert.equal(await page.locator("iframe").getAttribute("src"), link);
+    await page.keyboard.press("Escape");
+    await page.locator("iframe").waitFor({ state: "detached" });
     await shot("booking-template");
     assert.deepEqual(errors, []);
     await page.close();
@@ -158,8 +161,10 @@ test("the management menu groups its pages into categories", async t => {
     await page.locator("label", { hasText: "Dental office" }).getByText("Suggested").waitFor();
     assert.ok(await page.getByRole("radio", { name: "Classic" }).isChecked());
     const saved: unknown[] = [];
+    let failing = false;
     await page.route("**/api/availability/me", route => {
       if (route.request().method() === "PUT") {
+        if (failing) return route.fulfill({ status: 500, json: { message: "Try later" } });
         const input = route.request().postDataJSON();
         saved.push(input);
         Object.assign(data.availability, input);
@@ -171,38 +176,71 @@ test("the management menu groups its pages into categories", async t => {
     assert.equal(await colors.getByRole("radio").count(), COLOR_BOOKING_TEMPLATES.length);
     assert.equal(await colors.locator(".mg-booking-preview :is(img, svg)").count(), 0);
     await colors.getByRole("radio", { name: "Midnight" }).waitFor();
+    const save = page.getByRole("button", { name: "Save Changes" });
+    const discard = page.getByRole("button", { name: "Discard" });
+    assert.ok(await save.isDisabled() && await discard.isDisabled());
     for (const id of [...designs, "classic"]) {
       const radio = page.locator(`input[name="booking-template"][value="${id}"]`);
       await radio.click();
-      await page.locator(`input[value="${id}"]:checked:enabled`).waitFor();
-      assert.deepEqual(saved.at(-1), { bookingTemplate: id });
+      await page.locator(`.bk-preview[data-template="${id}"]`).waitFor();
+      if (id === "drift") {
+        await page.getByRole("radio", { name: "Sky Drift Animated", checked: true }).waitFor();
+        await page.locator(".bk-preview svg.sky-drift").waitFor();
+        assert.equal(await page.locator(".bk-preview button").count(), 0);
+        await shot("drift-settings");
+      }
       if (id === "forest" && process.env.SHOTS) {
         await page.setViewportSize({ width: 1280, height: 880 });
         await page.evaluate(() => window.scrollTo(0, 0));
         await shot("booking-colors");
       }
     }
-    assert.equal(saved.length, BOOKING_TEMPLATES.length);
-    assert.equal(await page.locator(".mg-booking-preview img").evaluateAll(images =>
-      images.filter(image => (image as HTMLImageElement).naturalWidth > 0).length), ILLUSTRATED_BOOKING_TEMPLATES.length - 1);
+    // Trying every design saves nothing, and ending on the saved one leaves nothing to save.
+    assert.deepEqual(saved, []);
+    assert.ok(await save.isDisabled());
+    assert.equal(await page.locator(".mg-booking-preview .bt-art").evaluateAll(art =>
+      art.filter(el => el instanceof SVGElement || (el as HTMLImageElement).naturalWidth > 0).length), ILLUSTRATED_BOOKING_TEMPLATES.length - 1);
     await shot("booking-gallery");
     await page.getByText(/You haven’t uploaded a logo/).waitFor();
     await page.getByRole("radio", { name: "Initials" }).click();
-    await page.locator('input[value="initials"]:checked:enabled').waitFor();
-    assert.deepEqual(saved.at(-1), { bookingLogoStyle: "initials" });
-    await page.getByText("Large", { exact: true }).click();
-    await page.locator('input[value="large"]:checked:enabled').waitFor();
-    assert.deepEqual(saved.at(-1), { bookingLogoSize: "large" });
-    assert.equal(await page.locator('.bk-preview .bk-brand[data-size="large"]').count(), 1);
+    await page.getByText("Unsaved changes").waitFor();
+    await discard.click();
+    assert.ok(await page.getByRole("radio", { name: "Logo and name" }).isChecked());
+    assert.ok(await save.isDisabled());
+
+    await page.getByRole("radio", { name: "Initials" }).click();
+    await page.getByText("Extra large", { exact: true }).click();
+    await page.locator('.bk-preview .bk-brand[data-size="extra-large"]').waitFor();
     await page.getByText("Transparent", { exact: true }).click();
-    await page.locator('input[value="transparent"]:checked:enabled').waitFor();
-    assert.deepEqual(saved.at(-1), { bookingLogoBackground: "transparent" });
-    const before = saved.length;
+    await page.locator('.bk-preview .bk-brand[data-background="transparent"]').waitFor();
     await page.locator('input[type="color"]').fill("#ffcc00");
     await page.locator('.mg-options label[data-selected="true"]').waitFor();
-    assert.deepEqual(saved.slice(before), [{ bookingLogoBackground: "#ffcc00" }]);
     await page.locator('input[value="university"]').click();
     await page.locator('.bk-preview .bt-page[data-template="university"]').waitFor();
+    assert.deepEqual(saved, []);
+
+    // The full preview gets the choices that are not saved yet.
+    await page.getByRole("button", { name: "Full preview" }).click();
+    assert.deepEqual(JSON.parse((await page.locator("iframe").getAttribute("data-booking-design"))!), {
+      bookingTemplate: "university", logo: { style: "initials", size: "extra-large", background: "#ffcc00" },
+    });
+    await page.getByRole("button", { name: "Close" }).click();
+    await page.locator("iframe").waitFor({ state: "detached" });
+    assert.deepEqual(saved, []);
+
+    // A failed save keeps the choices, so they can be saved again.
+    failing = true;
+    await save.click();
+    await page.locator('input[value="university"]:checked:enabled').waitFor();
+    assert.ok(await save.isEnabled());
+    failing = false;
+    await save.click();
+    await page.getByText("Customers see your changes after you save.").waitFor();
+    assert.deepEqual(saved, [{
+      bookingTemplate: "university", bookingLogoStyle: "initials", bookingLogoSize: "extra-large", bookingLogoBackground: "#ffcc00",
+    }]);
+    assert.ok(await page.locator('input[value="university"]').isChecked());
+    assert.ok(await save.isDisabled());
     await page.locator(".mg-options").last().scrollIntoViewIfNeeded();
     await shot("booking-logo");
     await page.setViewportSize({ width: 375, height: 950 });
@@ -210,9 +248,15 @@ test("the management menu groups its pages into categories", async t => {
     await page.getByText("Despacho de abogados").waitFor();
     await page.getByRole("radio", { name: "Moda" }).waitFor();
     await page.getByRole("radio", { name: "Peluquería" }).waitFor();
+    await page.getByRole("radio", { name: "Paseo en globo Animado" }).waitFor();
     await colors.getByRole("radio", { name: "Medianoche" }).waitFor();
     await page.evaluate(() => window.scrollTo(0, 0));
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    // On a phone, Save stays on screen while there is something to save.
+    await colors.getByRole("radio", { name: "Menta" }).click();
+    await page.evaluate(() => window.scrollTo(0, 900));
+    const bar = (await page.getByRole("button", { name: "Guardar Cambios" }).boundingBox())!;
+    assert.ok(bar.y > 0 && bar.y + bar.height <= 950, `Save is off screen at ${bar.y}px`);
     await shot("booking-gallery-mobile");
     assert.deepEqual(errors, []);
     await page.close();

@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, CalendarPlus, CheckCheck, Loader2 } from "lucide-react";
+import { Bell, CalendarPlus, CheckCheck, ChevronRight, Loader2, Stamp, VolumeX } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useTenantPlan } from "@/hooks/useTenantPlan";
@@ -11,6 +11,7 @@ import { useReduxAuth } from "@/hooks/useReduxAuth";
 import { apiRequest } from "@/lib/queryClient";
 import { useAppSelector } from "@/store";
 import type { AppointmentWithCustomer } from "@/utils/appointment-utils";
+import { useStampNotifications } from "@/components/loyalty/StampNotifications";
 import "./notifications.css";
 
 const AppointmentDetailsContainer = lazy(() =>
@@ -39,11 +40,12 @@ function receivedAt(timestamp: string, locale: string) {
   return new Date(timestamp).toLocaleDateString(locale, { month: "short", day: "numeric" });
 }
 
-function useNotifications() {
+function useNotifications(bookings: boolean) {
   const { user } = useReduxAuth();
   const shopId = useAppSelector((state) => state.shop.selectedShopId);
   const client = useQueryClient();
   const feed = useQuery<{ notifications: BookingNotification[] }>({
+    enabled: bookings,
     queryKey: ["/api/appointments", "notifications", user?.tenantId, user?.id, shopId],
     queryFn: async ({ signal }) => (await apiRequest("GET", endpoint, undefined, { signal })).json(),
     refetchInterval: 30_000,
@@ -51,63 +53,83 @@ function useNotifications() {
     staleTime: 10_000,
     retry: false,
   });
-  const items = feed.data?.notifications ?? [];
+  const items = bookings ? feed.data?.notifications ?? [] : [];
   const unread = items.filter(item => item.unread);
 
   const markRead = useMutation({
     mutationFn: (ids: string[]) => apiRequest("PATCH", endpoint + "/read", { ids }),
     onSuccess: () => client.invalidateQueries({ queryKey: ["/api/appointments", "notifications"] }),
   });
-  return { feed, items, unread, markRead };
+  return { bookings, feed, items, unread, markRead };
 }
 
 export function NotificationBell() {
   const { user } = useReduxAuth();
   const { hasPermission } = usePermissions();
-  const { hasAppointments, isLoading } = useTenantPlan();
-  const shopId = useAppSelector(state => state.shop.selectedShopId);
-  const [location] = useLocation();
-  if (!user || isLoading || !hasAppointments || !hasPermission("appointments.view")) return null;
-  return <NotificationMenu key={`${user.tenantId}:${user.id}:${shopId}:${location}`} />;
+  const { hasAppointments, isLight, isLoading } = useTenantPlan();
+  const bookings = hasAppointments && hasPermission("appointments.view");
+  const loyalty = !isLight && hasPermission("loyalty.checkout");
+  if (!user || isLoading || (!bookings && !loyalty)) return null;
+  return <NotificationFeed key={`${user.tenantId}:${user.id}:${loyalty}:${bookings}`}
+    tenantId={user.tenantId} userId={user.id} bookings={bookings} loyalty={loyalty} />;
 }
 
-function NotificationMenu() {
+// Keep the sound context alive across navigation, while closing the menu
+// and any booking details when the current shop or page changes.
+function NotificationFeed({ tenantId, userId, bookings, loyalty }: {
+  tenantId: string; userId: string; bookings: boolean; loyalty: boolean;
+}) {
+  const shopId = useAppSelector(state => state.shop.selectedShopId);
+  const [location] = useLocation();
+  const stamps = useStampNotifications(tenantId, userId, loyalty, location.replace(/\/$/, "") === "/loyalty/requests");
+  return <NotificationMenu key={`${shopId}:${location}`} bookings={bookings} stamps={stamps} />;
+}
+
+type StampAlerts = ReturnType<typeof useStampNotifications>;
+
+function NotificationMenu({ bookings, stamps }: { bookings: boolean; stamps: StampAlerts }) {
   const { t } = useTranslation();
-  const notifications = useNotifications();
+  const notifications = useNotifications(bookings);
   const { feed, items, unread } = notifications;
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<AppointmentWithCustomer | null>(null);
   const client = useQueryClient();
   const title = t("dashboard.notifications.title");
-  const label = unread.length ? `${title}, ${t("dashboard.notifications.unread", { count: unread.length })}` : title;
+  const total = unread.length + stamps.count;
+  const summary = [
+    unread.length && t("dashboard.notifications.unread", { count: unread.length }),
+    stamps.count && t("loyalty.pendingCount", { count: stamps.count }),
+  ].filter(Boolean).join(", ");
+  const label = summary ? `${title}, ${summary}` : title;
 
   // Keep the agenda, mascot and totals in sync when a new booking arrives.
   const latest = items[0]?.id;
   const previous = useRef<string | null | undefined>(undefined);
   useEffect(() => {
-    if (!feed.data) return;
+    if (!bookings || !feed.data) return;
     if (previous.current !== undefined && latest && previous.current !== latest) {
       void client.invalidateQueries({ queryKey: ["/api/appointments", "upcoming-dashboard"] });
       void client.invalidateQueries({ queryKey: ["/api/stats/highlights"] });
     }
     previous.current = latest ?? null;
-  }, [client, feed.data, latest]);
+  }, [bookings, client, feed.data, latest]);
 
   return (
     <>
       <Popover open={open} onOpenChange={next => {
         setOpen(next);
-        if (next && feed.data && feed.isStale && !feed.isFetching) void feed.refetch();
+        if (next && bookings && feed.data && feed.isStale && !feed.isFetching) void feed.refetch();
       }}>
         <PopoverTrigger type="button" className="notification-bell" data-testid="button-notifications"
-          title={label} aria-label={label}>
+          title={label} aria-label={label} aria-live="polite">
           <Bell size={20} aria-hidden />
-          {unread.length > 0 && <span aria-hidden>{unread.length}</span>}
+          {total > 0 && <span aria-hidden>{total}</span>}
         </PopoverTrigger>
         <PopoverContent align="end" sideOffset={10} collisionPadding={12} aria-label={title}
           className="notification-menu w-[420px] max-w-[calc(100vw-24px)] rounded-3xl p-0 shadow-xl"
           onCloseAutoFocus={event => { if (selected) event.preventDefault(); }}>
-          <NotificationList {...notifications} onOpen={appointment => {
+          <NotificationList {...notifications} stamps={stamps} total={total} summary={summary}
+            onReview={() => setOpen(false)} onOpen={appointment => {
             setOpen(false);
             setSelected(appointment);
           }} />
@@ -126,10 +148,18 @@ function BookingDetails({ appointment, onClose }: { appointment: AppointmentWith
   );
 }
 
-function NotificationList({ feed, items, unread, markRead, onOpen }: ReturnType<typeof useNotifications> & {
+function NotificationList({ bookings, feed, items, unread, markRead, stamps, total, summary, onReview, onOpen }:
+  ReturnType<typeof useNotifications> & {
+  stamps: StampAlerts;
+  total: number;
+  summary: string;
+  onReview: () => void;
   onOpen: (appointment: AppointmentWithCustomer) => void;
 }) {
   const { t, i18n } = useTranslation();
+  const markLabel = t(stamps.count ? "dashboard.notifications.markBookings" : "dashboard.notifications.markAll");
+  const bookingError = bookings && feed.isError;
+  const loading = (bookings && feed.isLoading) || stamps.loading;
   const openBooking = useMutation({
     mutationFn: async (item: BookingNotification): Promise<AppointmentWithCustomer> => {
       const res = await apiRequest("GET", "/api/appointments/" + encodeURIComponent(item.appointmentId));
@@ -144,37 +174,58 @@ function NotificationList({ feed, items, unread, markRead, onOpen }: ReturnType<
         <h3 className="notification-title">
           <Bell size={19} aria-hidden />
           {t("dashboard.notifications.title")}
-          {unread.length > 0 && (
+          {total > 0 && (
             <span aria-live="polite" className="notification-count">
-              <span aria-hidden>{unread.length}</span>
-              <span className="sr-only">{t("dashboard.notifications.unread", { count: unread.length })}</span>
+              <span aria-hidden>{total}</span>
+              <span className="sr-only">{summary}</span>
             </span>
           )}
         </h3>
         {!!unread.length && (
           <button type="button" className="notification-action" disabled={markRead.isPending}
-            title={t("dashboard.notifications.markAll")} aria-label={t("dashboard.notifications.markAll")}
+            title={markLabel} aria-label={markLabel}
             onClick={() => markRead.mutate(unread.map(item => item.id))}>
             <CheckCheck size={16} aria-hidden />
-            <span>{t("dashboard.notifications.markAll")}</span>
+            <span>{markLabel}</span>
           </button>
         )}
       </div>
-      {feed.isError ? (
+      {stamps.count > 0 && (
+        <Link href="/loyalty/requests" className="notification-stamps" onClick={onReview}>
+          <span className="notification-icon" aria-hidden><Stamp /></span>
+          <span>
+            <strong>{t("loyalty.pendingCount", { count: stamps.count })}</strong>
+            {t("dashboard.notifications.reviewStamps")}
+          </span>
+          <ChevronRight size={18} aria-hidden />
+        </Link>
+      )}
+      {stamps.enableSound && (
+        <button type="button" className="notification-action notification-sound" onClick={stamps.enableSound}>
+          <VolumeX size={16} aria-hidden />{t("loyalty.enableSound")}
+        </button>
+      )}
+      {(bookingError || stamps.error) && (
         <div role="alert" className="notification-message">
-          <p>{t("dashboard.notifications.loadError")}</p>
-          <button type="button" className="notification-action" onClick={() => feed.refetch()}>
+          <p>{t(bookingError && stamps.error ? "dashboard.notifications.loadError" :
+            bookingError ? "dashboard.notifications.bookingError" : "dashboard.notifications.stampError")}</p>
+          <button type="button" className="notification-action" onClick={() => {
+            if (bookingError) void feed.refetch();
+            if (stamps.error) void stamps.retry();
+          }}>
             {t("dashboard.notifications.retry")}
           </button>
         </div>
-      ) : feed.isLoading ? (
-        <Skeleton className="mx-5 mb-5 h-16 rounded-2xl" />
-      ) : !items.length ? (
+      )}
+      {loading && !items.length && !stamps.count && <Skeleton className="mx-5 mb-5 h-16 rounded-2xl" />}
+      {!loading && !bookingError && !stamps.error && !items.length && !stamps.count && (
         <div className="notification-message">
           <p>{t("dashboard.notifications.empty")}</p>
-          <p>{t("dashboard.notifications.hint")}</p>
+          <p>{t(!bookings ? "dashboard.notifications.stampHint" :
+            stamps.active ? "dashboard.notifications.combinedHint" : "dashboard.notifications.hint")}</p>
         </div>
-      ) : (
+      )}
+      {items.length > 0 && (
         <ul className="notification-list">
           {items.map(item => (
             <li key={item.id}>

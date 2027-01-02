@@ -17,6 +17,7 @@ import { ContactsArt, SubscribersArt, ListsArt, EngagementArt } from "./email-co
 import {
   UserPlus,
   UserCheck,
+  Stamp,
   Mail,
   Calendar,
   Pencil,
@@ -246,6 +247,7 @@ export default function EmailContacts() {
   const [selectedContacts, setSelectedContacts] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [loyaltyOnly, setLoyaltyOnly] = useState(false);
   const [addContactOpen, setAddContactOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [selectedContactId, setSelectedContactId] = useState<string | null>(null);
@@ -290,7 +292,8 @@ export default function EmailContacts() {
       const response = await apiRequest("GET", "/api/email-contacts?statsOnly=true");
       return response.json();
     },
-    staleTime: 15 * 60 * 1000,
+    staleTime: 15_000,
+    refetchOnMount: "always",
     gcTime: 60 * 60 * 1000,
     refetchOnWindowFocus: false,
     refetchInterval: 10 * 60 * 1000,
@@ -312,7 +315,7 @@ export default function EmailContacts() {
       "/api/email-contacts",
       "directory",
       selectedShopId,
-      { search, statusFilter, currentPage, pageSize },
+      { search, statusFilter, loyaltyOnly, currentPage, pageSize },
     ],
     queryFn: async () => {
       const params = new URLSearchParams({
@@ -320,12 +323,14 @@ export default function EmailContacts() {
         limit: String(pageSize),
       });
       if (search) params.set("search", search);
+      if (loyaltyOnly) params.set("loyalty", "true");
       if (statusFilter !== "all") params.set("status", statusFilter);
       const response = await apiRequest("GET", `/api/email-contacts?${params}`);
       return response.json();
     },
-    staleTime: 5 * 60 * 1000,
-    refetchOnWindowFocus: false,
+    staleTime: 15_000,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
     // Keep the rows up while searching, filtering or paging, but never another shop's.
     placeholderData: (previous, query) =>
       query?.queryKey[2] === selectedShopId ? previous : undefined,
@@ -430,7 +435,7 @@ export default function EmailContacts() {
 
   const denied = contactsError instanceof Error && contactsError.message.startsWith("403:");
   const busy = isFetching || searchQuery.trim() !== search;
-  const filtered = !!search || !!searchQuery.trim() || statusFilter !== "all";
+  const filtered = loyaltyOnly || !!search || !!searchQuery.trim() || statusFilter !== "all";
   const noContactsYet =
     !!contactsData && !contactsError && !isPlaceholderData && !filtered && !contacts.length;
   const pageNumbers = Array.from(
@@ -464,6 +469,21 @@ export default function EmailContacts() {
                 onSearch={setSearchQuery}
                 busy={busy}
                 placeholder={t("emailContacts.filters.searchPlaceholder")}
+                extra={
+                  <button
+                    type="button"
+                    className="ct-filter ct-loyalty"
+                    aria-pressed={loyaltyOnly}
+                    onClick={() => {
+                      setLoyaltyOnly(!loyaltyOnly);
+                      setCurrentPage(1);
+                      setSelectedContacts([]);
+                    }}
+                  >
+                    <Stamp size={17} aria-hidden="true" />
+                    {t("emailContacts.filters.loyalty")}
+                  </button>
+                }
               />
               <div className="ct-tabs" role="group" aria-label={t("emailContacts.filters.filterByStatus")}>
                 {(["all", ...statuses] as const).map((status) => (
@@ -532,6 +552,8 @@ export default function EmailContacts() {
                 className="nl-btn"
                 onClick={() => {
                   setStatusFilter("all");
+                  setLoyaltyOnly(false);
+                  setSelectedContacts([]);
                   setSearchQuery("");
                   setCurrentPage(1);
                 }}

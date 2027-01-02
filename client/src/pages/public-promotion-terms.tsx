@@ -1,8 +1,9 @@
 import { ZippFooter } from "@shared/ZippFooter";
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useParams } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Clock, FileQuestion, Globe, Loader2, ScrollText } from "lucide-react";
+import { ArrowLeft, Clock, Globe, Loader2, ScrollText } from "lucide-react";
 import { StandaloneShell, StatePanel } from "@/components/TaskyStandalone";
 import {
   PublicNewsletterShell,
@@ -31,6 +32,7 @@ interface PublicPromotionTermsResponse {
  * public site, linked from promotion emails. Shares the newsletter site's shell.
  */
 export default function PublicPromotionTerms() {
+  const { t } = useTranslation(undefined, { keyPrefix: "loyalty" });
   const { tenantSlug, promotionId } = useParams<{ tenantSlug: string; promotionId: string }>();
   const { dark, toggle: toggleTheme } = useBlogTheme();
 
@@ -100,17 +102,13 @@ export default function PublicPromotionTerms() {
           <h1 id="terms-title" data-testid="text-promotion-title">{promotion.title}</h1>
         </header>
 
-        {hasTerms ? (
-          <div className="pn-content pn-terms" data-testid="terms-content" dangerouslySetInnerHTML={{ __html: terms }} />
-        ) : (
-          <div className="pn-pending" data-testid="state-terms-pending">
-            <span aria-hidden><FileQuestion className="h-5 w-5" /></span>
-            <div>
-              <p>Not published yet</p>
-              <span>Terms &amp; Conditions for this offer haven't been published yet. Please check back soon.</span>
-            </div>
-          </div>
-        )}
+        {hasTerms && <div className="pn-content pn-terms" data-testid="terms-content" dangerouslySetInnerHTML={{ __html: terms }} />}
+        <section className="pn-content pn-terms">
+          <h2>{t("termsOffers")}</h2>
+          <p>{t("termsOfferRules", { business: branding.companyName || tenant.name })}</p>
+          <h2>{t("termsEmail")}</h2>
+          <p>{t("termsMarketing", { business: branding.companyName || tenant.name })}</p>
+        </section>
       </article>
 
       <div className="pn-after">

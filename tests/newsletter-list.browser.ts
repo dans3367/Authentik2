@@ -391,7 +391,8 @@ test("newsletter list sorts, filters, previews, clones, and retains the selected
   await loadPage();
   await button("Campaigns").click();
   const items = page.getByRole("menuitem");
-  assert.deepEqual(await items.allTextContents(), ["Newsletters", "Promotional emails", "Promo Studio", "Offers", "e-Cards", "Email templates"]);
+  assert.deepEqual(await items.allTextContents(), ["Newsletters", "Promotional emails", "Promo Studio", "Offers", "Loyalty cards", "e-Cards", "Email templates"]);
+  assert.equal(await items.filter({ hasText: "Loyalty cards" }).getAttribute("href"), "/loyalty");
   assert.equal(await items.filter({ hasText: "Promo Studio" }).getAttribute("href"), "/promotions/generate");
   await page.getByRole("menuitem", { name: "Promotional emails", exact: true }).click();
   await page.getByRole("heading", { name: "Promotional emails", exact: true }).waitFor();

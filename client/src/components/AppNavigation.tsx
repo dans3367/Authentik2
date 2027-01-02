@@ -13,6 +13,7 @@ import {
   Newspaper,
   Settings,
   Sparkles,
+  Stamp,
   Tags,
   Target,
   UserCheck,
@@ -97,6 +98,8 @@ export function useAppNavigation(onAddContact: () => void) {
       ...(hasPermission("newsletters.create")
         ? [link(t("navigation.promoStudio"), Sparkles, "/promotions/generate")] : []),
       link(t("navigation.offers"), Tags, "/promotions", matches("/promotions") && !matches("/promotions/generate")),
+      ...(hasPermission("loyalty.manage") || hasPermission("loyalty.checkout")
+        ? [link(t("navigation.loyalty"), Stamp, "/loyalty")] : []),
       link(t("navigation.cards"), Gift, "/cards"),
       link(t("navigation.emailTemplates"), FileText, "/templates"),
     ]),

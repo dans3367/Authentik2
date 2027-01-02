@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { ArrowRight, Check, Copy, ExternalLink, Image, LayoutTemplate, Link2, RefreshCw } from "lucide-react";
+import { ArrowRight, Check, Copy, ExternalLink, Image, LayoutTemplate, Link2, Loader2, Maximize2, RefreshCw, RotateCcw, Save } from "lucide-react";
 import {
   BOOKING_LOGO_SIZES, BOOKING_LOGO_STYLES, COLOR_BOOKING_TEMPLATES, ILLUSTRATED_BOOKING_TEMPLATES,
   isColorBookingTemplate, resolveBookingTemplate, suggestedBookingTemplate, type BookingTemplate,
@@ -10,6 +10,7 @@ import {
 import { BookingArtwork } from "@/components/appointments/BookingTheme";
 import type { LogoBranding, LogoDisplay } from "@/components/appointments/BookingLogo";
 import { BookingPreview } from "@/components/appointments/BookingPreview";
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/useAuth";
 import { useCompanyProfile } from "@/hooks/useCompanyProfile";
@@ -67,39 +68,21 @@ function BookingLink({ link, active }: { link: string; active: boolean }) {
   );
 }
 
-function BackgroundColor({ value, label, selected, onSave }: {
-  value: string;
-  label: string;
-  selected: boolean;
-  onSave: (color: string) => void;
-}) {
-  const input = useRef<HTMLInputElement>(null);
-  const save = useRef(onSave);
-  save.current = onSave;
-  const [draft, setDraft] = useState(value);
-  useEffect(() => setDraft(value), [value]);
-  // React's onChange fires on every drag; the native event fires once a color is picked.
-  useEffect(() => {
-    const element = input.current!;
-    const picked = () => save.current(element.value);
-    element.addEventListener("change", picked);
-    return () => element.removeEventListener("change", picked);
-  }, []);
-  return (
-    <label data-selected={selected}>
-      <span className="mg-swatch" style={{ background: draft }} />
-      <input ref={input} type="color" value={draft} onInput={event => setDraft(event.currentTarget.value)} onChange={() => {}} />
-      {label}
-    </label>
-  );
-}
+/** What this tab edits. Nothing reaches the booking page until it is saved. */
+type BookingDesign = Pick<AvailabilityData, "bookingTemplate" | "bookingLogoStyle" | "bookingLogoSize" | "bookingLogoBackground">;
 
 type SaveAvailability = ReturnType<typeof useAvailability>["saveAvailability"];
 
-function LogoSettings({ logo, missing, save }: { logo: Required<LogoDisplay>; missing: boolean; save: SaveAvailability }) {
+function LogoSettings({ logo, missing, disabled, onChange }: {
+  logo: Required<LogoDisplay>;
+  missing: boolean;
+  disabled: boolean;
+  onChange: (change: Partial<BookingDesign>) => void;
+}) {
   const { t } = useTranslation(undefined, { keyPrefix: "management.bookings.logo" });
   const presets = { auto: undefined, transparent: undefined, "#ffffff": "white", "#14151c": "black" } as Record<string, string | undefined>;
   const custom = !(logo.background in presets);
+  const color = custom ? logo.background : "#3b82f6";
 
   return (
     <section className="mp-main">
@@ -107,12 +90,12 @@ function LogoSettings({ logo, missing, save }: { logo: Required<LogoDisplay>; mi
         <h2 className="mp-title"><Image size={20} />{t("title")}</h2>
         <p className="mp-sub">{t("description")}</p>
       </div>
-      <fieldset className="mg-options" disabled={save.isPending}>
+      <fieldset className="mg-options" disabled={disabled}>
         <legend>{t("style")}</legend>
         {BOOKING_LOGO_STYLES.map(id => (
           <label key={id}>
             <input type="radio" name="booking-logo-style" value={id} checked={logo.style === id}
-              onChange={() => save.mutate({ bookingLogoStyle: id })} />
+              onChange={() => onChange({ bookingLogoStyle: id })} />
             {t(`styles.${id}`)}
           </label>
         ))}
@@ -122,30 +105,66 @@ function LogoSettings({ logo, missing, save }: { logo: Required<LogoDisplay>; mi
           </p>
         )}
       </fieldset>
-      <fieldset className="mg-options" disabled={save.isPending}>
+      <fieldset className="mg-options" disabled={disabled}>
         <legend>{t("size")}</legend>
         {BOOKING_LOGO_SIZES.map(id => (
           <label key={id}>
             <input type="radio" name="booking-logo-size" value={id} checked={logo.size === id}
-              onChange={() => save.mutate({ bookingLogoSize: id })} />
+              onChange={() => onChange({ bookingLogoSize: id })} />
             {t(`sizes.${id}`)}
           </label>
         ))}
       </fieldset>
-      <fieldset className="mg-options" disabled={save.isPending}>
+      <fieldset className="mg-options" disabled={disabled}>
         <legend>{t("background")}</legend>
         {Object.entries(presets).map(([id, name]) => (
           <label key={id}>
             {id !== "auto" && <span className="mg-swatch" data-transparent={id === "transparent"} style={name ? { background: id } : undefined} />}
             <input type="radio" name="booking-logo-background" value={id} checked={logo.background === id}
-              onChange={() => save.mutate({ bookingLogoBackground: id })} />
+              onChange={() => onChange({ bookingLogoBackground: id })} />
             {t(`backgrounds.${name ?? id}`)}
           </label>
         ))}
-        <BackgroundColor value={custom ? logo.background : "#3b82f6"} label={t("backgrounds.custom")} selected={custom}
-          onSave={color => save.mutate({ bookingLogoBackground: color })} />
+        <label data-selected={custom}>
+          <span className="mg-swatch" style={{ background: color }} />
+          <input type="color" value={color} onClick={() => onChange({ bookingLogoBackground: color })}
+            onChange={event => onChange({ bookingLogoBackground: event.target.value })} />
+          {t("backgrounds.custom")}
+        </label>
       </fieldset>
     </section>
+  );
+}
+
+/** The real booking page at full size, in the design being edited. */
+function FullPreview({ link, design }: { link: string; design: BookingDesign }) {
+  const { t } = useTranslation(undefined, { keyPrefix: "management.bookings" });
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <button type="button" className="mg-link">{t("fullPreview")} <Maximize2 size={15} /></button>
+      </DialogTrigger>
+      <DialogContent className="mp-dialog mg-full-preview">
+        <div>
+          <DialogTitle>{t("fullPreview")}</DialogTitle>
+          <DialogDescription>{t("fullPreviewHint")}</DialogDescription>
+        </div>
+        <iframe
+          src={link}
+          title={t("fullPreview")}
+          // Read by the booking page, see previewedDesign().
+          data-booking-design={JSON.stringify({
+            bookingTemplate: design.bookingTemplate,
+            logo: { style: design.bookingLogoStyle, size: design.bookingLogoSize, background: design.bookingLogoBackground },
+          })}
+          // Escape closes the dialog from inside the page too.
+          onLoad={event => event.currentTarget.contentWindow?.addEventListener("keydown", key => {
+            if (key.key === "Escape") setOpen(false);
+          })}
+        />
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -156,6 +175,7 @@ function TemplateSettings({ availability, save, link }: {
   link: string;
 }) {
   const { t } = useTranslation(undefined, { keyPrefix: "management.bookings" });
+  const { t: tr } = useTranslation();
   const { data: company } = useCompanyProfile(true);
   const { user } = useAuth();
   const { data } = useQuery<LogoBranding>({
@@ -163,14 +183,22 @@ function TemplateSettings({ availability, save, link }: {
     queryFn: async () => (await apiRequest("GET", "/api/availability/branding")).json(),
   });
   const branding = data ?? { companyName: company?.name ?? "", logoUrl: null };
-  // Show a choice at once, while it is still being saved.
-  const shown = save.isPending ? { ...availability, ...save.variables } : availability;
-  const selected = resolveBookingTemplate(shown.bookingTemplate);
-  const logo = {
-    style: shown.bookingLogoStyle ?? "logo",
-    size: shown.bookingLogoSize ?? "medium",
-    background: shown.bookingLogoBackground ?? "auto",
+  const [draft, setDraft] = useState<Partial<BookingDesign>>({});
+  const saved: BookingDesign = {
+    bookingTemplate: resolveBookingTemplate(availability.bookingTemplate),
+    bookingLogoStyle: availability.bookingLogoStyle ?? "logo",
+    bookingLogoSize: availability.bookingLogoSize ?? "medium",
+    bookingLogoBackground: availability.bookingLogoBackground ?? "auto",
   };
+  const design = { ...saved, ...draft };
+  // Going back to the saved choice is not a change.
+  const changes = Object.fromEntries(Object.entries(draft)
+    .filter(([key, value]) => value !== saved[key as keyof BookingDesign])) as Partial<BookingDesign>;
+  const dirty = Object.keys(changes).length > 0;
+  const saving = save.isPending;
+  const change = (next: Partial<BookingDesign>) => setDraft(current => ({ ...current, ...next }));
+  const selected = design.bookingTemplate;
+  const logo = { style: design.bookingLogoStyle, size: design.bookingLogoSize, background: design.bookingLogoBackground };
   const suggested = suggestedBookingTemplate(company?.businessType);
   const provider = user?.firstName || user?.name;
   const choice = (id: BookingTemplate) => (
@@ -180,8 +208,8 @@ function TemplateSettings({ availability, save, link }: {
         name="booking-template"
         value={id}
         checked={selected === id}
-        disabled={save.isPending}
-        onChange={() => save.mutate({ bookingTemplate: id })}
+        disabled={saving}
+        onChange={() => change({ bookingTemplate: id })}
       />
       <span className="mg-booking-preview" data-template={id} aria-hidden="true">
         {isColorBookingTemplate(id) ? (
@@ -193,6 +221,7 @@ function TemplateSettings({ availability, save, link }: {
       </span>
       <span className="mg-template-name">
         {t(`templates.${id}`)}
+        {id === "drift" && <small>{t("animated")}</small>}
         {suggested === id && <small>{t("suggested")}</small>}
       </span>
       <span className="mg-template-check" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>
@@ -214,21 +243,29 @@ function TemplateSettings({ availability, save, link }: {
             <div className="mg-booking-templates">{ILLUSTRATED_BOOKING_TEMPLATES.map(choice)}</div>
           </div>
         </section>
-        <LogoSettings logo={logo} missing={!!data && !data.logoUrl} save={save} />
+        <LogoSettings logo={logo} missing={!!data && !data.logoUrl} disabled={saving} onChange={change} />
       </div>
-      <aside className="mp-main mg-booking-aside" aria-labelledby="booking-preview-title">
-        <div className="mg-booking-heading">
-          <h2 className="mp-title" id="booking-preview-title">{t("preview")}</h2>
-          {link && (
-            <a className="mg-link" href={link} target="_blank" rel="noreferrer">
-              {t("viewPage")} <ExternalLink size={15} />
-            </a>
-          )}
+      <div className="mg-booking-side">
+        <div className="mg-booking-save" data-dirty={dirty}>
+          <p role="status">{dirty ? tr("reviewAndSend.unsaved") : t("saveHint")}</p>
+          <button type="button" className="nl-btn" disabled={!dirty || saving} onClick={() => setDraft({})}>
+            <RotateCcw size={16} />{tr("newsletterReviewer.discard")}
+          </button>
+          <button type="button" className="nl-btn nl-primary" disabled={!dirty || saving}
+            onClick={() => save.mutate(changes, { onSuccess: () => setDraft({}) })}>
+            {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+            {tr(saving ? "newsletterReviewer.saving" : "newsletterReviewer.saveChanges")}
+          </button>
         </div>
-        <BookingPreview template={selected} branding={branding} logo={logo}
-          provider={user?.name || provider || branding.companyName} minutes={availability.slotLengthMinutes || 30} />
-        <p className="mp-sub">{t("autosave")}</p>
-      </aside>
+        <aside className="mp-main mg-booking-aside" aria-labelledby="booking-preview-title">
+          <div className="mg-booking-heading">
+            <h2 className="mp-title" id="booking-preview-title">{t("preview")}</h2>
+            {link && <FullPreview link={link} design={design} />}
+          </div>
+          <BookingPreview template={selected} branding={branding} logo={logo}
+            provider={user?.name || provider || branding.companyName} minutes={availability.slotLengthMinutes || 30} />
+        </aside>
+      </div>
     </div>
   );
 }

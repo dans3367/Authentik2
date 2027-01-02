@@ -6,8 +6,9 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  /* A full-width box, or the logo could not grow past its file's own width. */
+  width: 100%;
   min-width: 0;
-  max-width: 100%;
 }
 .bk-brand[data-size="small"] {
   --logo-height: 42px;
@@ -22,6 +23,13 @@
   --tile: 72px;
   --icon: 38px;
   font-size: 1.4em;
+}
+.bk-brand[data-size="extra-large"] {
+  --logo-height: 120px;
+  --logo-width: 430px;
+  --tile: 96px;
+  --icon: 50px;
+  font-size: 1.8em;
 }
 .bk-brand[data-style="icon"] { gap: .5em; }
 .bk-name {
@@ -95,13 +103,21 @@
     --tile: 60px;
     --icon: 32px;
   }
+  .bt-page .bk-brand[data-size="extra-large"] {
+    --logo-height: 88px;
+    --logo-width: 320px;
+    --tile: 78px;
+    --icon: 42px;
+  }
 }
 /* The classic page centers the logo above the title, with room for a larger one. */
 .ap-public:not(.bt-page) .bk-brand {
   --logo-height: 80px;
   --logo-width: 400px;
+  justify-content: center;
   text-align: center;
 }
 .ap-public:not(.bt-page) .bk-brand[data-size="small"] { --logo-height: 54px; --logo-width: 270px; }
 .ap-public:not(.bt-page) .bk-brand[data-size="large"] { --logo-height: 120px; --logo-width: 560px; }
+.ap-public:not(.bt-page) .bk-brand[data-size="extra-large"] { --logo-height: 168px; --logo-width: 672px; }
 .ap-public:not(.bt-page) .bk-brand[data-style="logo"] { flex-direction: column; gap: 8px; }

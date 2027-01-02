@@ -32,7 +32,7 @@ const VENDOR_CHUNKS: Record<string, string> = Object.fromEntries(
 export default defineConfig({
   // The server also loads VITE_OPEN_ROUTER from .env. Only expose public
   // client configuration, even when Vite is running inside Express.
-  envPrefix: ['VITE_API_PORT', 'VITE_BETTER_AUTH_URL', 'VITE_CONVEX_URL', 'VITE_FORMS_URL'],
+  envPrefix: ['VITE_API_PORT', 'VITE_BETTER_AUTH_URL', 'VITE_LOYALTY_CARD_ORIGIN', 'VITE_CONVEX_URL', 'VITE_FORMS_URL'],
   plugins: [
     react(),
   ],

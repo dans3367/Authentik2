@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createNewsletterSchema, createPromotionSchema, updatePromotionSchema } from "../shared/schema";
 import { renderPromotionEmailWrapper } from "../shared/promotionTypeTheme";
 import { acceptsCampaign } from "../server/utils/campaignPreferences";
+import { promotionTermsUrl, appendPromotionTermsLink } from "../server/utils/promotionTerms";
 import { readNewsletterPromotion } from "../server/utils/newsletterPromotion";
 
 test("a promotion needs only a title and content and accepts JSON dates", () => {
@@ -65,4 +66,12 @@ test("creating a campaign persists its kind and defaults legacy drafts to newsle
     assert.equal(createNewsletterSchema.parse({ ...draft, emailType }).emailType, emailType);
   }
   assert.equal(createNewsletterSchema.parse(draft).emailType, "newsletter");
+});
+
+test("offers link to baseline terms even without custom conditions", () => {
+  const promotion = { id: "offer", termsContent: null };
+  const url = promotionTermsUrl(promotion, "coffee shop");
+  assert.ok(url?.endsWith("/p/coffee%20shop/offer/terms"));
+  assert.ok(appendPromotionTermsLink("Offer", promotion, "coffee shop").includes(`href="${url}"`));
+  assert.equal(promotionTermsUrl(promotion, null), null);
 });

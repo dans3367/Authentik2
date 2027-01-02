@@ -10,6 +10,8 @@ test('all roles use one complete permission set, with immutable Owner privileges
   for (const role of ['Employee', 'Manager', 'Administrator', 'Owner']) {
     const policy = resolvePermissions(role);
     assert.deepEqual(Object.keys(policy).sort(), keys);
+    assert.equal(policy['loyalty.manage'], ['Owner', 'Administrator'].includes(role));
+    assert.equal(policy['loyalty.checkout'], true);
     assert.equal(policy['billing.manage_subscription'], role === 'Owner');
     assert.equal(policy['billing.delete_account'], role === 'Owner');
     assert.equal(policy['appointments.manage_availability'], ['Owner', 'Administrator'].includes(role));
@@ -57,12 +59,16 @@ test('Express role and tenant boundaries with signed Better Auth sessions', {
   process.env.INTERNAL_SERVICE_SECRET = randomUUID();
   for (const key of ['TRIGGER_SECRET_KEY', 'RESEND_API_KEY', 'CONVEX_URL', 'CONVEX_SITE_URL']) delete process.env[key];
 
+  process.env.EMAIL_PROVIDER = 'resend';
+  const { resend } = await import('../shared/mail/resend');
+  t.mock.method(resend, 'send', async () => ({ data: { id: 'test' }, error: null }));
   const { pool } = await import('../server/db');
   t.after(() => pool.end());
   assert.equal((await pool`show search_path`)[0].search_path, 'pg_temp');
   for (const table of ['tenants', 'companies', 'better_auth_user', 'better_auth_session', 'role_permissions',
     'temp_2fa_sessions', 'refresh_tokens', 'bounced_emails', 'newsletters', 'convex_newsletter_stats', 'newsletter_reviewer_settings',
-    'newsletter_send_confirmation', 'activity_logs', 'email_contacts', 'master_email_design', 'unsubscribe_tokens']) {
+    'newsletter_send_confirmation', 'activity_logs', 'email_contacts', 'master_email_design', 'unsubscribe_tokens',
+    'loyalty_programs', 'loyalty_members', 'loyalty_events', 'loyalty_stamp_requests', 'loyalty_push_subscriptions']) {
     await pool`create temporary table ${pool(table)} (like public.${pool(table)} including defaults including indexes)`;
   }
   const { storage } = await import('../server/storage');
@@ -86,6 +92,7 @@ test('Express role and tenant boundaries with signed Better Auth sessions', {
   app.use('/api', (await import('../server/routes/email/contactRoutes')).contactRoutes);
   app.use('/api/templates', (await import('../server/routes/templateRoutes')).templateRoutes);
   app.use('/api/appointments', (await import('../server/routes/appointmentRoutes')).default);
+  app.use('/api/loyalty', (await import('../server/routes/loyaltyRoutes')).loyaltyRoutes);
   app.use('/api/promotions', (await import('../server/routes/promotionRoutes')).promotionRoutes);
   app.use('/api', (await import('../server/routes/segmentListRoutes')).segmentListRoutes);
   app.get('/probe', authenticateToken, requireTenant, requirePermission('users.view'), (_, res) => res.sendStatus(204));
@@ -186,6 +193,84 @@ test('Express role and tenant boundaries with signed Better Auth sessions', {
 
   const policy = (permissions: object, role = 'Administrator', expected = 200) =>
     check(owner, 'PUT', '/api/roles/permissions', expected, { role, permissions });
+  await t.test('only managers of the loyalty program can publish, and checkout access can be revoked', async () => {
+    const settings = { reward: 'Free tea', goal: 10, theme: 'forest', active: true, version: 0 };
+    await check(employee, 'PUT', '/api/loyalty', 403, settings);
+    const program = JSON.parse(await check(owner, 'PUT', '/api/loyalty', 200, settings));
+    assert.equal(JSON.parse(await check(outsider, 'GET', '/api/loyalty', 200)).program, null);
+    const code = '123456';
+    await pool`insert into loyalty_members (program_id, email, checkout_code, checkout_expires, stamps)
+      values (${program.id}, 'member@example.test', ${code}, now() + interval '1 minute', 9)`;
+    const data = { action: 'lookup', version: 1, code };
+    const card = JSON.parse(await check(employee, 'POST', '/api/loyalty/checkout', 200, data));
+    await policy({ 'loyalty.checkout': false }, 'Employee');
+    const stamp = { ...data, id: card.id, action: 'stamp' };
+    await check(employee, 'POST', '/api/loyalty/checkout', 403, stamp);
+    await check(employee, 'GET', '/api/loyalty/requests', 403);
+    await policy({}, 'Employee');
+    assert.deepEqual(JSON.parse(await check(employee, 'POST', '/api/loyalty/checkout', 200, stamp)),
+      { stamps: 0, rewards: 1 });
+    await check(employee, 'POST', '/api/loyalty/checkout', 409, stamp);
+
+    const [{ id }] = await pool`insert into loyalty_stamp_requests (member_id) values (${card.id}) returning id`;
+    const queue = '/api/loyalty/requests';
+    const url = queue + '/' + id;
+    const alerts = queue + '/pending';
+    assert.deepEqual(JSON.parse(await check(employee, 'GET', alerts, 200)), { active: true, ids: [id] });
+    assert.deepEqual(JSON.parse(await check(outsider, 'GET', alerts, 200)), { active: false, ids: [] });
+    const birthday = { birthday: '1993-03-01' };
+    await check(employee, 'POST', url + '/birthday', 403, birthday);
+    await check(owner, 'POST', url + '/birthday', 200, birthday);
+    assert.equal(JSON.parse(await check(employee, 'GET', queue, 200)).pending[0].birthday, birthday.birthday);
+    await policy({ 'contacts.view': false }, 'Employee');
+    assert.equal(JSON.parse(await check(employee, 'GET', queue, 200)).pending[0].birthday, null);
+    await policy({ 'loyalty.checkout': false }, 'Employee');
+    const review = { action: 'approve', version: 1 };
+    await check(employee, 'GET', alerts, 403);
+    await check(employee, 'PUT', '/api/loyalty/push', 403, {});
+    await check(employee, 'POST', url + '/review', 403, review);
+    await policy({}, 'Employee');
+    await check(employee, 'POST', url + '/review', 200, review);
+    await check(employee, 'POST', url + '/review', 409, review);
+    const board = JSON.parse(await check(owner, 'GET', queue, 200));
+    assert.equal(board.pending.length, 0);
+    assert.deepEqual(JSON.parse(await check(owner, 'GET', alerts, 200)), { active: true, ids: [] });
+    assert.equal(board.recent[0].status, 'approved');
+    assert.equal(board.recent[0].stamps, 1);
+  });
+
+  await t.test('push follows the request tenant, staff session and current checkout permission', async t => {
+    const { generateVAPIDKeys } = await import('web-push');
+    const { notifyStampRequest, pushTransport } = await import('../server/services/loyaltyPush');
+    const vapid = generateVAPIDKeys();
+    process.env.VAPID_SUBJECT = 'mailto:owner@example.test';
+    process.env.VAPID_PRIVATE_KEY = vapid.privateKey;
+    process.env.VAPID_PUBLIC_KEY = vapid.publicKey;
+    const send = t.mock.method(pushTransport, 'send', async () => ({ statusCode: 201 }));
+    const deviceOwner = await member('Employee');
+    const endpoint = 'https://fcm.googleapis.com/fcm/send/test-subscription';
+    const keys = { p256dh: generateVAPIDKeys().publicKey, auth: Buffer.alloc(16, 1).toString('base64url') };
+    const path = '/api/loyalty/push';
+    await check(deviceOwner, 'PUT', path, 200, { endpoint, keys });
+    await check(deviceOwner, 'PUT', path, 200, { endpoint, keys });
+    await check(outsider, 'PUT', path, 200, { endpoint: endpoint + '-other', keys });
+    const status = JSON.parse(await check(outsider, 'POST', path + '/status', 200, { endpoint }));
+    assert.deepEqual(status, { enabled: false, publicKey: vapid.publicKey });
+    await check(outsider, 'DELETE', path, 200, { endpoint });
+    const [{ id }] = await pool`insert into loyalty_stamp_requests (member_id)
+      select id from loyalty_members where email = 'member@example.test' returning id`;
+    await notifyStampRequest(id);
+    assert.equal(send.mock.callCount(), 1);
+    assert.equal(send.mock.calls[0].arguments[0].endpoint, endpoint);
+    await policy({ 'loyalty.checkout': false }, 'Employee');
+    await notifyStampRequest(id);
+    await policy({}, 'Employee');
+    assert.equal(send.mock.callCount(), 1);
+    await pool`delete from better_auth_session where user_id = ${deviceOwner.id}`;
+    await notifyStampRequest(id);
+    assert.equal(send.mock.callCount(), 1);
+  });
+
   await t.test('dashboard lists active newsletter summaries across pages for the current tenant only', async () => {
     await pool`insert into newsletters (tenant_id, user_id, title, subject, content)
       select ${tenant}, ${employee.id}, 'Draft', 'Subject', 'Body' from generate_series(1, 101)`;

@@ -67,6 +67,15 @@ interface SharedBooking {
   };
 }
 
+/**
+ * The design being edited, when Management shows this page in its full preview.
+ * Only a page of this site can frame it and pass one: frameElement is null otherwise.
+ */
+function previewedDesign(): Pick<BookingData, "bookingTemplate" | "logo"> | null {
+  const design = window.frameElement?.getAttribute("data-booking-design");
+  return design ? JSON.parse(design) : null;
+}
+
 const visitorTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 function formatSlotTime(iso: string): string {
@@ -339,6 +348,7 @@ function BookingForm() {
   const [success, setSuccess] = useState<BookingResult | null>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [verificationFailed, setVerificationFailed] = useState(false);
+  const [preview] = useState(previewedDesign);
   const needsVerification = !!data?.turnstileSiteKey && !turnstileToken;
 
   const loadSlots = async () => {
@@ -352,7 +362,7 @@ function BookingForm() {
         return;
       }
       if (!res.ok) throw new Error("Failed to load this booking page.");
-      setData(await res.json());
+      setData({ ...await res.json(), ...preview });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
@@ -372,7 +382,7 @@ function BookingForm() {
   const accent = themed ? "var(--bt-accent)" : data?.branding.primaryColor || "#3B82F6";
 
   const handleSubmit = async () => {
-    if (!slug || !selected || submitting || needsVerification) return;
+    if (preview || !slug || !selected || submitting || needsVerification) return;
     setSubmitError(null);
     if (!name.trim() || !email.trim()) {
       setSubmitError("Please enter your name and email.");
@@ -523,7 +533,7 @@ function BookingForm() {
                 <Label htmlFor="booking-note">{theme?.note?.label ?? "Note"} (optional)</Label>
                 <Input id="booking-note" placeholder={theme?.note?.placeholder} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} />
               </div>
-              {data.turnstileSiteKey && (
+              {data.turnstileSiteKey && !preview && (
                 <div className="mt-2 flex min-h-[65px] flex-col justify-center max-[381px]:min-h-[140px]">
                   {submitting ? (
                     <p role="status" className="text-center text-sm text-muted-foreground">Verifying your request…</p>
@@ -552,7 +562,7 @@ function BookingForm() {
               <Button
                 className="mt-2"
                 onClick={handleSubmit}
-                disabled={submitting || needsVerification}
+                disabled={!!preview || submitting || needsVerification}
               >
                 {submitting ? (
                   <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Booking…</>

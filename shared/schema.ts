@@ -3409,3 +3409,104 @@ export const emailSenders = pgTable("email_senders", {
   setup: jsonb("setup").$type<import("./mail/types").DomainSetup>(),
   revision: uuid("revision").notNull().defaultRandom(),
 });
+
+// Customer loyalty identities are scoped to one program, separate from team accounts.
+export const loyaltyPrograms = pgTable("loyalty_programs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: varchar("tenant_id").notNull().unique().references(() => tenants.id, { onDelete: "cascade" }),
+  reward: text("reward").notNull(),
+  goal: integer("goal").notNull(),
+  theme: text("theme").$type<import("./loyalty").Settings["theme"]>().notNull(),
+  active: boolean("active").notNull(),
+  version: integer("version").notNull().default(1),
+});
+
+export const loyaltyMembers = pgTable("loyalty_members", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  programId: uuid("program_id").notNull().references(() => loyaltyPrograms.id, { onDelete: "cascade" }),
+  email: text("email").notNull(),
+  termsVersion: text("terms_version"),
+  acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+  language: text("language"),
+  marketingConfirmedAt: timestamp("marketing_confirmed_at", { withTimezone: true }),
+  passwordHash: text("password_hash"),
+  sessionHash: text("session_hash"),
+  sessionExpires: timestamp("session_expires", { withTimezone: true }),
+  birthday: text("birthday"),
+  checkoutCode: text("checkout_code"),
+  checkoutExpires: timestamp("checkout_expires", { withTimezone: true }),
+  offlineCode: text("offline_code"),
+  offlineExpires: timestamp("offline_expires", { withTimezone: true }),
+  stamps: integer("stamps").notNull().default(0),
+  rewards: integer("rewards").notNull().default(0),
+  redeemed: integer("redeemed").notNull().default(0),
+}, t => [
+  uniqueIndex("loyalty_email_idx").on(t.programId, t.email),
+  uniqueIndex("loyalty_checkout_idx").on(t.programId, t.checkoutCode),
+  uniqueIndex("loyalty_offline_idx").on(t.programId, t.offlineCode),
+  uniqueIndex("loyalty_session_idx").on(t.sessionHash),
+]);
+
+export const loyaltyChallenges = pgTable("loyalty_challenges", {
+  programId: uuid("program_id").notNull().references(() => loyaltyPrograms.id, { onDelete: "cascade" }),
+  emailHash: text("email_hash").notNull(),
+  termsVersion: text("terms_version"),
+  acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+  visitHash: text("visit_hash"),
+  language: text("language"),
+  marketing: boolean("marketing").notNull().default(false),
+  codeHash: text("code_hash").notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  expires: timestamp("expires", { withTimezone: true }).notNull(),
+}, t => [
+  primaryKey({ columns: [t.programId, t.emailHash] }),
+  index("loyalty_expiry_idx").on(t.expires),
+]);
+
+export const loyaltyEvents = pgTable("loyalty_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  memberId: uuid("member_id").notNull().references(() => loyaltyMembers.id, { onDelete: "cascade" }),
+  staffId: text("staff_id").references(() => betterAuthUser.id, { onDelete: "set null" }),
+  action: text("action").notNull(),
+  goal: integer("goal").notNull(),
+  reward: text("reward").notNull(),
+  stampsAfter: integer("stamps_after"),
+  rewardsAfter: integer("rewards_after"),
+  receiptDue: timestamp("receipt_due", { withTimezone: true }),
+  receiptAttempts: integer("receipt_attempts").notNull().default(0),
+  receiptStatus: text("receipt_status"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, t => [
+  index("loyalty_member_events_idx").on(t.memberId),
+  index("loyalty_receipts_idx").on(t.receiptDue).where(sql`${t.receiptDue} IS NOT NULL`),
+]);
+
+export const loyaltyStampRequests = pgTable("loyalty_stamp_requests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  memberId: uuid("member_id").notNull().references(() => loyaltyMembers.id, { onDelete: "cascade" }),
+  termsVersion: text("terms_version"),
+  acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+  visitHash: text("visit_hash"),
+  status: text("status").$type<import("./loyalty").RequestStatus>().notNull().default("pending"),
+  requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  staffId: text("staff_id").references(() => betterAuthUser.id, { onDelete: "set null" }),
+}, t => [
+  uniqueIndex("loyalty_visit_hash_idx").on(t.visitHash),
+  uniqueIndex("loyalty_one_pending_request").on(t.memberId).where(sql`${t.status} = 'pending'`),
+  index("loyalty_member_requests_idx").on(t.memberId, t.requestedAt),
+  index("loyalty_recent_reviews_idx").on(t.resolvedAt),
+]);
+
+export const loyaltyPushSubscriptions = pgTable("loyalty_push_subscriptions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: varchar("tenant_id").notNull().references(() => tenants.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull().references(() => betterAuthUser.id, { onDelete: "cascade" }),
+  sessionId: text("session_id").notNull().references(() => betterAuthSession.id, { onDelete: "cascade" }),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+}, t => [
+  index("loyalty_push_tenant_idx").on(t.tenantId),
+  index("loyalty_push_session_idx").on(t.sessionId),
+]);

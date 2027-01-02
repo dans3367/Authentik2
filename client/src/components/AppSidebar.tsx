@@ -1,7 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { prefetchOn } from "@/lib/routePrefetch";
 import { useTranslation } from "react-i18next";
-import { Building2, ChevronDown, ChevronRight, CreditCard, LogOut, Mail, Settings, User } from "lucide-react";
+import { Building2, ChevronDown, ChevronRight, CreditCard, LogOut, Mail, Moon, Settings, User } from "lucide-react";
 import { NavigationDropdown, useAppNavigation } from "@/components/AppNavigation";
 import logoUrl from "@assets/logo.png";
 import { cn } from "@/lib/utils";
@@ -29,6 +29,7 @@ import { useReduxAuth, useReduxLogout } from "@/hooks/useReduxAuth";
 import { useTenantPlan } from "@/hooks/useTenantPlan";
 import { useCompanyProfile, usePersonalPhoto } from "@/hooks/useCompanyProfile";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useTheme } from "@/contexts/ThemeContext";
 
 export function AppSidebar({ onAddContact }: { onAddContact: () => void }) {
   const { user } = useReduxAuth();
@@ -161,6 +162,7 @@ export function AccountMenu() {
         <DropdownMenuItem onSelect={() => setLocation("/profile?tab=preferences")} className={menuItem}>
           <Settings /> {t("userMenu.accountSettings")}
         </DropdownMenuItem>
+        <DarkModeItem />
 
         <DropdownMenuSeparator className="mx-2 my-1.5 bg-[var(--nl-line)]" />
         <CompanyIdentity name={company?.name || t("userMenu.company")} />
@@ -190,6 +192,46 @@ export function AccountMenu() {
 }
 
 const menuItem = "cursor-pointer gap-3 rounded-lg px-3 py-2.5 font-medium";
+
+function DarkModeItem() {
+  const { theme, toggleTheme } = useTheme();
+  const { t } = useTranslation();
+  const dark = theme === "dark";
+
+  const handleToggle = (event: Event) => {
+    // Keep the menu open so the switch is seen changing
+    event.preventDefault();
+    toggleTheme();
+    // Save preference to user profile silently (no toast, no cache invalidation)
+    fetch("/api/users/profile", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ theme: dark ? "light" : "dark" }),
+    }).catch(() => {});
+  };
+
+  return (
+    <DropdownMenuItem
+      role="menuitemcheckbox"
+      aria-checked={dark}
+      onSelect={handleToggle}
+      className={menuItem}
+      data-testid="button-theme-toggle"
+    >
+      <Moon /> {t("userMenu.darkMode")}
+      <span
+        aria-hidden="true"
+        className={cn(
+          "ml-auto flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors",
+          dark ? "bg-[var(--nl-ink)]" : "bg-[var(--nl-muted)]",
+        )}
+      >
+        <span className={cn("size-4 rounded-full bg-[var(--nl-panel)] transition-transform", dark && "translate-x-4")} />
+      </span>
+    </DropdownMenuItem>
+  );
+}
 
 function CompanyIdentity({ name }: { name: string }) {
   const { plan } = useTenantPlan();

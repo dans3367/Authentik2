@@ -126,7 +126,7 @@ export default function PromotionsPage() {
 
   const wrappedPreviewHtml = useMemo(() => {
     if (!previewPromotion) return '';
-    const termsUrl = tenantSlug && previewPromotion.termsContent?.trim()
+    const termsUrl = tenantSlug && previewPromotion.id
       ? `${window.location.origin}/p/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(previewPromotion.id)}/terms`
       : null;
     const themedBody = renderPromotionEmailWrapper({

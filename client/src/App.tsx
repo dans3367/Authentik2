@@ -64,6 +64,9 @@ const EmailAnalyticsPage = lazy(() => import("@/pages/email-analytics"));
 const BirthdaysPage = lazy(() => import("@/pages/birthdays"));
 const ECardsPage = lazy(() => import("@/pages/e-cards"));
 const CardsPage = lazy(() => import("@/pages/cards"));
+const LoyaltyRequests = lazy(() => import("@/pages/loyalty-requests"));
+const LoyaltyPage = lazy(() => import("@/pages/loyalty"));
+const PublicLoyaltyPage = lazy(() => import("@/pages/public-loyalty"));
 const AppointmentsPage = lazy(() => import("@/pages/appointments"));
 const ConfirmAppointmentPage = lazy(() => import("@/pages/confirm-appointment"));
 const PromoStudio = lazy(() => import("@/pages/promotions/generate"));
@@ -373,6 +376,10 @@ function Router() {
     );
   }
 
+  if (currentLocation.startsWith('/rewards/')) {
+    return <Suspense fallback={<PageLoader />}><PublicLoyaltyPage key={currentLocation} /></Suspense>;
+  }
+
   if (currentLocation.startsWith('/book/')) {
     return (
       <Suspense fallback={<PageLoader />}>
@@ -451,6 +458,8 @@ function Router() {
                   <Route path="/cards" component={CardsPage} />
                   <Route path="/birthdays" component={BirthdaysRedirect} />
                   <Route path="/e-cards" component={ECardsRedirect} />
+                  <Route path="/loyalty/requests" component={LoyaltyRequests} />
+                  <Route path="/loyalty" component={LoyaltyPage} />
                   <Route path="/appointments" component={AppointmentsPage} />
                   <Route path="/shops" component={ShopsPage} />
                   <Route path="/shops/new" component={NewShopPage} />

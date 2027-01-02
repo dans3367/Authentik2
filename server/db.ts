@@ -21,7 +21,9 @@ function createPool(max: number) {
   });
 }
 
-const pool = createPool(10);
+// Session-local temporary tables must also be visible to background work in tests.
+const temporarySchema = process.env.NODE_ENV === "test" && new URL(databaseUrl).searchParams.get("search_path") === "pg_temp";
+const pool = createPool(temporarySchema ? 1 : 10);
 // Forms may already hold an application transaction while writing an image.
 // Reservations must commit independently before the R2 request starts.
 export const imagePool = createPool(4);

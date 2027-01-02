@@ -14,6 +14,7 @@ test("Light blocks newsletters, AI and everything else it does not include", () 
     ["POST", "/api/email-contacts/c1/schedule", "One-time emails"],
     ["PUT", "/api/email-contacts/c1/scheduled/run_1", "One-time emails"],
     ["GET", "/api/promotions?page=1", "Promotions"],
+    ["POST", "/api/loyalty/checkout", "Promotions"],
     ["GET", "/api/custom-cards", "Holiday e-cards"],
     ["POST", "/api/forms", "Forms"],
     ["GET", "/api/appointments", "Appointments"],
@@ -49,6 +50,7 @@ test("Light keeps contacts, birthdays, yearly contact and account pages", () => 
   }
   assert.equal(lightPlanPageBlock("/promotion-campaigns/create/p1"), "Promotions");
   assert.equal(lightPlanPageBlock("/promotions"), "Promotions");
+  assert.equal(lightPlanPageBlock("/loyalty"), "Promotions");
   assert.equal(lightPlanPageBlock("/newsletter/create/n1"), "Newsletters");
   assert.equal(lightPlanPageBlock("/forms?category=intake"), "Forms");
 });

@@ -117,8 +117,8 @@ export function useAvailability(targetUserId?: string) {
       queryClient.setQueryData(queryKey, result);
       toast({
         title: t("reminders.toasts.success"),
-        description: input.bookingTemplate ? t("management.bookings.saved")
-          : input.bookingLogoStyle || input.bookingLogoSize || input.bookingLogoBackground ? t("management.bookings.logo.saved") : t("reminders.availability.toasts.saved"),
+        description: input.bookingTemplate || input.bookingLogoStyle || input.bookingLogoSize || input.bookingLogoBackground
+          ? t("management.bookings.saved") : t("reminders.availability.toasts.saved"),
       });
       invalidate();
     },

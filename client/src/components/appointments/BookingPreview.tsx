@@ -46,7 +46,7 @@ export function BookingPreview({ template, branding, logo, provider, minutes }: 
       ) : (
         <div className="ap-public bt-page bk-preview-head" data-template={template}
           data-color-only={isColorBookingTemplate(template) || undefined} data-day-picker={dayPicker}>
-          <BookingHeader theme={template} branding={branding} logo={logo} provider={provider} minutes={minutes} />
+          <BookingHeader preview theme={template} branding={branding} logo={logo} provider={provider} minutes={minutes} />
         </div>
       )}
       <div className="bk-preview-body">

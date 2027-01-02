@@ -17,7 +17,7 @@ const API_RULES: Array<[Feature, RegExp, method?: RegExp]> = [
   ['One-time emails', /^\/api\/(email-compose|email\/send)(\/|$)/],
   // Emails scheduled before moving to Light can still be seen and cancelled.
   ['One-time emails', /^\/api\/email-contacts\/[^/]+\/(send-email|schedule|scheduled\/[^/]+)$/, /^(POST|PUT)$/],
-  ['Promotions', /^\/api\/(promotions|promotion-stats)(\/|$)/],
+  ['Promotions', /^\/api\/(promotions|promotion-stats|loyalty)(\/|$)/],
   ['Holiday e-cards', /^\/api\/(custom-cards|e-card-settings)(\/|$)/],
   ['Forms', /^\/api\/(forms|form-tags)(\/|$)/],
   ['Appointments', /^\/api\/(appointments|appointment-reminders|appointment-notes|availability)(\/|$)/],
@@ -29,7 +29,7 @@ const API_RULES: Array<[Feature, RegExp, method?: RegExp]> = [
 const PAGE_RULES: Array<[Feature, RegExp]> = [
   ['Newsletters', /^\/(newsletters?|email-approvals|live-activity)(\/|$)/],
   ['One-time emails', /^\/email-compose(\/|$)/],
-  ['Promotions', /^\/(promotions|promotion-campaigns)(\/|$)/],
+  ['Promotions', /^\/(promotions|promotion-campaigns|loyalty)(\/|$)/],
   ['Holiday e-cards', /^\/e-cards(\/|$)/],
   ['Forms', /^\/forms(\/|$)/],
   ['Appointments', /^\/appointments(\/|$)/],

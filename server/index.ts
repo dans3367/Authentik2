@@ -25,6 +25,7 @@ import { startBirthdayCardWorker, stopBirthdayCardWorker } from "./workers/Birth
 import { db } from "./db";
 import { runScheduledJob } from "./utils/scheduledJobs";
 import { syncTrackingArchive } from "./services/trackingArchive";
+import { retryStampReceipts } from "./services/loyaltyReceipts";
 import { syncEmailDeliveries } from "./services/emailDeliverySync";
 import { flushSecurityCache } from "./utils/userSecurityCache";
 
@@ -143,7 +144,7 @@ app.use((req, res, next) => {
     const duration = Date.now() - start;
     if (path.startsWith("/api")) {
       let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse && !/^\/api\/(subscription|auth|2fa|external-token|appointments|public\/booking)(\/|$)/i.test(path)) {
+      if (capturedJsonResponse && !/^\/api\/(subscription|auth|2fa|external-token|appointments|public\/booking|loyalty|public\/loyalty)(\/|$)/i.test(path)) {
         logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
       }
 
@@ -208,6 +209,7 @@ app.use((req, res, next) => {
   const localStripe = new AbortController();
   let archiveSync: NodeJS.Timeout | undefined;
   let planSync: NodeJS.Timeout | undefined;
+  let receiptSync: NodeJS.Timeout | undefined;
   let deliverySync: NodeJS.Timeout | undefined;
   server.listen(port, "0.0.0.0", () => {
     log(`Server is running on http://localhost:${port} (API + Frontend)`);
@@ -221,6 +223,7 @@ app.use((req, res, next) => {
     startTenantPurgeWorker();
     startYearlyContactWorker();
     startBirthdayCardWorker();
+    receiptSync = runScheduledJob("loyalty-stamp-receipts", 60_000, retryStampReceipts);
     planSync = runScheduledJob("subscription-plan-changes", 60_000, reconcileDuePlans);
     let syncing = false;
     deliverySync = runScheduledJob("email-delivery-sync", 60_000, async () => {
@@ -246,6 +249,7 @@ app.use((req, res, next) => {
     stopTenantPurgeWorker();
     stopYearlyContactWorker();
     stopBirthdayCardWorker();
+    clearInterval(receiptSync);
     clearInterval(planSync);
     clearInterval(deliverySync);
     clearInterval(archiveSync);

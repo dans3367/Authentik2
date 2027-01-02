@@ -52,6 +52,7 @@ import internalRoutes from "./routes/internalRoutes";
 import { statsRoutes } from "./routes/statsRoutes";
 import { newsletterReactionRoutes } from "./routes/newsletterReactionRoutes";
 import { publicBlogRoutes, publicNewsletterRoutes } from "./routes/publicNewsletterRoutes";
+import { loyaltyPage, loyaltyRoutes, publicLoyaltyRoutes } from "./routes/loyaltyRoutes";
 import { publicBookingRoutes } from "./routes/publicBookingRoutes";
 import { publicPromotionRoutes } from "./routes/publicPromotionRoutes";
 import { analyticsRoutes } from "./routes/analyticsRoutes";
@@ -153,6 +154,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Public routes (no authentication required)
   app.use("/api/public/blogs", publicBlogRoutes);
   app.use("/api/public/newsletters", publicNewsletterRoutes); // Public newsletter web viewing (blog format)
+  app.get("/loyalty/requests", (_req, res, next) => {
+    res.locals.loyaltyHead = '<link rel="manifest" href="/stamp-requests.webmanifest"><link rel="apple-touch-icon" href="/images/staff-180.png">';
+    next();
+  });
+  app.get("/rewards/:id", loyaltyPage);
+  app.use("/api/public/loyalty", publicLoyaltyRoutes);
   app.use("/api/public/booking", publicBookingRoutes); // Public availability/booking page
   app.use("/api/public/promotions", publicPromotionRoutes); // Public promotion terms page (blog format)
   app.use("/api/newsletter-reactions", newsletterReactionRoutes); // Public reaction endpoint + authenticated stats
@@ -187,6 +194,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use("/api/card-images", cardImageRoutes);
   app.use("/api/newsletter-images", newsletterImageRoutes);
   app.use("/api/promotions", promotionRoutes);
+  app.use("/api/loyalty", loyaltyRoutes);
   app.use("/api/custom-cards", customCardsRoutes);
   app.use("/api/appointments", appointmentRoutes);
   app.use("/api/appointment-reminders", appointmentRemindersRoutes);

@@ -3,6 +3,8 @@
  * Supports both localhost development and external IP access
  */
 
+export const loyaltyLanHost = "192.168.100.15";
+
 // Get the API server port from environment or default
 const API_PORT = import.meta.env?.VITE_API_PORT || '5002';
 
@@ -19,6 +21,9 @@ export const isLocalhost = (): boolean => {
 // overrides and the local network development server for IP-based access.
 export const getApiBaseUrl = (): string => {
   const configured = import.meta.env?.VITE_BETTER_AUTH_URL;
+  // A phone opening a printed loyalty link must reach the app server, not its own loopback.
+  if (typeof window !== "undefined" && window.location.hostname === loyaltyLanHost &&
+      (!configured || /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(configured))) return "";
   if (configured) return configured.replace(/\/+$/, '');
   if (typeof window === 'undefined') return `http://localhost:${API_PORT}`;
   const { hostname, protocol } = window.location;

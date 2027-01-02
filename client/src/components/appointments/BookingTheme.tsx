@@ -1,10 +1,11 @@
-import { CalendarDays, Clock, Croissant, GraduationCap, HardHat, Scale, Scissors, ShoppingBag } from "lucide-react";
+import { CalendarDays, Clock, Croissant, GraduationCap, HardHat, Scale, Scissors, ShoppingBag, Sunset } from "lucide-react";
 import { isColorBookingTemplate, type BookingTemplate, type ColorBookingTemplate } from "@shared/bookingTemplates";
 import { BookingLogo, type LogoBranding, type LogoDisplay } from "./BookingLogo";
 import "./booking-theme.css";
+import { SkyDrift } from "./SkyDrift";
 
 type PageTheme = Exclude<BookingTemplate, "classic">;
-type BusinessTheme = Exclude<PageTheme, ColorBookingTemplate>;
+type IllustratedTheme = Exclude<PageTheme, ColorBookingTemplate>;
 
 function Tooth() {
   return (
@@ -44,6 +45,7 @@ export const bookingThemes: Record<PageTheme, Theme> = {
   merlot: darkColorTheme,
   lavender: colorTheme,
   midnight: darkColorTheme,
+  drift: { title: "Book a time", Mark: Sunset, dark: true, dayPicker: true },
   dental: {
     title: "Dental visit", Mark: Tooth, dayPicker: true,
     note: { label: "Reason for visit", placeholder: "Check-up, cleaning, toothache…" },
@@ -72,16 +74,18 @@ export const bookingThemes: Record<PageTheme, Theme> = {
   },
 };
 
-export function BookingArtwork({ theme }: { theme: BusinessTheme }) {
+export function BookingArtwork({ theme, controls = false }: { theme: IllustratedTheme; controls?: boolean }) {
+  if (theme === "drift") return <SkyDrift controls={controls} />;
   return <img className="bt-art" src={`/images/booking/${theme}.svg`} alt="" width="480" height="300" />;
 }
 
-export function BookingHeader({ theme, branding, logo, provider, minutes }: {
+export function BookingHeader({ theme, branding, logo, provider, minutes, preview = false }: {
   theme: PageTheme;
   branding: LogoBranding;
   logo?: LogoDisplay;
   provider: string;
   minutes: number;
+  preview?: boolean;
 }) {
   const { title, Mark, dark } = bookingThemes[theme];
   const colorOnly = isColorBookingTemplate(theme);
@@ -100,7 +104,7 @@ export function BookingHeader({ theme, branding, logo, provider, minutes }: {
           <h1>{title}</h1>
           <p className="bt-provider">with {provider}</p>
           <p className="bt-duration"><Clock size={16} aria-hidden />{minutes} min</p>
-          <BookingArtwork theme={theme} />
+          <BookingArtwork theme={theme} controls={!preview} />
         </>
       )}
     </header>

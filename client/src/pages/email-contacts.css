@@ -92,6 +92,22 @@
 .ct-pagination button:hover {
   background: var(--nl-surface);
 }
+.ct-controls .ct-loyalty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  white-space: nowrap;
+}
+.ct-controls .ct-loyalty[aria-pressed="true"] {
+  background: var(--nl-ink);
+  color: var(--nl-panel);
+  border-color: transparent;
+}
+.ct-loyalty:focus-visible {
+  outline: 2px solid #8861e5;
+  outline-offset: 2px;
+}
 .ct-tabs {
   display: flex;
   gap: 8px;

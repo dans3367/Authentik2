@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useRoute } from "wouter";
 import { Activity, ChevronDown, ChevronRight, Menu, Search, X } from "lucide-react";
 import { NotificationBell } from "@/components/ui/notification-bell";
@@ -193,10 +193,8 @@ function MobileNavigation({ items }: { items: NavItem[] }) {
 
 export function NewsletterHeader({
   onAddContact,
-  themeToggle,
 }: {
   onAddContact: () => void;
-  themeToggle: ReactNode;
 }) {
   const { t } = useTranslation();
   const [detail, params] = useRoute("/newsletters/:id");
@@ -264,7 +262,6 @@ export function NewsletterHeader({
         {promotion && <DetailTools id={promotionParams.id} links={navigationLinks(navigation)} />}
         {detail && <DetailTools id={params.id} links={navigationLinks(navigation)} />}
         <NotificationBell />
-        {themeToggle}
         <AccountMenu />
       </div>
     </header>

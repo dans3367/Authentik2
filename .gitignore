@@ -38,5 +38,6 @@ xxcardprocessor-go/cardprocessor
 .kiro/steering/tech.md
 
 .env.local
+.env.development.local
 env.local
 .mcp.json

@@ -21,7 +21,7 @@ async function buildDashboard() {
         client.setQueryData(["/api/newsletters", "sample"], {});
         createRoot(document.querySelector("main")).render(
           <QueryClientProvider client={client}>
-            <NewsletterHeader onAddContact={() => {}} themeToggle={<button aria-label="Theme">☼</button>} />
+            <NewsletterHeader onAddContact={() => {}} />
             <Route path="/dashboard" component={Dashboard} />
           </QueryClientProvider>
         );
@@ -56,7 +56,7 @@ async function buildDashboard() {
             export const useAuth = () => ({ user: { id: "user", tenantId: "tenant", name: "Alex" } });
             export const useReduxAuth = useAuth;
             export const useTenantPlan = () => ({isLight: location.search === "?light", hasAppointments: location.search !== "?light"});
-            export const usePermissions = () => ({permissions: {}, hasPermission: key => key !== "appointments.view" || location.search !== "?restricted"});
+            export const usePermissions = () => ({permissions: {}, hasPermission: key => (key !== "appointments.view" || location.search !== "?restricted") && (key !== "loyalty.checkout" || location.search !== "?no-stamps")});
             export const useSetBreadcrumbs = () => {};
             export const useDashboardLayout = () => ({showMascot: true});
             const metric = { value: 8, sparkline: [2, 10, 4, 8] };
@@ -266,6 +266,28 @@ test("notifications refresh, open bookings and acknowledge only the displayed un
     appointmentDate: "2027-01-15T16:00:00Z", status: "scheduled", unread: i !== 2,
   }));
   const marked: string[][] = [];
+  let stampIds = ["existing"];
+  let stampPolls = 0;
+  const stampLink = menu.getByRole("link", { name: /pending stamp request/ });
+  const expectCount = async (count: number) => {
+    if (!count) await bell.locator("span").waitFor({ state: "detached" });
+    else await bell.getByText(String(count), { exact: true }).waitFor();
+    assert.equal(await page.locator(".notification-bell").count(), 1);
+  };
+  await page.addInitScript(() => {
+    const createGain = AudioContext.prototype.createGain;
+    AudioContext.prototype.createGain = function() {
+      (window as any).audio = this;
+      return createGain.call(this);
+    };
+    const start = OscillatorNode.prototype.start;
+    (window as any).chimes = 0;
+    OscillatorNode.prototype.start = function(when) {
+      (window as any).chimes++;
+      return start.call(this, when);
+    };
+  });
+  const chimes = () => page.evaluate(() => (window as any).chimes);
   let state = "error";
   let requests = 0;
   await page.route("**/*", async route => {
@@ -274,6 +296,10 @@ test("notifications refresh, open bookings and acknowledge only the displayed un
       body: `<!doctype html><main class="newsletter-shell ${path === "/dashboard" ? "dashboard-home" : "nd-shell"}"></main>` });
     if (path.startsWith("/fonts/jakarta/") || path.startsWith("/images/zippy-")) {
       return route.fulfill({ path: "client/public" + path });
+    }
+    if (path === "/api/loyalty/requests/pending") {
+      stampPolls++;
+      return route.fulfill({ json: { active: true, ids: stampIds } });
     }
     if (path === feed) {
       requests++;
@@ -299,52 +325,99 @@ test("notifications refresh, open bookings and acknowledge only the displayed un
   assert.equal(await card.count(), 0);
   await bell.click();
   await menu.getByRole("alert").waitFor();
+  await stampLink.waitFor();
   state = "empty";
   await menu.getByText("Try again").click();
-  await menu.getByText("No notifications yet").waitFor();
+  await menu.getByRole("alert").waitFor({ state: "detached" });
+  assert.equal(await menu.getByText("No notifications yet").count(), 0);
+  assert.equal(await stampLink.getAttribute("href"), "/loyalty/requests");
   await page.keyboard.press("Escape");
   await menu.waitFor({ state: "detached" });
   assert.equal(await page.getByText("No notifications yet").count(), 0);
   assert.equal(await page.getByText(/New bookings from your website/).count(), 0);
-  assert.equal(await bell.innerText(), "");
+  await expectCount(1);
+  assert.equal(await chimes(), 0);
+  stampIds = ["existing", "arrival"];
   state = "booked";
   await page.clock.fastForward(31_000);
-  await bell.locator("span").waitFor();
-  assert.equal(await bell.getAttribute("aria-label"), "Notifications, 2 unread notifications");
+  await expectCount(4);
+  assert.equal(await bell.getAttribute("aria-label"), "Notifications, 2 unread notifications, 2 pending stamp requests");
   assert.equal(await page.getByText("Sam Green booked online").count(), 0);
   assert.equal(requests, 3);
+  assert.equal(await stampLink.count(), 0);
+  assert.equal(await chimes(), 1);
+
   for (const width of [1440, 1024, 375]) {
     await page.setViewportSize({ width, height: 920 });
     await page.evaluate(() => document.fonts.ready);
     if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/dashboard-" + width + ".png", fullPage: true });
   }
   await bell.click();
+  await stampLink.getByText("2 pending stamp requests").waitFor();
   assert.match(await menu.getByRole("listitem").first().innerText(), /Jan 15, 2027.*10:00 AM/);
   await menu.getByText("Sam Green booked online").click();
   await page.getByText("Visit with Sam").waitFor();
-  await page.getByRole("button", { name: "Notifications, 1 unread notification", exact: true }).waitFor();
+  await expectCount(3);
   await bell.click();
-  await menu.getByRole("button", { name: "Mark all as read" }).click();
-  await menu.locator(".notification-count").waitFor({ state: "detached" });
-  assert.equal(await bell.innerText(), "");
+  await menu.getByRole("button", { name: "Mark bookings read" }).click();
+  await expectCount(2);
+  assert.equal(await menu.locator(".notification-count [aria-hidden]").innerText(), "2");
+  await stampLink.getByText("2 pending stamp requests").waitFor();
   assert.equal(await menu.getByRole("listitem").count(), 3);
   await page.keyboard.press("Escape");
   await menu.waitFor({ state: "detached" });
   assert.deepEqual(marked, [["0"], ["1"]]);
+  // A new arrival can replace a resolved request without changing the total.
+  stampIds = ["arrival", "replacement"];
+  await page.clock.fastForward(4500);
+  await page.waitForFunction(() => (window as any).chimes === 2);
+  await page.clock.fastForward(4500);
+  stampIds = ["replacement"];
+  await page.clock.fastForward(4500);
+  await expectCount(1);
+  assert.equal(await chimes(), 2);
+  stampIds = [];
+  await page.clock.fastForward(4500);
+  await expectCount(0);
+  assert.equal(await chimes(), 2);
+  await page.evaluate(() => (window as any).audio.suspend());
+  await page.evaluate(() => history.pushState({}, "", "/loyalty/requests"));
+  // Opening the shared bell is also a trusted gesture to resume audio.
+  await bell.click();
+  await page.waitForFunction(() => (window as any).audio.state === "running");
+  await page.keyboard.press("Escape");
+  assert.equal(await chimes(), 2);
   const before = requests;
-  for (const search of ["?light", "?restricted"]) {
-    await load(search);
-    await page.getByTestId("dashboard-scheduled-emails").waitFor();
-    assert.equal(await card.count(), 0);
-    assert.equal(await bell.count(), 0);
-  }
-  assert.equal(requests, before);
+  const beforeStamps = stampPolls;
+  await load("?light");
+  await page.getByTestId("dashboard-scheduled-emails").waitFor();
+  assert.equal(await bell.count(), 0);
+  assert.equal(stampPolls, beforeStamps);
 
+  await load("?restricted");
+  await bell.click();
+  await menu.getByText("No notifications yet").waitFor();
+  await menu.getByText("New stamp requests will appear here.").waitFor();
+  stampIds = ["pending"];
+  await page.clock.fastForward(4500);
+  await expectCount(1);
+  await stampLink.waitFor();
+  assert.equal(await menu.getByRole("listitem").count(), 0);
+  assert.equal(requests, before);
+  await page.keyboard.press("Escape");
+
+  const polls = stampPolls;
+  await load("?no-stamps");
+  await bell.click();
+  await menu.getByText("Sam Green booked online").waitFor();
+  assert.equal(await stampLink.count(), 0);
+  assert.equal(stampPolls, polls);
+  await page.keyboard.press("Escape");
   items[0].unread = true;
   await page.goto("http://localhost/newsletters/sample");
   await page.addStyleTag({ content: styles });
   await page.addScriptTag({ content: dashboard });
-  await bell.locator("span").waitFor();
+  await expectCount(2);
   assert.equal(await card.count(), 0);
   await page.locator(".nl-brand").click();
   for (const width of [1440, 1101, 375, 320]) {
@@ -358,11 +431,16 @@ test("notifications refresh, open bookings and acknowledge only the displayed un
     await page.keyboard.press("Escape");
     await menu.waitFor({ state: "detached" });
   }
-  assert.equal(await bell.innerText(), "1", "opening the list preserves unread status");
+  assert.equal(await bell.innerText(), "2", "opening the list preserves unread status");
   await bell.click();
   await menu.getByText("Sam Green booked online").click();
   await menu.waitFor({ state: "detached" });
   await page.getByText("Visit with Sam").waitFor();
-  await bell.locator("span").waitFor({ state: "detached" });
+  await expectCount(1);
   assert.equal(new URL(page.url()).pathname, "/newsletters/sample");
+  await bell.click();
+  await stampLink.click();
+  await menu.waitFor({ state: "detached" });
+  assert.equal(new URL(page.url()).pathname, "/loyalty/requests");
+  assert.equal(await chimes(), 0);
 });
